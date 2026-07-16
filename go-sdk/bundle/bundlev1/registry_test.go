@@ -70,7 +70,7 @@ func (s *RegistrySuite) TestAddDag_DuplicatePanics() {
 
 func (s *RegistrySuite) TestAddDag_AcceptsValidIds() {
 	reg := New()
-	for _, id := range []string{"simple", "with-dash", "with.dot", "with_underscore", "0numeric", "café_dag", "任務", strings.Repeat("a", 250)} {
+	for _, id := range []string{"simple", "with-dash", "with.dot", "with_underscore", "0numeric", "café_dag", "任務", strings.Repeat("a", 250), strings.Repeat("任", 250)} {
 		s.NotPanics(func() { reg.AddDag(id) })
 	}
 }
@@ -102,6 +102,12 @@ func (s *RegistrySuite) TestAddTask_InvalidCharsPanic() {
 			),
 			func() { s.dag.AddTaskWithName(id, myTask) },
 		)
+	}
+}
+
+func (s *RegistrySuite) TestAddTask_AcceptsValidIds() {
+	for _, id := range []string{"simple", "with-dash", "with.dot", "with_underscore", "0numeric", "café_dag", "任務", strings.Repeat("a", 250), strings.Repeat("任", 250)} {
+		s.NotPanics(func() { s.dag.AddTaskWithName(id, myTask) })
 	}
 }
 
