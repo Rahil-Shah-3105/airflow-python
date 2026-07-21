@@ -1140,6 +1140,10 @@ class WatchedSubprocess:
         except self._process.TimeoutExpired:
             if raise_on_timeout:
                 raise
+        except self._process.ProcessNotFound:
+            # An init process may reap the child before the supervisor observes its exit.
+            self._exit_code = -1
+            self._process_exit_monotonic = time.monotonic()
         else:
             self._process_exit_monotonic = time.monotonic()
 
