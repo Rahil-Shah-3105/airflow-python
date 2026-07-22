@@ -100,6 +100,17 @@ class LLMRetryPolicy(RetryPolicy):
         falling back.  Defaults to 30s.  The LLM provider's own timeout
         (e.g. 600s for Anthropic) is much longer; this keeps the retry
         decision path fast even when the provider is degraded.
+
+    .. warning::
+        ``_classify()`` builds its classification prompt from
+        ``f"{type(exception).__name__}: {exception}"`` and sends it verbatim
+        to the external LLM provider configured via ``llm_conn_id`` (OpenAI,
+        Anthropic, Bedrock, Vertex, Ollama, etc.). The exception's ``str()``
+        representation may contain sensitive data — connection strings,
+        credential fragments, PII, or other secrets surfaced by a failing
+        task. Before enabling this policy, confirm that the exceptions your
+        tasks raise are safe to send to a third-party LLM API, or sanitize
+        the exception message.
     """
 
     def __init__(
@@ -147,6 +158,7 @@ class LLMRetryPolicy(RetryPolicy):
             instructions=self.instructions,
         )
 
+        # see class docstring .. warning:: above
         prompt = (
             f"Classify this error from a data pipeline task "
             f"(attempt {try_number} of {max_tries}):\n\n"
