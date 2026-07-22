@@ -20,7 +20,9 @@ package bundlev1
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/suite"
@@ -63,6 +65,55 @@ func (s *RegistrySuite) TestAddDag_NewDagRegisters() {
 func (s *RegistrySuite) TestAddDag_DuplicatePanics() {
 	s.PanicsWithError(`Dag "dag1" already exists in bundle`, func() {
 		s.reg.AddDag("dag1")
+	})
+}
+
+func (s *RegistrySuite) TestAddDag_AcceptsValidIds() {
+	reg := New()
+	for _, id := range []string{"simple", "with-dash", "with.dot", "with_underscore", "0numeric", "café_dag", "任務", strings.Repeat("a", 250), strings.Repeat("任", 250)} {
+		s.NotPanics(func() { reg.AddDag(id) })
+	}
+}
+
+func (s *RegistrySuite) TestAddDag_InvalidCharsPanic() {
+	for _, id := range []string{"", "with space", "with/slash", "with:colon", "with\ttab"} {
+		s.PanicsWithError(
+			fmt.Sprintf(
+				"Dag ID %q must be made of alphanumeric characters, dashes, dots, and underscores",
+				id,
+			),
+			func() { New().AddDag(id) },
+		)
+	}
+}
+
+func (s *RegistrySuite) TestAddDag_TooLongPanics() {
+	s.PanicsWithError("Dag ID must be less than 250 characters, not 251", func() {
+		New().AddDag(strings.Repeat("a", 251))
+	})
+}
+
+func (s *RegistrySuite) TestAddTask_InvalidCharsPanic() {
+	for _, id := range []string{"", "with space", "with/slash", "with:colon", "with\ttab"} {
+		s.PanicsWithError(
+			fmt.Sprintf(
+				"Task ID %q must be made of alphanumeric characters, dashes, dots, and underscores",
+				id,
+			),
+			func() { s.dag.AddTaskWithName(id, myTask) },
+		)
+	}
+}
+
+func (s *RegistrySuite) TestAddTask_AcceptsValidIds() {
+	for _, id := range []string{"simple", "with-dash", "with.dot", "with_underscore", "0numeric", "café_dag", "任務", strings.Repeat("a", 250), strings.Repeat("任", 250)} {
+		s.NotPanics(func() { s.dag.AddTaskWithName(id, myTask) })
+	}
+}
+
+func (s *RegistrySuite) TestAddTask_TooLongPanics() {
+	s.PanicsWithError("Task ID must be less than 250 characters, not 251", func() {
+		s.dag.AddTaskWithName(strings.Repeat("a", 251), myTask)
 	})
 }
 
