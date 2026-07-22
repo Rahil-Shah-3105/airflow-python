@@ -584,12 +584,6 @@ def discover_classes_from_provider(
             category_map = {
                 "notifications": "notifications",
                 "secrets-backends": "secrets",
-                "logging": "logging",
-                "executors": "executors",
-                "extra-links": "extra-links",
-                "queues": "queues",
-                "auth-managers": "auth-managers",
-                "db-managers": "db-managers",
             }
 
             discovered.append(
