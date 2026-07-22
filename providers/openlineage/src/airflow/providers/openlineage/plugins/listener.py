@@ -17,15 +17,13 @@
 from __future__ import annotations
 
 import logging
-import os
-import sys
+import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
 from datetime import datetime
 from functools import cache
 from typing import TYPE_CHECKING
 
-import psutil
 from openlineage.client.serde import Serde
 
 from airflow import settings
@@ -57,7 +55,6 @@ from airflow.providers.openlineage.utils.utils import (
     is_dag_run_asset_triggered,
     print_warning,
 )
-from airflow.settings import configure_orm
 from airflow.utils.helpers import prune_dict
 from airflow.utils.state import TaskInstanceState
 
@@ -65,14 +62,6 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
-
-if sys.platform == "darwin":
-    from setproctitle import getproctitle
-
-    setproctitle = lambda title: logging.getLogger(__name__).debug("Mac OS detected, skipping setproctitle")
-else:
-    from setproctitle import getproctitle, setproctitle
-
 
 def _executor_initializer():
     """
@@ -155,6 +144,35 @@ def _emit_manual_state_change_event(adapter_method_name: str, stats_key: str, **
     return event
 
 
+def _emit_task_instance_event(
+    adapter_method_name: str,
+    event_type: str,
+    operator_name: str,
+    team_name: str | None,
+    **kwargs,
+):
+    """
+    Emit an OL event for a task instance lifecycle transition.
+
+    Module-level so it is picklable across the ProcessPoolExecutor boundary.
+    Metadata extraction runs in the parent listener process; only adapter emission
+    and metrics recording run in a forkserver-backed pool worker.
+    """
+    event = getattr(_get_process_adapter(), adapter_method_name)(**kwargs)
+    Stats.gauge(
+        "ol.event.size",
+        len(Serde.to_json(event).encode("utf-8")),
+        tags=prune_dict(
+            {
+                "event_type": event_type,
+                "operator_name": operator_name,
+                "team_name": team_name,
+            }
+        ),
+    )
+    return event
+
+
 class OpenLineageListener:
     """OpenLineage listener sends events on task instance and dag run starts, completes and failures."""
 
@@ -225,7 +243,6 @@ class OpenLineageListener:
             )
             return
 
-        # Needs to be calculated outside of inner method so that it gets cached for usage in fork processes
         debug_facet = get_airflow_debug_facet()
 
         @print_warning(self.log)
@@ -298,7 +315,12 @@ class OpenLineageListener:
 
                 task_metadata = OperatorLineage()
 
-            redacted_event = self.adapter.start_task(
+            self.submit_callable(
+                _emit_task_instance_event,
+                "start_task",
+                event_type,
+                operator_name,
+                team_name,
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
                 job_description=doc,
@@ -329,21 +351,8 @@ class OpenLineageListener:
                     **debug_facet,
                 },
             )
-            event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
-            Stats.gauge(
-                "ol.event.size",
-                event_size,
-                tags=prune_dict(
-                    {
-                        "event_type": event_type,
-                        "operator_name": operator_name,
-                        "team_name": team_name,
-                    }
-                ),
-            )
-
-        self._execute(on_running, "on_running", use_fork=True)
+        on_running()
 
     if AIRFLOW_V_3_0_PLUS:
 
@@ -460,7 +469,12 @@ class OpenLineageListener:
 
                 task_metadata = OperatorLineage()
 
-            redacted_event = self.adapter.complete_task(
+            self.submit_callable(
+                _emit_task_instance_event,
+                "complete_task",
+                event_type,
+                operator_name,
+                team_name,
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
                 end_time=end_date.isoformat(),
@@ -490,21 +504,8 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
-            event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
-            Stats.gauge(
-                "ol.event.size",
-                event_size,
-                tags=prune_dict(
-                    {
-                        "event_type": event_type,
-                        "operator_name": operator_name,
-                        "team_name": team_name,
-                    }
-                ),
-            )
-
-        self._execute(on_success, "on_success", use_fork=True)
+        on_success()
 
     if AIRFLOW_V_3_0_PLUS:
 
@@ -635,7 +636,12 @@ class OpenLineageListener:
                 )
                 task_metadata = OperatorLineage()
 
-            redacted_event = self.adapter.fail_task(
+            self.submit_callable(
+                _emit_task_instance_event,
+                "fail_task",
+                event_type,
+                operator_name,
+                team_name,
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
                 end_time=end_date.isoformat(),
@@ -666,21 +672,8 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
-            event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
-            Stats.gauge(
-                "ol.event.size",
-                event_size,
-                tags=prune_dict(
-                    {
-                        "event_type": event_type,
-                        "operator_name": operator_name,
-                        "team_name": team_name,
-                    }
-                ),
-            )
-
-        self._execute(on_failure, "on_failure", use_fork=True)
+        on_failure()
 
     if AIRFLOW_V_3_0_PLUS:
 
@@ -787,7 +780,12 @@ class OpenLineageListener:
                 )
                 task_metadata = OperatorLineage()
 
-            redacted_event = self.adapter.complete_task(
+            self.submit_callable(
+                _emit_task_instance_event,
+                "complete_task",
+                event_type,
+                operator_name,
+                team_name,
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
                 end_time=end_date.isoformat(),
@@ -817,21 +815,8 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
-            event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
-            Stats.gauge(
-                "ol.event.size",
-                event_size,
-                tags=prune_dict(
-                    {
-                        "event_type": event_type,
-                        "operator_name": operator_name,
-                        "team_name": team_name,
-                    }
-                ),
-            )
-
-        self._execute(on_skipped, "on_skipped", use_fork=True)
+        on_skipped()
 
     def _on_task_instance_manual_state_change(
         self,
@@ -845,11 +830,9 @@ class OpenLineageListener:
 
         This path is only reached on the scheduler (``process_executor_events ->
         handle_failure``, or manual UI/API state changes). Emission is routed through
-        the same ``ProcessPoolExecutor`` the DAG-run listeners use rather than through
-        ``_fork_execute``: the pool's ``_executor_initializer`` rebuilds the ORM once
-        per worker, so the child never shares a pooled Postgres SSL connection with
-        the scheduler, and bursts of external-state-change events no longer produce a
-        fork-per-event.
+        the same ``ProcessPoolExecutor`` the DAG-run listeners use: the pool's
+        ``_executor_initializer`` rebuilds the ORM once per worker, so the child never
+        shares a pooled Postgres SSL connection with the scheduler.
         """
         self.log.debug("`_on_task_instance_manual_state_change` was called with state: `%s`.", ti_state)
         end_date = timezone.utcnow()
@@ -972,68 +955,13 @@ class OpenLineageListener:
                 exc_info=e,
             )
 
-    def _execute(self, callable, callable_name: str, use_fork: bool = False):
-        if use_fork:
-            self._fork_execute(callable, callable_name)
-        else:
-            callable()
-
-    def _terminate_with_wait(self, process: psutil.Process):
-        process.terminate()
-        try:
-            # Waiting for max 3 seconds to make sure process can clean up before being killed.
-            process.wait(timeout=3)
-        except psutil.TimeoutExpired:
-            # If it's not dead by then, then force kill.
-            process.kill()
-
-    def _fork_execute(self, callable, callable_name: str):
-        self.log.debug("Will fork to execute OpenLineage process.")
-        pid = os.fork()
-        if pid:
-            process = psutil.Process(pid)
-            try:
-                self.log.debug("Waiting for process %s", pid)
-                process.wait(conf.execution_timeout())
-            except psutil.TimeoutExpired:
-                self.log.warning(
-                    "OpenLineage process with pid `%s` expired and will be terminated by listener. "
-                    "This has no impact on actual task execution status.",
-                    pid,
-                )
-                self._terminate_with_wait(process)
-            except BaseException:
-                # Kill the process directly.
-                self._terminate_with_wait(process)
-            self.log.debug("Process with pid %s finished - parent", pid)
-        else:
-            setproctitle(getproctitle() + " - OpenLineage - " + callable_name)
-            if not AIRFLOW_V_3_0_PLUS:
-                configure_orm(disable_connection_pool=True)
-            self.log.debug("Executing OpenLineage process - %s - pid %s", callable_name, os.getpid())
-            try:
-                callable()
-                self.log.debug("Process with current pid finishes after %s", callable_name)
-            except Exception:
-                self.log.warning(
-                    "OpenLineage %s process failed. This has no impact on actual task execution status.",
-                    callable_name,
-                    exc_info=True,
-                )
-            finally:
-                # os._exit(0) bypasses Python's atexit/stdio flush. Explicitly shut down
-                # logging so buffered records (including any warnings above) are flushed
-                # before the process exits. Without this, the final log lines are silently
-                # dropped, making failures invisible.
-                logging.shutdown()
-            os._exit(0)
-
     @property
     def executor(self) -> ProcessPoolExecutor:
         if not self._executor:
             self._executor = ProcessPoolExecutor(
                 max_workers=conf.dag_state_change_process_pool_size(),
                 initializer=_executor_initializer,
+                mp_context=multiprocessing.get_context("forkserver"),
             )
         return self._executor
 
