@@ -1241,6 +1241,27 @@ class TestWatchedSubprocess:
         proc.selector.close.assert_called_once()
         proc.stdin.close.assert_called_once()
 
+    def test_process_already_reaped(self, mocker):
+        """A child reaped by an init process still starts the socket cleanup timer."""
+        mock_process = mocker.Mock(
+            pid=12345,
+            ProcessNotFound=psutil.NoSuchProcess,
+            TimeoutExpired=psutil.TimeoutExpired,
+        )
+        mock_process.wait.side_effect = psutil.NoSuchProcess(pid=12345)
+        proc = ActivitySubprocess(
+            process_log=mocker.MagicMock(),
+            id=TI_ID,
+            pid=mock_process.pid,
+            stdin=mocker.MagicMock(),
+            client=mocker.MagicMock(),
+            process=mock_process,
+        )
+
+        assert proc._check_subprocess_exit() == -1
+        assert proc._process_exit_monotonic is not None
+        mock_process.wait.assert_called_once_with(timeout=0)
+
 
 class TestWatchedSubprocessKill:
     @pytest.fixture
