@@ -35,6 +35,7 @@ from airflow.cli.commands import (
     config_command,
     connection_command,
     dag_command,
+    jobs_command,
     pool_command,
     provider_command,
     task_command,
@@ -76,6 +77,7 @@ MIGRATED_CLI_COMMANDS = [
     (config_command.get_value, "airflowctl config get"),
     (config_command.show_config, "airflowctl config list"),
     (task_command.task_states_for_dag_run, "airflowctl tasks states-for-dag-run"),
+    (jobs_command.check, "airflowctl jobs check"),
 ]
 
 
