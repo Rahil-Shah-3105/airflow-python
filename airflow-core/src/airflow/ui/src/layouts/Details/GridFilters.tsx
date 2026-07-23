@@ -21,6 +21,7 @@ import { SearchParamsKeys } from "src/constants/searchParams";
 import { useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
 
 const searchParamKeys: Array<FilterableSearchParamsKeys> = [
+  SearchParamsKeys.RUN_ID_PATTERN,
   SearchParamsKeys.STATE,
   SearchParamsKeys.RUN_TYPE,
   SearchParamsKeys.TRIGGERING_USER_NAME_PATTERN,
@@ -30,9 +31,18 @@ const searchParamKeys: Array<FilterableSearchParamsKeys> = [
 export const GridFilters = () => {
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+  // The Grid backend only accepts the substring `run_id_pattern` variant, so
+  // hide the substring/prefix advanced-search toggle that the shared filter
+  // config enables for the Dag Runs page.
+  const gridFilterConfigs = filterConfigs.map((config) =>
+    config.key === String(SearchParamsKeys.RUN_ID_PATTERN)
+      ? { ...config, supportsAdvancedSearch: false }
+      : config,
+  );
+
   return (
     <FilterBar
-      configs={filterConfigs}
+      configs={gridFilterConfigs}
       initialValues={initialValues}
       onFiltersChange={handleFiltersChange}
       showPresetFilters={false}
