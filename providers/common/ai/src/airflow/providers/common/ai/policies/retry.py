@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING
 
 from pydantic import BaseModel
 
+from airflow.providers.common.compat.sdk import redact
+
 try:
     from airflow.sdk.definitions.retry_policy import (
         ExceptionRetryPolicy,
@@ -100,6 +102,30 @@ class LLMRetryPolicy(RetryPolicy):
         falling back.  Defaults to 30s.  The LLM provider's own timeout
         (e.g. 600s for Anthropic) is much longer; this keeps the retry
         decision path fast even when the provider is degraded.
+
+    .. warning::
+    <<<<<<< Updated upstream
+        ``_classify()`` builds its classification prompt from
+        ``f"{type(exception).__name__}: {exception}"`` and sends it verbatim
+        to the external LLM provider configured via ``llm_conn_id`` (OpenAI,
+        Anthropic, Bedrock, Vertex, Ollama, etc.). The exception's ``str()``
+        representation may contain sensitive data — connection strings,
+        credential fragments, PII, or other secrets surfaced by a failing
+        task. Before enabling this policy, confirm that the exceptions your
+        tasks raise are safe to send to a third-party LLM API, or sanitize
+        the exception message.
+    =======
+        The exception's string representation is sent to the configured
+        external LLM provider as part of the classification prompt.
+        ``_classify()`` runs it through Airflow's secrets masker
+        (:func:`~airflow.sdk.log.redact`) first, which masks values already
+        registered via ``mask_secret()`` (for example, connection passwords
+        Airflow captured while resolving the failing task's connections).
+        This does **not** perform general-purpose PII detection and will not
+        catch arbitrary sensitive strings that were never registered as
+        secrets. Users are still responsible for confirming that their task's
+        exception messages are safe to send to a third-party LLM provider.
+    >>>>>>> Stashed changes
     """
 
     def __init__(
@@ -147,10 +173,11 @@ class LLMRetryPolicy(RetryPolicy):
             instructions=self.instructions,
         )
 
+        exception_message = redact(str(exception))
         prompt = (
             f"Classify this error from a data pipeline task "
             f"(attempt {try_number} of {max_tries}):\n\n"
-            f"{type(exception).__name__}: {exception}"
+            f"{type(exception).__name__}: {exception_message}"
         )
 
         from pydantic_ai.settings import ModelSettings
