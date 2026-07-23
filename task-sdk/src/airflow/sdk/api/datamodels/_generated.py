@@ -27,7 +27,21 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue, RootModel
 
-API_VERSION: Final[str] = "2026-06-30"
+API_VERSION: Final[str] = "2026-07-30"
+
+
+class ArgBindingDataType(str, Enum):
+    """
+    Language-neutral value type a stub-task argument binds to in the foreign runtime.
+    """
+
+    STRING = "string"
+    INTEGER = "integer"
+    NUMBER = "number"
+    BOOLEAN = "boolean"
+    OBJECT = "object"
+    ARRAY = "array"
+    ANY = "any"
 
 
 class AssetAliasReferenceAssetEventDagRun(BaseModel):
@@ -216,6 +230,18 @@ class IntermediateTIState(str, Enum):
     UP_FOR_RESCHEDULE = "up_for_reschedule"
     DEFERRED = "deferred"
     AWAITING_INPUT = "awaiting_input"
+
+
+class LiteralArgBinding(BaseModel):
+    """
+    One positional stub-task argument carrying an inline literal from the Dag file.
+    """
+
+    kind: Annotated[Literal["literal"], Field(title="Kind")]
+    name: Annotated[str, Field(title="Name")]
+    data_type: ArgBindingDataType | None = ArgBindingDataType.ANY
+    value: JsonValue | None = None
+    from_default: Annotated[bool | None, Field(title="From Default")] = False
 
 
 class PrevSuccessfulDagRunResponse(BaseModel):
@@ -513,6 +539,17 @@ class VariableResponse(BaseModel):
     value: Annotated[str | None, Field(title="Value")] = None
 
 
+class XComArgBinding(BaseModel):
+    """
+    One positional stub-task argument pulled from an upstream task's XCom.
+    """
+
+    kind: Annotated[Literal["xcom"], Field(title="Kind")]
+    name: Annotated[str, Field(title="Name")]
+    data_type: ArgBindingDataType | None = ArgBindingDataType.ANY
+    task_id: Annotated[str, Field(title="Task Id")]
+
+
 class XComResponse(BaseModel):
     """
     XCom schema for responses with fields that are needed for Runtime.
@@ -710,6 +747,10 @@ class TITerminalStatePayload(BaseModel):
     rendered_map_index: Annotated[str | None, Field(title="Rendered Map Index")] = None
 
 
+class TaskArgBinding(RootModel[XComArgBinding | LiteralArgBinding]):
+    root: Annotated[XComArgBinding | LiteralArgBinding, Field(discriminator="kind", title="TaskArgBinding")]
+
+
 class AssetEventDagRunReference(BaseModel):
     """
     Schema for AssetEvent model used in DagRun.
@@ -797,3 +838,4 @@ class TIRunContext(BaseModel):
     xcom_keys_to_clear: Annotated[list[str] | None, Field(title="Xcom Keys To Clear")] = None
     should_retry: Annotated[bool | None, Field(title="Should Retry")] = False
     start_date: Annotated[AwareDatetime | None, Field(title="Start Date")] = None
+    arg_bindings: Annotated[list[TaskArgBinding] | None, Field(title="Arg Bindings")] = None
