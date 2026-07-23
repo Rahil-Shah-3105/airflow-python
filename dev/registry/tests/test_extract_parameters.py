@@ -1065,20 +1065,29 @@ class TestParseRequestedProviders:
         assert _parse_requested_providers("amazon amazon google") == {"amazon", "google"}
 
 
-# ---------------------------------------------------------------------------
-# _resolve_dotted_path
-# ---------------------------------------------------------------------------
 class TestResolveDottedPath:
-    def test_no_dot_returns_none(self):
-        assert _resolve_dotted_path("no_dot_here") is None
+    @pytest.mark.parametrize(
+        "class_path",
+        (
+            "no_dot_here",
+            "this.module.does.not.exist.at.all.Foo",
+        ),
+    )
+    def test__resolve_dotted_path_returns_none(self, class_path: str):
+        assert _resolve_dotted_path(class_path) is None
 
-    def test_unimportable_module_returns_none(self):
-        assert _resolve_dotted_path("this.module.does.not.exist.at.all.Foo") is None
-
-    def test_missing_attribute_returns_tuple_with_none_obj(self):
-        result = _resolve_dotted_path("extract_parameters.ThisAttrDoesNotExist")
-        assert result == ("extract_parameters", "ThisAttrDoesNotExist", None)
-
-    def test_existing_attribute_returns_tuple_with_obj(self):
-        result = _resolve_dotted_path("extract_parameters.get_category")
-        assert result == ("extract_parameters", "get_category", get_category)
+    @pytest.mark.parametrize(
+        "class_path, expected",
+        (
+            (
+                "extract_parameters.ThisAttrDoesNotExist",
+                ("extract_parameters", "ThisAttrDoesNotExist", None),
+            ),
+            (
+                "extract_parameters.get_category",
+                ("extract_parameters", "get_category", get_category),
+            ),
+        ),
+    )
+    def test__resolve_dottted_path(self, class_path: str, expected: tuple[str, str, object]):
+        assert _resolve_dotted_path(class_path) == expected
