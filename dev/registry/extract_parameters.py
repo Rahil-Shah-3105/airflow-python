@@ -359,9 +359,9 @@ def _should_skip_class(name: str) -> bool:
     return False
 
 
-def _get_first_docstring_line(cls: type) -> str | None:
+def _get_first_docstring_line(obj: object) -> str | None:
     """Return the first non-empty line of a class docstring, or None."""
-    doc = getattr(cls, "__doc__", None)
+    doc = getattr(obj, "__doc__", None)
     if not doc:
         return None
     for line in doc.strip().splitlines():
@@ -411,6 +411,27 @@ def is_durable_capable(cls: type, resumable_mixin: type | None) -> bool:
         return False
 
     return "execute_resumable" in source
+
+
+def _resolve_dotted_path(class_path: str) -> tuple[str, str, object] | None:
+    """Split a dotted ``module.name`` path and import ``name`` from that module.
+
+    Returns ``None`` (without logging) if ``class_path`` has no dot, or ``None``
+    (after logging a warning) if the module import fails. Otherwise returns
+    ``(module_path, name, obj)``, where ``obj`` may be ``None`` if the module
+    has no such attribute — callers decide how to treat a missing attribute.
+    """
+    parts = class_path.rsplit(".", 1)
+    if len(parts) != 2:
+        return None
+    module_path, name = parts
+    try:
+        mod = importlib.import_module(module_path)
+        obj = getattr(mod, name, None)
+    except Exception:
+        log.warning("Could not import %s", class_path)
+        return None
+    return module_path, name, obj
 
 
 def discover_classes_from_provider(
@@ -570,16 +591,10 @@ def discover_classes_from_provider(
         for class_path in provider_yaml.get(section_name, []):
             if not class_path or not isinstance(class_path, str):
                 continue
-            parts = class_path.rsplit(".", 1)
-            if len(parts) != 2:
+            resolved = _resolve_dotted_path(class_path)
+            if resolved is None:
                 continue
-            module_path, class_name = parts
-            try:
-                mod = importlib.import_module(module_path)
-                candidate = getattr(mod, class_name, None)
-            except Exception:
-                log.warning("Could not import %s", class_path)
-                continue
+            module_path, class_name, candidate = resolved
             if candidate is None or not inspect.isclass(candidate):
                 log.warning("%s is not a class", class_path)
                 continue
@@ -601,16 +616,10 @@ def discover_classes_from_provider(
         class_path = plugin.get("plugin-class", "")
         if not class_path:
             continue
-        parts = class_path.rsplit(".", 1)
-        if len(parts) != 2:
+        resolved = _resolve_dotted_path(class_path)
+        if resolved is None:
             continue
-        module_path, class_name = parts
-        try:
-            mod = importlib.import_module(module_path)
-            candidate = getattr(mod, class_name, None)
-        except Exception:
-            log.warning("Could not import %s", class_path)
-            continue
+        module_path, class_name, candidate = resolved
         if candidate is None or not inspect.isclass(candidate):
             log.warning("%s is not a class", class_path)
             continue
@@ -632,16 +641,10 @@ def discover_classes_from_provider(
         class_path = dialect.get("dialect-class-name", "")
         if not class_path:
             continue
-        parts = class_path.rsplit(".", 1)
-        if len(parts) != 2:
+        resolved = _resolve_dotted_path(class_path)
+        if resolved is None:
             continue
-        module_path, class_name = parts
-        try:
-            mod = importlib.import_module(module_path)
-            candidate = getattr(mod, class_name, None)
-        except Exception:
-            log.warning("Could not import %s", class_path)
-            continue
+        module_path, class_name, candidate = resolved
         if candidate is None or not inspect.isclass(candidate):
             log.warning("%s is not a class", class_path)
             continue
@@ -664,16 +667,10 @@ def discover_classes_from_provider(
         decorator_name = decorator.get("name", "")
         if not class_path:
             continue
-        parts = class_path.rsplit(".", 1)
-        if len(parts) != 2:
+        resolved = _resolve_dotted_path(class_path)
+        if resolved is None:
             continue
-        module_path, func_name = parts
-        try:
-            mod = importlib.import_module(module_path)
-            obj = getattr(mod, func_name, None)
-        except Exception:
-            log.warning("Could not import %s", class_path)
-            continue
+        module_path, func_name, obj = resolved
         if obj is None:
             continue
 

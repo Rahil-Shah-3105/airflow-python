@@ -30,6 +30,7 @@ from extract_parameters import (
     Module,
     _get_source_line,
     _parse_requested_providers,
+    _resolve_dotted_path,
     _should_skip_class,
     compare_with_ast,
     discover_classes_from_provider,
@@ -1062,3 +1063,22 @@ class TestParseRequestedProviders:
 
     def test_duplicate_providers_collapsed(self):
         assert _parse_requested_providers("amazon amazon google") == {"amazon", "google"}
+
+
+# ---------------------------------------------------------------------------
+# _resolve_dotted_path
+# ---------------------------------------------------------------------------
+class TestResolveDottedPath:
+    def test_no_dot_returns_none(self):
+        assert _resolve_dotted_path("no_dot_here") is None
+
+    def test_unimportable_module_returns_none(self):
+        assert _resolve_dotted_path("this.module.does.not.exist.at.all.Foo") is None
+
+    def test_missing_attribute_returns_tuple_with_none_obj(self):
+        result = _resolve_dotted_path("extract_parameters.ThisAttrDoesNotExist")
+        assert result == ("extract_parameters", "ThisAttrDoesNotExist", None)
+
+    def test_existing_attribute_returns_tuple_with_obj(self):
+        result = _resolve_dotted_path("extract_parameters.get_category")
+        assert result == ("extract_parameters", "get_category", get_category)
