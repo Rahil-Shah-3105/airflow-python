@@ -30,7 +30,8 @@ public class ExampleBundleBuilder implements BundleBuilder {
     return List.of(
         InterfaceExampleBuilder.build(),
         AnnotationExampleBuilder.build(),
-        XComCastingExampleBuilder.build());
+        XComCastingExampleBuilder.build(),
+        UninstantiableExampleBuilder.build());
   }
 
   public static void main(String[] args) {
