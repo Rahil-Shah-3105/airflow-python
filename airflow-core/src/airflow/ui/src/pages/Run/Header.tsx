@@ -34,12 +34,14 @@ import Time from "src/components/Time";
 import { RouterLink } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import DeleteRunButton from "src/pages/DagRuns/DeleteRunButton";
+const logger = console;
 import { useDagRunNote } from "src/queries/useDagRunNote";
 import { getDuration } from "src/utils";
 
 import { DeadlineStatus } from "./DeadlineStatus";
 
 export const Header = ({ dagRun }: { readonly dagRun: DAGRunResponse }) => {
+logger.debug(`>>> Entering Header(dagRun=${dagRun})`);
   const { t: translate } = useTranslation();
   const { isPending, note, onOpen, onSave, setNote } = useDagRunNote(dagRun);
 
@@ -48,7 +50,9 @@ export const Header = ({ dagRun }: { readonly dagRun: DAGRunResponse }) => {
 
   const { data: alertData } = useDeadlinesServiceGetDagDeadlineAlerts({ dagId });
   const hasDeadlineAlerts = (alertData?.total_entries ?? 0) > 0;
+logger.debug(`Header(dagRun=${dagRun}): hasDeadlineAlerts → ${hasDeadlineAlerts}`);
 
+logger.debug(`<<< Exiting Header(dagRun=${dagRun})`);
   return (
     <Box>
       <HeaderCard

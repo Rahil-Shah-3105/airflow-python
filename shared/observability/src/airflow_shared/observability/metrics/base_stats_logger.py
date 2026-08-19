@@ -24,6 +24,7 @@ from .protocols import Timer
 
 if TYPE_CHECKING:
     from .protocols import DeltaType
+    log = structlog.getLogger(__name__)
 
 
 class StatsLogger(Protocol):
@@ -84,6 +85,8 @@ class StatsLogger(Protocol):
     @classmethod
     def timer(cls, *args, **kwargs) -> Timer:
         """Timer metric that can be cancelled."""
+        log.debug(">>> Entering timer()")
+        log.debug("<<< Exiting timer()")
         raise NotImplementedError()
 
 

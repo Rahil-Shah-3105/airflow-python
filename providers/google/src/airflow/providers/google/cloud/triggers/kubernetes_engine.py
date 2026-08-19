@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from kubernetes_asyncio.client import V1Job
+    log = structlog.get_logger(__name__)
 
 
 class GKEStartPodTrigger(KubernetesPodTrigger):
@@ -135,6 +136,7 @@ class GKEStartPodTrigger(KubernetesPodTrigger):
         self._ssl_ca_cert = ssl_ca_cert
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.google.cloud.triggers.kubernetes_engine.GKEStartPodTrigger",
             {
@@ -159,9 +161,14 @@ class GKEStartPodTrigger(KubernetesPodTrigger):
                 "last_log_time": self.last_log_time,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     @cached_property
     def hook(self) -> GKEKubernetesAsyncHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): ssl_ca_cert → %s", self, ssl_ca_cert)
+        log.debug("hook(self=%s): cluster_url → %s", self, cluster_url)
+        log.debug("<<< Exiting hook()")
         return GKEKubernetesAsyncHook(
             cluster_url=self._cluster_url,
             ssl_ca_cert=self._ssl_ca_cert,
@@ -252,14 +259,40 @@ class GKEOperationTrigger(BaseTrigger):
                     "message": str(e),
                 }
             )
+            log.debug("run(self=%s): kubernetes_provider → %s", self, kubernetes_provider)
+            log.debug("run(self=%s): kubernetes_provider_name → %s", self, kubernetes_provider_name)
+            log.debug("run(self=%s): kubernetes_provider_version → %s", self, kubernetes_provider_version)
+            log.debug("run(self=%s): min_version → %s", self, min_version)
+            log.debug("run(self=%s): label_selector → %s", self, label_selector)
+            log.debug("run(self=%s): namespace → %s", self, namespace)
+            log.debug("run(self=%s): deadline → %s", self, deadline)
+            log.debug("run(self=%s): succeeded_pods → %s", self, succeeded_pods)
+            log.debug("run(self=%s): current_pods → %s", self, current_pods)
+            log.debug("run(self=%s): poll_interval → %s", self, poll_interval)
+            log.debug("run(self=%s): container_name → %s", self, container_name)
+            log.debug("run(self=%s): xcom_results → %s", self, xcom_results)
+            log.debug("run(self=%s): name → %s", self, name)
+            log.debug("run(self=%s): pod_name → %s", self, pod_name)
+            log.debug("run(self=%s): loop → %s", self, loop)
+            log.debug("run(self=%s): xcom_result → %s", self, xcom_result)
+            log.debug("run(self=%s): job_dict → %s", self, job_dict)
+            log.debug("run(self=%s): error_message → %s", self, error_message)
+            log.debug("run(self=%s): status → %s", self, status)
+            log.debug("run(self=%s): message → %s", self, message)
+            log.debug("<<< Exiting run()")
 
     def _get_hook(self) -> GKEAsyncHook:
+        log.debug(">>> Entering _get_hook()")
+        log.debug("_get_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
         if self._hook is None:
             self._hook = GKEAsyncHook(
                 gcp_conn_id=self.gcp_conn_id,
                 location=self.location,
                 impersonation_chain=self.impersonation_chain,
             )
+            log.debug("_get_hook(self=%s): location → %s", self, location)
+            log.debug("_get_hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("<<< Exiting _get_hook()")
         return self._hook
 
 
@@ -306,11 +339,14 @@ class GKEJobTrigger(BaseTrigger):
 
     @property
     def pod_name(self):
+        log.debug(">>> Entering pod_name()")
         warnings.warn(
             "`pod_name` parameter is deprecated, please use `pod_names`. Planned removal date: October 5, 2026.",
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.debug("pod_name(self=%s): stacklevel → %s", self, stacklevel)
+        log.debug("<<< Exiting pod_name()")
         return self._pod_name
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
@@ -413,6 +449,7 @@ class GKEJobTrigger(BaseTrigger):
                 "xcom_result": xcom_results if self.do_xcom_push else None,
             }
         )
+        log.debug("<<< Exiting run()")
 
     @cached_property
     def hook(self) -> GKEKubernetesAsyncHook:
@@ -426,6 +463,7 @@ class GKEJobTrigger(BaseTrigger):
 
     @cached_property
     def pod_manager(self) -> PodManager:
+        log.debug(">>> Entering pod_manager()")
         sync_hook = GKEKubernetesHook(
             gcp_conn_id=self.gcp_conn_id,
             cluster_url=self.cluster_url,
@@ -433,4 +471,7 @@ class GKEJobTrigger(BaseTrigger):
             ssl_ca_cert=self.ssl_ca_cert,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("pod_manager(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting pod_manager()")
+        log.debug("pod_manager(self=%s): cluster_url → %s", self, cluster_url)
         return PodManager(kube_client=sync_hook.core_v1_client)

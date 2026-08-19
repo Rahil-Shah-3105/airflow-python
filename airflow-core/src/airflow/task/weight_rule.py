@@ -20,6 +20,8 @@ from __future__ import annotations
 from enum import Enum
 
 import methodtools
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class WeightRule(str, Enum):
@@ -32,13 +34,19 @@ class WeightRule(str, Enum):
     @classmethod
     def is_valid(cls, weight_rule: str) -> bool:
         """Check if weight rule is valid."""
+        autoapi_log.debug(">>> Entering is_valid(weight_rule=%s)", weight_rule)
+        autoapi_log.debug("<<< Exiting is_valid(weight_rule=%s)", weight_rule)
         return weight_rule in cls.all_weight_rules()
 
     @methodtools.lru_cache(maxsize=None)
     @classmethod
     def all_weight_rules(cls) -> set[str]:
         """Return all weight rules."""
+        autoapi_log.debug(">>> Entering all_weight_rules()")
+        autoapi_log.debug("<<< Exiting all_weight_rules()")
         return set(cls.__members__.values())
 
     def __str__(self) -> str:
+        autoapi_log.debug(">>> Entering __str__()")
+        autoapi_log.debug("<<< Exiting __str__()")
         return self.value

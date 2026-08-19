@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { LuFileWarning } from "react-icons/lu";
 
 import type { DAGWarningResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Dialog } from "src/components/ui";
 
 import { ErrorAlert } from "./ErrorAlert";
@@ -34,6 +35,7 @@ type ImportDAGErrorModalProps = {
 };
 
 export const DAGWarningsModal: React.FC<ImportDAGErrorModalProps> = ({ error, onClose, open, warnings }) => {
+logger.debug(`>>> Entering DAGWarningsModal(error=${error},onClose=${onClose},open=${open},warnings=${warnings})`);
   const { t: translate } = useTranslation("components");
   const heading = Boolean(error)
     ? warnings?.length !== undefined && warnings.length > 0
@@ -43,6 +45,7 @@ export const DAGWarningsModal: React.FC<ImportDAGErrorModalProps> = ({ error, on
       : translate("dagWarnings.error_one")
     : "";
 
+logger.debug(`DAGWarningsModal(error=${error},onClose=${onClose},open=${open},warnings=${warnings}): heading → ${heading}`);
   return (
     <Dialog.Root data-testid="dag-warnings-modal" onOpenChange={onClose} open={open} scrollBehavior="inside">
       <Dialog.Content backdrop>
@@ -72,4 +75,5 @@ export const DAGWarningsModal: React.FC<ImportDAGErrorModalProps> = ({ error, on
       </Dialog.Content>
     </Dialog.Root>
   );
+logger.debug(`<<< Exiting DAGWarningsModal(error=${error},onClose=${onClose},open=${open},warnings=${warnings})`);
 };

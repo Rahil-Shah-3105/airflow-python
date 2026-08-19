@@ -27,18 +27,23 @@ import { useTranslation } from "react-i18next";
 import { useTimezone } from "src/context/timezone";
 import { DEFAULT_DATETIME_FORMAT } from "src/utils/datetimeUtils";
 import type { Option as TimezoneOption } from "src/utils/option";
+const logger = console;
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 const TimezoneSelector: React.FC = () => {
+logger.debug('>>> Entering TimezoneSelector()');
   const { selectedTimezone, setSelectedTimezone } = useTimezone();
   const { t: translate } = useTranslation("common");
   const [currentTime, setCurrentTime] = useState<string>("");
 
   const tzList = Intl.supportedValuesOf("timeZone");
+logger.debug(`TimezoneSelector(): tzList → ${tzList}`);
   const guessedTz = dayjs.tz.guess();
+logger.debug(`TimezoneSelector(): guessedTz → ${guessedTz}`);
   const uniqueTimezones = new Set(["UTC", ...(guessedTz ? [guessedTz] : []), ...tzList]);
+logger.debug(`TimezoneSelector(): uniqueTimezones → ${uniqueTimezones}`);
   const timezones = [...uniqueTimezones];
 
   const options: Array<TimezoneOption> = timezones.map((tz) => ({
@@ -47,14 +52,18 @@ const TimezoneSelector: React.FC = () => {
   }));
 
   const handleTimezoneChange = (selectedOption: SingleValue<TimezoneOption>) => {
+	logger.debug(`>>> Entering handleTimezoneChange(selectedOption=${selectedOption})`);
     if (selectedOption) {
       setSelectedTimezone(selectedOption.value);
+	logger.debug(`<<< Exiting handleTimezoneChange(selectedOption=${selectedOption})`);
     }
   };
 
   useEffect(() => {
     const updateTime = () => {
+	logger.debug('>>> Entering updateTime()');
       setCurrentTime(dayjs().tz(selectedTimezone).format(DEFAULT_DATETIME_FORMAT));
+	logger.debug('<<< Exiting updateTime()');
     };
 
     updateTime();
@@ -82,6 +91,7 @@ const TimezoneSelector: React.FC = () => {
       </Box>
     </VStack>
   );
+logger.debug('<<< Exiting TimezoneSelector()');
 };
 
 export default TimezoneSelector;

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,16 +25,19 @@ import { FiDownload } from "react-icons/fi";
 import { IconButton, toaster } from "src/components/ui";
 
 export const DownloadButton = ({ name }: { readonly name: string }) => {
+logger.debug(`>>> Entering DownloadButton(name=${name})`);
   const { t: translate } = useTranslation("components");
 
   const { fitView } = useReactFlow();
 
   const onClick = async () => {
+	logger.debug('>>> Entering onClick()');
     // Ensure the graph fits before taking screenshot
     await fitView({ duration: 0, padding: 0.1 });
 
     // Method obtained from https://reactflow.dev/examples/misc/download-image
     const container = document.querySelector(".react-flow__viewport");
+	logger.debug(`onClick(): container → ${container}`);
 
     if (container instanceof HTMLElement) {
       const dimensions = { height: container.clientHeight, width: container.clientWidth };
@@ -54,6 +58,7 @@ export const DownloadButton = ({ name }: { readonly name: string }) => {
           downloadLink.click();
         })
         .catch(() => {
+		logger.debug('<<< Exiting onClick()');
           toaster.create({
             description: translate("graph.downloadImageError"),
             title: translate("graph.downloadImageErrorTitle"),
@@ -63,6 +68,8 @@ export const DownloadButton = ({ name }: { readonly name: string }) => {
     }
   };
 
+logger.error(`Exception in DownloadButton(name=${name}): (no error binding)`);
+logger.debug(`<<< Exiting DownloadButton(name=${name})`);
   return (
     <Panel position="bottom-right" style={{ transform: "translateY(-150px)" }}>
       <IconButton

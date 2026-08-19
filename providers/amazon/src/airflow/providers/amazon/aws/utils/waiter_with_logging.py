@@ -222,15 +222,25 @@ class _LazyStatusFormatter:
     """
 
     def __init__(self, jmespath_queries: list[str], response: dict[str, Any]):
+        log.debug(">>> Entering __init__(jmespath_queries=%s,response=%s)", jmespath_queries, response)
         self.jmespath_queries = jmespath_queries
+        log.debug("__init__(self=%s,jmespath_queries=%s,response=%s): self.jmespath_queries → %s", self, jmespath_queries, response, self.jmespath_queries)
         self.response = response
+        log.debug("__init__(self=%s,jmespath_queries=%s,response=%s): self.response → %s", self, jmespath_queries, response, self.response)
+        log.debug("__init__(jmespath_queries=%s,response=%s): self.response → %s", jmespath_queries, response, self.response)
+        log.debug("<<< Exiting __init__(jmespath_queries=%s,response=%s)", jmespath_queries, response)
 
     def __str__(self):
         """Loop through the args list and generate a string containing values from the waiter response."""
+        log.debug(">>> Entering __str__()")
+        log.debug("__str__(): value → %s", value)
+        log.debug("__str__(self=%s): value → %s", self, value)
         values = []
+        log.debug("__str__(self=%s): values → %s", self, values)
         for query in self.jmespath_queries:
             value = jmespath.search(query, self.response)
             if value is not None and value != "":
                 values.append(str(value))
 
+        log.debug("<<< Exiting __str__()")
         return " - ".join(values)

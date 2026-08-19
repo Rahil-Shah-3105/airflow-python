@@ -29,6 +29,8 @@ __all__: list[str] = ["hookimpl"]
 if TYPE_CHECKING:
     from airflow.models.dagrun import DagRun
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @local_settings_hookspec
@@ -47,7 +49,9 @@ def task_policy(task) -> None:
 
     :param task: task to be mutated
     """
+    autoapi_log.debug(">>> Entering task_policy(task=%s)", task)
 
+    autoapi_log.debug("<<< Exiting task_policy(task=%s)", task)
 
 @local_settings_hookspec
 def dag_policy(dag) -> None:
@@ -65,7 +69,9 @@ def dag_policy(dag) -> None:
 
     :param dag: dag to be mutated
     """
+    autoapi_log.debug(">>> Entering dag_policy(dag=%s)", dag)
 
+    autoapi_log.debug("<<< Exiting dag_policy(dag=%s)", dag)
 
 @local_settings_hookspec
 def task_instance_mutation_hook(task_instance: TaskInstance, dag_run: DagRun | None) -> None:
@@ -90,7 +96,9 @@ def task_instance_mutation_hook(task_instance: TaskInstance, dag_run: DagRun | N
     :param task_instance: task instance to be mutated
     :param dag_run: the DagRun the task instance belongs to, or ``None`` when not yet available
     """
+    autoapi_log.debug(">>> Entering task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
 
+    autoapi_log.debug("<<< Exiting task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
 
 @local_settings_hookspec
 def pod_mutation_hook(pod) -> None:
@@ -103,7 +111,9 @@ def pod_mutation_hook(pod) -> None:
     This could be used, for instance, to add sidecar or init containers to every worker pod launched by
     KubernetesExecutor or KubernetesPodOperator.
     """
+    autoapi_log.debug(">>> Entering pod_mutation_hook(pod=%s)", pod)
 
+    autoapi_log.debug("<<< Exiting pod_mutation_hook(pod=%s)", pod)
 
 @local_settings_hookspec(firstresult=True)
 def get_airflow_context_vars(context) -> dict[str, str]:  # type: ignore[empty-body]
@@ -116,7 +126,9 @@ def get_airflow_context_vars(context) -> dict[str, str]:  # type: ignore[empty-b
 
     :param context: The context for the task_instance of interest.
     """
+    autoapi_log.debug(">>> Entering get_airflow_context_vars(context=%s)", context)
 
+    autoapi_log.debug("<<< Exiting get_airflow_context_vars(context=%s)", context)
 
 @local_settings_hookspec(firstresult=True)
 def get_dagbag_import_timeout(dag_file_path: str) -> int | float:  # type: ignore[empty-body]
@@ -128,7 +140,9 @@ def get_dagbag_import_timeout(dag_file_path: str) -> int | float:  # type: ignor
 
     If the return value is less than or equal to 0, it means no timeout during the DAG parsing.
     """
+    autoapi_log.debug(">>> Entering get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
 
+    autoapi_log.debug("<<< Exiting get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
 
 class DefaultPolicy:
     """
@@ -164,14 +178,18 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
 
     :meta private:
     """
+    autoapi_log.debug(">>> Entering make_plugin_from_local_settings(pm=%s,module=%s,names=%s)", pm, module, names)
     import inspect
     import textwrap
 
     import attr
+    autoapi_log.debug("<<< Exiting make_plugin_from_local_settings(pm=%s,module=%s,names=%s)", pm, module, names)
 
     hook_methods = set()
+    autoapi_log.debug("make_plugin_from_local_settings(pm=%s,module=%s,names=%s): hook_methods → %s", pm, module, names, hook_methods)
 
     def _make_shim_fn(name, desired_sig, target):
+        autoapi_log.debug(">>> Entering _make_shim_fn(name=%s,desired_sig=%s,target=%s)", name, desired_sig, target)
         # Functions defined in airflow_local_settings are called by positional parameters, so the names
         # don't have to match what we define in the "template" policy.
         #
@@ -185,8 +203,10 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
         #
         # The target is called positionally, so we forward only as many of the hookspec's parameters as
         # the target declares (in hookspec order). This lets a misnamed function still receive the leading
+        autoapi_log.debug("_make_shim_fn(name=%s,desired_sig=%s,target=%s): codestr → %s", name, desired_sig, target, codestr)
         # hookspec arguments without breaking when the hookspec grows additional trailing parameters.
         forwarded = list(desired_sig.parameters)[: len(inspect.signature(target).parameters)]
+        autoapi_log.debug("_make_shim_fn(name=%s,desired_sig=%s,target=%s): forwarded → %s", name, desired_sig, target, forwarded)
         codestr = textwrap.dedent(
             f"""
             def {name}_name_mismatch_shim{desired_sig}:
@@ -194,8 +214,11 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
             """
         )
         code = compile(codestr, "<policy-shim>", "single")
+        autoapi_log.debug("_make_shim_fn(name=%s,desired_sig=%s,target=%s): code → %s", name, desired_sig, target, code)
+        autoapi_log.debug("_make_shim_fn(name=%s,desired_sig=%s,target=%s): scope → %s", name, desired_sig, target, scope)
         scope = {"__target": target}
         exec(code, scope, scope)
+        autoapi_log.debug("<<< Exiting _make_shim_fn(name=%s,desired_sig=%s,target=%s)", name, desired_sig, target)
         return scope[f"{name}_name_mismatch_shim"]
 
     @attr.define(frozen=True)
@@ -205,6 +228,8 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
         __name__ = "AirflowLocalSettingsPolicy"
 
         def __dir__(self):
+            autoapi_log.debug(">>> Entering __dir__()")
+            autoapi_log.debug("<<< Exiting __dir__()")
             return self.hook_methods
 
     for name in names:

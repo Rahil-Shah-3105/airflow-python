@@ -55,6 +55,8 @@ if TYPE_CHECKING:
     from aiohttp import ClientResponse
     from kubernetes.client import V1JobList
     from kubernetes.client.models import CoreV1Event, CoreV1EventList, V1Job, V1Pod
+    import logging
+log = logging.getLogger(__name__)
 
 LOADING_KUBE_CONFIG_FILE_RESOURCE = "Loading Kubernetes configuration file kube_config from {}..."
 
@@ -67,17 +69,23 @@ JOB_STATUS_CONDITION_TYPES = JOB_FINAL_STATUS_CONDITION_TYPES | {"Suspended"}
 
 
 def _load_body_to_dict(body: str) -> dict:
+    log.debug(">>> Entering _load_body_to_dict(body=%s)", body)
     try:
         body_dict = yaml.safe_load(body)
+        log.debug("_load_body_to_dict(body=%s): body_dict → %s", body, body_dict)
     except yaml.YAMLError as e:
+        log.error("Exception in _load_body_to_dict(body=%s): %s", body, str(e), exc_info=True)
         raise AirflowException(f"Exception when loading resource definition: {e}\n")
+    log.debug("<<< Exiting _load_body_to_dict(body=%s)", body)
     return body_dict
 
 
 def _get_request_timeout(timeout_seconds: int | None) -> float:
     """Get the client-side request timeout."""
+    log.debug(">>> Entering _get_request_timeout(timeout_seconds=%s)", timeout_seconds)
     if timeout_seconds is not None and timeout_seconds > API_TIMEOUT - API_TIMEOUT_OFFSET_SERVER_SIDE:
         return timeout_seconds + API_TIMEOUT_OFFSET_SERVER_SIDE
+    log.debug("<<< Exiting _get_request_timeout(timeout_seconds=%s)", timeout_seconds)
     return API_TIMEOUT
 
 
@@ -105,6 +113,11 @@ class _TimeoutK8sApiClient(client.ApiClient):
     def call_api(self, *args, **kwargs):
         timeout_seconds = kwargs.get("timeout_seconds")  # get server-side timeout
         kwargs.setdefault("_request_timeout", _get_request_timeout(timeout_seconds))  # client-side timeout
+        log.debug(">>> Entering call_api()")
+        log.debug("call_api(self=%s): timeout_seconds → %s", self, timeout_seconds)
+        log.debug("call_api(): timeout_seconds → %s", timeout_seconds)
+        log.debug("<<< Exiting call_api()")
+        log.debug("call_api(self=%s): kwargs → %s", self, kwargs)
         return super().call_api(*args, **kwargs)
 
 

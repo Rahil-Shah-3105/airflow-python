@@ -61,6 +61,8 @@ from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -75,6 +77,7 @@ def _current_modules() -> set[str]:
     A module is either a ``.py`` file (other than ``__init__.py``) or a
     sub-package directory containing an ``__init__.py``.
     """
+    logger.debug(">>> Entering _current_modules()")
     modules: set[str] = set()
     for entry in UTILS_DIR.iterdir():
         if entry.name.startswith((".", "__")):
@@ -83,39 +86,54 @@ def _current_modules() -> set[str]:
             modules.add(entry.stem)
         elif entry.is_dir() and (entry / "__init__.py").exists():
             modules.add(entry.name)
+    logger.debug("<<< Exiting _current_modules()")
     return modules
 
 
 def _load_allowlist() -> set[str]:
+    logger.debug(">>> Entering _load_allowlist()")
     if not ALLOWLIST_FILE.exists():
         return set()
+    logger.debug("<<< Exiting _load_allowlist()")
     return {line.strip() for line in ALLOWLIST_FILE.read_text().splitlines() if line.strip()}
 
 
 def _save_allowlist(modules: set[str]) -> None:
+    logger.debug(">>> Entering _save_allowlist(modules=%s)", modules)
     ALLOWLIST_FILE.write_text("\n".join(sorted(modules)) + "\n")
+    logger.debug("<<< Exiting _save_allowlist(modules=%s)", modules)
 
 
 def _generate() -> int:
+    logger.debug(">>> Entering _generate()")
     modules = _current_modules()
+    logger.debug("_generate(): modules → %s", modules)
     _save_allowlist(modules)
     rel = ALLOWLIST_FILE.relative_to(REPO_ROOT)
+    logger.debug("_generate(): rel → %s", rel)
     console.print(f"[green]Wrote {len(modules)} entries to[/green] [cyan]{rel}[/cyan]")
+    logger.debug("<<< Exiting _generate()")
     return 0
 
 
 def _check() -> int:
+    logger.debug(">>> Entering _check()")
     current = _current_modules()
+    logger.debug("_check(): current → %s", current)
     allowed = _load_allowlist()
 
+    logger.debug("_check(): allowed → %s", allowed)
     new_modules = sorted(current - allowed)
     removed_modules = sorted(allowed - current)
+    logger.debug("_check(): new_modules → %s", new_modules)
 
     exit_code = 0
+    logger.debug("_check(): removed_modules → %s", removed_modules)
 
     if removed_modules:
         _save_allowlist(current & allowed)
         rel = ALLOWLIST_FILE.relative_to(REPO_ROOT)
+        logger.debug("_check(): rel → %s", rel)
         console.print(
             f"[yellow]Pruned {len(removed_modules)} stale entr"
             f"{'y' if len(removed_modules) == 1 else 'ies'} from[/yellow] "
@@ -123,8 +141,10 @@ def _check() -> int:
         )
         for name in removed_modules:
             console.print(f"  [dim]-[/dim] {name}")
+            logger.debug("_check(): border_style → %s", border_style)
         exit_code = 1
 
+        logger.debug("_check(): title → %s", title)
     if new_modules:
         rel = ALLOWLIST_FILE.relative_to(REPO_ROOT)
         console.print(
@@ -149,10 +169,14 @@ def _check() -> int:
 
     if exit_code == 0:
         console.print("[green]airflow.utils module set matches the allowlist.[/green]")
+    logger.debug("<<< Exiting _check()")
+    logger.debug("main(argv=%s): parser → %s", argv, parser)
+    logger.debug("main(argv=%s): description → %s", argv, description)
     return exit_code
 
 
 def main(argv: list[str] | None = None) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -167,13 +191,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Rewrite the allowlist from the current directory state.",
     )
+    logger.debug("main(argv=%s): formatter_class → %s", argv, formatter_class)
+    logger.debug("main(argv=%s): nargs → %s", argv, nargs)
     args = parser.parse_args(argv)
 
     if not UTILS_DIR.is_dir():
+        logger.debug("main(argv=%s): help → %s", argv, help)
         console.print(f"[red]Expected directory does not exist: {UTILS_DIR}[/red]")
+        logger.debug("main(argv=%s): action → %s", argv, action)
         return 1
 
     if args.generate:
+        logger.debug("<<< Exiting main(argv=%s)", argv)
+        logger.debug("main(argv=%s): args → %s", argv, args)
         return _generate()
     return _check()
 

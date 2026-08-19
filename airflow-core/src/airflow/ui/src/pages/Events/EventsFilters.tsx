@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ type EventsFiltersProps = {
 };
 
 export const EventsFilters = ({ urlDagId, urlRunId, urlTaskId }: EventsFiltersProps) => {
+logger.debug(`>>> Entering EventsFilters(urlDagId=${urlDagId},urlRunId=${urlRunId},urlTaskId=${urlTaskId})`);
   const searchParamKeys: Array<FilterableSearchParamsKeys> = [
     SearchParamsKeys.EVENT_DATE_RANGE,
     SearchParamsKeys.EVENT_TYPE,
@@ -52,6 +54,7 @@ export const EventsFilters = ({ urlDagId, urlRunId, urlTaskId }: EventsFiltersPr
 
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+logger.debug(`<<< Exiting EventsFilters(urlDagId=${urlDagId},urlRunId=${urlRunId},urlTaskId=${urlTaskId})`);
   return (
     <FilterBar configs={filterConfigs} initialValues={initialValues} onFiltersChange={handleFiltersChange} />
   );

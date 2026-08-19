@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,12 +28,15 @@ import { WorkerPage } from "src/pages/WorkerPage";
 import { NavTabs } from "./NavTabs";
 
 export const EdgeLayout = () => {
+logger.debug('>>> Entering EdgeLayout()');
   const containerRef = useRef<HTMLDivElement>(null);
   const tabs = [
     { label: "Edge Worker", value: "worker" },
     { label: "Edge Jobs", value: "jobs" },
   ];
 
+logger.debug(`EdgeLayout(): containerRef → ${containerRef}`);
+logger.debug('<<< Exiting EdgeLayout()');
   return (
     <Box ref={containerRef} p={2} /* Compensate for parent padding from ExternalView */>
       <NavTabs tabs={tabs} />

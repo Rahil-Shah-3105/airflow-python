@@ -55,6 +55,7 @@ if TYPE_CHECKING:
         ListTrainingPipelinesPager,
     )
     from google.cloud.aiplatform_v1.types import CustomJob, PscInterfaceConfig, TrainingPipeline
+    log = structlog.get_logger(__name__)
 
 
 class CustomJobHook(GoogleBaseHook, OperationHelper):
@@ -260,32 +261,44 @@ class CustomJobHook(GoogleBaseHook, OperationHelper):
     @staticmethod
     def extract_model_id(obj: dict[str, Any]) -> str:
         """Return unique id of the Model."""
+        log.debug(">>> Entering extract_model_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_model_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
     @staticmethod
     def extract_model_id_from_training_pipeline(training_pipeline: dict[str, Any]) -> str:
         """Return a unique Model ID from a serialized TrainingPipeline proto."""
+        log.debug(">>> Entering extract_model_id_from_training_pipeline(training_pipeline=%s)", training_pipeline)
+        log.debug("<<< Exiting extract_model_id_from_training_pipeline(training_pipeline=%s)", training_pipeline)
         return training_pipeline["model_to_upload"]["name"].rpartition("/")[-1]
 
     @staticmethod
     def extract_training_id(resource_name: str) -> str:
         """Return unique id of the Training pipeline."""
+        log.debug(">>> Entering extract_training_id(resource_name=%s)", resource_name)
+        log.debug("<<< Exiting extract_training_id(resource_name=%s)", resource_name)
         return resource_name.rpartition("/")[-1]
 
     @staticmethod
     def extract_custom_job_id(custom_job_name: str) -> str:
         """Return unique id of the Custom Job pipeline."""
+        log.debug(">>> Entering extract_custom_job_id(custom_job_name=%s)", custom_job_name)
+        log.debug("<<< Exiting extract_custom_job_id(custom_job_name=%s)", custom_job_name)
         return custom_job_name.rpartition("/")[-1]
 
     @staticmethod
     def extract_custom_job_id_from_training_pipeline(training_pipeline: dict[str, Any]) -> str:
         """Return a unique Custom Job id from a serialized TrainingPipeline proto."""
+        log.debug(">>> Entering extract_custom_job_id_from_training_pipeline(training_pipeline=%s)", training_pipeline)
+        log.debug("<<< Exiting extract_custom_job_id_from_training_pipeline(training_pipeline=%s)", training_pipeline)
         return training_pipeline["training_task_metadata"]["backingCustomJob"].rpartition("/")[-1]
 
     def cancel_job(self) -> None:
         """Cancel Job for training pipeline."""
+        log.debug(">>> Entering cancel_job()")
         if self._job:
             self._job.cancel()
+            log.debug("<<< Exiting cancel_job()")
 
     def _run_job(
         self,

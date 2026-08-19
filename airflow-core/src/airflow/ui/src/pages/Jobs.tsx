@@ -30,6 +30,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { FilterBar } from "src/components/FilterBar";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useDocumentTitle, useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
 
@@ -94,6 +95,7 @@ const jobsFilterKeys: Array<FilterableSearchParamsKeys> = [
 ];
 
 export const Jobs = () => {
+logger.debug('>>> Entering Jobs()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:browse.jobs"));
@@ -104,18 +106,27 @@ export const Jobs = () => {
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(jobsFilterKeys);
 
   const columns = createColumns(translate);
+logger.debug(`Jobs(): columns → ${columns}`);
 
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : undefined;
+logger.debug(`Jobs(): orderBy → ${orderBy}`);
 
   const filteredJobState = searchParams.get(SearchParamsKeys.JOB_STATE);
+logger.debug(`Jobs(): filteredJobState → ${filteredJobState}`);
   const filteredJobType = searchParams.get(SearchParamsKeys.JOB_TYPE);
+logger.debug(`Jobs(): filteredJobType → ${filteredJobType}`);
   const filteredHostname = searchParams.get(SearchParamsKeys.HOSTNAME);
+logger.debug(`Jobs(): filteredHostname → ${filteredHostname}`);
   const filteredExecutorClass = searchParams.get(SearchParamsKeys.EXECUTOR_CLASS);
+logger.debug(`Jobs(): filteredExecutorClass → ${filteredExecutorClass}`);
   const filteredStartDateGte = searchParams.get(SearchParamsKeys.START_DATE_GTE);
+logger.debug(`Jobs(): filteredStartDateGte → ${filteredStartDateGte}`);
   const filteredStartDateLte = searchParams.get(SearchParamsKeys.START_DATE_LTE);
+logger.debug(`Jobs(): filteredStartDateLte → ${filteredStartDateLte}`);
   const filteredEndDateGte = searchParams.get(SearchParamsKeys.END_DATE_GTE);
+logger.debug(`Jobs(): filteredEndDateGte → ${filteredEndDateGte}`);
   const filteredEndDateLte = searchParams.get(SearchParamsKeys.END_DATE_LTE);
 
   const { data, error, isFetching, isLoading } = useJobServiceGetJobs({
@@ -132,6 +143,7 @@ export const Jobs = () => {
     startDateLte: filteredStartDateLte ?? undefined,
   });
 
+logger.debug('<<< Exiting Jobs()');
   return (
     <Box p={2}>
       <VStack align="start" gap={4} paddingY="4px">

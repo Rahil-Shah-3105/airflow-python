@@ -27,6 +27,7 @@ from airflow.providers.google.cloud.hooks.dataprep import GoogleDataprepHook, Jo
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataprepJobGroupIsFinishedSensor(BaseSensorOperator):
@@ -50,6 +51,11 @@ class DataprepJobGroupIsFinishedSensor(BaseSensorOperator):
         self.dataprep_conn_id = dataprep_conn_id
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hooks = GoogleDataprepHook(dataprep_conn_id=self.dataprep_conn_id)
+        log.debug("poke(context=%s): hooks → %s", context, hooks)
+        log.debug("poke(self=%s,context=%s): hooks → %s", self, context, hooks)
         status = hooks.get_job_group_status(job_group_id=int(self.job_group_id))
+        log.debug("<<< Exiting poke(context=%s)", context)
+        log.debug("poke(context=%s): status → %s", context, status)
         return status != JobGroupStatuses.IN_PROGRESS

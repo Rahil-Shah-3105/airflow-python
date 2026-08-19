@@ -29,6 +29,8 @@ import subprocess
 import sys
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, initialize_breeze_prek
+import logging
+logger = logging.getLogger(__name__)
 
 BREEZE_INSTALL_DIR = AIRFLOW_ROOT_PATH / "dev" / "breeze"
 BREEZE_DOC_DIR = BREEZE_INSTALL_DIR / "doc"
@@ -53,13 +55,17 @@ def breeze_env_with_local_sources() -> dict[str, str]:
     breeze environment. CI, which installs breeze fresh from the same checkout, is
     unaffected.
     """
+    logger.debug(">>> Entering breeze_env_with_local_sources()")
     env = os.environ.copy()
+    logger.debug("breeze_env_with_local_sources(): env → %s", env)
     existing_pythonpath = env.get("PYTHONPATH")
+    logger.debug("breeze_env_with_local_sources(): existing_pythonpath → %s", existing_pythonpath)
     env["PYTHONPATH"] = (
         f"{BREEZE_SOURCES_DIR}{os.pathsep}{existing_pythonpath}"
         if existing_pythonpath
         else str(BREEZE_SOURCES_DIR)
     )
+    logger.debug("<<< Exiting breeze_env_with_local_sources()")
     return env
 
 
@@ -67,12 +73,16 @@ BREEZE_ENV = breeze_env_with_local_sources()
 
 
 def verify_all_commands_described_in_docs():
+    logger.debug(">>> Entering verify_all_commands_described_in_docs()")
     errors = []
+    logger.debug("verify_all_commands_described_in_docs(): errors → %s", errors)
     doc_content = ""
+    logger.debug("verify_all_commands_described_in_docs(): doc_content → %s", doc_content)
     for file in BREEZE_DOC_DIR.glob("*.rst"):
         doc_content += file.read_text()
     for file_path in BREEZE_IMAGES_DIR.glob("output_*.svg"):
         command = file_path.stem[len("output_") :]
+        logger.debug("verify_all_commands_described_in_docs(): command → %s", command)
         if command != "breeze-commands":
             if file_path.name in doc_content:
                 console.print(f"[green]OK. The {command} screenshot is embedded in BREEZE documentation.")
@@ -89,21 +99,31 @@ def verify_all_commands_described_in_docs():
             f"screenshot as image in one of the .rst docs in {BREEZE_DOC_DIR}.[/]"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting verify_all_commands_described_in_docs()")
 
 
 def is_regeneration_needed() -> bool:
+    logger.debug(">>> Entering is_regeneration_needed()")
     result = subprocess.run(
         ["breeze", "setup", "regenerate-command-images", "--check-only"],
         check=False,
         env=BREEZE_ENV,
     )
+    logger.debug("is_regeneration_needed(): result → %s", result)
+    logger.debug("is_regeneration_needed(): env → %s", env)
+    logger.debug("is_regeneration_needed(): check → %s", check)
+    logger.debug("<<< Exiting is_regeneration_needed()")
     return result.returncode != 0
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     initialize_breeze_prek(__name__, __file__)
 
     return_code = 0
+    logger.debug("main(): return_code → %s", return_code)
+    logger.debug("main(): env → %s", env)
+    logger.debug("main(): check → %s", check)
     verify_all_commands_described_in_docs()
     if is_regeneration_needed():
         console.print(
@@ -112,6 +132,7 @@ def main() -> int:
         )
         return_code = 1
         res = subprocess.run(
+        logger.debug("main(): res → %s", res)
             ["breeze", "setup", "regenerate-command-images"],
             check=False,
             env=BREEZE_ENV,
@@ -132,6 +153,7 @@ def main() -> int:
         console.print("\n[yellow]Please fix it in the appropriate command_*_config.py file\n")
         console.print("\n[bright_blue]You can run consistency check manually by running:\n")
         console.print("\nbreeze setup check-all-params-in-groups\n")
+    logger.debug("<<< Exiting main()")
     return return_code
 
 

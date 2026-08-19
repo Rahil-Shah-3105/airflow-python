@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.callbacks.callback_requests import CallbackRequest
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseCallbackSink:
@@ -28,4 +30,6 @@ class BaseCallbackSink:
 
     def send(self, callback: CallbackRequest) -> None:
         """Send callback for execution."""
+        autoapi_log.debug(">>> Entering send(callback=%s)", callback)
+        autoapi_log.debug("<<< Exiting send(callback=%s)", callback)
         raise NotImplementedError()

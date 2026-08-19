@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.api_fastapi.auth.managers.models.base_user import BaseUser
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SimpleAuthManagerUser(BaseUser):
@@ -29,20 +31,34 @@ class SimpleAuthManagerUser(BaseUser):
     """
 
     def __init__(self, *, username: str, role: str | None, teams: list[str] | None = None) -> None:
+        autoapi_log.debug(">>> Entering __init__(username=%s,role=%s,teams=%s)", username, role, teams)
+        autoapi_log.debug("__init__(self=%s,username=%s,role=%s,teams=%s): self.username → %s", self, username, role, teams, self.username)
+        autoapi_log.debug("__init__(username=%s,role=%s,teams=%s): username → %s", username, role, teams, username)
+        autoapi_log.debug("__init__(self=%s,username=%s,role=%s,teams=%s): self.teams → %s", self, username, role, teams, self.teams)
+        autoapi_log.debug("__init__(self=%s,username=%s,role=%s,teams=%s): self.role → %s", self, username, role, teams, self.role)
         self.username = username
         self.role = role
         self.teams = teams or []
+        autoapi_log.debug("<<< Exiting __init__(username=%s,role=%s,teams=%s)", username, role, teams)
 
     def get_id(self) -> str:
+        autoapi_log.debug(">>> Entering get_id()")
+        autoapi_log.debug("<<< Exiting get_id()")
         return self.username
 
     def get_name(self) -> str:
+        autoapi_log.debug(">>> Entering get_name()")
+        autoapi_log.debug("<<< Exiting get_name()")
         return self.username
 
     def __eq__(self, other):
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, SimpleAuthManagerUser):
             return False
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return self.username == other.username and self.role == other.role and self.teams == other.teams
 
     def __hash__(self):
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash(self.username)

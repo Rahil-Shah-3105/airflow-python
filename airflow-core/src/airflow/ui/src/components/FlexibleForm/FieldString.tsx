@@ -22,8 +22,10 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 export const FieldString = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldString(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
@@ -37,6 +39,7 @@ export const FieldString = ({ name, namespace = "default", onUpdate }: FlexibleF
     onUpdate(value);
   };
 
+logger.debug(`<<< Exiting FieldString(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <>
       <Input

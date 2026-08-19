@@ -26,14 +26,17 @@ import { Tooltip } from "src/components/ui";
 
 import DeletePoolButton from "./DeletePoolButton";
 import EditPoolButton from "./EditPoolButton";
+const logger = console;
 
 type PoolBarCardProps = {
   readonly pool: PoolResponse;
 };
 
 const PoolBarCard = ({ pool }: PoolBarCardProps) => {
+logger.debug(`>>> Entering PoolBarCard(pool=${pool})`);
   const { t: translate } = useTranslation("admin");
 
+logger.debug(`<<< Exiting PoolBarCard(pool=${pool})`);
   return (
     <Box borderColor="border.emphasized" borderRadius={8} borderWidth={1} mb={2} overflow="hidden">
       <Flex alignItems="center" bg="bg.muted" justifyContent="space-between" p={4}>

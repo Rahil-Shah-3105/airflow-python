@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "c3389cd7793f"
@@ -40,15 +42,21 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Add backfill to dag run model."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("backfill_id", sa.Integer(), nullable=True))
         batch_op.create_foreign_key(
             batch_op.f("dag_run_backfill_id_fkey"), "backfill", ["backfill_id"], ["id"]
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add backfill to dag run model."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("dag_run_backfill_id_fkey"), type_="foreignkey")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("backfill_id")

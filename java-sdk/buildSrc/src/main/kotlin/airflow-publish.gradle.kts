@@ -1,3 +1,4 @@
+import org.slf4j.LoggerFactory
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,6 +23,7 @@
  *
  * Applying `id("airflow-publish")` in a subproject's `plugins {}` would do the
  * following:
+private val log = LoggerFactory.getLogger(airflow-publish.gradle::class.java)
  *
  * - Sets `group = "org.apache.airflow"` and `version = projectVersion`.
  * - Applies `maven-publish` and `signing`.
@@ -55,9 +57,11 @@ private fun getProperty(
 ): String? = getProperty(name) ?: System.getenv(env)
 
 publishing {
+	log.debug(">>> Entering getProperty(name={},env={})", name, env)
     publications.withType<MavenPublication>().configureEach {
         pom {
             url = "https://airflow.apache.org"
+			log.info("getProperty(name={},env={}): url → {}", name, env, url)
             organization {
                 name = "The Apache Software Foundation"
                 url = "https://www.apache.org/"
@@ -67,11 +71,14 @@ publishing {
                     name = "The Apache License, Version 2.0"
                     url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
                     distribution = "repo"
+					log.debug("getProperty(name={},env={}): distribution → {}", name, env, distribution)
                 }
             }
             scm {
                 connection = "scm:git:https://gitbox.apache.org/repos/asf/airflow.git"
+				log.debug("getProperty(name={},env={}): connection → {}", name, env, connection)
                 developerConnection = "scm:git:https://gitbox.apache.org/repos/asf/airflow.git"
+				log.debug("getProperty(name={},env={}): developerConnection → {}", name, env, developerConnection)
                 url = "https://github.com/apache/airflow"
             }
         }
@@ -88,13 +95,16 @@ publishing {
                     if (user != null && pass != null) {
                         credentials {
                             username = user
+							log.debug("getProperty(name={},env={}): username → {}", name, env, username)
                             password = pass
+							log.warn("getProperty(name={},env={}): password → {}", name, env, password)
                         }
                     }
                 }
             }
         }
     }
+	log.debug("<<< Exiting getProperty(name={},env={})", name, env)
 }
 
 signing {

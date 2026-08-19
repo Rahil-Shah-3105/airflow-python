@@ -62,6 +62,7 @@ class GitHook(BaseHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema"],
             "relabeling": {
@@ -84,6 +85,7 @@ class GitHook(BaseHook):
                 )
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self, git_conn_id: str = "git_default", repo_url: str | None = None, *args, **kwargs
@@ -133,6 +135,7 @@ class GitHook(BaseHook):
     _SSH_REPO_URL_PATTERN = re.compile(r"^[^/@:]+@[^/:]+:")
 
     def _uses_ssh_transport_options(self) -> bool:
+        log.debug(">>> Entering _uses_ssh_transport_options()")
         # Heuristic: any SSH-specific option implies SSH; otherwise fall back to the URL scheme.
         # A bare ssh-config Host alias (no ``user@``) without SSH options is not detected.
         if any(
@@ -148,13 +151,17 @@ class GitHook(BaseHook):
         ):
             return True
         if not isinstance(self.repo_url, str):
+            log.debug("<<< Exiting _uses_ssh_transport_options()")
             return False
         return self.repo_url.startswith(("ssh://", "git+ssh://")) or bool(
             self._SSH_REPO_URL_PATTERN.match(self.repo_url)
         )
 
     def _build_ssh_command(self, key_path: str | None = None) -> str:
+        log.debug(">>> Entering _build_ssh_command(key_path=%s)", key_path)
         parts = ["ssh"]
+        log.debug("_build_ssh_command(key_path=%s): parts → %s", key_path, parts)
+        log.debug("_build_ssh_command(self=%s,key_path=%s): parts → %s", self, key_path, parts)
 
         if key_path:
             parts.append(f"-i {shlex.quote(key_path)}")
@@ -181,14 +188,19 @@ class GitHook(BaseHook):
         if self.ssh_port:
             parts.append(f"-p {self.ssh_port}")
 
+        log.debug("<<< Exiting _build_ssh_command(key_path=%s)", key_path)
         return " ".join(parts)
 
     def _process_git_auth_url(self):
+        log.debug(">>> Entering _process_git_auth_url()")
         if not isinstance(self.repo_url, str):
+            log.debug("<<< Exiting _process_git_auth_url()")
             return
         if self.auth_token and self.repo_url.startswith("https://"):
             encoded_user = urlquote(self.user_name, safe="")
+            log.debug("_process_git_auth_url(self=%s): encoded_user → %s", self, encoded_user)
             encoded_token = urlquote(self.auth_token, safe="")
+            log.debug("_process_git_auth_url(self=%s): encoded_token → %s", self, encoded_token)
             self.repo_url = self.repo_url.replace("https://", f"https://{encoded_user}:{encoded_token}@", 1)
         elif self.auth_token and self.repo_url.startswith("http://"):
             encoded_user = urlquote(self.user_name, safe="")
@@ -201,13 +213,18 @@ class GitHook(BaseHook):
             self.repo_url = os.path.expanduser(self.repo_url)
 
     def set_git_env(self, key: str | None = None) -> None:
+        log.debug(">>> Entering set_git_env(key=%s)", key)
         self.env["GIT_SSH_COMMAND"] = self._build_ssh_command(key)
+        log.debug("<<< Exiting set_git_env(key=%s)", key)
 
     @contextlib.contextmanager
     def _passphrase_askpass_env(self):
         """Set up SSH_ASKPASS so ssh can unlock passphrase-protected keys non-interactively."""
+        log.debug(">>> Entering _passphrase_askpass_env()")
         if not self.private_key_passphrase:
             yield
+            log.debug("<<< Exiting _passphrase_askpass_env()")
+            log.error("Exception in _passphrase_askpass_env()", exc_info=True)
             return
 
         with tempfile.NamedTemporaryFile(mode="w", suffix=".sh", delete=True) as askpass_script:
@@ -216,16 +233,21 @@ class GitHook(BaseHook):
             os.chmod(askpass_script.name, stat.S_IRWXU)
 
             old_askpass = os.environ.get("SSH_ASKPASS")
+            log.debug("_passphrase_askpass_env(self=%s): old_askpass → %s", self, old_askpass)
             old_display = os.environ.get("DISPLAY")
+            log.debug("_passphrase_askpass_env(self=%s): old_display → %s", self, old_display)
             old_askpass_require = os.environ.get("SSH_ASKPASS_REQUIRE")
+            log.debug("_passphrase_askpass_env(self=%s): old_askpass_require → %s", self, old_askpass_require)
             try:
                 os.environ["SSH_ASKPASS"] = askpass_script.name
                 os.environ["SSH_ASKPASS_REQUIRE"] = "force"
                 # DISPLAY must be set for SSH_ASKPASS to be used
                 os.environ.setdefault("DISPLAY", ":")
+                log.debug("_passphrase_askpass_env(self=%s): environ → %s", self, environ)
                 self.env["SSH_ASKPASS"] = askpass_script.name
                 self.env["SSH_ASKPASS_REQUIRE"] = "force"
                 self.env.setdefault("DISPLAY", os.environ["DISPLAY"])
+                log.debug("_passphrase_askpass_env(self=%s): env → %s", self, env)
                 yield
             finally:
                 for var, old_val in [
@@ -240,7 +262,9 @@ class GitHook(BaseHook):
 
     @contextlib.contextmanager
     def configure_hook_env(self):
+        log.debug(">>> Entering configure_hook_env()")
         if self.private_key:
+            log.error("Exception in configure_hook_env()", exc_info=True)
             with tempfile.NamedTemporaryFile(mode="w", delete=True) as tmp_keyfile:
                 tmp_keyfile.write(self.private_key)
                 tmp_keyfile.flush()
@@ -257,4 +281,5 @@ class GitHook(BaseHook):
             yield
         else:
             self.set_git_env(self.key_file)
+            log.debug("<<< Exiting configure_hook_env()")
             yield

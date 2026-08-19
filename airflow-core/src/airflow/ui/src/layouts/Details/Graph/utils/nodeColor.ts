@@ -19,12 +19,14 @@
 import type { Node as ReactFlowNode } from "@xyflow/react";
 
 import type { CustomNodeProps } from "src/components/Graph/reactflowUtils";
+const logger = console;
 
 export const nodeColor = (
   { data: { depth, height, isOpen, taskInstance, width }, type }: ReactFlowNode<CustomNodeProps>,
   evenColor?: string,
   oddColor?: string,
 ): string => {
+logger.debug(`>>> Entering nodeColor(depth=${depth},height=${height},isOpen=${isOpen},taskInstance=${taskInstance},width=${width},type=${type},evenColor=${evenColor},oddColor=${oddColor})`);
   if (height === undefined || width === undefined || type === "join") {
     return "";
   }
@@ -39,5 +41,6 @@ export const nodeColor = (
     return oddColor ?? "";
   }
 
+logger.debug(`<<< Exiting nodeColor(depth=${depth},height=${height},isOpen=${isOpen},taskInstance=${taskInstance},width=${width},type=${type},evenColor=${evenColor},oddColor=${oddColor})`);
   return "";
 };

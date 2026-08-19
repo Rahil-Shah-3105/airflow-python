@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -48,7 +49,9 @@ export const STATE_PRIORITY: Array<string> = [
 export const sortStateEntries = (
   childStates: Record<string, number> | null | undefined,
 ): Array<[string, number]> => {
+logger.debug(`>>> Entering sortStateEntries(childStates=${childStates})`);
   if (!childStates) {
+logger.debug(`<<< Exiting sortStateEntries(childStates=${childStates})`);
     return [];
   }
 

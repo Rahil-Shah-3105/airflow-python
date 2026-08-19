@@ -29,6 +29,7 @@ import {
 } from "openapi/queries";
 import type { ApiError } from "openapi/requests";
 import type { ClearTaskInstancesBody, TaskInstanceCollectionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -44,10 +45,13 @@ export const useClearTaskInstances = ({
   dagRunId: string;
   onSuccessConfirm: () => void;
 }) => {
+logger.debug(`>>> Entering useClearTaskInstances(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation("dags");
+logger.debug(`useClearTaskInstances(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     let detail: string;
     let description: string;
 
@@ -84,12 +88,14 @@ export const useClearTaskInstances = ({
       }),
       type: "error",
     });
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async (
     _: TaskInstanceCollectionResponse,
     variables: { dagId: string; requestBody: ClearTaskInstancesBody },
   ) => {
+	logger.debug(`>>> Entering onSuccess(_=${_},variables=${variables})`);
     // deduplication using set as user can clear multiple map index of the same task_id.
     const taskInstanceKeys = [
       ...new Set(
@@ -128,8 +134,10 @@ export const useClearTaskInstances = ({
     ]);
 
     onSuccessConfirm();
+	logger.debug(`<<< Exiting onSuccess(_=${_},variables=${variables})`);
   };
 
+logger.debug(`<<< Exiting useClearTaskInstances(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   return useTaskInstanceServicePostClearTaskInstances({
     onError,
     onSuccess,

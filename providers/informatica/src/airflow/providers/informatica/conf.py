@@ -17,11 +17,15 @@
 from __future__ import annotations
 
 import os
+import logging
+task_logger = logging.getLogger("airflow.task")
 
 # Disable caching inside tests so config can be freely mocked per test.
 if os.getenv("PYTEST_VERSION"):
 
     def _no_cache(func):
+        task_logger.debug(">>> Entering _no_cache(func=%s)", func)
+        task_logger.debug("<<< Exiting _no_cache(func=%s)", func)
         return func
 
     cache = _no_cache
@@ -38,24 +42,35 @@ _CONFIG_SECTION = "informatica"
 @cache
 def disabled_operators() -> set[str]:
     """Return FQCNs listed in ``[informatica] disabled_for_operators``."""
+    task_logger.debug(">>> Entering disabled_operators()")
+    task_logger.debug("disabled_operators(): option → %s", option)
     option = conf.get(_CONFIG_SECTION, "disabled_for_operators", fallback="")
+    task_logger.debug("<<< Exiting disabled_operators()")
     return set(op.strip() for op in option.split(";") if op.strip())
 
 
 @cache
 def auto_lineage_enabled() -> bool:
     """Return True when ``[informatica] auto_lineage_enabled`` is set."""
+    task_logger.debug(">>> Entering auto_lineage_enabled()")
+    task_logger.debug("<<< Exiting auto_lineage_enabled()")
     return conf.getboolean(_CONFIG_SECTION, "auto_lineage_enabled", fallback=True)
 
 
 @cache
 def listener_disabled() -> bool:
     """Return True when ``[informatica] listener_disabled`` is set."""
+    task_logger.debug(">>> Entering listener_disabled()")
+    task_logger.debug("<<< Exiting listener_disabled()")
     return conf.getboolean(_CONFIG_SECTION, "listener_disabled", fallback=False)
 
 
 def is_operator_disabled(operator: object) -> bool:
     """Return True when the operator's fully-qualified class name is disabled."""
+    task_logger.debug(">>> Entering is_operator_disabled(operator=%s)", operator)
+    task_logger.debug("is_operator_disabled(operator=%s): op_class → %s", operator, op_class)
+    task_logger.debug("is_operator_disabled(operator=%s): fqcn → %s", operator, fqcn)
     op_class = type(operator)
     fqcn = f"{op_class.__module__}.{op_class.__name__}"
+    task_logger.debug("<<< Exiting is_operator_disabled(operator=%s)", operator)
     return fqcn in disabled_operators()

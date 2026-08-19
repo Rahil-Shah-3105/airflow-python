@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraSensor(BaseSensorOperator):
@@ -55,11 +57,19 @@ class JiraSensor(BaseSensorOperator):
         self.method_params = method_params or {}
 
     def poke(self, context: Context) -> Any:
+        logger.debug(">>> Entering poke(context=%s)", context)
         hook = JiraHook(jira_conn_id=self.jira_conn_id)
+        logger.debug("poke(context=%s): hook → %s", context, hook)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         resource = hook.get_conn()
+        logger.debug("poke(context=%s): resource → %s", context, resource)
+        logger.debug("poke(self=%s,context=%s): resource → %s", self, context, resource)
         jira_result = getattr(resource, self.method_name)(**self.method_params)
+        logger.debug("poke(context=%s): jira_result → %s", context, jira_result)
+        logger.debug("poke(self=%s,context=%s): jira_result → %s", self, context, jira_result)
         if self.result_processor is None:
             return jira_result
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return self.result_processor(jira_result)
 
 
@@ -106,9 +116,11 @@ class JiraTicketSensor(JiraSensor):
 
     def issue_field_checker(self, jira_result: dict) -> bool | None:
         """Check issue using different conditions to prepare to evaluate sensor."""
+        logger.debug(">>> Entering issue_field_checker(jira_result=%s)", jira_result)
         result = None
         if jira_result is not None and self.field is not None and self.expected_value is not None:
             field_val = jira_result.get("fields", {}).get(self.field, None)
+            logger.debug("issue_field_checker(self=%s,jira_result=%s): field_val → %s", self, jira_result, field_val)
             if field_val is not None:
                 if isinstance(field_val, list):
                     result = self.expected_value in field_val
@@ -129,4 +141,5 @@ class JiraTicketSensor(JiraSensor):
             )
         else:
             self.log.info("Issue field %s don't have expected value %s yet.", self.field, self.expected_value)
+        logger.debug("<<< Exiting issue_field_checker(jira_result=%s)", jira_result)
         return result

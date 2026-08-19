@@ -22,6 +22,8 @@ from typing import Any
 
 from fastapi import APIRouter
 from fastapi.types import DecoratedCallable
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AirflowRouter(APIRouter):
@@ -34,12 +36,15 @@ class AirflowRouter(APIRouter):
         **kwargs: Any,
     ) -> Callable[[DecoratedCallable], DecoratedCallable]:
         def decorator(func: DecoratedCallable) -> DecoratedCallable:
+            autoapi_log.debug(">>> Entering decorator(func=%s)", func)
             self.add_api_route(
                 path,
                 func,
                 operation_id=operation_id or func.__name__,
                 **kwargs,
             )
+            autoapi_log.debug("decorator(func=%s): operation_id → %s", func, operation_id)
+            autoapi_log.debug("<<< Exiting decorator(func=%s)", func)
             return func
 
         return decorator

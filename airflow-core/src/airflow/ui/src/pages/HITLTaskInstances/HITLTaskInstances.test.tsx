@@ -23,6 +23,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as OpenapiQueries from "openapi/queries";
 import type * as SrcUtils from "src/utils";
+const logger = console;
 import { Wrapper } from "src/utils/Wrapper";
 
 import { HITLTaskInstances } from "./HITLTaskInstances";
@@ -99,8 +100,10 @@ const emptyHitlResponse = {
 };
 
 const lastListingCall = () => {
+logger.debug('>>> Entering lastListingCall()');
   const { calls } = vi.mocked(useTaskInstanceServiceGetHitlDetails).mock;
 
+logger.debug('<<< Exiting lastListingCall()');
   return calls.at(-1);
 };
 
@@ -193,10 +196,13 @@ describe("HITLTaskInstances – auto-refresh predicate", () => {
   }) => number | false;
 
   const getRefetchInterval = (): RefetchPredicate => {
+	logger.debug('>>> Entering getRefetchInterval()');
     const args = lastListingCall();
     const options = args?.[2] as { refetchInterval?: RefetchPredicate } | undefined;
+	logger.debug(`getRefetchInterval(): args → ${args}`);
 
     if (options?.refetchInterval === undefined) {
+	logger.debug('<<< Exiting getRefetchInterval()');
       throw new Error("refetchInterval predicate not registered on the listing query");
     }
 

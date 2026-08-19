@@ -31,6 +31,7 @@ TEST_GROUP=${1}
 TEST_SCOPE=${2}
 
 function core_tests() {
+	echo ">>> Entering core_tests()" >&2
     echo "${COLOR_BLUE}Running core tests${COLOR_RESET}"
     set +e
     if [[ "${TEST_SCOPE}" == "DB" ]]; then
@@ -73,9 +74,11 @@ function core_tests() {
         exit "${RESULT}"
     fi
     echo "${COLOR_GREEN}Core tests completed successfully${COLOR_RESET}"
+	echo "<<< Exiting core_tests()" >&2
 }
 
 function providers_tests() {
+	echo ">>> Entering providers_tests()" >&2
     echo "${COLOR_BLUE}Running providers tests${COLOR_RESET}"
     set +e
     if [[ "${TEST_SCOPE}" == "DB" ]]; then
@@ -118,37 +121,45 @@ function providers_tests() {
         exit "${RESULT}"
     fi
     echo "${COLOR_GREEN}Providers tests completed successfully${COLOR_RESET}"
+	echo "<<< Exiting providers_tests()" >&2
 }
 
 
 function task_sdk_tests() {
+	echo ">>> Entering task_sdk_tests()" >&2
     echo "${COLOR_BLUE}Running Task SDK tests${COLOR_RESET}"
     set -x
     breeze testing task-sdk-tests
     set +x
     echo "${COLOR_BLUE}Task SDK tests completed${COLOR_RESET}"
+	echo "<<< Exiting task_sdk_tests()" >&2
 }
 
 function go_sdk_tests() {
+	echo ">>> Entering go_sdk_tests()" >&2
     echo "${COLOR_BLUE}Running Go SDK tests${COLOR_RESET}"
     set -x
     cd go-sdk
     go test -v ./...
     set +x
     echo "${COLOR_BLUE}Go SDK tests completed${COLOR_RESET}"
+	echo "<<< Exiting go_sdk_tests()" >&2
 }
 
 
 function airflow_ctl_tests() {
+	echo ">>> Entering airflow_ctl_tests()" >&2
     echo "${COLOR_BLUE}Running Airflow CTL tests${COLOR_RESET}"
     set -x
     breeze testing airflow-ctl-tests
     set +x
     echo "${COLOR_BLUE}Airflow CTL tests completed${COLOR_RESET}"
+	echo "<<< Exiting airflow_ctl_tests()" >&2
 }
 
 
 function run_tests() {
+	echo ">>> Entering run_tests()" >&2
     if [[ "${TEST_GROUP}" == "core" ]]; then
         core_tests
     elif [[ "${TEST_GROUP}" == "providers" ]]; then
@@ -163,6 +174,7 @@ function run_tests() {
         echo "Unknown test group: ${TEST_GROUP}"
         exit 1
     fi
+	echo "<<< Exiting run_tests()" >&2
 }
 
 run_tests

@@ -29,6 +29,8 @@ from pathlib import Path
 
 import yaml
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -42,22 +44,29 @@ console = Console(color_system="standard", width=200)
 
 def check_file(the_file: Path) -> int:
     """Returns number of wrong checkout instructions in the workflow file"""
+    logger.debug(">>> Entering check_file(the_file=%s)", the_file)
     error_num = 0
+    logger.debug("check_file(the_file=%s): error_num → %s", the_file, error_num)
     res = yaml.safe_load(the_file.read_text())
+    logger.debug("check_file(the_file=%s): res → %s", the_file, res)
     console.print(f"Checking file [yellow]{the_file}[/]")
     for job in res["jobs"].values():
         if job.get("steps") is None:
             continue
         for step in job["steps"]:
             uses = step.get("uses")
+            logger.debug("check_file(the_file=%s): uses → %s", the_file, uses)
             pretty_step = yaml.safe_dump(step, indent=2)
+            logger.debug("check_file(the_file=%s): pretty_step → %s", the_file, pretty_step)
             if uses is not None and uses.startswith("actions/checkout"):
                 with_clause = step.get("with")
+                logger.debug("check_file(the_file=%s): with_clause → %s", the_file, with_clause)
                 if with_clause is None:
                     console.print(f"\n[red]The `with` clause is missing in step:[/]\n\n{pretty_step}")
                     error_num += 1
                     continue
                 path = with_clause.get("path")
+                logger.debug("check_file(the_file=%s): path → %s", the_file, path)
                 if path == "constraints":
                     # This is a special case - we are ok with persisting credentials in constraints
                     # step, because we need them to push constraints back to the repository in "canary"
@@ -70,6 +79,8 @@ def check_file(the_file: Path) -> int:
                     # backport checkout-for-backport step and create pr for cherry-picker. This is ok for
                     # security, because cherry picker pushing it only in the `main` branch of the repository
                     # and only for unprotected backport branch
+                    logger.debug("check_file(the_file=%s): persist_credentials → <redacted>", the_file)
+                    logger.debug("check_file(the_file=%s): persist_credentials → %s", the_file, persist_credentials)
                     continue
                 persist_credentials = with_clause.get("persist-credentials")
                 if persist_credentials is None:
@@ -85,6 +96,7 @@ def check_file(the_file: Path) -> int:
                     )
                     error_num += 1
                     continue
+    logger.debug("<<< Exiting check_file(the_file=%s)", the_file)
     return error_num
 
 

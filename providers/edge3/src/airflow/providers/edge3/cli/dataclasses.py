@@ -26,6 +26,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from airflow.providers.edge3.models.edge_worker import EdgeWorkerState
     from airflow.providers.edge3.worker_api.datamodels import EdgeJobFetched
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -38,11 +40,17 @@ class MaintenanceMarker:
     @property
     def json(self) -> str:
         """Get the maintenance status as JSON."""
+        log.debug(">>> Entering json()")
+        log.debug("<<< Exiting json()")
         return json.dumps(asdict(self))
 
     @staticmethod
     def from_json(json_str: str) -> MaintenanceMarker:
         """Create a Maintenance object from JSON."""
+        log.debug(">>> Entering from_json(json_str=%s)", json_str)
+        import time; __log_start = time.time()
+        log.info("from_json(json_str)=%s: database operation took %s ms", json_str, int((time.time() - __log_start) * 1000))
+        log.debug("<<< Exiting from_json(json_str=%s)", json_str)
         return MaintenanceMarker(**json.loads(json_str))
 
 
@@ -84,31 +92,43 @@ class Job:
     @property
     def is_running(self) -> bool:
         """Check if the job is still running."""
+        log.debug(">>> Entering is_running()")
         if isinstance(self.process, subprocess.Popen):
             return self.process.poll() is None
+        log.debug("<<< Exiting is_running()")
         return self.process.is_alive()
 
     @property
     def is_success(self) -> bool:
         """Check if the job was successful."""
+        log.debug(">>> Entering is_success()")
         if isinstance(self.process, subprocess.Popen):
             return self.process.returncode == 0
+        log.debug("<<< Exiting is_success()")
         return self.process.exitcode == 0
 
     def failure_details(self) -> str:
         """Format failure details, reading error text from the error file if available."""
+        log.debug(">>> Entering failure_details()")
         error_output = ""
+        log.debug("failure_details(self=%s): error_output → %s", self, error_output)
+        log.debug("failure_details(): error_output → %s", error_output)
         if self.stderr_file_path and self.stderr_file_path.exists():
             error_output = self.stderr_file_path.read_bytes().decode(errors="backslashreplace").strip()
         if isinstance(self.process, subprocess.Popen):
             ex_txt = f"Task subprocess exited with code {self.process.returncode}"
+            log.debug("failure_details(self=%s): ex_txt → %s", self, ex_txt)
+            log.debug("failure_details(): ex_txt → %s", ex_txt)
         else:
             ex_txt = f"Task fork exited with code {self.process.exitcode}"
         if error_output:
             ex_txt = f"{ex_txt}\n{error_output}"
+        log.debug("<<< Exiting failure_details()")
         return ex_txt
 
     def cleanup(self) -> None:
         """Remove transient files owned by this job."""
+        log.debug(">>> Entering cleanup()")
         if self.stderr_file_path:
+            log.debug("<<< Exiting cleanup()")
             self.stderr_file_path.unlink(missing_ok=True)

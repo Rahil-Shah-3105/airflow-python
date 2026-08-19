@@ -44,6 +44,7 @@ import { type ButtonGroupOption, ButtonGroupToggle } from "src/components/ui/But
 import type { DagView } from "src/constants/dagView";
 import { dependenciesKey } from "src/constants/localStorage";
 import type { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
+const logger = console;
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 import { useContainerWidth } from "src/utils/useContainerWidth";
@@ -118,9 +119,12 @@ export const PanelButtons = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(containerRef);
   const handleLimitChange = (event: SelectValueChangeDetails<{ label: string; value: Array<string> }>) => {
+	logger.debug(`>>> Entering handleLimitChange(event=${event})`);
     const runLimit = Number(event.value[0]);
 
+	logger.debug(`handleLimitChange(event=${event}): runLimit → ${runLimit}`);
     setLimit(runLimit);
+	logger.debug(`<<< Exiting handleLimitChange(event=${event})`);
   };
 
   const enableResponsiveOptions = dagView === "gantt";
@@ -137,10 +141,12 @@ export const PanelButtons = ({
   }, [defaultLimit, enableResponsiveOptions, limit, setLimit]);
 
   const handleDepsChange = (event: SelectValueChangeDetails<{ label: string; value: Array<string> }>) => {
+	logger.debug(`>>> Entering handleDepsChange(event=${event})`);
     if (event.value[0] === undefined || event.value[0] === "tasks" || !deps.includes(event.value[0])) {
       removeDependencies();
     } else {
       setDependencies(event.value[0]);
+	logger.debug(`<<< Exiting handleDepsChange(event=${event})`);
     }
   };
 
@@ -180,10 +186,12 @@ export const PanelButtons = ({
   ];
 
   const handleDagViewChange = (view: DagView) => {
+	logger.debug(`>>> Entering handleDagViewChange(view=${view})`);
     if (view === dagView) {
       handleFocus(view);
     } else {
       setDagView(view);
+	logger.debug(`<<< Exiting handleDagViewChange(view=${view})`);
     }
   };
 

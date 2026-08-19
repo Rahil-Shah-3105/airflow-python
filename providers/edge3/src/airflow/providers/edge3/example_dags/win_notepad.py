@@ -38,6 +38,8 @@ from airflow.sdk import Param
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class NotepadOperator(BaseOperator):
@@ -46,15 +48,23 @@ class NotepadOperator(BaseOperator):
     template_fields: Sequence[str] = "text"
 
     def __init__(self, text: str, **kwargs):
+        log.debug(">>> Entering __init__(text=%s)", text)
         self.text = text
+        log.debug("__init__(self=%s,text=%s): self.text → %s", self, text, self.text)
         super().__init__(**kwargs)
+        log.debug("<<< Exiting __init__(text=%s)", text)
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
         tmp_file = Path(gettempdir()) / "airflow_test.txt"
         with open(tmp_file, "w", encoding="utf8") as textfile:
+            log.debug("execute(context=%s): tmp_file → %s", context, tmp_file)
+            log.debug("execute(self=%s,context=%s): tmp_file → %s", self, context, tmp_file)
             textfile.write(self.text)
         check_call(["notepad.exe", tmp_file])
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
         with open(tmp_file, encoding="utf8") as textfile:
+            log.debug("<<< Exiting execute(context=%s)", context)
             return textfile.read()
 
 

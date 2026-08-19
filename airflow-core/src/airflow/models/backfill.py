@@ -144,7 +144,9 @@ class UnknownActiveBackfills(AirflowException):
 
     def __init__(self, dag_id: str):
         super().__init__(f"Unable to determine the number of active backfills for DAG {dag_id}")
+        log.debug(">>> Entering __init__(dag_id=%s)", dag_id)
 
+        log.debug("<<< Exiting __init__(dag_id=%s)", dag_id)
 
 class ReprocessBehavior(str, Enum):
     """
@@ -198,6 +200,8 @@ class Backfill(Base):
     )
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return f"Backfill({self.dag_id=}, {self.from_date=}, {self.to_date=})"
 
 
@@ -249,12 +253,15 @@ class BackfillDagRun(Base):
 
     @validates("sort_ordinal")
     def validate_sort_ordinal(self, key: str, val: int) -> int:
+        log.debug(">>> Entering validate_sort_ordinal(key=%s,val=%s)", key, val)
         if val < 1:
             raise ValueError("sort_ordinal must be >= 1")
+        log.debug("<<< Exiting validate_sort_ordinal(key=%s,val=%s)", key, val)
         return val
 
 
 def _get_latest_dag_run_row_query(*, dag_id: str, info: DagRunInfo):
+    log.debug(">>> Entering _get_latest_dag_run_row_query(dag_id=%s,info=%s)", dag_id, info)
     from airflow.models import DagRun
 
     stmt = select(DagRun).where(DagRun.dag_id == dag_id)
@@ -269,11 +276,15 @@ def _get_latest_dag_run_row_query(*, dag_id: str, info: DagRunInfo):
     if info.logical_date is not None:
         stmt = stmt.where(DagRun.logical_date == info.logical_date)
     stmt = stmt.order_by(DagRun.start_date.is_(None), DagRun.start_date.desc())
+    log.debug("_get_latest_dag_run_row_query(dag_id=%s,info=%s): stmt → %s", dag_id, info, stmt)
+    log.debug("<<< Exiting _get_latest_dag_run_row_query(dag_id=%s,info=%s)", dag_id, info)
     return stmt.limit(1)
 
 
 def _get_dag_run_no_create_reason(dr, reprocess_behavior: ReprocessBehavior) -> str | None:
+    log.debug(">>> Entering _get_dag_run_no_create_reason(dr=%s,reprocess_behavior=%s)", dr, reprocess_behavior)
     non_create_reason = None
+    log.debug("_get_dag_run_no_create_reason(dr=%s,reprocess_behavior=%s): non_create_reason → %s", dr, reprocess_behavior, non_create_reason)
     if dr.state not in (DagRunState.SUCCESS, DagRunState.FAILED):
         non_create_reason = BackfillDagRunExceptionReason.IN_FLIGHT
     elif reprocess_behavior is ReprocessBehavior.NONE:
@@ -281,6 +292,7 @@ def _get_dag_run_no_create_reason(dr, reprocess_behavior: ReprocessBehavior) -> 
     elif reprocess_behavior is ReprocessBehavior.FAILED:
         if dr.state != DagRunState.FAILED:
             non_create_reason = BackfillDagRunExceptionReason.ALREADY_EXISTS
+    log.debug("<<< Exiting _get_dag_run_no_create_reason(dr=%s,reprocess_behavior=%s)", dr, reprocess_behavior)
     return non_create_reason
 
 
@@ -735,16 +747,22 @@ def _create_backfill(
 
 def _cleanup_partial_backfill(backfill: Backfill, session: Session) -> None:
     """Best-effort removal of a partially-created backfill after a lock error."""
+    log.debug(">>> Entering _cleanup_partial_backfill(backfill=%s,session=%s)", backfill, session)
     from airflow.models.dagrun import DagRun
 
+    import time; __log_start = time.time()
     try:
         session.rollback()
+        log.info("_cleanup_partial_backfill(backfill,session)=%s,%s: database operation took %s ms", backfill, session, int((time.time() - __log_start) * 1000))
         session.execute(delete(BackfillDagRun).where(BackfillDagRun.backfill_id == backfill.id))
         session.execute(delete(DagRun).where(DagRun.backfill_id == backfill.id))
         session.delete(backfill)
+        log.info("_cleanup_partial_backfill(backfill,session)=%s,%s: delete operation took %s ms", backfill, session, int((time.time() - __log_start) * 1000))
         session.commit()
     except Exception:
+        log.error("Exception in _cleanup_partial_backfill(backfill=%s,session=%s)", backfill, session, exc_info=True)
         session.rollback()
+        log.debug("<<< Exiting _cleanup_partial_backfill(backfill=%s,session=%s)", backfill, session)
 
 
 def _create_runs_partitioned(

@@ -43,6 +43,8 @@ from airflow_breeze.utils.host_info_utils import Architecture, get_host_architec
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BUILD_CACHE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 K8S_ENV_PATH = AIRFLOW_ROOT_PATH / ".venv"
 K8S_CLUSTERS_PATH = BUILD_CACHE_PATH / ".k8s-clusters"
@@ -69,40 +71,55 @@ USED_SOCKETS: set[int] = set()
 
 
 def get_kind_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.debug(">>> Entering get_kind_cluster_name(python=%s,kubernetes_version=%s)", python, kubernetes_version)
+    logger.debug("<<< Exiting get_kind_cluster_name(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return f"airflow-python-{python}-{kubernetes_version}"
 
 
 def get_kubectl_cluster_name(python: str, kubernetes_version: str) -> str:
+    logger.debug(">>> Entering get_kubectl_cluster_name(python=%s,kubernetes_version=%s)", python, kubernetes_version)
+    logger.debug("<<< Exiting get_kubectl_cluster_name(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return f"kind-{get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)}"
 
 
 def get_config_folder(python: str, kubernetes_version: str) -> Path:
+    logger.debug(">>> Entering get_config_folder(python=%s,kubernetes_version=%s)", python, kubernetes_version)
+    logger.debug("<<< Exiting get_config_folder(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return K8S_CLUSTERS_PATH / get_kind_cluster_name(python=python, kubernetes_version=kubernetes_version)
 
 
 def get_kubeconfig_file(python: str, kubernetes_version: str) -> Path:
+    logger.debug(">>> Entering get_kubeconfig_file(python=%s,kubernetes_version=%s)", python, kubernetes_version)
+    logger.debug("<<< Exiting get_kubeconfig_file(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kubeconfig"
 
 
 def get_kind_cluster_config_path(python: str, kubernetes_version: str) -> Path:
+    logger.debug(">>> Entering get_kind_cluster_config_path(python=%s,kubernetes_version=%s)", python, kubernetes_version)
+    logger.debug("<<< Exiting get_kind_cluster_config_path(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return get_config_folder(python=python, kubernetes_version=kubernetes_version) / ".kindconfig.yaml"
 
 
 def get_architecture_string_for_urls() -> str:
+    logger.debug(">>> Entering get_architecture_string_for_urls()")
     architecture, machine = get_host_architecture()
     if architecture == Architecture.X86_64:
         return "amd64"
     if architecture == Architecture.ARM:
+        logger.debug("<<< Exiting get_architecture_string_for_urls()")
+        logger.debug("get_architecture_string_for_urls(): msg → %s", msg)
         return "arm64"
     msg = f"The architecture {architecture} is not supported when downloading kubernetes tools!"
     raise SystemExit(msg)
 
 
 def _download_with_retries(num_tries, path, tool, url):
+    logger.debug(">>> Entering _download_with_retries(num_tries=%s,path=%s,tool=%s,url=%s)", num_tries, path, tool, url)
     while num_tries:
         try:
             request.urlretrieve(url, str(path))
             st = os.stat(str(path))
+            logger.debug("_download_with_retries(num_tries=%s,path=%s,tool=%s,url=%s): st → %s", num_tries, path, tool, url, st)
             os.chmod(str(path), st.st_mode | stat.S_IEXEC)
             break
         except OSError as e:
@@ -113,6 +130,7 @@ def _download_with_retries(num_tries, path, tool, url):
             console_print(
                 f"[warning]Retrying: {num_tries} retries  left on error while downloading {tool} tool: {e}"
             )
+            logger.debug("<<< Exiting _download_with_retries(num_tries=%s,path=%s,tool=%s,url=%s)", num_tries, path, tool, url)
 
 
 def _download_tool_if_needed(
@@ -189,6 +207,8 @@ def _download_tool_if_needed(
 
 
 def _download_kind_if_needed():
+    logger.debug(">>> Entering _download_kind_if_needed()")
+    logger.debug("_download_kind_if_needed(): version → %s", version)
     _download_tool_if_needed(
         tool="kind",
         version=KIND_VERSION,
@@ -198,14 +218,21 @@ def _download_kind_if_needed():
         f"{KIND_VERSION}/kind-{get_host_os()}-{get_architecture_string_for_urls()}",
         path=KIND_BIN_PATH,
     )
+    logger.debug("_download_kind_if_needed(): tool → %s", tool)
 
+    logger.debug("<<< Exiting _download_kind_if_needed()")
 
 def _download_kubectl_if_needed():
+    logger.debug(">>> Entering _download_kubectl_if_needed()")
+    logger.debug("_download_kubectl_if_needed(): kubectl_version → %s", kubectl_version)
+    import time; __log_start = time.time()
     import requests
 
     kubectl_version = requests.get(
         "https://storage.googleapis.com/kubernetes-release/release/stable.txt"
     ).text
+    logger.info("_download_kubectl_if_needed()=: external service call took %s ms", int((time.time() - __log_start) * 1000))
+    logger.debug("_download_kubectl_if_needed(): version → %s", version)
     _download_tool_if_needed(
         tool="kubectl",
         version=kubectl_version,
@@ -215,9 +242,13 @@ def _download_kubectl_if_needed():
         f"{kubectl_version}/bin/{get_host_os()}/{get_architecture_string_for_urls()}/kubectl",
         path=KUBECTL_BIN_PATH,
     )
+    logger.debug("_download_kubectl_if_needed(): tool → %s", tool)
 
+    logger.debug("<<< Exiting _download_kubectl_if_needed()")
 
 def _download_helm_if_needed():
+    logger.debug(">>> Entering _download_helm_if_needed()")
+    logger.debug("_download_helm_if_needed(): version → %s", version)
     _download_tool_if_needed(
         tool="helm",
         version=HELM_VERSION,
@@ -228,9 +259,13 @@ def _download_helm_if_needed():
         path=HELM_BIN_PATH,
         uncompress_file=f"{get_host_os()}-{get_architecture_string_for_urls()}/helm",
     )
+    logger.debug("_download_helm_if_needed(): tool → %s", tool)
 
+    logger.debug("<<< Exiting _download_helm_if_needed()")
 
 def _download_skaffold_if_needed():
+    logger.debug(">>> Entering _download_skaffold_if_needed()")
+    logger.debug("_download_skaffold_if_needed(): version → %s", version)
     _download_tool_if_needed(
         tool="skaffold",
         version=SKAFFOLD_VERSION,
@@ -240,9 +275,12 @@ def _download_skaffold_if_needed():
         f"{SKAFFOLD_VERSION}/skaffold-{get_host_os()}-{get_architecture_string_for_urls()}",
         path=SKAFFOLD_BIN_PATH,
     )
+    logger.debug("_download_skaffold_if_needed(): tool → %s", tool)
 
+    logger.debug("<<< Exiting _download_skaffold_if_needed()")
 
 def _check_architecture_supported():
+    logger.debug(">>> Entering _check_architecture_supported()")
     architecture, machine = get_host_architecture()
     if architecture not in ALLOWED_ARCHITECTURES:
         console_print(
@@ -250,27 +288,39 @@ def _check_architecture_supported():
             f"of the supported: {ALLOWED_ARCHITECTURES}. The original machine: {machine}"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting _check_architecture_supported()")
 
 
 def make_sure_helm_installed():
+    logger.debug(">>> Entering make_sure_helm_installed()")
     K8S_CLUSTERS_PATH.mkdir(parents=True, exist_ok=True)
     _check_architecture_supported()
     _download_helm_if_needed()
+    logger.debug("<<< Exiting make_sure_helm_installed()")
 
 
 def make_sure_skaffold_installed():
+    logger.debug(">>> Entering make_sure_skaffold_installed()")
     K8S_CLUSTERS_PATH.mkdir(parents=True, exist_ok=True)
     _check_architecture_supported()
     _download_skaffold_if_needed()
+    logger.debug("<<< Exiting make_sure_skaffold_installed()")
 
 
 def make_sure_kubernetes_tools_are_installed():
+    logger.debug(">>> Entering make_sure_kubernetes_tools_are_installed()")
+    logger.debug("make_sure_kubernetes_tools_are_installed(): text → %s", text)
+    logger.debug("make_sure_kubernetes_tools_are_installed(): env → %s", env)
+    logger.debug("make_sure_kubernetes_tools_are_installed(): capture_output → %s", capture_output)
+    logger.debug("make_sure_kubernetes_tools_are_installed(): check → %s", check)
     K8S_CLUSTERS_PATH.mkdir(parents=True, exist_ok=True)
     _check_architecture_supported()
     _download_kind_if_needed()
     _download_kubectl_if_needed()
     _download_helm_if_needed()
     new_env = os.environ.copy()
+    logger.debug("make_sure_kubernetes_tools_are_installed(): new_env → %s", new_env)
+    logger.debug("make_sure_kubernetes_tools_are_installed(): result → %s", result)
     new_env["PATH"] = str(K8S_BIN_BASE_PATH) + os.pathsep + new_env["PATH"]
     result = run_command(
         ["helm", "repo", "list"],
@@ -288,14 +338,18 @@ def make_sure_kubernetes_tools_are_installed():
             check=False,
             env=new_env,
         )
+        logger.debug("<<< Exiting make_sure_kubernetes_tools_are_installed()")
 
 
 def sync_virtualenv(force_venv_setup: bool) -> RunCommandResult:
+    logger.debug(">>> Entering sync_virtualenv(force_venv_setup=%s)", force_venv_setup)
     uv_sync_cmd = ["uv", "sync"]
+    logger.debug("sync_virtualenv(force_venv_setup=%s): uv_sync_cmd → %s", force_venv_setup, uv_sync_cmd)
     if force_venv_setup:
         uv_sync_cmd.append("--reinstall")
     if os.environ.get("CI", "false") == "true":
         uv_sync_cmd.append("--no-progress")
+    logger.debug("<<< Exiting sync_virtualenv(force_venv_setup=%s)", force_venv_setup)
     return run_command(uv_sync_cmd, cwd=KUBERNETES_TEST_PATH, check=False)
 
 
@@ -325,9 +379,11 @@ def run_command_with_k8s_env(
 
 
 def get_k8s_env(python: str, kubernetes_version: str, executor: str | None = None) -> dict[str, str]:
+    logger.debug(">>> Entering get_k8s_env(python=%s,kubernetes_version=%s,executor=%s)", python, kubernetes_version, executor)
     from packaging.version import Version
 
     new_env = os.environ.copy()
+    logger.debug("get_k8s_env(python=%s,kubernetes_version=%s,executor=%s): new_env → %s", python, kubernetes_version, executor, new_env)
     new_env["PATH"] = str(K8S_BIN_BASE_PATH) + os.pathsep + new_env["PATH"]
     new_env["KUBECONFIG"] = str(get_kubeconfig_file(python=python, kubernetes_version=kubernetes_version))
     new_env["KINDCONFIG"] = str(
@@ -336,14 +392,17 @@ def get_k8s_env(python: str, kubernetes_version: str, executor: str | None = Non
     _, api_server_port = get_kubernetes_port_numbers(python=python, kubernetes_version=kubernetes_version)
     new_env["CLUSTER_FORWARDED_PORT"] = str(api_server_port)
     kubectl_cluster_name = get_kubectl_cluster_name(python=python, kubernetes_version=kubernetes_version)
+    logger.debug("get_k8s_env(python=%s,kubernetes_version=%s,executor=%s): kubectl_cluster_name → %s", python, kubernetes_version, executor, kubectl_cluster_name)
     if executor:
         new_env["PS1"] = f"({kubectl_cluster_name}:{executor})> "
         new_env["EXECUTOR"] = executor
     use_flask_appbuilder = Version(python) < Version("3.13")
+    logger.debug("get_k8s_env(python=%s,kubernetes_version=%s,executor=%s): use_flask_appbuilder → %s", python, kubernetes_version, executor, use_flask_appbuilder)
     if use_flask_appbuilder:
         new_env["USE_FAB_AUTH_MANAGER"] = "true"
     else:
         new_env["USE_FAB_AUTH_MANAGER"] = "false"
+    logger.debug("<<< Exiting get_k8s_env(python=%s,kubernetes_version=%s,executor=%s)", python, kubernetes_version, executor)
     return new_env
 
 
@@ -352,30 +411,39 @@ END_PORT_RANGE = 49000
 
 
 def _get_free_port() -> int:
+    logger.debug(">>> Entering _get_free_port()")
+    logger.debug("_get_free_port(): port → %s", port)
+    logger.info("_get_free_port(): port → %s", port)
     while True:
         port = random.randrange(START_PORT_RANGE, END_PORT_RANGE)
         if port in USED_SOCKETS:
             continue
         s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        logger.debug("_get_free_port(): s → %s", s)
         try:
             s.bind(("127.0.0.1", port))
             s.close()
         except OSError:
+            logger.error("Exception in _get_free_port()", exc_info=True)
             continue
         finally:
             s.close()
         USED_SOCKETS.add(port)
+        logger.debug("<<< Exiting _get_free_port()")
         return port
 
 
 def _get_kind_cluster_config_content(python: str, kubernetes_version: str) -> dict[str, Any] | None:
+    logger.debug(">>> Entering _get_kind_cluster_config_content(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     config_path = get_kind_cluster_config_path(python=python, kubernetes_version=kubernetes_version)
+    logger.debug("_get_kind_cluster_config_content(python=%s,kubernetes_version=%s): config_path → %s", python, kubernetes_version, config_path)
     if not config_path.exists():
         console_print(f"[warning]The kind cluster config file {config_path} does not exist!")
         return None
 
     import yaml
 
+    logger.debug("<<< Exiting _get_kind_cluster_config_content(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return yaml.safe_load(config_path.read_text())
 
 
@@ -384,12 +452,18 @@ def set_random_cluster_ports(python: str, kubernetes_version: str, output: Outpu
     Creates cluster config file and returns sockets keeping the ports bound.
     The sockets should be closed just before creating the cluster.
     """
+    logger.debug(">>> Entering set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s)", python, kubernetes_version, output)
+    logger.debug("set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s): config → %s", python, kubernetes_version, output, config)
+    logger.info("set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s): config → %s", python, kubernetes_version, output, config)
     forwarded_port_number = _get_free_port()
+    logger.debug("set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s): forwarded_port_number → %s", python, kubernetes_version, output, forwarded_port_number)
     k8s_api_server_port = _get_free_port()
+    logger.debug("set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s): k8s_api_server_port → %s", python, kubernetes_version, output, k8s_api_server_port)
     get_console(output=output).print(
         f"[info]Random ports: K8S API: {k8s_api_server_port}, API Server: {forwarded_port_number}"
     )
     cluster_conf_path = get_kind_cluster_config_path(python=python, kubernetes_version=kubernetes_version)
+    logger.debug("set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s): cluster_conf_path → %s", python, kubernetes_version, output, cluster_conf_path)
     config = (
         (AIRFLOW_ROOT_PATH / "scripts" / "ci" / "kubernetes" / "kind-cluster-conf.yaml")
         .read_text()
@@ -400,26 +474,37 @@ def set_random_cluster_ports(python: str, kubernetes_version: str, output: Outpu
     get_console(output=output).print(f"[info]Config created in {cluster_conf_path}:\n")
     get_console(output=output).print(config)
     get_console(output=output).print("\n")
+    logger.debug("<<< Exiting set_random_cluster_ports(python=%s,kubernetes_version=%s,output=%s)", python, kubernetes_version, output)
 
 
 def get_kubernetes_port_numbers(python: str, kubernetes_version: str) -> tuple[int, int]:
+    logger.debug(">>> Entering get_kubernetes_port_numbers(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     conf = _get_kind_cluster_config_content(python=python, kubernetes_version=kubernetes_version)
+    logger.debug("get_kubernetes_port_numbers(python=%s,kubernetes_version=%s): conf → %s", python, kubernetes_version, conf)
     if not conf:
         return 0, 0
     k8s_api_server_port = conf["networking"]["apiServerPort"]
+    logger.debug("get_kubernetes_port_numbers(python=%s,kubernetes_version=%s): k8s_api_server_port → %s", python, kubernetes_version, k8s_api_server_port)
     api_server_port = conf["nodes"][1]["extraPortMappings"][0]["hostPort"]
+    logger.debug("get_kubernetes_port_numbers(python=%s,kubernetes_version=%s): api_server_port → %s", python, kubernetes_version, api_server_port)
+    logger.debug("<<< Exiting get_kubernetes_port_numbers(python=%s,kubernetes_version=%s)", python, kubernetes_version)
     return k8s_api_server_port, api_server_port
 
 
 def _attempt_to_connect(port_number: int, output: Output | None, wait_seconds: int = 0) -> bool:
+    logger.debug(">>> Entering _attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s)", port_number, output, wait_seconds)
     import requests
 
     start_time = datetime.now(timezone.utc)
+    logger.debug("_attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s): start_time → %s", port_number, output, wait_seconds, start_time)
+    logger.debug("_attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s): sleep_seconds → %s", port_number, output, wait_seconds, sleep_seconds)
+    logger.info("_attempt_to_connect(port_number,output,wait_seconds)=%s,%s,%s: external service call took %s ms", port_number, output, wait_seconds, int((time.time() - __log_start) * 1000))
     sleep_seconds = 5
     for attempt in itertools.count(1):
         get_console(output=output).print(f"[info]Connecting to localhost:{port_number}. Num try: {attempt}")
         try:
             response = requests.get(f"http://localhost:{port_number}/api/v2/monitor/health")
+            logger.debug("_attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s): response → %s", port_number, output, wait_seconds, response)
         except ConnectionError:
             get_console(output=output).print(
                 f"The api server is not yet ready at http://localhost:{port_number}/api/v2/monitor/health "
@@ -438,12 +523,14 @@ def _attempt_to_connect(port_number: int, output: Output | None, wait_seconds: i
                 f"{response.status_code}: {response.reason}"
             )
         current_time = datetime.now(timezone.utc)
+        logger.debug("_attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s): current_time → %s", port_number, output, wait_seconds, current_time)
         if current_time - start_time > timedelta(seconds=wait_seconds):
             if wait_seconds > 0:
                 get_console(output=output).print(f"[error]More than {wait_seconds} passed. Exiting.")
             break
         get_console(output=output).print(f"Sleeping for {sleep_seconds} seconds.")
         sleep(sleep_seconds)
+    logger.debug("<<< Exiting _attempt_to_connect(port_number=%s,output=%s,wait_seconds=%s)", port_number, output, wait_seconds)
     return False
 
 

@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionOperator(BaseOperator):
@@ -123,6 +125,8 @@ class AnthropicAgentSessionOperator(BaseOperator):
     @cached_property
     def hook(self) -> AnthropicHook:
         """Return an instance of the AnthropicHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AnthropicHook(conn_id=self.conn_id)
 
     def execute(self, context: Context) -> str | None:
@@ -130,33 +134,48 @@ class AnthropicAgentSessionOperator(BaseOperator):
         if self.vault_ids:
             create_kwargs["vault_ids"] = self.vault_ids
         if self.session_resources:
+            logger.debug("execute(self=%s,context=%s): agent → %s", self, context, agent)
+            logger.debug("execute(self=%s,context=%s): session → %s", self, context, session)
             create_kwargs["resources"] = self.session_resources
         session = self.hook.create_session(
             agent=self.agent_id, environment_id=self.environment_id, **create_kwargs
         )
         self.session_id = session.id
+        logger.debug("execute(self=%s,context=%s): self.session_id → %s", self, context, self.session_id)
         context["ti"].xcom_push(key="session_id", value=session.id)
         self.log.info("Started Anthropic session %s for agent %s", session.id, self.agent_id)
 
         try:
             if self.outcome is not None:
                 response = self.hook.send_event(session.id, {"type": "user.define_outcome", **self.outcome})
+                logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
             else:
                 response = self.hook.send_event(
                     session.id,
                     {"type": "user.message", "content": [{"type": "text", "text": self.message}]},
                 )
         except Exception:
+            logger.error("Exception in execute(context=%s)", context, exc_info=True)
             # send_event failed after create_session allocated the container; tear it down.
             self._archive_session(session.id)
+            logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+            logger.debug("execute(self=%s,context=%s): kickoff_event_id → %s", self, context, kickoff_event_id)
+            logger.debug("execute(self=%s,context=%s): expect_outcome → %s", self, context, expect_outcome)
+            logger.debug("execute(self=%s,context=%s): sent → %s", self, context, sent)
             raise
         # Correlate completion against the kickoff event so a message run is not fooled by a
         # just-created idle session (the start race).
         sent = response.data
         kickoff_event_id = sent[-1].id if sent else None
 
+        logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
         expect_outcome = self.outcome is not None
         if self.deferrable:
+            logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+            logger.debug("execute(self=%s,context=%s): session_id → %s", self, context, session_id)
+            logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
             # Backstop the deferral slightly beyond the trigger's own end_time so the
             # trigger's clean "timeout" event (which tears the session down) wins the race
             # rather than a generic AirflowTaskTimeout. A user-set execution_timeout still
@@ -188,12 +207,15 @@ class AnthropicAgentSessionOperator(BaseOperator):
             # the server-side container running; archive it best-effort before failing.
             self._archive_session(session.id)
             raise
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return session.id
 
     def execute_complete(self, context: Context, event: Any = None) -> str:
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         event = validate_execute_complete_event(event)
         # The deferred task is a fresh instance; restore the session id from the event.
         self.session_id = event["session_id"]
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): self.session_id → %s", self, context, event, self.session_id)
         status = event["status"]
         if status == "timeout":
             self._archive_session(self.session_id)
@@ -208,7 +230,9 @@ class AnthropicAgentSessionOperator(BaseOperator):
 
     def _archive_session(self, session_id: str | None) -> None:
         """Best-effort teardown of the server-side session (frees its container)."""
+        logger.debug(">>> Entering _archive_session(session_id=<redacted>)")
         if not session_id:
+            logger.debug("<<< Exiting _archive_session(session_id=<redacted>)")
             return
         try:
             self.hook.archive_session(session_id)
@@ -224,4 +248,6 @@ class AnthropicAgentSessionOperator(BaseOperator):
         trigger's ``on_kill``. On older Airflow the session of a killed deferred task is not
         archived automatically; archive it manually via the hook.
         """
+        logger.debug(">>> Entering on_kill()")
+        logger.debug("<<< Exiting on_kill()")
         self._archive_session(self.session_id)

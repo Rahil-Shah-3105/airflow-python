@@ -30,6 +30,8 @@ from airflow.sdk.exceptions import AirflowSkipException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Create some placeholder operators
@@ -39,6 +41,8 @@ class EmptySkipOperator(BaseOperator):
     ui_color = "#e8b7e4"
 
     def execute(self, context: Context):
+        autoapi_log.debug(">>> Entering execute(context=%s)", context)
+        autoapi_log.debug("<<< Exiting execute(context=%s)", context)
         raise AirflowSkipException
 
 
@@ -49,6 +53,11 @@ def create_test_pipeline(suffix, trigger_rule):
     :param str suffix: Suffix to append to the operator task_ids
     :param str trigger_rule: TriggerRule for the join task
     """
+    autoapi_log.debug(">>> Entering create_test_pipeline(suffix=%s,trigger_rule=%s)", suffix, trigger_rule)
+    autoapi_log.debug("create_test_pipeline(suffix=%s,trigger_rule=%s): skip_operator → %s", suffix, trigger_rule, skip_operator)
+    autoapi_log.debug("create_test_pipeline(suffix=%s,trigger_rule=%s): always_true → %s", suffix, trigger_rule, always_true)
+    autoapi_log.debug("create_test_pipeline(suffix=%s,trigger_rule=%s): join → %s", suffix, trigger_rule, join)
+    autoapi_log.debug("create_test_pipeline(suffix=%s,trigger_rule=%s): final → %s", suffix, trigger_rule, final)
     skip_operator = EmptySkipOperator(task_id=f"skip_operator_{suffix}")
     always_true = EmptyOperator(task_id=f"always_true_{suffix}")
     join = EmptyOperator(task_id=trigger_rule, trigger_rule=trigger_rule)
@@ -57,6 +66,7 @@ def create_test_pipeline(suffix, trigger_rule):
     skip_operator >> join
     always_true >> join
     join >> final
+    autoapi_log.debug("<<< Exiting create_test_pipeline(suffix=%s,trigger_rule=%s)", suffix, trigger_rule)
 
 
 with DAG(

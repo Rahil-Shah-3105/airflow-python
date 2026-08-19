@@ -25,6 +25,8 @@ from airbyte_api.models import JobStatusEnum
 
 from airflow.providers.airbyte.hooks.airbyte import AirbyteHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteSyncTrigger(BaseTrigger):
@@ -60,6 +62,7 @@ class AirbyteSyncTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize AirbyteSyncTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.airbyte.triggers.airbyte.AirbyteSyncTrigger",
             {
@@ -70,10 +73,16 @@ class AirbyteSyncTrigger(BaseTrigger):
                 "execution_deadline": self.execution_deadline,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to Airbyte, polls for the pipeline run status."""
+        logger.debug(">>> Entering run()")
+        logger.debug("run(): now → %s", now)
+        logger.debug("run(self=%s): now → %s", self, now)
         hook = AirbyteHook(airbyte_conn_id=self.conn_id)
+        logger.debug("run(self=%s): hook → %s", self, hook)
+        logger.debug("run(): hook → %s", hook)
         try:
             while True:
                 now = time.time()
@@ -137,7 +146,9 @@ class AirbyteSyncTrigger(BaseTrigger):
                     )
                     return
         except Exception as e:
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
             yield TriggerEvent({"status": "error", "message": str(e), "job_id": self.job_id})
+            logger.debug("<<< Exiting run()")
             return
 
     async def is_still_running(self, hook: AirbyteHook) -> bool:
@@ -146,7 +157,9 @@ class AirbyteSyncTrigger(BaseTrigger):
 
         If job is in running state returns True if it is still running else return False
         """
+        logger.debug(">>> Entering is_still_running(hook=%s)", hook)
         job_run_status = hook.get_job_status(self.job_id)
+        logger.debug("is_still_running(self=%s,hook=%s): job_run_status → %s", self, hook, job_run_status)
         if job_run_status in (JobStatusEnum.RUNNING, JobStatusEnum.PENDING, JobStatusEnum.INCOMPLETE):
             self.log.debug(
                 "Job run status is: %s with context: %s", job_run_status, hook.get_job_details(self.job_id)

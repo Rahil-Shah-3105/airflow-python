@@ -23,6 +23,7 @@ import { BiTargetLock } from "react-icons/bi";
 import { type PoolServiceGetPoolsDefaultResponse, useAuthLinksServiceGetAuthMenus } from "openapi/queries";
 import { usePoolServiceGetPools } from "openapi/queries/queries";
 import type { ApiError } from "openapi/requests";
+const logger = console;
 import { PoolBar, UNLIMITED_SLOTS } from "src/components/PoolBar";
 import { StateIcon } from "src/components/StateIcon";
 import { RouterLink, Tooltip } from "src/components/ui";
@@ -30,8 +31,10 @@ import { useAutoRefresh } from "src/utils";
 import { type Slots, slotKeys } from "src/utils/slots";
 
 export const PoolSummary = () => {
+logger.debug('>>> Entering PoolSummary()');
   const { t: translate } = useTranslation("dashboard");
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true });
+logger.debug(`PoolSummary(): refetchInterval → ${refetchInterval}`);
 
   const { data: authLinks } = useAuthLinksServiceGetAuthMenus();
   const hasPoolsAccess = authLinks?.authorized_menu_items.includes("Pools");
@@ -42,6 +45,7 @@ export const PoolSummary = () => {
     {
       refetchInterval: (query) => {
         const apiError = query.state.error;
+		logger.debug(`PoolSummary(): hasPoolsAccess → ${hasPoolsAccess}`);
 
         return apiError?.status === 403 ? false : refetchInterval;
       },
@@ -54,6 +58,7 @@ export const PoolSummary = () => {
 
   const pools = data?.pools;
   const hasUnlimitedPool = pools?.some((pool) => pool.slots === UNLIMITED_SLOTS) ?? false;
+logger.debug(`PoolSummary(): hasUnlimitedPool → ${hasUnlimitedPool}`);
   const totalSlots = hasUnlimitedPool
     ? UNLIMITED_SLOTS
     : (pools?.reduce((sum, pool) => sum + pool.slots, 0) ?? 0);
@@ -96,6 +101,7 @@ export const PoolSummary = () => {
     });
   });
 
+logger.debug('<<< Exiting PoolSummary()');
   return (
     <Box w="100%">
       <Flex color="fg.muted" justifyContent="space-between" mb={2} w="100%">

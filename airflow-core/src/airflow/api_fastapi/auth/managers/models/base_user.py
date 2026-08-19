@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseUser:
@@ -25,6 +27,8 @@ class BaseUser:
 
     @abstractmethod
     def get_id(self) -> str: ...
+    autoapi_log.debug(">>> Entering get_id()")
 
     @abstractmethod
     def get_name(self) -> str: ...
+    autoapi_log.debug(">>> Entering get_name()")

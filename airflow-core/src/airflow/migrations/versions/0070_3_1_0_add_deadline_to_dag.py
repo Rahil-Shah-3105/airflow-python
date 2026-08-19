@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "dfee8bd5d574"
 down_revision = "fe199e1abd77"
@@ -37,11 +39,15 @@ airflow_version = "3.1.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     op.add_column(
         "dag",
         sa.Column("deadline", sa.JSON(), nullable=True),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_column("dag", "deadline")

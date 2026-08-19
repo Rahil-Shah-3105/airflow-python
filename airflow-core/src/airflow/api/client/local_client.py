@@ -25,15 +25,19 @@ from airflow.api.common import delete_dag, trigger_dag
 from airflow.exceptions import AirflowBadRequest, PoolNotFound
 from airflow.models.pool import Pool
 from airflow.utils.types import DagRunTriggeredByType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Client:
     """Local API client implementation."""
 
     def __init__(self, auth=None, session: httpx.Client | None = None):
+        autoapi_log.debug(">>> Entering __init__(auth=%s,session=%s)", auth, session)
         self._session: httpx.Client = session or httpx.Client()
         if auth:
             self._session.auth = auth
+            autoapi_log.debug("<<< Exiting __init__(auth=%s,session=%s)", auth, session)
 
     def trigger_dag(
         self,
@@ -71,27 +75,42 @@ class Client:
         return dag_run
 
     def delete_dag(self, dag_id):
+        autoapi_log.debug(">>> Entering delete_dag(dag_id=%s)", dag_id)
+        autoapi_log.debug("delete_dag(self=%s,dag_id=%s): count → %s", self, dag_id, count)
+        autoapi_log.debug("delete_dag(dag_id=%s): count → %s", dag_id, count)
         count = delete_dag.delete_dag(dag_id)
+        autoapi_log.debug("<<< Exiting delete_dag(dag_id=%s)", dag_id)
         return f"Removed {count} record(s)"
 
     def get_pool(self, name):
+        autoapi_log.debug(">>> Entering get_pool(name=%s)", name)
+        autoapi_log.debug("get_pool(self=%s,name=%s): pool → %s", self, name, pool)
+        autoapi_log.debug("get_pool(name=%s): pool → %s", name, pool)
         pool = Pool.get_pool(pool_name=name)
         if not pool:
             raise PoolNotFound(f"Pool {name} not found")
+        autoapi_log.debug("<<< Exiting get_pool(name=%s)", name)
         return pool.pool, pool.slots, pool.description, pool.include_deferred, pool.team_name
 
     def get_pools(self):
+        autoapi_log.debug(">>> Entering get_pools()")
+        autoapi_log.debug("<<< Exiting get_pools()")
         return [(p.pool, p.slots, p.description, p.include_deferred, p.team_name) for p in Pool.get_pools()]
 
     def create_pool(self, name, slots, description, include_deferred, team_name=None):
+        autoapi_log.debug(">>> Entering create_pool(name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s)", name, slots, description, include_deferred, team_name)
         if not (name and name.strip()):
             raise AirflowBadRequest("Pool name shouldn't be empty")
         pool_name_length = Pool.pool.property.columns[0].type.length
+        autoapi_log.debug("create_pool(self=%s,name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s): pool_name_length → %s", self, name, slots, description, include_deferred, team_name, pool_name_length)
         if len(name) > pool_name_length:
             raise AirflowBadRequest(f"Pool name cannot be more than {pool_name_length} characters")
         try:
             slots = int(slots)
+            autoapi_log.debug("create_pool(name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s): name → %s", name, slots, description, include_deferred, team_name, name)
+            autoapi_log.debug("create_pool(self=%s,name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s): pool → %s", self, name, slots, description, include_deferred, team_name, pool)
         except ValueError:
+            autoapi_log.error("Exception in create_pool(name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s)", name, slots, description, include_deferred, team_name, exc_info=True)
             raise AirflowBadRequest(f"Invalid value for `slots`: {slots}")
         pool = Pool.create_or_update_pool(
             name=name,
@@ -100,8 +119,13 @@ class Client:
             include_deferred=include_deferred,
             team_name=team_name,
         )
+        autoapi_log.debug("<<< Exiting create_pool(name=%s,slots=%s,description=%s,include_deferred=%s,team_name=%s)", name, slots, description, include_deferred, team_name)
         return pool.pool, pool.slots, pool.description, pool.team_name
 
     def delete_pool(self, name):
+        autoapi_log.debug(">>> Entering delete_pool(name=%s)", name)
+        autoapi_log.debug("delete_pool(self=%s,name=%s): pool → %s", self, name, pool)
         pool = Pool.delete_pool(name=name)
+        autoapi_log.debug("<<< Exiting delete_pool(name=%s)", name)
+        autoapi_log.debug("delete_pool(name=%s): pool → %s", name, pool)
         return pool.pool, pool.slots, pool.description

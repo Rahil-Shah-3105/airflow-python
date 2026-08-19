@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useVariableServiceGetVariablesKey, useVariableServicePatchVariable } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { VariableBody } from "src/pages/Variables/ManageVariable/VariableForm";
+const logger = console;
 
 export const useEditVariable = (
   initialVariable: VariableBody,
@@ -34,9 +35,11 @@ export const useEditVariable = (
 ) => {
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useEditVariable(initialVariable=${initialVariable},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useVariableServiceGetVariablesKey],
     });
@@ -52,10 +55,13 @@ export const useEditVariable = (
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useVariableServicePatchVariable({
@@ -64,6 +70,7 @@ export const useEditVariable = (
   });
 
   const editVariable = (editVariableRequestBody: VariableBody) => {
+	logger.debug(`>>> Entering editVariable(editVariableRequestBody=${editVariableRequestBody})`);
     const updateMask: Array<string> = [];
 
     if (editVariableRequestBody.value !== initialVariable.value) {
@@ -78,6 +85,7 @@ export const useEditVariable = (
 
     const parsedDescription =
       editVariableRequestBody.description === "" ? undefined : editVariableRequestBody.description;
+	logger.debug(`<<< Exiting editVariable(editVariableRequestBody=${editVariableRequestBody})`);
     const teamName = editVariableRequestBody.team_name === "" ? undefined : editVariableRequestBody.team_name;
 
     mutate({

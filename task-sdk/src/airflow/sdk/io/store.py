@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
 
     from airflow.sdk.io.typedef import Properties
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ObjectStore:
@@ -53,13 +54,17 @@ class ObjectStore:
         self.storage_options = storage_options
 
     def __str__(self):
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return f"{self.protocol}-{self.conn_id}" if self.conn_id else self.protocol
 
     @cached_property
     def fs(self) -> AbstractFileSystem:
+        log.debug(">>> Entering fs()")
         from airflow.sdk.io import get_fs
 
         # if the fs is provided in init, the next statement will be ignored
+        log.debug("<<< Exiting fs()")
         return get_fs(self.protocol, self.conn_id)
 
     @property
@@ -72,9 +77,12 @@ class ObjectStore:
 
         :return: deterministic the filesystem ID
         """
+        log.debug(">>> Entering fsid()")
         try:
             return self.fs.fsid
         except NotImplementedError:
+            log.error("Exception in fsid()", exc_info=True)
+            log.debug("<<< Exiting fsid()")
             return f"{self.fs.protocol}-{self.conn_id or 'env'}"
 
     def serialize(self):
@@ -89,9 +97,16 @@ class ObjectStore:
 
     @classmethod
     def deserialize(cls, data: dict[str, str], version: int):
+        log.debug(">>> Entering deserialize(data=%s,version=%s)", data, version)
         from airflow.sdk.io import has_fs
 
         if version > cls.__version__:
+            log.debug("deserialize(data=%s,version=%s): alias → %s", data, version, alias)
+            log.debug("deserialize(data=%s,version=%s): conn_id → %s", data, version, conn_id)
+            log.debug("deserialize(data=%s,version=%s): protocol → %s", data, version, protocol)
+            log.debug("deserialize(cls=%s,data=%s,version=%s): protocol → %s", cls, data, version, protocol)
+            log.debug("deserialize(cls=%s,data=%s,version=%s): conn_id → %s", cls, data, version, conn_id)
+            log.debug("deserialize(cls=%s,data=%s,version=%s): alias → %s", cls, data, version, alias)
             raise ValueError(f"Cannot deserialize version {version} for {cls.__name__}")
 
         protocol = data["protocol"]
@@ -108,9 +123,11 @@ class ObjectStore:
                 f"protocol {data['protocol']}. Please use attach() for this protocol and filesystem."
             )
 
+        log.debug("<<< Exiting deserialize(data=%s,version=%s)", data, version)
         return attach(protocol=protocol, conn_id=conn_id, storage_options=data["storage_options"])
 
     def __eq__(self, other: object) -> bool:
+        log.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, ObjectStore):
             return NotImplemented
         if self.conn_id != other.conn_id:
@@ -118,9 +135,13 @@ class ObjectStore:
         try:
             return self.fs == other.fs
         except ValueError:
+            log.error("Exception in __eq__(other=%s)", other, exc_info=True)
+            log.debug("<<< Exiting __eq__(other=%s)", other)
             return False
 
     def __hash__(self):
+        log.debug(">>> Entering __hash__()")
+        log.debug("<<< Exiting __hash__()")
         return hash((self.conn_id, self.fsid))
 
 

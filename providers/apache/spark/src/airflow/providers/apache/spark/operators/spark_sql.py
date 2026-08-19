@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkSqlOperator(BaseOperator):
@@ -93,17 +95,24 @@ class SparkSqlOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Call the SparkSqlHook to run the provided sql query."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         if self._hook is None:
             self._hook = self._get_hook()
+            logger.debug("execute(context=%s): self._hook → %s", context, self._hook)
         self._hook.run_query()
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         if self._hook is None:
             self._hook = self._get_hook()
+            logger.debug("on_kill(): self._hook → %s", self._hook)
         self._hook.kill()
+        logger.debug("<<< Exiting on_kill()")
 
     def _get_hook(self) -> SparkSqlHook:
         """Get SparkSqlHook."""
+        logger.debug(">>> Entering _get_hook()")
         return SparkSqlHook(
             sql=self.sql,
             conf=self._conf,

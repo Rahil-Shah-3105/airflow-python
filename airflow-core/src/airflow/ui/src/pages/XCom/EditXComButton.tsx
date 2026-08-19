@@ -24,15 +24,18 @@ import type { XComResponse } from "openapi/requests/types.gen";
 import { IconButton } from "src/components/ui";
 
 import XComModal from "./XComModal";
+const logger = console;
 
 type EditXComButtonProps = {
   readonly xcom: XComResponse;
 };
 
 const EditXComButton = ({ xcom }: EditXComButtonProps) => {
+logger.debug(`>>> Entering EditXComButton(xcom=${xcom})`);
   const { t: translate } = useTranslation("browse");
   const { onClose, onOpen, open } = useDisclosure();
 
+logger.debug(`<<< Exiting EditXComButton(xcom=${xcom})`);
   return (
     <>
       <IconButton label={translate("xcom.edit.title")} onClick={onOpen}>

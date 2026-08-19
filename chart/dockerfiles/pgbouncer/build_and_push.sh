@@ -43,8 +43,10 @@ TAG="${DOCKERHUB_USER}/${DOCKERHUB_REPO}:airflow-pgbouncer-${AIRFLOW_PGBOUNCER_V
 readonly TAG
 
 function center_text() {
+	echo ">>> Entering center_text()" >&2
     columns=$(tput cols || echo 80)
     printf "%*s\n" $(( (${#1} + columns) / 2)) "$1"
+	echo "<<< Exiting center_text()" >&2
 }
 
 cd "$( dirname "${BASH_SOURCE[0]}" )" || exit 1

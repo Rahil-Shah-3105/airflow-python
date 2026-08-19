@@ -32,6 +32,7 @@ import airflow.sdk.yaml as yaml  # noqa: F401
 if TYPE_CHECKING:
     from babel import Locale
     from pendulum import DateTime
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def ds_add(ds: str, days: int) -> str:
@@ -46,9 +47,11 @@ def ds_add(ds: str, days: int) -> str:
     >>> ds_add("2015-01-06", -5)
     '2015-01-01'
     """
+    log.debug(">>> Entering ds_add(ds=%s,days=%s)", ds, days)
     if not days:
         return str(ds)
     dt = datetime.strptime(str(ds), "%Y-%m-%d") + timedelta(days=days)
+    log.debug("<<< Exiting ds_add(ds=%s,days=%s)", ds, days)
     return dt.strftime("%Y-%m-%d")
 
 
@@ -67,6 +70,8 @@ def ds_format(ds: str, input_format: str, output_format: str) -> str:
     >>> ds_format("12/07/2024", "%d/%m/%Y", "%A %d %B %Y", "en_US")
     'Friday 12 July 2024'
     """
+    log.debug(">>> Entering ds_format(ds=%s,input_format=%s,output_format=%s)", ds, input_format, output_format)
+    log.debug("<<< Exiting ds_format(ds=%s,input_format=%s,output_format=%s)", ds, input_format, output_format)
     return datetime.strptime(str(ds), input_format).strftime(output_format)
 
 
@@ -80,8 +85,10 @@ def datetime_diff_for_humans(dt: Any, since: DateTime | None = None) -> str:
     :param since: When to display the date from. If ``None`` then the diff is
         between ``dt`` and now.
     """
+    log.debug(">>> Entering datetime_diff_for_humans(dt=%s,since=%s)", dt, since)
     import pendulum
 
+    log.debug("<<< Exiting datetime_diff_for_humans(dt=%s,since=%s)", dt, since)
     return pendulum.instance(dt).diff_for_humans(since)
 
 

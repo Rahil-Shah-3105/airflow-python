@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,6 +24,7 @@ import { AssetEvents as AssetEventsTable } from "src/components/Assets/AssetEven
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const AssetEvents = () => {
+logger.debug('>>> Entering AssetEvents()');
   const { dagId = "", runId = "" } = useParams();
 
   const refetchInterval = useAutoRefresh({ dagId });
@@ -41,5 +43,6 @@ export const AssetEvents = () => {
     refetchInterval: () => (isStatePending(dagRun?.state) ? refetchInterval : false),
   });
 
+logger.debug('<<< Exiting AssetEvents()');
   return <AssetEventsTable data={data} isLoading={isLoading} titleKey="common:sourceAssetEvent" />;
 };

@@ -27,6 +27,8 @@ from airflow.providers.imap.hooks.imap import ImapHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImapAttachmentSensor(BaseSensorOperator):
@@ -70,6 +72,11 @@ class ImapAttachmentSensor(BaseSensorOperator):
         :param context: The context that is being provided when poking.
         :return: True if attachment with the given name is present and False if not.
         """
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): mail_folder → %s", self, context, mail_folder)
+        logger.debug("poke(self=%s,context=%s): mail_filter → %s", self, context, mail_filter)
+        logger.debug("poke(self=%s,context=%s): check_regex → %s", self, context, check_regex)
+        logger.debug("poke(self=%s,context=%s): name → %s", self, context, name)
         self.log.info("Poking for %s", self.attachment_name)
 
         with ImapHook(imap_conn_id=self.conn_id) as imap_hook:

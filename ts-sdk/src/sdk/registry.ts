@@ -18,6 +18,7 @@
  */
 
 import type { TaskHandler } from "./task.js";
+const logger = console;
 
 // Mirrors the Python task-SDK KEY_REGEX and validate_key in airflow.sdk.definitions._internal.node.
 const KEY_REGEX = /^[\p{L}\p{N}_.-]+$/u;
@@ -25,6 +26,7 @@ const MAX_KEY_LENGTH = 250;
 
 function validateKey(name: string, value: string): void {
   if (typeof value !== "string" || !KEY_REGEX.test(value)) {
+	logger.debug(`>>> Entering validateKey(name=${name},value=${value})`);
     throw new Error(
       `${name} must be made of alphanumeric characters, dashes, dots, and underscores`,
     );
@@ -57,23 +59,30 @@ export class TaskRegistry {
     validateKey("dagId", dagId);
     validateKey("taskId", taskId);
     if (typeof handler !== "function") {
+	logger.debug(`>>> Entering register(registration=${registration},handler=${handler})`);
       throw new Error(`handler for Dag "${dagId}" task "${taskId}" must be a function`);
     }
     const dagTasks = this.#tasks.get(dagId) ?? new Map<string, TaskHandler>();
+	logger.debug(`register(registration=${registration},handler=${handler}): dagTasks → ${dagTasks}`);
     if (dagTasks.has(taskId)) {
       throw new Error(`Task "${taskId}" is already registered for Dag "${dagId}"`);
     }
     dagTasks.set(taskId, handler as TaskHandler);
     this.#tasks.set(dagId, dagTasks);
+	logger.debug(`<<< Exiting register(registration=${registration},handler=${handler})`);
   }
 
   /** Look up a registered handler. Returns `undefined` when no handler exists. */
   get(dagId: string, taskId: string): TaskHandler | undefined {
+	logger.debug(`>>> Entering get(dagId=${dagId},taskId=${taskId})`);
+	logger.debug(`<<< Exiting get(dagId=${dagId},taskId=${taskId})`);
     return this.#tasks.get(dagId)?.get(taskId);
   }
 
   /** List all registered tasks. */
   list(): TaskRegistration[] {
+	logger.debug('>>> Entering list()');
+	logger.debug('<<< Exiting list()');
     return [...this.#tasks.entries()].flatMap(([dagId, tasks]) =>
       [...tasks.keys()].map((taskId) => ({ dagId, taskId })),
     );
@@ -92,10 +101,14 @@ export function registerTask<TReturn = unknown>(
 
 /** Look up a registered handler. Returns `undefined` when no handler exists. */
 export function getRegisteredTask(dagId: string, taskId: string): TaskHandler | undefined {
+logger.debug(`>>> Entering getRegisteredTask(dagId=${dagId},taskId=${taskId})`);
+logger.debug(`<<< Exiting getRegisteredTask(dagId=${dagId},taskId=${taskId})`);
   return defaultRegistry.get(dagId, taskId);
 }
 
 /** List all registered tasks. */
 export function listRegisteredTasks(): TaskRegistration[] {
+logger.debug('>>> Entering listRegisteredTasks()');
+logger.debug('<<< Exiting listRegisteredTasks()');
   return defaultRegistry.list();
 }

@@ -20,6 +20,7 @@ import { HStack, Portal, Skeleton, Tooltip } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { DagRunState } from "openapi/requests/types.gen";
+const logger = console;
 import { StateBadge } from "src/components/StateBadge";
 import { RouterLink } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
@@ -35,9 +36,11 @@ type Props = {
 };
 
 export const DagRunStateCounts = ({ compact = false, counts, dagId, isLoading, stateCountLimit }: Props) => {
+logger.debug(`>>> Entering DagRunStateCounts(compact=${compact},counts=${counts},dagId=${dagId},isLoading=${isLoading},stateCountLimit=${stateCountLimit})`);
   const { t: translate } = useTranslation(["dags", "common"]);
   const gap = compact ? 0.5 : 1;
   const fontSize = compact ? "xs" : "sm";
+logger.debug(`DagRunStateCounts(compact=${compact},counts=${counts},dagId=${dagId},isLoading=${isLoading},stateCountLimit=${stateCountLimit}): fontSize → ${fontSize}`);
 
   if (isLoading || counts === undefined) {
     // Render skeletons sized to a typical badge so the row doesn't reflow when
@@ -56,11 +59,14 @@ export const DagRunStateCounts = ({ compact = false, counts, dagId, isLoading, s
   }
 
   const describeState = (state: DagRunState) => {
+	logger.debug(`>>> Entering describeState(state=${state})`);
     const count = counts[state] ?? 0;
     // A count that reached the API cap is only a lower bound; suffix it with "+".
     const isCapped = stateCountLimit !== undefined && count >= stateCountLimit;
+	logger.debug(`describeState(state=${state}): count → ${count}`);
     const formattedCount = `${count}${isCapped ? "+" : ""}`;
 
+	logger.debug(`<<< Exiting describeState(state=${state})`);
     return {
       formattedCount,
       isZero: count === 0,
@@ -73,6 +79,7 @@ export const DagRunStateCounts = ({ compact = false, counts, dagId, isLoading, s
 
   // One shared tooltip root per card instead of one per badge, so a page of Dag
   // cards doesn't mount hundreds of tooltip state machines (same pattern as RecentRuns).
+logger.debug(`<<< Exiting DagRunStateCounts(compact=${compact},counts=${counts},dagId=${dagId},isLoading=${isLoading},stateCountLimit=${stateCountLimit})`);
   return (
     <Tooltip.Root>
       <HStack data-testid={`run-state-counts-${dagId}`} gap={gap}>

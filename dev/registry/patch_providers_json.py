@@ -44,12 +44,17 @@ import sys
 from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
+import logging
+log = logging.getLogger(__name__)
 
 
 def patch(providers_json_path: Path, provider_id: str, versions: list[str]) -> int:
     """Append `versions` into the targeted provider's `versions[]`. Returns exit code."""
+    log.debug(">>> Entering patch(providers_json_path=%s,provider_id=%s,versions=%s)", providers_json_path, provider_id, versions)
     data = json.loads(providers_json_path.read_text())
+    log.debug("patch(providers_json_path=%s,provider_id=%s,versions=%s): data → %s", providers_json_path, provider_id, versions, data)
     target = next((p for p in data["providers"] if p["id"] == provider_id), None)
+    log.debug("patch(providers_json_path=%s,provider_id=%s,versions=%s): target → %s", providers_json_path, provider_id, versions, target)
     if target is None:
         print(
             f"ERROR: provider '{provider_id}' not found in {providers_json_path}. "
@@ -59,10 +64,12 @@ def patch(providers_json_path: Path, provider_id: str, versions: list[str]) -> i
         return 1
 
     existing = list(target.get("versions") or [])
+    log.debug("patch(providers_json_path=%s,provider_id=%s,versions=%s): existing → %s", providers_json_path, provider_id, versions, existing)
     # Always keep `provider.version` (latest) in `versions[]`. Without this,
     # patching into a previously-empty list could leave the latest field out
     # of providerVersions.js's authoritative filter.
     latest = target.get("version")
+    log.debug("patch(providers_json_path=%s,provider_id=%s,versions=%s): latest → %s", providers_json_path, provider_id, versions, latest)
     if latest and latest not in existing:
         existing.append(latest)
 
@@ -80,11 +87,14 @@ def patch(providers_json_path: Path, provider_id: str, versions: list[str]) -> i
     target["versions"] = existing
     providers_json_path.write_text(json.dumps(data, indent=2) + "\n")
     print(f"Patched {provider_id}: added {added or []}; versions list now has {len(existing)} entries")
+    log.debug("<<< Exiting patch(providers_json_path=%s,provider_id=%s,versions=%s)", providers_json_path, provider_id, versions)
     return 0
 
 
 def main() -> int:
+    log.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else "")
+    log.debug("main(): parser → %s", parser)
     parser.add_argument(
         "--providers-json",
         required=True,
@@ -96,13 +106,17 @@ def main() -> int:
         required=True,
         help="Provider ID (e.g. 'amazon', 'common-compat').",
     )
+    log.debug("main(): required → %s", required)
     parser.add_argument(
         "--version",
         required=True,
         action="append",
         help="Version(s) to add (repeat the flag for multiple).",
     )
+    log.debug("main(): type → %s", type)
+    log.debug("main(): help → %s", help)
     args = parser.parse_args()
+    log.debug("<<< Exiting main()")
     return patch(args.providers_json, args.provider, args.version)
 
 

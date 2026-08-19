@@ -23,18 +23,24 @@ from urllib.parse import urlparse
 from airflow.plugins_manager import AirflowPlugin
 from airflow.providers.common.compat.sdk import conf
 from airflow.providers.common.compat.version_compat import AIRFLOW_V_3_1_PLUS
+import logging
+log = logging.getLogger(__name__)
 
 _PLUGIN_PREFIX = "/hitl-review"
 
 
 def _get_base_url_path(path: str) -> str:
     """Construct URL path with webserver base_url prefix for non-root deployments."""
+    log.debug(">>> Entering _get_base_url_path(path=%s)", path)
     base_url = conf.get("api", "base_url", fallback="/")
+    log.debug("_get_base_url_path(path=%s): base_url → %s", path, base_url)
     if base_url.startswith(("http://", "https://")):
         base_path = urlparse(base_url).path
+        log.debug("_get_base_url_path(path=%s): base_path → %s", path, base_path)
     else:
         base_path = base_url
     base_path = base_path.rstrip("/")
+    log.debug("<<< Exiting _get_base_url_path(path=%s)", path)
     return base_path + path
 
 
@@ -46,11 +52,16 @@ def _get_bundle_url() -> str:
     correctly in Vite dev mode, where import() resolves relative to the script
     origin (5173) rather than the document origin (28080).
     """
+    log.debug(">>> Entering _get_bundle_url()")
     path = _get_base_url_path(f"{_PLUGIN_PREFIX}/static/main.umd.cjs")
+    log.debug("_get_bundle_url(): path → %s", path)
     base_url = conf.get("api", "base_url", fallback="/")
+    log.debug("_get_bundle_url(): base_url → %s", base_url)
     if base_url.startswith(("http://", "https://")):
         parsed = urlparse(base_url)
+        log.debug("_get_bundle_url(): parsed → %s", parsed)
         return f"{parsed.scheme}://{parsed.netloc}" + path
+    log.debug("<<< Exiting _get_bundle_url()")
     return path
 
 
@@ -83,8 +94,11 @@ if AIRFLOW_V_3_1_PLUS:
     from airflow.utils.state import TaskInstanceState
 
     def _get_session():
+        log.debug(">>> Entering _get_session()")
         with create_session(scoped=False) as session:
+            log.error("Exception in _get_session()", exc_info=True)
             yield session
+            log.debug("<<< Exiting _get_session()")
 
     SessionDep = Annotated[Session, Depends(_get_session)]
 
@@ -230,9 +244,12 @@ if AIRFLOW_V_3_1_PLUS:
 
     def _get_map_index(q: str = Query("-1", alias="map_index")) -> int:
         """Parse map_index query; use -1 when placeholder unreplaced (e.g. ``{MAP_INDEX}``) or invalid."""
+        log.debug(">>> Entering _get_map_index(q=%s)", q)
         try:
             return int(q)
         except (ValueError, TypeError):
+            log.error("Exception in _get_map_index(q=%s)", q, exc_info=True)
+            log.debug("<<< Exiting _get_map_index(q=%s)", q)
             return -1
 
     MapIndexDep = Annotated[int, Depends(_get_map_index)]
@@ -248,6 +265,8 @@ if AIRFLOW_V_3_1_PLUS:
     @hitl_review_app.get("/health")
     async def health() -> dict[str, str]:
         """Liveness check."""
+        log.debug(">>> Entering health()")
+        log.debug("<<< Exiting health()")
         return {"status": "ok"}
 
     @hitl_review_app.get(

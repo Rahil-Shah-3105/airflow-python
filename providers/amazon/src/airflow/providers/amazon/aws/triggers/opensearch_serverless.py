@@ -24,6 +24,8 @@ from airflow.utils.helpers import exactly_one
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCollectionActiveTrigger(AwsBaseWaiterTrigger):
@@ -66,4 +68,6 @@ class OpenSearchServerlessCollectionActiveTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return OpenSearchServerlessHook(aws_conn_id=self.aws_conn_id)

@@ -41,6 +41,8 @@ from airflow.utils.session import NEW_SESSION, create_session, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class VariableDisplayMapper:
@@ -49,7 +51,11 @@ class VariableDisplayMapper:
     @staticmethod
     def keys_only(var) -> dict[str, str]:
         """Return only variable keys. Accepts Variable model or dict with 'key'."""
+        autoapi_log.debug(">>> Entering keys_only(var=%s)", var)
+        autoapi_log.debug("keys_only(var=%s): key → %s", var, key)
+        autoapi_log.warning("keys_only(var=%s): key → %s", var, key)
         key = var.key if hasattr(var, "key") else var["key"]
+        autoapi_log.debug("<<< Exiting keys_only(var=%s)", var)
         return {"key": key}
 
     @staticmethod
@@ -74,13 +80,19 @@ def variables_list(args):
     values; use --hide-sensitive to mask all variable values (since individual
     variables cannot be automatically classified as sensitive or not).
     """
+    autoapi_log.debug(">>> Entering variables_list(args=%s)", args)
+    autoapi_log.debug("variables_list(args=%s): show_values → %s", args, show_values)
+    autoapi_log.debug("variables_list(args=%s): hide_sensitive → %s", args, hide_sensitive)
     show_values = getattr(args, "show_values", False)
     hide_sensitive = getattr(args, "hide_sensitive", False)
 
     if hide_sensitive and not show_values:
         raise SystemExit("--hide-sensitive can only be used with --show-values")
+        autoapi_log.debug("<<< Exiting variables_list(args=%s)", args)
 
     def _mapper(var):
+        autoapi_log.debug(">>> Entering _mapper(var=%s)", var)
+        autoapi_log.debug("<<< Exiting _mapper(var=%s)", var)
         return VariableDisplayMapper.with_values(var, hide_sensitive)
 
     with create_session() as session:
@@ -98,14 +110,18 @@ def variables_list(args):
 @providers_configuration_loaded
 def variables_get(args):
     """Display variable by a given name."""
+    autoapi_log.debug(">>> Entering variables_get(args=%s)", args)
     try:
         if args.default is None:
             var = Variable.get(args.key, deserialize_json=args.json)
+            autoapi_log.debug("variables_get(args=%s): var → %s", args, var)
             print(var)
         else:
             var = Variable.get(args.key, deserialize_json=args.json, default_var=args.default)
             print(var)
     except (ValueError, KeyError) as e:
+        autoapi_log.error("Exception in variables_get(args=%s): %s", args, str(e), exc_info=True)
+        autoapi_log.debug("<<< Exiting variables_get(args=%s)", args)
         raise SystemExit(str(e).strip("'\""))
 
 
@@ -114,8 +130,10 @@ def variables_get(args):
 @providers_configuration_loaded
 def variables_set(args):
     """Create new variable with a given name, value and description."""
+    autoapi_log.debug(">>> Entering variables_set(args=%s)", args)
     Variable.set(args.key, args.value, args.description, serialize_json=args.json)
     print(f"Variable {args.key} created")
+    autoapi_log.debug("<<< Exiting variables_set(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -123,8 +141,10 @@ def variables_set(args):
 @providers_configuration_loaded
 def variables_delete(args):
     """Delete variable by a given name."""
+    autoapi_log.debug(">>> Entering variables_delete(args=%s)", args)
     Variable.delete(args.key)
     print(f"Variable {args.key} deleted")
+    autoapi_log.debug("<<< Exiting variables_delete(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -133,12 +153,15 @@ def variables_delete(args):
 @provide_session
 def variables_import(args, *, session: Session = NEW_SESSION):
     """Import variables from a given file."""
+    autoapi_log.debug(">>> Entering variables_import(args=%s,session=%s)", args, session)
     if not os.path.exists(args.file):
         raise SystemExit("Missing variables file.")
 
     try:
         var_json = load_variables(args.file)
+        autoapi_log.debug("variables_import(args=%s,session=%s): var_json → %s", args, session, var_json)
     except (AirflowUnsupportedFileTypeException, AirflowFileParseException, VariableNotUnique) as e:
+        autoapi_log.error("Exception in variables_import(args=%s,session=%s): %s", args, session, str(e), exc_info=True)
         raise SystemExit(str(e))
     except FileNotFoundError:
         raise SystemExit("Missing variables file.")
@@ -146,6 +169,9 @@ def variables_import(args, *, session: Session = NEW_SESSION):
         raise SystemExit(f"Failed to load variables file: {e}")
 
     suc_count = fail_count = 0
+    autoapi_log.debug("variables_import(args=%s,session=%s): suc_count → %s", args, session, suc_count)
+    autoapi_log.debug("variables_import(args=%s,session=%s): skipped → %s", args, session, skipped)
+    autoapi_log.debug("variables_import(args=%s,session=%s): existing_keys → %s", args, session, existing_keys)
     skipped = set()
     action_on_existing = args.action_on_existing_key
     existing_keys = set()
@@ -159,6 +185,8 @@ def variables_import(args, *, session: Session = NEW_SESSION):
             continue
         try:
             value = v
+            autoapi_log.debug("variables_import(args=%s,session=%s): value → %s", args, session, value)
+            autoapi_log.debug("variables_import(args=%s,session=%s): description → %s", args, session, description)
             description = None
             if isinstance(v, dict) and "value" in v:  # verify that var configuration has value
                 value, description = v["value"], v.get("description")
@@ -175,19 +203,26 @@ def variables_import(args, *, session: Session = NEW_SESSION):
         print(
             f"The variables with these keys: {list(sorted(skipped))} were skipped because they already exists"
         )
+        autoapi_log.debug("<<< Exiting variables_import(args=%s,session=%s)", args, session)
 
 
 @providers_configuration_loaded
 def variables_export(args):
     """Export all the variables to the file."""
+    autoapi_log.debug(">>> Entering variables_export(args=%s)", args)
+    autoapi_log.debug("variables_export(args=%s): var_dict → %s", args, var_dict)
+    autoapi_log.debug("variables_export(args=%s): qry → %s", args, qry)
     var_dict = {}
     with create_session() as session:
+        autoapi_log.error("Exception in variables_export(args=%s)", args, exc_info=True)
         qry = session.scalars(select(Variable))
 
         data = json.JSONDecoder()
         for var in qry:
+            autoapi_log.debug("variables_export(args=%s): data → %s", args, data)
             try:
                 val = data.decode(var.val)
+                autoapi_log.debug("variables_export(args=%s): val → %s", args, val)
             except Exception:
                 val = var.val
             if var.description:
@@ -200,4 +235,5 @@ def variables_export(args):
 
     with args.file as varfile:
         json.dump(var_dict, varfile, sort_keys=True, indent=4)
+        autoapi_log.debug("<<< Exiting variables_export(args=%s)", args)
         print_export_output("Variables", var_dict, varfile)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export const PausedFilter = ({ onChange, value }: Props) => {
+logger.debug(`>>> Entering PausedFilter(onChange=${onChange},value=${value})`);
   const { t: translate } = useTranslation("dags");
 
   const options = [
@@ -36,5 +38,6 @@ export const PausedFilter = ({ onChange, value }: Props) => {
     { label: translate("filters.paused.paused"), value: "true" as const },
   ];
 
+logger.debug(`<<< Exiting PausedFilter(onChange=${onChange},value=${value})`);
   return <ButtonGroupToggle<PausedValue> onChange={onChange} options={options} value={value} />;
 };

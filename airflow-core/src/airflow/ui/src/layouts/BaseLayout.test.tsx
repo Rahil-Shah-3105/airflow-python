@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,8 +55,10 @@ vi.mock("./Nav", () => ({
 }));
 
 const DagPage = () => {
+logger.debug('>>> Entering DagPage()');
   useDocumentTitle("example_dag");
 
+logger.debug('<<< Exiting DagPage()');
   return <div />;
 };
 

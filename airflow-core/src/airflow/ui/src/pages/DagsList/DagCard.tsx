@@ -23,6 +23,7 @@ import type { DAGWithLatestDagRunsResponse } from "openapi/requests/types.gen";
 import { DeleteDagButton } from "src/components/DagActions/DeleteDagButton";
 import { FavoriteDagButton } from "src/components/DagActions/FavoriteDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
+const logger = console;
 import { NeedsReviewBadge } from "src/components/NeedsReviewBadge";
 import { Stat } from "src/components/Stat";
 import { TogglePause } from "src/components/TogglePause";
@@ -44,12 +45,16 @@ type Props = {
 };
 
 export const DagCard = ({ dag, runStateCounts, runStateCountsLoading, stateCountLimit }: Props) => {
+logger.debug(`>>> Entering DagCard(dag=${dag},runStateCounts=${runStateCounts},runStateCountsLoading=${runStateCountsLoading},stateCountLimit=${stateCountLimit})`);
   const { t: translate } = useTranslation(["common", "dag"]);
   const [latestRun] = dag.latest_dag_runs;
   const multiTeamEnabled = Boolean(useConfig("multi_team"));
+logger.debug(`DagCard(dag=${dag},runStateCounts=${runStateCounts},runStateCountsLoading=${runStateCountsLoading},stateCountLimit=${stateCountLimit}): multiTeamEnabled → ${multiTeamEnabled}`);
 
   const refetchInterval = useAutoRefresh({});
+logger.debug(`DagCard(dag=${dag},runStateCounts=${runStateCounts},runStateCountsLoading=${runStateCountsLoading},stateCountLimit=${stateCountLimit}): refetchInterval → ${refetchInterval}`);
 
+logger.debug(`<<< Exiting DagCard(dag=${dag},runStateCounts=${runStateCounts},runStateCountsLoading=${runStateCountsLoading},stateCountLimit=${stateCountLimit})`);
   return (
     <Box
       borderColor="border.emphasized"

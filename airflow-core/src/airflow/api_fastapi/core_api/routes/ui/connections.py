@@ -22,6 +22,8 @@ from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.datamodels.connections import ConnectionHookMetaData
 from airflow.api_fastapi.core_api.security import requires_access_connection
 from airflow.api_fastapi.core_api.services.ui.connections import HookMetaService
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 
@@ -32,9 +34,11 @@ connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 )
 def hook_meta_data() -> list[ConnectionHookMetaData]:
     """Retrieve information about available connection types (hook classes) and their parameters."""
+    autoapi_log.debug(">>> Entering hook_meta_data()")
     # Note:
     # This endpoint is implemented to serve the connections form in the UI. It is building on providers
     # manager and hooks being loaded in the API server. Target should be that the API server reads the
     # information from a database table to un-bundle the dependency for provider package install from
     # the API server.
+    autoapi_log.debug("<<< Exiting hook_meta_data()")
     return HookMetaService.hook_meta_data()

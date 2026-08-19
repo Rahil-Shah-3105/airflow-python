@@ -31,6 +31,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360CreateSDFDownloadTaskOperator(BaseOperator):
@@ -96,6 +97,21 @@ class GoogleDisplayVideo360CreateSDFDownloadTaskOperator(BaseOperator):
         context["task_instance"].xcom_push(key="name", value=name)
         self.log.info("Created SDF operation with name: %s", name)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): operation_state → %s", self, context, operation_state)
+        log.debug("execute(self=%s,context=%s): media → %s", self, context, media)
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
+        log.debug("execute(self=%s,context=%s): zip_path → %s", self, context, zip_path)
+        log.debug("execute(self=%s,context=%s): gzip → %s", self, context, gzip)
+        log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
+        log.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
+        log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return operation
 
 

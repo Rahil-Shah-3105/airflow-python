@@ -29,6 +29,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCatalogCreateDatabaseOperator(AwsBaseOperator[AwsBaseHook]):
@@ -80,6 +82,8 @@ class GlueCatalogCreateDatabaseOperator(AwsBaseOperator[AwsBaseHook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "client_type": "glue"}
 
     def execute(self, context: Context) -> str:
@@ -338,6 +342,11 @@ class GlueCatalogCreatePartitionOperator(AwsBaseOperator[AwsBaseHook]):
                 raise
         self.log.info("Partition created.")
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): errors → %s", self, context, errors)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): real_errors → %s", self, context, real_errors)
 
 class GlueCatalogBatchDeletePartitionOperator(AwsBaseOperator[AwsBaseHook]):
     """

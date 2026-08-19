@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Allowed modules that can be imported in CLI definition files
 ALLOWED_MODULES = {
@@ -72,25 +74,34 @@ def get_provider_path_from_file(file_path: Path) -> str | None:
     - providers/celery/src/airflow/providers/celery/cli/definition.py -> celery
     - providers/cncf/kubernetes/src/airflow/providers/cncf/kubernetes/cli/definition.py -> cncf.kubernetes
     """
+    logger.debug(">>> Entering get_provider_path_from_file(file_path=%s)", file_path)
     path_str = file_path.as_posix()
+    logger.debug("get_provider_path_from_file(file_path=%s): path_str → %s", file_path, path_str)
 
     # Find the substring between "airflow/providers/" and "/cli/definition"
     start_marker = "airflow/providers/"
+    logger.debug("get_provider_path_from_file(file_path=%s): start_marker → %s", file_path, start_marker)
     end_marker = "/cli/definition"
+    logger.debug("get_provider_path_from_file(file_path=%s): end_marker → %s", file_path, end_marker)
 
     start_idx = path_str.find(start_marker)
+    logger.debug("get_provider_path_from_file(file_path=%s): start_idx → %s", file_path, start_idx)
     end_idx = path_str.find(end_marker)
+    logger.debug("get_provider_path_from_file(file_path=%s): end_idx → %s", file_path, end_idx)
 
     if start_idx == -1 or end_idx == -1 or start_idx >= end_idx:
         return None
 
     # Extract the provider path and replace '/' with '.'
     provider_path = path_str[start_idx + len(start_marker) : end_idx]
+    logger.debug("get_provider_path_from_file(file_path=%s): provider_path → %s", file_path, provider_path)
+    logger.debug("<<< Exiting get_provider_path_from_file(file_path=%s)", file_path)
     return provider_path.replace("/", ".")
 
 
 def is_allowed_import(import_name: str, file_path: Path) -> bool:
     """Check if an import is allowed in CLI definition files."""
+    logger.debug(">>> Entering is_allowed_import(import_name=%s,file_path=%s)", import_name, file_path)
     # Check if it's one of the allowed Airflow modules
     for allowed_module in ALLOWED_MODULES:
         if import_name == allowed_module or import_name.startswith(f"{allowed_module}."):
@@ -103,24 +114,33 @@ def is_allowed_import(import_name: str, file_path: Path) -> bool:
 
     # Allow imports from the provider's own version_compat module
     provider_path = get_provider_path_from_file(file_path)
+    logger.debug("is_allowed_import(import_name=%s,file_path=%s): provider_path → %s", import_name, file_path, provider_path)
     if provider_path:
         version_compat_module = f"airflow.providers.{provider_path}.version_compat"
+        logger.debug("is_allowed_import(import_name=%s,file_path=%s): version_compat_module → %s", import_name, file_path, version_compat_module)
         if import_name == version_compat_module or import_name.startswith(f"{version_compat_module}."):
             return True
 
+    logger.debug("<<< Exiting is_allowed_import(import_name=%s,file_path=%s)", import_name, file_path)
+    logger.debug("parse_args(): parser → %s", parser)
+    logger.debug("parse_args(): description → %s", description)
     return False
 
 
 def parse_args():
+    logger.debug(">>> Entering parse_args()")
     parser = argparse.ArgumentParser(
         description="Check that CLI definition files only import from allowed modules."
     )
     parser.add_argument("files", nargs="*", type=Path, help="Python source files to check.")
+    logger.debug("<<< Exiting parse_args()")
     return parser.parse_args()
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     args = parse_args()
+    logger.debug("main(): args → %s", args)
 
     if not args.files:
         console.print("[yellow]No files provided.[/]")
@@ -145,11 +165,13 @@ def main() -> int:
     for path in cli_definition_files:
         try:
             imports = get_imports_from_file(path, only_top_level=True)
+            logger.debug("main(): imports → %s", imports)
         except Exception as e:
             console.print(f"[red]Failed to parse {path}: {e}[/]")
             return 2
 
         forbidden_imports = []
+        logger.debug("main(): forbidden_imports → %s", forbidden_imports)
         for imp in imports:
             if not is_allowed_import(imp, path):
                 forbidden_imports.append(imp)
@@ -180,6 +202,7 @@ def main() -> int:
         return 1
 
     console.print("[green] All CLI definition files import only from allowed modules![/]")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

@@ -20,6 +20,8 @@ from __future__ import annotations
 from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_version_for, schema
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import TIRunContext
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DowngradeUpstreamMapIndexes(VersionChange):
@@ -38,6 +40,8 @@ class DowngradeUpstreamMapIndexes(VersionChange):
 
         Ensures that the field is only a dictionary of  [str, int] (old format).
         """
+        autoapi_log.debug(">>> Entering downgrade_upstream_map_indexes(response=%s)", response)
+        autoapi_log.debug("downgrade_upstream_map_indexes(response=%s): resp → %s", response, resp)
         resp = response.body.get("upstream_map_indexes")
         if isinstance(resp, dict):
             downgraded: dict[str, int | list | None] = {}
@@ -50,4 +54,5 @@ class DowngradeUpstreamMapIndexes(VersionChange):
                     # Keep values like None as is — the Task SDK expects them unchanged during mapped task expansion,
                     # and modifying them can cause unexpected failures.
                     downgraded[k] = None
+            autoapi_log.debug("<<< Exiting downgrade_upstream_map_indexes(response=%s)", response)
             response.body["upstream_map_indexes"] = downgraded

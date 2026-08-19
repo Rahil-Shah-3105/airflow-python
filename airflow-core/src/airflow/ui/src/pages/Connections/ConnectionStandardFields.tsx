@@ -24,6 +24,7 @@ import { FiEye, FiEyeOff } from "react-icons/fi";
 import type { StandardFieldSpec } from "src/queries/useConnectionTypeMeta";
 
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 type StandardFieldsProps = {
   readonly control: Control<ConnectionBody, unknown>;
@@ -31,8 +32,10 @@ type StandardFieldsProps = {
 };
 
 const StandardFields = ({ control, standardFields }: StandardFieldsProps) => {
+logger.debug(`>>> Entering StandardFields(control=${control},standardFields=${standardFields})`);
   const [showPassword, setShowPassword] = useState(false);
 
+logger.debug(`<<< Exiting StandardFields(control=${control},standardFields=${standardFields})`);
   return (
     <Stack pb={3} pl={3} pr={3}>
       {Object.entries(standardFields).map(([key, fields]) => {

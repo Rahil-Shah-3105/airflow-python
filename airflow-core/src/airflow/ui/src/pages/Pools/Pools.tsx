@@ -37,6 +37,7 @@ import { useDocumentTitle } from "src/utils";
 
 import AddPoolButton from "./AddPoolButton";
 import PoolBarCard from "./PoolBarCard";
+const logger = console;
 
 const cardDef = (): CardDef<PoolResponse> => ({
   card: ({ row }) => <PoolBarCard key={row.name} pool={row} />,
@@ -46,6 +47,7 @@ const cardDef = (): CardDef<PoolResponse> => ({
 });
 
 export const Pools = () => {
+logger.debug('>>> Entering Pools()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:admin.Pools"));
@@ -60,6 +62,7 @@ export const Pools = () => {
   const { NAME_PATTERN, OFFSET }: SearchParamsKeysType = SearchParamsKeys;
   const [poolNamePattern, setPoolNamePattern] = useState(searchParams.get(NAME_PATTERN) ?? undefined);
   const advancedSearch = useAdvancedSearch("pools");
+logger.debug(`Pools(): advancedSearch → ${advancedSearch}`);
 
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
@@ -76,6 +79,7 @@ export const Pools = () => {
   });
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     if (value) {
       searchParams.set(NAME_PATTERN, value);
     } else {
@@ -84,12 +88,15 @@ export const Pools = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setPoolNamePattern(value);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
   const handleSortChange = (details: { value: Array<string> }) => {
+	logger.debug(`>>> Entering handleSortChange(details=${details})`);
     const [firstValue] = details.value;
 
     if (firstValue !== undefined && firstValue !== "") {
+	logger.debug(`<<< Exiting handleSortChange(details=${details})`);
       setTableURLState({
         ...tableURLState,
         sorting: [{ desc: firstValue.startsWith("-"), id: firstValue.replace("-", "") }],
@@ -97,6 +104,7 @@ export const Pools = () => {
     }
   };
 
+logger.debug('<<< Exiting Pools()');
   return (
     <>
       <ErrorAlert error={error} />

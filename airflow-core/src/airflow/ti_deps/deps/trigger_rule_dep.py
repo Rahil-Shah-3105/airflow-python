@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from airflow.ti_deps.dep_context import DepContext
     from airflow.ti_deps.deps.base_ti_dep import TIDepStatus
     from airflow.typing_compat import Unpack
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _UpstreamTIStates(NamedTuple):
@@ -69,6 +71,13 @@ class _UpstreamTIStates(NamedTuple):
 
         :param finished_upstreams: all the finished upstreams of the dag_run
         """
+        autoapi_log.debug(">>> Entering calculate(finished_upstreams=%s)", finished_upstreams)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): success_setup → %s", cls, finished_upstreams, success_setup)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): skipped_setup → %s", cls, finished_upstreams, skipped_setup)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): done → %s", cls, finished_upstreams, done)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): removed → %s", cls, finished_upstreams, removed)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): upstream_failed → %s", cls, finished_upstreams, upstream_failed)
+        import time; __log_start = time.time()
         counter: Counter[str] = Counter()
         setup_counter: Counter[str] = Counter()
         for ti in finished_upstreams:
@@ -76,9 +85,14 @@ class _UpstreamTIStates(NamedTuple):
                 assert ti.task
                 assert ti.state
             curr_state = {ti.state: 1}
+            autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): failed → %s", cls, finished_upstreams, failed)
+            autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): curr_state → %s", cls, finished_upstreams, curr_state)
+            autoapi_log.info("calculate(finished_upstreams)=%s: update operation took %s ms", finished_upstreams, int((time.time() - __log_start) * 1000))
             counter.update(curr_state)
             if ti.task.is_setup:
                 setup_counter.update(curr_state)
+        autoapi_log.debug("calculate(cls=%s,finished_upstreams=%s): success → %s", cls, finished_upstreams, success)
+        autoapi_log.debug("<<< Exiting calculate(finished_upstreams=%s)", finished_upstreams)
         return _UpstreamTIStates(
             success=counter.get(TaskInstanceState.SUCCESS, 0),
             skipped=counter.get(TaskInstanceState.SKIPPED, 0),
@@ -148,11 +162,14 @@ class TriggerRuleDep(BaseTIDep):
             This extra closure allows us to query the database only when needed,
             and at most once.
             """
+            autoapi_log.debug(">>> Entering _get_expanded_ti_count()")
             from airflow.serialization.definitions.mappedoperator import get_mapped_ti_count
 
+            autoapi_log.debug("<<< Exiting _get_expanded_ti_count()")
             return get_mapped_ti_count(task, ti.run_id, session=session)
 
         def _iter_expansion_dependencies(task_group: SerializedMappedTaskGroup | None) -> Iterator[str]:
+            autoapi_log.debug(">>> Entering _iter_expansion_dependencies(task_group=%s)", task_group)
             if is_mapped(task):
                 for op in task.iter_mapped_dependencies():
                     yield op.task_id
@@ -172,6 +189,7 @@ class TriggerRuleDep(BaseTIDep):
             and at most once for each task (instead of once for each expanded
             task instance of the same task).
             """
+            autoapi_log.debug(">>> Entering _get_relevant_upstream_map_indexes(upstream_id=%s)", upstream_id)
             if TYPE_CHECKING:
                 assert task.dag
                 assert task.task_group
@@ -185,14 +203,21 @@ class TriggerRuleDep(BaseTIDep):
             # every expanded instance (see #50210).
             if is_mapped(task.task_group) and ti.map_index < 0:
                 is_fast_triggered = task.trigger_rule in (TR.ONE_SUCCESS, TR.ONE_FAILED, TR.ONE_DONE)
+                autoapi_log.debug("_get_relevant_upstream_map_indexes(upstream_id=%s): is_fast_triggered → %s", upstream_id, is_fast_triggered)
                 if is_fast_triggered and upstream_id not in set(
                     _iter_expansion_dependencies(task_group=task.task_group)
                 ):
+                    autoapi_log.debug("_get_relevant_upstream_map_indexes(upstream_id=%s): session → %s", upstream_id, session)
+                    autoapi_log.debug("_get_relevant_upstream_map_indexes(upstream_id=%s): ti_count → %s", upstream_id, ti_count)
+                    autoapi_log.debug("_get_relevant_upstream_map_indexes(upstream_id=%s): upstream → %s", upstream_id, upstream)
+                    autoapi_log.debug("_get_relevant_upstream_map_indexes(upstream_id=%s): expanded_ti_count → %s", upstream_id, expanded_ti_count)
                     return None
 
             try:
                 expanded_ti_count = _get_expanded_ti_count()
             except (NotFullyPopulated, NotMapped):
+                autoapi_log.error("Exception in _get_relevant_upstream_map_indexes(upstream_id=%s)", upstream_id, exc_info=True)
+                autoapi_log.debug("<<< Exiting _get_relevant_upstream_map_indexes(upstream_id=%s)", upstream_id)
                 return None
             return ti.get_relevant_upstream_map_indexes(
                 upstream=task.dag.task_dict[upstream_id],
@@ -210,6 +235,7 @@ class TriggerRuleDep(BaseTIDep):
                 2. ti is in a mapped task group and upstream has a map index
                   that ti does not depend on.
             """
+            autoapi_log.debug(">>> Entering _is_relevant_upstream(upstream=%s,relevant_ids=%s)", upstream, relevant_ids)
             # Not actually an upstream task.
             if upstream.task_id not in relevant_ids:
                 return False
@@ -230,20 +256,24 @@ class TriggerRuleDep(BaseTIDep):
                 return True
             if isinstance(relevant, collections.abc.Container) and upstream.map_index in relevant:
                 return True
+            autoapi_log.debug("<<< Exiting _is_relevant_upstream(upstream=%s,relevant_ids=%s)", upstream, relevant_ids)
             return False
 
         def _iter_upstream_conditions(relevant_tasks: dict) -> Iterator[ColumnElement]:
+            autoapi_log.debug(">>> Entering _iter_upstream_conditions(relevant_tasks=%s)", relevant_tasks)
             # Optimization: If the current task is not in a mapped task group,
             # it depends on all upstream task instances.
             from airflow.models.taskinstance import TaskInstance
 
             if task.get_closest_mapped_task_group() is None:
                 yield TaskInstance.task_id.in_(relevant_tasks.keys())
+                autoapi_log.debug("<<< Exiting _iter_upstream_conditions(relevant_tasks=%s)", relevant_tasks)
                 return
             # Otherwise we need to figure out which map indexes are depended on
             # for each upstream by the current task instance.
             for upstream_id in relevant_tasks:
                 map_indexes = _get_relevant_upstream_map_indexes(upstream_id)
+                autoapi_log.debug("_iter_upstream_conditions(relevant_tasks=%s): map_indexes → %s", relevant_tasks, map_indexes)
                 if map_indexes is None:  # All tis of this upstream are dependencies.
                     yield TaskInstance.task_id == upstream_id
                     continue
@@ -354,9 +384,13 @@ class TriggerRuleDep(BaseTIDep):
 
         def _evaluate_direct_relatives() -> Iterator[TIDepStatus]:
             """Evaluate whether ``ti``'s trigger rule in direct relatives was met."""
+            autoapi_log.debug(">>> Entering _evaluate_direct_relatives()")
+            autoapi_log.debug("_evaluate_direct_relatives(): upstream_tasks → %s", upstream_tasks)
             upstream_tasks = {t.task_id: t for t in task.upstream_list}
             trigger_rule = task.trigger_rule
             trigger_rule_str = getattr(trigger_rule, "value", trigger_rule)
+            autoapi_log.debug("_evaluate_direct_relatives(): trigger_rule_str → %s", trigger_rule_str)
+            autoapi_log.debug("_evaluate_direct_relatives(): finished_upstream_tis → %s", finished_upstream_tis)
 
             finished_upstream_tis = (
                 finished_ti
@@ -366,23 +400,31 @@ class TriggerRuleDep(BaseTIDep):
                 if _is_relevant_upstream(upstream=finished_ti, relevant_ids=task.upstream_task_ids)
             )
             upstream_states = _UpstreamTIStates.calculate(finished_upstream_tis)
+            autoapi_log.debug("_evaluate_direct_relatives(): upstream_states → %s", upstream_states)
 
             success = upstream_states.success
             skipped = upstream_states.skipped
             failed = upstream_states.failed
+            autoapi_log.debug("_evaluate_direct_relatives(): failed → %s", failed)
+            autoapi_log.debug("_evaluate_direct_relatives(): upstream_failed → %s", upstream_failed)
+            autoapi_log.debug("_evaluate_direct_relatives(): removed → %s", removed)
             upstream_failed = upstream_states.upstream_failed
             removed = upstream_states.removed
             done = upstream_states.done
             success_setup = upstream_states.success_setup
             skipped_setup = upstream_states.skipped_setup
+            autoapi_log.debug("_evaluate_direct_relatives(): skipped_setup → %s", skipped_setup)
 
             # Optimization: Don't need to hit the database if all upstreams are
             # "simple" tasks (no task or task group mapping involved).
             if not any(t.get_needs_expansion() for t in upstream_tasks.values()):
                 upstream = len(upstream_tasks)
+                autoapi_log.debug("_evaluate_direct_relatives(): upstream → %s", upstream)
+                autoapi_log.debug("_evaluate_direct_relatives(): upstream_setup → %s", upstream_setup)
                 upstream_setup = sum(1 for x in upstream_tasks.values() if x.is_setup)
             else:
                 # The below type annotation is acceptable on SQLA2.1, but not on 2.0
+                autoapi_log.info("_evaluate_direct_relatives()=: count operation took %s ms", int((time.time() - __log_start) * 1000))
                 task_id_counts: Sequence[Row[Unpack[tuple[str, int]]]] = session.execute(  # type: ignore[type-arg]
                     select(TaskInstance.task_id, func.count(TaskInstance.task_id))
                     .where(TaskInstance.dag_id == ti.dag_id, TaskInstance.run_id == ti.run_id)
@@ -395,6 +437,8 @@ class TriggerRuleDep(BaseTIDep):
             upstream_done = done >= upstream
 
             changed = False
+            autoapi_log.debug("_evaluate_direct_relatives(): changed → %s", changed)
+            autoapi_log.debug("_evaluate_direct_relatives(): new_state → %s", new_state)
             new_state = None
             if dep_context.flag_upstream_failed:
                 if trigger_rule == TR.ALL_SUCCESS:
@@ -440,6 +484,8 @@ class TriggerRuleDep(BaseTIDep):
                 elif trigger_rule == TR.ALL_DONE_MIN_ONE_SUCCESS:
                     # For this trigger rule, skipped tasks are not considered "done"
                     non_skipped_done = success + failed + upstream_failed + removed
+                    autoapi_log.debug("_evaluate_direct_relatives(): non_skipped_done → %s", non_skipped_done)
+                    autoapi_log.debug("_evaluate_direct_relatives(): non_skipped_upstream → %s", non_skipped_upstream)
                     non_skipped_upstream = upstream - skipped
 
                     if skipped > 0:
@@ -457,22 +503,28 @@ class TriggerRuleDep(BaseTIDep):
                         # if at least one setup ran, we'll let it run
                         new_state = TaskInstanceState.UPSTREAM_FAILED
             if new_state is not None:
+                autoapi_log.debug("_evaluate_direct_relatives(): task_ids → %s", task_ids)
                 if (
                     new_state == TaskInstanceState.SKIPPED
                     and dep_context.wait_for_past_depends_before_skipping
                 ):
+                    autoapi_log.debug("_evaluate_direct_relatives(): past_depends_met → %s", past_depends_met)
                     past_depends_met = ti.xcom_pull(
                         task_ids=ti.task_id, key=PAST_DEPENDS_MET, session=session, default=False
                     )
                     if not past_depends_met:
+                        autoapi_log.debug("_evaluate_direct_relatives(): reason → %s", reason)
                         yield self._failing_status(
                             reason="Task should be skipped but the past depends are not met"
                         )
+                        autoapi_log.debug("_evaluate_direct_relatives(): ti → %s", ti)
+                        autoapi_log.debug("<<< Exiting _evaluate_direct_relatives()")
                         return
                 changed = ti.set_state(new_state, session=session)
 
             if changed:
                 dep_context.have_changed_ti_states = True
+                autoapi_log.debug("_evaluate_direct_relatives(): dep_context.have_changed_ti_states → %s", dep_context.have_changed_ti_states)
 
             if trigger_rule == TR.ONE_SUCCESS:
                 if success <= 0:
@@ -504,6 +556,7 @@ class TriggerRuleDep(BaseTIDep):
                     )
             elif trigger_rule == TR.ALL_SUCCESS:
                 num_failures = upstream - success - removed
+                autoapi_log.debug("_evaluate_direct_relatives(): num_failures → %s", num_failures)
                 if num_failures > 0:
                     yield self._failing_status(
                         reason=(
@@ -515,6 +568,7 @@ class TriggerRuleDep(BaseTIDep):
                     )
             elif trigger_rule == TR.ALL_FAILED:
                 num_success = upstream - failed - upstream_failed - removed
+                autoapi_log.debug("_evaluate_direct_relatives(): num_success → %s", num_success)
                 if num_success > 0:
                     yield self._failing_status(
                         reason=(
@@ -576,6 +630,7 @@ class TriggerRuleDep(BaseTIDep):
                     )
             elif trigger_rule == TR.ALL_SKIPPED:
                 num_non_skipped = upstream - skipped
+                autoapi_log.debug("_evaluate_direct_relatives(): num_non_skipped → %s", num_non_skipped)
                 if num_non_skipped > 0:
                     yield self._failing_status(
                         reason=(
@@ -643,26 +698,35 @@ class TriggerRuleDep(BaseTIDep):
 
         def _evaluate_teardown_scope() -> Iterator[TIDepStatus]:
             """Ensure all tasks between setup(s) and this teardown have completed."""
+            autoapi_log.debug(">>> Entering _evaluate_teardown_scope()")
             if not task.dag:
                 return
 
             setup_task_ids = {t.task_id for t in task.upstream_list if t.is_setup}
+            autoapi_log.debug("_evaluate_teardown_scope(): setup_task_ids → %s", setup_task_ids)
 
             all_upstream_ids = task.get_flat_relative_ids(upstream=True)
+            autoapi_log.debug("_evaluate_teardown_scope(): all_upstream_ids → %s", all_upstream_ids)
+            autoapi_log.debug("_evaluate_teardown_scope(): indirect_upstream_ids → %s", indirect_upstream_ids)
             indirect_upstream_ids = all_upstream_ids - task.upstream_task_ids
 
             if not indirect_upstream_ids:
                 return
 
             in_scope_ids = set()
+            autoapi_log.debug("_evaluate_teardown_scope(): in_scope_ids → %s", in_scope_ids)
             for setup_id in setup_task_ids:
                 setup_obj = task.dag.get_task(setup_id)
+                autoapi_log.debug("_evaluate_teardown_scope(): setup_obj → %s", setup_obj)
                 in_scope_ids.update(indirect_upstream_ids & setup_obj.get_flat_relative_ids(upstream=False))
 
             if not in_scope_ids:
+                autoapi_log.debug("<<< Exiting _evaluate_teardown_scope()")
                 return
 
             in_scope_tasks = {tid: task.dag.get_task(tid) for tid in in_scope_ids}
+            autoapi_log.debug("_evaluate_teardown_scope(): in_scope_tasks → %s", in_scope_tasks)
+            autoapi_log.debug("_evaluate_teardown_scope(): done → %s", done)
 
             done = sum(
                 1
@@ -670,6 +734,8 @@ class TriggerRuleDep(BaseTIDep):
                 if _is_relevant_upstream(upstream=x, relevant_ids=in_scope_ids)
             )
 
+            autoapi_log.info("_evaluate_teardown_scope()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
+            autoapi_log.debug("_evaluate_teardown_scope(): expected → %s", expected)
             if not any(t.get_needs_expansion() for t in in_scope_tasks.values()):
                 expected = len(in_scope_tasks)
             else:
@@ -683,6 +749,8 @@ class TriggerRuleDep(BaseTIDep):
                 )
 
             if done < expected:
+                autoapi_log.debug("_evaluate_teardown_scope(): reason → %s", reason)
+                autoapi_log.debug("_evaluate_teardown_scope(): trigger_rule_str → %s", trigger_rule_str)
                 trigger_rule_str = getattr(task.trigger_rule, "value", task.trigger_rule)
                 yield self._failing_status(
                     reason=(

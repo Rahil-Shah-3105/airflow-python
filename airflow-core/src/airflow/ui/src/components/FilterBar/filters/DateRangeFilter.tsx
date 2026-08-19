@@ -25,11 +25,13 @@ import { useDateRangeFilter } from "src/hooks/useDateRangeFilter";
 
 import { FilterPill } from "../FilterPill";
 import type { DateRangeValue, FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 import { DateRangeCalendar } from "./DateRangeCalendar";
 import { DateRangeInputs } from "./DateRangeInputs";
 
 export const DateRangeFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
+logger.debug(`>>> Entering DateRangeFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   const { t: translate } = useTranslation(["common", "components"]);
   const value =
     filter.value !== null && filter.value !== undefined && typeof filter.value === "object"
@@ -37,6 +39,7 @@ export const DateRangeFilter = ({ filter, onChange, onRemove }: FilterPluginProp
       : { endDate: undefined, startDate: undefined };
 
   const hasValue = isValidFilterValue(filter.config.type, filter.value);
+logger.debug(`DateRangeFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hasValue → ${hasValue}`);
 
   const {
     editingState,
@@ -53,6 +56,7 @@ export const DateRangeFilter = ({ filter, onChange, onRemove }: FilterPluginProp
     value,
   });
 
+logger.debug(`<<< Exiting DateRangeFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   return (
     <FilterPill
       displayValue={formatDisplayValue()}

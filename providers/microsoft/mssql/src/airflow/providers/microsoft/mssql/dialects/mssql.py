@@ -20,6 +20,8 @@ from methodtools import lru_cache
 
 from airflow.providers.common.sql.dialects.dialect import Dialect
 from airflow.providers.common.sql.hooks.handlers import fetch_all_handler
+import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlDialect(Dialect):
@@ -27,6 +29,7 @@ class MsSqlDialect(Dialect):
 
     @lru_cache(maxsize=None)
     def get_primary_keys(self, table: str, schema: str | None = None) -> list[str] | None:
+        logger.debug(">>> Entering get_primary_keys(table=%s,schema=%s)", table, schema)
         primary_keys = self.run(
             f"""
                 SELECT c.name
@@ -40,12 +43,18 @@ class MsSqlDialect(Dialect):
                 """,
             handler=fetch_all_handler,
         )
+        logger.debug("get_primary_keys(self=%s,table=%s,schema=%s): handler → %s", self, table, schema, handler)
         primary_keys = [pk[0] for pk in primary_keys] if primary_keys else []
+        logger.debug("get_primary_keys(self=%s,table=%s,schema=%s): primary_keys → %s", self, table, schema, primary_keys)
         self.log.debug("Primary keys for table '%s': %s", table, primary_keys)
+        logger.debug("<<< Exiting get_primary_keys(table=%s,schema=%s)", table, schema)
+        logger.debug("generate_replace_sql(self=%s,table=%s,values=%s,target_fields=%s): columns → %s", self, table, values, target_fields, columns)
         return primary_keys  # type: ignore
 
     def generate_replace_sql(self, table, values, target_fields, **kwargs) -> str:
+        logger.debug(">>> Entering generate_replace_sql(table=%s,values=%s,target_fields=%s)", table, values, target_fields)
         primary_keys = self.get_primary_keys(table)
+        logger.debug("generate_replace_sql(self=%s,table=%s,values=%s,target_fields=%s): primary_keys → %s", self, table, values, target_fields, primary_keys)
         columns = [
             self.escape_word(target_field)
             for target_field in target_fields
@@ -60,6 +69,7 @@ class MsSqlDialect(Dialect):
             ON {" AND ".join(map(lambda column: f"target.{self.escape_word(column)} = source.{self.escape_word(column)}", primary_keys))}"""
 
         if columns:
+            import time; __log_start = time.time()
             sql = f"""{sql}
             WHEN MATCHED THEN
                 UPDATE SET {", ".join(map(lambda column: f"target.{column} = source.{column}", columns))}"""

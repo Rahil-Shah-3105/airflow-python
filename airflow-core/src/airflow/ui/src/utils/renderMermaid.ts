@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { Mermaid } from "mermaid";
+const logger = console;
 
 type MermaidTheme = "dark" | "default";
 
@@ -32,6 +33,7 @@ export const renderMermaidDiagram = async ({
   readonly diagramId: string;
   readonly theme: MermaidTheme;
 }): Promise<string> => {
+logger.debug(`>>> Entering renderMermaidDiagram(chart=${chart},diagramId=${diagramId},theme=${theme})`);
   mermaidModulePromise ??= import("mermaid").then((module) => module.default);
 
   const mermaid = await mermaidModulePromise;
@@ -43,5 +45,6 @@ export const renderMermaidDiagram = async ({
 
   const { svg } = await mermaid.render(diagramId, chart);
 
+logger.debug(`<<< Exiting renderMermaidDiagram(chart=${chart},diagramId=${diagramId},theme=${theme})`);
   return svg;
 };

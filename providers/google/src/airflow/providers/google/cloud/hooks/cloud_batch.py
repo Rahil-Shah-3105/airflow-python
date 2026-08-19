@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core import operation
     from google.cloud.batch_v1.services.batch_service import pagers
+    log = structlog.get_logger(__name__)
 
 
 class CloudBatchHook(GoogleBaseHook):
@@ -72,12 +73,19 @@ class CloudBatchHook(GoogleBaseHook):
 
         :return: Google Batch Service client object.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if self._client is None:
             self._client = BatchServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -173,6 +181,8 @@ class CloudBatchHook(GoogleBaseHook):
         raise AirflowException(f"Job with name [{job_name}] timed out")
 
     def get_job(self, job_name) -> Job:
+        log.debug(">>> Entering get_job(job_name=%s)", job_name)
+        log.debug("<<< Exiting get_job(job_name=%s)", job_name)
         return self.get_conn().get_job(name=job_name)
 
 

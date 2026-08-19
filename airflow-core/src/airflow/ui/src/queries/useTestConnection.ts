@@ -21,12 +21,15 @@ import { useTranslation } from "react-i18next";
 
 import { useConnectionServiceTestConnection } from "openapi/queries";
 import type { ConnectionTestResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 export const useTestConnection = (setConnected: Dispatch<SetStateAction<boolean | undefined>>) => {
+logger.debug(`>>> Entering useTestConnection(setConnected=${setConnected})`);
   const { t: translate } = useTranslation("admin");
 
   const onSuccess = (res: ConnectionTestResponse) => {
+	logger.debug(`>>> Entering onSuccess(res=${res})`);
     setConnected(res.status);
     if (res.status) {
       toaster.create({
@@ -35,6 +38,7 @@ export const useTestConnection = (setConnected: Dispatch<SetStateAction<boolean 
         type: "success",
       });
     } else {
+	logger.debug(`<<< Exiting onSuccess(res=${res})`);
       toaster.create({
         description: res.message,
         title: translate("connections.testError.title"),
@@ -44,9 +48,12 @@ export const useTestConnection = (setConnected: Dispatch<SetStateAction<boolean 
   };
 
   const onError = () => {
+	logger.debug('>>> Entering onError()');
     setConnected(false);
+	logger.debug('<<< Exiting onError()');
   };
 
+logger.debug(`<<< Exiting useTestConnection(setConnected=${setConnected})`);
   return useConnectionServiceTestConnection({
     onError,
     onSuccess,

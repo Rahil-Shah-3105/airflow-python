@@ -20,12 +20,17 @@ import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _validate_json(pattern: str) -> None:
+    log.debug(">>> Entering _validate_json(pattern=%s)", pattern)
     try:
         json.loads(pattern)
     except ValueError:
+        log.error("Exception in _validate_json(pattern=%s)", pattern, exc_info=True)
+        log.debug("<<< Exiting _validate_json(pattern=%s)", pattern)
         raise ValueError("`event_pattern` must be a valid JSON string.")
 
 
@@ -34,6 +39,8 @@ class EventBridgeHook(AwsBaseHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(client_type="events", *args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def put_rule(
         self,

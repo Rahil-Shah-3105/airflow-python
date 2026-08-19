@@ -19,6 +19,8 @@ from __future__ import annotations
 from confluent_kafka import Producer
 
 from airflow.providers.apache.kafka.hooks.base import KafkaBaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 
 class KafkaProducerHook(KafkaBaseHook):
@@ -30,13 +32,20 @@ class KafkaProducerHook(KafkaBaseHook):
 
     def __init__(self, kafka_config_id=KafkaBaseHook.default_conn_name) -> None:
         super().__init__(kafka_config_id=kafka_config_id)
+        local_logger.debug(">>> Entering __init__(kafka_config_id=%s)", kafka_config_id)
+        local_logger.debug("<<< Exiting __init__(kafka_config_id=%s)", kafka_config_id)
 
     def _get_client(self, config) -> Producer:
+        local_logger.debug(">>> Entering _get_client(config=%s)", config)
+        local_logger.debug("<<< Exiting _get_client(config=%s)", config)
         return Producer(config)
 
     def get_producer(self) -> Producer:
         """Return a producer object for sending messages to Kafka."""
+        local_logger.debug(">>> Entering get_producer()")
+        local_logger.debug("get_producer(self=%s): producer → %s", self, producer)
         producer = self.get_conn
 
         self.log.info("Producer %s", producer)
+        local_logger.debug("<<< Exiting get_producer()")
         return producer

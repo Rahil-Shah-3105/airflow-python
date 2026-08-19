@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateDatasetOperator(GoogleCloudBaseOperator):
@@ -88,10 +89,12 @@ class CreateDatasetOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
         hook = DatasetHook(
@@ -335,19 +338,36 @@ class ExportDataOperator(GoogleCloudBaseOperator):
         hook.wait_for_operation(timeout=self.timeout, operation=operation)
         self.log.info("Export was done successfully")
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): initial_dataset_size → %s", self, context, initial_dataset_size)
+        log.debug("execute(self=%s,context=%s): dataset → %s", self, context, dataset)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): total_key_name → %s", self, context, total_key_name)
 
 class DatasetImportDataResultsCheckHelper:
     """Helper utils to verify import dataset data results."""
 
     @staticmethod
     def _get_number_of_ds_items(dataset, total_key_name):
+        log.debug(">>> Entering _get_number_of_ds_items(dataset=%s,total_key_name=%s)", dataset, total_key_name)
         number_of_items = type(dataset).to_dict(dataset).get(total_key_name, 0)
+        log.debug("_get_number_of_ds_items(dataset=%s,total_key_name=%s): number_of_items → %s", dataset, total_key_name, number_of_items)
+        log.debug("<<< Exiting _get_number_of_ds_items(dataset=%s,total_key_name=%s)", dataset, total_key_name)
         return number_of_items
 
     @staticmethod
     def _raise_for_empty_import_result(dataset_id, initial_size, size_after_import):
+        log.debug(">>> Entering _raise_for_empty_import_result(dataset_id=%s,initial_size=%s,size_after_import=%s)", dataset_id, initial_size, size_after_import)
         if int(size_after_import) - int(initial_size) <= 0:
             raise AirflowException(f"Empty results of data import for the dataset_id {dataset_id}.")
+            log.debug("<<< Exiting _raise_for_empty_import_result(dataset_id=%s,initial_size=%s,size_after_import=%s)", dataset_id, initial_size, size_after_import)
 
 
 class ImportDataOperator(GoogleCloudBaseOperator, DatasetImportDataResultsCheckHelper):
@@ -442,6 +462,7 @@ class ImportDataOperator(GoogleCloudBaseOperator, DatasetImportDataResultsCheckH
             total_key_name="data_item_count",
         )
         if self.raise_for_empty_result:
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
             self._raise_for_empty_import_result(self.dataset_id, initial_dataset_size, result_dataset_size)
         self.log.info("Import was done successfully")
         return {"total_data_items_imported": int(result_dataset_size) - int(initial_dataset_size)}

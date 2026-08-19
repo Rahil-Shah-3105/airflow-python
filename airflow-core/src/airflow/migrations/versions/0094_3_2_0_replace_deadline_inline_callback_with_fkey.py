@@ -36,6 +36,8 @@ from sqlalchemy import column, select, table
 
 from airflow.configuration import conf
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e812941398f4"
@@ -56,12 +58,17 @@ _ASYNC_CALLBACK_CLASSNAME = "airflow.sdk.definitions.deadline.AsyncCallback"
 
 def _upgrade_postgresql(conn, batch_size):
     """Writable CTE per batch: SELECT window → INSERT callback → UPDATE deadline in one round-trip."""
+    autoapi_log.debug(">>> Entering _upgrade_postgresql(conn=%s,batch_size=%s)", conn, batch_size)
+    autoapi_log.debug("_upgrade_postgresql(conn=%s,batch_size=%s): timestamp → %s", conn, batch_size, timestamp)
+    autoapi_log.debug("_upgrade_postgresql(conn=%s,batch_size=%s): batch_num → %s", conn, batch_size, batch_num)
+    autoapi_log.debug("_upgrade_postgresql(conn=%s,batch_size=%s): last_id → %s", conn, batch_size, last_id)
     timestamp = datetime.now(timezone.utc)
     batch_num = 0
     last_id = "00000000-0000-0000-0000-000000000000"
 
     while True:
         batch_num += 1
+        autoapi_log.debug("_upgrade_postgresql(conn=%s,batch_size=%s): result → %s", conn, batch_size, result)
         result = conn.execute(
             sa.text("""
                 WITH batch AS (

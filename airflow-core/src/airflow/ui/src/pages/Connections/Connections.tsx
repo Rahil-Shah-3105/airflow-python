@@ -50,6 +50,7 @@ import DeleteConnectionsButton from "./DeleteConnectionsButton";
 import EditConnectionButton from "./EditConnectionButton";
 import { NothingFoundInfo } from "./NothingFoundInfo";
 import TestConnectionButton from "./TestConnectionButton";
+const logger = console;
 
 export type ConnectionBody = {
   conn_type: string;
@@ -132,6 +133,7 @@ const getColumns = ({
 };
 
 export const Connections = () => {
+logger.debug('>>> Entering Connections()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:admin.Connections"));
@@ -141,7 +143,9 @@ export const Connections = () => {
   const { NAME_PATTERN, OFFSET }: SearchParamsKeysType = SearchParamsKeys;
   const [connectionIdPattern, setConnectionIdPattern] = useState(searchParams.get(NAME_PATTERN) ?? undefined);
   const advancedSearch = useAdvancedSearch("connections");
+logger.debug(`Connections(): advancedSearch → ${advancedSearch}`);
   const multiTeamEnabled = Boolean(useConfig("multi_team"));
+logger.debug(`Connections(): multiTeamEnabled → ${multiTeamEnabled}`);
 
   useConnectionTypeMeta(); // Pre-fetch connection type metadata
   const { pagination, sorting } = tableURLState;
@@ -169,6 +173,7 @@ export const Connections = () => {
   });
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     if (value) {
       searchParams.set(NAME_PATTERN, value);
     } else {
@@ -181,8 +186,10 @@ export const Connections = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setConnectionIdPattern(value);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
+logger.debug('<<< Exiting Connections()');
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

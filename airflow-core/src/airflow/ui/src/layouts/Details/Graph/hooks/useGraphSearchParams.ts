@@ -21,6 +21,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
 import type { GraphFilterValues } from "../useGraphFilteredNodes";
+const logger = console;
 
 type GraphSearchParams = {
   depth: number | undefined;
@@ -32,18 +33,26 @@ type GraphSearchParams = {
 };
 
 export const useGraphSearchParams = (): GraphSearchParams => {
+logger.debug('>>> Entering useGraphSearchParams()');
   const [searchParams] = useSearchParams();
 
   const filterRoot = searchParams.get("root") ?? undefined;
+logger.debug(`useGraphSearchParams(): filterRoot → ${filterRoot}`);
   const includeUpstream = searchParams.get("upstream") === "true";
+logger.debug(`useGraphSearchParams(): includeUpstream → ${includeUpstream}`);
   const includeDownstream = searchParams.get("downstream") === "true";
+logger.debug(`useGraphSearchParams(): includeDownstream → ${includeDownstream}`);
   const depthParam = searchParams.get("depth");
+logger.debug(`useGraphSearchParams(): depthParam → ${depthParam}`);
   const depth = depthParam !== null && depthParam !== "" ? parseInt(depthParam, 10) : undefined;
+logger.debug(`useGraphSearchParams(): depth → ${depth}`);
   const hasActiveFilter = includeUpstream || includeDownstream;
 
   const durationParam = searchParams.get(SearchParamsKeys.GRAPH_DURATION_GTE);
+logger.debug(`useGraphSearchParams(): durationParam → ${durationParam}`);
   const mapIndexParam = searchParams.get(SearchParamsKeys.GRAPH_MAP_INDEX);
   const durationVal = durationParam === null ? Number.NaN : Number(durationParam);
+logger.debug(`useGraphSearchParams(): durationVal → ${durationVal}`);
   const mapIndexVal = mapIndexParam === null ? Number.NaN : Number(mapIndexParam);
 
   const graphFilters: GraphFilterValues = {
@@ -54,5 +63,6 @@ export const useGraphSearchParams = (): GraphSearchParams => {
     selectedTaskGroups: searchParams.getAll(SearchParamsKeys.GRAPH_TASK_GROUP),
   };
 
+logger.debug('<<< Exiting useGraphSearchParams()');
   return { depth, filterRoot, graphFilters, hasActiveFilter, includeDownstream, includeUpstream };
 };

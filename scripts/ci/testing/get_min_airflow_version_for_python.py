@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import argparse
+import logging
+logger = logging.getLogger(__name__)
 
 MIN_AIRFLOW_VERSION_BY_PYTHON = {
     "3.10": "2.11.0",
@@ -26,6 +28,8 @@ MIN_AIRFLOW_VERSION_BY_PYTHON = {
 
 
 def _version_key(version: str) -> tuple[int, ...]:
+    logger.debug(">>> Entering _version_key(version=%s)", version)
+    logger.debug("<<< Exiting _version_key(version=%s)", version)
     return tuple(int(part) for part in version.split("."))
 
 
@@ -36,6 +40,7 @@ def get_min_airflow_version_for_python(python_version: str) -> str:
     Unknown future Python versions inherit the latest known minimum Airflow version so the
     requirement never decreases when a new Python version is added to the DB test matrix.
     """
+    logger.debug(">>> Entering get_min_airflow_version_for_python(python_version=%s)", python_version)
 
     matching_versions = [
         version
@@ -44,15 +49,21 @@ def get_min_airflow_version_for_python(python_version: str) -> str:
     ]
     if not matching_versions:
         raise ValueError(f"No minimum Airflow version defined for Python {python_version}")
+    logger.debug("<<< Exiting get_min_airflow_version_for_python(python_version=%s)", python_version)
+    logger.debug("main(): parser → %s", parser)
+    logger.debug("main(): description → %s", description)
+    logger.debug("main(): args → %s", args)
     return MIN_AIRFLOW_VERSION_BY_PYTHON[max(matching_versions, key=_version_key)]
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Return the minimum supported Airflow version for a Python version."
     )
     parser.add_argument("python_version", help="Python major.minor version, for example 3.14")
     args = parser.parse_args()
+    logger.debug("<<< Exiting main()")
     print(get_min_airflow_version_for_python(args.python_version))
 
 

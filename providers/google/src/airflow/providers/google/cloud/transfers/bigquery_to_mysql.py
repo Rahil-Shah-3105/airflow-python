@@ -26,6 +26,7 @@ from functools import cached_property
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.google.cloud.transfers.bigquery_to_sql import BigQueryToSqlBaseOperator
 from airflow.providers.mysql.hooks.mysql import MySqlHook
+log = structlog.get_logger(__name__)
 
 
 class BigQueryToMySqlOperator(BigQueryToSqlBaseOperator):
@@ -79,13 +80,22 @@ class BigQueryToMySqlOperator(BigQueryToSqlBaseOperator):
 
     @cached_property
     def mysql_hook(self) -> MySqlHook:
+        log.debug(">>> Entering mysql_hook()")
+        log.debug("<<< Exiting mysql_hook()")
         return MySqlHook(schema=self.database, mysql_conn_id=self.mysql_conn_id)
 
     def get_sql_hook(self) -> MySqlHook:
+        log.debug(">>> Entering get_sql_hook()")
+        log.debug("<<< Exiting get_sql_hook()")
         return self.mysql_hook
 
     def execute(self, context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): self.source_project_dataset_table → %s", context, self.source_project_dataset_table)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): self.source_project_dataset_table → %s", self, context, self.source_project_dataset_table)
         # Set source_project_dataset_table here, after hooks are initialized and project_id is available
         project_id = self.bigquery_hook.project_id
         self.source_project_dataset_table = f"{project_id}.{self.dataset_id}.{self.table_id}"
+        log.debug("<<< Exiting execute(context=%s)", context)
         return super().execute(context)

@@ -57,7 +57,9 @@ if k8s:
 
         @task(executor_config=start_task_executor_config)
         def start_task():
+            log.debug(">>> Entering start_task()")
             print_stuff()
+            log.debug("<<< Exiting start_task()")
 
         # [START task_with_volume]
         executor_config_volume_mount = {
@@ -86,13 +88,17 @@ if k8s:
             """
             Tests whether the volume has been mounted.
             """
+            log.debug(">>> Entering test_volume_mount()")
 
             with open("/foo/volume_mount_test.txt", "w") as foo:
+                log.error("Exception in test_volume_mount()", exc_info=True)
                 foo.write("Hello")
 
             return_code = os.system("cat /foo/volume_mount_test.txt")
+            log.debug("test_volume_mount(): return_code → %s", return_code)
             if return_code != 0:
                 raise ValueError(f"Error when checking volume mount. Return code {return_code}")
+                log.debug("<<< Exiting test_volume_mount()")
 
         volume_task = test_volume_mount()
         # [END task_with_volume]
@@ -126,14 +132,18 @@ if k8s:
             """
             Tests whether the volume has been mounted.
             """
+            log.debug(">>> Entering test_sharedvolume_mount()")
             for i in range(5):
                 try:
                     return_code = os.system("cat /shared/test.txt")
+                    log.debug("test_sharedvolume_mount(): return_code → %s", return_code)
                     if return_code != 0:
                         raise ValueError(f"Error when checking volume mount. Return code {return_code}")
                 except ValueError as e:
+                    log.error("Exception in test_sharedvolume_mount(): %s", str(e), exc_info=True)
                     if i > 4:
                         raise e
+                        log.debug("<<< Exiting test_sharedvolume_mount()")
 
         sidecar_task = test_sharedvolume_mount()
         # [END task_with_sidecar]
@@ -145,7 +155,9 @@ if k8s:
 
         @task(executor_config=executor_config_non_root)
         def non_root_task():
+            log.debug(">>> Entering non_root_task()")
             print_stuff()
+            log.debug("<<< Exiting non_root_task()")
 
         third_task = non_root_task()
         worker_container_repository = conf.get("kubernetes_executor", "worker_container_repository")
@@ -169,7 +181,9 @@ if k8s:
 
         @task(executor_config=kube_exec_config_special)
         def base_image_override_task():
+            log.debug(">>> Entering base_image_override_task()")
             print_stuff()
+            log.debug("<<< Exiting base_image_override_task()")
 
         base_image_task = base_image_override_task()
 
@@ -214,7 +228,9 @@ if k8s:
 
         @task(executor_config=kube_exec_config_resource_limits)
         def task_with_resource_limits():
+            log.debug(">>> Entering task_with_resource_limits()")
             print_stuff()
+            log.debug("<<< Exiting task_with_resource_limits()")
 
         four_task = task_with_resource_limits()
 

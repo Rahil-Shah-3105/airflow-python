@@ -33,6 +33,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class AzureBlobStorageToTeradataOperator(BaseOperator):
@@ -87,17 +89,26 @@ class AzureBlobStorageToTeradataOperator(BaseOperator):
         self.teradata_authorization_name = teradata_authorization_name
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info(
             "transferring data from %s to teradata table %s...", self.blob_source_key, self.teradata_table
         )
         teradata_hook = TeradataHook(teradata_conn_id=self.teradata_conn_id)
+        logger.debug("execute(self=%s,context=%s): teradata_hook → %s", self, context, teradata_hook)
         credentials_part = "ACCESS_ID= '' ACCESS_KEY= ''"
+        logger.debug("execute(self=%s,context=%s): credentials_part → %s", self, context, credentials_part)
         if not self.public_bucket:
             # Accessing data directly from the Azure Blob Storage and creating permanent table inside the
             # database
             if self.teradata_authorization_name:
                 credentials_part = f"AUTHORIZATION={self.teradata_authorization_name}"
             else:
+                logger.debug("execute(self=%s,context=%s): LOCATION → %s", self, context, LOCATION)
+                logger.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
+                logger.debug("execute(self=%s,context=%s): azure_hook → %s", self, context, azure_hook)
+                logger.debug("execute(self=%s,context=%s): conn → %s", self, context, conn)
+                logger.debug("execute(self=%s,context=%s): access_id → %s", self, context, access_id)
+                logger.debug("execute(self=%s,context=%s): access_secret → %s", self, context, access_secret)
                 # Obtaining the Azure client ID and Azure secret in order to access a specified Blob container
                 azure_hook = WasbHook(wasb_conn_id=self.azure_conn_id)
                 conn = azure_hook.get_connection(self.azure_conn_id)

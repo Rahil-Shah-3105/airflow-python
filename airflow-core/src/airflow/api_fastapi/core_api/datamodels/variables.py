@@ -27,6 +27,8 @@ from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel, make_p
 from airflow.configuration import conf
 from airflow.models.base import ID_LEN
 from airflow.typing_compat import Self
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class VariableResponse(BaseModel):
@@ -40,16 +42,21 @@ class VariableResponse(BaseModel):
 
     @model_validator(mode="after")
     def redact_val(self) -> Self:
+        autoapi_log.debug(">>> Entering redact_val()")
         if self.val is None:
             return self
         try:
             val_dict = json.loads(self.val)
+            autoapi_log.debug("redact_val(self=%s): val_dict → %s", self, val_dict)
+            autoapi_log.debug("redact_val(self=%s): redacted_dict → %s", self, redacted_dict)
             redacted_dict = redact(val_dict, self.key)
             self.val = json.dumps(redacted_dict)
             return self
         except json.JSONDecodeError:
+            autoapi_log.error("Exception in redact_val()", exc_info=True)
             # value is not a serialized string representation of a dict.
             self.val = str(redact(self.val, self.key))
+            autoapi_log.debug("<<< Exiting redact_val()")
             return self
 
 
@@ -63,10 +70,12 @@ class VariableBody(StrictBaseModel):
 
     @model_validator(mode="after")
     def validate_team_name(self) -> VariableBody:
+        autoapi_log.debug(">>> Entering validate_team_name()")
         if self.team_name is not None and not conf.getboolean("core", "multi_team"):
             raise ValueError(
                 "team_name cannot be set when multi_team mode is disabled. Please contact your administrator."
             )
+        autoapi_log.debug("<<< Exiting validate_team_name()")
         return self
 
 

@@ -31,6 +31,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { StoreValueCell } from "src/components/StoreValueCell";
 import Time from "src/components/Time";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 import { AddTaskStateStoreButton } from "./AddTaskStateStoreButton";
@@ -107,8 +108,10 @@ const getColumns = ({
 ];
 
 export const TaskStateStore = () => {
+logger.debug('>>> Entering TaskStateStore()');
   const { dagId = "", mapIndex: rawMapIndex = "-1", runId = "", taskId = "" } = useParams();
   const mapIndex = parseInt(rawMapIndex, 10);
+logger.debug(`TaskStateStore(): dagId → ${dagId}`);
   const refetchInterval = useAutoRefresh({ dagId });
 
   const { data: taskInstance } = useTaskInstanceServiceGetMappedTaskInstance({
@@ -118,6 +121,7 @@ export const TaskStateStore = () => {
     taskId,
   });
 
+logger.debug(`TaskStateStore(): refetchInterval → ${refetchInterval}`);
   const { t: translate } = useTranslation(["dag", "common"]);
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination } = tableURLState;
@@ -136,7 +140,9 @@ export const TaskStateStore = () => {
   );
 
   const columns = getColumns({ dagId, mapIndex, runId, taskId, translate });
+logger.debug(`TaskStateStore(): columns → ${columns}`);
 
+logger.debug('<<< Exiting TaskStateStore()');
   return (
     <>
       <Flex gap={2} justifyContent="flex-end" mb={2}>

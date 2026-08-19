@@ -26,26 +26,33 @@ from airflow import settings
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session as SASession
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextlib.contextmanager
 def create_session(scoped: bool = True) -> Generator[SASession, None, None]:
     """Contextmanager that will create and teardown a session."""
+    autoapi_log.debug(">>> Entering create_session(scoped=%s)", scoped)
     if scoped:
         Session = getattr(settings, "Session", None)
+        autoapi_log.debug("create_session(scoped=%s): Session → %s", scoped, Session)
     else:
         Session = getattr(settings, "NonScopedSession", None)
     if Session is None:
         raise RuntimeError("Session must be set before!")
     session = Session()
+    autoapi_log.debug("create_session(scoped=%s): session → %s", scoped, session)
     try:
         yield session
         session.commit()
     except Exception:
+        autoapi_log.error("Exception in create_session(scoped=%s)", scoped, exc_info=True)
         session.rollback()
         raise
     finally:
         session.close()
+        autoapi_log.debug("<<< Exiting create_session(scoped=%s)", scoped)
 
 
 @contextlib.asynccontextmanager
@@ -55,6 +62,7 @@ async def create_session_async():
 
     :meta private:
     """
+    autoapi_log.debug(">>> Entering create_session_async()")
     from airflow.settings import AsyncSession
 
     async with AsyncSession() as session:
@@ -62,7 +70,9 @@ async def create_session_async():
             yield session
             await session.commit()
         except Exception:
+            autoapi_log.error("Exception in create_session_async()", exc_info=True)
             await session.rollback()
+            autoapi_log.debug("<<< Exiting create_session_async()")
             raise
 
 
@@ -72,13 +82,18 @@ RT = TypeVar("RT")
 
 def find_session_idx(func: Callable[PS, RT]) -> int:
     """Find session index in function call parameter."""
+    autoapi_log.debug(">>> Entering find_session_idx(func=%s)", func)
+    autoapi_log.debug("find_session_idx(func=%s): func_params → %s", func, func_params)
     func_params = signature(func).parameters
     try:
         # func_params is an ordered dict -- this is the "recommended" way of getting the position
         session_args_idx = tuple(func_params).index("session")
+        autoapi_log.debug("find_session_idx(func=%s): session_args_idx → %s", func, session_args_idx)
     except ValueError:
+        autoapi_log.error("Exception in find_session_idx(func=%s)", func, exc_info=True)
         raise ValueError(f"Function {func.__qualname__} has no `session` argument") from None
 
+    autoapi_log.debug("<<< Exiting find_session_idx(func=%s)", func)
     return session_args_idx
 
 
@@ -90,13 +105,19 @@ def provide_session(func: Callable[PS, RT]) -> Callable[PS, RT]:
     database transaction, you pass it to the function, if not this wrapper
     will create one and close it for you.
     """
+    autoapi_log.debug(">>> Entering provide_session(func=%s)", func)
+    autoapi_log.debug("provide_session(func=%s): session_args_idx → %s", func, session_args_idx)
     session_args_idx = find_session_idx(func)
 
+    autoapi_log.error("Exception in provide_session(func=%s)", func, exc_info=True)
     @wraps(func)
     def wrapper(*args, **kwargs) -> RT:
+        autoapi_log.debug(">>> Entering wrapper()")
         if "session" in kwargs or session_args_idx < len(args):
             return func(*args, **kwargs)
         with create_session() as session:
+            autoapi_log.error("Exception in wrapper()", exc_info=True)
+            autoapi_log.debug("<<< Exiting wrapper()")
             return func(*args, session=session, **kwargs)  # type: ignore[arg-type]
 
     return wrapper

@@ -23,6 +23,8 @@ import functools
 from mypy.nodes import ARG_NAMED_OPT
 from mypy.plugin import FunctionContext, Plugin
 from mypy.types import CallableType, NoneType, UnionType
+import logging
+logger = logging.getLogger(__name__)
 
 TYPED_DECORATORS = {
     "airflow.providers.google.cloud.hooks.dataflow._fallback_to_project_id_from_variables": ["project_id"],
@@ -36,18 +38,23 @@ class TypedDecoratorPlugin(Plugin):
 
     def get_function_hook(self, fullname: str):
         """Check for known typed decorators by name."""
+        logger.debug(">>> Entering get_function_hook(fullname=%s)", fullname)
+        logger.debug("get_function_hook(self=%s,fullname=%s): provided_arguments → %s", self, fullname, provided_arguments)
         if fullname in TYPED_DECORATORS:
             return functools.partial(
                 _analyze_decorator,
                 provided_arguments=TYPED_DECORATORS[fullname],
             )
+        logger.debug("<<< Exiting get_function_hook(fullname=%s)", fullname)
         return None
 
 
 def _analyze_decorator(function_ctx: FunctionContext, provided_arguments: list[str]):
+    logger.debug(">>> Entering _analyze_decorator(function_ctx=%s,provided_arguments=%s)", function_ctx, provided_arguments)
     if not isinstance(function_ctx.arg_types[0][0], CallableType):
         return function_ctx.default_return_type
     if not isinstance(function_ctx.default_return_type, CallableType):
+        logger.debug("<<< Exiting _analyze_decorator(function_ctx=%s,provided_arguments=%s)", function_ctx, provided_arguments)
         return function_ctx.default_return_type
     return _change_decorator_function_type(
         function_ctx.arg_types[0][0],
@@ -80,4 +87,6 @@ def _change_decorator_function_type(
 
 def plugin(version: str):
     """Mypy plugin entrypoint."""
+    logger.debug(">>> Entering plugin(version=%s)", version)
+    logger.debug("<<< Exiting plugin(version=%s)", version)
     return TypedDecoratorPlugin

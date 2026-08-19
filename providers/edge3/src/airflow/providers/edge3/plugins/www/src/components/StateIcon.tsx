@@ -18,6 +18,7 @@
  */
 import type { TaskInstanceState } from "openapi/requests/types.gen";
 import type { IconBaseProps } from "react-icons";
+const logger = console;
 import { FiActivity, FiCalendar, FiRepeat, FiSkipForward, FiSlash, FiWatch, FiX } from "react-icons/fi";
 import { LuCalendarSync, LuCheck, LuCircleDashed, LuCircleFadingArrowUp, LuRedo2 } from "react-icons/lu";
 import { PiQueue } from "react-icons/pi";
@@ -27,6 +28,7 @@ type Props = {
 } & IconBaseProps;
 
 export const StateIcon = ({ state, ...rest }: Props) => {
+logger.debug(`>>> Entering StateIcon(state=${state},rest=${rest})`);
   switch (state) {
     case "deferred":
       return <FiWatch {...rest} />;
@@ -53,6 +55,7 @@ export const StateIcon = ({ state, ...rest }: Props) => {
     case "upstream_failed":
       return <LuCircleFadingArrowUp {...rest} />;
     default:
+	logger.debug(`<<< Exiting StateIcon(state=${state},rest=${rest})`);
       return <LuCircleDashed {...rest} />;
   }
 };

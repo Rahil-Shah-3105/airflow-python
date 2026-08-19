@@ -28,6 +28,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { StoreValueCell } from "src/components/StoreValueCell";
 import Time from "src/components/Time";
+const logger = console;
 import { getTaskInstanceLink } from "src/utils/links";
 
 import { AddAssetStateStoreButton } from "./AddAssetStateStoreButton";
@@ -121,9 +122,11 @@ const getColumns = ({ assetId, translate }: ColumnsProps): Array<ColumnDef<Asset
 ];
 
 export const AssetStateStore = () => {
+logger.debug('>>> Entering AssetStateStore()');
   const { t: translate } = useTranslation(["assets", "common"]);
   const { assetId: rawAssetId } = useParams();
   const assetId = rawAssetId === undefined ? 0 : parseInt(rawAssetId, 10);
+logger.debug(`AssetStateStore(): assetId → ${assetId}`);
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination } = tableURLState;
 
@@ -134,7 +137,9 @@ export const AssetStateStore = () => {
   });
 
   const columns = getColumns({ assetId, translate });
+logger.debug(`AssetStateStore(): columns → ${columns}`);
 
+logger.debug('<<< Exiting AssetStateStore()');
   return (
     <>
       <Flex gap={2} justifyContent="flex-end" mb={2}>

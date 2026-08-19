@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 # Create three custom exception that are
@@ -35,10 +37,13 @@ class TooManyFilesToMoveException(Exception):
     """Custom exception thrown when attempting to move multiple files from S3 to a single Azure Blob."""
 
     def __init__(self, number_of_files: int):
+        logger.debug(">>> Entering __init__(number_of_files=%s)", number_of_files)
         # Call the parent constructor with a simple message
         message: str = f"{number_of_files} cannot be moved to a single Azure Blob."
         super().__init__(message)
+        logger.debug("__init__(number_of_files=%s): message → %s", number_of_files, message)
 
+        logger.debug("<<< Exiting __init__(number_of_files=%s)", number_of_files)
 
 class InvalidAzureBlobParameters(Exception):
     """Custom exception raised when neither a blob_prefix or blob_name are passed to the operator."""
@@ -47,6 +52,10 @@ class InvalidAzureBlobParameters(Exception):
         message: str = "One of blob_name or blob_prefix must be provided."
         super().__init__(message)
 
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(self=%s): message → %s", self, message)
+        logger.debug("<<< Exiting __init__()")
+        logger.debug("__init__(): message → %s", message)
 
 class InvalidKeyComponents(Exception):
     """Custom exception raised when neither a full_path or file_name + prefix are provided to _create_key."""
@@ -153,15 +162,20 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
     @cached_property
     def s3_hook(self) -> S3Hook:
         """Create and return an S3Hook."""
+        logger.debug(">>> Entering s3_hook()")
+        logger.debug("<<< Exiting s3_hook()")
         return S3Hook(aws_conn_id=self.aws_conn_id, verify=self.s3_verify, **self.s3_extra_args)
 
     @cached_property
     def wasb_hook(self) -> WasbHook:
         """Create and return a WasbHook."""
+        logger.debug(">>> Entering wasb_hook()")
+        logger.debug("<<< Exiting wasb_hook()")
         return WasbHook(wasb_conn_id=self.wasb_conn_id, **self.wasb_extra_args)
 
     def execute(self, context: Context) -> list[str]:
         """Execute logic below when operator is executed as a task."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info(
             "Getting %s from %s" if self.s3_key else "Getting all files start with %s from %s",
             self.s3_key if self.s3_key else self.s3_prefix,
@@ -187,18 +201,22 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             self.log.info("There are no files to move!")
 
         # Return a list of the files that were moved
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return files_to_move
 
     def get_files_to_move(self) -> list[str]:
         """Determine the list of files that need to be moved, and return the name."""
+        logger.debug(">>> Entering get_files_to_move()")
         if self.s3_key:
             # Only pull the file name from the s3_key, drop the rest of the key
             files_to_move: list[str] = [self.s3_key.split("/")[-1]]
+            logger.debug("get_files_to_move(): files_to_move → %s", files_to_move)
         else:
             # Pull the keys from the s3_bucket using the provided prefix. Remove the prefix from the file
             # name, and add to the list of files to move
             s3_keys: list[str] = self.s3_hook.list_keys(bucket_name=self.s3_bucket, prefix=self.s3_prefix)
             files_to_move = [s3_key.replace(f"{self.s3_prefix}/", "", 1) for s3_key in s3_keys]
+            logger.debug("get_files_to_move(self=%s): files_to_move → %s", self, files_to_move)
 
             # Now, make sure that there are not too many files to move to a single Azure blob
             if self.blob_name and len(files_to_move) > 1:
@@ -217,6 +235,7 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
                     azure_blob_files.append(self.blob_name.split("/")[-1])
 
             elif self.blob_prefix:
+                logger.debug("get_files_to_move(self=%s): container_name → %s", self, container_name)
                 azure_blob_files += self.wasb_hook.get_blobs_list_recursive(
                     container_name=self.container_name, prefix=self.blob_prefix
                 )
@@ -226,24 +245,36 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             # This conditional block only does one thing - it alters the elements in the files_to_move list.
             # This list is being trimmed to remove the existing files in the Azure Blob (as mentioned above)
             existing_files = azure_blob_files if azure_blob_files else []
+            logger.debug("get_files_to_move(self=%s): existing_files → %s", self, existing_files)
             files_to_move = list(set(files_to_move) - set(existing_files))
 
+        logger.debug("<<< Exiting get_files_to_move()")
         return files_to_move
 
     def move_file(self, file_name: str) -> None:
         """Move file from S3 to Azure Blob storage."""
+        logger.debug(">>> Entering move_file(file_name=%s)", file_name)
         with tempfile.NamedTemporaryFile("w") as temp_file:
+            logger.error("Exception in move_file(file_name=%s)", file_name, exc_info=True)
             # If using an s3_key, this creates a scenario where the only file in the files_to_move
             # list is going to be the name pulled from the s3_key. It's not verbose, but provides
             # standard implementation across the operator
             source_s3_key: str = self._create_key(self.s3_key, self.s3_prefix, file_name)
+            logger.debug("move_file(file_name=%s): source_s3_key → %s", file_name, source_s3_key)
 
             # Create retrieve the S3 client itself, rather than directly using the hook. Download the file to
             # the temp_file.name
             s3_client = self.s3_hook.get_conn()
+            logger.debug("move_file(self=%s,file_name=%s): s3_client → %s", self, file_name, s3_client)
+            logger.debug("move_file(file_name=%s): s3_client → %s", file_name, s3_client)
             s3_client.download_file(self.s3_bucket, source_s3_key, temp_file.name)
 
             # Load the file to Azure Blob using either the key that has been passed in, or the key
+            logger.debug("move_file(self=%s,file_name=%s): create_container → %s", self, file_name, create_container)
+            logger.debug("move_file(self=%s,file_name=%s): blob_name → %s", self, file_name, blob_name)
+            logger.debug("move_file(self=%s,file_name=%s): container_name → %s", self, file_name, container_name)
+            logger.debug("move_file(self=%s,file_name=%s): file_path → %s", self, file_name, file_path)
+            logger.debug("move_file(file_name=%s): destination_azure_blob_name → %s", file_name, destination_azure_blob_name)
             # from the list of files present in the s3_prefix, plus the blob_prefix. There may be
             # desire to only pass in an S3 key, in which case, the blob_name should be derived from
             # the S3 key
@@ -255,12 +286,15 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
                 create_container=self.create_container,
                 **self.wasb_extra_args,
             )
+            logger.debug("<<< Exiting move_file(file_name=%s)", file_name)
 
     @staticmethod
     def _create_key(full_path: str | None, prefix: str | None, file_name: str | None):
         """Return a file key using its components."""
+        logger.debug(">>> Entering _create_key(full_path=%s,prefix=%s,file_name=%s)", full_path, prefix, file_name)
         if full_path:
             return full_path
         if prefix and file_name:
+            logger.debug("<<< Exiting _create_key(full_path=%s,prefix=%s,file_name=%s)", full_path, prefix, file_name)
             return f"{prefix}/{file_name}"
         raise InvalidKeyComponents

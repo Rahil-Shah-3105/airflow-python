@@ -27,6 +27,8 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_bundle_team_association_table = Table(
     "dag_bundle_team",
@@ -58,12 +60,16 @@ class Team(Base):
     )
 
     def __repr__(self):
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("<<< Exiting __repr__()")
         return f"Team(name={self.name})"
 
     @classmethod
     @provide_session
     def get_name_if_exists(cls, name: str, *, session: Session = NEW_SESSION) -> str | None:
         """Return name if a Team row with that name exists, otherwise None."""
+        autoapi_log.debug(">>> Entering get_name_if_exists(name=%s,session=%s)", name, session)
+        autoapi_log.debug("<<< Exiting get_name_if_exists(name=%s,session=%s)", name, session)
         return session.scalar(select(cls.name).where(cls.name == name))
 
     @classmethod
@@ -77,4 +83,6 @@ class Team(Base):
 
         :return: Set of all team names
         """
+        autoapi_log.debug(">>> Entering get_all_team_names(session=%s)", session)
+        autoapi_log.debug("<<< Exiting get_all_team_names(session=%s)", session)
         return set(session.scalars(select(Team.name)).all())

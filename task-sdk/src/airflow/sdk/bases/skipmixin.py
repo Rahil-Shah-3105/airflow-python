@@ -27,6 +27,7 @@ from airflow.sdk.exceptions import AirflowException, DownstreamTasksSkipped
 if TYPE_CHECKING:
     from airflow.sdk.definitions._internal.node import DAGNode
     from airflow.sdk.types import Operator, RuntimeTaskInstanceProtocol
+    log = structlog.get_logger(logger_name=__name__)
 
 XCOM_SKIPMIXIN_KEY = "skipmixin_key"
 XCOM_SKIPMIXIN_SKIPPED = "skipped"
@@ -34,10 +35,12 @@ XCOM_SKIPMIXIN_FOLLOWED = "followed"
 
 
 def _ensure_tasks(nodes: Iterable[DAGNode]) -> Sequence[Operator]:
+    log.debug(">>> Entering _ensure_tasks(nodes=%s)", nodes)
     # Circular: BaseOperator imports SkipMixin
     from airflow.sdk.bases.operator import BaseOperator
     from airflow.sdk.definitions.mappedoperator import MappedOperator
 
+    log.debug("<<< Exiting _ensure_tasks(nodes=%s)", nodes)
     return [n for n in nodes if isinstance(n, (BaseOperator, MappedOperator))]
 
 

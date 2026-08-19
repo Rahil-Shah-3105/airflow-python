@@ -34,6 +34,8 @@ from airflow.providers.amazon.aws.triggers.dms import (
 from airflow.providers.amazon.aws.utils import validate_execute_complete_event
 from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 from airflow.providers.common.compat.sdk import AirflowException, Context, conf
+import logging
+log = logging.getLogger(__name__)
 
 
 class DmsCreateTaskOperator(AwsBaseOperator[DmsHook]):
@@ -98,6 +100,9 @@ class DmsCreateTaskOperator(AwsBaseOperator[DmsHook]):
         self.migration_type = migration_type
         self.table_mappings = table_mappings
         self.create_task_kwargs = create_task_kwargs or {}
+        log.debug(">>> Entering __init__(replication_task_arn=%s)", replication_task_arn)
+        log.debug("<<< Exiting __init__(replication_task_arn=%s)", replication_task_arn)
+        log.debug("__init__(self=%s,replication_task_arn=%s): self.replication_task_arn → %s", self, replication_task_arn, self.replication_task_arn)
 
     def execute(self, context: Context):
         """
@@ -209,11 +214,15 @@ class DmsModifyTaskOperator(AwsBaseOperator[DmsHook]):
         self.waiter_max_attempts = waiter_max_attempts
 
     def _wait_for_modification_completion(self) -> None:
+        log.debug(">>> Entering _wait_for_modification_completion()")
+        log.debug("_wait_for_modification_completion(): Filters → %s", Filters)
         self.hook.get_waiter("replication_task_modified").wait(
             Filters=[{"Name": "replication-task-arn", "Values": [self.replication_task_arn]}],
             WithoutSettings=True,
             WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
         )
+        log.debug("_wait_for_modification_completion(self=%s): Filters → %s", self, Filters)
+        log.debug("<<< Exiting _wait_for_modification_completion()")
 
     def execute(self, context: Context) -> dict:
         tasks = self.hook.find_replication_tasks_by_arn(

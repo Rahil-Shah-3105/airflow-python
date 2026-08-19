@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiPlay } from "react-icons/fi";
 
 import type { AssetResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { IconButton } from "src/components/ui";
 
 import { CreateAssetEventModal } from "./CreateAssetEventModal";
@@ -30,9 +31,11 @@ type Props = {
 };
 
 export const CreateAssetEvent = ({ asset }: Props) => {
+logger.debug(`>>> Entering CreateAssetEvent(asset=${asset})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation("assets");
 
+logger.debug(`<<< Exiting CreateAssetEvent(asset=${asset})`);
   return (
     <>
       <IconButton disabled={asset === undefined} label={translate("createEvent.button")} onClick={onOpen}>

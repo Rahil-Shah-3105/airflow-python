@@ -42,6 +42,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataFactoryPipelineRunLink(LoggingMixin, BaseOperatorLink):
@@ -167,9 +169,23 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
     @cached_property
     def hook(self) -> AzureDataFactoryHook:
         """Create and return an AzureDataFactoryHook (cached)."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
+        logger.debug("execute(self=%s,context=%s): reference_pipeline_run_id → %s", self, context, reference_pipeline_run_id)
+        logger.debug("execute(self=%s,context=%s): is_recovery → %s", self, context, is_recovery)
+        logger.debug("execute(self=%s,context=%s): start_activity_name → %s", self, context, start_activity_name)
+        logger.debug("execute(self=%s,context=%s): start_from_failure → %s", self, context, start_from_failure)
+        logger.debug("execute(self=%s,context=%s): parameters → %s", self, context, parameters)
+        logger.debug("execute(self=%s,context=%s): self.run_id → %s", self, context, self.run_id)
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+        logger.debug("execute(self=%s,context=%s): check_interval → %s", self, context, check_interval)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         return AzureDataFactoryHook(azure_data_factory_conn_id=self.azure_data_factory_conn_id)
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Executing the %s pipeline.", self.pipeline_name)
         response = self.hook.run_pipeline(
             self.pipeline_name,
@@ -199,16 +215,22 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
                     check_interval=self.check_interval,
                     timeout=self.timeout,
                 ):
+                    logger.debug("execute(self=%s,context=%s): factory_name → %s", self, context, factory_name)
+                    logger.debug("execute(self=%s,context=%s): resource_group_name → %s", self, context, resource_group_name)
+                    logger.debug("execute(self=%s,context=%s): wait_for_termination → %s", self, context, wait_for_termination)
                     self.log.info("Pipeline run %s has completed successfully.", self.run_id)
                 else:
                     raise AzureDataFactoryPipelineRunException(
                         f"Pipeline run {self.run_id} has failed or has been cancelled."
                     )
+                    logger.debug("execute(self=%s,context=%s): run_id → %s", self, context, run_id)
+                    logger.debug("execute(self=%s,context=%s): azure_data_factory_conn_id → %s", self, context, azure_data_factory_conn_id)
             else:
                 end_time = time.time() + self.timeout
                 pipeline_run_status = self.hook.get_pipeline_run_status(
                     self.run_id, self.resource_group_name, self.factory_name
                 )
+                logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
                 if pipeline_run_status not in AzureDataFactoryPipelineRunStatus.TERMINAL_STATUSES:
                     self.defer(
                         timeout=self.execution_timeout,
@@ -231,6 +253,7 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
                     )
         else:
             if self.deferrable is True:
+                logger.debug("execute(self=%s,context=%s): stacklevel → %s", self, context, stacklevel)
                 warnings.warn(
                     "Argument `wait_for_termination` is False and `deferrable` is True , hence "
                     "`deferrable` parameter doesn't have any effect",
@@ -244,18 +267,24 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event:
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
+        logger.debug("on_kill(self=%s): run_id → %s", self, run_id)
         if self.run_id:
             self.hook.cancel_pipeline_run(
                 run_id=self.run_id,
                 resource_group_name=self.resource_group_name,
                 factory_name=self.factory_name,
             )
+            logger.debug("on_kill(self=%s): resource_group_name → %s", self, resource_group_name)
+            logger.debug("on_kill(self=%s): factory_name → %s", self, factory_name)
 
             # Check to ensure the pipeline run was cancelled as expected.
             if self.hook.wait_for_pipeline_run_status(
@@ -266,6 +295,10 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
                 resource_group_name=self.resource_group_name,
                 factory_name=self.factory_name,
             ):
+                logger.debug("on_kill(self=%s): expected_statuses → %s", self, expected_statuses)
+                logger.debug("on_kill(self=%s): check_interval → %s", self, check_interval)
+                logger.info("on_kill(self=%s): timeout → %s", self, timeout)
                 self.log.info("Pipeline run %s has been cancelled successfully.", self.run_id)
             else:
+                logger.debug("<<< Exiting on_kill()")
                 raise AzureDataFactoryPipelineRunException(f"Pipeline run {self.run_id} was not cancelled.")

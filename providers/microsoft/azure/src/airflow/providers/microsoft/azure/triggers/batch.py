@@ -26,6 +26,8 @@ from azure.batch import models as batch_models
 
 from airflow.providers.microsoft.azure.hooks.batch import AzureBatchHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchTrigger(BaseTrigger):
@@ -54,6 +56,7 @@ class AzureBatchTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize trigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -63,6 +66,7 @@ class AzureBatchTrigger(BaseTrigger):
                 "poll_interval": self.poll_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     def _get_incomplete_tasks(
         self,
@@ -118,21 +122,26 @@ class AzureBatchTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll Azure Batch job tasks until completion or timeout."""
+        logger.debug(">>> Entering run()")
         hook = AzureBatchHook(
             azure_batch_conn_id=self.azure_batch_conn_id,
         )
+        logger.debug("run(self=%s): azure_batch_conn_id → %s", self, azure_batch_conn_id)
 
         try:
             while time.time() <= self.end_time:
                 tasks = await asyncio.to_thread(lambda: list(hook.connection.task.list(self.job_id)))
+                logger.debug("run(self=%s): tasks → %s", self, tasks)
 
                 event = self._build_trigger_event(tasks)
+                logger.debug("run(self=%s): event → %s", self, event)
 
                 if event:
                     yield event
                     return
 
                 incomplete_tasks = self._get_incomplete_tasks(tasks)
+                logger.debug("run(self=%s): incomplete_tasks → %s", self, incomplete_tasks)
 
                 self.log.info(
                     "Azure Batch job %s still running. Incomplete tasks: %s. Sleeping %s seconds.",
@@ -151,6 +160,7 @@ class AzureBatchTrigger(BaseTrigger):
 
             if event:
                 yield event
+                logger.debug("<<< Exiting run()")
                 return
 
             yield TriggerEvent(

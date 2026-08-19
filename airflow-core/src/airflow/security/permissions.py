@@ -20,6 +20,8 @@ import warnings
 from typing import TypedDict
 
 from airflow.exceptions import RemovedInAirflow4Warning
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 warnings.warn(
     "The airflow.security.permissions module is deprecated; please see https://airflow.apache.org/docs/apache-airflow/stable/security/deprecated_permissions.html",
@@ -106,8 +108,10 @@ PREFIX_RESOURCES_MAP = {details["prefix"]: resource for resource, details in RES
 
 def resource_name(dag_id: str, resource: str) -> str:
     """Return the resource name for a DAG id."""
+    autoapi_log.debug(">>> Entering resource_name(dag_id=%s,resource=%s)", dag_id, resource)
     if dag_id.startswith(tuple(PREFIX_RESOURCES_MAP.keys())):
         return dag_id
+    autoapi_log.debug("<<< Exiting resource_name(dag_id=%s,resource=%s)", dag_id, resource)
     return f"{RESOURCE_DETAILS_MAP[resource]['prefix']}{dag_id}"
 
 
@@ -117,6 +121,7 @@ def resource_name_for_dag(dag_id: str) -> str:
 
     Note: This function is kept for backwards compatibility.
     """
+    autoapi_log.debug(">>> Entering resource_name_for_dag(dag_id=%s)", dag_id)
     if dag_id == RESOURCE_DAG:
         return dag_id
     if dag_id.startswith(RESOURCE_DAG_PREFIX):

@@ -22,6 +22,8 @@ from __future__ import annotations
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
 from airflow.utils.state import TaskInstanceState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskNotRunningDep(BaseTIDep):
@@ -32,16 +34,22 @@ class TaskNotRunningDep(BaseTIDep):
 
     def __eq__(self, other: object) -> bool:
         """Check if two task instance dependencies are of the same type."""
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return type(self) is type(other)
 
     def __hash__(self):
         """Compute the hash value based on the type of the task instance dependency."""
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash(type(self))
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context=None, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if ti.state != TaskInstanceState.RUNNING:
             yield self._passing_status(reason="Task is not in running state.")
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
 
         yield self._failing_status(reason="Task is in the running state")

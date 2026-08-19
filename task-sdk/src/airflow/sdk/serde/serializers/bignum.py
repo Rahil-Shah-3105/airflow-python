@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     import decimal
 
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 
 serializers = ["decimal.Decimal"]
@@ -34,20 +35,24 @@ __version__ = 1
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.debug(">>> Entering serialize(o=%s)", o)
     from decimal import Decimal
 
     if not isinstance(o, Decimal):
         return "", "", 0, False
     name = qualname(o)
+    log.debug("serialize(o=%s): name → %s", o, name)
     _, _, exponent = o.as_tuple()
     if isinstance(exponent, int) and exponent >= 0:  # No digits after the decimal point.
         return int(o), name, __version__, True
     # Technically lossy due to floating point errors, but the best we
     # can do without implementing a custom encode function.
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return float(o), name, __version__, True
 
 
 def deserialize(cls: type, version: int, data: object) -> decimal.Decimal:
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     from decimal import Decimal
 
     if version > __version__:
@@ -56,4 +61,5 @@ def deserialize(cls: type, version: int, data: object) -> decimal.Decimal:
     if cls is not Decimal:
         raise TypeError(f"do not know how to deserialize {qualname(cls)}")
 
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return Decimal(str(data))

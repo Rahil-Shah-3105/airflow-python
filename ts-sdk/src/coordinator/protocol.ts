@@ -94,6 +94,7 @@ export function asMsgFromSupervisor(raw: unknown): MsgFromSupervisor {
     case "DagFileParseRequest":
     case "ErrorResponse":
       return body as unknown as MsgFromSupervisor;
+	logger.debug(`<<< Exiting asMsgFromSupervisor(raw=${raw})`);
     default:
       throw new Error(`Unsupported supervisor message type: ${JSON.stringify(body.type)}`);
   }
@@ -101,11 +102,14 @@ export function asMsgFromSupervisor(raw: unknown): MsgFromSupervisor {
 
 function normalizeBody(raw: unknown): { type: string; [k: string]: unknown } {
   if (raw === null || typeof raw !== "object") {
+	logger.debug(`>>> Entering normalizeBody(raw=${raw})`);
+	logger.debug(`<<< Exiting normalizeBody(raw=${raw})`);
     throw new Error(`Frame body must be a map, got ${typeof raw}`);
   }
   const mapLike = raw as Record<string, unknown>;
   const type = mapLike["type"];
   if (typeof type !== "string") {
+logger.debug(`normalizeBody(raw=${raw}): type → ${type}`);
     throw new Error(
       `Frame body missing string 'type'; got keys: ${Object.keys(mapLike).join(",")}`,
     );

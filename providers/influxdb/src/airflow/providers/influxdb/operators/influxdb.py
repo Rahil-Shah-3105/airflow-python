@@ -25,6 +25,8 @@ from airflow.providers.influxdb.hooks.influxdb import InfluxDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDBOperator(BaseOperator):
@@ -54,6 +56,8 @@ class InfluxDBOperator(BaseOperator):
         self.sql = sql
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing: %s", self.sql)
         self.hook = InfluxDBHook(conn_id=self.influxdb_conn_id)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         self.hook.query(self.sql)

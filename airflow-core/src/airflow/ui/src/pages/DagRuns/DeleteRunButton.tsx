@@ -23,6 +23,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import type { DAGRunResponse } from "openapi/requests/types.gen";
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useDeleteDagRun } from "src/queries/useDeleteDagRun";
 
@@ -31,6 +32,7 @@ type DeleteRunButtonProps = {
 };
 
 const DeleteRunButton = ({ dagRun }: DeleteRunButtonProps) => {
+logger.debug(`>>> Entering DeleteRunButton(dagRun=${dagRun})`);
   const { onClose, onOpen, open } = useDisclosure();
   const navigate = useNavigate();
   const location = useLocation();
@@ -43,12 +45,14 @@ const DeleteRunButton = ({ dagRun }: DeleteRunButtonProps) => {
     dagRunId: dagRun.dag_run_id,
     onSuccessConfirm: () => {
       onClose();
+	logger.debug(`DeleteRunButton(dagRun=${dagRun}): isOnRunDetailPage → ${isOnRunDetailPage}`);
       if (isOnRunDetailPage) {
         void Promise.resolve(navigate(`/dags/${dagRun.dag_id}/runs`));
       }
     },
   });
 
+logger.debug(`<<< Exiting DeleteRunButton(dagRun=${dagRun})`);
   return (
     <>
       <IconButton

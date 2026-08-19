@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 AIRFLOW_CONNECTION_API_KEY_AUTH_TYPE = "airflow_connection_api_key"
 _DEFAULT_EXTRA_KEYS = ("apiKey", "api_key", "apikey", "token", "access_token")
@@ -41,17 +43,29 @@ class AirflowConnectionConfigProvider:
     """
 
     def __init__(self, conn_id: str) -> None:
+        log.debug(">>> Entering __init__(conn_id=%s)", conn_id)
         if not conn_id:
             raise OpenLineageAirflowConnectionConfigError(
                 "OpenLineage connection config requires a non-empty connection ID."
             )
+            log.debug("<<< Exiting __init__(conn_id=%s)", conn_id)
         self.conn_id = conn_id
+        log.debug("__init__(self=%s,conn_id=%s): self.conn_id → %s", self, conn_id, self.conn_id)
+        log.debug(">>> Entering __init__(config=%s,default_conn_id=%s)", config, default_conn_id)
+        log.debug("__init__(config=%s,default_conn_id=%s): self.conn_id → %s", config, default_conn_id, self.conn_id)
+        log.debug("__init__(config=%s,default_conn_id=%s): self.extra_key → %s", config, default_conn_id, self.extra_key)
+        log.debug("<<< Exiting __init__(config=%s,default_conn_id=%s)", config, default_conn_id)
 
     def get_config(self) -> dict[str, Any]:
+        log.debug(">>> Entering get_config()")
         connection = BaseHook.get_connection(self.conn_id)
+        log.debug("get_config(): connection → %s", connection)
+        log.debug("get_config(self=%s): connection → %s", self, connection)
+        log.debug("<<< Exiting get_config()")
         return self._validate_config(connection.extra_dejson)
 
     def _validate_config(self, config: Any) -> dict[str, Any]:
+        log.debug(">>> Entering _validate_config(config=%s)", config)
         if not isinstance(config, dict):
             raise OpenLineageAirflowConnectionConfigError(
                 f"OpenLineage connection config `{config}` is not a dict."
@@ -60,6 +74,7 @@ class AirflowConnectionConfigProvider:
             raise OpenLineageAirflowConnectionConfigError(
                 "OpenLineage connection config must contain a `transport` JSON object."
             )
+        log.debug("<<< Exiting _validate_config(config=%s)", config)
         return config
 
 
@@ -80,11 +95,16 @@ class AirflowConnectionTokenProvider:
             )
 
     def get_api_key(self) -> str:
+        log.debug(">>> Entering get_api_key()")
         connection = BaseHook.get_connection(self.conn_id)
+        log.debug("get_api_key(): connection → %s", connection)
+        log.debug("get_api_key(self=%s): connection → %s", self, connection)
         if connection.password:
             return connection.password.strip()
         api_key = self._get_api_key_from_extra(connection.extra_dejson)
+        log.debug("get_api_key(self=%s): api_key → %s", self, api_key)
         if api_key:
+            log.debug("<<< Exiting get_api_key()")
             return api_key
 
         raise OpenLineageAirflowConnectionAuthError(
@@ -93,6 +113,9 @@ class AirflowConnectionTokenProvider:
         )
 
     def _get_api_key_from_extra(self, extra: dict[str, Any]) -> str | None:
+        log.debug(">>> Entering _get_api_key_from_extra(extra=%s)", extra)
+        log.debug("_get_api_key_from_extra(extra=%s): value → %s", extra, value)
+        log.debug("_get_api_key_from_extra(self=%s,extra=%s): value → %s", self, extra, value)
         if self.extra_key:
             value = extra.get(self.extra_key)
             return str(value).strip() if value else None
@@ -101,6 +124,7 @@ class AirflowConnectionTokenProvider:
             value = extra.get(key)
             if value:
                 return str(value).strip()
+        log.debug("<<< Exiting _get_api_key_from_extra(extra=%s)", extra)
         return None
 
 
@@ -115,7 +139,9 @@ def resolve_airflow_connection_auth(config: dict[str, Any] | None, config_conn_i
     This only makes sense for HTTP transports: ``airflow_connection_api_key`` is replaced with
     ``{"type": "api_key", "apiKey": ...}``.
     """
+    log.debug(">>> Entering resolve_airflow_connection_auth(config=%s,config_conn_id=%s)", config, config_conn_id)
     if not isinstance(config, dict):
+        log.debug("<<< Exiting resolve_airflow_connection_auth(config=%s,config_conn_id=%s)", config, config_conn_id)
         return
 
     for key, value in config.items():
@@ -125,6 +151,7 @@ def resolve_airflow_connection_auth(config: dict[str, Any] | None, config_conn_i
             and value.get("type") == AIRFLOW_CONNECTION_API_KEY_AUTH_TYPE
         ):
             provider = AirflowConnectionTokenProvider(value, default_conn_id=config_conn_id)
+            log.debug("resolve_airflow_connection_auth(config=%s,config_conn_id=%s): provider → %s", config, config_conn_id, provider)
             config[key] = {"type": "api_key", "apiKey": provider.get_api_key()}
         elif key == "transports" and isinstance(value, list):
             for item in value:

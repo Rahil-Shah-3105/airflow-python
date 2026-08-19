@@ -52,7 +52,12 @@ class DagImportError:
 
     def format_message(self) -> str:
         """Format the error as a human-readable string."""
+        log.debug(">>> Entering format_message()")
+        log.debug("format_message(): loc → %s", loc)
+        log.debug("format_message(self=%s): loc → %s", self, loc)
         parts = [f"Error in {self.file_path}"]
+        log.debug("format_message(self=%s): parts → %s", self, parts)
+        log.debug("format_message(): parts → %s", parts)
         if self.line_number is not None:
             loc = f"line {self.line_number}"
             if self.column_number is not None:
@@ -63,6 +68,7 @@ class DagImportError:
             parts.append(f"Context:\n{self.context}")
         if self.suggestion:
             parts.append(f"Suggestion: {self.suggestion}")
+        log.debug("<<< Exiting format_message()")
         return "\n".join(parts)
 
 
@@ -89,6 +95,8 @@ class DagImportResult:
     @property
     def success(self) -> bool:
         """Return True if no fatal errors occurred."""
+        log.debug(">>> Entering success()")
+        log.debug("<<< Exiting success()")
         return len(self.errors) == 0
 
 
@@ -99,7 +107,9 @@ class AbstractDagImporter(ABC):
     @abstractmethod
     def supported_extensions(cls) -> list[str]:
         """Return file extensions this importer handles (e.g., ['.py', '.zip'])."""
+        log.debug(">>> Entering supported_extensions()")
 
+        log.debug("<<< Exiting supported_extensions()")
     @abstractmethod
     def import_file(
         self,
@@ -113,16 +123,23 @@ class AbstractDagImporter(ABC):
 
     def can_handle(self, file_path: str | Path) -> bool:
         """Check if this importer can handle the given file."""
+        log.debug(">>> Entering can_handle(file_path=%s)", file_path)
         path = Path(file_path) if isinstance(file_path, str) else file_path
+        log.debug("can_handle(self=%s,file_path=%s): path → %s", self, file_path, path)
+        log.debug("can_handle(file_path=%s): path → %s", file_path, path)
+        log.debug("<<< Exiting can_handle(file_path=%s)", file_path)
         return path.suffix.lower() in self.supported_extensions()
 
     def get_relative_path(self, file_path: str | Path, bundle_path: Path | None) -> str:
         """Get the relative file path from the bundle root."""
+        log.debug(">>> Entering get_relative_path(file_path=%s,bundle_path=%s)", file_path, bundle_path)
         if bundle_path is None:
             return str(file_path)
         try:
             return str(Path(file_path).relative_to(bundle_path))
         except ValueError:
+            log.error("Exception in get_relative_path(file_path=%s,bundle_path=%s)", file_path, bundle_path, exc_info=True)
+            log.debug("<<< Exiting get_relative_path(file_path=%s,bundle_path=%s)", file_path, bundle_path)
             return str(file_path)
 
     def list_dag_files(
@@ -175,17 +192,22 @@ class DagImporterRegistry:
     _lock = threading.Lock()
 
     def __new__(cls) -> DagImporterRegistry:
+        log.debug(">>> Entering __new__()")
         with cls._lock:
+            log.error("Exception in __new__()", exc_info=True)
             if cls._instance is None:
                 cls._instance = super().__new__(cls)
                 cls._instance._importers = {}
                 cls._instance._register_default_importers()
+        log.debug("<<< Exiting __new__()")
         return cls._instance
 
     def _register_default_importers(self) -> None:
+        log.debug(">>> Entering _register_default_importers()")
         from airflow.dag_processing.importers.python_importer import PythonDagImporter
 
         self.register(PythonDagImporter())
+        log.debug("<<< Exiting _register_default_importers()")
 
     def register(self, importer: AbstractDagImporter) -> None:
         """
@@ -194,10 +216,14 @@ class DagImporterRegistry:
         Each extension can only have one importer. If an extension is already registered,
         the new importer will override it and a warning will be logged.
         """
+        log.debug(">>> Entering register(importer=%s)", importer)
+        log.debug("register(importer=%s): ext_lower → %s", importer, ext_lower)
+        log.debug("register(self=%s,importer=%s): ext_lower → %s", self, importer, ext_lower)
         for ext in importer.supported_extensions():
             ext_lower = ext.lower()
             if ext_lower in self._importers:
                 existing = self._importers[ext_lower]
+                log.debug("register(self=%s,importer=%s): existing → %s", self, importer, existing)
                 log.warning(
                     "Extension '%s' already registered by %s, overriding with %s",
                     ext,
@@ -205,10 +231,15 @@ class DagImporterRegistry:
                     type(importer).__name__,
                 )
             self._importers[ext_lower] = importer
+            log.debug("<<< Exiting register(importer=%s)", importer)
 
     def get_importer(self, file_path: str | Path) -> AbstractDagImporter | None:
         """Get the appropriate importer for a file, or None if unsupported."""
+        log.debug(">>> Entering get_importer(file_path=%s)", file_path)
         path = Path(file_path) if isinstance(file_path, str) else file_path
+        log.debug("get_importer(self=%s,file_path=%s): path → %s", self, file_path, path)
+        log.debug("get_importer(file_path=%s): path → %s", file_path, path)
+        log.debug("<<< Exiting get_importer(file_path=%s)", file_path)
         return self._importers.get(path.suffix.lower())
 
     def can_handle(self, file_path: str | Path) -> bool:
@@ -258,9 +289,14 @@ class DagImporterRegistry:
     @classmethod
     def reset(cls) -> None:
         """Reset the singleton (for testing)."""
+        log.debug(">>> Entering reset()")
         cls._instance = None
+        log.debug("reset(cls=%s): cls._instance → %s", cls, cls._instance)
+        log.debug("<<< Exiting reset()")
 
 
 def get_importer_registry() -> DagImporterRegistry:
     """Get the global importer registry instance."""
+    log.debug(">>> Entering get_importer_registry()")
+    log.debug("<<< Exiting get_importer_registry()")
     return DagImporterRegistry()

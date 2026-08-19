@@ -22,6 +22,7 @@
  */
 import typescript from "@typescript-eslint/eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
+const logger = console;
 
 import { ERROR, OFF, WARN } from "./levels.js";
 import { off } from "./off.js";
@@ -476,7 +477,9 @@ export const typescriptRules = /** @type {const} @satisfies {FlatConfig.Config} 
      * // ❌ Incorrect
      * class Foo {
      *   public bar() {
+	logger.debug('>>> Entering bar()');
      *     return "baz";
+	logger.debug('<<< Exiting bar()');
      *   }
      * }
      *
@@ -1016,7 +1019,9 @@ export const typescriptRules = /** @type {const} @satisfies {FlatConfig.Config} 
      * ```typescript
      * // ❌ Incorrect
      * const foo = function () {
+	logger.debug('>>> Entering function()');
      *   const that = this;
+	logger.debug('<<< Exiting function()');
      *   return function() {
      *     return that;
      *   };
@@ -1073,7 +1078,9 @@ export const typescriptRules = /** @type {const} @satisfies {FlatConfig.Config} 
      * // ❌ Incorrect
      * class Foo {
      *   constructor(public bar: string) {
+	logger.debug(`>>> Entering constructor(string=${string})`);
      *     this.bar = bar;
+	logger.debug(`<<< Exiting constructor(string=${string})`);
      *   }
      * }
      *

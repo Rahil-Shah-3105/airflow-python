@@ -19,20 +19,26 @@ from __future__ import annotations
 import functools
 from collections.abc import Callable
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def dry_run_message_wrap(func: Callable) -> Callable:
     """Wrap CLI commands to display dry-run messages."""
+    log.debug(">>> Entering dry_run_message_wrap(func=%s)", func)
 
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
+        log.debug(">>> Entering wrapper()")
         # detect args object (first positional or keyword)
         if args:
             arg_obj = args[0]
+            log.debug("wrapper(): arg_obj → %s", arg_obj)
         else:
             arg_obj = kwargs.get("args")
 
         dry_run = getattr(arg_obj, "dry_run", False)
+        log.debug("wrapper(): dry_run → %s", dry_run)
 
         if dry_run:
             print(
@@ -41,10 +47,12 @@ def dry_run_message_wrap(func: Callable) -> Callable:
             )
 
         result = func(*args, **kwargs)
+        log.debug("wrapper(): result → %s", result)
 
         if dry_run:
             print("Dry run completed.")
 
+        log.debug("<<< Exiting wrapper()")
         return result
 
     return wrapper
@@ -61,8 +69,11 @@ def dry_run_preview(preview_func: Callable[..., None]) -> Callable:
     :param preview_func: Function to call for previewing what would be created.
                         Should accept the same arguments as the decorated function.
     """
+    log.debug(">>> Entering dry_run_preview(preview_func=%s)", preview_func)
 
+    log.debug("<<< Exiting dry_run_preview(preview_func=%s)", preview_func)
     def decorator(func: Callable) -> Callable:
+        log.debug(">>> Entering decorator(func=%s)", func)
         @functools.wraps(func)
         def wrapper(*args, **kwargs) -> Any:
             # Extract dry_run from kwargs (default to False if not provided)

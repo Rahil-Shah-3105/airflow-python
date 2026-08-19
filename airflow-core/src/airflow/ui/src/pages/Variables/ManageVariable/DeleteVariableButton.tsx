@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,12 +30,14 @@ type Props = {
 };
 
 const DeleteVariableButton = ({ deleteKey: variableKey, disabled }: Props) => {
+logger.debug(`>>> Entering DeleteVariableButton(variableKey=${variableKey},disabled=${disabled})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { isPending, mutate } = useDeleteVariable({
     onSuccessConfirm: onClose,
   });
 
+logger.debug(`<<< Exiting DeleteVariableButton(variableKey=${variableKey},disabled=${disabled})`);
   return (
     <>
       <IconButton

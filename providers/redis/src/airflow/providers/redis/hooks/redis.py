@@ -27,6 +27,8 @@ from redis import Redis
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.redis import __version__ as provider_version
+import logging
+logger = logging.getLogger(__name__)
 
 DriverInfo = getattr(redis, "DriverInfo", None)
 
@@ -60,20 +62,34 @@ class RedisHook(BaseHook):
                             we need to connect to Redis.
         """
         super().__init__()
+        logger.debug(">>> Entering __init__(redis_conn_id=%s)", redis_conn_id)
         self.redis_conn_id = redis_conn_id
+        logger.debug("__init__(self=%s,redis_conn_id=%s): self.redis_conn_id → %s", self, redis_conn_id, self.redis_conn_id)
         self.redis = None
+        logger.debug("__init__(self=%s,redis_conn_id=%s): self.redis → %s", self, redis_conn_id, self.redis)
         self.host = kwargs.get("host", None)
+        logger.debug("__init__(redis_conn_id=%s): self.host → %s", redis_conn_id, self.host)
         self.port = kwargs.get("port", None)
+        logger.debug("__init__(redis_conn_id=%s): self.port → %s", redis_conn_id, self.port)
         self.username = kwargs.get("username", None)
+        logger.debug("__init__(redis_conn_id=%s): self.username → %s", redis_conn_id, self.username)
         self.password = kwargs.get("password", None)
+        logger.debug("__init__(redis_conn_id=%s): self.password → <redacted>", redis_conn_id)
         self.db = kwargs.get("db", None)
+        logger.debug("__init__(redis_conn_id=%s): self.db → %s", redis_conn_id, self.db)
+        logger.debug("<<< Exiting __init__(redis_conn_id=%s)", redis_conn_id)
 
     def get_conn(self):
         """Return a Redis connection."""
+        logger.debug(">>> Entering get_conn()")
         conn = self.get_connection(self.redis_conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         self.host = conn.host
+        logger.debug("get_conn(self=%s): self.host → %s", self, self.host)
         self.port = conn.port
+        logger.debug("get_conn(self=%s): self.port → %s", self, self.port)
         self.username = conn.login
+        logger.debug("get_conn(self=%s): self.username → %s", self, self.username)
         self.password = None if str(conn.password).lower() in ["none", "false", ""] else conn.password
         self.db = conn.extra_dejson.get("db")
 
@@ -87,6 +103,7 @@ class RedisHook(BaseHook):
             "ssl_check_hostname",
         ]
         ssl_args = {name: val for name, val in conn.extra_dejson.items() if name in ssl_arg_names}
+        logger.debug("get_conn(self=%s): ssl_args → %s", self, ssl_args)
 
         if not self.redis:
             self.log.debug(
@@ -101,15 +118,21 @@ class RedisHook(BaseHook):
             # This allows Redis server to identify the Redis provider as the upstream driver.
             # See: https://redis.io/docs/latest/commands/client-setinfo/
             driver_info_options: dict[str, Any] = {}
+            logger.warning("get_conn(self=%s): password → %s", self, password)
+            logger.debug("get_conn(self=%s): driver_info → %s", self, driver_info)
             if DriverInfo is not None:
                 driver_info = DriverInfo().add_upstream_driver(
                     "apache-airflow-providers-redis", provider_version
                 )
+                logger.debug("get_conn(self=%s): username → %s", self, username)
                 driver_info_options = {"driver_info": driver_info}
+                logger.debug("get_conn(self=%s): driver_info_options → %s", self, driver_info_options)
             elif _SUPPORTS_LIB_NAME:
                 driver_info_options = {
                     "lib_name": f"redis-py(apache-airflow-providers-redis_v{provider_version})",
                 }
+                logger.info("get_conn(self=%s): port → %s", self, port)
+                logger.info("get_conn(self=%s): host → %s", self, host)
 
             self.redis = Redis(
                 host=self.host,
@@ -121,15 +144,18 @@ class RedisHook(BaseHook):
                 **driver_info_options,
             )
 
+        logger.debug("<<< Exiting get_conn()")
         return self.redis
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Redis connection."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "extra"],
             "relabeling": {},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:

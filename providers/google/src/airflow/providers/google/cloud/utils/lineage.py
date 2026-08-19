@@ -28,7 +28,10 @@ log = logging.getLogger(__name__)
 
 
 def _add_bq_table_to_lineage(collector, context, table_ref, *, is_input: bool):
+    log.debug(">>> Entering _add_bq_table_to_lineage(collector=%s,context=%s,table_ref=%s,is_input=%s)", collector, context, table_ref, is_input)
+    log.debug("_add_bq_table_to_lineage(collector=%s,context=%s,table_ref=%s,is_input=%s): asset_kwargs → %s", collector, context, table_ref, is_input, asset_kwargs)
     method = collector.add_input_asset if is_input else collector.add_output_asset
+    log.debug("_add_bq_table_to_lineage(collector=%s,context=%s,table_ref=%s,is_input=%s): method → %s", collector, context, table_ref, is_input, method)
     method(
         context=context,
         scheme="bigquery",
@@ -38,12 +41,17 @@ def _add_bq_table_to_lineage(collector, context, table_ref, *, is_input: bool):
             "table_id": table_ref.table_id,
         },
     )
+    log.debug("_add_bq_table_to_lineage(collector=%s,context=%s,table_ref=%s,is_input=%s): scheme → %s", collector, context, table_ref, is_input, scheme)
 
+    log.debug("<<< Exiting _add_bq_table_to_lineage(collector=%s,context=%s,table_ref=%s,is_input=%s)", collector, context, table_ref, is_input)
 
 def _add_gcs_uris_to_lineage(collector, context, uris, *, is_input: bool):
+    log.debug(">>> Entering _add_gcs_uris_to_lineage(collector=%s,context=%s,uris=%s,is_input=%s)", collector, context, uris, is_input)
     method = collector.add_input_asset if is_input else collector.add_output_asset
+    log.debug("_add_gcs_uris_to_lineage(collector=%s,context=%s,uris=%s,is_input=%s): method → %s", collector, context, uris, is_input, method)
     for uri in uris or []:
         method(context=context, uri=uri)
+        log.debug("<<< Exiting _add_gcs_uris_to_lineage(collector=%s,context=%s,uris=%s,is_input=%s)", collector, context, uris, is_input)
 
 
 def send_hook_lineage_for_bq_job(context, job):
@@ -59,7 +67,13 @@ def send_hook_lineage_for_bq_job(context, job):
     :param context: The hook instance used as lineage context.
     :param job: A BigQuery job object (QueryJob, LoadJob, CopyJob, or ExtractJob).
     """
+    log.debug(">>> Entering send_hook_lineage_for_bq_job(context=%s,job=%s)", context, job)
+    log.debug("send_hook_lineage_for_bq_job(context=%s,job=%s): default_schema → %s", context, job, default_schema)
+    log.debug("send_hook_lineage_for_bq_job(context=%s,job=%s): default_db → %s", context, job, default_db)
+    log.debug("send_hook_lineage_for_bq_job(context=%s,job=%s): job_id → %s", context, job, job_id)
+    log.debug("send_hook_lineage_for_bq_job(context=%s,job=%s): sql → %s", context, job, sql)
     collector = get_hook_lineage_collector()
+    log.debug("send_hook_lineage_for_bq_job(context=%s,job=%s): collector → %s", context, job, collector)
 
     if isinstance(job, QueryJob):
         log.debug("Sending Hook Level Lineage for Query job.")
@@ -70,6 +84,7 @@ def send_hook_lineage_for_bq_job(context, job):
             default_db=job.default_dataset.project if job.default_dataset else None,
             default_schema=job.default_dataset.dataset_id if job.default_dataset else None,
         )
+        log.debug("<<< Exiting send_hook_lineage_for_bq_job(context=%s,job=%s)", context, job)
         return
 
     try:

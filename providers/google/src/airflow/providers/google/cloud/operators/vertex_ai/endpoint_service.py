@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateEndpointOperator(GoogleCloudBaseOperator):
@@ -95,10 +96,12 @@ class CreateEndpointOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
         hook = EndpointServiceHook(
@@ -124,6 +127,7 @@ class CreateEndpointOperator(GoogleCloudBaseOperator):
 
         context["ti"].xcom_push(key="endpoint_id", value=endpoint_id)
         VertexAIEndpointLink.persist(context=context, endpoint_id=endpoint_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return endpoint
 
 
@@ -194,6 +198,21 @@ class DeleteEndpointOperator(GoogleCloudBaseOperator):
         except NotFound:
             self.log.info("The Endpoint ID %s does not exist.", self.endpoint_id)
 
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+            log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+            log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+            log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+            log.info("execute(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+            log.debug("execute(self=%s,context=%s): deployed_model → %s", self, context, deployed_model)
+            log.debug("execute(self=%s,context=%s): traffic_split → %s", self, context, traffic_split)
+            log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+            log.debug("execute(self=%s,context=%s): deployed_model_id → %s", self, context, deployed_model_id)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
 class DeployModelOperator(GoogleCloudBaseOperator):
     """
@@ -270,6 +289,7 @@ class DeployModelOperator(GoogleCloudBaseOperator):
         }
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = EndpointServiceHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -289,6 +309,7 @@ class DeployModelOperator(GoogleCloudBaseOperator):
         result = hook.wait_for_operation(timeout=self.timeout, operation=operation)
 
         deploy_model = endpoint_service.DeployModelResponse.to_dict(result)
+        log.debug("execute(self=%s,context=%s): deploy_model → %s", self, context, deploy_model)
         deployed_model_id = hook.extract_deployed_model_id(deploy_model)
         self.log.info("Model was deployed. Deployed Model ID: %s", deployed_model_id)
 

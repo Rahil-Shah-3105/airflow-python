@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
     from pydantic_ai.messages import InstructionPart
     from pydantic_ai.toolsets.abstract import ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AgentSkillsToolset(AbstractToolset):
@@ -86,12 +88,18 @@ class AgentSkillsToolset(AbstractToolset):
 
     @property
     def id(self) -> str | None:
+        log.debug(">>> Entering id()")
+        log.debug("<<< Exiting id()")
         return None
 
     async def for_run(self, ctx: RunContext) -> AbstractToolset:
+        log.debug(">>> Entering for_run(ctx=%s)", ctx)
+        log.debug("for_run(self=%s,ctx=%s): exclude_resources → %s", self, ctx, exclude_resources)
+        log.debug("for_run(self=%s,ctx=%s): exclude_tools → %s", self, ctx, exclude_tools)
         # Per-run isolation: pydantic-ai shares one toolset instance across runs,
         # but we hold per-run clone/cleanup state on __aenter__/__aexit__. Hand
         # each run its own instance so concurrent runs never clobber each other.
+        log.debug("<<< Exiting for_run(ctx=%s)", ctx)
         return AgentSkillsToolset(
             self._sources,
             exclude_tools=self._exclude_tools,
@@ -99,10 +107,12 @@ class AgentSkillsToolset(AbstractToolset):
         )
 
     async def __aenter__(self) -> AgentSkillsToolset:
+        log.debug(">>> Entering __aenter__()")
         # Resolve + clone at run time, on the worker -- not at DAG-parse time.
         try:
             from pydantic_ai_skills import SkillsToolset
         except ImportError as e:
+            log.error("Exception in __aenter__(): %s", str(e), exc_info=True)
             raise ValueError(
                 "AgentSkillsToolset requires the optional 'skills' extra: "
                 "pip install 'apache-airflow-providers-common-ai[skills]'."
@@ -110,6 +120,7 @@ class AgentSkillsToolset(AbstractToolset):
 
         directories, cleanup = _materialize_skills(self._sources)
         self._cleanup = cleanup
+        log.debug("__aenter__(self=%s): self._cleanup → %s", self, self._cleanup)
         try:
             kwargs: dict[str, Any] = {"directories": directories}
             if self._exclude_tools:
@@ -121,30 +132,40 @@ class AgentSkillsToolset(AbstractToolset):
         except BaseException:
             cleanup()
             self._inner = None
+            log.debug("__aenter__(self=%s): self._inner → %s", self, self._inner)
             self._cleanup = None
             raise
+        log.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(self, *args: Any) -> bool | None:
+        log.debug(">>> Entering __aexit__()")
         try:
             if self._inner is not None:
                 return await self._inner.__aexit__(*args)
+            log.debug("<<< Exiting __aexit__()")
             return None
         finally:
             if self._cleanup is not None:
                 self._cleanup()
             self._inner = None
+            log.debug("__aexit__(self=%s): self._inner → %s", self, self._inner)
             self._cleanup = None
+            log.debug("__aexit__(self=%s): self._cleanup → %s", self, self._cleanup)
 
     def _require_inner(self) -> Any:
+        log.debug(">>> Entering _require_inner()")
         if self._inner is None:
             raise RuntimeError(
                 "AgentSkillsToolset must be entered via 'async with' (the agent does this "
                 "during a run) before its tools are used."
             )
+        log.debug("<<< Exiting _require_inner()")
         return self._inner
 
     async def get_tools(self, ctx: RunContext) -> dict[str, ToolsetTool]:
+        log.debug(">>> Entering get_tools(ctx=%s)", ctx)
+        log.debug("<<< Exiting get_tools(ctx=%s)", ctx)
         return await self._require_inner().get_tools(ctx)
 
     async def call_tool(

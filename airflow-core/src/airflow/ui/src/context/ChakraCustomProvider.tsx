@@ -20,13 +20,17 @@ import { ChakraProvider } from "@chakra-ui/react";
 import type { PropsWithChildren } from "react";
 
 import type { Theme } from "openapi/requests/types.gen";
+const logger = console;
 import { useConfig } from "src/queries/useConfig";
 import { createTheme } from "src/theme";
 
 export const ChakraCustomProvider = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering ChakraCustomProvider(children=${children})`);
   const theme = useConfig("theme");
 
+logger.debug(`ChakraCustomProvider(children=${children}): theme → ${theme}`);
   let system = undefined;
+logger.debug(`ChakraCustomProvider(children=${children}): system → ${system}`);
 
   if (typeof theme !== "undefined") {
     system = createTheme(theme as Theme);
@@ -35,5 +39,6 @@ export const ChakraCustomProvider = ({ children }: PropsWithChildren) => {
     Reflect.set(globalThis, "ChakraUISystem", system);
   }
 
+logger.debug(`<<< Exiting ChakraCustomProvider(children=${children})`);
   return system && <ChakraProvider value={system}>{children}</ChakraProvider>;
 };

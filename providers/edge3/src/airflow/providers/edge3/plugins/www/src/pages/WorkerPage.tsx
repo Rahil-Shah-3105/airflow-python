@@ -33,6 +33,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUiServiceWorker } from "openapi/queries";
 import type { EdgeWorkerState, Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { Link } from "react-router-dom";
 import { LuExternalLink } from "react-icons/lu";
 
@@ -47,6 +48,7 @@ import { autoRefreshInterval } from "src/utils";
 import { WorkerSysinfoBadge } from "src/components/WorkerSysinfoBadge";
 
 export const WorkerPage = () => {
+logger.debug('>>> Entering WorkerPage()');
   const [workerNamePattern, setWorkerNamePattern] = useState("");
   const [queueNamePattern, setQueueNamePattern] = useState("");
   const [filteredState, setFilteredState] = useState<string[]>([]);
@@ -67,6 +69,7 @@ export const WorkerPage = () => {
     },
   );
   const workers = useMemo(() => data?.workers ?? [], [data?.workers]);
+logger.debug(`WorkerPage(): workers → ${workers}`);
 
   useEffect(() => {
     setSelectedWorkerNames((previousSelectedWorkers) => {
@@ -84,11 +87,15 @@ export const WorkerPage = () => {
   }, [workers]);
 
   const handleWorkerSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleWorkerSearchChange(value=${value})`);
     setWorkerNamePattern(value);
+	logger.debug(`<<< Exiting handleWorkerSearchChange(value=${value})`);
   };
 
   const handleQueueSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleQueueSearchChange(value=${value})`);
     setQueueNamePattern(value);
+	logger.debug(`<<< Exiting handleQueueSearchChange(value=${value})`);
   };
 
   const handleStateChange = useCallback(({ value }: SelectValueChangeDetails<string>) => {
@@ -136,6 +143,7 @@ export const WorkerPage = () => {
     setSelectedWorkerNames(new Set());
   }, []);
 
+logger.debug('<<< Exiting WorkerPage()');
   return (
     <Box p={2}>
       <HStack gap={4} mb={4}>

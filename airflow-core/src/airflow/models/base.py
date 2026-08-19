@@ -23,6 +23,8 @@ from sqlalchemy import Integer, MetaData, String, text
 from sqlalchemy.orm import Mapped, mapped_column, registry
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 SQL_ALCHEMY_SCHEMA = conf.get("database", "SQL_ALCHEMY_SCHEMA")
 
@@ -39,8 +41,10 @@ naming_convention = {
 
 
 def _get_schema():
+    autoapi_log.debug(">>> Entering _get_schema()")
     if not SQL_ALCHEMY_SCHEMA or SQL_ALCHEMY_SCHEMA.isspace():
         return None
+    autoapi_log.debug("<<< Exiting _get_schema()")
     return SQL_ALCHEMY_SCHEMA
 
 
@@ -61,6 +65,8 @@ ID_LEN = 250
 
 def get_id_collation_args():
     """Get SQLAlchemy args to use for COLLATION."""
+    autoapi_log.debug(">>> Entering get_id_collation_args()")
+    autoapi_log.debug("get_id_collation_args(): collation → %s", collation)
     collation = conf.get("database", "sql_engine_collation_for_ids", fallback=None)
     if collation:
         return {"collation": collation}
@@ -75,8 +81,10 @@ def get_id_collation_args():
     # We cannot use session/dialect as at this point we are trying to determine the right connection
     # parameters, so we use the connection
     conn = conf.get("database", "sql_alchemy_conn", fallback="")
+    autoapi_log.debug("get_id_collation_args(): conn → %s", conn)
     if conn.startswith(("mysql", "mariadb")):
         return {"collation": "utf8mb3_bin"}
+    autoapi_log.debug("<<< Exiting get_id_collation_args()")
     return {}
 
 
@@ -84,6 +92,8 @@ COLLATION_ARGS: dict[str, Any] = get_id_collation_args()
 
 
 def StringID(*, length=ID_LEN, **kwargs) -> String:
+    autoapi_log.debug(">>> Entering StringID(length=%s)", length)
+    autoapi_log.debug("<<< Exiting StringID(length=%s)", length)
     return String(length=length, **kwargs, **COLLATION_ARGS)
 
 

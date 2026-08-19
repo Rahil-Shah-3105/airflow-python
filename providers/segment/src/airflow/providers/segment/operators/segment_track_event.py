@@ -25,6 +25,8 @@ from airflow.providers.segment.hooks.segment import SegmentHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SegmentTrackEventOperator(BaseOperator):
@@ -61,7 +63,9 @@ class SegmentTrackEventOperator(BaseOperator):
         self.segment_conn_id = segment_conn_id
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = SegmentHook(segment_conn_id=self.segment_conn_id, segment_debug_mode=self.segment_debug_mode)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
 
         self.log.info(
             "Sending track event (%s) for user id: %s with properties: %s",
@@ -70,4 +74,5 @@ class SegmentTrackEventOperator(BaseOperator):
             self.properties,
         )
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         hook.track(user_id=self.user_id, event=self.event, properties=self.properties)  # type: ignore

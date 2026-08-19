@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudVideoIntelligenceDetectVideoLabelsOperator(GoogleCloudBaseOperator):
@@ -122,6 +123,15 @@ class CloudVideoIntelligenceDetectVideoLabelsOperator(GoogleCloudBaseOperator):
         self.log.info("Processing video for label annotations")
         result = MessageToDict(operation.result()._pb)
         self.log.info("Finished processing.")
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): input_uri → %s", self, context, input_uri)
+        log.debug("execute(self=%s,context=%s): video_context → %s", self, context, video_context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result
 
 
@@ -209,6 +219,7 @@ class CloudVideoIntelligenceDetectVideoExplicitContentOperator(GoogleCloudBaseOp
             features=[Feature.EXPLICIT_CONTENT_DETECTION],
             timeout=self.timeout,
         )
+        log.debug("execute(self=%s,context=%s): input_content → %s", self, context, input_content)
         self.log.info("Processing video for explicit content annotations")
         result = MessageToDict(operation.result()._pb)
         self.log.info("Finished processing.")

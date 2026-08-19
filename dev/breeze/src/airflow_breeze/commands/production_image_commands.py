@@ -119,6 +119,8 @@ from airflow_breeze.utils.python_versions import get_python_version_list
 from airflow_breeze.utils.run_tests import verify_an_image
 from airflow_breeze.utils.run_utils import fix_group_permissions, run_command
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def run_build_in_parallel(
@@ -159,10 +161,12 @@ def run_build_in_parallel(
 
 
 def prepare_for_building_prod_image(params: BuildProdParams):
+    logger.debug(">>> Entering prepare_for_building_prod_image(params=%s)", params)
     make_sure_builder_configured(params=params)
     if params.cleanup_context:
         clean_docker_context_files()
     check_docker_context_files(params.install_distributions_from_context)
+    logger.debug("<<< Exiting prepare_for_building_prod_image(params=%s)", params)
 
 
 option_prod_image_file_to_save = click.option(
@@ -188,7 +192,9 @@ option_prod_image_file_to_load = click.option(
     cls=BreezeGroup, name="prod-image", help="Tools that developers can use to manually manage PROD images"
 )
 def prod_image_group():
+    logger.debug(">>> Entering prod_image_group()")
     pass
+    logger.debug("<<< Exiting prod_image_group()")
 
 
 @prod_image_group.command(name="build")
@@ -340,14 +346,18 @@ def build(
     """
 
     def run_build(prod_image_params: BuildProdParams) -> None:
+        logger.debug(">>> Entering run_build(prod_image_params=%s)", prod_image_params)
         return_code, info = run_build_production_image(
             output=None,
             param_description=prod_image_params.python + prod_image_params.platform,
             prod_image_params=prod_image_params,
         )
+        logger.debug("run_build(prod_image_params=%s): output → %s", prod_image_params, output)
+        logger.debug("run_build(prod_image_params=%s): param_description → %s", prod_image_params, param_description)
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
             sys.exit(return_code)
+            logger.debug("<<< Exiting run_build(prod_image_params=%s)", prod_image_params)
 
     if not install_airflow_version and not airflow_constraints_location:
         console_print(f"[yellow]Using {CONSTRAINTS_SOURCE_PROVIDERS} constraints mode[/]")
@@ -807,9 +817,12 @@ def clean_docker_context_files():
     """
     Cleans up docker context files folder - leaving only .README.md there.
     """
+    logger.debug(">>> Entering clean_docker_context_files()")
     if get_verbose() or get_dry_run():
         console_print("[info]Cleaning docker-context-files[/]")
     if get_dry_run():
+        logger.debug("<<< Exiting clean_docker_context_files()")
+        logger.debug("clean_docker_context_files(): context_files_to_delete → %s", context_files_to_delete)
         return
     context_files_to_delete = DOCKER_CONTEXT_PATH.rglob("*")
     for file_to_delete in context_files_to_delete:
@@ -826,7 +839,9 @@ def check_docker_context_files(install_distributions_from_context: bool):
 
     :param install_distributions_from_context: whether we want to install from docker-context-files
     """
+    logger.debug(">>> Entering check_docker_context_files(install_distributions_from_context=%s)", install_distributions_from_context)
     context_file = DOCKER_CONTEXT_PATH.rglob("*")
+    logger.debug("check_docker_context_files(install_distributions_from_context=%s): context_file → %s", install_distributions_from_context, context_file)
     any_context_files = any(
         context.is_file()
         and context.name not in (".README.md", ".DS_Store")
@@ -845,6 +860,7 @@ def check_docker_context_files(install_distributions_from_context: bool):
         console_print("[warning]\nThis might result in unnecessary cache invalidation and long build times")
         console_print("[warning]Please restart the command with --cleanup-context switch\n")
         sys.exit(1)
+        logger.debug("<<< Exiting check_docker_context_files(install_distributions_from_context=%s)", install_distributions_from_context)
 
 
 def run_build_production_image(

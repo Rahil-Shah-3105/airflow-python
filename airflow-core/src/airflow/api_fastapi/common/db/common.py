@@ -36,11 +36,16 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import Select
 
     from airflow.api_fastapi.core_api.base import OrmClause
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_session() -> Generator[Session, None, None]:
+    autoapi_log.debug(">>> Entering _get_session()")
     with create_session(scoped=False) as session:
+        autoapi_log.error("Exception in _get_session()", exc_info=True)
         yield session
+        autoapi_log.debug("<<< Exiting _get_session()")
 
 
 SessionDep = Annotated[Session, Depends(_get_session, scope="function")]
@@ -60,8 +65,10 @@ def apply_filters_to_select(
 
 
 async def _get_async_session() -> AsyncGenerator[AsyncSession, None]:
+    autoapi_log.debug(">>> Entering _get_async_session()")
     async with create_session_async() as session:
         yield session
+        autoapi_log.debug("<<< Exiting _get_async_session()")
 
 
 AsyncSessionDep = Annotated[AsyncSession, Depends(_get_async_session)]

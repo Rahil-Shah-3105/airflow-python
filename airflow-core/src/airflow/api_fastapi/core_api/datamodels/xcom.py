@@ -24,6 +24,8 @@ from typing import Any
 from pydantic import AliasPath, Field, field_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class XComResponse(BaseModel):
@@ -48,12 +50,14 @@ def _stringify_if_needed(value):
     The list of JSON-ecodable types are taken from Python documentation:
     https://docs.python.org/3/library/json.html#json.JSONEncoder
     """
+    autoapi_log.debug(">>> Entering _stringify_if_needed(value=%s)", value)
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     if isinstance(value, dict):
         return {str(k): _stringify_if_needed(v) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
         return [_stringify_if_needed(v) for v in value]
+    autoapi_log.debug("<<< Exiting _stringify_if_needed(value=%s)", value)
     return str(value)
 
 
@@ -64,6 +68,8 @@ class XComResponseNative(XComResponse):
 
     @field_validator("value", mode="before")
     def value_to_json_serializable(cls, v):
+        autoapi_log.debug(">>> Entering value_to_json_serializable(v=%s)", v)
+        autoapi_log.debug("<<< Exiting value_to_json_serializable(v=%s)", v)
         return _stringify_if_needed(v)
 
 
@@ -74,6 +80,8 @@ class XComResponseString(XComResponse):
 
     @field_validator("value", mode="before")
     def value_to_string(cls, v):
+        autoapi_log.debug(">>> Entering value_to_string(v=%s)", v)
+        autoapi_log.debug("<<< Exiting value_to_string(v=%s)", v)
         return str(v) if v is not None else None
 
 
@@ -86,9 +94,13 @@ class XComCollectionResponse(BaseModel):
 
 def _check_forbidden_xcom_keys(value: Any) -> Any:
     """Recursively reject forbidden deserialization keys in user-provided XCom data."""
+    autoapi_log.debug(">>> Entering _check_forbidden_xcom_keys(value=%s)", value)
     from airflow._shared.serialization import FORBIDDEN_XCOM_KEYS
+    autoapi_log.debug("<<< Exiting _check_forbidden_xcom_keys(value=%s)", value)
 
+    autoapi_log.error("Exception in _check_forbidden_xcom_keys(value=%s)", value, exc_info=True)
     def _walk(obj: Any, path: str = "value") -> None:
+        autoapi_log.debug(">>> Entering _walk(obj=%s,path=%s)", obj, path)
         if isinstance(obj, str):
             # A value submitted as a JSON string literal (e.g. ``json.dumps({...})``)
             # is stored verbatim and re-parsed into a dict/list on a
@@ -97,13 +109,17 @@ def _check_forbidden_xcom_keys(value: Any) -> Any:
             # structure the same way the read path does.
             try:
                 decoded = json.loads(obj)
+                autoapi_log.debug("_walk(obj=%s,path=%s): decoded → %s", obj, path, decoded)
             except (ValueError, TypeError):
+                autoapi_log.error("Exception in _walk(obj=%s,path=%s)", obj, path, exc_info=True)
                 return
             if isinstance(decoded, (dict, list)):
                 _walk(decoded, path)
+            autoapi_log.debug("<<< Exiting _walk(obj=%s,path=%s)", obj, path)
             return
         if isinstance(obj, dict):
             found = FORBIDDEN_XCOM_KEYS & obj.keys()
+            autoapi_log.debug("_walk(obj=%s,path=%s): found → %s", obj, path, found)
             if found:
                 raise ValueError(
                     f"XCom {path} contains reserved serialization keys: {', '.join(sorted(found))}. "
@@ -129,6 +145,8 @@ class XComCreateBody(StrictBaseModel):
     @field_validator("value")
     @classmethod
     def _check_forbidden_keys(cls, value: Any) -> Any:
+        autoapi_log.debug(">>> Entering _check_forbidden_keys(value=%s)", value)
+        autoapi_log.debug("<<< Exiting _check_forbidden_keys(value=%s)", value)
         return _check_forbidden_xcom_keys(value)
 
 

@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.atlassian.jira.hooks.jira import JiraAsyncHook, JiraHook
 from airflow.providers.atlassian.jira.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.sdk import BaseNotifier
+import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraNotifier(BaseNotifier):
@@ -73,6 +75,9 @@ class JiraNotifier(BaseNotifier):
 
     @cached_property
     def hook(self) -> JiraHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): jira_conn_id → %s", self, jira_conn_id)
+        logger.debug("<<< Exiting hook()")
         return JiraHook(
             jira_conn_id=self.jira_conn_id,
             proxies=self.proxies,
@@ -82,6 +87,9 @@ class JiraNotifier(BaseNotifier):
 
     @cached_property
     def async_hook(self) -> JiraAsyncHook:
+        logger.debug(">>> Entering async_hook()")
+        logger.debug("async_hook(self=%s): jira_conn_id → %s", self, jira_conn_id)
+        logger.debug("<<< Exiting async_hook()")
         return JiraAsyncHook(
             jira_conn_id=self.jira_conn_id,
             proxies=self.proxies,
@@ -91,6 +99,7 @@ class JiraNotifier(BaseNotifier):
 
     def _get_fields(self) -> dict[str, Any]:
         """Get the required Jira fields to create an issue."""
+        logger.debug(">>> Entering _get_fields()")
         return {
             "description": self.description,
             "summary": self.summary,
@@ -98,15 +107,24 @@ class JiraNotifier(BaseNotifier):
             "issuetype": {"id": self.issue_type_id},
             "labels": self.labels,
         }
+        logger.debug("<<< Exiting _get_fields()")
 
     def notify(self, context) -> None:
+        logger.debug(">>> Entering notify(context=%s)", context)
         fields = self._get_fields()
+        logger.debug("notify(context=%s): fields → %s", context, fields)
+        logger.debug("notify(self=%s,context=%s): fields → %s", self, context, fields)
         self.hook.get_conn().create_issue(fields)
+        logger.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context) -> None:
         """Create a Jira issue (async)."""
+        logger.debug(">>> Entering async_notify(context=%s)", context)
         fields = self._get_fields()
+        logger.debug("async_notify(self=%s,context=%s): fields → %s", self, context, fields)
+        logger.debug("async_notify(context=%s): fields → %s", context, fields)
         await self.async_hook.create_issue(fields)
 
+        logger.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_jira_notification = JiraNotifier

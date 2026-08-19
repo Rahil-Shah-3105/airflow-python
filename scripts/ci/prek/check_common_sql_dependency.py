@@ -35,6 +35,8 @@ import yaml
 from common_prek_utils import get_provider_base_dir_from_path
 from packaging.specifiers import SpecifierSet
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -47,40 +49,52 @@ MAKE_COMMON_METHOD_NAME: str = "_make_common_data_structure"
 
 def get_classes(file_path: pathlib.Path) -> Iterable[ast.ClassDef]:
     """Return a list of class declared in the given python file."""
+    logger.debug(">>> Entering get_classes(file_path=%s)", file_path)
     module = ast.parse(file_path.read_text("utf-8"), filename=file_path.as_posix())
+    logger.debug("get_classes(file_path=%s): module → %s", file_path, module)
     for node in ast.walk(module):
         if isinstance(node, ast.ClassDef):
             yield node
+            logger.debug("<<< Exiting get_classes(file_path=%s)", file_path)
 
 
 def is_subclass_of_dbapihook(node: ast.ClassDef) -> bool:
     """Return the subclass's name of a given class definition."""
+    logger.debug(">>> Entering is_subclass_of_dbapihook(node=%s)", node)
     for base in node.bases:
         if isinstance(base, ast.Name) and base.id == "DbApiHook":
             return True
+    logger.debug("<<< Exiting is_subclass_of_dbapihook(node=%s)", node)
     return False
 
 
 def has_make_common_data_structure_method(node: ast.ClassDef) -> bool:
     """Return True if the given class implements `_make_common_data_structure` method."""
+    logger.debug(">>> Entering has_make_common_data_structure_method(node=%s)", node)
     for body_element in node.body:
         if isinstance(body_element, ast.FunctionDef) and (body_element.name == MAKE_COMMON_METHOD_NAME):
             return True
+    logger.debug("<<< Exiting has_make_common_data_structure_method(node=%s)", node)
     return False
 
 
 def get_yaml_content(file_path: pathlib.Path) -> dict:
     """Load content of a yaml files."""
+    logger.debug(">>> Entering get_yaml_content(file_path=%s)", file_path)
     with open(file_path) as file:
+        logger.error("Exception in get_yaml_content(file_path=%s)", file_path, exc_info=True)
+        logger.debug("<<< Exiting get_yaml_content(file_path=%s)", file_path)
         return yaml.safe_load(file)
 
 
 def get_common_sql_constraints(provider_metadata: dict) -> str | None:
     """Return the version constraints of `apache-airflow-providers-common-sql`."""
+    logger.debug(">>> Entering get_common_sql_constraints(provider_metadata=%s)", provider_metadata)
     dependencies: list[str] = provider_metadata.get("dependencies", [])
     for dependency in dependencies:
         if dependency.startswith(COMMON_SQL_PROVIDER_NAME):
             return dependency[len(COMMON_SQL_PROVIDER_NAME) :]
+    logger.debug("<<< Exiting get_common_sql_constraints(provider_metadata=%s)", provider_metadata)
     return None
 
 
@@ -95,9 +109,11 @@ def do_version_satisfies_constraints(
 
 
 def check_sql_providers_dependency():
+    logger.debug(">>> Entering check_sql_providers_dependency()")
     error_count: int = 0
     for file_passed in sys.argv[1:]:
         path = pathlib.Path(file_passed)
+        logger.debug("check_sql_providers_dependency(): path → %s", path)
         if not file_passed.startswith("providers/"):
             continue
 
@@ -107,6 +123,7 @@ def check_sql_providers_dependency():
                     get_provider_base_dir_from_path(file_path=path) / "provider.yaml"
                 )
                 provider_metadata: dict = get_yaml_content(file_path=provider_yaml_path)
+                logger.debug("check_sql_providers_dependency(): provider_metadata → %s", provider_metadata)
 
                 if version_constraint := get_common_sql_constraints(provider_metadata=provider_metadata):
                     if not do_version_satisfies_constraints(version=version_constraint):
@@ -124,6 +141,7 @@ def check_sql_providers_dependency():
             "provider to override this method."
         )
         sys.exit(1)
+        logger.debug("<<< Exiting check_sql_providers_dependency()")
 
 
 if __name__ == "__main__":

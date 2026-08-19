@@ -23,18 +23,25 @@ from airflow.security import kerberos as krb
 from airflow.security.kerberos import KerberosMode
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cli_utils.action_cli
 @providers_configuration_loaded
 def kerberos(args):
     """Start a kerberos ticket renewer."""
+    autoapi_log.debug(">>> Entering kerberos(args=%s)", args)
     cli_utils.print_banner()
 
+    autoapi_log.debug("kerberos(args=%s): callback → %s", args, callback)
+    autoapi_log.debug("kerberos(args=%s): mode → %s", args, mode)
+    autoapi_log.debug("kerberos(args=%s): process_name → <redacted>", args)
     mode = KerberosMode.STANDARD
     if args.one_time:
         mode = KerberosMode.ONE_TIME
 
+        autoapi_log.debug("kerberos(args=%s): process_name → %s", args, process_name)
     run_command_with_daemon_option(
         args=args,
         process_name="kerberos",

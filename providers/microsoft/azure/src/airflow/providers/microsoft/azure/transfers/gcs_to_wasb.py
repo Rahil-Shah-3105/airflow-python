@@ -38,6 +38,8 @@ except ModuleNotFoundError as e:
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class GCSToAzureBlobStorageOperator(BaseOperator):
@@ -142,8 +144,10 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
         :param file_path: The original GCS file path
         :return: The transformed file path for Azure Blob destination
         """
+        logger.debug(">>> Entering _transform_file_path(file_path=%s)", file_path)
         if self.flatten_structure:
             return posixpath.basename(file_path)
+        logger.debug("<<< Exiting _transform_file_path(file_path=%s)", file_path)
         return file_path
 
     @staticmethod
@@ -155,11 +159,18 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
         Those yield an empty basename when ``flatten_structure=True`` and odd blob paths
         on Azure when copied as-is.
         """
+        logger.debug(">>> Entering _should_skip_gcs_object(name=%s)", name)
         if not name or not name.strip():
             return True
+        logger.debug("<<< Exiting _should_skip_gcs_object(name=%s)", name)
+        logger.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        logger.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        logger.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        logger.debug("execute(self=%s,context=%s): wasb_hook → %s", self, context, wasb_hook)
         return name.endswith("/")
 
     def execute(self, context: Context) -> list[str]:
+        logger.debug(">>> Entering execute(context=%s)", context)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.google_impersonation_chain,
@@ -183,11 +194,16 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
         gcs_files = gcs_hook.list(**list_kwargs)  # type: ignore[call-arg]
 
         gcs_files = [f for f in gcs_files if not self._should_skip_gcs_object(f)]
+        logger.debug("execute(self=%s,context=%s): gcs_files → %s", self, context, gcs_files)
 
         blob_prefix = self.blob_prefix
+        logger.debug("execute(self=%s,context=%s): blob_prefix → %s", self, context, blob_prefix)
         if not self.keep_directory_structure and self.prefix and not self.flatten_structure:
             blob_prefix = posixpath.join(blob_prefix, self.prefix)
 
+            logger.debug("execute(self=%s,context=%s): prefix → %s", self, context, prefix)
+            logger.debug("execute(self=%s,context=%s): container_name → %s", self, context, container_name)
+            logger.debug("execute(self=%s,context=%s): existing_blobs → %s", self, context, existing_blobs)
         existing_blobs_set: set[str] = set()
         if not self.replace:
             existing_blobs = (
@@ -200,12 +216,15 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
             if blob_prefix:
                 prefix_str = blob_prefix.rstrip("/") + "/"
                 existing_blobs = [b.removeprefix(prefix_str) for b in existing_blobs]
+                logger.debug("execute(self=%s,context=%s): prefix_str → %s", self, context, prefix_str)
             existing_blobs_set = set(existing_blobs)
+            logger.debug("execute(self=%s,context=%s): existing_blobs_set → %s", self, context, existing_blobs_set)
 
         filtered_files: list[str] = []
         seen_transformed: set[str] = set()
         for file in gcs_files:
             transformed = self._transform_file_path(file)
+            logger.debug("execute(self=%s,context=%s): transformed → %s", self, context, transformed)
             if transformed in existing_blobs_set:
                 continue
             if transformed in seen_transformed:
@@ -220,6 +239,10 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
 
         gcs_files = filtered_files
 
+        logger.debug("execute(self=%s,context=%s): overwrite → %s", self, context, overwrite)
+        logger.debug("execute(self=%s,context=%s): create_container → %s", self, context, create_container)
+        logger.debug("execute(self=%s,context=%s): blob_name → %s", self, context, blob_name)
+        logger.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
         uploaded_blobs: list[str] = []
         if gcs_files:
             for file in gcs_files:
@@ -227,7 +250,10 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
                     object_name=file, bucket_name=str(self.gcs_bucket), user_project=self.gcp_user_project
                 ) as local_tmp_file:
                     transformed_path = self._transform_file_path(file)
+                    logger.debug("execute(self=%s,context=%s): transformed_path → %s", self, context, transformed_path)
+                    logger.debug("execute(self=%s,context=%s): file_path → %s", self, context, file_path)
                     dest_blob = posixpath.join(blob_prefix, transformed_path)
+                    logger.debug("execute(self=%s,context=%s): dest_blob → %s", self, context, dest_blob)
                     self.log.info("Saving file from %s to %s", file, dest_blob)
                     wasb_hook.load_file(
                         file_path=local_tmp_file.name,
@@ -241,15 +267,23 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
         else:
             self.log.info("In sync, no files needed to be uploaded to Azure Blob Storage")
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return uploaded_blobs
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage:
+        logger.debug(">>> Entering get_openlineage_facets_on_start()")
+        logger.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
+        logger.debug("get_openlineage_facets_on_start(): account_name → %s", account_name)
+        logger.debug("get_openlineage_facets_on_start(): wasb_hook → %s", wasb_hook)
+        logger.debug("get_openlineage_facets_on_start(self=%s): wasb_hook → %s", self, wasb_hook)
+        logger.debug("get_openlineage_facets_on_start(self=%s): account_name → %s", self, account_name)
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         wasb_hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
         account_name = wasb_hook.get_conn().account_name
 
+        logger.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=[Dataset(namespace=f"gs://{self.gcs_bucket}", name=self.prefix or "/")],
             outputs=[

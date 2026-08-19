@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -52,13 +54,16 @@ SCHEMA = json.loads((CHART_DIR / "values.schema.json").read_text())
 
 
 def display_definitions_list(definitions_list):
+    logger.debug(">>> Entering display_definitions_list(definitions_list=%s)", definitions_list)
     print("Invalid definitions: ")
     for no_d, (schema_type, schema_path) in enumerate(definitions_list, start=1):
         print(f"{no_d}: {schema_path}")
         print(json.dumps(schema_type, indent=2))
+        logger.debug("<<< Exiting display_definitions_list(definitions_list=%s)", definitions_list)
 
 
 def walk(value, path="$"):
+    logger.debug(">>> Entering walk(value=%s,path=%s)", value, path)
     yield value, path
     if isinstance(value, dict):
         for k, v in value.items():
@@ -66,17 +71,23 @@ def walk(value, path="$"):
     elif isinstance(value, (list, set, tuple)):
         for no, v in enumerate(value):
             yield from walk(v, path + f"[{no}]")
+            logger.debug("<<< Exiting walk(value=%s,path=%s)", value, path)
 
 
 def is_vendored_path(path: str) -> bool:
+    logger.debug(">>> Entering is_vendored_path(path=%s)", path)
     for prefix in VENDORED_PATHS:
         if path.startswith(prefix):
             return True
+    logger.debug("<<< Exiting is_vendored_path(path=%s)", path)
+    logger.debug("validate_object_types(): all_object_types_with_a_loose_definition → %s", all_object_types_with_a_loose_definition)
     return False
 
 
 def validate_object_types():
+    logger.debug(">>> Entering validate_object_types()")
     all_object_types = ((d, p) for d, p in walk(SCHEMA) if isinstance(d, dict) and d.get("type") == "object")
+    logger.debug("validate_object_types(): all_object_types → %s", all_object_types)
     all_object_types_with_a_loose_definition = [
         (d, p)
         for d, p in all_object_types
@@ -89,6 +100,7 @@ def validate_object_types():
     to_display_invalid_types = [
         (d, p) for d, p in all_object_types_with_a_loose_definition if p not in KNOWN_INVALID_TYPES
     ]
+    logger.debug("validate_object_types(): to_display_invalid_types → %s", to_display_invalid_types)
     if to_display_invalid_types:
         print(
             "Found object type definitions with too loose a definition. "
@@ -98,11 +110,16 @@ def validate_object_types():
         print(" - has a `$ref` key")
         print(" - has a `additionalProperties` key, which content is an object")
         display_definitions_list(to_display_invalid_types)
+    logger.debug("<<< Exiting validate_object_types()")
+    logger.debug("validate_array_types(): all_array_types_with_a_loose_definition → %s", all_array_types_with_a_loose_definition)
+    logger.debug("validate_array_types(): to_display_invalid_types → %s", to_display_invalid_types)
     return all_object_types_with_a_loose_definition
 
 
 def validate_array_types():
+    logger.debug(">>> Entering validate_array_types()")
     all_array_types = ((d, p) for d, p in walk(SCHEMA) if isinstance(d, dict) and d.get("type") == "array")
+    logger.debug("validate_array_types(): all_array_types → %s", all_array_types)
     all_array_types_with_a_loose_definition = [
         (d, p) for (d, p) in all_array_types if not isinstance(d.get("items"), dict)
     ]
@@ -116,6 +133,7 @@ def validate_array_types():
             "Make sure the object has the items key."
         )
         display_definitions_list(to_display_invalid_types)
+    logger.debug("<<< Exiting validate_array_types()")
     return all_array_types_with_a_loose_definition
 
 

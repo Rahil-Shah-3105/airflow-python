@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "05e19f3176be"
@@ -40,6 +42,8 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Add dataset_alias table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
     op.create_table(
         "dataset_alias",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -53,8 +57,12 @@ def upgrade():
         sa.PrimaryKeyConstraint("id", name=op.f("dataset_alias_pkey")),
     )
     op.create_index("idx_name_unique", "dataset_alias", ["name"], unique=True)
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop dataset_alias table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dataset_alias")

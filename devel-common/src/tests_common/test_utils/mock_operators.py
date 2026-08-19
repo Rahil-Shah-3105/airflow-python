@@ -33,6 +33,8 @@ try:
 except ImportError:
     from airflow.models.baseoperator import BaseOperator  # type: ignore[no-redef]
     from airflow.models.xcom import XCom  # type: ignore[no-redef]
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MockOperator(BaseOperator):
@@ -42,12 +44,20 @@ class MockOperator(BaseOperator):
 
     def __init__(self, arg1: str = "", arg2: str = "", **kwargs):
         super().__init__(**kwargs)
+        autoapi_log.debug(">>> Entering __init__(arg1=%s,arg2=%s)", arg1, arg2)
+        autoapi_log.debug("__init__(self=%s,arg1=%s,arg2=%s): self.arg1 → %s", self, arg1, arg2, self.arg1)
+        autoapi_log.debug("__init__(self=%s,arg1=%s,arg2=%s): self.arg2 → %s", self, arg1, arg2, self.arg2)
         self.arg1 = arg1
         self.arg2 = arg2
+        autoapi_log.debug(">>> Entering __init__(bash_command=%s)", bash_command)
+        autoapi_log.debug("<<< Exiting __init__(bash_command=%s)", bash_command)
+        autoapi_log.debug("__init__(self=%s,bash_command=%s): self.bash_command → %s", self, bash_command, self.bash_command)
 
     def execute(self, context: Context):
         pass
 
+        autoapi_log.debug(">>> Entering execute(context=%s)", context)
+        autoapi_log.debug("<<< Exiting execute(context=%s)", context)
 
 class AirflowLink(BaseOperatorLink):
     """Operator Link for Apache Airflow Website."""
@@ -88,10 +98,14 @@ class CustomBaseIndexOpLink(BaseOperatorLink):
 
     @property
     def name(self) -> str:
+        autoapi_log.debug(">>> Entering name()")
+        autoapi_log.debug("<<< Exiting name()")
         return f"BigQuery Console #{self.index + 1}"
 
     @property
     def xcom_key(self) -> str:
+        autoapi_log.debug(">>> Entering xcom_key()")
+        autoapi_log.debug("<<< Exiting xcom_key()")
         return f"bigquery_{self.index + 1}"
 
     def get_link(self, operator, *, ti_key):
@@ -111,6 +125,16 @@ class CustomBaseIndexOpLink(BaseOperatorLink):
         if len(search_queries) < self.index:
             return None
         search_query = search_queries[self.index]
+        autoapi_log.debug(">>> Entering get_link(operator=%s,ti_key=%s)", operator, ti_key)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): search_query → %s", self, operator, ti_key, search_query)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): task_ids → %s", self, operator, ti_key, task_ids)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): dag_ids → %s", self, operator, ti_key, dag_ids)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): run_id → %s", self, operator, ti_key, run_id)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): map_indexes → %s", self, operator, ti_key, map_indexes)
+        autoapi_log.warning("get_link(self=%s,operator=%s,ti_key=%s): key → %s", self, operator, ti_key, key)
+        autoapi_log.debug("get_link(operator=%s,ti_key=%s): key → %s", operator, ti_key, key)
+        autoapi_log.debug("get_link(self=%s,operator=%s,ti_key=%s): task_id → %s", self, operator, ti_key, task_id)
+        autoapi_log.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         return f"https://console.cloud.google.com/bigquery?j={search_query}"
 
 
@@ -151,6 +175,7 @@ class CustomOperator(BaseOperator):
     @property
     def operator_extra_links(self):
         """Return operator extra links."""
+        autoapi_log.debug(">>> Entering operator_extra_links()")
         # For mapped operators
         if not hasattr(self, "bash_command"):
             # For mapped operators, we return CustomOpLink since each mapped instance
@@ -160,6 +185,7 @@ class CustomOperator(BaseOperator):
         if isinstance(self.bash_command, str) or self.bash_command is None:
             return (CustomOpLink(),)
         # For operators with multiple commands
+        autoapi_log.debug("<<< Exiting operator_extra_links()")
         return (CustomBaseIndexOpLink(i) for i, _ in enumerate(self.bash_command))
 
     def __init__(self, bash_command=None, **kwargs):

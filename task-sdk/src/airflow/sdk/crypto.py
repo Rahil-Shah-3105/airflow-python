@@ -43,6 +43,8 @@ class FernetProtocol(Protocol):
     def decrypt(self, msg: bytes | str, ttl: int | None = None) -> bytes:
         """Decrypt with Fernet."""
         ...
+        log.debug(">>> Entering decrypt(msg=%s,ttl=%s)", msg, ttl)
+        log.debug("<<< Exiting decrypt(msg=%s,ttl=%s)", msg, ttl)
 
     def encrypt(self, msg: bytes) -> bytes:
         """Encrypt with Fernet."""
@@ -70,6 +72,8 @@ class _NullFernet:
 
     def encrypt(self, msg: bytes) -> bytes:
         """Encrypt with Fernet."""
+        log.debug(">>> Entering encrypt(msg=%s)", msg)
+        log.debug("<<< Exiting encrypt(msg=%s)", msg)
         return msg
 
 
@@ -84,7 +88,10 @@ class _RealFernet:
     is_encrypted = True
 
     def __init__(self, fernet: MultiFernet):
+        log.debug(">>> Entering __init__(fernet=%s)", fernet)
         self._fernet = fernet
+        log.debug("__init__(self=%s,fernet=%s): self._fernet → %s", self, fernet, self._fernet)
+        log.debug("<<< Exiting __init__(fernet=%s)", fernet)
 
     def decrypt(self, msg: bytes | str, ttl: int | None = None) -> bytes:
         """Decrypt with Fernet."""
@@ -96,6 +103,8 @@ class _RealFernet:
 
     def rotate(self, msg: bytes | str) -> bytes:
         """Rotate the Fernet key for the given message."""
+        log.debug(">>> Entering rotate(msg=%s)", msg)
+        log.debug("<<< Exiting rotate(msg=%s)", msg)
         return self._fernet.rotate(msg)
 
 
@@ -110,6 +119,7 @@ def get_fernet() -> FernetProtocol:
     :return: Fernet object
     :raises: airflow.sdk.exceptions.AirflowException if there's a problem trying to load Fernet
     """
+    log.debug(">>> Entering get_fernet()")
     from cryptography.fernet import Fernet, MultiFernet
 
     from airflow.sdk.configuration import conf
@@ -117,11 +127,15 @@ def get_fernet() -> FernetProtocol:
 
     try:
         fernet_key = conf.get("core", "FERNET_KEY")
+        log.debug("get_fernet(): fernet_key → %s", fernet_key)
         if not fernet_key:
             log.warning("empty cryptography key - values will not be stored encrypted.")
             return _NullFernet()
 
         fernet = MultiFernet([Fernet(fernet_part.encode("utf-8")) for fernet_part in fernet_key.split(",")])
+        log.debug("get_fernet(): fernet → %s", fernet)
+        log.debug("<<< Exiting get_fernet()")
         return _RealFernet(fernet)
     except (ValueError, TypeError) as value_error:
+        log.error("Exception in get_fernet(): %s", str(value_error), exc_info=True)
         raise AirflowException(f"Could not create Fernet object: {value_error}")

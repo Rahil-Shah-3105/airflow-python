@@ -23,6 +23,7 @@ import { FiAlertTriangle } from "react-icons/fi";
 
 import { useAuthLinksServiceGenerateToken } from "openapi/queries";
 import type { GenerateTokenResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Dialog, toaster } from "src/components/ui";
 import { ClipboardIconButton, ClipboardInput, ClipboardRoot } from "src/components/ui/Clipboard";
 
@@ -34,12 +35,16 @@ type TokenGenerationModalProps = {
 type TokenType = "api" | "cli";
 
 const formatExpiration = (seconds: number): string => {
+logger.debug(`>>> Entering formatExpiration(seconds=${seconds})`);
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
+logger.debug(`formatExpiration(seconds=${seconds}): hours → ${hours}`);
+logger.debug(`formatExpiration(seconds=${seconds}): minutes → ${minutes}`);
 
   if (hours > 0 && minutes > 0) {
     return `${String(hours)}h ${String(minutes)}m`;
   } else if (hours > 0) {
+logger.debug(`<<< Exiting formatExpiration(seconds=${seconds})`);
     return `${String(hours)}h`;
   }
 
@@ -47,6 +52,7 @@ const formatExpiration = (seconds: number): string => {
 };
 
 const TokenGenerationModal: React.FC<TokenGenerationModalProps> = ({ isOpen, onClose }) => {
+logger.debug(`>>> Entering TokenGenerationModal(isOpen=${isOpen},onClose=${onClose})`);
   const { t: translate } = useTranslation();
   const [tokenType, setTokenType] = useState<TokenType>("api");
   const [generatedToken, setGeneratedToken] = useState<string>();
@@ -67,6 +73,7 @@ const TokenGenerationModal: React.FC<TokenGenerationModalProps> = ({ isOpen, onC
   });
 
   const handleClose = useCallback(() => {
+	logger.debug(`TokenGenerationModal: handleClose → ${handleClose}`);
     setGeneratedToken(undefined);
     setExpiresIn(undefined);
     setTokenType("api");
@@ -74,6 +81,7 @@ const TokenGenerationModal: React.FC<TokenGenerationModalProps> = ({ isOpen, onC
   }, [onClose]);
 
   const handleGenerate = useCallback(() => {
+	logger.debug(`TokenGenerationModal: handleGenerate → ${handleGenerate}`);
     generateToken({ requestBody: { token_type: tokenType } });
   }, [generateToken, tokenType]);
 
@@ -132,6 +140,7 @@ const TokenGenerationModal: React.FC<TokenGenerationModalProps> = ({ isOpen, onC
       </Dialog.Content>
     </Dialog.Root>
   );
+logger.debug(`<<< Exiting TokenGenerationModal(isOpen=${isOpen},onClose=${onClose})`);
 };
 
 export default TokenGenerationModal;

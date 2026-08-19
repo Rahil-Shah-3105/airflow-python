@@ -20,9 +20,13 @@
 from __future__ import annotations
 
 import os
+import logging
+log = logging.getLogger(__name__)
 
 workflows_env_key = "WORKFLOWS_ENV"
 
 
 def is_local_runner():
+    log.debug(">>> Entering is_local_runner()")
+    log.debug("<<< Exiting is_local_runner()")
     return os.getenv(workflows_env_key, "") == "Local"

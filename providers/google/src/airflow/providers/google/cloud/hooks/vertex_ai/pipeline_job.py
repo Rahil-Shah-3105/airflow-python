@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from google.auth.credentials import Credentials
     from google.cloud.aiplatform.metadata import experiment_resources
     from google.cloud.aiplatform_v1.services.pipeline_service.pagers import ListPipelineJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class PipelineJobHook(GoogleBaseHook, OperationHelper):
@@ -122,8 +123,10 @@ class PipelineJobHook(GoogleBaseHook, OperationHelper):
 
     def cancel_pipeline_job(self) -> None:
         """Cancel PipelineJob."""
+        log.debug(">>> Entering cancel_pipeline_job()")
         if self._pipeline_job:
             self._pipeline_job.cancel()
+            log.debug("<<< Exiting cancel_pipeline_job()")
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_pipeline_job(
@@ -512,6 +515,8 @@ class PipelineJobHook(GoogleBaseHook, OperationHelper):
     @staticmethod
     def extract_pipeline_job_id(obj: dict) -> str:
         """Return unique id of a pipeline job from its name."""
+        log.debug(">>> Entering extract_pipeline_job_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_pipeline_job_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
 
@@ -539,15 +544,27 @@ class PipelineJobAsyncHook(GoogleBaseAsyncHook):
         )
 
     async def get_credentials(self) -> Credentials:
+        log.debug(">>> Entering get_credentials()")
         sync_hook = await self.get_sync_hook()
+        log.debug("get_credentials(): sync_hook → %s", sync_hook)
+        log.debug("get_credentials(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting get_credentials()")
         return sync_hook.get_credentials()
 
     async def get_project_id(self) -> str:
+        log.debug(">>> Entering get_project_id()")
         sync_hook = await self.get_sync_hook()
+        log.debug("get_project_id(): sync_hook → %s", sync_hook)
+        log.debug("get_project_id(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting get_project_id()")
         return sync_hook.project_id
 
     async def get_location(self) -> str:
+        log.debug(">>> Entering get_location()")
         sync_hook = await self.get_sync_hook()
+        log.debug("get_location(): sync_hook → %s", sync_hook)
+        log.debug("get_location(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting get_location()")
         return sync_hook.location
 
     async def get_pipeline_service_client(

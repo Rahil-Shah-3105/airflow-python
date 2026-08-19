@@ -24,6 +24,8 @@ from diagrams.aws.security import IAMPermissions
 from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from rich.console import Console
+import logging
+log = logging.getLogger(__name__)
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -35,27 +37,39 @@ console = Console(width=400, color_system="standard")
 
 
 def generate_auth_manager_diagram():
+    log.debug(">>> Entering generate_auth_manager_diagram()")
     image_file = (MY_DIR / MY_FILENAME).with_suffix(".png")
+    log.debug("generate_auth_manager_diagram(): image_file → %s", image_file)
     console.print(f"[bright_blue]Generating architecture image {image_file}")
     with Diagram(
         show=False,
         filename=MY_FILENAME,
     ):
+        log.error("Exception in generate_auth_manager_diagram()", exc_info=True)
+        log.debug("generate_auth_manager_diagram(): show → %s", show)
+        log.debug("generate_auth_manager_diagram(): filename → %s", filename)
         user = User("Airflow user")
+        log.debug("generate_auth_manager_diagram(): user → %s", user)
         admin = User("Admin")
         with Cluster("Airflow environment"):
             webserver = Custom("Webserver(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
 
+            log.warning("generate_auth_manager_diagram(): admin → %s", admin)
+            log.debug("generate_auth_manager_diagram(): admin → %s", admin)
             with Cluster("Amazon provider"):
                 auth_manager = Custom("AWS auth manager", PYTHON_MULTIPROCESS_LOGO.as_posix())
 
+                log.debug("generate_auth_manager_diagram(): webserver → %s", webserver)
         identity_center = Custom("AWS IAM Identity Center", IDENTITY_CENTER_LOGO.as_posix())
         avp = Custom("Amazon Verified Permissions", AVP_LOGO.as_posix())
 
+        log.debug("generate_auth_manager_diagram(): auth_manager → %s", auth_manager)
         user >> Edge(label="Access to the UI/Rest API") >> webserver
         webserver >> auth_manager
+        log.debug("generate_auth_manager_diagram(): identity_center → %s", identity_center)
         auth_manager >> Edge(label="Authentication") >> identity_center
         auth_manager >> Edge(label="Authorization") >> avp
+        log.debug("generate_auth_manager_diagram(): avp → %s", avp)
 
         Users("Users") >> identity_center
         IAMPermissions("Permissions") >> avp

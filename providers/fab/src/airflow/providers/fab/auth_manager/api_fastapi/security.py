@@ -20,13 +20,19 @@ from fastapi import Depends, HTTPException, status
 
 from airflow.api_fastapi.app import get_auth_manager
 from airflow.api_fastapi.core_api.security import get_user
+import logging
+log = logging.getLogger(__name__)
 
 
 def requires_fab_custom_view(method: str, resource_name: str):
+    log.debug(">>> Entering requires_fab_custom_view(method=%s,resource_name=%s)", method, resource_name)
     def _check(user=Depends(get_user)):
+        log.debug(">>> Entering _check(user=%s)", user)
         if not get_auth_manager().is_authorized_custom_view(
             method=method, resource_name=resource_name, user=user
         ):
+            log.debug("_check(user=%s): method → %s", user, method)
+            log.debug("<<< Exiting _check(user=%s)", user)
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
 
     return _check

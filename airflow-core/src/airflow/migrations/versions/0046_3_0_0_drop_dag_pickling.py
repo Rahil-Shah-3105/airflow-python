@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d03e4a635aa3"
@@ -42,18 +44,23 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Drop DAG pickling."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_column("pickle_id")
         batch_op.drop_column("last_pickled")
 
     op.drop_table("dag_pickle")
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Re-Add DAG pickling."""
+    autoapi_log.debug(">>> Entering downgrade()")
     import dill
 
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("last_pickled", sa.TIMESTAMP(), nullable=True))
         batch_op.add_column(sa.Column("pickle_id", sa.INTEGER(), nullable=True))
 
@@ -63,4 +70,5 @@ def downgrade():
         sa.Column("pickle", sa.PickleType(pickler=dill), nullable=True),
         sa.Column("created_dttm", TIMESTAMP(timezone=True), nullable=True),
         sa.Column("pickle_hash", sa.BigInteger, nullable=True),
+    autoapi_log.debug("<<< Exiting downgrade()")
     )

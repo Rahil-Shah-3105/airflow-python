@@ -34,6 +34,8 @@ from airflow.models.taskinstancehistory import TaskInstanceHistory
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Use the hybrid_property for dag_display_name so the CASE WHEN fallback to dag_id
 # is applied when dag_display_name is NULL.  Using __table__.c would return raw NULLs
@@ -60,6 +62,8 @@ def eager_load_dag_run_for_list() -> tuple[LoaderOption, ...]:
     requires iterating every TI and TIH — is populated separately by
     :func:`attach_dag_versions_to_runs` using a single DISTINCT query.
     """
+    autoapi_log.debug(">>> Entering eager_load_dag_run_for_list()")
+    autoapi_log.debug("<<< Exiting eager_load_dag_run_for_list()")
     return (
         joinedload(DagRun.dag_model),
         joinedload(DagRun.dag_run_note),
@@ -82,17 +86,24 @@ def attach_dag_versions_to_runs(dag_runs: Sequence[DagRun], *, session: Session)
     relationships.  All business logic (bundle_version shortcut, sorting,
     deduplication) remains solely in ``DagRun.dag_versions``.
     """
+    autoapi_log.debug(">>> Entering attach_dag_versions_to_runs(dag_runs=%s,session=%s)", dag_runs, session)
     if not dag_runs:
         return
 
     # Only runs without a bundle_version need TI/TIH traversal;
     # runs with bundle_version use created_dag_version directly
+    autoapi_log.info("attach_dag_versions_to_runs(dag_runs,session)=%s,%s: query operation took %s ms", dag_runs, session, int((time.time() - __log_start) * 1000))
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): rows → %s", dag_runs, session, rows)
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): runs_needing_versions → %s", dag_runs, session, runs_needing_versions)
     # (handled by the dag_versions property).
     runs_needing_versions = [dr for dr in dag_runs if not dr.bundle_version]
     if not runs_needing_versions:
+        autoapi_log.debug("<<< Exiting attach_dag_versions_to_runs(dag_runs=%s,session=%s)", dag_runs, session)
         return
 
     run_key_values = [(dr.dag_id, dr.run_id) for dr in runs_needing_versions]
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): run_key_values → %s", dag_runs, session, run_key_values)
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): ti_sub → %s", dag_runs, session, ti_sub)
 
     ti_sub = (
         select(
@@ -104,6 +115,7 @@ def attach_dag_versions_to_runs(dag_runs: Sequence[DagRun], *, session: Session)
         .where(tuple_(TaskInstance.dag_id, TaskInstance.run_id).in_(run_key_values))
         .distinct()
     )
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): tih_sub → %s", dag_runs, session, tih_sub)
     tih_sub = (
         select(
             TaskInstanceHistory.dag_id,
@@ -115,19 +127,23 @@ def attach_dag_versions_to_runs(dag_runs: Sequence[DagRun], *, session: Session)
         .distinct()
     )
     combined = union_all(ti_sub, tih_sub).subquery()
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): combined → %s", dag_runs, session, combined)
     rows = session.execute(
         select(combined.c.dag_id, combined.c.run_id, combined.c.dag_version_id).distinct()
     ).all()
 
     all_version_ids = {r.dag_version_id for r in rows}
+    autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): all_version_ids → %s", dag_runs, session, all_version_ids)
     versions_by_id: dict[UUID, DagVersion] = {}
     if all_version_ids:
+        autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): dv_query → %s", dag_runs, session, dv_query)
         dv_query = (
             select(DagVersion)
             .where(DagVersion.id.in_(all_version_ids))
             .options(joinedload(DagVersion.bundle))
         )
         versions_by_id = {dv.id: dv for dv in session.scalars(dv_query)}
+        autoapi_log.debug("attach_dag_versions_to_runs(dag_runs=%s,session=%s): versions_by_id → %s", dag_runs, session, versions_by_id)
 
     versions_per_run: dict[tuple[str, str], dict[UUID, DagVersion]] = defaultdict(dict)
     for row in rows:

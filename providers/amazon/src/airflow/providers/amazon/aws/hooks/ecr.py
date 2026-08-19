@@ -51,13 +51,17 @@ class EcrCredentials:
 
     def __post_init__(self):
         """Initialize the `Ecr` credentials object."""
+        logger.debug(">>> Entering __post_init__()")
         mask_secret(self.password)
         logger.debug("Credentials to Amazon ECR %r expires at %s.", self.proxy_endpoint, self.expires_at)
+        logger.debug("<<< Exiting __post_init__()")
 
     @property
     def registry(self) -> str:
         """Return registry in appropriate `docker login` format."""
+        logger.debug(">>> Entering registry()")
         # https://github.com/docker/docker-py/issues/2256#issuecomment-824940506
+        logger.debug("<<< Exiting registry()")
         return self.proxy_endpoint.replace("https://", "")
 
 
@@ -75,8 +79,10 @@ class EcrHook(AwsBaseHook):
     """
 
     def __init__(self, **kwargs):
+        logger.debug(">>> Entering __init__()")
         kwargs["client_type"] = "ecr"
         super().__init__(**kwargs)
+        logger.debug("<<< Exiting __init__()")
 
     def get_temporary_credentials(self, registry_ids: list[str] | str | None = None) -> list[EcrCredentials]:
         """
@@ -91,7 +97,15 @@ class EcrHook(AwsBaseHook):
         :return: list of :class:`airflow.providers.amazon.aws.hooks.ecr.EcrCredentials`,
             obtained credentials valid for 12 hours.
         """
+        logger.debug(">>> Entering get_temporary_credentials(registry_ids=%s)", registry_ids)
+        logger.debug("get_temporary_credentials(registry_ids=%s): expires_at → %s", registry_ids, expires_at)
+        logger.debug("get_temporary_credentials(self=%s,registry_ids=%s): expires_at → %s", self, registry_ids, expires_at)
+        logger.debug("get_temporary_credentials(registry_ids=%s): proxy_endpoint → %s", registry_ids, proxy_endpoint)
+        logger.debug("get_temporary_credentials(self=%s,registry_ids=%s): proxy_endpoint → %s", self, registry_ids, proxy_endpoint)
+        logger.debug("get_temporary_credentials(registry_ids=%s): response → %s", registry_ids, response)
+        logger.debug("get_temporary_credentials(self=%s,registry_ids=%s): response → %s", self, registry_ids, response)
         registry_ids = registry_ids or None
+        logger.error("Exception in get_temporary_credentials(registry_ids=%s)", registry_ids, exc_info=True)
         if isinstance(registry_ids, str):
             registry_ids = [registry_ids]
 
@@ -100,7 +114,11 @@ class EcrHook(AwsBaseHook):
         else:
             response = self.conn.get_authorization_token()
 
+            logger.warning("get_temporary_credentials(self=%s,registry_ids=%s): password → %s", self, registry_ids, password)
+            logger.debug("get_temporary_credentials(registry_ids=%s): username → %s", registry_ids, username)
+            logger.debug("get_temporary_credentials(self=%s,registry_ids=%s): username → %s", self, registry_ids, username)
         creds = []
+        logger.debug("get_temporary_credentials(self=%s,registry_ids=%s): creds → %s", self, registry_ids, creds)
         for auth_data in response["authorizationData"]:
             username, password = base64.b64decode(auth_data["authorizationToken"]).decode("utf-8").split(":")
             creds.append(
@@ -112,4 +130,5 @@ class EcrHook(AwsBaseHook):
                 )
             )
 
+        logger.debug("<<< Exiting get_temporary_credentials(registry_ids=%s)", registry_ids)
         return creds

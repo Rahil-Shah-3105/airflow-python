@@ -40,9 +40,13 @@ log = logging.getLogger(__name__)
 
 
 def _get_flask_app():
+    log.debug(">>> Entering _get_flask_app()")
+    log.debug("_get_flask_app(): detail → %s", detail)
     from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
 
     auth_manager = get_auth_manager()
+    log.debug("_get_flask_app(): auth_manager → %s", auth_manager)
+    log.debug("_get_flask_app(): status_code → %s", status_code)
     if not isinstance(auth_manager, FabAuthManager):
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -64,6 +68,7 @@ def _get_flask_app():
                         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                         detail="Failed to initialize Flask app context. Check logs for details.",
                     )
+    log.debug("<<< Exiting _get_flask_app()")
     return auth_manager.flask_app
 
 
@@ -75,7 +80,10 @@ def _get_flask_app():
 )
 def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new API token."""
+    log.debug(">>> Entering create_token(request=%s,body=%s)", request, body)
     with _get_flask_app().app_context():
+        log.error("Exception in create_token(request=%s,body=%s)", request, body, exc_info=True)
+        log.debug("<<< Exiting create_token(request=%s,body=%s)", request, body)
         return FABAuthManagerLogin.create_token(headers=dict(request.headers), body=body)
 
 
@@ -87,12 +95,16 @@ def create_token(request: Request, body: dict[str, Any] = Body(...)) -> LoginRes
 )
 def create_token_cli(request: Request, body: dict[str, Any] = Body(...)) -> LoginResponse:
     """Generate a new CLI API token."""
+    log.debug(">>> Entering create_token_cli(request=%s,body=%s)", request, body)
+    log.debug("create_token_cli(request=%s,body=%s): expiration_time_in_seconds → %s", request, body, expiration_time_in_seconds)
     with _get_flask_app().app_context():
+        log.debug("<<< Exiting create_token_cli(request=%s,body=%s)", request, body)
         return FABAuthManagerLogin.create_token(
             headers=dict(request.headers),
             body=body,
             expiration_time_in_seconds=conf.getint("api_auth", "jwt_cli_expiration_time"),
         )
+        log.error("Exception in create_token_cli(request=%s,body=%s)", request, body, exc_info=True)
 
 
 @auth_router.get(
@@ -101,7 +113,13 @@ def create_token_cli(request: Request, body: dict[str, Any] = Body(...)) -> Logi
 )
 def logout(request: Request) -> RedirectResponse:
     """Clear session cookies and redirect to the login page."""
+    log.debug(">>> Entering logout(request=%s)", request)
+    log.debug("logout(request=%s): login_url → %s", request, login_url)
+    log.debug("logout(request=%s): cookie_path → <redacted>", request)
+    log.debug("logout(request=%s): cookie_path → %s", request, cookie_path)
+    log.debug("logout(request=%s): response → %s", request, response)
     with _get_flask_app().app_context():
+        log.error("Exception in logout(request=%s)", request, exc_info=True)
         login_url = get_auth_manager().get_url_login()
         secure = request.base_url.scheme == "https" or bool(conf.get("api", "ssl_cert", fallback=""))
         cookie_path = get_cookie_path()
@@ -118,4 +136,7 @@ def logout(request: Request) -> RedirectResponse:
             secure=secure,
             httponly=True,
         )
+        log.warning("logout(request=%s): key → %s", request, key)
+        log.debug("<<< Exiting logout(request=%s)", request)
+        log.debug("logout(request=%s): path → %s", request, path)
         return response

@@ -33,21 +33,27 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_inputs(obj, required_fields: list[str]) -> None:
     """Validate that all required fields are present on self."""
+    log.debug(">>> Entering _validate_inputs(obj=%s,required_fields=%s)", obj, required_fields)
     missing = [field for field in required_fields if not getattr(obj, field, None)]
+    log.debug("_validate_inputs(obj=%s,required_fields=%s): missing → %s", obj, required_fields, missing)
     if missing:
         raise AirflowException(
             f"Required parameters are missing: {missing}. These must be passed as keyword parameters."
         )
+        log.debug("<<< Exiting _validate_inputs(obj=%s,required_fields=%s)", obj, required_fields)
 
 
 def _get_field(obj, field_name):
     """Supports both dict and protobuf-like objects."""
+    log.debug(">>> Entering _get_field(obj=%s,field_name=%s)", obj, field_name)
     if isinstance(obj, dict):
         return obj.get(field_name)
+    log.debug("<<< Exiting _get_field(obj=%s,field_name=%s)", obj, field_name)
     return getattr(obj, field_name, None)
 
 
@@ -100,15 +106,21 @@ class CloudLoggingCreateSinkOperator(GoogleCloudBaseOperator):
 
     def execute(self, context: Context) -> dict[str, Any]:
         """Execute the operator."""
+        log.debug(">>> Entering execute(context=%s)", context)
         _validate_inputs(self, required_fields=["project_id", "sink_config"])
         hook = CloudLoggingHook(gcp_conn_id=self.gcp_conn_id, impersonation_chain=self.impersonation_chain)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
 
         try:
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
             self.log.info(
                 "Creating log sink '%s' in project '%s'",
                 _get_field(self.sink_config, "name"),
                 self.project_id,
             )
+            log.debug("execute(self=%s,context=%s): unique_writer_identity → %s", self, context, unique_writer_identity)
+            log.debug("execute(self=%s,context=%s): sink → %s", self, context, sink)
+            log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
             self.log.info("Destination: %s", _get_field(self.sink_config, "destination"))
 
             response = hook.create_sink(
@@ -123,9 +135,11 @@ class CloudLoggingCreateSinkOperator(GoogleCloudBaseOperator):
                 self.log.info("Writer identity: %s", response.writer_identity)
                 self.log.info("Remember to grant appropriate permissions to the writer identity")
 
+            log.debug("execute(self=%s,context=%s): existing_sink → %s", self, context, existing_sink)
             return LogSink.to_dict(response)
 
         except AlreadyExists:
+            log.debug("execute(self=%s,context=%s): sink_name → %s", self, context, sink_name)
             self.log.info(
                 "Already existed log sink, sink_name=%s, project_id=%s",
                 _get_field(self.sink_config, "name"),

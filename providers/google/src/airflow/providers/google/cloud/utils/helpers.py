@@ -17,10 +17,13 @@
 """This module contains helper functions for Google Cloud operators."""
 
 from __future__ import annotations
+log = structlog.get_logger(__name__)
 
 
 def normalize_directory_path(source_object: str | None) -> str | None:
     """Make sure dir path ends with a slash."""
+    log.debug(">>> Entering normalize_directory_path(source_object=%s)", source_object)
+    log.debug("<<< Exiting normalize_directory_path(source_object=%s)", source_object)
     return source_object + "/" if source_object and not source_object.endswith("/") else source_object
 
 
@@ -34,13 +37,17 @@ def resource_path_to_dict(resource_name: str) -> dict[str, str]:
     "locations": "my-location",
     "instances": "my-instance",}`
     """
+    log.debug(">>> Entering resource_path_to_dict(resource_name=%s)", resource_name)
     if not resource_name:
         return {}
     path_items = resource_name.split("/")
+    log.debug("resource_path_to_dict(resource_name=%s): path_items → %s", resource_name, path_items)
     if len(path_items) % 2:
         raise ValueError(
             "Invalid resource_name. Expected the path-like name consisting of key/value pairs "
             "'key1/value1/key2/value2/...', for example 'projects/<project>/locations/<location>'."
         )
     iterator = iter(path_items)
+    log.debug("resource_path_to_dict(resource_name=%s): iterator → %s", resource_name, iterator)
+    log.debug("<<< Exiting resource_path_to_dict(resource_name=%s)", resource_name)
     return dict(zip(iterator, iterator))

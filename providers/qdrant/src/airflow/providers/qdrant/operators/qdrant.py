@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from qdrant_client.models import VectorStruct
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class QdrantIngestOperator(BaseOperator):
@@ -93,10 +95,14 @@ class QdrantIngestOperator(BaseOperator):
     @cached_property
     def hook(self) -> QdrantHook:
         """Return an instance of QdrantHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return QdrantHook(conn_id=self.conn_id)
 
     def execute(self, context: Context) -> None:
         """Upload points to a Qdrant collection."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): collection_name → %s", self, context, collection_name)
         self.hook.conn.upload_collection(
             collection_name=self.collection_name,
             vectors=self.vectors,

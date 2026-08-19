@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,6 +22,7 @@ import { useEffect, useState } from "react";
 import { configureMonaco } from "./configureMonaco";
 
 export const useMonacoReady = () => {
+logger.debug('>>> Entering useMonacoReady()');
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -39,5 +41,7 @@ export const useMonacoReady = () => {
     };
   }, []);
 
+logger.error('Exception in useMonacoReady()');
+logger.debug('<<< Exiting useMonacoReady()');
   return isReady;
 };

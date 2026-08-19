@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,11 +29,13 @@ import { StatsCard } from "src/components/StatsCard";
 import { PluginImportErrorsModal } from "./PluginImportErrorsModal";
 
 export const PluginImportErrors = ({ iconOnly = false }: { readonly iconOnly?: boolean }) => {
+logger.debug(`>>> Entering PluginImportErrors(iconOnly=${iconOnly})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { i18n, t: translate } = useTranslation("admin");
   const { data, error, isLoading } = usePluginServiceImportErrors();
 
   const isRTL = i18n.dir() === "rtl";
+logger.debug(`PluginImportErrors(iconOnly=${iconOnly}): isRTL → ${isRTL}`);
 
   const importErrorsCount = data?.total_entries ?? 0;
   const importErrors = data?.import_errors ?? [];
@@ -46,6 +49,7 @@ export const PluginImportErrors = ({ iconOnly = false }: { readonly iconOnly?: b
   }
 
   if (importErrorsCount === 0) {
+logger.debug(`<<< Exiting PluginImportErrors(iconOnly=${iconOnly})`);
     return undefined;
   }
 

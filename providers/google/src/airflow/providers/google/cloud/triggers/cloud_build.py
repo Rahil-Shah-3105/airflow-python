@@ -24,6 +24,7 @@ from google.cloud.devtools.cloudbuild_v1.types import Build
 
 from airflow.providers.google.cloud.hooks.cloud_build import CloudBuildAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudBuildCreateBuildTrigger(BaseTrigger):
@@ -64,6 +65,7 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize CloudBuildCreateBuildTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.google.cloud.triggers.cloud_build.CloudBuildCreateBuildTrigger",
             {
@@ -75,10 +77,17 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
                 "location": self.location,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Get current build execution status and yields a TriggerEvent."""
+        log.debug(">>> Entering run()")
+        log.debug("run(self=%s): location → %s", self, location)
+        log.debug("run(self=%s): project_id → %s", self, project_id)
+        log.debug("run(self=%s): id_ → %s", self, id_)
+        log.debug("run(self=%s): cloud_build_instance → %s", self, cloud_build_instance)
         hook = self._get_async_hook()
+        log.debug("run(self=%s): hook → %s", self, hook)
         try:
             while True:
                 # Poll for job execution status
@@ -118,6 +127,7 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
                     yield TriggerEvent(
                         {"status": "error", "message": "Unidentified status of Cloud Build instance"}
                     )
+                    log.debug("<<< Exiting run()")
                     return
 
         except Exception as e:
@@ -125,4 +135,6 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
             yield TriggerEvent({"status": "error", "message": str(e)})
 
     def _get_async_hook(self) -> CloudBuildAsyncHook:
+        log.debug(">>> Entering _get_async_hook()")
+        log.debug("<<< Exiting _get_async_hook()")
         return CloudBuildAsyncHook(gcp_conn_id=self.gcp_conn_id)

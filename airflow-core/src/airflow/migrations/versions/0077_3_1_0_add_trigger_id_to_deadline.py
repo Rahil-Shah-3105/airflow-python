@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "09fa89ba1710"
@@ -40,13 +42,19 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Add trigger_id to deadline."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("deadline", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("trigger_id", sa.Integer(), nullable=True))
         batch_op.create_foreign_key(batch_op.f("deadline_trigger_id_fkey"), "trigger", ["trigger_id"], ["id"])
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove trigger_id from deadline."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("deadline", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("deadline_trigger_id_fkey"), type_="foreignkey")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("trigger_id")

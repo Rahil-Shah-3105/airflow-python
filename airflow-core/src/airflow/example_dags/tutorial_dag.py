@@ -34,6 +34,8 @@ from airflow.providers.standard.operators.python import PythonOperator
 
 # The DAG object; we'll need this to instantiate a DAG
 from airflow.sdk import DAG
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # [END import_module]
 
@@ -58,35 +60,52 @@ with DAG(
 
     # [START extract_function]
     def extract(**kwargs):
+        autoapi_log.debug(">>> Entering extract()")
+        autoapi_log.debug("extract(): ti → %s", ti)
+        autoapi_log.debug("extract(): data_string → %s", data_string)
         ti = kwargs["ti"]
         data_string = '{"1001": 301.27, "1002": 433.21, "1003": 502.22}'
         ti.xcom_push("order_data", data_string)
+        autoapi_log.debug("<<< Exiting extract()")
 
     # [END extract_function]
 
     # [START transform_function]
     def transform(**kwargs):
+        autoapi_log.debug(">>> Entering transform()")
+        autoapi_log.debug("transform(): ti → %s", ti)
+        autoapi_log.debug("transform(): extract_data_string → %s", extract_data_string)
         ti = kwargs["ti"]
         extract_data_string = ti.xcom_pull(task_ids="extract", key="order_data")
         order_data = json.loads(extract_data_string)
 
+        autoapi_log.debug("transform(): order_data → %s", order_data)
         total_order_value = 0
         for value in order_data.values():
+            autoapi_log.debug("transform(): total_order_value → %s", total_order_value)
             total_order_value += value
 
         total_value = {"total_order_value": total_order_value}
+        autoapi_log.debug("transform(): total_value → %s", total_value)
+        autoapi_log.debug("transform(): total_value_json_string → %s", total_value_json_string)
         total_value_json_string = json.dumps(total_value)
         ti.xcom_push("total_order_value", total_value_json_string)
+        autoapi_log.debug("<<< Exiting transform()")
 
     # [END transform_function]
 
     # [START load_function]
     def load(**kwargs):
+        autoapi_log.debug(">>> Entering load()")
+        autoapi_log.debug("load(): ti → %s", ti)
+        autoapi_log.debug("load(): total_value_string → %s", total_value_string)
         ti = kwargs["ti"]
         total_value_string = ti.xcom_pull(task_ids="transform", key="total_order_value")
         total_order_value = json.loads(total_value_string)
 
+        autoapi_log.debug("load(): total_order_value → %s", total_order_value)
         print(total_order_value)
+        autoapi_log.debug("<<< Exiting load()")
 
     # [END load_function]
 

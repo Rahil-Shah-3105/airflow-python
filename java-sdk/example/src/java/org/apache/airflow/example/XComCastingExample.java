@@ -29,48 +29,62 @@ public class XComCastingExample {
 
   @Builder.Task(id = "produce_number")
   public int produceNumber() {
+	log.debug(">>> Entering produceNumber()");
     log.log(INFO, "Producing int 7");
+	log.debug("<<< Exiting produceNumber()");
     return 7;
   }
 
   // Any primitive numeric type (byte, short, int, long, float, double) and its boxed form works the same way.
   @Builder.Task(id = "widen_to_long")
   public long widenToLong(@Builder.XCom(task = "produce_number") long value) {
+	log.debug(">>> Entering widenToLong()");
     log.log(INFO, "Got long {0}", value);
+	log.debug("<<< Exiting widenToLong()");
     return value + 1;
   }
 
   @Builder.Task(id = "widen_to_double")
   public void widenToDouble(@Builder.XCom(task = "widen_to_long") double value) {
+	log.debug(">>> Entering widenToDouble()");
     log.log(INFO, "Got double {0}", value);
     if (value != 8.0) {
+	log.debug("<<< Exiting widenToDouble()");
       throw new RuntimeException("expected 8.0 but got " + value);
     }
   }
 
   @Builder.Task(id = "produce_nothing")
   public void produceNothing() {
+	log.debug(">>> Entering produceNothing()");
     // Pushes no return_value XCom.
+	log.debug("<<< Exiting produceNothing()");
   }
 
   @Builder.Task(id = "consume_nullable")
   public void consumeNullable(@Builder.XCom(task = "produce_nothing") Integer value) {
+	log.debug(">>> Entering consumeNullable()");
     log.log(INFO, "Got nullable int {0}", value);
     if (value != null) {
+	log.debug("<<< Exiting consumeNullable()");
       throw new RuntimeException("expected null but got " + value);
     }
   }
 
   @Builder.Task(id = "produce_fraction")
   public double produceFraction() {
+	log.debug(">>> Entering produceFraction()");
     log.log(INFO, "Producing double 1.5");
+	log.debug("<<< Exiting produceFraction()");
     return 1.5;
   }
 
   @Builder.Task(id = "consume_float")
   public void consumeFloat(@Builder.XCom(task = "produce_fraction") float value) {
+	log.debug(">>> Entering consumeFloat()");
     log.log(INFO, "Got float {0}", value);
     if (value != 1.5f) {
+	log.debug("<<< Exiting consumeFloat()");
       throw new RuntimeException("expected 1.5 but got " + value);
     }
   }

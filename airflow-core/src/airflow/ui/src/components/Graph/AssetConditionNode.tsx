@@ -23,10 +23,13 @@ import { TbLogicAnd, TbLogicOr } from "react-icons/tb";
 
 import { NodeWrapper } from "./NodeWrapper";
 import type { CustomNodeProps } from "./reactflowUtils";
+const logger = console;
 
 export const AssetConditionNode = ({ data }: NodeProps<NodeType<CustomNodeProps, "asset-condition">>) => {
+logger.debug(`>>> Entering AssetConditionNode(data=${data})`);
   const { t: translate } = useTranslation("common");
 
+logger.debug(`<<< Exiting AssetConditionNode(data=${data})`);
   return (
     <NodeWrapper>
       <Box

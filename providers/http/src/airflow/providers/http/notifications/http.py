@@ -27,6 +27,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HttpNotifier(BaseNotifier):
@@ -70,15 +72,23 @@ class HttpNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> HttpHook:
         """HTTP Hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return HttpHook(method=self.method, http_conn_id=self.http_conn_id)
 
     @cached_property
     def async_hook(self) -> HttpAsyncHook:
         """HTTP Async Hook."""
+        logger.debug(">>> Entering async_hook()")
+        logger.debug("<<< Exiting async_hook()")
+        logger.info("notify(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+        logger.debug("notify(self=%s,context=%s): extra_options → %s", self, context, extra_options)
+        logger.debug("notify(self=%s,context=%s): headers → %s", self, context, headers)
         return HttpAsyncHook(method=self.method, http_conn_id=self.http_conn_id)
 
     def notify(self, context: Context) -> None:
         """Send HTTP notification (sync)."""
+        logger.debug(">>> Entering notify(context=%s)", context)
         resp = self.hook.run(
             endpoint=self.endpoint,
             data=self.data,
@@ -87,9 +97,12 @@ class HttpNotifier(BaseNotifier):
             json=self.json,
         )
         self.log.debug("HTTP notification sent: %s %s", resp.status_code, resp.url)
+        logger.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context: Context) -> None:
         """Send HTTP notification (async)."""
+        logger.debug(">>> Entering async_notify(context=%s)", context)
+        logger.info("async_notify(context)=%s: external service call took %s ms", context, int((time.time() - __log_start) * 1000))
         async with aiohttp.ClientSession() as session:
             resp = await self.async_hook.run(
                 session=session,
@@ -99,7 +112,12 @@ class HttpNotifier(BaseNotifier):
                 headers=self.headers,
                 extra_options=self.extra_options,
             )
+            logger.debug("async_notify(self=%s,context=%s): json → %s", self, context, json)
+            logger.info("async_notify(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+            logger.debug("async_notify(self=%s,context=%s): resp → %s", self, context, resp)
+            logger.debug("async_notify(self=%s,context=%s): session → %s", self, context, session)
             self.log.debug("HTTP notification sent (async): %s %s", resp.status, resp.url)
 
+            logger.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_http_notification = HttpNotifier

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,6 +31,7 @@ import { useAdvancedSearch } from "src/hooks/useAdvancedSearch";
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const AssetEvents = () => {
+logger.debug('>>> Entering AssetEvents()');
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const { NAME_PATTERN, OFFSET }: SearchParamsKeysType = SearchParamsKeys;
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,6 +39,7 @@ export const AssetEvents = () => {
 
   const [assetNameSearch, setAssetNameSearch] = useState(searchParams.get(NAME_PATTERN) ?? "");
   const advancedSearch = useAdvancedSearch("asset-events");
+logger.debug(`AssetEvents(): advancedSearch → ${advancedSearch}`);
 
   const parsedMapIndex = parseInt(mapIndex, 10);
 
@@ -54,11 +57,13 @@ export const AssetEvents = () => {
   );
 
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`AssetEvents(): refetchInterval → ${refetchInterval}`);
 
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     setAssetNameSearch(value);
     // Reset pagination when searching
     setTableURLState({
@@ -72,13 +77,16 @@ export const AssetEvents = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
   const handleOrderByChange = (order: string) => {
+	logger.debug(`>>> Entering handleOrderByChange(order=${order})`);
     setTableURLState({
       ...tableURLState,
       sorting: [{ desc: order.startsWith("-"), id: order.startsWith("-") ? order.slice(1) : order }],
     });
+	logger.debug(`<<< Exiting handleOrderByChange(order=${order})`);
   };
 
   const orderBy =
@@ -103,6 +111,7 @@ export const AssetEvents = () => {
     },
   );
 
+logger.debug('<<< Exiting AssetEvents()');
   return (
     <Box>
       <Box maxWidth="500px" mb={4}>

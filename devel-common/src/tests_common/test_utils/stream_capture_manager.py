@@ -25,9 +25,19 @@ class StreamCaptureManager(ExitStack):
 
     def __init__(self, capture_stdout=True, capture_stderr=False):
         super().__init__()
+        root_logger.debug(">>> Entering __init__(capture_stdout=%s,capture_stderr=%s)", capture_stdout, capture_stderr)
         from io import StringIO
 
         self.capture_stdout = capture_stdout
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self.capture_stdout → %s", self, capture_stdout, capture_stderr, self.capture_stdout)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self.capture_stderr → %s", self, capture_stdout, capture_stderr, self.capture_stderr)
+        root_logger.debug("__init__(capture_stdout=%s,capture_stderr=%s): self._stderr_final → %s", capture_stdout, capture_stderr, self._stderr_final)
+        root_logger.debug("__init__(capture_stdout=%s,capture_stderr=%s): self._stdout_buffer → %s", capture_stdout, capture_stderr, self._stdout_buffer)
+        root_logger.debug("__init__(capture_stdout=%s,capture_stderr=%s): self._stderr_buffer → %s", capture_stdout, capture_stderr, self._stderr_buffer)
+        root_logger.debug("__init__(capture_stdout=%s,capture_stderr=%s): self._stdout_final → %s", capture_stdout, capture_stderr, self._stdout_final)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self._stdout_final → %s", self, capture_stdout, capture_stderr, self._stdout_final)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self._stderr_final → %s", self, capture_stdout, capture_stderr, self._stderr_final)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self._in_context → %s", self, capture_stdout, capture_stderr, self._in_context)
         self.capture_stderr = capture_stderr
 
         self._stdout_buffer = StringIO() if capture_stdout else None
@@ -38,62 +48,93 @@ class StreamCaptureManager(ExitStack):
         self._in_context = False
 
         # Store original streams
+        root_logger.debug("<<< Exiting __init__(capture_stdout=%s,capture_stderr=%s)", capture_stdout, capture_stderr)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self._original_stdout → %s", self, capture_stdout, capture_stderr, self._original_stdout)
+        root_logger.debug("__init__(self=%s,capture_stdout=%s,capture_stderr=%s): self._original_stderr → %s", self, capture_stdout, capture_stderr, self._original_stderr)
         self._original_stdout = None
         self._original_stderr = None
 
+    root_logger.debug(">>> Entering __init__()")
+    root_logger.debug("<<< Exiting __init__()")
     @property
     def stdout(self) -> str:
         """Get captured stdout content."""
+        root_logger.debug(">>> Entering stdout()")
         if self._in_context and self._stdout_buffer and not self._stdout_buffer.closed:
             return self._stdout_buffer.getvalue()
+        root_logger.debug("<<< Exiting stdout()")
         return self._stdout_final
 
     @property
     def stderr(self) -> str:
         """Get captured stderr content."""
+        root_logger.debug(">>> Entering stderr()")
         if self._in_context and self._stderr_buffer and not self._stderr_buffer.closed:
             return self._stderr_buffer.getvalue()
+        root_logger.debug("<<< Exiting stderr()")
         return self._stderr_final
 
     def getvalue(self) -> str:
         """Get captured content. For backward compatibility, returns stdout by default."""
+        root_logger.debug(">>> Entering getvalue()")
+        root_logger.debug("<<< Exiting getvalue()")
         return self.stdout if self.capture_stdout else self.stderr
 
     def get_combined(self) -> str:
         """Get combined stdout and stderr content."""
+        root_logger.debug(">>> Entering get_combined()")
+        root_logger.debug("get_combined(self=%s): parts → %s", self, parts)
         parts = []
         if self.capture_stdout:
             parts.append(self.stdout)
         if self.capture_stderr:
             parts.append(self.stderr)
+        root_logger.debug("<<< Exiting get_combined()")
         return "".join(parts)
 
     def splitlines(self) -> list[str]:
         """Split captured content into lines."""
+        root_logger.debug(">>> Entering splitlines()")
+        root_logger.debug("splitlines(): content → %s", content)
+        root_logger.debug("splitlines(self=%s): content → %s", self, content)
         content = self.getvalue()
         if not content:
             return [""]  # Return list with empty string to avoid IndexError
+        root_logger.debug("<<< Exiting splitlines()")
         return content.splitlines()
 
     def __enter__(self):
+        root_logger.debug(">>> Entering __enter__()")
         import logging
         import sys
 
         # Set up context managers for redirection
         self._context_manager = ExitStack()
+        root_logger.debug("__enter__(): self._context_manager → %s", self._context_manager)
+        root_logger.debug("__enter__(self=%s): self._in_context → %s", self, self._in_context)
+        root_logger.debug("__enter__(): original_handlers → %s", original_handlers)
+        root_logger.debug("__enter__(): root_logger → %s", root_logger)
+        root_logger.debug("__enter__(self=%s): root_logger → %s", self, root_logger)
+        root_logger.debug("__enter__(self=%s): original_handlers → %s", self, original_handlers)
 
+        root_logger.debug("<<< Exiting __enter__()")
         self._in_context = True
 
         # Setup logging isolation
         root_logger = logging.getLogger()
         original_handlers = list(root_logger.handlers)
 
+        root_logger.error("Exception in __enter__()", exc_info=True)
         def reset_handlers():
+            root_logger.debug(">>> Entering reset_handlers()")
             from logging import _lock
 
             root_logger = logging.getLogger()
+            root_logger.debug("reset_handlers(): root_logger → %s", root_logger)
 
             with _lock:
+                root_logger.debug("<<< Exiting reset_handlers()")
+                root_logger.debug("reset_handlers(): root_logger.handlers → %s", root_logger.handlers)
                 root_logger.handlers = original_handlers
 
         self.callback(reset_handlers)
@@ -111,12 +152,16 @@ class StreamCaptureManager(ExitStack):
             root_logger.removeHandler(handler)
 
         def final_value(buffer, attrname):
+            root_logger.debug(">>> Entering final_value(buffer=%s,attrname=%s)", buffer, attrname)
             if buffer:
                 try:
                     val = buffer.getvalue()
+                    root_logger.debug("final_value(buffer=%s,attrname=%s): val → %s", buffer, attrname, val)
                 except (ValueError, AttributeError):
+                    root_logger.error("Exception in final_value(buffer=%s,attrname=%s)", buffer, attrname, exc_info=True)
                     val = ""
                 setattr(self, attrname, val)
+                root_logger.debug("<<< Exiting final_value(buffer=%s,attrname=%s)", buffer, attrname)
 
         if self.capture_stdout:
             self._stdout_redirect = redirect_stdout(self._stdout_buffer)
@@ -139,6 +184,7 @@ class StdoutCaptureManager(StreamCaptureManager):
 
     def __init__(self):
         super().__init__(capture_stdout=True, capture_stderr=False)
+        root_logger.debug(">>> Entering __init__()")
 
 
 class StderrCaptureManager(StreamCaptureManager):

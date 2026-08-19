@@ -23,6 +23,8 @@ from airflow.providers.microsoft.azure.triggers.message_bus import AzureServiceB
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureServiceBusMessageQueueProvider(BaseMessageQueueProvider):
@@ -59,4 +61,6 @@ class AzureServiceBusMessageQueueProvider(BaseMessageQueueProvider):
     scheme = "azure+servicebus"
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        logger.debug(">>> Entering trigger_class()")
+        logger.debug("<<< Exiting trigger_class()")
         return AzureServiceBusQueueTrigger

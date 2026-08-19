@@ -20,6 +20,7 @@ import { Heading, Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 
 import { HITLReviewList } from "./HITLReviewList.tsx";
 
@@ -38,8 +39,10 @@ export const HITLReviewListSection = ({
   readonly onSelect: (selection: HITLDetail) => void;
   readonly selectedDetail?: HITLDetail;
 }) => {
+logger.debug(`>>> Entering HITLReviewListSection(details=${details},heading=${heading},isError=${isError},isLoading=${isLoading},onSelect=${onSelect},selectedDetail=${selectedDetail})`);
   const { t: translate } = useTranslation("hitl");
 
+logger.debug(`<<< Exiting HITLReviewListSection(details=${details},heading=${heading},isError=${isError},isLoading=${isLoading},onSelect=${onSelect},selectedDetail=${selectedDetail})`);
   return (
     <VStack alignItems="stretch">
       <Heading size="md">{heading}</Heading>

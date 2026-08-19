@@ -25,6 +25,7 @@ from typing import Any
 
 from airflow.providers.common.sql.operators.sql import BaseSQLOperator
 from airflow.providers.google.suite.hooks.sheets import GSheetsHook
+log = structlog.get_logger(__name__)
 
 
 class SQLToGoogleSheetsOperator(BaseSQLOperator):
@@ -85,8 +86,10 @@ class SQLToGoogleSheetsOperator(BaseSQLOperator):
         self.impersonation_chain = impersonation_chain
 
     def _data_prep(self, data):
+        log.debug(">>> Entering _data_prep(data=%s)", data)
         for row in data:
             item_list = []
+            log.debug("_data_prep(self=%s,data=%s): item_list → %s", self, data, item_list)
             for item in row:
                 if isinstance(item, (datetime.date, datetime.datetime)):
                     item_list.append(item.isoformat())
@@ -97,17 +100,28 @@ class SQLToGoogleSheetsOperator(BaseSQLOperator):
                 else:
                     item_list.append(item)
             yield item_list
+            log.debug("<<< Exiting _data_prep(data=%s)", data)
 
     def _get_data(self):
+        log.debug(">>> Entering _get_data()")
+        import time; __log_start = time.time()
         hook = self.get_db_hook()
+        log.debug("_get_data(self=%s): hook → %s", self, hook)
         with closing(hook.get_conn()) as conn, closing(conn.cursor()) as cur:
             self.log.info("Executing query")
             cur.execute(self.sql, self.parameters or ())
+            log.info("_get_data()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
 
             yield [field[0] for field in cur.description]
             yield from self._data_prep(cur.fetchall())
+            log.debug("<<< Exiting _get_data()")
 
     def execute(self, context: Any) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): values → %s", self, context, values)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): sheet_hook → %s", self, context, sheet_hook)
         self.log.info("Getting data")
         values = list(self._get_data())
 
@@ -119,6 +133,9 @@ class SQLToGoogleSheetsOperator(BaseSQLOperator):
 
         if self.log.isEnabledFor(logging.INFO):
             url = f"https://docs.google.com/spreadsheets/d/{self.spreadsheet_id}"
+            log.info("execute(self=%s,context=%s): url → %s", self, context, url)
+            log.debug("execute(self=%s,context=%s): range_ → %s", self, context, range_)
+            log.debug("execute(self=%s,context=%s): spreadsheet_id → %s", self, context, spreadsheet_id)
             self.log.info("Uploading data to %s", url)
 
         sheet_hook.update_values(

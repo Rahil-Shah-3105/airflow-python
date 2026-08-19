@@ -19,8 +19,10 @@
 import { useState } from "react";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 
 export const useHITLReviewModalSelection = ({ hitlDetails }: { readonly hitlDetails: Array<HITLDetail> }) => {
+logger.debug(`>>> Entering useHITLReviewModalSelection(hitlDetails=${hitlDetails})`);
   const [selectedHITLDetailKey, setSelectedHITLDetailKey] = useState<string | undefined>(undefined);
 
   const selectedIndex = (() => {
@@ -41,11 +43,14 @@ export const useHITLReviewModalSelection = ({ hitlDetails }: { readonly hitlDeta
   const onSelect = (hitl?: HITLDetail) => setSelectedHITLDetailKey(hitl?.task_instance.id);
 
   const onNext = () => {
+	logger.debug('>>> Entering onNext()');
     if (hasNext) {
       onSelect(hitlDetails[selectedIndex + 1]);
+	logger.debug('<<< Exiting onNext()');
     }
   };
 
+logger.debug(`<<< Exiting useHITLReviewModalSelection(hitlDetails=${hitlDetails})`);
   return {
     onNext,
     onSelect,

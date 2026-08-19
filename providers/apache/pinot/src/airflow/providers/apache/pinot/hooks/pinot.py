@@ -31,6 +31,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PinotAdminHook(BaseHook):
@@ -92,6 +94,14 @@ class PinotAdminHook(BaseHook):
         self.conn = conn
 
     def get_conn(self) -> Any:
+        logger.debug(">>> Entering get_conn()")
+        logger.info("get_conn(self=%s): host → %s", self, host)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(self=%s): pinot_broker_conn → %s", self, pinot_broker_conn)
+        logger.info("get_conn(self=%s): port → %s", self, port)
+        logger.debug("get_conn(self=%s): username → %s", self, username)
+        logger.debug("get_conn(self=%s): path → %s", self, path)
+        logger.debug("<<< Exiting get_conn()")
         return self.conn
 
     def add_schema(self, schema_file: str, with_exec: bool = True) -> Any:
@@ -101,7 +111,10 @@ class PinotAdminHook(BaseHook):
         :param schema_file: Pinot schema file
         :param with_exec: bool
         """
+        logger.debug(">>> Entering add_schema(schema_file=%s,with_exec=%s)", schema_file, with_exec)
         cmd = ["AddSchema"]
+        logger.debug("add_schema(self=%s,schema_file=%s,with_exec=%s): cmd → %s", self, schema_file, with_exec, cmd)
+        logger.debug("add_schema(schema_file=%s,with_exec=%s): cmd → %s", schema_file, with_exec, cmd)
         if self.username:
             cmd += ["-user", self.username]
         if self.password:
@@ -113,6 +126,7 @@ class PinotAdminHook(BaseHook):
         if with_exec:
             cmd += ["-exec"]
         self.run_cli(cmd)
+        logger.debug("<<< Exiting add_schema(schema_file=%s,with_exec=%s)", schema_file, with_exec)
 
     def add_table(self, file_path: str, with_exec: bool = True) -> Any:
         """
@@ -121,7 +135,10 @@ class PinotAdminHook(BaseHook):
         :param file_path: Pinot table configure file
         :param with_exec: bool
         """
+        logger.debug(">>> Entering add_table(file_path=%s,with_exec=%s)", file_path, with_exec)
         cmd = ["AddTable"]
+        logger.debug("add_table(self=%s,file_path=%s,with_exec=%s): cmd → %s", self, file_path, with_exec, cmd)
+        logger.debug("add_table(file_path=%s,with_exec=%s): cmd → %s", file_path, with_exec, cmd)
         if self.username:
             cmd += ["-user", self.username]
         if self.password:
@@ -133,6 +150,7 @@ class PinotAdminHook(BaseHook):
         if with_exec:
             cmd += ["-exec"]
         self.run_cli(cmd)
+        logger.debug("<<< Exiting add_table(file_path=%s,with_exec=%s)", file_path, with_exec)
 
     def create_segment(
         self,
@@ -227,7 +245,10 @@ class PinotAdminHook(BaseHook):
         :param table_name:
         :return:
         """
+        logger.debug(">>> Entering upload_segment(segment_dir=%s,table_name=%s)", segment_dir, table_name)
         cmd = ["UploadSegment"]
+        logger.debug("upload_segment(self=%s,segment_dir=%s,table_name=%s): cmd → %s", self, segment_dir, table_name, cmd)
+        logger.debug("upload_segment(segment_dir=%s,table_name=%s): cmd → %s", segment_dir, table_name, cmd)
         if self.username:
             cmd += ["-user", self.username]
         if self.password:
@@ -239,6 +260,7 @@ class PinotAdminHook(BaseHook):
         if table_name:
             cmd += ["-tableName", table_name]
         self.run_cli(cmd)
+        logger.debug("<<< Exiting upload_segment(segment_dir=%s,table_name=%s)", segment_dir, table_name)
 
     def run_cli(self, cmd: list[str], verbose: bool = True) -> str:
         """
@@ -247,11 +269,15 @@ class PinotAdminHook(BaseHook):
         :param cmd: List of command going to be run by pinot-admin.sh script
         :param verbose:
         """
+        logger.debug(">>> Entering run_cli(cmd=%s,verbose=%s)", cmd, verbose)
         command = [self.cmd_path, *cmd]
+        logger.debug("run_cli(self=%s,cmd=%s,verbose=%s): command → %s", self, cmd, verbose, command)
         env = None
+        logger.debug("run_cli(self=%s,cmd=%s,verbose=%s): env → %s", self, cmd, verbose, env)
         if self.pinot_admin_system_exit:
             env = os.environ.copy()
             java_opts = "-Dpinot.admin.system.exit=true " + os.environ.get("JAVA_OPTS", "")
+            logger.debug("run_cli(self=%s,cmd=%s,verbose=%s): java_opts → %s", self, cmd, verbose, java_opts)
             env.update({"JAVA_OPTS": java_opts})
 
         if verbose:
@@ -260,6 +286,7 @@ class PinotAdminHook(BaseHook):
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, close_fds=True, env=env
         ) as sub_process:
             stdout = ""
+            logger.debug("run_cli(self=%s,cmd=%s,verbose=%s): stdout → %s", self, cmd, verbose, stdout)
             if sub_process.stdout:
                 for line in iter(sub_process.stdout.readline, b""):
                     stdout += line.decode("utf-8")
@@ -276,6 +303,7 @@ class PinotAdminHook(BaseHook):
             ):
                 raise AirflowException(stdout)
 
+        logger.debug("<<< Exiting run_cli(cmd=%s,verbose=%s)", cmd, verbose)
         return stdout
 
 
@@ -306,6 +334,7 @@ class PinotDbApiHook(DbApiHook):
             scheme=conn.extra_dejson.get("schema", "http"),
         )
         self.log.info("Get the connection to pinot broker on %s", conn.host)
+        logger.warning("get_conn(self=%s): password → %s", self, password)
         return pinot_broker_conn
 
     def get_uri(self) -> str:
@@ -314,14 +343,24 @@ class PinotDbApiHook(DbApiHook):
 
         e.g: http://localhost:9000/query/sql
         """
+        logger.debug(">>> Entering get_uri()")
+        logger.debug("get_uri(): endpoint → %s", endpoint)
+        logger.debug("get_uri(): conn_type → %s", conn_type)
+        logger.debug("get_uri(self=%s): conn_type → %s", self, conn_type)
+        logger.info("get_uri(self=%s): endpoint → %s", self, endpoint)
         conn = self.get_connection(self.get_conn_id())
+        logger.debug("get_uri(self=%s): conn → %s", self, conn)
+        logger.debug("get_uri(): conn → %s", conn)
         host = conn.host or ""
+        logger.info("get_uri(self=%s): host → %s", self, host)
+        logger.debug("get_uri(): host → %s", host)
         if conn.login and conn.password:
             host = f"{quote_plus(conn.login)}:{quote_plus(conn.password)}@{host}"
         if conn.port:
             host += f":{conn.port}"
         conn_type = conn.conn_type or "http"
         endpoint = conn.extra_dejson.get("endpoint", "query/sql")
+        logger.debug("<<< Exiting get_uri()")
         return f"{conn_type}://{host}/{endpoint}"
 
     def get_records(
@@ -347,12 +386,19 @@ class PinotDbApiHook(DbApiHook):
             sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        logger.debug(">>> Entering get_first(sql=%s,parameters=%s)", sql, parameters)
+        import time; __log_start = time.time()
         with self.get_conn() as cur:
             cur.execute(sql)
+            logger.error("Exception in get_first(sql=%s,parameters=%s)", sql, parameters, exc_info=True)
+            logger.info("get_first(parameters)=%s: query %s took %s ms", parameters, sql, int((time.time() - __log_start) * 1000))
             send_sql_hook_lineage(context=self, sql=sql, sql_parameters=parameters, cur=cur)
+            logger.debug("<<< Exiting get_first(sql=%s,parameters=%s)", sql, parameters)
             return cur.fetchone()
 
     def set_autocommit(self, conn: Connection, autocommit: Any) -> Any:
+        logger.debug(">>> Entering set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
+        logger.debug("<<< Exiting set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
         raise NotImplementedError()
 
     def insert_rows(

@@ -26,6 +26,8 @@ from kubernetes import client
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient
+    import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_DELETION_BODY = client.V1DeleteOptions(
     propagation_policy="Background",
@@ -34,15 +36,19 @@ DEFAULT_DELETION_BODY = client.V1DeleteOptions(
 
 
 def delete_from_dict(k8s_client, data, body, namespace, verbose=False, **kwargs):
+    log.debug(">>> Entering delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s)", k8s_client, data, body, namespace, verbose)
     api_exceptions = []
+    log.debug("delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s): api_exceptions → %s", k8s_client, data, body, namespace, verbose, api_exceptions)
 
     if "List" in data["kind"]:
         kind = data["kind"].replace("List", "")
+        log.debug("delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s): kind → %s", k8s_client, data, body, namespace, verbose, kind)
         for yml_doc in data["items"]:
             if kind != "":
                 yml_doc["apiVersion"] = data["apiVersion"]
                 yml_doc["kind"] = kind
             try:
+                log.debug("delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s): yml_document → %s", k8s_client, data, body, namespace, verbose, yml_document)
                 _delete_from_yaml_single_item(
                     k8s_client=k8s_client,
                     yml_document=yml_doc,
@@ -52,6 +58,7 @@ def delete_from_dict(k8s_client, data, body, namespace, verbose=False, **kwargs)
                     **kwargs,
                 )
             except client.rest.ApiException as api_exception:
+                log.error("Exception in delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s): %s", k8s_client, data, body, namespace, verbose, str(api_exception), exc_info=True)
                 api_exceptions.append(api_exception)
     else:
         try:
@@ -68,6 +75,7 @@ def delete_from_dict(k8s_client, data, body, namespace, verbose=False, **kwargs)
 
     if api_exceptions:
         raise FailToDeleteError(api_exceptions)
+        log.debug("<<< Exiting delete_from_dict(k8s_client=%s,data=%s,body=%s,namespace=%s,verbose=%s)", k8s_client, data, body, namespace, verbose)
 
 
 def delete_from_yaml(
@@ -145,10 +153,17 @@ class FailToDeleteError(Exception):
     """For handling error if an error occurred when handling a yaml file during deletion of the resource."""
 
     def __init__(self, api_exceptions: list):
+        log.debug(">>> Entering __init__(api_exceptions=%s)", api_exceptions)
         self.api_exceptions = api_exceptions
+        log.debug("__init__(self=%s,api_exceptions=%s): self.api_exceptions → %s", self, api_exceptions, self.api_exceptions)
+        log.debug("<<< Exiting __init__(api_exceptions=%s)", api_exceptions)
 
     def __str__(self):
+        log.debug(">>> Entering __str__()")
         msg = ""
+        log.debug("__str__(): msg → %s", msg)
+        log.debug("__str__(self=%s): msg → %s", self, msg)
         for api_exception in self.api_exceptions:
             msg += f"Error from server ({api_exception.reason}):{api_exception.body}\n"
+        log.debug("<<< Exiting __str__()")
         return msg

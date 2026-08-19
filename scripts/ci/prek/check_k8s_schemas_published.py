@@ -30,28 +30,40 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from common_prek_utils import console, read_allowed_kubernetes_versions
+import logging
+logger = logging.getLogger(__name__)
 
 PROBE_URL_TEMPLATE = "https://airflow.apache.org/k8s-schemas/v{version}-standalone-strict/configmap-v1.json"
 
 
 def _print(msg: str) -> None:
+    logger.debug(">>> Entering _print(msg=%s)", msg)
     if console:
         console.print(msg)
     else:
         print(msg, file=sys.stderr)
+        logger.debug("<<< Exiting _print(msg=%s)", msg)
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     versions = read_allowed_kubernetes_versions()
+    logger.debug("main(): versions → %s", versions)
     missing: list[str] = []
 
     for version in versions:
+        logger.debug("main(): resp → %s", resp)
+        import time; __log_start = time.time()
         url = PROBE_URL_TEMPLATE.format(version=version)
+        logger.info("main(): url → %s", url)
+        logger.debug("main(): url → %s", url)
         req = Request(url, method="HEAD")
+        logger.debug("main(): req → %s", req)
         try:
             resp = urlopen(req, timeout=15)
             if resp.status == 200:
                 _print(f"  v{version}: published")
+                logger.info("main()=: external service call took %s ms", int((time.time() - __log_start) * 1000))
             else:
                 _print(f"  v{version}: HTTP {resp.status}")
                 missing.append(version)
@@ -74,6 +86,7 @@ def main() -> int:
         return 1
 
     _print("All K8s schema versions are published.")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

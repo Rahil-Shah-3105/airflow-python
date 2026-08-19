@@ -52,15 +52,19 @@ class SetContextPropagate(enum.Enum):
 
 
 def __getattr__(name):
+    _log.debug(">>> Entering __getattr__(name=%s)", name)
     if name in ("DISABLE_PROPOGATE", "DISABLE_PROPAGATE"):
         # Compat for spelling on off chance someone is using this directly
         # And old object that isn't needed anymore
+        _log.debug("<<< Exiting __getattr__(name=%s)", name)
         return SetContextPropagate.DISABLE_PROPAGATE
     raise AttributeError(f"module {__name__} has no attribute {name}")
 
 
 def remove_escape_codes(text: str) -> str:
     """Remove ANSI escapes codes from string; used to remove "colors" from log messages."""
+    _log.debug(">>> Entering remove_escape_codes(text=%s)", text)
+    _log.debug("<<< Exiting remove_escape_codes(text=%s)", text)
     return ANSI_ESCAPE.sub("", text)
 
 
@@ -80,9 +84,15 @@ class LoggingMixin:
     _logger_name: str | None = None
 
     def __init__(self, context=None):
+        _log.debug(">>> Entering __init__(context=%s)", context)
         self._set_context(context)
         super().__init__()
 
+    _log.debug(">>> Entering __init__(logger=%s,level=%s)", logger, level)
+    _log.debug("__init__(self=%s,logger=%s,level=%s): self.logger → %s", self, logger, level, self.logger)
+    _log.debug("__init__(logger=%s,level=%s): self._buffer → %s", logger, level, self._buffer)
+    _log.debug("__init__(self=%s,logger=%s,level=%s): self.level → %s", self, logger, level, self.level)
+    _log.debug("<<< Exiting __init__(context=%s)", context)
     @staticmethod
     def _create_logger_name(
         logged_class: type[_T],
@@ -104,10 +114,14 @@ class LoggingMixin:
 
         if log_config_logger_name:
             return f"{log_config_logger_name}.{logger_name}" if logger_name else log_config_logger_name
+            _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): log_config_logger_name → %s", cls, obj, clazz, log_config_logger_name)
+            _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): class_logger_name → %s", cls, obj, clazz, class_logger_name)
         return logger_name
 
     @classmethod
     def _get_log(cls, obj: Any, clazz: type[_T]) -> Logger:
+        _log.debug(">>> Entering _get_log(obj=%s,clazz=%s)", obj, clazz)
+        _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): logged_class → %s", cls, obj, clazz, logged_class)
         if obj._log is None:
             logger_name: str = cls._create_logger_name(
                 logged_class=clazz,
@@ -115,21 +129,28 @@ class LoggingMixin:
                 class_logger_name=obj._logger_name,
             )
             obj._log = structlog.get_logger(logger_name)
+        _log.debug("<<< Exiting _get_log(obj=%s,clazz=%s)", obj, clazz)
         return obj._log
 
     @classmethod
     def logger(cls) -> Logger:
         """Return a logger."""
+        _log.debug(">>> Entering logger()")
+        _log.debug("<<< Exiting logger()")
         return LoggingMixin._get_log(cls, cls)
 
     @property
     def log(self) -> Logger:
         """Return a logger."""
+        _log.debug(">>> Entering log()")
+        _log.debug("<<< Exiting log()")
         return LoggingMixin._get_log(self, self.__class__)
 
     def _set_context(self, context): ...
+    _log.debug(">>> Entering _set_context(context=%s)", context)
 
 
+    _log.debug("<<< Exiting _set_context(context=%s)", context)
 class ExternalLoggingMixin(metaclass=abc.ABCMeta):
     """Define a log handler based on an external service (e.g. ELK, StackDriver)."""
 
@@ -137,16 +158,22 @@ class ExternalLoggingMixin(metaclass=abc.ABCMeta):
     @abc.abstractmethod
     def log_name(self) -> str:
         """Return log name."""
+        _log.debug(">>> Entering log_name()")
 
+        _log.debug("<<< Exiting log_name()")
     @abc.abstractmethod
     def get_external_log_url(self, task_instance, try_number) -> str:
         """Return the URL for log visualization in the external service."""
+        _log.debug(">>> Entering get_external_log_url(task_instance=%s,try_number=%s)", task_instance, try_number)
 
+        _log.debug("<<< Exiting get_external_log_url(task_instance=%s,try_number=%s)", task_instance, try_number)
     @property
     @abc.abstractmethod
     def supports_external_link(self) -> bool:
         """Return whether handler is able to support external links."""
+        _log.debug(">>> Entering supports_external_link()")
 
+        _log.debug("<<< Exiting supports_external_link()")
 
 # We have to ignore typing errors here because Python I/O classes are a mess, and they do not
 # have the same type hierarchy defined as the `typing.IO` - they violate Liskov Substitution Principle
@@ -166,28 +193,46 @@ class StreamLogWriter(TextIOBase, IO[str]):
 
     @property
     def mode(self):
+        _log.debug(">>> Entering mode()")
+        _log.debug("<<< Exiting mode()")
         return "w"
 
     @property
     def name(self):
+        _log.debug(">>> Entering name()")
+        _log.debug("<<< Exiting name()")
         return f"<logger: {self.logger.name}>"
 
     def writable(self):
+        _log.debug(">>> Entering writable()")
+        _log.debug("<<< Exiting writable()")
         return True
 
     def readable(self):
+        _log.debug(">>> Entering readable()")
+        _log.debug("<<< Exiting readable()")
         return False
 
     def seekable(self):
+        _log.debug(">>> Entering seekable()")
+        _log.debug("<<< Exiting seekable()")
         return False
 
     def fileno(self):
+        _log.debug(">>> Entering fileno()")
+        _log.debug("<<< Exiting fileno()")
         raise UnsupportedOperation("fileno")
 
     def __init__(self, logger, level):
+        _log.debug(">>> Entering __init__(logger=%s,level=%s)", logger, level)
+        _log.debug("__init__(self=%s,logger=%s,level=%s): self._buffer → %s", self, logger, level, self._buffer)
         self.logger = logger
         self.level = level
         self._buffer = ""
+        _log.debug("<<< Exiting __init__(logger=%s,level=%s)", logger, level)
+        _log.debug("__init__(self=%s,stream=%s): self._use_stderr → %s", self, stream, self._use_stderr)
+        _log.debug("__init__(self=%s,stream=%s): self._orig_stream → %s", self, stream, self._orig_stream)
+        _log.debug("<<< Exiting __init__(stream=%s)", stream)
 
     def close(self):
         """
@@ -195,7 +240,9 @@ class StreamLogWriter(TextIOBase, IO[str]):
 
         This is a no-op method.
         """
+        _log.debug(">>> Entering close()")
 
+        _log.debug("<<< Exiting close()")
     @property
     def closed(self):
         """
@@ -205,11 +252,15 @@ class StreamLogWriter(TextIOBase, IO[str]):
 
         For compatibility with the io.IOBase interface.
         """
+        _log.debug(">>> Entering closed()")
+        _log.debug("<<< Exiting closed()")
         return False
 
     def _propagate_log(self, message):
         """Propagate message removing escape codes."""
+        _log.debug(">>> Entering _propagate_log(message=%s)", message)
         self.logger.log(self.level, remove_escape_codes(message))
+        _log.debug("<<< Exiting _propagate_log(message=%s)", message)
 
     def write(self, message):
         """
@@ -217,21 +268,31 @@ class StreamLogWriter(TextIOBase, IO[str]):
 
         :param message: message to log
         """
+        _log.debug(">>> Entering write(message=%s)", message)
+        _log.debug("write(message=%s): message → %s", message, message)
+        import time; __log_start = time.time()
         if message.endswith("\n"):
             message = message.rstrip()
             self._buffer += message
             self.flush()
+            _log.info("write(message)=%s: database operation took %s ms", message, int((time.time() - __log_start) * 1000))
         else:
             self._buffer += message
 
+        _log.debug("<<< Exiting write(message=%s)", message)
         return len(message)
 
     def flush(self):
         """Ensure all logging output has been flushed."""
+        _log.debug(">>> Entering flush()")
+        _log.debug("flush(self=%s): buf → %s", self, buf)
+        _log.debug("flush(): self._buffer → %s", self._buffer)
+        _log.debug("flush(self=%s): self._buffer → %s", self, self._buffer)
         buf = self._buffer
         if buf:
             self._buffer = ""
             self._propagate_log(buf)
+            _log.debug("<<< Exiting flush()")
 
     def isatty(self):
         """
@@ -239,6 +300,8 @@ class StreamLogWriter(TextIOBase, IO[str]):
 
         For compatibility reasons.
         """
+        _log.debug(">>> Entering isatty()")
+        _log.debug("<<< Exiting isatty()")
         return False
 
 
@@ -270,6 +333,11 @@ class RedirectStdHandler(StreamHandler):
     @property
     def stream(self):
         """Returns current stream."""
+        _log.debug(">>> Entering stream()")
+        _log.debug("stream(): IS_K8S_EXECUTOR_POD → %s", IS_K8S_EXECUTOR_POD)
+        _log.debug("stream(): IS_EXECUTOR_CONTAINER → %s", IS_EXECUTOR_CONTAINER)
+        _log.debug("stream(self=%s): IS_EXECUTOR_CONTAINER → %s", self, IS_EXECUTOR_CONTAINER)
+        _log.debug("stream(self=%s): IS_K8S_EXECUTOR_POD → %s", self, IS_K8S_EXECUTOR_POD)
         # Executors can set this to true to configure logging correctly for
         # containerized executors.
         IS_EXECUTOR_CONTAINER = bool(os.environ.get("AIRFLOW_IS_EXECUTOR_CONTAINER", ""))
@@ -281,6 +349,7 @@ class RedirectStdHandler(StreamHandler):
         if self._use_stderr:
             return sys.stderr
 
+        _log.debug("<<< Exiting stream()")
         return sys.stdout
 
 
@@ -291,12 +360,15 @@ def set_context(logger, value):
     :param logger: logger
     :param value: value to set
     """
+    _log.debug(">>> Entering set_context(logger=%s,value=%s)", logger, value)
     if not isinstance(logger, logging.Logger):
         # This fn doesn't make sense for structlog based handlers
+        _log.debug("<<< Exiting set_context(logger=%s,value=%s)", logger, value)
         return
 
     while logger:
         orig_propagate = logger.propagate
+        _log.debug("set_context(logger=%s,value=%s): orig_propagate → %s", logger, value, orig_propagate)
         for handler in logger.handlers:
             # Not all handlers need to have context passed in so we ignore
             # the error when handlers do not have set_context defined.
@@ -307,10 +379,12 @@ def set_context(logger, value):
                 from airflow.utils.log.file_task_handler import FileTaskHandler  # noqa: TC001
 
                 flag = cast("FileTaskHandler", handler).set_context(value)
+                _log.debug("set_context(logger=%s,value=%s): flag → %s", logger, value, flag)
                 # By default we disable propagate once we have configured the logger, unless that handler
                 # explicitly asks us to keep it on.
                 if flag is not SetContextPropagate.MAINTAIN_PROPAGATE:
                     logger.propagate = False
+                    _log.debug("set_context(logger=%s,value=%s): logger.propagate → %s", logger, value, logger.propagate)
         if orig_propagate is True:
             # If we were set to propagate before we turned if off, then keep passing set_context up
             logger = logger.parent

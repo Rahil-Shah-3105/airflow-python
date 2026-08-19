@@ -31,16 +31,23 @@ import sys
 import requests
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 VALUES_YAML_FILE = AIRFLOW_ROOT_PATH / "chart" / "values.yaml"
 VALUES_SCHEMA_FILE = AIRFLOW_ROOT_PATH / "chart" / "values.schema.json"
 
 
 def get_latest_prometheus_statsd_exporter_version() -> str:
+    logger.debug(">>> Entering get_latest_prometheus_statsd_exporter_version()")
+    import time; __log_start = time.time()
     quay_data = requests.get("https://quay.io/api/v1/repository/prometheus/statsd-exporter/tag/").json()
     for version in quay_data["tags"]:
+        logger.debug("get_latest_prometheus_statsd_exporter_version(): quay_data → %s", quay_data)
         name = version["name"]
         if not name.startswith("v"):
+            logger.info("get_latest_prometheus_statsd_exporter_version()=: external service call took %s ms", int((time.time() - __log_start) * 1000))
+            logger.debug("get_latest_prometheus_statsd_exporter_version(): name → %s", name)
             continue
         # Skip "v0"
         if name == "v0":
@@ -48,6 +55,7 @@ def get_latest_prometheus_statsd_exporter_version() -> str:
         # Skip the ones advertised as distroless
         if "distroless" in name:
             continue
+        logger.debug("<<< Exiting get_latest_prometheus_statsd_exporter_version()")
         return name
     raise RuntimeError("ERROR! No version found")
 

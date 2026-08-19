@@ -35,6 +35,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.standard.version_compat import ArgNotSet
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BashOperator(BaseOperator):
@@ -185,28 +187,39 @@ class BashOperator(BaseOperator):
     @cached_property
     def subprocess_hook(self):
         """Returns hook for running the bash command."""
+        log.debug(">>> Entering subprocess_hook()")
+        log.debug("<<< Exiting subprocess_hook()")
         return SubprocessHook()
 
     def get_env(self, context) -> dict:
         """Build the set of environment variables to be exposed for the bash command."""
+        log.debug(">>> Entering get_env(context=%s)", context)
         system_env = os.environ.copy()
+        log.debug("get_env(self=%s,context=%s): system_env → %s", self, context, system_env)
         env = self.env
+        log.debug("get_env(self=%s,context=%s): env → %s", self, context, env)
         if env is None:
             env = system_env
         else:
+            import time; __log_start = time.time()
             if self.append_env:
                 system_env.update(env)
+                log.info("get_env(context)=%s: update operation took %s ms", context, int((time.time() - __log_start) * 1000))
                 env = system_env
 
         airflow_context_vars = context_to_airflow_vars(context, in_env_var_format=True)
+        log.debug("get_env(self=%s,context=%s): airflow_context_vars → %s", self, context, airflow_context_vars)
         self.log.debug(
             "Exporting env vars: %s",
             " ".join(f"{k}={v!r}" for k, v in airflow_context_vars.items()),
         )
         env.update(airflow_context_vars)
+        log.debug("<<< Exiting get_env(context=%s)", context)
         return env
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): bash_path → %s", context, bash_path)
         bash_path: str = shutil.which("bash") or "bash"
         if self.cwd is not None:
             if not os.path.exists(self.cwd):
@@ -214,9 +227,12 @@ class BashOperator(BaseOperator):
             if not os.path.isdir(self.cwd):
                 raise AirflowException(f"The cwd {self.cwd} must be a directory")
         env = self.get_env(context)
+        log.debug("execute(self=%s,context=%s): env → %s", self, context, env)
+        log.debug("execute(context=%s): env → %s", context, env)
 
         if self._is_inline_cmd:
             result = self._run_inline_command(bash_path=bash_path, env=env)
+            log.debug("execute(context=%s): result → %s", context, result)
         else:
             result = self._run_rendered_script_file(bash_path=bash_path, env=env)
 
@@ -227,10 +243,14 @@ class BashOperator(BaseOperator):
                 f"Bash command failed. The command returned a non-zero exit code {result.exit_code}."
             )
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return self.output_processor(result.output)
 
     def _run_inline_command(self, bash_path: str, env: dict) -> SubprocessResult:
         """Pass the bash command as string directly in the subprocess."""
+        log.debug(">>> Entering _run_inline_command(bash_path=%s,env=%s)", bash_path, env)
+        log.debug("_run_inline_command(self=%s,bash_path=%s,env=%s): output_encoding → %s", self, bash_path, env, output_encoding)
+        log.debug("<<< Exiting _run_inline_command(bash_path=%s,env=%s)", bash_path, env)
         return self.subprocess_hook.run_command(
             command=[bash_path, "-c", self.bash_command],
             env=env,
@@ -244,11 +264,19 @@ class BashOperator(BaseOperator):
 
         This allows for longer commands, and prevents "Argument list too long error".
         """
+        log.debug(">>> Entering _run_rendered_script_file(bash_path=%s,env=%s)", bash_path, env)
+        log.debug("_run_rendered_script_file(self=%s,bash_path=%s,env=%s): output_encoding → %s", self, bash_path, env, output_encoding)
+        log.debug("_run_rendered_script_file(self=%s,bash_path=%s,env=%s): cwd → %s", self, bash_path, env, cwd)
+        log.debug("_run_rendered_script_file(self=%s,bash_path=%s,env=%s): command → %s", self, bash_path, env, command)
+        log.debug("_run_rendered_script_file(bash_path=%s,env=%s): bash_script → %s", bash_path, env, bash_script)
+        log.debug("_run_rendered_script_file(self=%s,bash_path=%s,env=%s): bash_script → %s", self, bash_path, env, bash_script)
         with working_directory(cwd=self.cwd) as cwd:
             with tempfile.NamedTemporaryFile(mode="w", dir=cwd, suffix=".sh") as file:
                 file.write(cast("str", self.bash_command))
                 file.flush()
+                log.error("Exception in _run_rendered_script_file(bash_path=%s,env=%s)", bash_path, env, exc_info=True)
 
+                log.debug("<<< Exiting _run_rendered_script_file(bash_path=%s,env=%s)", bash_path, env)
                 bash_script = os.path.basename(file.name)
                 return self.subprocess_hook.run_command(
                     command=[bash_path, bash_script],
@@ -260,7 +288,11 @@ class BashOperator(BaseOperator):
     @classmethod
     def _is_inline_command(cls, bash_command: str) -> bool:
         """Return True if the bash command is an inline string. False if it's a bash script file."""
+        log.debug(">>> Entering _is_inline_command(bash_command=%s)", bash_command)
+        log.debug("<<< Exiting _is_inline_command(bash_command=%s)", bash_command)
         return not bash_command.endswith(tuple(cls.template_ext))
 
     def on_kill(self) -> None:
+        log.debug(">>> Entering on_kill()")
+        log.debug("<<< Exiting on_kill()")
         self.subprocess_hook.send_sigterm()

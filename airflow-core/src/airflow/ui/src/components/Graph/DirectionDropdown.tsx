@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,6 +26,7 @@ import { directionKey } from "src/constants/localStorage";
 export type Direction = "DOWN" | "LEFT" | "RIGHT" | "UP";
 
 export const DirectionDropdown = ({ graphId }: { readonly graphId: string }) => {
+logger.debug(`>>> Entering DirectionDropdown(graphId=${graphId})`);
   const { t: translate } = useTranslation(["components", "dag"]);
 
   const [direction, setDirection] = useLocalStorage<Direction>(directionKey(graphId), "RIGHT");
@@ -42,11 +44,14 @@ export const DirectionDropdown = ({ graphId }: { readonly graphId: string }) => 
   const handleDirectionUpdate = (
     event: SelectValueChangeDetails<{ label: string; value: Array<string> }>,
   ) => {
+	logger.debug(`>>> Entering handleDirectionUpdate(event=${event})`);
     if (event.value[0] !== undefined) {
       setDirection(event.value[0] as Direction);
+	logger.debug(`<<< Exiting handleDirectionUpdate(event=${event})`);
     }
   };
 
+logger.debug(`<<< Exiting DirectionDropdown(graphId=${graphId})`);
   return (
     <Select.Root
       // @ts-expect-error The expected option type is incorrect

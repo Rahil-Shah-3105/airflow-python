@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchOperator(BaseOperator):
@@ -107,15 +109,27 @@ class AnthropicBatchOperator(BaseOperator):
     @cached_property
     def hook(self) -> AnthropicHook:
         """Return an instance of the AnthropicHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AnthropicHook(conn_id=self.conn_id)
 
     def execute(self, context: Context) -> str | None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         if not self.requests:
             raise ValueError("AnthropicBatchOperator requires at least one request; got an empty list.")
         batch = self.hook.create_batch(self.requests, model=self.model)
+        logger.debug("execute(self=%s,context=%s): batch → %s", self, context, batch)
         self.batch_id = batch.id
+        logger.debug("execute(self=%s,context=%s): self.batch_id → %s", self, context, self.batch_id)
         # Push immediately so a crash between submit and completion never loses the batch.
         context["ti"].xcom_push(key="batch_id", value=batch.id)
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+        logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+        logger.debug("execute(self=%s,context=%s): batch_id → %s", self, context, batch_id)
+        logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         self.log.info("Submitted Anthropic Message Batch %s (%d requests)", batch.id, len(self.requests))
 
         if not self.wait_for_completion:
@@ -149,7 +163,9 @@ class AnthropicBatchOperator(BaseOperator):
             self._cancel_batch_quietly()
             raise
         counts = batch.request_counts
+        logger.debug("execute(self=%s,context=%s): counts → %s", self, context, counts)
         self._apply_policy(counts.canceled, counts.errored, counts.expired, counts.succeeded)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self.batch_id
 
     def execute_complete(self, context: Context, event: Any = None) -> str:
@@ -159,8 +175,10 @@ class AnthropicBatchOperator(BaseOperator):
         The deferred task is a fresh instance, so the batch ID is read from the event,
         not ``self.batch_id``.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         event = validate_execute_complete_event(event)
         self.batch_id = event["batch_id"]
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): self.batch_id → %s", self, context, event, self.batch_id)
         status = event["status"]
         if status == "timeout":
             self.log.warning("Batch %s timed out; requesting cancellation.", self.batch_id)
@@ -175,6 +193,7 @@ class AnthropicBatchOperator(BaseOperator):
             raise AnthropicBatchJobError(event["message"])
 
         counts = event.get("request_counts") or {}
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): counts → %s", self, context, event, counts)
         self._apply_policy(
             counts.get("canceled", 0),
             counts.get("errored", 0),
@@ -182,9 +201,12 @@ class AnthropicBatchOperator(BaseOperator):
             counts.get("succeeded", 0),
         )
         self.log.info("%s completed successfully.", self.task_id)
+        logger.debug("_apply_policy(self=%s,canceled=%s,errored=%s,expired=%s,succeeded=%s): batch_id → %s", self, canceled, errored, expired, succeeded, batch_id)
         return self.batch_id
 
     def _apply_policy(self, canceled: int, errored: int, expired: int, succeeded: int) -> None:
+        logger.debug(">>> Entering _apply_policy(canceled=%s,errored=%s,expired=%s,succeeded=%s)", canceled, errored, expired, succeeded)
+        logger.debug("_apply_policy(self=%s,canceled=%s,errored=%s,expired=%s,succeeded=%s): fail_on_partial_error → %s", self, canceled, errored, expired, succeeded, fail_on_partial_error)
         evaluate_batch_counts(
             batch_id=self.batch_id,
             canceled=canceled,
@@ -203,13 +225,17 @@ class AnthropicBatchOperator(BaseOperator):
         trigger's ``on_kill``. On older Airflow the batch of a killed deferred task is not
         cancelled automatically; cancel it manually via the hook.
         """
+        logger.debug(">>> Entering on_kill()")
         if self.batch_id:
             self.log.info("on_kill: cancelling Anthropic batch %s", self.batch_id)
             self._cancel_batch_quietly()
+            logger.debug("<<< Exiting on_kill()")
 
     def _cancel_batch_quietly(self) -> None:
         """Best-effort batch cancellation for the timeout and kill paths."""
+        logger.debug(">>> Entering _cancel_batch_quietly()")
         if not self.batch_id:
+            logger.debug("<<< Exiting _cancel_batch_quietly()")
             return
         try:
             self.hook.cancel_batch(self.batch_id)

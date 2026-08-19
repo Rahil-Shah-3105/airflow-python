@@ -48,6 +48,8 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def start_cdxgen_servers(application_root_path: Path, run_in_parallel: bool, parallelism: int) -> None:
@@ -57,6 +59,8 @@ def start_cdxgen_servers(application_root_path: Path, run_in_parallel: bool, par
     :param parallelism: parallelism to use
     :param application_root_path: path where the application to scan is located
     """
+    logger.debug(">>> Entering start_cdxgen_servers(application_root_path=<redacted>,run_in_parallel=%s,parallelism=%s)", run_in_parallel, parallelism)
+    logger.debug("start_cdxgen_servers(application_root_path=<redacted>,run_in_parallel=%s,parallelism=%s): check → %s", run_in_parallel, parallelism, check)
     run_command(
         [
             "docker",
@@ -78,10 +82,13 @@ def start_cdxgen_servers(application_root_path: Path, run_in_parallel: bool, par
         console_print("[info]Waiting longer for cdxgen server(s) to start in CI")
         time.sleep(5)
         print("::endgroup::")
+        logger.debug("<<< Exiting start_cdxgen_servers(application_root_path=<redacted>,run_in_parallel=%s,parallelism=%s)", run_in_parallel, parallelism)
 
 
 def fork_cdxgen_server(application_root_path, port=9090):
+    logger.debug(">>> Entering fork_cdxgen_server(application_root_path=<redacted>,port=%s)", port)
     pid = os.fork()
+    logger.debug("fork_cdxgen_server(application_root_path=<redacted>,port=%s): pid → %s", port, pid)
     if pid:
         # Parent process - send signal to process group of the child process
         atexit.register(os.killpg, pid, signal.SIGTERM)
@@ -90,6 +97,8 @@ def fork_cdxgen_server(application_root_path, port=9090):
         # Check if we are not a group leader already (We should not be)
         if os.getpid() != os.getsid(0):
             # and create a new process group where we are the leader
+            logger.debug("fork_cdxgen_server(application_root_path=<redacted>,port=%s): check → %s", port, check)
+            logger.debug("fork_cdxgen_server(application_root_path=<redacted>,port=%s): os → %s", port, os)
             os.setpgid(0, 0)
         run_command(
             [
@@ -115,11 +124,14 @@ def fork_cdxgen_server(application_root_path, port=9090):
         )
         # we should get here when the server gets terminated
         sys.exit(0)
+        logger.debug("<<< Exiting fork_cdxgen_server(application_root_path=<redacted>,port=%s)", port)
 
 
 def get_port_mapping(x):
+    logger.debug(">>> Entering get_port_mapping(x=%s)", x)
     # if we do not sleep here, then we could skip mapping for some process if it is handled
     time.sleep(1)
+    logger.debug("<<< Exiting get_port_mapping(x=%s)", x)
     return multiprocessing.current_process().name, 8080 + x
 
 
@@ -133,11 +145,15 @@ def get_cdxgen_port_mapping(parallelism: int, pool: Pool) -> dict[str, int]:
     :param pool: pool to map ports for
     :return: mapping of process name to port
     """
+    logger.debug(">>> Entering get_cdxgen_port_mapping(parallelism=%s,pool=%s)", parallelism, pool)
     port_map: dict[str, int] = dict(pool.map(get_port_mapping, range(parallelism)))
+    logger.debug("<<< Exiting get_cdxgen_port_mapping(parallelism=%s,pool=%s)", parallelism, pool)
     return port_map
 
 
 def get_all_airflow_versions_image_name(python_version: str) -> str:
+    logger.debug(">>> Entering get_all_airflow_versions_image_name(python_version=%s)", python_version)
+    logger.debug("<<< Exiting get_all_airflow_versions_image_name(python_version=%s)", python_version)
     return f"ghcr.io/apache/airflow/airflow-dev/all-airflow/python{python_version}"
 
 
@@ -334,11 +350,22 @@ class SbomApplicationJob:
     def produce(self, output: Output | None, port: int, github_token: str | None) -> tuple[int, str]:
         raise NotImplementedError
 
+    logger.debug(">>> Entering produce(output=%s,port=%s,github_token=<redacted>)", output, port)
+    logger.debug("produce(self=%s,output=%s,port=%s,github_token=<redacted>): file_url → %s", self, output, port, file_url)
+    logger.info("produce(self=%s,output=%s,port=%s,github_token=<redacted>): url → %s", self, output, port, url)
+    logger.debug("produce(output=%s,port=%s,github_token=<redacted>): response → %s", output, port, response)
+    logger.debug("produce(self=%s,output=%s,port=%s,github_token=<redacted>): response → %s", self, output, port, response)
+    logger.debug("produce(self=%s,output=%s,port=%s,github_token=<redacted>): suffix → %s", self, output, port, suffix)
+    logger.debug("<<< Exiting produce(output=%s,port=%s,github_token=<redacted>)", output, port)
     @abstractmethod
     def get_job_name(self) -> str:
         raise NotImplementedError
 
 
+        logger.debug(">>> Entering get_job_name()")
+        logger.debug("get_job_name(self=%s): name → %s", self, name)
+        logger.debug("get_job_name(): name → %s", name)
+        logger.debug("<<< Exiting get_job_name()")
 @dataclass
 class SbomCoreJob(SbomApplicationJob):
     airflow_version: str
@@ -349,6 +376,7 @@ class SbomCoreJob(SbomApplicationJob):
     constraints_reference: str | None = None
 
     def get_job_name(self) -> str:
+        logger.debug(">>> Entering get_job_name()")
         name = f"{self.airflow_version}"
         if self.python_version:
             name += f":python{self.python_version}"
@@ -361,7 +389,10 @@ class SbomCoreJob(SbomApplicationJob):
         return name
 
     def get_files_directory(self, root_path: Path):
+        logger.debug(">>> Entering get_files_directory(root_path=<redacted>)")
         source_dir = root_path / self.airflow_version
+        logger.debug("get_files_directory(root_path=<redacted>): source_dir → %s", source_dir)
+        logger.debug("get_files_directory(self=%s,root_path=<redacted>): source_dir → %s", self, source_dir)
         if self.include_python:
             source_dir = source_dir / "python"
         if self.include_npm:
@@ -370,10 +401,18 @@ class SbomCoreJob(SbomApplicationJob):
             source_dir = source_dir / "full"
         if self.python_version:
             source_dir = source_dir / f"python{self.python_version}"
+            logger.debug("<<< Exiting get_files_directory(root_path=<redacted>)")
+        logger.debug("download_dependency_files(output=%s,github_token=<redacted>): version_number → %s", output, version_number)
+        logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): lock_file_relative_path → %s", self, output, lock_file_relative_path)
+        logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): source_dir_with_file → %s", self, output, source_dir_with_file)
         return source_dir
 
     def download_dependency_files(self, output: Output | None, github_token: str | None) -> bool:
+        logger.debug(">>> Entering download_dependency_files(output=%s,github_token=<redacted>)", output)
+        logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): version_number → %s", self, output, version_number)
         source_dir = self.get_files_directory(self.application_root_path)
+        logger.debug("download_dependency_files(output=%s,github_token=<redacted>): source_dir → %s", output, source_dir)
+        logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): source_dir → %s", self, output, source_dir)
         source_dir.mkdir(parents=True, exist_ok=True)
         version_number = int(self.airflow_version.split(".")[0])
         lock_file_relative_path = (
@@ -389,6 +428,11 @@ class SbomCoreJob(SbomApplicationJob):
                 output_file=source_dir_with_file,
                 github_token=github_token,
             )
+            logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): reference → %s", self, output, reference)
+            logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): path → %s", self, output, path)
+            logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): output_file → %s", self, output, output_file)
+            logger.debug("download_dependency_files(output=%s,github_token=<redacted>): output_file → %s", output, output_file)
+            logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): constraints_reference → %s", self, output, constraints_reference)
         else:
             source_dir_with_file.unlink(missing_ok=True)
         if self.include_python:
@@ -406,13 +450,18 @@ class SbomCoreJob(SbomApplicationJob):
                     f"[warning]Failed to download constraints file for "
                     f"{self.airflow_version} and {self.python_version}. Skipping"
                 )
+                logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): python_version → %s", self, output, python_version)
+                logger.debug("download_dependency_files(self=%s,output=%s,github_token=<redacted>): airflow_constraints_mode → %s", self, output, airflow_constraints_mode)
+                logger.debug("download_dependency_files(output=%s,github_token=<redacted>): airflow_constraints_mode → %s", output, airflow_constraints_mode)
                 (source_dir / "requirements.txt").unlink(missing_ok=True)
                 return False
         else:
             (source_dir / "requirements.txt").unlink(missing_ok=True)
+        logger.debug("<<< Exiting download_dependency_files(output=%s,github_token=<redacted>)", output)
         return True
 
     def produce(self, output: Output | None, port: int, github_token: str | None) -> tuple[int, str]:
+        logger.debug(">>> Entering produce(output=%s,port=%s,github_token=<redacted>)", output, port)
         import requests
 
         get_console(output=output).print(

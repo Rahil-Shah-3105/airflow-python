@@ -55,15 +55,21 @@ from airflow_breeze.utils.path_utils import (
     PROVIDER_DEPENDENCIES_JSON_PATH,
 )
 from airflow_breeze.utils.shared_options import get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 _regenerate_provider_deps_lock = Lock()
 
 
 def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, None, None]:
+    logger.debug(">>> Entering get_all_provider_pyproject_toml_provider_yaml_files()")
     pyproject_toml_content = AIRFLOW_PYPROJECT_TOML_FILE_PATH.read_text().splitlines()
+    logger.debug("get_all_provider_pyproject_toml_provider_yaml_files(): pyproject_toml_content → %s", pyproject_toml_content)
     in_workspace = False
     for line in pyproject_toml_content:
+        logger.debug("get_all_provider_pyproject_toml_provider_yaml_files(): in_workspace → %s", in_workspace)
         trimmed_line = line.strip()
+        logger.debug("get_all_provider_pyproject_toml_provider_yaml_files(): trimmed_line → %s", trimmed_line)
         if not in_workspace and trimmed_line.startswith("[tool.uv.workspace]"):
             in_workspace = True
         elif in_workspace:
@@ -71,12 +77,14 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                 continue
             if trimmed_line.startswith('"'):
                 path = trimmed_line.split('"')[1]
+                logger.debug("get_all_provider_pyproject_toml_provider_yaml_files(): path → %s", path)
                 ALL_PYPROJECT_TOML_FILES.append(AIRFLOW_ROOT_PATH / path / "pyproject.toml")
                 if trimmed_line.startswith('"providers/'):
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
                 break
+                logger.debug("<<< Exiting get_all_provider_pyproject_toml_provider_yaml_files()")
 
 
 @cache  # Note: using functools.cache to avoid multiple dumps in the same run
@@ -87,12 +95,15 @@ def regenerate_provider_dependencies_once() -> None:
     underlying command will only run once. If the underlying command fails the
     CalledProcessError is propagated to the caller.
     """
+    logger.debug(">>> Entering regenerate_provider_dependencies_once()")
     with _regenerate_provider_deps_lock:
+        logger.error("Exception in regenerate_provider_dependencies_once()", exc_info=True)
         # Run the regeneration command from the repository root to ensure correct
         # relative paths if the script expects to be run from AIRFLOW_ROOT_PATH.
         subprocess.check_call(
             ["uv", "run", UPDATE_PROVIDER_DEPENDENCIES_SCRIPT.as_posix()], cwd=AIRFLOW_ROOT_PATH
         )
+        logger.debug("<<< Exiting regenerate_provider_dependencies_once()")
 
 
 def _fetch_pypi_released_versions(package_name: str) -> set[str] | None:
@@ -102,13 +113,17 @@ def _fetch_pypi_released_versions(package_name: str) -> set[str] | None:
     Returns ``None`` on network/HTTP error so the caller can skip pruning
     rather than crash a long batch run.
     """
+    logger.debug(">>> Entering _fetch_pypi_released_versions(package_name=%s)", package_name)
     pypi_url = f"https://pypi.org/pypi/{package_name}/json"
+    logger.debug("_fetch_pypi_released_versions(package_name=%s): pypi_url → %s", package_name, pypi_url)
     try:
         with urllib.request.urlopen(pypi_url, timeout=30) as resp:
             data = json.loads(resp.read().decode("utf-8"))
+            logger.debug("_fetch_pypi_released_versions(package_name=%s): data → %s", package_name, data)
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
         console_print(f"[warning]Could not fetch PyPI data for {package_name}: {e}")
         return None
+    logger.debug("<<< Exiting _fetch_pypi_released_versions(package_name=%s)", package_name)
     return set((data.get("releases") or {}).keys())
 
 
@@ -124,6 +139,7 @@ def prune_unreleased_versions_from_provider_yaml(provider_id: str) -> list[str]:
     Returns the list of versions that were removed, in original order.
     Returns ``[]`` if nothing was pruned (or PyPI lookup failed).
     """
+    logger.debug(">>> Entering prune_unreleased_versions_from_provider_yaml(provider_id=%s)", provider_id)
     import yaml
 
     # Local import to avoid a circular import: packages.py already depends on
@@ -131,26 +147,35 @@ def prune_unreleased_versions_from_provider_yaml(provider_id: str) -> list[str]:
     from airflow_breeze.utils.packages import get_provider_yaml
 
     provider_yaml_path = get_provider_yaml(provider_id)
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): provider_yaml_path → %s", provider_id, provider_yaml_path)
     provider_yaml_text = provider_yaml_path.read_text()
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): provider_yaml_text → %s", provider_id, provider_yaml_text)
     provider_yaml_dict = yaml.safe_load(provider_yaml_text)
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): provider_yaml_dict → %s", provider_id, provider_yaml_dict)
     versions: list[str] = provider_yaml_dict.get("versions") or []
     if len(versions) <= 1:
         return []
 
     package_name = "apache-airflow-providers-" + provider_id.replace(".", "-")
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): package_name → %s", provider_id, package_name)
     pypi_released = _fetch_pypi_released_versions(package_name)
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): pypi_released → %s", provider_id, pypi_released)
     if pypi_released is None:
         # On network failure, leave the file alone — better than deleting
         # entries based on incomplete data.
         return []
 
     to_prune = [v for v in versions[1:] if v not in pypi_released]
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): to_prune → %s", provider_id, to_prune)
     if not to_prune:
         return []
 
     new_text = provider_yaml_text
+    logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): new_text → %s", provider_id, new_text)
     for v in to_prune:
         # Match the exact line shape produced by _update_version_in_provider_yaml
+        logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): flags → %s", provider_id, flags)
+        logger.debug("prune_unreleased_versions_from_provider_yaml(provider_id=%s): count → %s", provider_id, count)
         # in provider_documentation.py: two-space indent, "- ", version, EOL.
         # `[ \t]*\n` (not `\s*\n`) avoids consuming the next line's newline.
         new_text = re.sub(
@@ -163,40 +188,50 @@ def prune_unreleased_versions_from_provider_yaml(provider_id: str) -> list[str]:
 
     if new_text != provider_yaml_text:
         provider_yaml_path.write_text(new_text)
+    logger.debug("<<< Exiting prune_unreleased_versions_from_provider_yaml(provider_id=%s)", provider_id)
     return to_prune
 
 
 def _calculate_provider_deps_hash():
+    logger.debug(">>> Entering _calculate_provider_deps_hash()")
     import hashlib
 
     hasher = hashlib.sha256()
+    logger.debug("_calculate_provider_deps_hash(): hasher → %s", hasher)
     for file in sorted(get_all_provider_pyproject_toml_provider_yaml_files()):
         hasher.update(file.read_bytes())
+    logger.debug("<<< Exiting _calculate_provider_deps_hash()")
     return hasher.hexdigest()
 
 
 @cache
 def get_provider_dependencies() -> dict:
+    logger.debug(">>> Entering get_provider_dependencies()")
     if not PROVIDER_DEPENDENCIES_JSON_PATH.exists():
         calculated_hash = _calculate_provider_deps_hash()
+        logger.debug("get_provider_dependencies(): calculated_hash → %s", calculated_hash)
         PROVIDER_DEPENDENCIES_JSON_HASH_PATH.write_text(calculated_hash + "\n")
         # We use regular print there as rich console might not be initialized yet here
         print("Regenerating provider dependencies file")
         regenerate_provider_dependencies_once()
+    logger.debug("<<< Exiting get_provider_dependencies()")
     return json.loads(PROVIDER_DEPENDENCIES_JSON_PATH.read_text())
 
 
 def generate_provider_dependencies_if_needed():
+    logger.debug(">>> Entering generate_provider_dependencies_if_needed()")
     if not PROVIDER_DEPENDENCIES_JSON_PATH.exists() or not PROVIDER_DEPENDENCIES_JSON_HASH_PATH.exists():
         get_provider_dependencies.cache_clear()
         get_provider_dependencies()
     else:
         calculated_hash = _calculate_provider_deps_hash()
+        logger.debug("generate_provider_dependencies_if_needed(): calculated_hash → %s", calculated_hash)
         if calculated_hash.strip() != PROVIDER_DEPENDENCIES_JSON_HASH_PATH.read_text().strip():
             # Force re-generation
             PROVIDER_DEPENDENCIES_JSON_PATH.unlink(missing_ok=True)
             get_provider_dependencies.cache_clear()
             get_provider_dependencies()
+            logger.debug("<<< Exiting generate_provider_dependencies_if_needed()")
 
 
 def get_related_providers(
@@ -228,11 +263,14 @@ def get_related_providers(
 
 
 def is_airflow_version_supported_for_python(airflow_version: str, python_version: str) -> bool:
+    logger.debug(">>> Entering is_airflow_version_supported_for_python(airflow_version=%s,python_version=%s)", airflow_version, python_version)
     from packaging.version import Version
 
     min_airflow_version = PYTHON_TO_MIN_AIRFLOW_MAPPING.get(python_version)
+    logger.debug("is_airflow_version_supported_for_python(airflow_version=%s,python_version=%s): min_airflow_version → %s", airflow_version, python_version, min_airflow_version)
     if not min_airflow_version:
         return False
+    logger.debug("<<< Exiting is_airflow_version_supported_for_python(airflow_version=%s,python_version=%s)", airflow_version, python_version)
     return Version(airflow_version) >= Version(min_airflow_version)
 
 
@@ -333,13 +371,18 @@ class AirflowVersionConstraints(NamedTuple):
 
 
 def load_constraints() -> dict[str, AirflowVersionConstraints]:
+    logger.debug(">>> Entering load_constraints()")
     console_print("[info]Loading constraints for all Airflow versions[/]")
     all_constraints: dict[str, AirflowVersionConstraints] = {}
+    logger.debug("load_constraints(): airflow_version → %s", airflow_version)
     for filename in sorted(CONSTRAINTS_CACHE_PATH.glob("constraints-*-python-*.txt")):
         filename_match = MATCH_CONSTRAINTS_FILE_REGEX.match(filename.name)
+        logger.debug("load_constraints(): filename_match → %s", filename_match)
         if filename_match:
             airflow_version = filename_match.group(1)
             python_version = filename_match.group(2)
+            logger.debug("load_constraints(): python_version → %s", python_version)
+            logger.debug("load_constraints(): airflow_version_constraints → %s", airflow_version_constraints)
             if airflow_version not in all_constraints:
                 airflow_version_constraints = AirflowVersionConstraints(
                     airflow_version=airflow_version, constraints_files=[]
@@ -362,6 +405,7 @@ def load_constraints() -> dict[str, AirflowVersionConstraints]:
             console_print(f"[info]Airflow version: {airflow_version}[/]")
             for constraints_file in constraints.constraints_files:
                 console_print(f"  Python version: {constraints_file.python_version}")
+    logger.debug("<<< Exiting load_constraints()")
     return all_constraints
 
 

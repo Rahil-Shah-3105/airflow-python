@@ -21,6 +21,7 @@ import { LuPlug } from "react-icons/lu";
 
 import { usePluginServiceGetPlugins } from "openapi/queries";
 import type { ExternalViewResponse, ReactAppResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { useColorMode } from "src/context/colorMode";
 
 type TabPlugin = {
@@ -30,6 +31,7 @@ type TabPlugin = {
 };
 
 export const usePluginTabs = (destination: string): Array<TabPlugin> => {
+logger.debug(`>>> Entering usePluginTabs(destination=${destination})`);
   const { colorMode } = useColorMode();
   const { data: pluginData } = usePluginServiceGetPlugins();
 
@@ -42,6 +44,7 @@ export const usePluginTabs = (destination: string): Array<TabPlugin> => {
           view.destination === destination && Boolean(view.url_route),
       ) ?? [];
 
+logger.debug(`<<< Exiting usePluginTabs(destination=${destination})`);
   return externalViews.map((view) => {
     // Choose icon based on theme - prefer dark mode icon if available and in dark mode
     const iconSrc =

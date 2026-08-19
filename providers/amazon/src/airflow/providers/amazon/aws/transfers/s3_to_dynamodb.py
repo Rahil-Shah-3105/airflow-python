@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AttributeDefinition(TypedDict):
@@ -142,6 +144,8 @@ class S3ToDynamoDBOperator(BaseOperator):
     @property
     def tmp_table_name(self):
         """Temporary table name."""
+        log.debug(">>> Entering tmp_table_name()")
+        log.debug("<<< Exiting tmp_table_name()")
         return f"{self.dynamodb_tmp_table_prefix}_{self.dynamodb_table_name}"
 
     def _load_into_new_table(self, table_name: str, delete_on_error: bool) -> str:
@@ -152,11 +156,20 @@ class S3ToDynamoDBOperator(BaseOperator):
         :param delete_on_error: If set, the new DynamoDB table will be deleted in case of import errors
         :return: The Amazon resource number (ARN)
         """
+        log.debug(">>> Entering _load_into_new_table(table_name=%s,delete_on_error=%s)", table_name, delete_on_error)
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): TableCreationParameters → %s", self, table_name, delete_on_error, TableCreationParameters)
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): InputFormat → %s", self, table_name, delete_on_error, InputFormat)
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): S3BucketSource → %s", self, table_name, delete_on_error, S3BucketSource)
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): response → %s", self, table_name, delete_on_error, response)
         dynamodb_hook = DynamoDBHook(aws_conn_id=self.aws_conn_id)
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): dynamodb_hook → %s", self, table_name, delete_on_error, dynamodb_hook)
         client = dynamodb_hook.client
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): client → %s", self, table_name, delete_on_error, client)
 
         import_table_config = self.import_table_kwargs or {}
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): import_table_config → %s", self, table_name, delete_on_error, import_table_config)
         import_table_creation_config = self.import_table_creation_kwargs or {}
+        log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): import_table_creation_config → %s", self, table_name, delete_on_error, import_table_creation_config)
 
         try:
             response = client.import_table(
@@ -187,13 +200,17 @@ class S3ToDynamoDBOperator(BaseOperator):
 
         if self.wait_for_completion:
             self.log.info("Waiting for S3 into Dynamodb job to complete")
+            log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): WaiterConfig → %s", self, table_name, delete_on_error, WaiterConfig)
+            log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): ImportArn → %s", self, table_name, delete_on_error, ImportArn)
             waiter = dynamodb_hook.get_waiter("import_table")
+            log.debug("_load_into_new_table(self=%s,table_name=%s,delete_on_error=%s): waiter → %s", self, table_name, delete_on_error, waiter)
             try:
                 waiter.wait(
                     ImportArn=response["ImportTableDescription"]["ImportArn"],
                     WaiterConfig={"Delay": self.check_interval, "MaxAttempts": self.max_attempts},
                 )
             except WaiterError:
+                log.error("Exception in _load_into_new_table(table_name=%s,delete_on_error=%s): %s", table_name, delete_on_error, str(e), exc_info=True)
                 status, error_code, error_msg = dynamodb_hook.get_import_status(
                     response["ImportTableDescription"]["ImportArn"]
                 )
@@ -202,6 +219,7 @@ class S3ToDynamoDBOperator(BaseOperator):
                 raise AirflowException(
                     f"S3 import into Dynamodb job failed: Status: {status}. Error: {error_code}. Error message: {error_msg}"
                 )
+        log.debug("<<< Exiting _load_into_new_table(table_name=%s,delete_on_error=%s)", table_name, delete_on_error)
         return response["ImportTableDescription"]["ImportArn"]
 
     def _load_into_existing_table(self) -> str:
@@ -210,14 +228,26 @@ class S3ToDynamoDBOperator(BaseOperator):
 
         :return:The Amazon resource number (ARN)
         """
+        log.debug(">>> Entering _load_into_existing_table()")
         if not self.wait_for_completion:
             raise ValueError("wait_for_completion must be set to True when loading into an existing table")
+            log.debug("_load_into_existing_table(self=%s): aws_conn_id → %s", self, aws_conn_id)
+            log.debug("_load_into_existing_table(self=%s): dynamodb_hook → %s", self, dynamodb_hook)
         table_keys = [key["AttributeName"] for key in self.dynamodb_key_schema]
+        log.debug("_load_into_existing_table(self=%s): table_keys → %s", self, table_keys)
 
         dynamodb_hook = DynamoDBHook(
             aws_conn_id=self.aws_conn_id, table_name=self.dynamodb_table_name, table_keys=table_keys
         )
+        log.debug("_load_into_existing_table(self=%s): ConsistentRead → %s", self, ConsistentRead)
+        log.debug("_load_into_existing_table(self=%s): ReturnConsumedCapacity → %s", self, ReturnConsumedCapacity)
+        log.debug("_load_into_existing_table(self=%s): Select → %s", self, Select)
+        log.debug("_load_into_existing_table(self=%s): TableName → %s", self, TableName)
+        log.debug("_load_into_existing_table(self=%s): total_items → %s", self, total_items)
+        log.debug("_load_into_existing_table(self=%s): paginate → %s", self, paginate)
+        log.debug("_load_into_existing_table(self=%s): paginator → %s", self, paginator)
         client = dynamodb_hook.client
+        log.debug("_load_into_existing_table(self=%s): client → %s", self, client)
 
         self.log.info("Loading from S3 into a tmp DynamoDB table %s", self.tmp_table_name)
         self._load_into_new_table(table_name=self.tmp_table_name, delete_on_error=self.delete_on_error)
@@ -240,6 +270,7 @@ class S3ToDynamoDBOperator(BaseOperator):
         finally:
             self.log.info("Delete tmp DynamoDB table %s", self.tmp_table_name)
             client.delete_table(TableName=self.tmp_table_name)
+        log.debug("<<< Exiting _load_into_existing_table()")
         return dynamodb_hook.get_conn().Table(self.dynamodb_table_name).table_arn
 
     def execute(self, context: Context) -> str:
@@ -249,10 +280,13 @@ class S3ToDynamoDBOperator(BaseOperator):
         :param context: The current context of the task instance
         :return: The Amazon resource number (ARN)
         """
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.use_existing_table:
             self.log.info("Loading from S3 into new DynamoDB table %s", self.dynamodb_table_name)
+            log.debug("execute(self=%s,context=%s): table_name → %s", self, context, table_name)
             return self._load_into_existing_table()
         self.log.info("Loading from S3 into existing DynamoDB table %s", self.dynamodb_table_name)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return self._load_into_new_table(
             table_name=self.dynamodb_table_name, delete_on_error=self.delete_on_error
         )

@@ -20,6 +20,8 @@ from pydantic import ConfigDict, field_serializer
 
 from airflow.api_fastapi.common.types import Theme, UIAlert
 from airflow.api_fastapi.core_api.base import BaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ConfigResponse(BaseModel):
@@ -44,6 +46,7 @@ class ConfigResponse(BaseModel):
 
     @field_serializer("theme")
     def serialize_theme(self, theme: Theme | None) -> dict | None:
+        autoapi_log.debug(">>> Entering serialize_theme(theme=%s)", theme)
         if theme is None:
             return None
         return theme.model_dump(exclude_none=True)

@@ -34,14 +34,22 @@ try:
     has_kubernetes = True
 
     def _get_default_configuration() -> Configuration:
+        log.debug(">>> Entering _get_default_configuration()")
         if hasattr(Configuration, "get_default_copy"):
             return Configuration.get_default_copy()
+        log.debug("<<< Exiting _get_default_configuration()")
         return Configuration()
 
     def _disable_verify_ssl() -> None:
+        log.debug(">>> Entering _disable_verify_ssl()")
+        log.info("_disable_verify_ssl(): Configuration → %s", Configuration)
         configuration = _get_default_configuration()
+        log.debug("_disable_verify_ssl(): configuration → %s", configuration)
+        log.info("_disable_verify_ssl(): configuration → %s", configuration)
         configuration.verify_ssl = False
+        log.debug("_disable_verify_ssl(): configuration.verify_ssl → %s", configuration.verify_ssl)
         Configuration.set_default(configuration)
+        log.debug("<<< Exiting _disable_verify_ssl()")
 
 except ImportError as e:
     # We need an exception class to be able to use it in ``except`` elsewhere
@@ -62,15 +70,20 @@ def _enable_tcp_keepalive() -> None:
 
     Please ping @michalmisiewicz or @dimberman in the PR if you want to modify this function.
     """
+    log.debug(">>> Entering _enable_tcp_keepalive()")
     import socket
 
     from urllib3.connection import HTTPConnection, HTTPSConnection
 
     tcp_keep_idle = conf.getint("kubernetes_executor", "tcp_keep_idle")
+    log.debug("_enable_tcp_keepalive(): tcp_keep_idle → %s", tcp_keep_idle)
     tcp_keep_intvl = conf.getint("kubernetes_executor", "tcp_keep_intvl")
+    log.debug("_enable_tcp_keepalive(): tcp_keep_intvl → %s", tcp_keep_intvl)
     tcp_keep_cnt = conf.getint("kubernetes_executor", "tcp_keep_cnt")
+    log.debug("_enable_tcp_keepalive(): tcp_keep_cnt → %s", tcp_keep_cnt)
 
     socket_options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+    log.debug("_enable_tcp_keepalive(): socket_options → %s", socket_options)
 
     if hasattr(socket, "TCP_KEEPIDLE"):
         socket_options.append((socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, tcp_keep_idle))
@@ -96,8 +109,11 @@ def _enable_tcp_keepalive() -> None:
     ]
 
     # Then use the cast versions for both HTTPS and HTTP
+    log.debug("<<< Exiting _enable_tcp_keepalive()")
     HTTPSConnection.default_socket_options = default_options_cast + socket_options_cast
+    log.debug("_enable_tcp_keepalive(): HTTPSConnection.default_socket_options → %s", HTTPSConnection.default_socket_options)
     HTTPConnection.default_socket_options = default_options_cast + socket_options_cast
+    log.debug("_enable_tcp_keepalive(): HTTPConnection.default_socket_options → %s", HTTPConnection.default_socket_options)
 
 
 def get_kube_client(

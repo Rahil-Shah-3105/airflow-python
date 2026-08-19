@@ -35,6 +35,8 @@ from pydantic import (
 )
 
 from airflow._shared.timezones import timezone
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 UtcDateTime = Annotated[AwareDatetime, AfterValidator(lambda d: d.astimezone(timezone.utc))]
 """UTCDateTime is a datetime with timezone information"""
@@ -42,8 +44,12 @@ UtcDateTime = Annotated[AwareDatetime, AfterValidator(lambda d: d.astimezone(tim
 
 def _validate_timedelta_field(td: timedelta | None) -> TimeDelta | None:
     """Validate the timedelta field and return it."""
+    autoapi_log.debug(">>> Entering _validate_timedelta_field(td=%s)", td)
+    autoapi_log.debug("_validate_timedelta_field(td=%s): seconds → %s", td, seconds)
+    autoapi_log.debug("_validate_timedelta_field(td=%s): days → %s", td, days)
     if td is None:
         return None
+    autoapi_log.debug("<<< Exiting _validate_timedelta_field(td=%s)", td)
     return TimeDelta(
         days=td.days,
         seconds=td.seconds,
@@ -73,19 +79,23 @@ TimeDeltaWithValidation = Annotated[TimeDelta, BeforeValidator(_validate_timedel
 
 # Common validator for theme icon fields (SVG-only, http(s) or app-relative path).
 def _validate_theme_icon(value: str | None) -> str | None:
+    autoapi_log.debug(">>> Entering _validate_theme_icon(value=%s)", value)
     if value is None:
         return value
     from urllib.parse import urlparse
 
     parsed = urlparse(value)
+    autoapi_log.debug("_validate_theme_icon(value=%s): parsed → %s", value, parsed)
     if parsed.scheme in ("http", "https"):
         path = parsed.path or ""
+        autoapi_log.debug("_validate_theme_icon(value=%s): path → %s", value, path)
     elif parsed.scheme == "" and value.startswith("/"):
         path = value
     else:
         raise ValueError("theme.icon must be http(s) URL or app-relative path starting with '/'")
     if not path.lower().endswith(".svg"):
         raise ValueError("theme.icon must point to an SVG file (*.svg)")
+    autoapi_log.debug("<<< Exiting _validate_theme_icon(value=%s)", value)
     return value
 
 
@@ -147,6 +157,11 @@ class OklchColor(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def parse_oklch_string(cls, data):
+        autoapi_log.debug(">>> Entering parse_oklch_string(data=%s)", data)
+        autoapi_log.debug("parse_oklch_string(data=%s): oklch_regex_pattern → %s", data, oklch_regex_pattern)
+        autoapi_log.debug("parse_oklch_string(cls=%s,data=%s): oklch_regex_pattern → %s", cls, data, oklch_regex_pattern)
+        autoapi_log.debug("parse_oklch_string(cls=%s,data=%s): match → %s", cls, data, match)
+        autoapi_log.debug("parse_oklch_string(data=%s): match → %s", data, match)
         if isinstance(data, str):
             oklch_regex_pattern = r"^oklch\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$"
             match = re.match(oklch_regex_pattern, data)
@@ -161,31 +176,40 @@ class OklchColor(BaseModel):
                 "chroma": float(chroma_str),
                 "hue": float(hue_str),
             }
+        autoapi_log.debug("<<< Exiting parse_oklch_string(data=%s)", data)
         return data
 
     @field_validator("lightness")
     @classmethod
     def validate_lightness(cls, value: float) -> float:
+        autoapi_log.debug(">>> Entering validate_lightness(value=%s)", value)
         if value < 0 or value > 1:
             raise ValueError(f"Invalid lightness: {value} Must be between 0 and 1")
+        autoapi_log.debug("<<< Exiting validate_lightness(value=%s)", value)
         return value
 
     @field_validator("chroma")
     @classmethod
     def validate_chroma(cls, value: float) -> float:
+        autoapi_log.debug(">>> Entering validate_chroma(value=%s)", value)
         if value < 0 or value > 0.5:
             raise ValueError(f"Invalid chroma: {value} Must be between 0 and 0.5")
+        autoapi_log.debug("<<< Exiting validate_chroma(value=%s)", value)
         return value
 
     @field_validator("hue")
     @classmethod
     def validate_hue(cls, value: float) -> float:
+        autoapi_log.debug(">>> Entering validate_hue(value=%s)", value)
         if value < 0 or value > 360:
             raise ValueError(f"Invalid hue: {value} Must be between 0 and 360")
+        autoapi_log.debug("<<< Exiting validate_hue(value=%s)", value)
         return value
 
     @model_serializer(mode="plain")
     def serialize_model(self) -> str:
+        autoapi_log.debug(">>> Entering serialize_model()")
+        autoapi_log.debug("<<< Exiting serialize_model()")
         return f"oklch({self.lightness} {self.chroma} {self.hue})"
 
 
@@ -205,8 +229,10 @@ class ThemeColors(BaseModel):
 
     @model_validator(mode="after")
     def check_at_least_one_color(self) -> ThemeColors:
+        autoapi_log.debug(">>> Entering check_at_least_one_color()")
         if not any([self.brand, self.gray, self.black, self.white]):
             raise ValueError("At least one color token must be provided: brand, gray, black, or white")
+        autoapi_log.debug("<<< Exiting check_at_least_one_color()")
         return self
 
 

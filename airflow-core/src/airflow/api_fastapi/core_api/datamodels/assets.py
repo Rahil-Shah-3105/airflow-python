@@ -41,6 +41,8 @@ from airflow.utils.types import DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagScheduleAssetReference(StrictBaseModel):
@@ -104,6 +106,8 @@ class AssetResponse(BaseModel):
     @field_validator("extra", mode="after")
     @classmethod
     def redact_extra(cls, v: dict):
+        autoapi_log.debug(">>> Entering redact_extra(v=%s)", v)
+        autoapi_log.debug("<<< Exiting redact_extra(v=%s)", v)
         return redact(v)
 
 
@@ -208,7 +212,9 @@ class CreateAssetEventsBody(StrictBaseModel):
 
     @field_validator("extra", mode="after")
     def set_from_rest_api(cls, v: dict) -> dict:
+        autoapi_log.debug(">>> Entering set_from_rest_api(v=%s)", v)
         v["from_rest_api"] = True
+        autoapi_log.debug("<<< Exiting set_from_rest_api(v=%s)", v)
         return v
 
     model_config = ConfigDict(extra="forbid")
@@ -221,12 +227,19 @@ class MaterializeAssetBody(TriggerDAGRunPostBody):
 
     def validate_context(self, dag: SerializedDAG) -> dict:
         params = super().validate_context(dag)
+        autoapi_log.debug(">>> Entering validate_context(dag=%s)", dag)
+        autoapi_log.debug("validate_context(self=%s,dag=%s): params → %s", self, dag, params)
+        autoapi_log.debug("validate_context(dag=%s): params → %s", dag, params)
         if self.dag_run_id is None:
             params["run_id"] = dag.timetable.generate_run_id(
                 run_type=DagRunType.ASSET_MATERIALIZATION,
                 run_after=timezone.coerce_datetime(params["run_after"]),
                 data_interval=params["data_interval"],
             )
+            autoapi_log.debug("validate_context(dag=%s): run_after → %s", dag, run_after)
+            autoapi_log.debug("validate_context(self=%s,dag=%s): run_type → %s", self, dag, run_type)
+            autoapi_log.debug("validate_context(self=%s,dag=%s): run_after → %s", self, dag, run_after)
+        autoapi_log.debug("<<< Exiting validate_context(dag=%s)", dag)
         return params
 
     model_config = ConfigDict(extra="forbid")

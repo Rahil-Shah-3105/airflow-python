@@ -30,6 +30,7 @@ import { ExpandCollapseButtons } from "src/components/ExpandCollapseButtons";
 import RenderedJsonField from "src/components/RenderedJsonField";
 import { SearchBar } from "src/components/SearchBar";
 import Time from "src/components/Time";
+const logger = console;
 import { RouterLink } from "src/components/ui";
 import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searchParams";
 import { useAdvancedSearch } from "src/hooks/useAdvancedSearch";
@@ -117,6 +118,7 @@ const createColumns = (
 const { NAME_PATTERN, OFFSET }: SearchParamsKeysType = SearchParamsKeys;
 
 export const AssetsList = () => {
+logger.debug('>>> Entering AssetsList()');
   const { t: translate } = useTranslation(["assets", "common"]);
 
   useDocumentTitle(translate("common:nav.assets"));
@@ -124,12 +126,15 @@ export const AssetsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const namePattern = searchParams.get(NAME_PATTERN) ?? "";
+logger.debug(`AssetsList(): namePattern → ${namePattern}`);
   const advancedSearch = useAdvancedSearch("assets");
+logger.debug(`AssetsList(): advancedSearch → ${advancedSearch}`);
 
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : undefined;
+logger.debug(`AssetsList(): orderBy → ${orderBy}`);
 
   const { onClose, onOpen, open } = useDisclosure();
 
@@ -141,8 +146,10 @@ export const AssetsList = () => {
   });
 
   const columns = createColumns(translate, open);
+logger.debug(`AssetsList(): columns → ${columns}`);
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     setTableURLState({
       pagination: { ...pagination, pageIndex: 0 },
       sorting,
@@ -154,8 +161,10 @@ export const AssetsList = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
+logger.debug('<<< Exiting AssetsList()');
   return (
     <>
       <VStack alignItems="none">

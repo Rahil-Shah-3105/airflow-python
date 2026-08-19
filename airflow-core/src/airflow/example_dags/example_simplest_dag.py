@@ -20,13 +20,18 @@ from __future__ import annotations
 
 # [START simplest_dag]
 from airflow.sdk import dag, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @dag(tags=["example"])
 def example_simplest_dag():
+    autoapi_log.debug(">>> Entering example_simplest_dag()")
     @task
     def my_task():
+        autoapi_log.debug(">>> Entering my_task()")
         pass
+        autoapi_log.debug("<<< Exiting my_task()")
 
     my_task()
 

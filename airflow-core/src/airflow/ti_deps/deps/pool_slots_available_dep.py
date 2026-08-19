@@ -24,6 +24,8 @@ from sqlalchemy import select
 from airflow.configuration import conf
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PoolSlotsAvailableDep(BaseTIDep):
@@ -42,13 +44,17 @@ class PoolSlotsAvailableDep(BaseTIDep):
         :param dep_context: the context for which this dependency should be evaluated for
         :return: True if there are available slots in the pool.
         """
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         from airflow.models.dag import DagModel
         from airflow.models.pool import Pool  # To avoid a circular dependency
 
         pool_name = ti.pool
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): pool_name → %s", self, ti, dep_context, session, pool_name)
 
         # Controlled by UNIQUE key in slot_pool table, only (at most) one result can be returned.
         pool: Pool | None = session.scalar(select(Pool).where(Pool.pool == pool_name))
+        autoapi_log.debug("_get_dep_statuses(ti=%s,dep_context=%s,session=%s): reason → %s", ti, dep_context, session, reason)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): reason → %s", self, ti, dep_context, session, reason)
         if pool is None:
             yield self._failing_status(
                 reason=f"Tasks using non-existent pool '{pool_name}' will not be scheduled"
@@ -63,14 +69,17 @@ class PoolSlotsAvailableDep(BaseTIDep):
                 )
 
             dag_team_name = DagModel.get_team_name(ti.dag_id, session=session)
+            autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): dag_team_name → %s", self, ti, dep_context, session, dag_team_name)
             if dag_team_name != pool.team_name:
                 yield self._failing_status(
                     reason=f"Pool '{pool_name}' is assigned to team '{pool.team_name}' "
                     f"but task's DAG belongs to team '{dag_team_name or 'None'}'"
                 )
+                autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
                 return
 
         open_slots = pool.open_slots(session=session)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): open_slots → %s", self, ti, dep_context, session, open_slots)
         if ti.state in pool.get_occupied_states():
             open_slots += ti.pool_slots
 

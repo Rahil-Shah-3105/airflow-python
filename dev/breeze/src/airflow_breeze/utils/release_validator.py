@@ -29,6 +29,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CheckType(str, Enum):
@@ -78,44 +80,66 @@ class ReleaseValidator(ABC):
 
     @abstractmethod
     def get_distribution_name(self) -> str:
+        logger.debug(">>> Entering get_distribution_name()")
         pass
+        logger.debug("<<< Exiting get_distribution_name()")
 
     @abstractmethod
     def get_svn_directory(self) -> Path:
+        logger.debug(">>> Entering get_svn_directory()")
         pass
+        logger.debug("<<< Exiting get_svn_directory()")
 
     @abstractmethod
     def get_expected_files(self) -> list[str]:
+        logger.debug(">>> Entering get_expected_files()")
         pass
+        logger.debug("<<< Exiting get_expected_files()")
 
     @abstractmethod
     def build_packages(self, source_dir: Path | None = None) -> bool:
+        logger.debug(">>> Entering build_packages(source_dir=%s)", source_dir)
         pass
+        logger.debug("<<< Exiting build_packages(source_dir=%s)", source_dir)
 
     @abstractmethod
     def validate_svn_files(self) -> ValidationResult:
+        logger.debug(">>> Entering validate_svn_files()")
         pass
+        logger.debug("<<< Exiting validate_svn_files()")
 
     @abstractmethod
     def validate_reproducible_build(self) -> ValidationResult:
+        logger.debug(">>> Entering validate_reproducible_build()")
         pass
+        logger.debug("<<< Exiting validate_reproducible_build()")
 
     @abstractmethod
     def validate_licenses(self) -> ValidationResult:
+        logger.debug(">>> Entering validate_licenses()")
         pass
+        logger.debug("<<< Exiting validate_licenses()")
 
     def get_svn_directories(self) -> list[Path]:
         """Return list of SVN directories to validate. Override for multi-directory validation."""
+        logger.debug(">>> Entering get_svn_directories()")
+        logger.debug("<<< Exiting get_svn_directories()")
         return [self.get_svn_directory()]
 
     def validate_signatures(self) -> ValidationResult:
         """Verify GPG signatures for all .asc files."""
+        logger.debug(">>> Entering validate_signatures()")
         console_print("\n[bold]GPG Signature Verification[/bold]")
         start_time = time.time()
+        logger.debug("validate_signatures(self=%s): start_time → %s", self, start_time)
 
         asc_files: list[Path] = []
         for svn_dir in self.get_svn_directories():
             if svn_dir.exists():
+                logger.debug("validate_signatures(self=%s): duration_seconds → %s", self, duration_seconds)
+                logger.debug("validate_signatures(self=%s): message → %s", self, message)
+                logger.debug("validate_signatures(self=%s): passed → %s", self, passed)
+                logger.debug("validate_signatures(self=%s): check_type → %s", self, check_type)
                 asc_files.extend(svn_dir.glob("*.asc"))
 
         if not asc_files:
@@ -127,6 +151,7 @@ class ReleaseValidator(ABC):
             )
 
         failed = []
+        logger.debug("validate_signatures(self=%s): failed → %s", self, failed)
         for asc_file in asc_files:
             result = run_command(
                 ["gpg", "--verify", str(asc_file)], check=False, capture_output=True, text=True
@@ -136,7 +161,9 @@ class ReleaseValidator(ABC):
             elif self.verbose:
                 # Extract signer from GPG output
                 match = re.search(r"Good signature from \"(.*)\"", result.stderr)
+                logger.debug("validate_signatures(self=%s): match → %s", self, match)
                 signer = match.group(1) if match else "Unknown"
+                logger.debug("validate_signatures(self=%s): signer → %s", self, signer)
                 console_print(f"  {asc_file.name}: Valid signature from {signer}")
 
         message = (
@@ -146,6 +173,7 @@ class ReleaseValidator(ABC):
         )
 
         details = failed[:] if failed else None
+        logger.debug("validate_signatures(self=%s): details → %s", self, details)
         if failed:
             details = details or []
             details.append(
@@ -161,16 +189,23 @@ class ReleaseValidator(ABC):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.debug("<<< Exiting validate_signatures()")
         return result
 
     def validate_checksums(self) -> ValidationResult:
         """Verify SHA512 checksums for all .sha512 files."""
+        logger.debug(">>> Entering validate_checksums()")
         console_print("\n[bold]SHA512 Checksum Verification[/bold]")
         start_time = time.time()
+        logger.debug("validate_checksums(self=%s): start_time → %s", self, start_time)
 
         sha512_files: list[Path] = []
         for svn_dir in self.get_svn_directories():
             if svn_dir.exists():
+                logger.debug("validate_checksums(self=%s): duration_seconds → %s", self, duration_seconds)
+                logger.debug("validate_checksums(self=%s): message → %s", self, message)
+                logger.debug("validate_checksums(self=%s): passed → %s", self, passed)
+                logger.debug("validate_checksums(self=%s): check_type → %s", self, check_type)
                 sha512_files.extend(svn_dir.glob("*.sha512"))
 
         if not sha512_files:
@@ -182,9 +217,12 @@ class ReleaseValidator(ABC):
             )
 
         failed = []
+        logger.debug("validate_checksums(self=%s): failed → %s", self, failed)
         for sha_file in sha512_files:
             expected = sha_file.read_text().split()[0]
+            logger.debug("validate_checksums(self=%s): expected → %s", self, expected)
             target_file = sha_file.parent / sha_file.name.replace(".sha512", "")
+            logger.debug("validate_checksums(self=%s): target_file → %s", self, target_file)
 
             if not target_file.exists():
                 failed.append(f"{sha_file.name} (target file missing)")
@@ -196,6 +234,7 @@ class ReleaseValidator(ABC):
             if result.returncode != 0 or result.stdout.split()[0] != expected:
                 failed.append(sha_file.name)
             elif self.verbose:
+                logger.debug("validate_checksums(self=%s): details → %s", self, details)
                 console_print(f"  {sha_file.name}: OK")
 
         message = (
@@ -212,10 +251,12 @@ class ReleaseValidator(ABC):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.debug("<<< Exiting validate_checksums()")
         return result
 
     @property
     def check_methods(self) -> dict[CheckType, Callable]:
+        logger.debug(">>> Entering check_methods()")
         return {
             CheckType.SVN: self.validate_svn_files,
             CheckType.REPRODUCIBLE_BUILD: self.validate_reproducible_build,
@@ -223,6 +264,7 @@ class ReleaseValidator(ABC):
             CheckType.CHECKSUMS: self.validate_checksums,
             CheckType.LICENSES: self.validate_licenses,
         }
+        logger.debug("<<< Exiting check_methods()")
 
     @property
     def all_check_types(self) -> list[CheckType]:
@@ -237,6 +279,8 @@ class ReleaseValidator(ABC):
 
         Note: Tests are independent and can run in any order.
         """
+        logger.debug(">>> Entering all_check_types()")
+        logger.debug("<<< Exiting all_check_types()")
         return [
             CheckType.REPRODUCIBLE_BUILD,
             CheckType.SVN,
@@ -247,6 +291,8 @@ class ReleaseValidator(ABC):
 
     def _get_prerequisites_for_checks(self, checks: list[CheckType]) -> dict[str, list[CheckType]]:
         """Return mapping of prerequisite -> list of checks that require it."""
+        logger.debug(">>> Entering _get_prerequisites_for_checks(checks=%s)", checks)
+        logger.debug("_get_prerequisites_for_checks(self=%s,checks=%s): prereq_map → %s", self, checks, prereq_map)
         # Define which checks require which prerequisites
         prereq_map = {
             "java": [CheckType.LICENSES],  # Apache RAT requires Java
@@ -261,12 +307,15 @@ class ReleaseValidator(ABC):
         needed: dict[str, list[CheckType]] = {}
         for prereq, required_by in prereq_map.items():
             matching = [c for c in checks if c in required_by]
+            logger.debug("_get_prerequisites_for_checks(self=%s,checks=%s): matching → %s", self, checks, matching)
             if matching:
                 needed[prereq] = matching
+        logger.debug("<<< Exiting _get_prerequisites_for_checks(checks=%s)", checks)
         return needed
 
     def validate_prerequisites(self, checks: list[CheckType] | None = None) -> bool:
         """Verify prerequisites based on which checks will be run."""
+        logger.debug(">>> Entering validate_prerequisites(checks=%s)", checks)
         if checks is None:
             checks = self.all_check_types
 
@@ -275,10 +324,14 @@ class ReleaseValidator(ABC):
         warnings: list[str] = []
 
         needed_prereqs = self._get_prerequisites_for_checks(checks)
+        logger.debug("validate_prerequisites(self=%s,checks=%s): needed_prereqs → %s", self, checks, needed_prereqs)
+        logger.debug("validate_prerequisites(checks=%s): needed_prereqs → %s", checks, needed_prereqs)
 
         # Check Java (required for Apache RAT / license checks)
         if "java" in needed_prereqs:
             java_path = shutil.which("java")
+            logger.debug("validate_prerequisites(self=%s,checks=%s): java_path → %s", self, checks, java_path)
+            logger.debug("validate_prerequisites(checks=%s): java_path → %s", checks, java_path)
             if not java_path:
                 failed.append("Java is not installed (required for Apache RAT)")
             elif self.verbose:
@@ -287,6 +340,8 @@ class ReleaseValidator(ABC):
         # Check GPG (required for signature verification)
         if "gpg" in needed_prereqs:
             gpg_path = shutil.which("gpg")
+            logger.debug("validate_prerequisites(self=%s,checks=%s): gpg_path → %s", self, checks, gpg_path)
+            logger.debug("validate_prerequisites(checks=%s): gpg_path → %s", checks, gpg_path)
             if not gpg_path:
                 failed.append("GPG is not installed (required for signature verification)")
             elif self.verbose:
@@ -295,6 +350,8 @@ class ReleaseValidator(ABC):
         # Check SVN (required for release verification)
         if "svn" in needed_prereqs:
             svn_path = shutil.which("svn")
+            logger.debug("validate_prerequisites(self=%s,checks=%s): svn_path → %s", self, checks, svn_path)
+            logger.debug("validate_prerequisites(checks=%s): svn_path → %s", checks, svn_path)
             if not svn_path:
                 failed.append("SVN is not installed (required for release verification)")
             elif self.verbose:
@@ -303,8 +360,13 @@ class ReleaseValidator(ABC):
         # Check Docker (required for reproducible builds)
         if "docker" in needed_prereqs:
             docker_path = shutil.which("docker")
+            logger.debug("validate_prerequisites(self=%s,checks=%s): docker_path → %s", self, checks, docker_path)
+            logger.debug("validate_prerequisites(checks=%s): docker_path → %s", checks, docker_path)
             if not docker_path:
                 failed.append("Docker is not installed (required for reproducible builds)")
+                logger.debug("validate_prerequisites(self=%s,checks=%s): capture_output → %s", self, checks, capture_output)
+                logger.debug("validate_prerequisites(self=%s,checks=%s): check → %s", self, checks, check)
+                logger.debug("validate_prerequisites(checks=%s): result → %s", checks, result)
             else:
                 # Check if Docker daemon is running
                 result = run_command(
@@ -320,6 +382,8 @@ class ReleaseValidator(ABC):
         # Check hatch (required for local package builds)
         if "hatch" in needed_prereqs:
             hatch_path = shutil.which("hatch")
+            logger.debug("validate_prerequisites(self=%s,checks=%s): hatch_path → %s", self, checks, hatch_path)
+            logger.debug("validate_prerequisites(checks=%s): hatch_path → %s", checks, hatch_path)
             if not hatch_path:
                 failed.append(
                     "hatch is not installed (required for reproducible builds, install with: uv tool install hatch)"
@@ -365,18 +429,24 @@ class ReleaseValidator(ABC):
             return False
 
         console_print("[green]All required prerequisites met[/green]")
+        logger.debug("<<< Exiting validate_prerequisites(checks=%s)", checks)
         return True
 
     def _download_gpg_keys(self) -> None:
         """Download GPG keys from ASF."""
+        logger.debug(">>> Entering _download_gpg_keys()")
         console_print("Downloading GPG keys from ASF...")
         with tempfile.NamedTemporaryFile() as tmp_keys:
             run_command(["wget", "-qO", tmp_keys.name, self.GPG_KEYS_URL], check=True)
             run_command(["gpg", "--import", tmp_keys.name], check=True, capture_output=True)
         console_print("[green]GPG keys downloaded and imported[/green]")
+        logger.debug("<<< Exiting _download_gpg_keys()")
 
     def _check_svn_locks(self, svn_dir: Path) -> bool:
         """Check if SVN working copy is locked."""
+        logger.debug(">>> Entering _check_svn_locks(svn_dir=%s)", svn_dir)
+        logger.debug("_check_svn_locks(self=%s,svn_dir=%s): check → %s", self, svn_dir, check)
+        logger.debug("_check_svn_locks(svn_dir=%s): result → %s", svn_dir, result)
         # svn status shows 'L' in second column for locked items
         result = run_command(
             ["svn", "status", str(svn_dir)],
@@ -384,6 +454,8 @@ class ReleaseValidator(ABC):
             capture_output=True,
             text=True,
         )
+        logger.debug("_check_svn_locks(self=%s,svn_dir=%s): capture_output → %s", self, svn_dir, capture_output)
+        logger.debug("_check_svn_locks(self=%s,svn_dir=%s): text → %s", self, svn_dir, text)
         # Check for lock indicator in output (L in column 3) or E155037 error
         if "E155037" in result.stderr:
             return True
@@ -392,11 +464,17 @@ class ReleaseValidator(ABC):
             # Lock is in column 3 (index 2), shown as 'L'
             if len(line) > 2 and line[2] == "L":
                 return True
+        logger.debug("<<< Exiting _check_svn_locks(svn_dir=%s)", svn_dir)
+        logger.debug("_check_clean_git_working_directory(self=%s): check → %s", self, check)
+        logger.debug("_check_clean_git_working_directory(self=%s): capture_output → %s", self, capture_output)
+        logger.debug("_check_clean_git_working_directory(self=%s): text → %s", self, text)
         return False
 
     def _check_clean_git_working_directory(self) -> bool:
         """Check if git working directory is clean (no uncommitted or staged changes)."""
+        logger.debug(">>> Entering _check_clean_git_working_directory()")
         result = run_command(
+        logger.debug("_check_clean_git_working_directory(): result → %s", result)
             ["git", "-C", str(self.airflow_repo_root), "status", "--porcelain"],
             check=False,
             capture_output=True,
@@ -405,10 +483,14 @@ class ReleaseValidator(ABC):
         if result.returncode != 0:
             return False
         # If output is empty, working directory is clean
+        logger.debug("<<< Exiting _check_clean_git_working_directory()")
         return not result.stdout.strip()
 
     def _update_svn(self) -> bool:
         """Update SVN checkout to ensure we have the latest release files."""
+        logger.debug(">>> Entering _update_svn()")
+        logger.debug("_update_svn(): svn_dirs → %s", svn_dirs)
+        logger.debug("_update_svn(self=%s): svn_dirs → %s", self, svn_dirs)
         # Update only the specific directories needed, not the entire SVN tree
         svn_dirs = self.get_svn_directories()
 
@@ -421,6 +503,9 @@ class ReleaseValidator(ABC):
                     f"  svn cleanup {svn_dir.parent}\n"
                     "\n[yellow]Or skip SVN update with --no-update-svn if files are already up to date.[/yellow]"
                 )
+                logger.debug("_update_svn(self=%s): text → %s", self, text)
+                logger.debug("_update_svn(self=%s): capture_output → %s", self, capture_output)
+                logger.debug("_update_svn(self=%s): check → %s", self, check)
                 return False
 
             console_print(f"Updating SVN checkout: {svn_dir}...")
@@ -444,10 +529,12 @@ class ReleaseValidator(ABC):
                 return False
 
         console_print("[green]SVN checkout updated[/green]")
+        logger.debug("<<< Exiting _update_svn()")
         return True
 
     def _verify_release_files_exist(self) -> bool:
         """Verify that the SVN directories contain release files."""
+        logger.debug(">>> Entering _verify_release_files_exist()")
         for svn_dir in self.get_svn_directories():
             if not svn_dir.exists():
                 console_print(f"[red]SVN directory does not exist: {svn_dir}[/red]")
@@ -459,6 +546,7 @@ class ReleaseValidator(ABC):
 
             # Check for release artifacts (.tar.gz or .whl files)
             release_files = list(svn_dir.glob("*.tar.gz")) + list(svn_dir.glob("*.whl"))
+            logger.debug("_verify_release_files_exist(self=%s): release_files → %s", self, release_files)
             if not release_files:
                 console_print(f"[red]No release files found in: {svn_dir}[/red]")
                 console_print(
@@ -474,6 +562,7 @@ class ReleaseValidator(ABC):
             if self.verbose:
                 console_print(f"  [green]✓[/green] Found {len(release_files)} release files in {svn_dir}")
 
+        logger.debug("<<< Exiting _verify_release_files_exist()")
         return True
 
     def _download_apache_rat(self) -> Path | None:
@@ -481,15 +570,23 @@ class ReleaseValidator(ABC):
 
         Returns the path to the jar file, or None if download/verification failed.
         """
+        logger.debug(">>> Entering _download_apache_rat()")
         rat_jar = Path("/tmp/apache-rat-0.18/apache-rat-0.18.jar")
+        logger.debug("_download_apache_rat(self=%s): rat_jar → %s", self, rat_jar)
+        logger.debug("_download_apache_rat(): rat_jar → %s", rat_jar)
 
         if rat_jar.exists():
             console_print("[green]Apache RAT already present[/green]")
             return rat_jar
 
         console_print("Downloading Apache RAT...")
+        logger.debug("_download_apache_rat(self=%s): capture_output → %s", self, capture_output)
+        logger.debug("_download_apache_rat(self=%s): check → %s", self, check)
+        logger.debug("_download_apache_rat(self=%s): wget_result → %s", self, wget_result)
         rat_tarball = Path("/tmp/apache-rat-0.18-bin.tar.gz")
+        logger.debug("_download_apache_rat(self=%s): rat_tarball → %s", self, rat_tarball)
         rat_sha512 = Path("/tmp/apache-rat-0.18-bin.tar.gz.sha512")
+        logger.debug("_download_apache_rat(self=%s): rat_sha512 → %s", self, rat_sha512)
 
         # Download tarball
         wget_result = run_command(
@@ -504,6 +601,7 @@ class ReleaseValidator(ABC):
         # Download and verify checksum
         console_print("Verifying Apache RAT Checksum...")
         sha_download = run_command(
+        logger.debug("_download_apache_rat(self=%s): sha_download → %s", self, sha_download)
             ["wget", "-qO", str(rat_sha512), self.APACHE_RAT_JAR_SHA512_DOWNLOAD_URL],
             check=False,
             capture_output=True,
@@ -513,8 +611,11 @@ class ReleaseValidator(ABC):
             return None
 
         sha_result = run_command(["shasum", "-a", "512", str(rat_tarball)], capture_output=True, text=True)
+        logger.debug("_download_apache_rat(self=%s): sha_result → %s", self, sha_result)
         calculated_sha = sha_result.stdout.split()[0]
+        logger.debug("_download_apache_rat(self=%s): calculated_sha → %s", self, calculated_sha)
         expected_sha = rat_sha512.read_text().split()[0]
+        logger.debug("_download_apache_rat(self=%s): expected_sha → %s", self, expected_sha)
 
         if calculated_sha != expected_sha:
             console_print("[red]Apache RAT checksum verification failed![/red]")
@@ -526,24 +627,29 @@ class ReleaseValidator(ABC):
         subprocess.run(["tar", "-C", "/tmp", "-xzf", str(rat_tarball)], check=True)
         console_print("[green]Apache RAT downloaded and verified[/green]")
 
+        logger.debug("<<< Exiting _download_apache_rat()")
         return rat_jar
 
     def validate(self, checks: list[CheckType] | None = None) -> bool:
         """Run validation checks. Override to add prerequisites."""
+        logger.debug(">>> Entering validate(checks=%s)", checks)
         if checks is None:
             checks = self.all_check_types
 
         if not self.validate_prerequisites(checks):
             return False
 
+        logger.debug("<<< Exiting validate(checks=%s)", checks)
         return self._run_checks(checks)
 
     def _run_checks(self, checks: list[CheckType] | None = None) -> bool:
         """Internal method to run the actual validation checks."""
+        logger.debug(">>> Entering _run_checks(checks=%s)", checks)
         if checks is None:
             checks = self.all_check_types
 
         self.checks_run = checks  # Track which checks were actually run
+        logger.debug("_run_checks(self=%s,checks=%s): self.checks_run → %s", self, checks, self.checks_run)
 
         console_print(f"\n[bold cyan]Validating {self.get_distribution_name()} {self.version}[/bold cyan]")
         console_print(f"SVN Path: {self.svn_path}")
@@ -552,13 +658,18 @@ class ReleaseValidator(ABC):
         for check_type in checks:
             if check_type in self.check_methods:
                 result = self.check_methods[check_type]()
+                logger.debug("_run_checks(checks=%s): result → %s", checks, result)
                 self.results.append(result)
 
         self._print_summary()
+        logger.debug("<<< Exiting _run_checks(checks=%s)", checks)
         return all(r.passed for r in self.results)
 
     def _print_result(self, result: ValidationResult):
+        logger.debug(">>> Entering _print_result(result=%s)", result)
         status = "[green]PASSED[/green]" if result.passed else "[red]FAILED[/red]"
+        logger.debug("_print_result(result=%s): status → %s", result, status)
+        logger.debug("_print_result(self=%s,result=%s): status → %s", self, result, status)
         console_print(f"Status: {status} - {result.message}")
 
         if result.details:
@@ -567,10 +678,20 @@ class ReleaseValidator(ABC):
 
         if result.duration_seconds:
             console_print(f"Duration: {result.duration_seconds:.1f}s")
+            logger.debug("<<< Exiting _print_result(result=%s)", result)
 
     def _print_summary(self):
+        logger.debug(">>> Entering _print_summary()")
+        logger.debug("_print_summary(): total_count → %s", total_count)
+        logger.debug("_print_summary(self=%s): total_count → %s", self, total_count)
+        logger.debug("_print_summary(): checks_run → %s", checks_run)
+        logger.debug("_print_summary(): all_checks → %s", all_checks)
+        logger.debug("_print_summary(self=%s): all_checks → %s", self, all_checks)
+        logger.debug("_print_summary(self=%s): checks_run → %s", self, checks_run)
+        logger.debug("_print_summary(self=%s): skipped_checks → %s", self, skipped_checks)
         console_print("\n" + "=" * 70)
         passed_count = sum(1 for r in self.results if r.passed)
+        logger.debug("_print_summary(): passed_count → %s", passed_count)
         total_count = len(self.results)
 
         # Check if we ran all available checks
@@ -600,6 +721,7 @@ class ReleaseValidator(ABC):
                 console_print("\nYou can vote +1 (binding) on this release.")
         else:
             failed_count = total_count - passed_count
+            logger.debug("_print_summary(self=%s): failed_count → %s", self, failed_count)
             console_print(
                 f"[bold red]SOME CHECKS FAILED ({failed_count} failed, {passed_count} passed)[/bold red]"
             )
@@ -610,13 +732,21 @@ class ReleaseValidator(ABC):
             console_print("\nPlease review failures above before voting.")
 
         total_duration = sum(r.duration_seconds or 0 for r in self.results)
+        logger.debug("_print_summary(self=%s): total_duration → %s", self, total_duration)
+        logger.debug("_print_summary(): total_duration → %s", total_duration)
         console_print(f"\nTotal validation time: {total_duration:.1f}s")
         console_print("=" * 70)
+        logger.debug("<<< Exiting _print_summary()")
 
     def _strip_rc_suffix(self, version: str) -> str:
+        logger.debug(">>> Entering _strip_rc_suffix(version=%s)", version)
+        logger.debug("<<< Exiting _strip_rc_suffix(version=%s)", version)
         return re.sub(r"rc\d+$", "", version)
 
     def _get_version_suffix(self) -> str:
+        logger.debug(">>> Entering _get_version_suffix()")
+        logger.debug("_get_version_suffix(): match → %s", match)
+        logger.debug("_get_version_suffix(self=%s): match → %s", self, match)
         if "rc" in self.version:
             match = re.search(r"(rc\d+)$", self.version)
             if match:

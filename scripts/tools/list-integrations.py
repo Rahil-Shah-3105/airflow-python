@@ -30,6 +30,8 @@ from airflow.models.baseoperator import BaseOperator
 from airflow.sdk import BaseHook
 from airflow.secrets import BaseSecretsBackend
 from airflow.sensors.base import BaseSensorOperator
+import logging
+logger = logging.getLogger(__name__)
 
 program = f"./{__file__}" if not __file__.startswith("./") else __file__
 
@@ -43,21 +45,29 @@ AIRFLOW_ROOT = Path(airflow.__file__).resolve().parents[1]
 
 
 def _find_clazzes(directory, base_class):
+    logger.debug(">>> Entering _find_clazzes(directory=%s,base_class=%s)", directory, base_class)
     found_classes = set()
+    logger.debug("_find_clazzes(directory=%s,base_class=%s): found_classes → %s", directory, base_class, found_classes)
     for module_finder, name, ispkg in pkgutil.iter_modules([directory]):
         if ispkg:
             continue
 
         relative_path = os.path.relpath(module_finder.path, AIRFLOW_ROOT)
+        logger.debug("_find_clazzes(directory=%s,base_class=%s): relative_path → %s", directory, base_class, relative_path)
         package_name = relative_path.replace("/", ".")
+        logger.debug("_find_clazzes(directory=%s,base_class=%s): package_name → %s", directory, base_class, package_name)
         full_module_name = package_name + "." + name
+        logger.debug("_find_clazzes(directory=%s,base_class=%s): full_module_name → %s", directory, base_class, full_module_name)
         try:
             mod = import_module(full_module_name)
+            logger.debug("_find_clazzes(directory=%s,base_class=%s): mod → %s", directory, base_class, mod)
         except ModuleNotFoundError:
             print(f"Module {full_module_name} can not be loaded.", file=sys.stderr)
+            logger.debug("_find_clazzes(directory=%s,base_class=%s): integration_clazzes → %s", directory, base_class, integration_clazzes)
             continue
 
         clazzes = inspect.getmembers(mod, inspect.isclass)
+        logger.debug("_find_clazzes(directory=%s,base_class=%s): clazzes → %s", directory, base_class, clazzes)
         integration_clazzes = [
             clazz
             for name, clazz in clazzes
@@ -67,6 +77,7 @@ def _find_clazzes(directory, base_class):
         for found_clazz in integration_clazzes:
             found_classes.add(f"{found_clazz.__module__}.{found_clazz.__name__}")
 
+    logger.debug("<<< Exiting _find_clazzes(directory=%s,base_class=%s)", directory, base_class)
     return found_classes
 
 

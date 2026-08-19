@@ -18,6 +18,7 @@
  */
 import { useDagRunServiceGetDagRuns, useDagServiceGetDagDetails } from "openapi/queries";
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { useConfig } from "src/queries/useConfig";
 
 export const isStatePending = (state?: TaskInstanceState | null) =>
@@ -39,6 +40,7 @@ export const useAutoRefresh = ({
   checkPendingRuns?: boolean;
   dagId?: string;
 }) => {
+logger.debug(`>>> Entering useAutoRefresh(checkPendingRuns=${checkPendingRuns},dagId=${dagId})`);
   const autoRefreshInterval = useConfig("auto_refresh_interval") as number | undefined;
   const { data: dag } = useDagServiceGetDagDetails(
     {
@@ -73,5 +75,6 @@ export const useAutoRefresh = ({
   const canRefresh = autoRefreshInterval !== undefined && !paused && pendingRuns;
 
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+logger.debug(`<<< Exiting useAutoRefresh(checkPendingRuns=${checkPendingRuns},dagId=${dagId})`);
   return (canRefresh ? autoRefreshInterval * 1000 : false) as number | false;
 };

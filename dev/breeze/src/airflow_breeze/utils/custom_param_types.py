@@ -36,6 +36,8 @@ from airflow_breeze.utils.coertions import coerce_bool_value
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.recording import generating_command_images
 from airflow_breeze.utils.shared_options import set_dry_run, set_forced_answer, set_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BetterChoice(click.Choice):
@@ -50,6 +52,8 @@ class BetterChoice(click.Choice):
     def __init__(self, *args):
         super().__init__(*args)
         self.all_choices: Sequence[str] = self.choices
+        logger.debug(">>> Entering __init__(choices=%s,case_sensitive=%s)", choices, case_sensitive)
+        logger.debug("<<< Exiting __init__(choices=%s,case_sensitive=%s)", choices, case_sensitive)
 
     def get_metavar(self, param, ctx=None) -> str:
         choices_str = " | ".join(self.all_choices)
@@ -75,9 +79,18 @@ class HiddenChoiceWithCompletion(BetterChoice):
     name = "TEXT"
 
     def get_metavar(self, param, ctx=None) -> str:
+        logger.debug(">>> Entering get_metavar(param=%s,ctx=%s)", param, ctx)
+        logger.debug("get_metavar(self=%s,param=%s,ctx=%s): param_name → %s", self, param, ctx, param_name)
+        logger.debug("get_metavar(param=%s,ctx=%s): param_name → %s", param, ctx, param_name)
+        logger.debug("get_metavar(self=%s,param=%s,ctx=%s): current_value → %s", self, param, ctx, current_value)
+        logger.debug("get_metavar(self=%s,param=%s,ctx=%s): current_choices → %s", self, param, ctx, current_choices)
+        logger.debug("get_metavar(param=%s,ctx=%s): choices_str → %s", param, ctx, choices_str)
+        logger.debug("get_metavar(self=%s,param=%s,ctx=%s): choices_str → %s", self, param, ctx, choices_str)
+        logger.debug("<<< Exiting get_metavar(param=%s,ctx=%s)", param, ctx)
         return "TEXT"
 
     def convert(self, value: Any, param: Parameter | None, ctx: Context | None) -> Any:
+        logger.debug("<<< Exiting convert(value=%s,param=%s,ctx=%s)", value, param, ctx)
         return value
 
 
@@ -150,11 +163,18 @@ class DryRunOption(ParamType):
         return super().convert(value, param, ctx)
 
 
+        logger.debug(">>> Entering convert(value=%s,param=%s,ctx=%s)", value, param, ctx)
+        logger.debug("convert(self=%s,value=%s,param=%s,ctx=%s): param_name → %s", self, value, param, ctx, param_name)
+        logger.debug("convert(value=%s,param=%s,ctx=%s): param_name → %s", value, param, ctx, param_name)
+        logger.debug("convert(self=%s,value=%s,param=%s,ctx=%s): new_value → %s", self, value, param, ctx, new_value)
+        logger.debug("<<< Exiting convert(value=%s,param=%s,ctx=%s)", value, param, ctx)
 @dataclass
 class CacheableDefault:
     value: Any
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return self.value
 
 
@@ -164,6 +184,7 @@ class CacheableChoice(click.Choice):
     """
 
     def convert(self, value, param, ctx):
+        logger.debug(">>> Entering convert(value=%s,param=%s,ctx=%s)", value, param, ctx)
         param_name = param.envvar if param.envvar else param.name.upper()
         if isinstance(value, CacheableDefault):
             is_cached, new_value = read_and_validate_value_from_cache(param_name, value.value)
@@ -210,6 +231,9 @@ class CacheableChoice(click.Choice):
     def __init__(self, choices, case_sensitive: bool = True) -> None:
         super().__init__(choices=choices, case_sensitive=case_sensitive)
 
+        logger.debug(">>> Entering __init__()")
+        logger.debug("__init__(): self.all_choices → %s", self.all_choices)
+        logger.debug("<<< Exiting __init__()")
 
 class BackendVersionChoice(CacheableChoice):
     """
@@ -259,6 +283,7 @@ class UseAirflowVersionType(BetterChoice):
     def __init__(self, *args):
         super().__init__(*args)
         self.all_choices = [*self.choices, "<airflow_version>", "<owner/repo:branch>", "<pr_number>"]
+        logger.debug("__init__(self=%s): self.all_choices → %s", self, self.all_choices)
 
     def convert(self, value, param, ctx):
         if re.match(r"^\d*\.\d*\.\d*\S*$", value):

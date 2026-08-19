@@ -32,6 +32,8 @@ from airflow.providers.microsoft.azure._ai_agents import (
 )
 from airflow.providers.microsoft.azure.hooks.ai_agents import AzureAIAgentsAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureAIAgentVersionTrigger(BaseTrigger):
@@ -69,6 +71,7 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize trigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -81,14 +84,19 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
                 "poll_interval": self.poll_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     def _build_trigger_event(self, version: Any) -> TriggerEvent | None:
         """Build a terminal TriggerEvent for a Hosted agent version."""
+        logger.debug(">>> Entering _build_trigger_event(version=%s)", version)
         status = _get_version_status(version)
+        logger.debug("_build_trigger_event(self=%s,version=%s): status → %s", self, version, status)
+        logger.debug("_build_trigger_event(version=%s): status → %s", version, status)
         if status in VERSION_INTERMEDIATE_STATUSES:
             return None
 
         serialized_version = _serialize_resource(version)
+        logger.debug("_build_trigger_event(self=%s,version=%s): serialized_version → %s", self, version, serialized_version)
         if status in VERSION_SUCCESS_STATUSES:
             return TriggerEvent(
                 {
@@ -101,6 +109,7 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
             )
         if status in VERSION_FAILURE_STATUSES:
             error = _get_resource_attr(version, "error") or "No error details were returned"
+            logger.debug("_build_trigger_event(self=%s,version=%s): error → %s", self, version, error)
             return TriggerEvent(
                 {
                     "status": "error",
@@ -111,6 +120,7 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
                     "version": serialized_version,
                 }
             )
+            logger.debug("<<< Exiting _build_trigger_event(version=%s)", version)
         return TriggerEvent(
             {
                 "status": "error",
@@ -124,11 +134,17 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll the Hosted agent version status until terminal state or timeout."""
+        logger.debug(">>> Entering run()")
         hook = AzureAIAgentsAsyncHook(
             azure_ai_agents_conn_id=self.azure_ai_agents_conn_id,
             endpoint=self.endpoint,
             api_version=self.api_version,
         )
+        logger.debug("run(self=%s): azure_ai_agents_conn_id → %s", self, azure_ai_agents_conn_id)
+        logger.info("run(self=%s): endpoint → %s", self, endpoint)
+        logger.debug("run(self=%s): api_version → %s", self, api_version)
+        logger.debug("run(self=%s): end_time → %s", self, end_time)
+        logger.debug("run(): end_time → %s", end_time)
 
         try:
             end_time = time.monotonic() + self.timeout
@@ -137,7 +153,12 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
                     agent_name=self.agent_name,
                     agent_version=self.agent_version,
                 )
+                logger.debug("run(self=%s): version → %s", self, version)
+                logger.debug("run(self=%s): agent_name → %s", self, agent_name)
+                logger.debug("run(self=%s): agent_version → %s", self, agent_version)
                 event = self._build_trigger_event(version)
+                logger.debug("run(): event → %s", event)
+                logger.debug("run(self=%s): event → %s", self, event)
                 if event:
                     yield event
                     return
@@ -152,6 +173,7 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
                             "version": {"name": self.agent_name, "version": self.agent_version},
                         }
                     )
+                    logger.debug("<<< Exiting run()")
                     return
 
                 await asyncio.sleep(self.poll_interval)
