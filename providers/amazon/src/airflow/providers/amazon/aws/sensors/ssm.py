@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
@@ -104,8 +106,11 @@ class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
         self.max_retries = max_retries
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.hook.conn.list_command_invocations(CommandId=self.command_id)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         command_invocations = response.get("CommandInvocations", [])
+        log.debug("poke(self=%s,context=%s): command_invocations → %s", self, context, command_invocations)
 
         if not command_invocations:
             self.log.info("No command invocations found, command_id=%s yet, waiting...", self.command_id)
@@ -113,6 +118,7 @@ class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
 
         for invocation in command_invocations:
             state = invocation["Status"]
+            log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
 
             if state in self.FAILURE_STATES:
                 # Check if we should tolerate this failure
@@ -132,9 +138,16 @@ class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
             if state in self.INTERMEDIATE_STATES:
                 return False
 
+            log.debug("execute(self=%s,context=%s): command_id → %s", self, context, command_id)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+            log.debug("execute(context=%s): waiter_delay → %s", context, waiter_delay)
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
         return True
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=SsmRunCommandTrigger(
@@ -149,9 +162,11 @@ class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
 
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         event = validate_execute_complete_event(event)
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
 
         if event["status"] != "success":
             raise RuntimeError(f"Error while running run command: {event}")

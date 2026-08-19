@@ -33,6 +33,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { HITLReviewDrawer } from "src/components/HITLReview/HITLReviewDrawer.tsx";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { TruncatedText } from "src/components/TruncatedText";
 import { IconButton, RouterLink } from "src/components/ui";
 import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searchParams";
@@ -65,8 +66,10 @@ const HITLReviewDrawerButton = ({
   readonly detail: HITLDetail;
   readonly onOpen: (detail: HITLDetail) => void;
 }) => {
+logger.debug(`>>> Entering HITLReviewDrawerButton(detail=${detail},onOpen=${onOpen})`);
   const { t: translate } = useTranslation("hitl");
 
+logger.debug(`<<< Exiting HITLReviewDrawerButton(detail=${detail},onOpen=${onOpen})`);
   return (
     <IconButton label={translate("review.openReviewDrawer")} onClick={() => onOpen(detail)}>
       <LuPanelRightOpen />
@@ -75,16 +78,22 @@ const HITLReviewDrawerButton = ({
 };
 
 const useHITLReviewDrawer = () => {
+logger.debug('>>> Entering useHITLReviewDrawer()');
   const [selectedDetail, setSelectedDetail] = useState<HITLDetail | undefined>(undefined);
 
   const openHITLReviewDrawer = (detail: HITLDetail) => {
+	logger.debug(`>>> Entering openHITLReviewDrawer(detail=${detail})`);
     setSelectedDetail(detail);
+	logger.debug(`<<< Exiting openHITLReviewDrawer(detail=${detail})`);
   };
 
   const closeHITLReviewDrawer = () => {
+	logger.debug('>>> Entering closeHITLReviewDrawer()');
     setSelectedDetail(undefined);
+	logger.debug('<<< Exiting closeHITLReviewDrawer()');
   };
 
+logger.debug('<<< Exiting useHITLReviewDrawer()');
   return {
     closeHITLReviewDrawer,
     isHITLReviewDrawerOpen: selectedDetail !== undefined,
@@ -220,6 +229,7 @@ export const HITLTaskInstances = ({
 }: {
   readonly enableHITLReviewDrawer?: boolean;
 }) => {
+logger.debug(`>>> Entering HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer})`);
   const { t: translate } = useTranslation("hitl");
   const { dagId, runId, taskId } = useParams();
 
@@ -233,18 +243,28 @@ export const HITLTaskInstances = ({
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const responseReceived = searchParams.get(RESPONSE_RECEIVED_PARAM);
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): responseReceived → ${responseReceived}`);
 
   const baseRefetchInterval = useAutoRefresh({});
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): baseRefetchInterval → ${baseRefetchInterval}`);
 
   const bodySearch = searchParams.get(BODY_SEARCH) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): bodySearch → ${bodySearch}`);
   const createdAtGte = searchParams.get(CREATED_AT_GTE) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): createdAtGte → ${createdAtGte}`);
   const createdAtLte = searchParams.get(CREATED_AT_LTE) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): createdAtLte → ${createdAtLte}`);
   const dagIdPattern = searchParams.get(DAG_DISPLAY_NAME_PATTERN) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): dagIdPattern → ${dagIdPattern}`);
   const taskIdPattern = searchParams.get(TASK_ID_PATTERN) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): taskIdPattern → ${taskIdPattern}`);
   const mapIndexParam = searchParams.get(MAP_INDEX);
   const filterResponseReceived = searchParams.get(RESPONSE_RECEIVED_PARAM) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): filterResponseReceived → ${filterResponseReceived}`);
   const respondedByUserName = searchParams.get(RESPONDED_BY_USER_NAME) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): respondedByUserName → ${respondedByUserName}`);
   const subjectSearch = searchParams.get(SUBJECT_SEARCH) ?? undefined;
+logger.debug(`HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer}): subjectSearch → ${subjectSearch}`);
 
   // Use the filter value if available, otherwise fall back to the old responseReceived param
   const effectiveResponseReceived = filterResponseReceived ?? responseReceived;
@@ -301,12 +321,14 @@ export const HITLTaskInstances = ({
   );
 
   const handleResponseChange = () => {
+	logger.debug('>>> Entering handleResponseChange()');
     setTableURLState({
       pagination: { ...pagination, pageIndex: 0 },
       sorting,
     });
     searchParams.delete(OFFSET_PARAM);
     setSearchParams(searchParams);
+	logger.debug('<<< Exiting handleResponseChange()');
   };
 
   const columns = taskInstanceColumns({
@@ -319,6 +341,7 @@ export const HITLTaskInstances = ({
     translate,
   });
 
+logger.debug(`<<< Exiting HITLTaskInstances(enableHITLReviewDrawer=${enableHITLReviewDrawer})`);
   return (
     <VStack align="start">
       <HITLFilters onResponseChange={handleResponseChange} />

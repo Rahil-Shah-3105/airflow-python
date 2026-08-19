@@ -24,6 +24,8 @@ from pydantic import BeforeValidator, Field, model_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _call_function(function: Callable[[], int]) -> int:
@@ -32,6 +34,8 @@ def _call_function(function: Callable[[], int]) -> int:
 
     Used for the BeforeValidator to get the actual values from the bound method.
     """
+    autoapi_log.debug(">>> Entering _call_function(function=%s)", function)
+    autoapi_log.debug("<<< Exiting _call_function(function=%s)", function)
     return function()
 
 
@@ -51,8 +55,10 @@ class BasePool(BaseModel):
 
 
 def _sanitize_open_slots(value) -> int:
+    autoapi_log.debug(">>> Entering _sanitize_open_slots(value=%s)", value)
     if isinstance(value, float) and value == float("inf"):
         return -1
+    autoapi_log.debug("<<< Exiting _sanitize_open_slots(value=%s)", value)
     return value
 
 
@@ -86,10 +92,12 @@ class PoolPatchBody(StrictBaseModel):
 
     @model_validator(mode="after")
     def validate_team_name(self) -> PoolPatchBody:
+        autoapi_log.debug(">>> Entering validate_team_name()")
         if self.team_name is not None and not conf.getboolean("core", "multi_team"):
             raise ValueError(
                 "team_name cannot be set when multi_team mode is disabled. Please contact your administrator."
             )
+        autoapi_log.debug("<<< Exiting validate_team_name()")
         return self
 
 

@@ -35,13 +35,17 @@ public class CombinedExample {
 
   @Builder.Task(id = "java_extract")
   public long extract(Client client) {
+	logger.debug(">>> Entering extract(client={})", client);
     logger.info("java_extract running");
+	logger.debug("<<< Exiting extract(client={})", client);
     return new Date().getTime();
   }
 
   @Builder.Task(id = "java_transform")
   public void transform(Client client) {
+	logger.debug(">>> Entering transform(client={})", client);
     var variable = client.getVariable("my_variable");
     logger.info("java_transform obtained variable {}", variable);
+	logger.debug("<<< Exiting transform(client={})", client);
   }
 }

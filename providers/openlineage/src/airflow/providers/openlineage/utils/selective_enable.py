@@ -43,6 +43,7 @@ def enable_lineage(obj: T) -> T:
 
     The method also propagates param to tasks if the object is DAG.
     """
+    log.debug(">>> Entering enable_lineage(obj=%s)", obj)
     if isinstance(obj, XComArg):
         enable_lineage(obj.operator)
         return obj
@@ -51,6 +52,7 @@ def enable_lineage(obj: T) -> T:
         for task in obj.task_dict.values():
             enable_lineage(task)
     obj.params[ENABLE_OL_PARAM_NAME] = ENABLE_OL_PARAM
+    log.debug("<<< Exiting enable_lineage(obj=%s)", obj)
     return obj
 
 
@@ -60,6 +62,7 @@ def disable_lineage(obj: T) -> T:
 
     The method also propagates param to tasks if the object is DAG.
     """
+    log.debug(">>> Entering disable_lineage(obj=%s)", obj)
     if isinstance(obj, XComArg):
         disable_lineage(obj.operator)
         return obj
@@ -68,15 +71,18 @@ def disable_lineage(obj: T) -> T:
         for task in obj.task_dict.values():
             disable_lineage(task)
     obj.params[ENABLE_OL_PARAM_NAME] = DISABLE_OL_PARAM
+    log.debug("<<< Exiting disable_lineage(obj=%s)", obj)
     return obj
 
 
 def is_task_lineage_enabled(task: AnyOperator) -> bool:
     """Check if selective enable OpenLineage parameter is set to True on task level."""
+    log.debug(">>> Entering is_task_lineage_enabled(task=%s)", task)
     if task.params.get(ENABLE_OL_PARAM_NAME) is False:
         log.debug(
             "OpenLineage event emission suppressed. Task for this functionality is selectively disabled."
         )
+    log.debug("<<< Exiting is_task_lineage_enabled(task=%s)", task)
     return task.params.get(ENABLE_OL_PARAM_NAME) is True
 
 
@@ -87,6 +93,7 @@ def is_dag_lineage_enabled(dag: DAG | SerializedDAG) -> bool:
     The method also checks if selective enable parameter is set to True
     or if any of the tasks in DAG is selectively enabled.
     """
+    log.debug(">>> Entering is_dag_lineage_enabled(dag=%s)", dag)
     if dag.params.get(ENABLE_OL_PARAM_NAME) is False:
         log.debug(
             "OpenLineage event emission suppressed. DAG for this functionality is selectively disabled."

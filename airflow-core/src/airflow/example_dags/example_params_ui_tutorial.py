@@ -28,6 +28,8 @@ import json
 from pathlib import Path
 
 from airflow.sdk import DAG, Param, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id=Path(__file__).stem,
@@ -293,8 +295,11 @@ with DAG(
     # [START section_3]
     @task(task_display_name="Show used parameters")
     def show_params(**kwargs) -> None:
+        autoapi_log.debug(">>> Entering show_params()")
+        autoapi_log.debug("show_params(): params → %s", params)
         params = kwargs["params"]
         print(f"This DAG was triggered with the following parameters:\n\n{json.dumps(params, indent=4)}\n")
+        autoapi_log.debug("<<< Exiting show_params()")
 
     show_params()
 # [END section_3]

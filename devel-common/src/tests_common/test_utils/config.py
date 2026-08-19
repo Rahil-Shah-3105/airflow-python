@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Literal, overload
 if TYPE_CHECKING:
     from airflow.configuration import AirflowConfigParser
     from airflow.sdk.configuration import AirflowSDKConfigParser
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Provider config test data for parametrized tests.
 # Options listed here must NOT be overridden in unit_tests.cfg, otherwise
@@ -66,11 +68,13 @@ PROVIDER_METADATA_OVERRIDES_CFG_FALLBACK: list[tuple[str, str, str, str]] = [
 @contextlib.contextmanager
 def conf_vars(overrides):
     """Automatically detects which config modules are loaded (Core, SDK, or both) and updates them accordingly temporarily."""
+    autoapi_log.debug(">>> Entering conf_vars(overrides=%s)", overrides)
     import sys
 
     from airflow import settings
 
     configs = []
+    autoapi_log.debug("conf_vars(overrides=%s): configs → %s", overrides, configs)
     if "airflow.configuration" in sys.modules:
         from airflow.configuration import conf
 
@@ -81,9 +85,12 @@ def conf_vars(overrides):
         configs.append(conf)
 
     originals = [{} for _ in configs]
+    autoapi_log.debug("conf_vars(overrides=%s): originals → %s", overrides, originals)
+    autoapi_log.debug("conf_vars(overrides=%s): original_env_vars → %s", overrides, original_env_vars)
     original_env_vars = {}
     for (section, key), value in overrides.items():
         env = configs[0]._env_var_name(section, key)
+        autoapi_log.debug("conf_vars(overrides=%s): env → %s", overrides, env)
         if env in os.environ:
             original_env_vars[env] = os.environ.pop(env)
 
@@ -116,6 +123,7 @@ def conf_vars(overrides):
 
         if "airflow.configuration" in sys.modules:
             settings.configure_vars()
+            autoapi_log.debug("<<< Exiting conf_vars(overrides=%s)", overrides)
 
 
 @overload
@@ -124,8 +132,10 @@ def create_fresh_airflow_config(variant: Literal["core"] = ...) -> AirflowConfig
 
 @overload
 def create_fresh_airflow_config(variant: Literal["task-sdk"]) -> AirflowSDKConfigParser: ...
+autoapi_log.debug(">>> Entering create_fresh_airflow_config(variant=%s)", variant)
 
 
+autoapi_log.debug("<<< Exiting create_fresh_airflow_config(variant=%s)", variant)
 def create_fresh_airflow_config(
     variant: Literal["core", "task-sdk"] = "core",
 ) -> AirflowConfigParser | AirflowSDKConfigParser:
@@ -158,7 +168,11 @@ def env_vars(overrides):
         with env_vars({'AIRFLOW_CONN_AWS_DEFAULT': 's3://@'}):
             # now we have an aws default connection available
     """
+    autoapi_log.debug(">>> Entering env_vars(overrides=%s)", overrides)
+    autoapi_log.debug("env_vars(overrides=%s): orig_vars → %s", overrides, orig_vars)
+    autoapi_log.debug("env_vars(overrides=%s): new_vars → %s", overrides, new_vars)
     orig_vars = {}
+    autoapi_log.error("Exception in env_vars(overrides=%s)", overrides, exc_info=True)
     new_vars = []
     for env, value in overrides.items():
         if env in os.environ:
@@ -172,4 +186,5 @@ def env_vars(overrides):
         for env, value in orig_vars.items():
             os.environ[env] = value
         for env in new_vars:
+            autoapi_log.debug("<<< Exiting env_vars(overrides=%s)", overrides)
             os.environ.pop(env)

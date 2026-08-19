@@ -45,6 +45,7 @@ if TYPE_CHECKING:
         ListTopicsPager,
     )
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class ManagedKafkaTokenProvider:
@@ -60,9 +61,13 @@ class ManagedKafkaTokenProvider:
     def _valid_credentials(self):
         if not self._credentials.valid:
             self._credentials.refresh(google_requests.Request())
+            log.debug("<<< Exiting _valid_credentials()")
             return self._credentials
 
     def _get_jwt(self, credentials):
+        log.debug(">>> Entering _get_jwt(credentials=<redacted>)")
+        log.debug("_get_jwt(self=%s,credentials=<redacted>): exp → %s", self, exp)
+        log.debug("<<< Exiting _get_jwt(credentials=<redacted>)")
         return json.dumps(
             dict(
                 exp=credentials.expiry.timestamp(),
@@ -74,9 +79,13 @@ class ManagedKafkaTokenProvider:
         )
 
     def _b64_encode(self, source):
+        log.debug(">>> Entering _b64_encode(source=%s)", source)
+        log.debug("<<< Exiting _b64_encode(source=%s)", source)
         return base64.urlsafe_b64encode(source.encode("utf-8")).decode("utf-8").rstrip("=")
 
     def _get_kafka_access_token(self, credentials):
+        log.debug(">>> Entering _get_kafka_access_token(credentials=<redacted>)")
+        log.debug("<<< Exiting _get_kafka_access_token(credentials=<redacted>)")
         return ".".join(
             [
                 self._b64_encode(self._header),
@@ -86,11 +95,19 @@ class ManagedKafkaTokenProvider:
         )
 
     def confluent_token(self):
+        log.debug(">>> Entering confluent_token()")
         credentials = self._valid_credentials()
+        log.debug("confluent_token(): credentials → <redacted>")
+        log.debug("confluent_token(self=%s): credentials → %s", self, credentials)
 
         utc_expiry = credentials.expiry.replace(tzinfo=datetime.timezone.utc)
+        log.debug("confluent_token(): utc_expiry → %s", utc_expiry)
+        log.debug("confluent_token(self=%s): utc_expiry → %s", self, utc_expiry)
         expiry_seconds = (utc_expiry - datetime.datetime.now(datetime.timezone.utc)).total_seconds()
+        log.debug("confluent_token(): expiry_seconds → %s", expiry_seconds)
+        log.debug("confluent_token(self=%s): expiry_seconds → %s", self, expiry_seconds)
 
+        log.debug("<<< Exiting confluent_token()")
         return self._get_kafka_access_token(credentials), time.time() + expiry_seconds
 
 
@@ -107,6 +124,9 @@ class ManagedKafkaHook(GoogleBaseHook):
 
     def get_managed_kafka_client(self) -> ManagedKafkaClient:
         """Return ManagedKafkaClient object."""
+        log.debug(">>> Entering get_managed_kafka_client()")
+        log.debug("get_managed_kafka_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_managed_kafka_client()")
         return ManagedKafkaClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -115,16 +135,26 @@ class ManagedKafkaHook(GoogleBaseHook):
 
     def wait_for_operation(self, operation: Operation, timeout: float | None = None):
         """Wait for long-lasting operation to complete."""
+        log.debug(">>> Entering wait_for_operation(operation=%s,timeout=%s)", operation, timeout)
         try:
+            log.debug("<<< Exiting wait_for_operation(operation=%s,timeout=%s)", operation, timeout)
+            log.debug("wait_for_operation(self=%s,operation=%s,timeout=%s): error → %s", self, operation, timeout, error)
             return operation.result(timeout=timeout)
         except Exception:
+            log.error("Exception in wait_for_operation(operation=%s,timeout=%s)", operation, timeout, exc_info=True)
             error = operation.exception(timeout=timeout)
             raise AirflowException(error)
 
     def get_confluent_token(self, config_str: str):
         """Get the authentication token for confluent client."""
+        log.debug(">>> Entering get_confluent_token(config_str=%s)", config_str)
+        log.warning("get_confluent_token(self=%s,config_str=%s): token → %s", self, config_str, token)
         token_provider = ManagedKafkaTokenProvider(credentials=self.get_credentials())
+        log.debug("get_confluent_token(self=%s,config_str=%s): token_provider → %s", self, config_str, token_provider)
+        log.debug("get_confluent_token(config_str=%s): token_provider → <redacted>", config_str)
         token = token_provider.confluent_token()
+        log.debug("get_confluent_token(config_str=%s): token → <redacted>", config_str)
+        log.debug("<<< Exiting get_confluent_token(config_str=%s)", config_str)
         return token
 
     @GoogleBaseHook.fallback_to_default_project_id

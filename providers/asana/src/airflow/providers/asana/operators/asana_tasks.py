@@ -24,6 +24,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AsanaCreateTaskOperator(BaseOperator):
@@ -61,9 +63,13 @@ class AsanaCreateTaskOperator(BaseOperator):
         self.task_parameters = task_parameters
 
     def execute(self, context: Context) -> str:
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = AsanaHook(conn_id=self.conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         response = hook.create_task(self.name, self.task_parameters)
+        logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info(response)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return response["gid"]
 
 

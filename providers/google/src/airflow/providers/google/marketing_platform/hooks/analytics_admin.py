@@ -46,6 +46,7 @@ if TYPE_CHECKING:
         ListGoogleAdsLinksPager,
     )
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAnalyticsAdminHook(GoogleBaseHook):
@@ -53,15 +54,23 @@ class GoogleAnalyticsAdminHook(GoogleBaseHook):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        log.debug(">>> Entering __init__()")
         self._conn: AnalyticsAdminServiceClient | None = None
+        log.debug("<<< Exiting __init__()")
 
     def get_conn(self) -> AnalyticsAdminServiceClient:
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._conn:
             self._conn = AnalyticsAdminServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+            log.debug("get_conn(): credentials → <redacted>")
+            log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+            log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     def list_accounts(

@@ -24,8 +24,10 @@ import { useConfig } from "src/queries/useConfig";
 
 import { searchParamsToState, stateToSearchParams } from "./searchParams";
 import type { TableState } from "./types";
+const logger = console;
 
 export const useTableURLState = (defaultState?: Partial<TableState>) => {
+logger.debug(`>>> Entering useTableURLState(defaultState=${defaultState})`);
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const pageName = location.pathname;
@@ -33,6 +35,7 @@ export const useTableURLState = (defaultState?: Partial<TableState>) => {
   const [sorting, setSorting] = useLocalStorage<TableState["sorting"]>(tableSortKey(pageName), []);
 
   const pageSize = useConfig("fallback_page_limit") as number;
+logger.debug(`useTableURLState(defaultState=${defaultState}): pageSize → ${pageSize}`);
 
   const defaultTableState = {
     pagination: {
@@ -43,10 +46,12 @@ export const useTableURLState = (defaultState?: Partial<TableState>) => {
   } as const satisfies TableState;
 
   const handleStateChange = (state: TableState) => {
+	logger.debug(`>>> Entering handleStateChange(state=${state})`);
     setSearchParams(stateToSearchParams(state, defaultTableState), {
       replace: true,
     });
     setSorting(state.sorting);
+	logger.debug(`<<< Exiting handleStateChange(state=${state})`);
   };
 
   const tableURLState = searchParamsToState(searchParams, {
@@ -54,6 +59,7 @@ export const useTableURLState = (defaultState?: Partial<TableState>) => {
     ...defaultState,
   });
 
+logger.debug(`<<< Exiting useTableURLState(defaultState=${defaultState})`);
   return {
     setTableURLState: handleStateChange,
     tableURLState,

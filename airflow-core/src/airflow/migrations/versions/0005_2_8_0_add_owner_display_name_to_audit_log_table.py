@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "f7bf2a57d0a6"
@@ -42,11 +44,17 @@ TABLE_NAME = "log"
 
 def upgrade():
     """Add owner_display_name column to log."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("owner_display_name", sa.String(500)))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove owner_display_name column from log."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("owner_display_name")

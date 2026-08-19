@@ -41,6 +41,7 @@ if TYPE_CHECKING:
         OutletEventAccessorsProtocol,
         RuntimeTaskInstanceProtocol,
     )
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class Context(TypedDict, total=False):
@@ -108,10 +109,14 @@ def context_merge(context: Context, *args: Any, **kwargs: Any) -> None:
 
     :meta private:
     """
+    log.debug(">>> Entering context_merge(context=%s)", context)
+    log.info("context_merge(context)=%s: update operation took %s ms", context, int((time.time() - __log_start) * 1000))
+    log.debug("context_merge(context=%s): context → %s", context, context)
     if not context:
         context = Context()
 
     context.update(*args, **kwargs)
+    log.debug("<<< Exiting context_merge(context=%s)", context)
 
 
 def get_current_context() -> Context:
@@ -166,6 +171,9 @@ _AIRFLOW_PARSING_CONTEXT_TASK_ID = "_AIRFLOW_PARSING_CONTEXT_TASK_ID"
 
 def get_parsing_context() -> AirflowParsingContext:
     """Return the current (Dag) parsing context info."""
+    log.debug(">>> Entering get_parsing_context()")
+    log.debug("get_parsing_context(): task_id → %s", task_id)
+    log.debug("<<< Exiting get_parsing_context()")
     return AirflowParsingContext(
         dag_id=os.environ.get(_AIRFLOW_PARSING_CONTEXT_DAG_ID),
         task_id=os.environ.get(_AIRFLOW_PARSING_CONTEXT_TASK_ID),
@@ -189,26 +197,36 @@ def render_template(template: Any, context: MutableMapping[str, Any], *, native:
         Dag can enable this with ``render_template_as_native_obj=True``.
     :returns: The render result.
     """
+    log.debug(">>> Entering render_template(template=%s,context=%s,native=%s)", template, context, native)
     context = copy.copy(context)
+    log.debug("render_template(template=%s,context=%s,native=%s): context → %s", template, context, native, context)
     env = template.environment
+    log.debug("render_template(template=%s,context=%s,native=%s): env → %s", template, context, native, env)
     if template.globals:
         context.update((k, v) for k, v in template.globals.items() if k not in context)
     try:
         nodes = template.root_render_func(env.context_class(env, context, template.name, template.blocks))
+        log.debug("render_template(template=%s,context=%s,native=%s): nodes → %s", template, context, native, nodes)
     except Exception:
+        log.error("Exception in render_template(template=%s,context=%s,native=%s)", template, context, native, exc_info=True)
         env.handle_exception()  # Rewrite traceback to point to the template.
     if native:
         import jinja2.nativetypes
 
         return jinja2.nativetypes.native_concat(nodes)
+    log.debug("<<< Exiting render_template(template=%s,context=%s,native=%s)", template, context, native)
     return "".join(nodes)
 
 
 def render_template_as_native(template: jinja2.Template, context: Context) -> Any:
     """Shorthand to ``render_template(native=True)`` with better typing support."""
+    log.debug(">>> Entering render_template_as_native(template=%s,context=%s)", template, context)
+    log.debug("<<< Exiting render_template_as_native(template=%s,context=%s)", template, context)
     return render_template(template, cast("MutableMapping[str, Any]", context), native=True)
 
 
 def render_template_to_string(template: jinja2.Template, context: Context) -> str:
     """Shorthand to ``render_template(native=False)`` with better typing support."""
+    log.debug(">>> Entering render_template_to_string(template=%s,context=%s)", template, context)
+    log.debug("<<< Exiting render_template_to_string(template=%s,context=%s)", template, context)
     return render_template(template, cast("MutableMapping[str, Any]", context), native=False)

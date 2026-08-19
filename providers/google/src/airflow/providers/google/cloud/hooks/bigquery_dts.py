@@ -42,10 +42,13 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 def get_object_id(obj: dict) -> str:
     """Return unique id of the object."""
+    log.debug(">>> Entering get_object_id(obj=%s)", obj)
+    log.debug("<<< Exiting get_object_id(obj=%s)", obj)
     return obj["name"].rpartition("/")[-1]
 
 
@@ -85,9 +88,15 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
 
         :param config: Data transfer configuration to create.
         """
+        log.debug(">>> Entering _disable_auto_scheduling(config=%s)", config)
+        log.debug("_disable_auto_scheduling(config=%s): disable_auto_scheduling → %s", config, disable_auto_scheduling)
         config = TransferConfig.to_dict(config) if isinstance(config, TransferConfig) else config
+        log.debug("_disable_auto_scheduling(config=%s): config → %s", config, config)
+        log.error("Exception in _disable_auto_scheduling(config=%s)", config, exc_info=True)
         new_config = copy(config)
+        log.debug("_disable_auto_scheduling(config=%s): new_config → %s", config, new_config)
         schedule_options = new_config.get("schedule_options")
+        log.debug("_disable_auto_scheduling(config=%s): schedule_options → %s", config, schedule_options)
         if schedule_options:
             disable_auto_scheduling = schedule_options.get("disable_auto_scheduling", None)
             if disable_auto_scheduling is None:
@@ -95,6 +104,7 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
         else:
             new_config["schedule_options"] = {"disable_auto_scheduling": True}
 
+        log.debug("<<< Exiting _disable_auto_scheduling(config=%s)", config)
         return TransferConfig(**new_config)
 
     def get_conn(self) -> DataTransferServiceClient:
@@ -103,12 +113,19 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
 
         :return: Google Bigquery API client
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._conn:
             self._conn = DataTransferServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -299,6 +316,11 @@ class AsyncBiqQueryDataTransferServiceHook(GoogleBaseAsyncHook):
         self._conn: DataTransferServiceAsyncClient | None = None
 
     async def _get_conn(self) -> DataTransferServiceAsyncClient:
+        log.debug(">>> Entering _get_conn()")
+        log.debug("_get_conn(): sync_hook → %s", sync_hook)
+        log.debug("_get_conn(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("_get_conn(self=%s): credentials → %s", self, credentials)
+        log.debug("_get_conn(self=%s): client_options → %s", self, client_options)
         if not self._conn:
             sync_hook = await self.get_sync_hook()
             credentials = sync_hook.get_credentials()
@@ -308,14 +330,24 @@ class AsyncBiqQueryDataTransferServiceHook(GoogleBaseAsyncHook):
                 client_info=CLIENT_INFO,
                 client_options=client_options,
             )
+        log.debug("_get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting _get_conn()")
         return self._conn
 
     async def _get_project_id(self) -> str:
+        log.debug(">>> Entering _get_project_id()")
         sync_hook = await self.get_sync_hook()
+        log.debug("_get_project_id(): sync_hook → %s", sync_hook)
+        log.debug("_get_project_id(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting _get_project_id()")
         return sync_hook.project_id
 
     async def _get_project_location(self) -> str:
+        log.debug(">>> Entering _get_project_location()")
         sync_hook = await self.get_sync_hook()
+        log.debug("_get_project_location(): sync_hook → %s", sync_hook)
+        log.debug("_get_project_location(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting _get_project_location()")
         return sync_hook.location
 
     async def get_transfer_run(

@@ -41,11 +41,14 @@ from airflow.utils.state import TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.providers.edge3.models.types import ExecuteTypeBody
+    import logging
+log = logging.getLogger(__name__)
 
 jobs_router = AirflowRouter(tags=["Jobs"], prefix="/jobs")
 
 
 def parse_command(command: str, dag_id: str, run_id: str) -> ExecuteTypeBody:
+    log.debug(">>> Entering parse_command(command=%s,dag_id=%s,run_id=%s)", command, dag_id, run_id)
     if AIRFLOW_V_3_3_PLUS:
         from airflow.executors.workloads import ExecuteCallback
         from airflow.providers.edge3.models.types import EXECUTE_CALLBACK_TAG
@@ -53,6 +56,7 @@ def parse_command(command: str, dag_id: str, run_id: str) -> ExecuteTypeBody:
         if dag_id == EXECUTE_CALLBACK_TAG and run_id.startswith(EXECUTE_CALLBACK_TAG):
             return ExecuteCallback.model_validate_json(command)  # type: ignore[return-value]
 
+    log.debug("<<< Exiting parse_command(command=%s,dag_id=%s,run_id=%s)", command, dag_id, run_id)
     return ExecuteTask.model_validate_json(command)
 
 

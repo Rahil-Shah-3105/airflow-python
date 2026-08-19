@@ -32,21 +32,27 @@ if TYPE_CHECKING:
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.providers.oracle.hooks import handlers
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1521
 PARAM_TYPES = {bool, float, int, str}
 
 
 def _map_param(value):
+    logger.debug(">>> Entering _map_param(value=%s)", value)
     if value in PARAM_TYPES:
         # In this branch, value is a Python type; calling it produces
         # an instance of the type which is understood by the Oracle driver
         # in the out parameter mapping mechanism.
         value = value()
+        logger.debug("_map_param(value=%s): value → %s", value, value)
+    logger.debug("<<< Exiting _map_param(value=%s)", value)
     return value
 
 
 def _get_bool(val):
+    logger.debug(">>> Entering _get_bool(val=%s)", val)
     if isinstance(val, bool):
         return val
     if isinstance(val, str):
@@ -55,14 +61,18 @@ def _get_bool(val):
             return True
         if val == "false":
             return False
+    logger.debug("<<< Exiting _get_bool(val=%s)", val)
     return None
 
 
 def _get_first_bool(*vals):
+    logger.debug(">>> Entering _get_first_bool()")
     for val in vals:
         converted = _get_bool(val)
+        logger.debug("_get_first_bool(): converted → %s", converted)
         if isinstance(converted, bool):
             return converted
+    logger.debug("<<< Exiting _get_first_bool()")
     return None
 
 
@@ -128,14 +138,20 @@ class OracleHook(DbApiHook):
 
     @property
     def service_name(self) -> str | None:
+        logger.debug(">>> Entering service_name()")
         if self._service_name is None:
             self._service_name = self.get_connection(self.get_conn_id()).extra_dejson.get("service_name")
+            logger.debug("service_name(): self._service_name → %s", self._service_name)
+        logger.debug("<<< Exiting service_name()")
         return self._service_name
 
     @property
     def sid(self) -> str | None:
+        logger.debug(">>> Entering sid()")
         if self._sid is None:
             self._sid = self.get_connection(self.get_conn_id()).extra_dejson.get("sid")
+            logger.debug("sid(): self._sid → %s", self._sid)
+        logger.debug("<<< Exiting sid()")
         return self._sid
 
     def get_conn(self) -> oracledb.Connection:
@@ -171,11 +187,20 @@ class OracleHook(DbApiHook):
            {"dsn": ("(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=host)(PORT=1521))(CONNECT_DATA=(SID=sid)))")}
 
         see more param detail in `oracledb.connect
+        logger.debug(">>> Entering get_conn()")
         <https://python-oracledb.readthedocs.io/en/latest/api_manual/module.html#oracledb.connect>`_
+        logger.error("Exception in get_conn()", exc_info=True)
 
 
         """
+        logger.debug("get_conn(): mod → %s", mod)
+        logger.debug("get_conn(): sid → %s", sid)
+        logger.debug("get_conn(self=%s): sid → %s", self, sid)
+        logger.debug("get_conn(self=%s): mod → %s", self, mod)
+        logger.debug("get_conn(self=%s): schema → %s", self, schema)
         conn = self.get_connection(self.get_conn_id())
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): conn → %s", conn)
         conn_config: dict[str, Any] = {"user": conn.login, "password": conn.password}
         sid = conn.extra_dejson.get("sid")
         mod = conn.extra_dejson.get("module")
@@ -185,9 +210,12 @@ class OracleHook(DbApiHook):
         # Parameters take precedence over connection config extra
         # Defaults to use thin mode if not provided in params or connection config extra
         thick_mode = _get_first_bool(self.thick_mode, conn.extra_dejson.get("thick_mode"))
+        logger.debug("get_conn(self=%s): thick_mode → %s", self, thick_mode)
+        logger.debug("get_conn(): thick_mode → %s", thick_mode)
         if thick_mode is True:
             if self.thick_mode_lib_dir is None:
                 self.thick_mode_lib_dir = conn.extra_dejson.get("thick_mode_lib_dir")
+                logger.debug("get_conn(): self.thick_mode_lib_dir → %s", self.thick_mode_lib_dir)
                 if not isinstance(self.thick_mode_lib_dir, (str, type(None))):
                     raise TypeError(
                         f"thick_mode_lib_dir expected str or None, "
@@ -195,11 +223,13 @@ class OracleHook(DbApiHook):
                     )
             if self.thick_mode_config_dir is None:
                 self.thick_mode_config_dir = conn.extra_dejson.get("thick_mode_config_dir")
+                logger.debug("get_conn(): self.thick_mode_config_dir → %s", self.thick_mode_config_dir)
                 if not isinstance(self.thick_mode_config_dir, (str, type(None))):
                     raise TypeError(
                         f"thick_mode_config_dir expected str or None, "
                         f"got {type(self.thick_mode_config_dir).__name__}"
                     )
+                    logger.debug("get_conn(self=%s): lib_dir → %s", self, lib_dir)
             oracledb.init_oracle_client(
                 lib_dir=self.thick_mode_lib_dir, config_dir=self.thick_mode_config_dir
             )

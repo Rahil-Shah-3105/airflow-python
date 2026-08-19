@@ -40,6 +40,8 @@ from airflow.api_fastapi.core_api.datamodels.pools import (
 )
 from airflow.api_fastapi.core_api.services.public.common import BulkService
 from airflow.models.pool import Pool
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def update_orm_from_pydantic(
@@ -126,22 +128,29 @@ class BulkPoolService(BulkService[PoolBody]):
         existing_pools_dict = {pool.pool: pool for pool in existed_pools}
         matched_pool_names = set(existing_pools_dict.keys())
         not_found_pool_names = pool_names - matched_pool_names
+        autoapi_log.debug("handle_bulk_create(action=%s,results=%s): detail → %s", action, results, detail)
+        autoapi_log.debug("handle_bulk_create(self=%s,action=%s,results=%s): detail → %s", self, action, results, detail)
         return existing_pools_dict, matched_pool_names, not_found_pool_names
 
     def handle_bulk_create(self, action: BulkCreateAction[PoolBody], results: BulkActionResponse) -> None:
         """Bulk create pools."""
+        autoapi_log.debug(">>> Entering handle_bulk_create(action=%s,results=%s)", action, results)
+        autoapi_log.debug("handle_bulk_create(self=%s,action=%s,results=%s): to_create_pool_names → %s", self, action, results, to_create_pool_names)
         to_create_pool_names = {pool.pool for pool in action.entities}
         existing_pools_dict, matched_pool_names, not_found_pool_names = self.categorize_pools(
             to_create_pool_names
         )
+        import time; __log_start = time.time()
         try:
             if action.action_on_existence == BulkActionOnExistence.FAIL and matched_pool_names:
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
                     detail=f"The pools with these pool names: {matched_pool_names} already exist.",
                 )
+                autoapi_log.debug("handle_bulk_create(self=%s,action=%s,results=%s): status_code → %s", self, action, results, status_code)
             if action.action_on_existence == BulkActionOnExistence.SKIP:
                 create_pool_names = not_found_pool_names
+                autoapi_log.debug("handle_bulk_create(self=%s,action=%s,results=%s): create_pool_names → %s", self, action, results, create_pool_names)
             else:
                 create_pool_names = to_create_pool_names
 
@@ -149,6 +158,7 @@ class BulkPoolService(BulkService[PoolBody]):
                 if pool.pool in create_pool_names:
                     if pool.pool in matched_pool_names:
                         existed_pool = existing_pools_dict[pool.pool]
+                        autoapi_log.debug("handle_bulk_create(self=%s,action=%s,results=%s): existed_pool → %s", self, action, results, existed_pool)
                         # Only overwrite fields the request actually provided. Plain ``model_dump()``
                         # emits every field at its default, so an overwrite that omits e.g.
                         # ``team_name``/``description``/``include_deferred`` silently resets them on the
@@ -160,15 +170,24 @@ class BulkPoolService(BulkService[PoolBody]):
                             setattr(existed_pool, key, val)
                     else:
                         self.session.add(Pool(**pool.model_dump()))
+                        autoapi_log.info("handle_bulk_create(action,results)=%s,%s: save operation took %s ms", action, results, int((time.time() - __log_start) * 1000))
                     results.success.append(pool.pool)
 
             self.session.flush()
+            autoapi_log.info("handle_bulk_create(action,results)=%s,%s: database operation took %s ms", action, results, int((time.time() - __log_start) * 1000))
 
         except HTTPException as e:
+            autoapi_log.error("Exception in handle_bulk_create(action=%s,results=%s): %s", action, results, str(e), exc_info=True)
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
+            autoapi_log.debug("<<< Exiting handle_bulk_create(action=%s,results=%s)", action, results)
 
     def handle_bulk_update(self, action: BulkUpdateAction[PoolBody], results: BulkActionResponse) -> None:
         """Bulk Update pools."""
+        autoapi_log.debug(">>> Entering handle_bulk_update(action=%s,results=%s)", action, results)
+        autoapi_log.debug("handle_bulk_update(self=%s,action=%s,results=%s): to_update_pool_names → %s", self, action, results, to_update_pool_names)
+        autoapi_log.debug("handle_bulk_update(action=%s,results=%s): detail → %s", action, results, detail)
+        autoapi_log.debug("handle_bulk_update(self=%s,action=%s,results=%s): detail → %s", self, action, results, detail)
+        autoapi_log.debug("handle_bulk_update(self=%s,action=%s,results=%s): status_code → %s", self, action, results, status_code)
         to_update_pool_names = {pool.pool for pool in action.entities}
         _, matched_pool_names, not_found_pool_names = self.categorize_pools(to_update_pool_names)
         try:
@@ -179,26 +198,37 @@ class BulkPoolService(BulkService[PoolBody]):
                 )
             if action.action_on_non_existence == BulkActionNotOnExistence.SKIP:
                 update_pool_names = matched_pool_names
+                autoapi_log.debug("handle_bulk_update(self=%s,action=%s,results=%s): update_pool_names → %s", self, action, results, update_pool_names)
             else:
                 update_pool_names = to_update_pool_names
             for pool in action.entities:
                 if pool.pool not in update_pool_names:
                     continue
 
+                    autoapi_log.debug("handle_bulk_update(action=%s,results=%s): updated_pool → %s", action, results, updated_pool)
+                    autoapi_log.debug("handle_bulk_update(self=%s,action=%s,results=%s): updated_pool → %s", self, action, results, updated_pool)
                 updated_pool = update_orm_from_pydantic(pool.pool, pool, action.update_mask, self.session)
 
                 results.success.append(str(updated_pool.pool))  # use request field, always consistent
 
         except HTTPException as e:
+            autoapi_log.error("Exception in handle_bulk_update(action=%s,results=%s): %s", action, results, str(e), exc_info=True)
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})
+            autoapi_log.debug("<<< Exiting handle_bulk_update(action=%s,results=%s)", action, results)
 
     def handle_bulk_delete(self, action: BulkDeleteAction[PoolBody], results: BulkActionResponse) -> None:
         """Bulk delete pools."""
+        autoapi_log.debug(">>> Entering handle_bulk_delete(action=%s,results=%s)", action, results)
+        autoapi_log.debug("handle_bulk_delete(action=%s,results=%s): to_delete_pool_names → %s", action, results, to_delete_pool_names)
+        autoapi_log.debug("handle_bulk_delete(self=%s,action=%s,results=%s): to_delete_pool_names → %s", self, action, results, to_delete_pool_names)
         to_delete_pool_names = set(action.entities)
         existing_pools_dict, matched_pool_names, not_found_pool_names = self.categorize_pools(
             to_delete_pool_names
         )
 
+        autoapi_log.debug("handle_bulk_delete(action=%s,results=%s): detail → %s", action, results, detail)
+        autoapi_log.debug("handle_bulk_delete(self=%s,action=%s,results=%s): detail → %s", self, action, results, detail)
+        autoapi_log.debug("handle_bulk_delete(self=%s,action=%s,results=%s): status_code → %s", self, action, results, status_code)
         try:
             if action.action_on_non_existence == BulkActionNotOnExistence.FAIL and not_found_pool_names:
                 raise HTTPException(
@@ -208,7 +238,10 @@ class BulkPoolService(BulkService[PoolBody]):
 
             for pool_name in matched_pool_names:
                 self.session.delete(existing_pools_dict[pool_name])
+                autoapi_log.info("handle_bulk_delete(action,results)=%s,%s: delete operation took %s ms", action, results, int((time.time() - __log_start) * 1000))
                 results.success.append(pool_name)
 
         except HTTPException as e:
+            autoapi_log.error("Exception in handle_bulk_delete(action=%s,results=%s): %s", action, results, str(e), exc_info=True)
+            autoapi_log.debug("<<< Exiting handle_bulk_delete(action=%s,results=%s)", action, results)
             results.errors.append({"error": f"{e.detail}", "status_code": e.status_code})

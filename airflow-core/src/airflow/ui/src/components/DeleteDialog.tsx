@@ -18,6 +18,7 @@
  */
 import { Button, Heading, HStack, Text } from "@chakra-ui/react";
 import React from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
 
@@ -44,6 +45,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
   title,
   warningText,
 }) => {
+logger.debug(`>>> Entering DeleteDialog(deleteButtonText=${deleteButtonText},isDeleting=${isDeleting},onClose=${onClose},onDelete=${onDelete},open=${open},resourceName=${resourceName},title=${title},warningText=${warningText})`);
   const { t: translate } = useTranslation("common");
 
   return (
@@ -78,6 +80,7 @@ const DeleteDialog: React.FC<DeleteDialogProps> = ({
       </Dialog.Content>
     </Dialog.Root>
   );
+logger.debug(`<<< Exiting DeleteDialog(deleteButtonText=${deleteButtonText},isDeleting=${isDeleting},onClose=${onClose},onDelete=${onDelete},open=${open},resourceName=${resourceName},title=${title},warningText=${warningText})`);
 };
 
 export default DeleteDialog;

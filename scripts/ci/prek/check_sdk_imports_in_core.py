@@ -29,12 +29,17 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import find_import_violations, report_import_violations
+import logging
+logger = logging.getLogger(__name__)
 
 NOCHECK_CODE = "SDK001"
 
 
 def check_file_for_sdk_imports(file_path: Path) -> list[tuple[int, str]]:
     """Check file for airflow.sdk imports. Returns list of (line_num, import_statement)."""
+    logger.debug(">>> Entering check_file_for_sdk_imports(file_path=%s)", file_path)
+    logger.debug("check_file_for_sdk_imports(file_path=%s): nocheck_code → %s", file_path, nocheck_code)
+    logger.debug("<<< Exiting check_file_for_sdk_imports(file_path=%s)", file_path)
     return find_import_violations(
         file_path,
         is_violating_module=lambda module: "airflow.sdk" in module,
@@ -43,11 +48,18 @@ def check_file_for_sdk_imports(file_path: Path) -> list[tuple[int, str]]:
 
 
 def main():
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description="Check for SDK imports in airflow-core files")
+    logger.debug("main(): parser → %s", parser)
     parser.add_argument("files", nargs="*", help="Files to check")
     args = parser.parse_args()
+    logger.debug("main(): args → %s", args)
 
     if not args.files:
+        logger.debug("main(): violation_label → %s", violation_label)
+        logger.debug("main(): only_python_files → %s", only_python_files)
+        logger.debug("main(): check_func → %s", check_func)
+        logger.debug("<<< Exiting main()")
         return
 
     report_import_violations(
@@ -57,6 +69,7 @@ def main():
         nocheck_code=NOCHECK_CODE,
         only_python_files=True,
     )
+    logger.debug("main(): nocheck_code → %s", nocheck_code)
 
 
 if __name__ == "__main__":

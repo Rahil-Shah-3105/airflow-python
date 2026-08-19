@@ -67,6 +67,8 @@ class S3DagBundle(BaseDagBundle):
         self._s3_hook: S3Hook | None = None
 
     def _initialize(self):
+        log.debug(">>> Entering _initialize()")
+        import time; __log_start = time.time()
         with self.lock():
             if not self.s3_dags_dir.exists():
                 self._log.info("Creating local Dags directory: %s", self.s3_dags_dir)
@@ -80,28 +82,37 @@ class S3DagBundle(BaseDagBundle):
 
             if self.prefix:
                 # don't check when prefix is ""
+                log.debug("_initialize(self=%s): bucket_name → %s", self, bucket_name)
                 if not self.s3_hook.check_for_prefix(
                     bucket_name=self.bucket_name, prefix=self.prefix, delimiter="/"
                 ):
                     raise AirflowException(
                         f"S3 prefix 's3://{self.bucket_name}/{self.prefix}' does not exist."
                     )
+                    log.debug("<<< Exiting _initialize()")
+                    log.info("_initialize()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
             self.refresh()
 
     def initialize(self) -> None:
+        log.debug(">>> Entering initialize()")
         self._initialize()
+        log.debug("<<< Exiting initialize()")
         super().initialize()
 
     @property
     def s3_hook(self):
+        log.debug(">>> Entering s3_hook()")
         if self._s3_hook is None:
             try:
                 self._s3_hook: S3Hook = S3Hook(aws_conn_id=self.aws_conn_id)  # Initialize S3 hook.
             except AirflowException as e:
                 self._log.warning("Could not create S3Hook for connection %s: %s", self.aws_conn_id, e)
+        log.debug("<<< Exiting s3_hook()")
         return self._s3_hook
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return (
             f"<S3DagBundle("
             f"name={self.name!r}, "
@@ -113,17 +124,26 @@ class S3DagBundle(BaseDagBundle):
 
     def get_current_version(self) -> str | None:
         """Return the current version of the Dag bundle. Currently not supported."""
+        log.debug(">>> Entering get_current_version()")
+        log.debug("<<< Exiting get_current_version()")
         return None
 
     @property
     def path(self) -> Path:
         """Return the local path to the Dag files."""
+        log.debug(">>> Entering path()")
+        log.debug("<<< Exiting path()")
+        log.debug("refresh(self=%s): bucket_name → %s", self, bucket_name)
         return self.s3_dags_dir  # Path where Dags are downloaded.
 
     def refresh(self) -> None:
         """Refresh the Dag bundle by re-downloading the Dags from S3."""
+        log.debug(">>> Entering refresh()")
         if self.version:
             raise AirflowException("Refreshing a specific version is not supported")
+            log.debug("refresh(self=%s): delete_stale → %s", self, delete_stale)
+            log.debug("refresh(self=%s): local_dir → %s", self, local_dir)
+            log.debug("refresh(self=%s): s3_prefix → %s", self, s3_prefix)
 
         with self.lock():
             self._log.debug(
@@ -135,6 +155,7 @@ class S3DagBundle(BaseDagBundle):
                 local_dir=self.s3_dags_dir,
                 delete_stale=True,
             )
+            log.debug("<<< Exiting refresh()")
 
     def view_url(self, version: str | None = None) -> str | None:
         """
@@ -143,10 +164,13 @@ class S3DagBundle(BaseDagBundle):
         This method is deprecated and will be removed when the minimum supported Airflow version is 3.1.
         Use `view_url_template` instead.
         """
+        log.debug(">>> Entering view_url(version=%s)", version)
+        log.debug("<<< Exiting view_url(version=%s)", version)
         return self.view_url_template()
 
     def view_url_template(self) -> str | None:
         """Return a URL for viewing the Dags in S3. Currently, versioning is not supported."""
+        log.debug(">>> Entering view_url_template()")
         if self.version:
             raise AirflowException("S3 url with version is not supported")
         if hasattr(self, "_view_url_template") and self._view_url_template:
@@ -156,10 +180,12 @@ class S3DagBundle(BaseDagBundle):
             return self._view_url_template
         # https://<bucket-name>.s3.<region>.amazonaws.com/<object-key>
         url = f"https://{self.bucket_name}.s3"
+        log.info("view_url_template(self=%s): url → %s", self, url)
         if self.s3_hook.region_name:
             url += f".{self.s3_hook.region_name}"
         url += ".amazonaws.com"
         if self.prefix:
             url += f"/{self.prefix}"
 
+        log.debug("<<< Exiting view_url_template()")
         return url

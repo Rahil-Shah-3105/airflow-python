@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,6 +27,7 @@ interface MaintenanceExitButtonProps {
 }
 
 export const MaintenanceExitButton = ({ onExitMaintenance, workerName }: MaintenanceExitButtonProps) => {
+logger.debug(`>>> Entering MaintenanceExitButton(onExitMaintenance=${onExitMaintenance},workerName=${workerName})`);
   const { onClose, onOpen, open } = useDisclosure();
 
   const exitMaintenanceMutation = useUiServiceExitWorkerMaintenance({
@@ -47,9 +49,12 @@ export const MaintenanceExitButton = ({ onExitMaintenance, workerName }: Mainten
   });
 
   const exitMaintenance = () => {
+	logger.debug('>>> Entering exitMaintenance()');
     exitMaintenanceMutation.mutate({ workerName });
+	logger.debug('<<< Exiting exitMaintenance()');
   };
 
+logger.debug(`<<< Exiting MaintenanceExitButton(onExitMaintenance=${onExitMaintenance},workerName=${workerName})`);
   return (
     <>
       <IconButton

@@ -75,6 +75,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import TypedDict
+import logging
+logger = logging.getLogger(__name__)
 
 ISO_SUFFIX_Z = "Z"
 PREPARE_BREEZE_STEP_PREFIX = "Prepare breeze & CI image"
@@ -87,25 +89,31 @@ class JobDuration(TypedDict):
 
 def env_float(name: str, default: float) -> float:
     """Read a float environment variable, falling back to ``default`` when unset/invalid."""
+    logger.debug(">>> Entering env_float(name=%s,default=%s)", name, default)
     raw = os.environ.get(name)
+    logger.debug("env_float(name=%s,default=%s): raw → %s", name, default, raw)
     if raw is None or raw.strip() == "":
         return default
     try:
         return float(raw)
     except ValueError:
         print(f"Invalid float for {name}={raw!r}; using default {default}", file=sys.stderr)
+        logger.debug("<<< Exiting env_float(name=%s,default=%s)", name, default)
         return default
 
 
 def env_int(name: str, default: int) -> int:
     """Read an int environment variable, falling back to ``default`` when unset/invalid."""
+    logger.debug(">>> Entering env_int(name=%s,default=%s)", name, default)
     raw = os.environ.get(name)
+    logger.debug("env_int(name=%s,default=%s): raw → %s", name, default, raw)
     if raw is None or raw.strip() == "":
         return default
     try:
         return int(raw)
     except ValueError:
         print(f"Invalid int for {name}={raw!r}; using default {default}", file=sys.stderr)
+        logger.debug("<<< Exiting env_int(name=%s,default=%s)", name, default)
         return default
 
 
@@ -119,9 +127,11 @@ def env_bool(name: str, default: bool) -> bool:
 
 def escape_slack_mrkdwn(text: str) -> str:
     """Escape special characters for Slack mrkdwn format."""
+    logger.debug(">>> Entering escape_slack_mrkdwn(text=%s)", text)
     text = text.replace("&", "&amp;")
     text = text.replace("<", "&lt;")
     text = text.replace(">", "&gt;")
+    logger.debug("<<< Exiting escape_slack_mrkdwn(text=%s)", text)
     return text
 
 
@@ -132,18 +142,23 @@ def gh_api(endpoint: str, **kwargs: str) -> str | None:
     parameters are present, which makes read-only endpoints (such as the
     workflow runs list) return 404.
     """
+    logger.debug(">>> Entering gh_api(endpoint=%s)", endpoint)
     cmd = ["gh", "api", "--method", "GET", endpoint]
+    logger.debug("gh_api(endpoint=%s): cmd → %s", endpoint, cmd)
     for key, value in kwargs.items():
         cmd.extend(["-f", f"{key}={value}"])
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    logger.debug("gh_api(endpoint=%s): result → %s", endpoint, result)
     if result.returncode != 0:
         print(f"gh api error for {endpoint}: {result.stderr}", file=sys.stderr)
         return None
+    logger.debug("<<< Exiting gh_api(endpoint=%s)", endpoint)
     return result.stdout.strip()
 
 
 def parse_iso(timestamp: str | None) -> datetime | None:
     """Parse an ISO-8601 timestamp (with trailing ``Z``) to an aware datetime."""
+    logger.debug(">>> Entering parse_iso(timestamp=%s)", timestamp)
     if not timestamp:
         return None
     try:
@@ -152,6 +167,8 @@ def parse_iso(timestamp: str | None) -> datetime | None:
             timestamp = timestamp[:-1] + "+00:00"
         return datetime.fromisoformat(timestamp)
     except ValueError:
+        logger.error("Exception in parse_iso(timestamp=%s)", timestamp, exc_info=True)
+        logger.debug("<<< Exiting parse_iso(timestamp=%s)", timestamp)
         return None
 
 
@@ -159,9 +176,11 @@ def duration_seconds(start: str | None, end: str | None) -> float | None:
     """Return the number of seconds between two ISO timestamps, or None if unparsable."""
     start_dt = parse_iso(start)
     end_dt = parse_iso(end)
+    logger.debug("duration_seconds(start=%s,end=%s): end_dt → %s", start, end, end_dt)
     if start_dt is None or end_dt is None:
         return None
     seconds = (end_dt - start_dt).total_seconds()
+    logger.debug("duration_seconds(start=%s,end=%s): seconds → %s", start, end, seconds)
     if seconds < 0:
         return None
     return seconds
@@ -169,27 +188,37 @@ def duration_seconds(start: str | None, end: str | None) -> float | None:
 
 def median(values: list[float]) -> float:
     """Return the median of a non-empty list of values."""
+    logger.debug(">>> Entering median(values=%s)", values)
     ordered = sorted(values)
+    logger.debug("median(values=%s): ordered → %s", values, ordered)
     n = len(ordered)
+    logger.debug("median(values=%s): n → %s", values, n)
     mid = n // 2
+    logger.debug("median(values=%s): mid → %s", values, mid)
     if n % 2 == 1:
         return ordered[mid]
+    logger.debug("<<< Exiting median(values=%s)", values)
     return (ordered[mid - 1] + ordered[mid]) / 2
 
 
 def format_duration(seconds: float) -> str:
     """Format a duration in seconds as e.g. ``29m 41s``."""
+    logger.debug(">>> Entering format_duration(seconds=%s)", seconds)
     total = int(round(seconds))
+    logger.debug("format_duration(seconds=%s): total → %s", seconds, total)
     minutes, secs = divmod(total, 60)
     if minutes == 0:
         return f"{secs}s"
+    logger.debug("<<< Exiting format_duration(seconds=%s)", seconds)
     return f"{minutes}m {secs:02d}s"
 
 
 def format_duration_delta(seconds: float) -> str:
     """Format a duration delta with an explicit sign."""
+    logger.debug(">>> Entering format_duration_delta(seconds=%s)", seconds)
     if seconds < 0:
         return f"-{format_duration(abs(seconds))}"
+    logger.debug("<<< Exiting format_duration_delta(seconds=%s)", seconds)
     return f"+{format_duration(seconds)}"
 
 
@@ -251,11 +280,14 @@ def get_recent_runs(
 
 def get_prepare_breeze_step_duration(job: dict) -> float | None:
     """Return the prepare breeze step duration for a job, when the step exists."""
+    logger.debug(">>> Entering get_prepare_breeze_step_duration(job=%s)", job)
     for step in job.get("steps", []):
         name = step.get("name", "")
+        logger.debug("get_prepare_breeze_step_duration(job=%s): name → %s", job, name)
         if not name.startswith(PREPARE_BREEZE_STEP_PREFIX):
             continue
         return duration_seconds(step.get("startedAt"), step.get("completedAt"))
+    logger.debug("<<< Exiting get_prepare_breeze_step_duration(job=%s)", job)
     return None
 
 
@@ -268,7 +300,10 @@ def calculate_work_duration(job_data: JobDuration) -> float:
     actual test/work time, so image build is discounted from it and watched
     separately by :func:`detect_image_build_regression`.
     """
+    logger.debug(">>> Entering calculate_work_duration(job_data=%s)", job_data)
     prepare_breeze = job_data["prepare_breeze_duration"] or 0.0
+    logger.debug("calculate_work_duration(job_data=%s): prepare_breeze → %s", job_data, prepare_breeze)
+    logger.debug("<<< Exiting calculate_work_duration(job_data=%s)", job_data)
     return max(job_data["duration"] - prepare_breeze, 0.0)
 
 
@@ -279,11 +314,13 @@ def calculate_image_build_seconds(jobs: dict[str, JobDuration]) -> float | None:
     duration across the run's jobs is a robust single figure for that run
     (ignoring jobs where the step is absent). None when no job recorded it.
     """
+    logger.debug(">>> Entering calculate_image_build_seconds(jobs=%s)", jobs)
     values = [
         job["prepare_breeze_duration"] for job in jobs.values() if job["prepare_breeze_duration"] is not None
     ]
     if not values:
         return None
+    logger.debug("<<< Exiting calculate_image_build_seconds(jobs=%s)", jobs)
     return median(values)
 
 
@@ -293,7 +330,12 @@ def get_run_jobs(repo: str, run_id: int) -> dict[str, JobDuration]:
     Only jobs that completed successfully are included, so that a job which was
     cancelled or skipped on a particular run does not pollute its duration trend.
     """
+    logger.debug(">>> Entering get_run_jobs(repo=%s,run_id=%s)", repo, run_id)
+    logger.debug("get_run_jobs(repo=%s,run_id=%s): check → %s", repo, run_id, check)
+    logger.debug("get_run_jobs(repo=%s,run_id=%s): text → %s", repo, run_id, text)
+    logger.debug("get_run_jobs(repo=%s,run_id=%s): capture_output → %s", repo, run_id, capture_output)
     result = subprocess.run(
+    logger.debug("get_run_jobs(repo=%s,run_id=%s): result → %s", repo, run_id, result)
         ["gh", "run", "view", str(run_id), "--repo", repo, "--json", "jobs"],
         capture_output=True,
         text=True,
@@ -304,7 +346,9 @@ def get_run_jobs(repo: str, run_id: int) -> dict[str, JobDuration]:
         return {}
     try:
         data = json.loads(result.stdout)
+        logger.debug("get_run_jobs(repo=%s,run_id=%s): data → %s", repo, run_id, data)
     except json.JSONDecodeError:
+        logger.error("Exception in get_run_jobs(repo=%s,run_id=%s)", repo, run_id, exc_info=True)
         return {}
 
     durations: dict[str, JobDuration] = {}
@@ -312,16 +356,20 @@ def get_run_jobs(repo: str, run_id: int) -> dict[str, JobDuration]:
         if job.get("conclusion") != "success":
             continue
         seconds = duration_seconds(job.get("startedAt"), job.get("completedAt"))
+        logger.debug("get_run_jobs(repo=%s,run_id=%s): seconds → %s", repo, run_id, seconds)
         if seconds is None:
             continue
         name = job.get("name", "unknown")
+        logger.debug("get_run_jobs(repo=%s,run_id=%s): name → %s", repo, run_id, name)
         # A matrix can surface the same job name more than once per run; keep the longest.
         existing = durations.get(name)
+        logger.debug("get_run_jobs(repo=%s,run_id=%s): existing → %s", repo, run_id, existing)
         if existing is None or seconds > existing["duration"]:
             durations[name] = {
                 "duration": seconds,
                 "prepare_breeze_duration": get_prepare_breeze_step_duration(job),
             }
+    logger.debug("<<< Exiting get_run_jobs(repo=%s,run_id=%s)", repo, run_id)
     return durations
 
 
@@ -358,6 +406,8 @@ def fetch_run_jobs_map(repo: str, runs: list[dict]) -> dict[int, dict[str, JobDu
     Shared by the per-job trend, the overall-run image-build discount, and the
     image-build persistence check so the jobs of each run are fetched only once.
     """
+    logger.debug(">>> Entering fetch_run_jobs_map(repo=%s,runs=%s)", repo, runs)
+    logger.debug("<<< Exiting fetch_run_jobs_map(repo=%s,runs=%s)", repo, runs)
     return {run["id"]: get_run_jobs(repo, run["id"]) for run in runs}
 
 
@@ -535,7 +585,7 @@ def format_slack_message(
         for reg in job_regressions[:15]:
             lines.append(
                 f"• *{escape_slack_mrkdwn(reg['job'])}* — "
-                f"{format_duration(reg['baseline'])} → *{format_duration(reg['latest'])}* "
+            f"{format_duration(reg['baseline'])} → *{format_duration(reg['latest'])}* "
                 f"(+{round(reg['rel_increase'] * 100, 1)}%)"
             )
         text = "\n".join(lines)
@@ -673,46 +723,68 @@ def write_step_summary(
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     repo = os.environ.get("GITHUB_REPOSITORY", "apache/airflow")
+    logger.debug("main(): repo → %s", repo)
     workflow = os.environ.get("WORKFLOW_NAME", "ci-amd.yml")
     branch = os.environ.get("BRANCH", "main")
+    logger.debug("main(): workflow → %s", workflow)
     event = os.environ.get("EVENT", "schedule")
     max_runs = env_int("MAX_RUNS", 25)
+    logger.debug("main(): branch → %s", branch)
     latest_runs_count = env_int("LATEST_RUNS", 1)
     min_baseline_runs = env_int("MIN_BASELINE_RUNS", 5)
+    logger.debug("main(): event → %s", event)
     rel_threshold = env_float("REL_THRESHOLD", 0.25)
     min_abs_increase_seconds = env_float("MIN_ABS_INCREASE_MINUTES", 5.0) * 60
+    logger.debug("main(): max_runs → %s", max_runs)
     job_min_abs_increase_seconds = env_float("JOB_MIN_ABS_INCREASE_MINUTES", 3.0) * 60
     image_build_persistence_days = env_float("IMAGE_BUILD_PERSISTENCE_DAYS", 2.0)
+    logger.debug("main(): latest_runs_count → %s", latest_runs_count)
     do_analyze_jobs = env_bool("ANALYZE_JOBS", True)
     only_successful = env_bool("ONLY_SUCCESSFUL", True)
+    logger.debug("main(): min_baseline_runs → %s", min_baseline_runs)
     channel = os.environ.get("SLACK_CHANNEL", "internal-airflow-ci-cd")
     output_file = Path(os.environ.get("OUTPUT_FILE", "slack-message.json"))
+    logger.debug("main(): rel_threshold → %s", rel_threshold)
 
     event_label = event or "all events"
+    logger.debug("main(): min_abs_increase_seconds → %s", min_abs_increase_seconds)
     print(f"Analyzing CI durations for {repo} ({workflow} on {branch}, event={event_label})")
     print(f"Window: up to {max_runs} completed runs; latest {latest_runs_count} vs baseline.")
+    logger.debug("main(): job_min_abs_increase_seconds → %s", job_min_abs_increase_seconds)
 
     runs = get_recent_runs(repo, workflow, branch, max_runs, only_successful, event)
+    logger.debug("main(): image_build_persistence_days → %s", image_build_persistence_days)
     if len(runs) < latest_runs_count + min_baseline_runs:
         print(
             f"Not enough runs to establish a trend "
             f"(found {len(runs)}, need {latest_runs_count + min_baseline_runs}). Skipping."
         )
+        logger.debug("main(): do_analyze_jobs → %s", do_analyze_jobs)
         _write_outputs(False, False, 0, False)
         sys.exit(0)
+        logger.debug("main(): only_successful → %s", only_successful)
 
     latest_runs = runs[:latest_runs_count]
+    logger.debug("main(): channel → %s", channel)
     baseline_runs = runs[latest_runs_count:]
     print(f"Latest runs: {len(latest_runs)}; baseline runs: {len(baseline_runs)}.")
+    logger.debug("main(): output_file → %s", output_file)
 
     # Fetch each run's jobs once: they feed the image-build discount below, the
+    logger.debug("main(): event_label → %s", event_label)
     # per-job trend, and the image-build persistence check.
     jobs_by_run_id = fetch_run_jobs_map(repo, runs) if do_analyze_jobs else {}
+    logger.debug("main(): runs → %s", runs)
 
+    logger.debug("<<< Exiting main()")
     def calculate_adjusted_run_duration(run: dict) -> float:
         """Run wall-clock with the image-build component of its critical path removed."""
+        logger.debug(">>> Entering calculate_adjusted_run_duration(run=%s)", run)
         image_build = calculate_image_build_seconds(jobs_by_run_id.get(run["id"], {})) or 0.0
+        logger.debug("calculate_adjusted_run_duration(run=%s): image_build → %s", run, image_build)
+        logger.debug("<<< Exiting calculate_adjusted_run_duration(run=%s)", run)
         return max(run["duration"] - image_build, 0.0)
 
     overall_regression = detect_regression(

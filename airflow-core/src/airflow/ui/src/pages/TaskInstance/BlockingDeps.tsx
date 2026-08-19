@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { useTaskInstanceServiceGetTaskInstanceDependencies } from "openapi/queries";
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type BlockingDepsProps = {
   readonly refetchInterval: number | false;
@@ -28,6 +29,7 @@ type BlockingDepsProps = {
 };
 
 export const BlockingDeps = ({ refetchInterval, taskInstance }: BlockingDepsProps) => {
+logger.debug(`>>> Entering BlockingDeps(refetchInterval=${refetchInterval},taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation("dag");
   const { data } = useTaskInstanceServiceGetTaskInstanceDependencies(
     {
@@ -43,6 +45,7 @@ export const BlockingDeps = ({ refetchInterval, taskInstance }: BlockingDepsProp
   );
 
   if (data === undefined || data.dependencies.length < 1) {
+logger.debug(`<<< Exiting BlockingDeps(refetchInterval=${refetchInterval},taskInstance=${taskInstance})`);
     return undefined;
   }
 

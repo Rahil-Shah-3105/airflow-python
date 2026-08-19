@@ -41,6 +41,8 @@ from airflow.utils.net import get_hostname
 from airflow.utils.platform import getuser
 from airflow.utils.session import NEW_SESSION, create_session, provide_session
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JobState(str, Enum):
@@ -52,6 +54,8 @@ class JobState(str, Enum):
     FAILED = "failed"
 
     def __str__(self) -> str:
+        autoapi_log.debug(">>> Entering __str__()")
+        autoapi_log.debug("<<< Exiting __str__()")
         return self.value
 
 
@@ -60,23 +64,29 @@ if TYPE_CHECKING:
 
 
 def _resolve_dagrun_model():
+    autoapi_log.debug(">>> Entering _resolve_dagrun_model()")
     from airflow.models.dagrun import DagRun
 
+    autoapi_log.debug("<<< Exiting _resolve_dagrun_model()")
     return DagRun
 
 
 @lru_cache
 def health_check_threshold(job_type: str, heartrate: int) -> int | float:
+    autoapi_log.debug(">>> Entering health_check_threshold(job_type=%s,heartrate=%s)", job_type, heartrate)
+    autoapi_log.debug("health_check_threshold(job_type=%s,heartrate=%s): grace_multiplier → %s", job_type, heartrate, grace_multiplier)
     grace_multiplier = 2.1
     health_check_threshold_value: int | float
     if job_type == "SchedulerJob":
         health_check_threshold_value = conf.getint("scheduler", "scheduler_health_check_threshold")
+        autoapi_log.debug("health_check_threshold(job_type=%s,heartrate=%s): health_check_threshold_value → %s", job_type, heartrate, health_check_threshold_value)
     elif job_type == "TriggererJob":
         health_check_threshold_value = conf.getfloat("triggerer", "triggerer_health_check_threshold")
     elif job_type == "DagProcessorJob":
         health_check_threshold_value = conf.getint("dag_processor", "health_check_threshold")
     else:
         health_check_threshold_value = heartrate * grace_multiplier
+    autoapi_log.debug("<<< Exiting health_check_threshold(job_type=%s,heartrate=%s)", job_type, heartrate)
     return health_check_threshold_value
 
 
@@ -134,24 +144,35 @@ class Job(Base, LoggingMixin):
     """
 
     def __init__(self, heartrate=None, **kwargs):
+        autoapi_log.debug(">>> Entering __init__(heartrate=%s)", heartrate)
         # Save init parameters as DB fields
         self.heartbeat_failed = False
+        autoapi_log.debug("__init__(self=%s,heartrate=%s): self.heartbeat_failed → %s", self, heartrate, self.heartbeat_failed)
+        autoapi_log.debug("__init__(heartrate=%s): self.hostname → %s", heartrate, self.hostname)
+        autoapi_log.debug("__init__(heartrate=%s): self.start_date → %s", heartrate, self.start_date)
+        autoapi_log.debug("__init__(heartrate=%s): self.latest_heartbeat → %s", heartrate, self.latest_heartbeat)
+        autoapi_log.debug("__init__(self=%s,heartrate=%s): self.previous_heartbeat → %s", self, heartrate, self.previous_heartbeat)
         self.hostname = get_hostname()
         self.start_date = timezone.utcnow()
         self.latest_heartbeat = timezone.utcnow()
         self.previous_heartbeat = None
         if heartrate is not None:
             self.heartrate = heartrate
+            autoapi_log.debug("__init__(self=%s,heartrate=%s): self.heartrate → %s", self, heartrate, self.heartrate)
+            autoapi_log.debug("__init__(heartrate=%s): self.unixname → %s", heartrate, self.unixname)
         self.unixname = getuser()
         self.max_tis_per_query: int = conf.getint("scheduler", "max_tis_per_query")
         try:
             get_listener_manager().hook.on_starting(component=self)
         except Exception:
             self.log.exception("error calling listener")
+        autoapi_log.debug("<<< Exiting __init__(heartrate=%s)", heartrate)
         super().__init__(**kwargs)
 
     @cached_property
     def heartrate(self) -> float:
+        autoapi_log.debug(">>> Entering heartrate()")
+        autoapi_log.debug("<<< Exiting heartrate()")
         return Job._heartrate(str(self.job_type))
 
     def is_alive(self) -> bool:
@@ -161,7 +182,14 @@ class Job(Base, LoggingMixin):
         We define alive as in a state of RUNNING, and having sent a heartbeat
         within a multiple of the heartrate (default of 2.1)
         """
+        autoapi_log.debug(">>> Entering is_alive()")
+        autoapi_log.debug("is_alive(): threshold_value → %s", threshold_value)
+        autoapi_log.debug("is_alive(self=%s): state → %s", self, state)
+        autoapi_log.debug("is_alive(self=%s): latest_heartbeat → %s", self, latest_heartbeat)
+        autoapi_log.debug("is_alive(self=%s): health_check_threshold_value → %s", self, health_check_threshold_value)
+        autoapi_log.debug("is_alive(self=%s): threshold_value → %s", self, threshold_value)
         threshold_value = health_check_threshold(self.job_type, self.heartrate)
+        autoapi_log.debug("<<< Exiting is_alive()")
         return Job._is_alive(
             state=self.state,
             health_check_threshold_value=threshold_value,
@@ -171,21 +199,28 @@ class Job(Base, LoggingMixin):
     @provide_session
     def kill(self, *, session: Session = NEW_SESSION) -> NoReturn:
         """Handle on_kill callback and updates state in database."""
+        autoapi_log.debug(">>> Entering kill(session=%s)", session)
+        import time; __log_start = time.time()
         try:
             self.on_kill()
         except Exception as e:
             self.log.error("on_kill() method failed: %s", e)
 
         job = session.scalar(select(Job).where(Job.id == self.id).limit(1))
+        autoapi_log.info("kill(session)=%s: find operation took %s ms", session, int((time.time() - __log_start) * 1000))
         if job is not None:
             job.end_date = timezone.utcnow()
             session.merge(job)
+            autoapi_log.info("kill(session)=%s: update operation took %s ms", session, int((time.time() - __log_start) * 1000))
             session.commit()
+        autoapi_log.debug("<<< Exiting kill(session=%s)", session)
         raise AirflowException("Job shut down externally.")
 
     def on_kill(self):
         """Will be called when an external kill command is received."""
+        autoapi_log.debug(">>> Entering on_kill()")
 
+        autoapi_log.debug("<<< Exiting on_kill()")
     @provide_session
     def heartbeat(self, heartbeat_callback: Callable[..., None], *, session: Session = NEW_SESSION) -> None:
         """
@@ -206,10 +241,13 @@ class Job(Base, LoggingMixin):
         :param heartbeat_callback: Callback that will be run when the heartbeat is recorded in the Job
         :param session to use for saving the job
         """
+        autoapi_log.debug(">>> Entering heartbeat(heartbeat_callback=%s,session=%s)", heartbeat_callback, session)
+        autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): previous_heartbeat → %s", self, heartbeat_callback, session, previous_heartbeat)
         previous_heartbeat = self.latest_heartbeat
         try:
             # This will cause it to load from the db
             session.merge(self)
+            autoapi_log.info("heartbeat(heartbeat_callback,session)=%s,%s: update operation took %s ms", heartbeat_callback, session, int((time.time() - __log_start) * 1000))
             previous_heartbeat = self.latest_heartbeat
 
             if self.state == JobState.RESTARTING:
@@ -218,23 +256,28 @@ class Job(Base, LoggingMixin):
             # Figure out how long to sleep for
             sleep_for: float = 0
             if self.latest_heartbeat:
+                autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): seconds_remaining → %s", self, heartbeat_callback, session, seconds_remaining)
                 seconds_remaining = (
                     self.heartrate - (timezone.utcnow() - self.latest_heartbeat).total_seconds()
                 )
                 sleep_for = max(0, seconds_remaining)
+                autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): sleep_for → %s", self, heartbeat_callback, session, sleep_for)
             sleep(sleep_for)
             # Update last heartbeat time
             with create_session() as session:
+                autoapi_log.error("Exception in heartbeat(heartbeat_callback=%s,session=%s)", heartbeat_callback, session, exc_info=True)
                 # Make the session aware of this object
                 session.merge(self)
                 self.latest_heartbeat = timezone.utcnow()
                 session.commit()
+                autoapi_log.info("heartbeat(heartbeat_callback,session)=%s,%s: database operation took %s ms", heartbeat_callback, session, int((time.time() - __log_start) * 1000))
                 time_since_last_heartbeat: float = (
                     0
                     if previous_heartbeat is None
                     else (timezone.utcnow() - previous_heartbeat).total_seconds()
                 )
                 health_check_threshold_value = health_check_threshold(self.job_type, self.heartrate)
+                autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): health_check_threshold_value → %s", self, heartbeat_callback, session, health_check_threshold_value)
                 if time_since_last_heartbeat > health_check_threshold_value:
                     self.log.info("Heartbeat recovered after %.2f seconds", time_since_last_heartbeat)
                 # At this point, the DB has updated.
@@ -242,12 +285,14 @@ class Job(Base, LoggingMixin):
                 heartbeat_callback(session=session)
             self.log.debug("[heartbeat]")
             self.heartbeat_failed = False
+            autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): self.heartbeat_failed → %s", self, heartbeat_callback, session, self.heartbeat_failed)
         except OperationalError:
             stats.incr(convert_camel_to_snake(self.__class__.__name__) + "_heartbeat_failure", 1, 1)
             if not self.heartbeat_failed:
                 self.log.exception("%s heartbeat failed with error", self.__class__.__name__)
                 self.heartbeat_failed = True
                 msg = f"{self.__class__.__name__} heartbeat got an exception"
+                autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): msg → %s", self, heartbeat_callback, session, msg)
                 self.log.error(msg)
             if self.is_alive():
                 self.log.error(
@@ -261,42 +306,59 @@ class Job(Base, LoggingMixin):
                 )
             self.log.error(msg)
             # We didn't manage to heartbeat, so make sure that the timestamp isn't updated
+            autoapi_log.debug("<<< Exiting heartbeat(heartbeat_callback=%s,session=%s)", heartbeat_callback, session)
+            autoapi_log.debug("heartbeat(self=%s,heartbeat_callback=%s,session=%s): self.latest_heartbeat → %s", self, heartbeat_callback, session, self.latest_heartbeat)
             self.latest_heartbeat = previous_heartbeat
 
     @provide_session
     def prepare_for_execution(self, *, session: Session = NEW_SESSION):
         """Prepare the job for execution."""
+        autoapi_log.debug(">>> Entering prepare_for_execution(session=%s)", session)
+        autoapi_log.debug("prepare_for_execution(session=%s): self.state → %s", session, self.state)
+        autoapi_log.debug("prepare_for_execution(self=%s,session=%s): self.state → %s", self, session, self.state)
         stats.incr(self.__class__.__name__.lower() + "_start", 1, 1)
         self.state = JobState.RUNNING
         self.start_date = timezone.utcnow()
         session.add(self)
+        autoapi_log.debug("prepare_for_execution(session=%s): self.start_date → %s", session, self.start_date)
         session.commit()
         make_transient(self)
+        autoapi_log.debug("<<< Exiting prepare_for_execution(session=%s)", session)
 
     @provide_session
     def complete_execution(self, *, session: Session = NEW_SESSION):
+        autoapi_log.debug(">>> Entering complete_execution(session=%s)", session)
         try:
             get_listener_manager().hook.before_stopping(component=self)
         except Exception:
+            autoapi_log.debug("complete_execution(session=%s): self.end_date → %s", session, self.end_date)
             self.log.exception("error calling listener")
         self.end_date = timezone.utcnow()
         session.merge(self)
+        autoapi_log.info("complete_execution(session)=%s: update operation took %s ms", session, int((time.time() - __log_start) * 1000))
         session.commit()
         stats.incr(self.__class__.__name__.lower() + "_end", 1, 1)
+        autoapi_log.debug("<<< Exiting complete_execution(session=%s)", session)
 
     @provide_session
     def most_recent_job(self, *, session: Session = NEW_SESSION) -> Job | None:
         """Return the most recent job of this type, if any, based on last heartbeat received."""
+        autoapi_log.debug(">>> Entering most_recent_job(session=%s)", session)
+        autoapi_log.debug("<<< Exiting most_recent_job(session=%s)", session)
         return most_recent_job(str(self.job_type), session=session)
 
+    autoapi_log.debug(">>> Entering most_recent_job(job_type=%s,session=%s)", job_type, session)
+    autoapi_log.debug("<<< Exiting most_recent_job(job_type=%s,session=%s)", job_type, session)
     @staticmethod
     def _heartrate(job_type: str) -> float:
+        autoapi_log.debug(">>> Entering _heartrate(job_type=%s)", job_type)
         if job_type == "TriggererJob":
             return conf.getfloat("triggerer", "JOB_HEARTBEAT_SEC")
         if job_type == "SchedulerJob":
             return conf.getfloat("scheduler", "SCHEDULER_HEARTBEAT_SEC")
         # Heartrate used to be hardcoded to scheduler, so in all other
         # cases continue to use that value for back compat
+        autoapi_log.debug("<<< Exiting _heartrate(job_type=%s)", job_type)
         return conf.getfloat("scheduler", "JOB_HEARTBEAT_SEC")
 
     @staticmethod

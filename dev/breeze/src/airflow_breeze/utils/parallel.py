@@ -43,40 +43,56 @@ from airflow_breeze.utils.shared_options import (
     set_forced_answer,
     set_verbose,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_LINE_LENGTH = 155
 
 
 def _init_worker(verbose: bool, dry_run: bool, forced_answer: str | None):
+    logger.debug(">>> Entering _init_worker(verbose=%s,dry_run=%s,forced_answer=%s)", verbose, dry_run, forced_answer)
     set_verbose(verbose)
     set_dry_run(dry_run)
     set_forced_answer(forced_answer)
+    logger.debug("<<< Exiting _init_worker(verbose=%s,dry_run=%s,forced_answer=%s)", verbose, dry_run, forced_answer)
 
 
 def create_pool(parallelism: int) -> Pool:
+    logger.debug(">>> Entering create_pool(parallelism=%s)", parallelism)
+    logger.debug("<<< Exiting create_pool(parallelism=%s)", parallelism)
     return Pool(
         parallelism, initializer=_init_worker, initargs=(get_verbose(), get_dry_run(), get_forced_answer())
     )
 
 
 def get_temp_file_name() -> str:
+    logger.debug(">>> Entering get_temp_file_name()")
     file = NamedTemporaryFile(mode="w+t", delete=False, prefix="parallel")
+    logger.debug("get_temp_file_name(): file → %s", file)
     name = file.name
     file.close()
+    logger.debug("get_temp_file_name(): name → %s", name)
+    logger.debug("<<< Exiting get_temp_file_name()")
     return name
 
 
 def get_output_files(titles: list[str]) -> list[Output]:
+    logger.debug(">>> Entering get_output_files(titles=%s)", titles)
     outputs = [Output(title=title, file_name=get_temp_file_name()) for title in titles]
+    logger.debug("get_output_files(titles=%s): outputs → %s", titles, outputs)
     for out in outputs:
         console_print(f"[info]Capturing output of {out.escaped_title}:[/] {out.file_name}")
+    logger.debug("<<< Exiting get_output_files(titles=%s)", titles)
     return outputs
 
 
 def nice_timedelta(delta: datetime.timedelta):
+    logger.debug(">>> Entering nice_timedelta(delta=%s)", delta)
     d = {"d": delta.days}
+    logger.debug("nice_timedelta(delta=%s): d → %s", delta, d)
     d["h"], rem = divmod(delta.seconds, 3600)
     d["m"], d["s"] = divmod(rem, 60)
+    logger.debug("<<< Exiting nice_timedelta(delta=%s)", delta)
     return "{d} days {h:02}:{m:02}:{s:02}".format(**d) if d["d"] else "{h:02}:{m:02}:{s:02}".format(**d)
 
 
@@ -84,6 +100,8 @@ ANSI_COLOUR_MATCHER = re.compile(r"(?:\x1B[@-_]|[\x80-\x9F])[0-?]*[ -/]*[@-~]")
 
 
 def remove_ansi_colours(line: str):
+    logger.debug(">>> Entering remove_ansi_colours(line=%s)", line)
+    logger.debug("<<< Exiting remove_ansi_colours(line=%s)", line)
     return ANSI_COLOUR_MATCHER.sub("", line)
 
 
@@ -96,17 +114,25 @@ def get_last_lines_of_file(file_name: str, num_lines: int = 2) -> tuple[list[str
     :param num_lines: number of lines to return (max)
     :return: Tuple - last lines of the file in two variants: original and with removed ansi colours
     """
+    logger.debug(">>> Entering get_last_lines_of_file(file_name=%s,num_lines=%s)", file_name, num_lines)
     # account for EOL
     max_read = (180 + 2) * num_lines
+    logger.debug("get_last_lines_of_file(file_name=%s,num_lines=%s): max_read → %s", file_name, num_lines, max_read)
     try:
         seek_size = min(os.stat(file_name).st_size, max_read)
+        logger.debug("get_last_lines_of_file(file_name=%s,num_lines=%s): seek_size → %s", file_name, num_lines, seek_size)
     except FileNotFoundError:
+        logger.error("Exception in get_last_lines_of_file(file_name=%s,num_lines=%s)", file_name, num_lines, exc_info=True)
         return [], []
     with open(file_name, "rb") as temp_f:
         temp_f.seek(-seek_size, os.SEEK_END)
         tail = temp_f.read().decode(errors="ignore")
+        logger.debug("get_last_lines_of_file(file_name=%s,num_lines=%s): tail → %s", file_name, num_lines, tail)
+        logger.debug("get_last_lines_of_file(file_name=%s,num_lines=%s): last_lines_no_colors → %s", file_name, num_lines, last_lines_no_colors)
     last_lines = tail.splitlines()[-num_lines:]
+    logger.debug("get_last_lines_of_file(file_name=%s,num_lines=%s): last_lines → %s", file_name, num_lines, last_lines)
     last_lines_no_colors = [remove_ansi_colours(line) for line in last_lines]
+    logger.debug("<<< Exiting get_last_lines_of_file(file_name=%s,num_lines=%s)", file_name, num_lines)
     return last_lines, last_lines_no_colors
 
 
@@ -129,7 +155,9 @@ class DockerBuildxProgressMatcher(AbstractProgressInfoMatcher):
     DOCKER_BUILDX_PROGRESS_MATCHER = re.compile(r"\s*#(\d*) ")
 
     def __init__(self):
+        logger.debug(">>> Entering __init__()")
         self.last_docker_build_lines: dict[str, str] = {}
+        logger.debug("<<< Exiting __init__()")
 
     def get_best_matching_lines(self, output: Output) -> list[str] | None:
         last_lines, last_lines_no_colors = get_last_lines_of_file(output.file_name, num_lines=5)
@@ -148,6 +176,14 @@ class DockerBuildxProgressMatcher(AbstractProgressInfoMatcher):
             self.last_docker_build_lines[output.file_name] = best_line
         if best_line is None:
             return None
+        logger.debug(">>> Entering get_best_matching_lines(output=%s)", output)
+        logger.debug("get_best_matching_lines(output=%s): previous_line → %s", output, previous_line)
+        logger.debug("get_best_matching_lines(output=%s): match → %s", output, match)
+        logger.debug("get_best_matching_lines(self=%s,output=%s): match → %s", self, output, match)
+        logger.debug("get_best_matching_lines(self=%s,output=%s): best_line → %s", self, output, best_line)
+        logger.debug("get_best_matching_lines(self=%s,output=%s): previous_line → %s", self, output, previous_line)
+        logger.debug("get_best_matching_lines(self=%s,output=%s): last_match → %s", self, output, last_match)
+        logger.debug("<<< Exiting get_best_matching_lines(output=%s)", output)
         return [best_line]
 
 
@@ -203,49 +239,65 @@ DOCKER_PULL_PROGRESS_REGEXP = r"^[0-9a-f]+: .*|.*\[[ \d%]*\].*|^Waiting"
 
 
 def bytes2human(n):
+    logger.debug(">>> Entering bytes2human(n=%s)", n)
     symbols = ("K", "M", "G", "T", "P", "E", "Z", "Y")
+    logger.debug("bytes2human(n=%s): symbols → %s", n, symbols)
     prefix = {}
     for i, s in enumerate(symbols):
+        logger.debug("bytes2human(n=%s): prefix → %s", n, prefix)
         prefix[s] = 1 << (i + 1) * 10
     for s in reversed(symbols):
         if n >= prefix[s]:
             value = n / prefix[s]
+            logger.debug("bytes2human(n=%s): value → %s", n, value)
             return f"{value:.1f}{s}"
+    logger.debug("<<< Exiting bytes2human(n=%s)", n)
     return f"{n}B"
 
 
 def get_printable_value(key: str, value: Any) -> str:
+    logger.debug(">>> Entering get_printable_value(key=%s,value=%s)", key, value)
     if key == "percent":
         return f"{value} %"
     if isinstance(value, (int, float)):
         return bytes2human(value)
+    logger.debug("<<< Exiting get_printable_value(key=%s,value=%s)", key, value)
     return str(value)
 
 
 def get_single_tuple_array(title: str, t: NamedTuple) -> Table:
+    logger.debug(">>> Entering get_single_tuple_array(title=%s,t=%s)", title, t)
     table = Table(title=title)
+    logger.debug("get_single_tuple_array(title=%s,t=%s): table → %s", title, t, table)
     row = []
     for key, value in t._asdict().items():
+        logger.debug("get_single_tuple_array(title=%s,t=%s): row → %s", title, t, row)
         table.add_column(header=key, header_style="info")
         row.append(get_printable_value(key, value))
     table.add_row(*row, style="special")
+    logger.debug("<<< Exiting get_single_tuple_array(title=%s,t=%s)", title, t)
     return table
 
 
 def get_multi_tuple_array(title: str, tuples: list[tuple[NamedTuple, ...]]) -> Table:
+    logger.debug(">>> Entering get_multi_tuple_array(title=%s,tuples=%s)", title, tuples)
     table = Table(title=title)
+    logger.debug("get_multi_tuple_array(title=%s,tuples=%s): table → %s", title, tuples, table)
     first_tuple = tuples[0]
     keys: list[str] = []
+    logger.debug("get_multi_tuple_array(title=%s,tuples=%s): first_tuple → %s", title, tuples, first_tuple)
     for named_tuple in first_tuple:
         keys.extend(named_tuple._asdict().keys())
     for key in keys:
         table.add_column(header=key, header_style="info")
     for t in tuples:
         row = []
+        logger.debug("get_multi_tuple_array(title=%s,tuples=%s): row → %s", title, tuples, row)
         for named_tuple in t:
             for key, value in named_tuple._asdict().items():
                 row.append(get_printable_value(key, value))
         table.add_row(*row, style="special")
+    logger.debug("<<< Exiting get_multi_tuple_array(title=%s,tuples=%s)", title, tuples)
     return table
 
 
@@ -286,10 +338,12 @@ class ParallelMonitor(Thread):
         self.start_time = datetime.datetime.now(tz=datetime.timezone.utc)
 
     def print_single_progress(self, output: Output):
+        logger.debug(">>> Entering print_single_progress(output=%s)", output)
         if self.progress_matcher:
             progress_lines: list[str] | None = self.progress_matcher.get_best_matching_lines(output)
             if progress_lines is not None:
                 first_line = True
+                logger.debug("print_single_progress(self=%s,output=%s): first_line → %s", self, output, first_line)
                 for index, line in enumerate(progress_lines):
                     if len(remove_ansi_colours(line)) > MAX_LINE_LENGTH:
                         # This is a bit cheating - the line will be much shorter in case it contains colors
@@ -297,22 +351,33 @@ class ParallelMonitor(Thread):
                         current_line = textwrap.shorten(progress_lines[index], MAX_LINE_LENGTH) + "\033[0;0m"
                     else:
                         current_line = progress_lines[index]
+                        logger.debug("print_single_progress(self=%s,output=%s): current_line → %s", self, output, current_line)
+                        logger.debug("print_single_progress(output=%s): prefix → %s", output, prefix)
+                        logger.debug("print_single_progress(self=%s,output=%s): prefix → %s", self, output, prefix)
                     if current_line:
                         prefix = f"Progress: {output.title:<30}"
                         if not first_line:
                             # remove job prefix after first line
                             prefix = " " * len(prefix)
                         print(f"{prefix}{current_line}\033[0;0m")
+                        logger.debug("print_single_progress(output=%s): default_output → %s", output, default_output)
                         first_line = False
             else:
                 size = os.path.getsize(output.file_name) if Path(output.file_name).exists() else 0
+                logger.debug("print_single_progress(self=%s,output=%s): size → %s", self, output, size)
+                logger.debug("print_single_progress(output=%s): size → %s", output, size)
                 default_output = f"File: {output.file_name} Size: {size:>10} bytes"
+                logger.debug("print_single_progress(self=%s,output=%s): default_output → %s", self, output, default_output)
                 console_print(f"Progress: {output.escaped_title[:30]:<30} {default_output:>161}")
+                logger.debug("<<< Exiting print_single_progress(output=%s)", output)
 
     def print_summary(self):
+        logger.debug(">>> Entering print_summary()")
         import psutil
 
         time_passed = datetime.datetime.now(tz=datetime.timezone.utc) - self.start_time
+        logger.debug("print_summary(self=%s): time_passed → %s", self, time_passed)
+        logger.debug("print_summary(): time_passed → %s", time_passed)
         get_console().rule()
         for output in self.outputs:
             self.print_single_progress(output)
@@ -320,6 +385,7 @@ class ParallelMonitor(Thread):
         if self.debug_resources:
             console_print(get_single_tuple_array("Virtual memory", psutil.virtual_memory()))
             disk_stats = []
+            logger.debug("print_summary(self=%s): disk_stats → %s", self, disk_stats)
             for partition in psutil.disk_partitions(all=True):
                 if partition.fstype not in IGNORED_FSTYPES:
                     try:
@@ -330,10 +396,14 @@ class ParallelMonitor(Thread):
             # Print CPU percent usage
             console_print("CPU usage:")
             usage = psutil.cpu_percent(percpu=True, interval=None)
+            logger.debug("print_summary(self=%s): usage → %s", self, usage)
+            logger.debug("print_summary(): usage → %s", usage)
             for i, cpu_usage in enumerate(usage):
                 console_print(f"CPU {i}: {cpu_usage / 100:.0%}")
+                logger.debug("<<< Exiting print_summary()")
 
     def run(self):
+        logger.debug(">>> Entering run()")
         try:
             time.sleep(self.initial_time_in_seconds)
             while True:
@@ -341,6 +411,7 @@ class ParallelMonitor(Thread):
                 time.sleep(self.time_in_seconds)
         except Exception:
             get_console().print_exception(show_locals=True)
+            logger.debug("<<< Exiting run()")
 
 
 def print_async_result_status(completed_list: list[ApplyResult]) -> None:
@@ -348,20 +419,25 @@ def print_async_result_status(completed_list: list[ApplyResult]) -> None:
     Print status of completed async results.
     :param completed_list: list of completed async results.
     """
+    logger.debug(">>> Entering print_async_result_status(completed_list=%s)", completed_list)
     completed_list.sort(key=lambda x: x.get()[1])
     console_print()
     for result in completed_list:
         return_code, info = result.get()
         info = info.replace("[", "\\[")
+        logger.debug("print_async_result_status(completed_list=%s): info → %s", completed_list, info)
         if return_code != 0:
             console_print(f"[error]NOK[/] for {info}: Return code: {return_code}.")
         else:
             console_print(f"[success]OK [/] for {info}.")
     console_print()
+    logger.debug("<<< Exiting print_async_result_status(completed_list=%s)", completed_list)
 
 
 def get_completed_result_list(results: list[ApplyResult]) -> list[ApplyResult]:
     """Return completed results from the list."""
+    logger.debug(">>> Entering get_completed_result_list(results=%s)", results)
+    logger.debug("<<< Exiting get_completed_result_list(results=%s)", results)
     return [result for result in results if result.ready()]
 
 

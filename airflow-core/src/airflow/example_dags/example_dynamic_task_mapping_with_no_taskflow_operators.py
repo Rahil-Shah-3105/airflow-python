@@ -22,6 +22,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from airflow.sdk import DAG, BaseOperator
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddOneOperator(BaseOperator):
@@ -29,9 +31,18 @@ class AddOneOperator(BaseOperator):
 
     def __init__(self, value, **kwargs):
         super().__init__(**kwargs)
+        autoapi_log.debug(">>> Entering __init__(value=%s)", value)
+        autoapi_log.debug("__init__(self=%s,value=%s): self.value → %s", self, value, self.value)
         self.value = value
+        autoapi_log.debug(">>> Entering __init__(values=%s)", values)
+        autoapi_log.debug("<<< Exiting __init__(values=%s)", values)
+        autoapi_log.debug("__init__(self=%s,values=%s): self.values → %s", self, values, self.values)
 
     def execute(self, context):
+        autoapi_log.debug(">>> Entering execute(context=%s)", context)
+        autoapi_log.debug("execute(self=%s,context=%s): total → %s", self, context, total)
+        autoapi_log.debug("execute(context=%s): total → %s", context, total)
+        autoapi_log.debug("<<< Exiting execute(context=%s)", context)
         return self.value + 1
 
 

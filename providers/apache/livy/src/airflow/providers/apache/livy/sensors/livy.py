@@ -24,6 +24,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivySensor(BaseSensorOperator):
@@ -61,6 +63,11 @@ class LivySensor(BaseSensorOperator):
 
         :return: hook
         """
+        logger.debug(">>> Entering get_hook()")
+        logger.debug("get_hook(self=%s): endpoint_prefix → %s", self, endpoint_prefix)
+        logger.debug("get_hook(self=%s): extra_options → %s", self, extra_options)
+        logger.debug("get_hook(self=%s): auth_type → %s", self, auth_type)
+        logger.debug("get_hook(self=%s): livy_conn_id → %s", self, livy_conn_id)
         if self._livy_hook is None or not isinstance(self._livy_hook, LivyHook):
             self._livy_hook = LivyHook(
                 livy_conn_id=self._livy_conn_id,
@@ -68,10 +75,16 @@ class LivySensor(BaseSensorOperator):
                 auth_type=self._livy_conn_auth_type,
                 endpoint_prefix=self._endpoint_prefix,
             )
+        logger.debug("<<< Exiting get_hook()")
         return self._livy_hook
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         batch_id = self.batch_id
+        logger.debug("poke(self=%s,context=%s): batch_id → %s", self, context, batch_id)
 
         status = self.get_hook().get_batch_state(batch_id)
+        logger.debug("poke(self=%s,context=%s): status → %s", self, context, status)
+        logger.debug("poke(context=%s): status → %s", context, status)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return status in self.get_hook().TERMINAL_STATES

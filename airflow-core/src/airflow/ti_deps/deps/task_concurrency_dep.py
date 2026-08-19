@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskConcurrencyDep(BaseTIDep):
@@ -30,6 +32,7 @@ class TaskConcurrencyDep(BaseTIDep):
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if ti.task.max_active_tis_per_dag is None and ti.task.max_active_tis_per_dagrun is None:
             yield self._passing_status(reason="Task concurrency is not set.")
             return
@@ -48,4 +51,5 @@ class TaskConcurrencyDep(BaseTIDep):
             yield self._failing_status(reason="The max task concurrency per run has been reached.")
             return
         yield self._passing_status(reason="The max task concurrency has not been reached.")
+        autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         return

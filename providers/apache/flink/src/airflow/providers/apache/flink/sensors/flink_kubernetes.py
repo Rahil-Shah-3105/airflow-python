@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FlinkKubernetesSensor(BaseSensorOperator):
@@ -77,14 +79,24 @@ class FlinkKubernetesSensor(BaseSensorOperator):
 
     def _log_driver(self, application_state: str, response: dict) -> None:
         log_method = self.log.error if application_state in self.FAILURE_STATES else self.log.info
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): log_method → %s", self, application_state, response, log_method)
         if not self.attach_log:
             return
         status_info = response["status"]
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): status_info → %s", self, application_state, response, status_info)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): label_selector → %s", self, application_state, response, label_selector)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): job_status → %s", self, application_state, response, job_status)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): job_state → %s", self, application_state, response, job_state)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): watch → %s", self, application_state, response, watch)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): namespace → %s", self, application_state, response, namespace)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): all_pods → %s", self, application_state, response, all_pods)
+        logger.debug("_log_driver(self=%s,application_state=%s,response=%s): task_manager_labels → %s", self, application_state, response, task_manager_labels)
         if "jobStatus" in status_info:
             job_status = status_info["jobStatus"]
             job_state = job_status["state"] if "state" in job_status else "StateFetchError"
             self.log.info("Flink Job status is %s", job_state)
         else:
+            logger.debug("<<< Exiting _log_driver(application_state=%s,response=%s)", application_state, response)
             return
 
         task_manager_labels = status_info["taskManager"]["labelSelector"]
@@ -97,10 +109,12 @@ class FlinkKubernetesSensor(BaseSensorOperator):
         namespace = response["metadata"]["namespace"]
         for task_manager in all_pods.items:
             task_manager_pod_name = task_manager.metadata.name
+            logger.debug("_log_driver(self=%s,application_state=%s,response=%s): task_manager_pod_name → %s", self, application_state, response, task_manager_pod_name)
 
             self.log.info("Starting logging of task manager pod %s ", task_manager_pod_name)
             try:
                 log = ""
+                logger.debug("_log_driver(self=%s,application_state=%s,response=%s): log → %s", self, application_state, response, log)
                 for line in self.hook.get_pod_logs(task_manager_pod_name, namespace=namespace):
                     log += line.decode()
                 log_method(log)
@@ -114,6 +128,8 @@ class FlinkKubernetesSensor(BaseSensorOperator):
                 )
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Poking: %s", self.application_name)
         response = self.hook.get_custom_object(
             group=self.api_group,
@@ -122,6 +138,12 @@ class FlinkKubernetesSensor(BaseSensorOperator):
             name=self.application_name,
             namespace=self.namespace,
         )
+        logger.debug("poke(self=%s,context=%s): group → %s", self, context, group)
+        logger.debug("poke(self=%s,context=%s): version → %s", self, context, version)
+        logger.debug("poke(self=%s,context=%s): plural → %s", self, context, plural)
+        logger.debug("poke(self=%s,context=%s): name → %s", self, context, name)
+        logger.debug("poke(self=%s,context=%s): namespace → %s", self, context, namespace)
+        logger.debug("poke(self=%s,context=%s): application_state → %s", self, context, application_state)
         try:
             application_state = response["status"]["jobManagerDeploymentStatus"]
         except KeyError:
@@ -130,9 +152,11 @@ class FlinkKubernetesSensor(BaseSensorOperator):
             self._log_driver(application_state, response)
         if application_state in self.FAILURE_STATES:
             message = f"Flink application failed with state: {application_state}"
+            logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(message)
         if application_state in self.SUCCESS_STATES:
             self.log.info("Flink application ended successfully")
             return True
         self.log.info("Flink application is still in state: %s", application_state)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return False

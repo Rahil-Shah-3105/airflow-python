@@ -39,6 +39,8 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 CURRENT_YEAR = str(datetime.now().year)
 COPYRIGHT_RE = re.compile(r"(Copyright 2016-)(\d{4})( The Apache Software Foundation)")
@@ -46,16 +48,21 @@ COPYRIGHT_RE = re.compile(r"(Copyright 2016-)(\d{4})( The Apache Software Founda
 
 def update_file(path: Path) -> bool:
     """Return True if the file was modified."""
+    logger.debug(">>> Entering update_file(path=%s)", path)
     content = path.read_text()
+    logger.debug("update_file(path=%s): content → %s", path, content)
     match = COPYRIGHT_RE.search(content)
+    logger.debug("update_file(path=%s): match → %s", path, match)
     if not match:
         print(f"{path}: no standard ASF copyright line found, skipping")
         return False
     if match.group(2) == CURRENT_YEAR:
         return False
     new_content = COPYRIGHT_RE.sub(rf"\g<1>{CURRENT_YEAR}\3", content)
+    logger.debug("update_file(path=%s): new_content → %s", path, new_content)
     path.write_text(new_content)
     print(f"{path}: updated {match.group(2)} → {CURRENT_YEAR}")
+    logger.debug("<<< Exiting update_file(path=%s)", path)
     return True
 
 
@@ -63,10 +70,15 @@ EXCLUDE_DIRS = {"node_modules", ".git", ".venv", "__pycache__"}
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     repo_root = Path(__file__).parents[3]
+    logger.debug("main(): repo_root → %s", repo_root)
     notice_files = [f for f in repo_root.rglob("NOTICE") if not any(part in EXCLUDE_DIRS for part in f.parts)]
     updated = sum(update_file(f) for f in notice_files)
+    logger.debug("main(): notice_files → %s", notice_files)
+    logger.debug("main(): updated → %s", updated)
     print(f"\n{updated} file(s) updated, {len(notice_files) - updated} already current.")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

@@ -78,6 +78,8 @@ def _generate_temporary_run_id() -> str:
     This is used mostly by ``airflow task test`` to create a DAG run that will
     be deleted after the task is run.
     """
+    log.debug(">>> Entering _generate_temporary_run_id()")
+    log.debug("<<< Exiting _generate_temporary_run_id()")
     return f"__airflow_temporary_run_{timezone.utcnow().isoformat()}__"
 
 
@@ -241,6 +243,10 @@ def _get_ti(
 
 
 def _get_template_context(ti: TaskInstance, task: SdkOperator) -> Context:
+    log.debug(">>> Entering _get_template_context(ti=%s,task=%s)", ti, task)
+    log.debug("_get_template_context(ti=%s,task=%s): dag_run → %s", ti, task, dag_run)
+    log.debug("_get_template_context(ti=%s,task=%s): _ti_context_from_server → %s", ti, task, _ti_context_from_server)
+    log.debug("_get_template_context(ti=%s,task=%s): runtime_ti → %s", ti, task, runtime_ti)
     from airflow.api_fastapi.execution_api.datamodels.taskinstance import DagRun, TaskInstance, TIRunContext
     from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
 
@@ -255,6 +261,10 @@ def _get_template_context(ti: TaskInstance, task: SdkOperator) -> Context:
             xcom_keys_to_clear=[],
         ),
     )
+    log.debug("_get_template_context(ti=%s,task=%s): variables → %s", ti, task, variables)
+    log.debug("_get_template_context(ti=%s,task=%s): connections → %s", ti, task, connections)
+    log.debug("_get_template_context(ti=%s,task=%s): max_tries → %s", ti, task, max_tries)
+    log.debug("<<< Exiting _get_template_context(ti=%s,task=%s)", ti, task)
     return runtime_ti.get_template_context()
 
 
@@ -277,10 +287,14 @@ def task_failed_deps(args) -> None:
     Trigger Rule: Task's trigger rule 'all_success' requires all upstream tasks
     to have succeeded, but found 1 non-success(es).
     """
+    log.debug(">>> Entering task_failed_deps(args=%s)", args)
     task = get_db_dag(args.bundle_name, args.dag_id).get_task(task_id=args.task_id)
+    log.debug("task_failed_deps(args=%s): task → %s", args, task)
     ti, _ = _get_ti(task, args.map_index, logical_date_or_run_id=args.logical_date_or_run_id)
     dep_context = DepContext(deps=SCHEDULER_QUEUED_DEPS)
+    log.debug("task_failed_deps(args=%s): dep_context → %s", args, dep_context)
     failed_deps = list(ti.get_failed_dep_statuses(dep_context=dep_context))
+    log.debug("task_failed_deps(args=%s): failed_deps → %s", args, failed_deps)
     # TODO, Do we want to print or log this
     if failed_deps:
         print("Task instance dependencies not met:")
@@ -288,6 +302,7 @@ def task_failed_deps(args) -> None:
             print(f"{dep.dep_name}: {dep.reason}")
     else:
         print("Task instance dependencies are all met.")
+        log.debug("<<< Exiting task_failed_deps(args=%s)", args)
 
 
 @cli_utils.action_cli(check_db=False)
@@ -300,11 +315,14 @@ def task_state(args) -> None:
     >>> airflow tasks state tutorial sleep 2015-01-01
     success
     """
+    log.debug(">>> Entering task_state(args=%s)", args)
     if not (dag := SerializedDagModel.get_dag(args.dag_id)):
         raise SystemExit(f"Can not find dag {args.dag_id!r}")
     task = dag.get_task(task_id=args.task_id)
+    log.debug("task_state(args=%s): task → %s", args, task)
     ti, _ = _get_ti(task, args.map_index, logical_date_or_run_id=args.logical_date_or_run_id)
     print(ti.state)
+    log.debug("<<< Exiting task_state(args=%s)", args)
 
 
 @cli_utils.action_cli(check_db=False)
@@ -312,16 +330,22 @@ def task_state(args) -> None:
 @providers_configuration_loaded
 def task_list(args, dag: DAG | None = None) -> None:
     """List the tasks within a DAG at the command line."""
+    log.debug(">>> Entering task_list(args=%s,dag=%s)", args, dag)
     dag = dag or get_bagged_dag(args.bundle_name, args.dag_id)
+    log.debug("task_list(args=%s,dag=%s): dag → %s", args, dag, dag)
     tasks = sorted(t.task_id for t in dag.tasks)
+    log.debug("task_list(args=%s,dag=%s): tasks → %s", args, dag, tasks)
     print("\n".join(tasks))
+    log.debug("<<< Exiting task_list(args=%s,dag=%s)", args, dag)
 
 
 class _SupportedDebugger(Protocol):
     def post_mortem(self) -> None: ...
     def set_trace(self) -> None: ...
+    log.debug(">>> Entering set_trace()")
 
 
+    log.debug("<<< Exiting set_trace()")
 SUPPORTED_DEBUGGER_MODULES = [
     "pudb",
     "web_pdb",
@@ -345,11 +369,15 @@ def _guess_debugger() -> _SupportedDebugger:
     * `ipdb <https://github.com/gotcha/ipdb>`__
     * `pdb <https://docs.python.org/3/library/pdb.html>`__
     """
+    log.debug(">>> Entering _guess_debugger()")
     exc: Exception
     for mod_name in SUPPORTED_DEBUGGER_MODULES:
         try:
+            log.debug("<<< Exiting _guess_debugger()")
+            log.debug("_guess_debugger(): exc → %s", exc)
             return cast("_SupportedDebugger", importlib.import_module(mod_name))
         except ImportError as e:
+            log.error("Exception in _guess_debugger(): %s", str(e), exc_info=True)
             exc = e
     raise exc
 
@@ -361,11 +389,14 @@ def _guess_debugger() -> _SupportedDebugger:
 @provide_session
 def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
     """Get the status of all task instances in a DagRun."""
+    log.debug(">>> Entering task_states_for_dag_run(args=%s,session=%s)", args, session)
+    log.debug("task_states_for_dag_run(args=%s,session=%s): dag_id → %s", args, session, dag_id)
     dag_run, _ = fetch_dag_run_from_run_id_or_logical_date_string(
         dag_id=args.dag_id,
         value=args.logical_date_or_run_id,
         session=session,
     )
+    log.debug("task_states_for_dag_run(args=%s,session=%s): value → %s", args, session, value)
 
     if dag_run is None:
         raise DagRunNotFound(
@@ -373,9 +404,12 @@ def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
             "not found"
         )
 
+        log.debug("<<< Exiting task_states_for_dag_run(args=%s,session=%s)", args, session)
     has_mapped_instances = any(ti.map_index >= 0 for ti in dag_run.task_instances)
+    log.debug("task_states_for_dag_run(args=%s,session=%s): has_mapped_instances → %s", args, session, has_mapped_instances)
 
     def format_task_instance(ti: TaskInstance) -> dict[str, str]:
+        log.debug(">>> Entering format_task_instance(ti=%s)", ti)
         data = {
             "dag_id": ti.dag_id,
             "logical_date": dag_run.logical_date.isoformat() if dag_run.logical_date else "",
@@ -384,8 +418,10 @@ def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
             "start_date": ti.start_date.isoformat() if ti.start_date else "",
             "end_date": ti.end_date.isoformat() if ti.end_date else "",
         }
+        log.debug("format_task_instance(ti=%s): data → %s", ti, data)
         if has_mapped_instances:
             data["map_index"] = str(ti.map_index) if ti.map_index is not None and ti.map_index >= 0 else ""
+        log.debug("<<< Exiting format_task_instance(ti=%s)", ti)
         return data
 
     AirflowConsole().print_as(data=dag_run.task_instances, output=args.output, mapper=format_task_instance)
@@ -394,6 +430,7 @@ def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
 @cli_utils.action_cli(check_db=False)
 def task_test(args, dag: DAG | None = None) -> None:
     """Test task for a given dag_id."""
+    log.debug(">>> Entering task_test(args=%s,dag=%s)", args, dag)
     # We want to log output from operators etc to show up here. Normally
     # airflow.task would redirect to a file, but here we want it to propagate
     # up to the normal airflow handler.
@@ -403,7 +440,9 @@ def task_test(args, dag: DAG | None = None) -> None:
     SecretsMasker.enable_log_masking()
 
     handlers = logging.getLogger("airflow.task").handlers
+    log.debug("task_test(args=%s,dag=%s): handlers → %s", args, dag, handlers)
     already_has_stream_handler = False
+    log.debug("task_test(args=%s,dag=%s): already_has_stream_handler → %s", args, dag, already_has_stream_handler)
     for handler in handlers:
         already_has_stream_handler = isinstance(handler, logging.StreamHandler)
         if already_has_stream_handler:
@@ -412,26 +451,33 @@ def task_test(args, dag: DAG | None = None) -> None:
         logging.getLogger("airflow.task").propagate = True
 
     env_vars = {"AIRFLOW_TEST_MODE": "True"}
+    log.debug("task_test(args=%s,dag=%s): env_vars → %s", args, dag, env_vars)
     if args.env_vars:
         env_vars.update(args.env_vars)
         os.environ.update(env_vars)
+        log.info("task_test(args,dag)=%s,%s: update operation took %s ms", args, dag, int((time.time() - __log_start) * 1000))
 
     if dag:
         sdk_dag = dag
+        log.debug("task_test(args=%s,dag=%s): sdk_dag → %s", args, dag, sdk_dag)
         scheduler_dag = DagSerialization.from_dict(DagSerialization.to_dict(dag))
+        log.debug("task_test(args=%s,dag=%s): scheduler_dag → %s", args, dag, scheduler_dag)
     else:
         sdk_dag = get_bagged_dag(args.bundle_name, args.dag_id)
         scheduler_dag = get_db_dag(args.bundle_name, args.dag_id)
 
     sdk_task = sdk_dag.get_task(args.task_id)
+    log.debug("task_test(args=%s,dag=%s): sdk_task → %s", args, dag, sdk_task)
 
     # Add CLI provided task_params to task.params
     if args.task_params:
         passed_in_params = json.loads(args.task_params)
+        log.debug("task_test(args=%s,dag=%s): passed_in_params → %s", args, dag, passed_in_params)
         sdk_task.params.update(passed_in_params)
 
     if sdk_task.params and isinstance(sdk_task.params, ParamsDict):
         sdk_task.params.validate()
+        log.debug("task_test(args=%s,dag=%s): logical_date_or_run_id → %s", args, dag, logical_date_or_run_id)
 
     ti, dr_created = _get_ti(
         scheduler_dag.get_task(args.task_id),
@@ -447,14 +493,19 @@ def task_test(args, dag: DAG | None = None) -> None:
             _run_task(ti=ti, task=sdk_task, run_triggerer=True)
         if ti.state == State.FAILED and args.post_mortem:
             debugger = _guess_debugger()
+            log.debug("task_test(args=%s,dag=%s): debugger → %s", args, dag, debugger)
             debugger.set_trace()
     finally:
         if not already_has_stream_handler:
             # Make sure to reset back to normal. When run for CLI this doesn't
             # matter, but it does for test suite
             logging.getLogger("airflow.task").propagate = False
+            log.debug("<<< Exiting task_test(args=%s,dag=%s)", args, dag)
+            import time; __log_start = time.time()
         if dr_created:
             with create_session() as session:
+                log.error("Exception in task_test(args=%s,dag=%s)", args, dag, exc_info=True)
+                log.info("task_test(args,dag)=%s,%s: delete operation took %s ms", args, dag, int((time.time() - __log_start) * 1000))
                 session.delete(ti.dag_run)
 
 
@@ -463,9 +514,12 @@ def task_test(args, dag: DAG | None = None) -> None:
 @providers_configuration_loaded
 def task_render(args, dag: DAG | None = None) -> None:
     """Render and displays templated fields for a given task."""
+    log.debug(">>> Entering task_render(args=%s,dag=%s)", args, dag)
     if dag:
         sdk_dag = dag
+        log.debug("task_render(args=%s,dag=%s): sdk_dag → %s", args, dag, sdk_dag)
         scheduler_dag = DagSerialization.from_dict(DagSerialization.to_dict(dag))
+        log.debug("task_render(args=%s,dag=%s): scheduler_dag → %s", args, dag, scheduler_dag)
     else:
         sdk_dag = get_bagged_dag(args.bundle_name, args.dag_id)
         scheduler_dag = get_db_dag(args.bundle_name, args.dag_id)
@@ -476,9 +530,13 @@ def task_render(args, dag: DAG | None = None) -> None:
         create_if_necessary="memory",
     )
 
+    log.debug("task_render(args=%s,dag=%s): logical_date_or_run_id → %s", args, dag, logical_date_or_run_id)
+    log.debug("task_render(args=%s,dag=%s): create_if_necessary → %s", args, dag, create_if_necessary)
     task = sdk_dag.get_task(args.task_id)
     context = _get_template_context(ti, task)
     task.render_template_fields(context)
+    log.debug("task_render(args=%s,dag=%s): task → %s", args, dag, task)
+    log.debug("task_render(args=%s,dag=%s): sep → %s", args, dag, sep)
     for attr in task.template_fields:
         print(
             textwrap.dedent(
@@ -491,21 +549,31 @@ def task_render(args, dag: DAG | None = None) -> None:
             getattr(context["task"], attr),  # This shouldn't be dedented.
             sep="",
         )
+        log.debug("task_render(args=%s,dag=%s): context → %s", args, dag, context)
 
+        log.debug("<<< Exiting task_render(args=%s,dag=%s)", args, dag)
 
 @deprecated_for_airflowctl("airflowctl tasks clear")
 @cli_utils.action_cli(check_db=False)
 @providers_configuration_loaded
 def task_clear(args) -> None:
     """Clear all task instances or only those matched by regex for a DAG(s)."""
+    log.debug(">>> Entering task_clear(args=%s)", args)
+    log.debug("task_clear(args=%s): dry_run → %s", args, dry_run)
     logging.basicConfig(level=logging.INFO, format=settings.SIMPLE_LOG_FORMAT)
     if args.dag_id and not args.bundle_name and not args.dag_regex and not args.task_regex:
         dags = [get_db_dag(bundle_names=args.bundle_name, dag_id=args.dag_id)]
+        log.debug("task_clear(args=%s): dags → %s", args, dags)
+        log.debug("task_clear(args=%s): only_running → %s", args, only_running)
+        log.debug("task_clear(args=%s): only_failed → %s", args, only_failed)
     else:
         # todo clear command only accepts a single dag_id. no reason for get_dags with 's' except regex?
         # Reading from_db because clear method still not implemented in Task SDK DAG
         dags = get_dags(args.bundle_name, args.dag_id, use_regex=args.dag_regex, from_db=True)
 
+        log.debug("task_clear(args=%s): include_upstream → %s", args, include_upstream)
+        log.debug("task_clear(args=%s): include_downstream → %s", args, include_downstream)
+        log.debug("task_clear(args=%s): task_ids → %s", args, task_ids)
         if args.task_regex:
             for idx, dag in enumerate(dags):
                 dags[idx] = dag.partial_subset(
@@ -513,6 +581,9 @@ def task_clear(args) -> None:
                     include_downstream=args.downstream,
                     include_upstream=args.upstream,
                 )
+                log.debug("task_clear(args=%s): end_date → %s", args, end_date)
+                log.debug("task_clear(args=%s): start_date → %s", args, start_date)
+                log.debug("task_clear(args=%s): tis → %s", args, tis)
 
     if not args.yes:
         tis = SerializedDAG.clear_dags(
@@ -527,6 +598,7 @@ def task_clear(args) -> None:
             return
         if not ask_yesno(f"You are about to delete these {len(tis)} tasks:\n{tis}\n\nAre you sure? [y/n]"):
             print("Cancelled, nothing was cleared.")
+            log.debug("<<< Exiting task_clear(args=%s)", args)
             return
 
     SerializedDAG.clear_dags(

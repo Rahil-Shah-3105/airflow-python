@@ -28,6 +28,8 @@ Create Date: 2024-08-02 07:18:29.830521
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "044f740568ec"
@@ -39,7 +41,9 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Drop ab_user.id foreign key."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag_run_note", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_constraint("dag_run_note_user_fkey", type_="foreignkey")
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
         batch_op.drop_constraint("task_instance_note_user_fkey", type_="foreignkey")
@@ -50,11 +54,14 @@ def upgrade():
 
         with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
             batch_op.drop_index("task_instance_note_user_fkey")
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Drop ab_user.id foreign key."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.create_foreign_key("task_instance_note_user_fkey", "ab_user", ["user_id"], ["id"])
 
     with op.batch_alter_table("dag_run_note", schema=None) as batch_op:
@@ -65,4 +72,5 @@ def downgrade():
             batch_op.create_index("task_instance_note_user_fkey", ["user_id"], unique=False)
 
         with op.batch_alter_table("dag_run_note", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.create_index("dag_run_note_user_fkey", ["user_id"], unique=False)

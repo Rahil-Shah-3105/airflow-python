@@ -22,6 +22,8 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureVirtualMachineStateTrigger(BaseTrigger):
@@ -55,6 +57,7 @@ class AzureVirtualMachineStateTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize AzureVirtualMachineStateTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -65,9 +68,11 @@ class AzureVirtualMachineStateTrigger(BaseTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll VM power state asynchronously until it matches the target state."""
+        logger.debug(">>> Entering run()")
         from airflow.providers.microsoft.azure.hooks.compute import AzureComputeHook
 
         try:
@@ -76,6 +81,7 @@ class AzureVirtualMachineStateTrigger(BaseTrigger):
                     power_state = await hook.async_get_power_state(self.resource_group_name, self.vm_name)
                     if power_state == self.target_state:
                         message = f"VM {self.vm_name} reached state '{self.target_state}'."
+                        logger.debug("run(self=%s): message → %s", self, message)
                         yield TriggerEvent({"status": "success", "message": message})
                         return
                     self.log.info(
@@ -87,5 +93,7 @@ class AzureVirtualMachineStateTrigger(BaseTrigger):
                     )
                     await asyncio.sleep(self.poke_interval)
         except Exception as e:
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
             yield TriggerEvent({"status": "error", "message": str(e)})
+            logger.debug("<<< Exiting run()")
             return

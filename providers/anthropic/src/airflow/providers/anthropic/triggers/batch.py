@@ -27,6 +27,8 @@ from airflow.providers.anthropic.hooks.anthropic import (
     BatchStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchTrigger(BaseTrigger):
@@ -44,13 +46,20 @@ class AnthropicBatchTrigger(BaseTrigger):
 
     def __init__(self, conn_id: str, batch_id: str, poll_interval: float, end_time: float) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s)", conn_id, batch_id, poll_interval, end_time)
         self.conn_id = conn_id
+        logger.debug("__init__(self=%s,conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s): self.conn_id → %s", self, conn_id, batch_id, poll_interval, end_time, self.conn_id)
         self.batch_id = batch_id
+        logger.debug("__init__(self=%s,conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s): self.batch_id → %s", self, conn_id, batch_id, poll_interval, end_time, self.batch_id)
         self.poll_interval = poll_interval
+        logger.debug("__init__(self=%s,conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s): self.poll_interval → %s", self, conn_id, batch_id, poll_interval, end_time, self.poll_interval)
         self.end_time = end_time
+        logger.debug("__init__(self=%s,conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s): self.end_time → %s", self, conn_id, batch_id, poll_interval, end_time, self.end_time)
+        logger.debug("<<< Exiting __init__(conn_id=%s,batch_id=%s,poll_interval=%s,end_time=%s)", conn_id, batch_id, poll_interval, end_time)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize AnthropicBatchTrigger arguments and class path."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.anthropic.triggers.batch.AnthropicBatchTrigger",
             {
@@ -60,6 +69,7 @@ class AnthropicBatchTrigger(BaseTrigger):
                 "end_time": self.end_time,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def on_kill(self) -> None:
         """
@@ -69,22 +79,29 @@ class AnthropicBatchTrigger(BaseTrigger):
         versions, which never call it). Closes the gap the operator's ``on_kill`` leaves
         for deferred tasks, which have released their worker slot.
         """
+        logger.debug(">>> Entering on_kill()")
         hook = AnthropicHook(conn_id=self.conn_id)
+        logger.debug("on_kill(self=%s): hook → %s", self, hook)
         try:
             await asyncio.to_thread(hook.cancel_batch, self.batch_id)
             self.log.info("on_kill: cancelled Anthropic batch %s", self.batch_id)
         except Exception as e:
             self.log.warning("on_kill: failed to cancel batch %s: %s", self.batch_id, e)
+            logger.debug("<<< Exiting on_kill()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll the batch status and yield exactly one terminal event."""
+        logger.debug(">>> Entering run()")
         hook = AnthropicHook(conn_id=self.conn_id)
+        logger.debug("run(self=%s): hook → %s", self, hook)
         consecutive_failures = 0
+        logger.debug("run(self=%s): consecutive_failures → %s", self, consecutive_failures)
         while True:
             try:
                 # get_batch is a blocking SDK HTTP call; run it off the event loop so a
                 # single poll does not stall every other trigger on this triggerer.
                 batch = await asyncio.to_thread(hook.get_batch, self.batch_id)
+                logger.debug("run(self=%s): batch → %s", self, batch)
             except Exception as e:
                 # Tolerate transient polling errors rather than failing a (up to 24h) wait.
                 consecutive_failures += 1
@@ -99,6 +116,7 @@ class AnthropicBatchTrigger(BaseTrigger):
             self.log.debug("Batch %s status=%s", self.batch_id, batch.processing_status)
             if not BatchStatus.is_in_progress(batch.processing_status):
                 counts = batch.request_counts
+                logger.debug("run(self=%s): counts → %s", self, counts)
                 yield TriggerEvent(
                     {
                         "status": "success",
@@ -125,5 +143,6 @@ class AnthropicBatchTrigger(BaseTrigger):
                         ),
                     }
                 )
+                logger.debug("<<< Exiting run()")
                 return
             await asyncio.sleep(self.poll_interval)

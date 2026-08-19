@@ -30,6 +30,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "edc4f85a4619"
 down_revision = "b12d4f98a91e"
@@ -40,8 +42,12 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Bring existing deployments in line with 0010 and 0067."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     with disable_sqlite_fkeys(op):
         op.execute("UPDATE log SET event = '' WHERE event IS NULL")
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
         op.execute("UPDATE dag SET is_stale = false WHERE is_stale IS NULL")
 
         with op.batch_alter_table("log") as batch_op:
@@ -49,13 +55,17 @@ def upgrade():
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.alter_column("is_stale", existing_type=sa.Boolean, nullable=False)
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Allow the columns to accept NULL again for older state reversions."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         with op.batch_alter_table("log") as batch_op:
             batch_op.alter_column("event", existing_type=sa.String(60), nullable=True)
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.alter_column("is_stale", existing_type=sa.Boolean, nullable=True)

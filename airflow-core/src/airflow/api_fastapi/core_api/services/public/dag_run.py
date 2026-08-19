@@ -230,13 +230,16 @@ def patch_dag_run_state(
 
 def patch_dag_run_note(*, dag_run: DagRun, note: str | None, user: BaseUser) -> None:
     """Set, update, or clear a Dag Run's note. An empty note removes it so the run is left without a note."""
+    log.debug(">>> Entering patch_dag_run_note(dag_run=%s,note=%s,user=%s)", dag_run, note, user)
     if note == "":
         dag_run.dag_run_note = None
+        log.debug("patch_dag_run_note(dag_run=%s,note=%s,user=%s): dag_run.dag_run_note → %s", dag_run, note, user, dag_run.dag_run_note)
     elif dag_run.dag_run_note is None:
         dag_run.note = (note, user.get_id())
     else:
         dag_run.dag_run_note.content = note
         dag_run.dag_run_note.user_id = user.get_id()
+        log.debug("<<< Exiting patch_dag_run_note(dag_run=%s,note=%s,user=%s)", dag_run, note, user)
 
 
 @attrs.define
@@ -250,9 +253,15 @@ class DagRunWaiter:
 
     async def _get_dag_run(self) -> DagRun:
         async with create_session_async() as session:
+            log.debug("<<< Exiting _get_dag_run()")
+            log.debug("_serialize_xcoms(): xcom_query → %s", xcom_query)
+            log.debug("_serialize_xcoms(self=%s): run_id → %s", self, run_id)
+            log.warning("_serialize_xcoms(self=%s): key → %s", self, key)
             return await session.scalar(select(DagRun).filter_by(dag_id=self.dag_id, run_id=self.run_id))
 
     async def _serialize_xcoms(self) -> dict[str, Any]:
+        log.debug(">>> Entering _serialize_xcoms()")
+        log.debug("_serialize_xcoms(self=%s): xcom_query → %s", self, xcom_query)
         if self.result_task_ids is None:  # Return dag-author-specified results.
             xcom_query = XComModel.get_many(
                 run_id=self.run_id,
@@ -267,16 +276,22 @@ class DagRunWaiter:
                 task_ids=self.result_task_ids,
                 dag_ids=self.dag_id,
             )
+            log.debug("_serialize_xcoms(): key → %s", key)
+            log.debug("_serialize_xcoms(self=%s): dag_ids → %s", self, dag_ids)
         # XComModel.get_many() orders XCom by timestamp. Reset this to make
         # mapped task results stable since execution order is not guaranteed.
         xcom_query = xcom_query.order_by(None).order_by(XComModel.task_id, XComModel.map_index)
         async with create_session_async() as session:
             xcom_results = (await session.scalars(xcom_query)).all()
+            log.debug("<<< Exiting _serialize_xcoms()")
 
         def _group_xcoms(g: Iterator[XComModel | tuple[XComModel]]) -> Any:
+            log.debug(">>> Entering _group_xcoms(g=%s)", g)
             entries = [row[0] if isinstance(row, tuple) else row for row in g]
+            log.debug("_group_xcoms(g=%s): entries → %s", g, entries)
             if len(entries) == 1 and entries[0].map_index < 0:  # Unpack non-mapped task xcom.
                 return entries[0].value
+            log.debug("<<< Exiting _group_xcoms(g=%s)", g)
             return [entry.value for entry in entries]  # Task is mapped; return all xcoms in a list.
 
         return {
@@ -285,21 +300,27 @@ class DagRunWaiter:
         }
 
     async def _serialize_response(self, dag_run: DagRun) -> str:
+        log.debug(">>> Entering _serialize_response(dag_run=%s)", dag_run)
         resp = {"state": dag_run.state}
+        log.debug("_serialize_response(dag_run=%s): resp → %s", dag_run, resp)
+        log.debug("_serialize_response(self=%s,dag_run=%s): resp → %s", self, dag_run, resp)
         if dag_run.state not in State.finished_dr_states:
             return json.dumps(resp)
         if self.result_task_ids is None or self.result_task_ids:
             if result_xcoms := await self._serialize_xcoms():
                 resp["results"] = result_xcoms
+        log.debug("<<< Exiting _serialize_response(dag_run=%s)", dag_run)
         return json.dumps(resp)
 
     async def wait(self) -> AsyncGenerator[str, None]:
+        log.debug(">>> Entering wait()")
         yield await self._serialize_response(dag_run := await self._get_dag_run())
         yield "\n"
         while dag_run.state not in State.finished_dr_states:
             await asyncio.sleep(self.interval)
             yield await self._serialize_response(dag_run := await self._get_dag_run())
             yield "\n"
+            log.debug("<<< Exiting wait()")
 
 
 class BulkDagRunService(BulkService[BulkDAGRunBody]):

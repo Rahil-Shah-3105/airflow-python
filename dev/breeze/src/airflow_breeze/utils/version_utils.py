@@ -15,11 +15,15 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def remove_local_version_suffix(version_suffix: str) -> str:
+    logger.debug(">>> Entering remove_local_version_suffix(version_suffix=%s)", version_suffix)
     if "+" in version_suffix:
         return version_suffix.split("+")[0]
+    logger.debug("<<< Exiting remove_local_version_suffix(version_suffix=%s)", version_suffix)
     return version_suffix
 
 
@@ -35,6 +39,7 @@ def is_local_package_version(version_suffix: str) -> bool:
         bool: True if the version suffix contains a '+', False otherwise. Please note this does not
         guarantee that the version suffix is a valid local version suffix.
     """
+    logger.debug(">>> Entering is_local_package_version(version_suffix=%s)", version_suffix)
     if version_suffix and ("+" in version_suffix):
         return True
     return False

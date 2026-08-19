@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HiveToDynamoDBOperator(BaseOperator):
@@ -91,7 +93,14 @@ class HiveToDynamoDBOperator(BaseOperator):
         self.df_type = df_type
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): table_keys → %s", self, context, table_keys)
+        log.debug("execute(self=%s,context=%s): table_name → %s", self, context, table_name)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): dynamodb → %s", self, context, dynamodb)
         hive = HiveServer2Hook(hiveserver2_conn_id=self.hiveserver2_conn_id)
+        log.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
 
         self.log.info("Extracting data from Hive")
         self.log.info(self.sql)
@@ -116,4 +125,5 @@ class HiveToDynamoDBOperator(BaseOperator):
                 self.pre_process(data=data, args=self.pre_process_args, kwargs=self.pre_process_kwargs)
             )
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         self.log.info("Done.")

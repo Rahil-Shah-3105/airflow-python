@@ -69,7 +69,10 @@ def workload_to_command_args(workload: workloads.ExecuteTask) -> list[str]:
     :param workload: The ExecuteTask workload to convert
     :return: List of command arguments for the Task SDK
     """
+    log.debug(">>> Entering workload_to_command_args(workload=%s)", workload)
     ser_input = workload.model_dump_json()
+    log.debug("workload_to_command_args(workload=%s): ser_input → %s", workload, ser_input)
+    log.debug("<<< Exiting workload_to_command_args(workload=%s)", workload)
     return [
         "python",
         "-m",
@@ -87,13 +90,16 @@ def generate_pod_command_args(task_instance: TaskInstance) -> list[str]:
     - In Airflow 2.x: Uses the existing ``command_as_list()`` method
     - In Airflow 3.x: Uses the Task SDK workload approach with serialized workload
     """
+    log.debug(">>> Entering generate_pod_command_args(task_instance=%s)", task_instance)
     if AIRFLOW_V_3_0_PLUS:
         # In Airflow 3+, use the Task SDK workload approach
         from airflow.executors import workloads
 
         workload = workloads.ExecuteTask.make(task_instance)
+        log.debug("generate_pod_command_args(task_instance=%s): workload → %s", task_instance, workload)
         return workload_to_command_args(workload)
     # In Airflow 2.x, use the existing method
+    log.debug("<<< Exiting generate_pod_command_args(task_instance=%s)", task_instance)
     return task_instance.command_as_list()
 
 
@@ -109,12 +115,16 @@ def make_safe_label_value(string: str) -> str:
     way from the original value sent to this function, then we need to truncate to
     53 chars, and append it with a unique hash.
     """
+    log.debug(">>> Entering make_safe_label_value(string=%s)", string)
     safe_label = re.sub(r"^[^a-z0-9A-Z]*|[^a-zA-Z0-9_\-\.]|[^a-z0-9A-Z]*$", "", string)
+    log.debug("make_safe_label_value(string=%s): safe_label → %s", string, safe_label)
 
     if len(safe_label) > MAX_LABEL_LEN or string != safe_label:
         safe_hash = md5(string.encode()).hexdigest()[:9]
+        log.debug("make_safe_label_value(string=%s): safe_hash → %s", string, safe_hash)
         safe_label = safe_label[: MAX_LABEL_LEN - len(safe_hash) - 1] + "-" + safe_hash
 
+    log.debug("<<< Exiting make_safe_label_value(string=%s)", string)
     return safe_label
 
 
@@ -129,6 +139,8 @@ def datetime_to_label_safe_datestring(datetime_obj: datetime.datetime) -> str:
     :param datetime_obj: datetime.datetime object
     :return: ISO-like string representing the datetime
     """
+    log.debug(">>> Entering datetime_to_label_safe_datestring(datetime_obj=%s)", datetime_obj)
+    log.debug("<<< Exiting datetime_to_label_safe_datestring(datetime_obj=%s)", datetime_obj)
     return datetime_obj.isoformat().replace(":", "_").replace("+", "_plus_")
 
 
@@ -143,6 +155,8 @@ def label_safe_datestring_to_datetime(string: str) -> datetime.datetime:
     :param string: str
     :return: datetime.datetime object
     """
+    log.debug(">>> Entering label_safe_datestring_to_datetime(string=%s)", string)
+    log.debug("<<< Exiting label_safe_datestring_to_datetime(string=%s)", string)
     return parser.parse(string.replace("_plus_", "+").replace("_", ":"))
 
 
@@ -183,11 +197,14 @@ class PodGenerator:
     @staticmethod
     def from_obj(obj) -> dict | k8s.V1Pod | None:
         """Convert to pod from obj."""
+        log.debug(">>> Entering from_obj(obj=%s)", obj)
         if obj is None:
             return None
 
         k8s_legacy_object = obj.get("KubernetesExecutor", None)
+        log.debug("from_obj(obj=%s): k8s_legacy_object → %s", obj, k8s_legacy_object)
         k8s_object = obj.get("pod_override", None)
+        log.debug("from_obj(obj=%s): k8s_object → %s", obj, k8s_object)
 
         if k8s_legacy_object and k8s_object:
             raise AirflowConfigException(
@@ -200,6 +217,7 @@ class PodGenerator:
             return None
 
         if isinstance(k8s_object, k8s.V1Pod):
+            log.debug("<<< Exiting from_obj(obj=%s)", obj)
             return k8s_object
         raise TypeError(
             "Cannot convert a non-kubernetes.client.models.V1Pod object into a KubernetesExecutorConfig"
@@ -217,6 +235,7 @@ class PodGenerator:
 
         This can't be done recursively as certain fields are overwritten and some are concatenated.
         """
+        log.debug(">>> Entering reconcile_pods(base_pod=%s,client_pod=%s)", base_pod, client_pod)
         if client_pod is None:
             return base_pod
 
@@ -224,7 +243,9 @@ class PodGenerator:
         client_pod_cp.spec = PodGenerator.reconcile_specs(base_pod.spec, client_pod_cp.spec)
         client_pod_cp.metadata = PodGenerator.reconcile_metadata(base_pod.metadata, client_pod_cp.metadata)
         client_pod_cp = merge_objects(base_pod, client_pod_cp)
+        log.debug("reconcile_pods(base_pod=%s,client_pod=%s): client_pod_cp → %s", base_pod, client_pod, client_pod_cp)
 
+        log.debug("<<< Exiting reconcile_pods(base_pod=%s,client_pod=%s)", base_pod, client_pod)
         return client_pod_cp
 
     @staticmethod
@@ -237,6 +258,7 @@ class PodGenerator:
         :param client_meta: the spec that the client wants to create.
         :return: the merged specs
         """
+        log.debug(">>> Entering reconcile_metadata(base_meta=%s,client_meta=%s)", base_meta, client_meta)
         if base_meta and not client_meta:
             return base_meta
         if not base_meta and client_meta:
@@ -249,6 +271,7 @@ class PodGenerator:
             extend_object_field(base_meta, client_meta, "owner_references")
             return merge_objects(base_meta, client_meta)
 
+        log.debug("<<< Exiting reconcile_metadata(base_meta=%s,client_meta=%s)", base_meta, client_meta)
         return None
 
     @staticmethod
@@ -539,7 +562,10 @@ class PodGenerator:
         :param pod: k8s.V1Pod object
         :return: Serialized version of the pod returned as dict
         """
+        log.debug(">>> Entering serialize_pod(pod=%s)", pod)
         api_client = ApiClient()
+        log.debug("serialize_pod(pod=%s): api_client → %s", pod, api_client)
+        log.debug("<<< Exiting serialize_pod(pod=%s)", pod)
         return api_client.sanitize_for_serialization(pod)
 
     @staticmethod
@@ -550,13 +576,16 @@ class PodGenerator:
         :param path: Path to the file
         :return: a kubernetes.client.models.V1Pod
         """
+        log.debug(">>> Entering deserialize_model_file(path=%s)", path)
         if os.path.exists(path):
             with open(path) as stream:
                 pod = yaml.safe_load(stream)
+                log.debug("deserialize_model_file(path=%s): pod → %s", path, pod)
         else:
             pod = None
             log.warning("Model file %s does not exist", path)
 
+        log.debug("<<< Exiting deserialize_model_file(path=%s)", path)
         return PodGenerator.deserialize_model_dict(pod)
 
     @staticmethod
@@ -576,7 +605,10 @@ class PodGenerator:
         :param pod_dict: Serialized dict of k8s.V1Pod object
         :return: De-serialized k8s.V1Pod
         """
+        log.debug(">>> Entering deserialize_model_dict(pod_dict=%s)", pod_dict)
         api_client = ApiClient(configuration=Configuration())
+        log.debug("deserialize_model_dict(pod_dict=%s): api_client → %s", pod_dict, api_client)
+        log.debug("<<< Exiting deserialize_model_dict(pod_dict=%s)", pod_dict)
         return api_client._ApiClient__deserialize_model(pod_dict, k8s.V1Pod)
 
 
@@ -589,25 +621,30 @@ def merge_objects(base_obj, client_obj):
     :param client_obj: the object that the client wants to create.
     :return: the merged objects
     """
+    log.debug(">>> Entering merge_objects(base_obj=%s,client_obj=%s)", base_obj, client_obj)
     if not base_obj:
         return client_obj
     if not client_obj:
         return base_obj
 
     client_obj_cp = copy.deepcopy(client_obj)
+    log.debug("merge_objects(base_obj=%s,client_obj=%s): client_obj_cp → %s", base_obj, client_obj, client_obj_cp)
 
     if isinstance(base_obj, dict) and isinstance(client_obj_cp, dict):
         base_obj_cp = copy.deepcopy(base_obj)
+        log.debug("merge_objects(base_obj=%s,client_obj=%s): base_obj_cp → %s", base_obj, client_obj, base_obj_cp)
         base_obj_cp.update(client_obj_cp)
         return base_obj_cp
 
     for base_key in base_obj.to_dict():
         base_val = getattr(base_obj, base_key, None)
+        log.debug("merge_objects(base_obj=%s,client_obj=%s): base_val → %s", base_obj, client_obj, base_val)
         if not getattr(client_obj, base_key, None) and base_val is not None:
             if not isinstance(client_obj_cp, dict):
                 setattr(client_obj_cp, base_key, base_val)
             else:
                 client_obj_cp[base_key] = base_val
+    log.debug("<<< Exiting merge_objects(base_obj=%s,client_obj=%s)", base_obj, client_obj)
     return client_obj_cp
 
 
@@ -621,9 +658,13 @@ def extend_object_field(base_obj, client_obj, field_name):
     :param field_name: the name of the list field
     :return: the client_obj with the property `field_name` being the two properties appended
     """
+    log.debug(">>> Entering extend_object_field(base_obj=%s,client_obj=%s,field_name=%s)", base_obj, client_obj, field_name)
     client_obj_cp = copy.deepcopy(client_obj)
+    log.debug("extend_object_field(base_obj=%s,client_obj=%s,field_name=%s): client_obj_cp → %s", base_obj, client_obj, field_name, client_obj_cp)
     base_obj_field = getattr(base_obj, field_name, None)
+    log.debug("extend_object_field(base_obj=%s,client_obj=%s,field_name=%s): base_obj_field → %s", base_obj, client_obj, field_name, base_obj_field)
     client_obj_field = getattr(client_obj, field_name, None)
+    log.debug("extend_object_field(base_obj=%s,client_obj=%s,field_name=%s): client_obj_field → %s", base_obj, client_obj, field_name, client_obj_field)
 
     if (not isinstance(base_obj_field, list) and base_obj_field is not None) or (
         not isinstance(client_obj_field, list) and client_obj_field is not None
@@ -640,5 +681,7 @@ def extend_object_field(base_obj, client_obj, field_name):
         return client_obj_cp
 
     appended_fields = base_obj_field + client_obj_field
+    log.debug("extend_object_field(base_obj=%s,client_obj=%s,field_name=%s): appended_fields → %s", base_obj, client_obj, field_name, appended_fields)
     setattr(client_obj_cp, field_name, appended_fields)
+    log.debug("<<< Exiting extend_object_field(base_obj=%s,client_obj=%s,field_name=%s)", base_obj, client_obj, field_name)
     return client_obj_cp

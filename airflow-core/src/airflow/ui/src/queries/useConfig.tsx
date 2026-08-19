@@ -18,9 +18,12 @@
  */
 import { useConfigServiceGetConfigs } from "openapi/queries";
 import type { ConfigResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 export const useConfig = (configKey: keyof ConfigResponse) => {
+logger.debug(`>>> Entering useConfig(configKey=${configKey})`);
   const { data: config } = useConfigServiceGetConfigs();
 
+logger.debug(`<<< Exiting useConfig(configKey=${configKey})`);
   return config?.[configKey];
 };

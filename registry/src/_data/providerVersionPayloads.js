@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,8 +22,10 @@ const providersData = require("./providers.json");
 const buildProviderVersions = require("./providerVersions");
 
 module.exports = function () {
+logger.debug('>>> Entering moduleExport()');
   const providerVersions = buildProviderVersions();
   const payloads = {};
+logger.debug(`moduleExport(): providerVersions → ${providerVersions}`);
 
   for (const provider of providersData.providers) {
     payloads[provider.id] = {
@@ -44,5 +47,6 @@ module.exports = function () {
     };
   }
 
+logger.debug('<<< Exiting moduleExport()');
   return payloads;
 };

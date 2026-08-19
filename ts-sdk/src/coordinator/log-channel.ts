@@ -33,6 +33,7 @@
 // user task logs (which typically use the task's module name).
 
 import type { Socket } from "node:net";
+const logger = console;
 import { connectTcp } from "./tcp-connect.js";
 
 export type LogLevel = "debug" | "info" | "warning" | "error";
@@ -61,9 +62,13 @@ export class LogChannel {
   private readonly isRoot: boolean;
 
   private constructor(shared: LogChannelState, name: string, isRoot: boolean) {
+	logger.debug(`>>> Entering constructor(shared=${shared},name=${name},isRoot=${isRoot})`);
     this.shared = shared;
     this.name = name;
+	logger.debug(`constructor(shared=${shared},name=${name},isRoot=${isRoot}): this.shared → ${this.shared}`);
     this.isRoot = isRoot;
+	logger.debug(`constructor(shared=${shared},name=${name},isRoot=${isRoot}): this.isRoot → ${this.isRoot}`);
+	logger.debug(`<<< Exiting constructor(shared=${shared},name=${name},isRoot=${isRoot})`);
   }
 
   static async connect(addr: string, name: string = DEFAULT_LOGGER_NAME): Promise<LogChannel> {
@@ -73,14 +78,17 @@ export class LogChannel {
       closed: false,
     };
     shared.sock.on("error", (err) => {
+	logger.debug(`>>> Entering connect(addr=${addr},name=${name})`);
       shared.connected = false;
       process.stderr.write(`[${name}] log socket error: ${err.message}\n`);
     });
+	logger.debug(`connect(addr=${addr},name=${name}): shared.connected → ${shared.connected}`);
     shared.sock.on("close", () => {
       if (shared.closed || !shared.connected) return;
       shared.connected = false;
       process.stderr.write(`[${name}] log socket closed unexpectedly; further logs go to stderr\n`);
     });
+	logger.debug(`<<< Exiting connect(addr=${addr},name=${name})`);
     return new LogChannel(shared, name, true);
   }
 
@@ -88,6 +96,10 @@ export class LogChannel {
    *  carries a hierarchical name (`parent.suffix`). Only the root
    *  owns the socket — children's `close()` is a no-op. */
   child(suffix: string): LogChannel {
+	logger.debug(`>>> Entering child(suffix=${suffix})`);
+	logger.debug('>>> Entering close()');
+	logger.debug('<<< Exiting close()');
+	logger.debug(`<<< Exiting child(suffix=${suffix})`);
     return new LogChannel(this.shared, `${this.name}.${suffix}`, false);
   }
 
@@ -122,22 +134,31 @@ export class LogChannel {
       return;
     }
     this.shared.sock.write(Buffer.from(payload, "utf8"));
+	logger.debug(`send(record=${record}): payload → ${payload}`);
   }
 
   debug(event: string, args: Record<string, unknown> = {}): void {
+	logger.debug(`>>> Entering debug(event=${event},args=${args})`);
     this.send({ event, level: "debug", ...args });
+	logger.debug(`<<< Exiting debug(event=${event},args=${args})`);
   }
 
   info(event: string, args: Record<string, unknown> = {}): void {
+	logger.debug(`>>> Entering info(event=${event},args=${args})`);
     this.send({ event, level: "info", ...args });
+	logger.debug(`<<< Exiting info(event=${event},args=${args})`);
   }
 
   warning(event: string, args: Record<string, unknown> = {}): void {
+	logger.debug(`>>> Entering warning(event=${event},args=${args})`);
     this.send({ event, level: "warning", ...args });
+	logger.debug(`<<< Exiting warning(event=${event},args=${args})`);
   }
 
   error(event: string, args: Record<string, unknown> = {}): void {
+	logger.debug(`>>> Entering error(event=${event},args=${args})`);
     this.send({ event, level: "error", ...args });
+	logger.debug(`<<< Exiting error(event=${event},args=${args})`);
   }
 
   async close(): Promise<void> {

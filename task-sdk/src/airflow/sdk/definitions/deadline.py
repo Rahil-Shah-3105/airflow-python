@@ -52,6 +52,8 @@ class BaseDeadlineReference(ABC):
     @property
     def reference_name(self) -> str:
         """Return the class name as the reference identifier."""
+        logger.debug(">>> Entering reference_name()")
+        logger.debug("<<< Exiting reference_name()")
         return self.__class__.__name__
 
     def serialize_reference(self) -> dict[str, Any]:
@@ -60,6 +62,8 @@ class BaseDeadlineReference(ABC):
 
         Override this method in subclasses if additional data is needed for serialization.
         """
+        logger.debug(">>> Entering serialize_reference()")
+        logger.debug("<<< Exiting serialize_reference()")
         return {REFERENCE_TYPE_FIELD: self.reference_name}
 
     @classmethod
@@ -69,14 +73,19 @@ class BaseDeadlineReference(ABC):
 
         :param reference_data: Dictionary containing serialized reference data.
         """
+        logger.debug("<<< Exiting deserialize_reference(reference_data=%s)", reference_data)
         return cls()
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, BaseDeadlineReference):
             return NotImplemented
+        logger.debug(">>> Entering __eq__(other=%s)", other)
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.serialize_reference() == other.serialize_reference()
 
     def __hash__(self) -> int:
+        logger.debug(">>> Entering __hash__()")
+        logger.debug("<<< Exiting __hash__()")
         return hash(frozenset(self.serialize_reference().items()))
 
 
@@ -107,6 +116,10 @@ class FixedDatetimeDeadline(BaseDeadlineReference):
         return cls(_datetime=timezone.from_timestamp(reference_data["datetime"]))
 
 
+        logger.debug(">>> Entering deserialize_reference(reference_data=%s)", reference_data)
+        logger.debug("deserialize_reference(cls=%s,reference_data=%s): min_runs → %s", cls, reference_data, min_runs)
+        logger.debug("deserialize_reference(reference_data=%s): min_runs → %s", reference_data, min_runs)
+        logger.debug("<<< Exiting deserialize_reference(reference_data=%s)", reference_data)
 @dataclass
 class AverageRuntimeDeadline(BaseDeadlineReference):
     """A deadline that calculates the average runtime from past DAG runs."""
@@ -116,10 +129,13 @@ class AverageRuntimeDeadline(BaseDeadlineReference):
     min_runs: int | None = None
 
     def __post_init__(self):
+        logger.debug(">>> Entering __post_init__()")
         if self.min_runs is None:
             self.min_runs = self.max_runs
+            logger.debug("__post_init__(self=%s): self.min_runs → %s", self, self.min_runs)
         if self.min_runs < 1:
             raise ValueError("min_runs must be at least 1")
+            logger.debug("<<< Exiting __post_init__()")
 
     def serialize_reference(self) -> dict[str, Any]:
         return {
@@ -130,7 +146,10 @@ class AverageRuntimeDeadline(BaseDeadlineReference):
 
     @classmethod
     def deserialize_reference(cls, reference_data: dict[str, Any]) -> AverageRuntimeDeadline:
+        logger.debug(">>> Entering deserialize_reference(reference_data=%s)", reference_data)
         max_runs = reference_data.get("max_runs", cls.DEFAULT_LIMIT)
+        logger.debug("deserialize_reference(cls=%s,reference_data=%s): max_runs → %s", cls, reference_data, max_runs)
+        logger.debug("deserialize_reference(reference_data=%s): max_runs → %s", reference_data, max_runs)
         min_runs = reference_data.get("min_runs", max_runs)
         if min_runs < 1:
             raise ValueError("min_runs must be at least 1")
@@ -245,14 +264,18 @@ class DeadlineReference:
 
     @classmethod
     def AVERAGE_RUNTIME(cls, max_runs: int = 0, min_runs: int | None = None) -> DeadlineReferenceType:
+        logger.debug(">>> Entering AVERAGE_RUNTIME(max_runs=%s,min_runs=%s)", max_runs, min_runs)
         if max_runs == 0:
             max_runs = AverageRuntimeDeadline.DEFAULT_LIMIT
         if min_runs is None:
             min_runs = max_runs
+        logger.debug("<<< Exiting AVERAGE_RUNTIME(max_runs=%s,min_runs=%s)", max_runs, min_runs)
         return AverageRuntimeDeadline(max_runs, min_runs)
 
     @classmethod
     def FIXED_DATETIME(cls, dt: datetime) -> DeadlineReferenceType:
+        logger.debug(">>> Entering FIXED_DATETIME(dt=%s)", dt)
+        logger.debug("<<< Exiting FIXED_DATETIME(dt=%s)", dt)
         return FixedDatetimeDeadline(dt)
 
     # TODO: Remove this once other deadline types exist.
@@ -385,13 +408,19 @@ class VariableInterval:
     key: str
 
     def resolve(self) -> timedelta:
+        logger.debug(">>> Entering resolve()")
+        logger.debug("resolve(): value → %s", value)
+        logger.debug("resolve(self=%s): value → %s", self, value)
         try:
             value = Variable.get(self.key)
         except AirflowRuntimeError as e:
+            logger.error("Exception in resolve(): %s", str(e), exc_info=True)
             raise ValueError(f"VariableInterval '{self.key}' not found") from e
 
         try:
             seconds = int(value)
+            logger.debug("resolve(self=%s): seconds → %s", self, seconds)
+            logger.debug("resolve(): seconds → %s", seconds)
         except (TypeError, ValueError) as e:
             raise ValueError(
                 f"VariableInterval '{self.key}' must be an integer (seconds), got: {value!r}"
@@ -400,4 +429,5 @@ class VariableInterval:
         if seconds <= 0:
             raise ValueError(f"VariableInterval '{self.key}' must be > 0, got: {seconds}")
 
+        logger.debug("<<< Exiting resolve()")
         return timedelta(seconds=seconds)

@@ -20,15 +20,19 @@ from airflow.cli.simple_table import AirflowConsole
 from airflow.plugins_manager import get_plugin_info
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @suppress_logs_and_warning
 @providers_configuration_loaded
 def dump_plugins(args):
     """Dump plugins information."""
+    autoapi_log.debug(">>> Entering dump_plugins(args=%s)", args)
     plugins_info: list[dict[str, str]] = get_plugin_info()
     if not plugins_info:
         print("No plugins loaded")
+        autoapi_log.debug("<<< Exiting dump_plugins(args=%s)", args)
         return
 
     # Remove empty info

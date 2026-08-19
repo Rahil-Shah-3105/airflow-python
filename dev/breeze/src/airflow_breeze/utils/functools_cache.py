@@ -17,18 +17,25 @@
 from __future__ import annotations
 
 from typing import Any
+import logging
+logger = logging.getLogger(__name__)
 
 cached_functions: list[Any] = []
 
 
 def clearable_cache(func):
+    logger.debug(">>> Entering clearable_cache(func=%s)", func)
     from functools import cache
 
     cached_function = cache(func)
+    logger.debug("clearable_cache(func=%s): cached_function → %s", func, cached_function)
     cached_functions.append(cached_function)
+    logger.debug("<<< Exiting clearable_cache(func=%s)", func)
     return cached_function
 
 
 def clear_all_cached_functions():
+    logger.debug(">>> Entering clear_all_cached_functions()")
     for func in cached_functions:
+        logger.debug("<<< Exiting clear_all_cached_functions()")
         func.cache_clear()

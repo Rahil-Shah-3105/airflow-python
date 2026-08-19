@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "6709f7a774b9"
@@ -43,11 +45,15 @@ fab_version = "1.4.0"
 
 
 def upgrade() -> None:
+    log.debug(">>> Entering upgrade()")
     bind = op.get_bind()
+    log.debug("upgrade(): bind → %s", bind)
     inspector = sa.inspect(bind)
     existing_tables = set(inspector.get_table_names())
+    log.debug("upgrade(): inspector → %s", inspector)
 
     # Each create_table is guarded by an explicit has_table check so this migration is safe
+    log.debug("upgrade(): existing_tables → %s", existing_tables)
     # to run even when the tables were already created by the core squashed migration
     # (0000_2_6_2_squashed_migrations.py), regardless of the alembic version in use.
     # (if_not_exists=True is not reliably translated to IF NOT EXISTS by older alembic versions.)
@@ -70,6 +76,7 @@ def upgrade() -> None:
             sa.UniqueConstraint("name", name=op.f("ab_permission_name_uq")),
         )
     if "ab_register_user" not in existing_tables:
+        log.debug("upgrade(): nullable → %s", nullable)
         op.create_table(
             "ab_register_user",
             sa.Column("id", sa.Integer(), nullable=False),
@@ -150,12 +157,14 @@ def upgrade() -> None:
             sa.UniqueConstraint("group_id", "role_id", name=op.f("ab_group_role_group_id_role_id_uq")),
         )
     existing_indexes = {idx["name"] for idx in inspector.get_indexes("ab_group_role")}
+    log.debug("upgrade(): existing_indexes → %s", existing_indexes)
     if "idx_group_id" not in existing_indexes:
         op.create_index("idx_group_id", "ab_group_role", ["group_id"], unique=False)
     if "idx_group_role_id" not in existing_indexes:
         op.create_index("idx_group_role_id", "ab_group_role", ["role_id"], unique=False)
 
     if "ab_permission_view" not in existing_tables:
+        log.debug("upgrade(): name → %s", name)
         op.create_table(
             "ab_permission_view",
             sa.Column("id", sa.Integer(), nullable=False),
@@ -192,6 +201,7 @@ def upgrade() -> None:
     existing_indexes = {idx["name"] for idx in inspector.get_indexes("ab_user_group")}
     if "idx_user_group_id" not in existing_indexes:
         op.create_index("idx_user_group_id", "ab_user_group", ["group_id"], unique=False)
+        log.debug("upgrade(): ondelete → %s", ondelete)
     if "idx_user_id" not in existing_indexes:
         op.create_index("idx_user_id", "ab_user_group", ["user_id"], unique=False)
 
@@ -235,6 +245,8 @@ def upgrade() -> None:
                 name=op.f("ab_permission_view_role_permission_view_id_role_id_uq"),
             ),
         )
+        log.debug("<<< Exiting upgrade()")
 
 
 def downgrade() -> None: ...
+log.debug(">>> Entering downgrade()")

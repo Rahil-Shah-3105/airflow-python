@@ -24,6 +24,8 @@ from airflow.providers.amazon.aws.hooks.ses import SesHook
 from airflow.providers.amazon.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 class SesNotifier(BaseNotifier):
@@ -105,6 +107,7 @@ class SesNotifier(BaseNotifier):
         self.custom_headers = custom_headers
 
     def _build_send_kwargs(self):
+        log.debug(">>> Entering _build_send_kwargs()")
         return prune_dict(
             {
                 "mail_from": self.mail_from,
@@ -121,19 +124,26 @@ class SesNotifier(BaseNotifier):
                 "custom_headers": self.custom_headers,
             }
         )
+        log.debug("<<< Exiting _build_send_kwargs()")
 
     @cached_property
     def hook(self) -> SesHook:
         """Amazon Simple Email Service (SES) Hook (cached)."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return SesHook(aws_conn_id=self.aws_conn_id, region_name=self.region_name)
 
     def notify(self, context):
         """Send email using Amazon Simple Email Service (SES)."""
+        log.debug(">>> Entering notify(context=%s)", context)
         self.hook.send_email(**self._build_send_kwargs())
+        log.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context):
         """Send email using Amazon Simple Email Service (SES) (async)."""
+        log.debug(">>> Entering async_notify(context=%s)", context)
         await self.hook.asend_email(**self._build_send_kwargs())
+        log.debug("<<< Exiting async_notify(context=%s)", context)
 
 
 send_ses_notification = SesNotifier

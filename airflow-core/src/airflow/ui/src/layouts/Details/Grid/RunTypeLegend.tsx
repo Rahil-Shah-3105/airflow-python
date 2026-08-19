@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { LuInfo } from "react-icons/lu";
 
 import type { DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { RunTypeIcon } from "src/components/RunTypeIcon";
 import { Tooltip } from "src/components/ui";
 
@@ -33,8 +34,10 @@ const runTypes: Array<DAGRunResponse["run_type"]> = [
 ];
 
 export const RunTypeLegend = () => {
+logger.debug('>>> Entering RunTypeLegend()');
   const { t: translate } = useTranslation(["dag", "common"]);
 
+logger.debug('<<< Exiting RunTypeLegend()');
   return (
     <Tooltip
       content={

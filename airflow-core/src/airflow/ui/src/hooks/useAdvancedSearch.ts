@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,8 +25,10 @@ import { advancedSearchKey } from "src/constants/localStorage";
 // fast prefix-search behavior, and recipients can opt back into substring search
 // per searchbar if they want it.
 export const useAdvancedSearch = (key: string) => {
+logger.debug(`>>> Entering useAdvancedSearch(key=${key})`);
   const [enabled, setEnabled] = useLocalStorage<boolean>(advancedSearchKey(key), false);
 
+logger.debug(`<<< Exiting useAdvancedSearch(key=${key})`);
   return { enabled, onToggle: setEnabled };
 };
 

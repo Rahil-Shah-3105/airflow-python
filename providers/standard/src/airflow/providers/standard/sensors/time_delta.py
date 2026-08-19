@@ -32,11 +32,15 @@ from airflow.providers.standard.version_compat import AIRFLOW_V_3_0_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _get_airflow_version():
+    log.debug(">>> Entering _get_airflow_version()")
     from airflow import __version__ as airflow_version
 
+    log.debug("<<< Exiting _get_airflow_version()")
     return Version(Version(airflow_version).base_version)
 
 
@@ -75,7 +79,10 @@ class TimeDeltaSensor(BaseSensorOperator):
 
         If data_interval_end is populated, use it; else use run_after.
         """
+        log.debug(">>> Entering _derive_base_time(context=%s)", context)
         data_interval_end = context.get("data_interval_end")
+        log.debug("_derive_base_time(self=%s,context=%s): data_interval_end → %s", self, context, data_interval_end)
+        log.debug("_derive_base_time(context=%s): data_interval_end → %s", context, data_interval_end)
         if data_interval_end:
             if not isinstance(data_interval_end, datetime):
                 raise ValueError("`data_interval_end` returned non-datetime object")
@@ -86,14 +93,19 @@ class TimeDeltaSensor(BaseSensorOperator):
             raise ValueError("`data_interval_end` not found in task context.")
 
         dag_run = context.get("dag_run")
+        log.debug("_derive_base_time(self=%s,context=%s): dag_run → %s", self, context, dag_run)
         if not dag_run:
             raise ValueError("`dag_run` not found in task context")
+        log.debug("<<< Exiting _derive_base_time(context=%s)", context)
         return dag_run.run_after
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         base_time = self._derive_base_time(context=context)
         target_dttm = base_time + self.delta
+        log.debug("poke(self=%s,context=%s): target_dttm → %s", self, context, target_dttm)
         self.log.info("Checking if the delta has elapsed base_time=%s, delta=%s", base_time, self.delta)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return timezone.utcnow() > target_dttm
 
     """
@@ -107,22 +119,27 @@ class TimeDeltaSensor(BaseSensorOperator):
         - Sync path → use BaseSensorOperator.execute() which loops over ``poke``.
         - Async path → defer to DateTimeTrigger and free the worker slot.
         """
+        log.debug(">>> Entering execute(context=%s)", context)
         if not self.deferrable:
             return super().execute(context=context)
 
         # Deferrable path
         base_time = self._derive_base_time(context=context)
+        log.debug("execute(self=%s,context=%s): base_time → %s", self, context, base_time)
         target_dttm: datetime = base_time + self.delta
 
         if timezone.utcnow() > target_dttm:
             # If the target datetime is in the past, return immediately
+            log.debug("<<< Exiting execute(context=%s)", context)
             return True
         try:
             if AIRFLOW_V_3_0_PLUS:
                 trigger = DateTimeTrigger(moment=target_dttm, end_from_trigger=self.end_from_trigger)
+                log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             else:
                 trigger = DateTimeTrigger(moment=target_dttm)
         except (TypeError, ValueError) as e:
+            log.error("Exception in execute(context=%s): %s", context, str(e), exc_info=True)
             if self.soft_fail:
                 raise AirflowSkipException("Skipping due to soft_fail is set to True.") from e
             raise
@@ -131,8 +148,10 @@ class TimeDeltaSensor(BaseSensorOperator):
         timeout: int | float | timedelta
         if AIRFLOW_V_3_0_PLUS:
             timeout = self.timeout
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         else:
             # <=2.11 requires timedelta
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
             timeout = timedelta(seconds=self.timeout)
 
         self.defer(
@@ -143,6 +162,8 @@ class TimeDeltaSensor(BaseSensorOperator):
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """Handle the event when the trigger fires and return immediately."""
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return None
 
 
@@ -158,13 +179,16 @@ class TimeDeltaSensorAsync(TimeDeltaSensor):
     """
 
     def __init__(self, *, end_from_trigger: bool = False, delta, **kwargs) -> None:
+        log.debug(">>> Entering __init__(end_from_trigger=%s,delta=%s)", end_from_trigger, delta)
         warnings.warn(
             "TimeDeltaSensorAsync is deprecated and will be removed in a future version. Use `TimeDeltaSensor` with `deferrable=True` instead.",
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
         super().__init__(delta=delta, deferrable=True, end_from_trigger=end_from_trigger, **kwargs)
+        log.debug("__init__(self=%s,end_from_trigger=%s,delta=%s): stacklevel → %s", self, end_from_trigger, delta, stacklevel)
 
+        log.debug("<<< Exiting __init__(end_from_trigger=%s,delta=%s)", end_from_trigger, delta)
 
 class WaitSensor(BaseSensorOperator):
     """

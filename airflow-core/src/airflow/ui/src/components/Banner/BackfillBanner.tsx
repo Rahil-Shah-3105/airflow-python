@@ -34,6 +34,7 @@ import { Tooltip } from "src/components/ui";
 import { useAutoRefresh } from "src/utils";
 
 import Time from "../Time";
+const logger = console;
 import { ProgressBar } from "../ui";
 
 type Props = {
@@ -50,6 +51,7 @@ const buttonProps = {
 } satisfies ButtonProps;
 
 const BackfillBanner = ({ dagId }: Props) => {
+logger.debug(`>>> Entering BackfillBanner(dagId=${dagId})`);
   const { t: translate } = useTranslation("components");
   const refetchInterval = useAutoRefresh({ dagId });
 
@@ -67,12 +69,16 @@ const BackfillBanner = ({ dagId }: Props) => {
     },
   );
   const [backfill] = data?.backfills.filter((bf: BackfillResponse) => bf.completed_at === null) ?? [];
+logger.debug(`BackfillBanner(dagId=${dagId}): refetchInterval → ${refetchInterval}`);
 
   const queryClient = useQueryClient();
+logger.debug(`BackfillBanner(dagId=${dagId}): queryClient → ${queryClient}`);
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useBackfillServiceListBackfillsUiKey],
     });
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const { isPending: isPausePending, mutate: pauseMutate } = useBackfillServicePauseBackfill({ onSuccess });
@@ -82,6 +88,7 @@ const BackfillBanner = ({ dagId }: Props) => {
   const { isPending: isStopPending, mutate: stopPending } = useBackfillServiceCancelBackfill({ onSuccess });
 
   const togglePause = () => {
+	logger.debug('>>> Entering togglePause()');
     if (backfill === undefined) {
       return;
     }
@@ -90,16 +97,20 @@ const BackfillBanner = ({ dagId }: Props) => {
     } else {
       pauseMutate({ backfillId: backfill.id });
     }
+	logger.debug('<<< Exiting togglePause()');
   };
 
   const cancel = () => {
+	logger.debug('>>> Entering cancel()');
     if (backfill === undefined) {
       return;
     }
     stopPending({ backfillId: backfill.id });
+	logger.debug('<<< Exiting cancel()');
   };
 
   if (isLoading || backfill === undefined) {
+logger.debug(`<<< Exiting BackfillBanner(dagId=${dagId})`);
     return undefined;
   }
 

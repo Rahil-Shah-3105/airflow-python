@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,6 +27,7 @@ interface WorkerShutdownButtonProps {
 }
 
 export const WorkerShutdownButton = ({ onShutdown, workerName }: WorkerShutdownButtonProps) => {
+logger.debug(`>>> Entering WorkerShutdownButton(onShutdown=${onShutdown},workerName=${workerName})`);
   const { onClose, onOpen, open } = useDisclosure();
 
   const shutdownMutation = useUiServiceRequestWorkerShutdown({
@@ -47,9 +49,12 @@ export const WorkerShutdownButton = ({ onShutdown, workerName }: WorkerShutdownB
   });
 
   const handleShutdown = () => {
+	logger.debug('>>> Entering handleShutdown()');
     shutdownMutation.mutate({ workerName });
+	logger.debug('<<< Exiting handleShutdown()');
   };
 
+logger.debug(`<<< Exiting WorkerShutdownButton(onShutdown=${onShutdown},workerName=${workerName})`);
   return (
     <>
       <IconButton

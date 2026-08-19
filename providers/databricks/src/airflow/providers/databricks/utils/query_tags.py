@@ -24,15 +24,22 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_airflow_query_tags(context: Context) -> dict[str, str | None]:
     """Return Airflow context metadata as a query-tags dict."""
+    log.debug(">>> Entering get_airflow_query_tags(context=%s)", context)
     task_instance = context.get("ti")
+    log.debug("get_airflow_query_tags(context=%s): task_instance → %s", context, task_instance)
     if task_instance is None:
+        log.debug("<<< Exiting get_airflow_query_tags(context=%s)", context)
         return {}
 
     def _as_str(value: Any) -> str | None:
+        log.debug(">>> Entering _as_str(value=%s)", value)
+        log.debug("<<< Exiting _as_str(value=%s)", value)
         return None if value is None else str(value)
 
     return {

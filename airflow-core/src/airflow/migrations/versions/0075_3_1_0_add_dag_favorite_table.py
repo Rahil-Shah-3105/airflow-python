@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.models.base import COLLATION_ARGS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "ffdb0566c7c0"
 down_revision = "66a7743fe20e"
@@ -41,6 +43,7 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Apply add dag_favorite table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "dag_favorite",
         sa.Column("user_id", sa.String(length=250), nullable=False),
@@ -50,8 +53,11 @@ def upgrade():
         ),
         sa.PrimaryKeyConstraint("user_id", "dag_id", name=op.f("dag_favorite_pkey")),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add dag_favorite table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_favorite")

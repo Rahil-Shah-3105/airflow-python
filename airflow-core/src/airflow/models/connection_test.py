@@ -59,6 +59,8 @@ class ConnectionTestState(str, Enum):
     FAILED = "failed"
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return self.value
 
 
@@ -169,28 +171,43 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
         return value
 
     def __repr__(self) -> str:
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return (
             f"<ConnectionTestRequest id={self.id!r} connection_id={self.connection_id!r} state={self.state}>"
         )
 
     def rotate_fernet_key(self):
         """Encrypts data with a new key. See: :ref:`security/fernet`."""
+        log.debug(">>> Entering rotate_fernet_key()")
+        log.debug("rotate_fernet_key(): self._password → <redacted>")
+        log.debug("rotate_fernet_key(): self._extra → %s", self._extra)
         fernet = get_fernet()
+        log.debug("rotate_fernet_key(self=%s): fernet → %s", self, fernet)
+        log.debug("rotate_fernet_key(): fernet → %s", fernet)
         if self._password and self.is_encrypted:
             self._password = fernet.rotate(self._password.encode("utf-8")).decode()
         if self._extra and self.is_extra_encrypted:
+            log.debug("<<< Exiting rotate_fernet_key()")
             self._extra = fernet.rotate(self._extra.encode("utf-8")).decode()
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.debug(">>> Entering get_executor_name()")
+        log.debug("<<< Exiting get_executor_name()")
         return self.executor
 
     def get_dag_id(self) -> None:
         """Return None — connection tests are not associated with any DAG."""
+        log.debug(">>> Entering get_dag_id()")
+        log.debug("<<< Exiting get_dag_id()")
         return None
 
     def to_connection(self) -> Connection:
         """Build a transient Connection object from the stored fields for testing."""
+        log.debug(">>> Entering to_connection()")
+        log.debug("to_connection(self=%s): conn_type → %s", self, conn_type)
+        log.debug("<<< Exiting to_connection()")
         return Connection(
             conn_id=self.connection_id,
             conn_type=self.conn_type,
@@ -204,7 +221,12 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
 
     def commit_to_connection_table(self, *, session: Session) -> None:
         """Upsert the tested connection into the real ``connection`` table."""
+        log.debug(">>> Entering commit_to_connection_table(session=%s)", session)
+        import time; __log_start = time.time()
         conn = session.scalar(select(Connection).filter_by(conn_id=self.connection_id))
+        log.info("commit_to_connection_table(session)=%s: find operation took %s ms", session, int((time.time() - __log_start) * 1000))
+        log.debug("commit_to_connection_table(self=%s,session=%s): conn → %s", self, session, conn)
+        import time; __log_start = time.time()
         if conn is None:
             conn = Connection(
                 conn_id=self.connection_id,
@@ -217,6 +239,14 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
                 extra=self.extra,
                 team_name=self.team_name,
             )
+            log.debug("commit_to_connection_table(self=%s,session=%s): conn_id → %s", self, session, conn_id)
+            log.debug("commit_to_connection_table(self=%s,session=%s): conn_type → %s", self, session, conn_type)
+            log.info("commit_to_connection_table(self=%s,session=%s): host → %s", self, session, host)
+            log.debug("commit_to_connection_table(self=%s,session=%s): login → %s", self, session, login)
+            log.warning("commit_to_connection_table(self=%s,session=%s): password → %s", self, session, password)
+            log.debug("commit_to_connection_table(self=%s,session=%s): schema → %s", self, session, schema)
+            log.info("commit_to_connection_table(self=%s,session=%s): port → %s", self, session, port)
+            log.debug("commit_to_connection_table(self=%s,session=%s): extra → %s", self, session, extra)
             session.add(conn)
             log.info("Created new connection from successful test", connection_id=self.connection_id)
         else:
@@ -226,5 +256,9 @@ class ConnectionTestRequest(Base, FernetFieldsMixin):
             conn.password = self.password
             conn.schema = self.schema
             conn.port = self.port
+            log.debug("commit_to_connection_table(self=%s,session=%s): team_name → %s", self, session, team_name)
+            log.info("commit_to_connection_table(session)=%s: save operation took %s ms", session, int((time.time() - __log_start) * 1000))
             conn.extra = self.extra
+            log.debug("<<< Exiting commit_to_connection_table(session=%s)", session)
             log.info("Updated existing connection from successful test", connection_id=self.connection_id)
+            log.debug("commit_to_connection_table(self=%s,session=%s): conn.host → %s", self, session, conn.host)

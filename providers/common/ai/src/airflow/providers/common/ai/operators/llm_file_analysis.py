@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from pydantic_ai import Agent
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LLMFileAnalysisOperator(LLMOperator):
@@ -105,6 +107,7 @@ class LLMFileAnalysisOperator(LLMOperator):
         self.sample_rows = sample_rows
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
         request = build_file_analysis_request(
             file_path=self.file_path,
             file_conn_id=self.file_conn_id,
@@ -116,6 +119,7 @@ class LLMFileAnalysisOperator(LLMOperator):
             max_text_chars=self.max_text_chars,
             sample_rows=self.sample_rows,
         )
+        log.debug("execute(self=%s,context=%s): request → %s", self, context, request)
         self.log.info(
             "Calling model for file analysis: files=%s, attachments=%s, text_files=%s, total_size_bytes=%s, "
             "omitted_files=%s, text_truncated=%s, multi_modal=%s, sample_rows=%s",
@@ -128,12 +132,24 @@ class LLMFileAnalysisOperator(LLMOperator):
             self.multi_modal,
             self.sample_rows,
         )
+        log.debug("execute(self=%s,context=%s): file_path → %s", self, context, file_path)
+        log.debug("execute(self=%s,context=%s): file_conn_id → %s", self, context, file_conn_id)
         self.log.debug("Resolved file analysis paths: %s", request.resolved_paths)
         agent: Agent[object, Any] = self.llm_hook.create_agent(
             output_type=self.output_type,
             instructions=self._build_system_prompt(),
             **self.agent_params,
         )
+        log.debug("execute(self=%s,context=%s): prompt → %s", self, context, prompt)
+        log.debug("execute(self=%s,context=%s): multi_modal → %s", self, context, multi_modal)
+        log.debug("execute(self=%s,context=%s): max_files → %s", self, context, max_files)
+        log.debug("execute(self=%s,context=%s): max_file_size_bytes → %s", self, context, max_file_size_bytes)
+        log.debug("execute(self=%s,context=%s): max_total_size_bytes → %s", self, context, max_total_size_bytes)
+        log.debug("execute(self=%s,context=%s): max_text_chars → %s", self, context, max_text_chars)
+        log.debug("execute(self=%s,context=%s): sample_rows → %s", self, context, sample_rows)
+        log.debug("execute(self=%s,context=%s): output_type → %s", self, context, output_type)
+        log.debug("execute(self=%s,context=%s): instructions → %s", self, context, instructions)
+        log.debug("execute(self=%s,context=%s): output → %s", self, context, output)
         result = agent.run_sync(request.user_content, usage_limits=self.usage_limits)
         log_run_summary(self.log, result)
         output = result.output
@@ -148,9 +164,12 @@ class LLMFileAnalysisOperator(LLMOperator):
             # so the dump step has to be repeated here.
             output = output.model_dump()
 
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("_build_system_prompt(self=%s): prompt → %s", self, prompt)
         return output
 
     def _build_system_prompt(self) -> str:
+        log.debug(">>> Entering _build_system_prompt()")
         prompt = (
             "You are a read-only file analysis assistant.\n"
             "Use only the provided metadata, normalized file content, and multimodal attachments.\n"
@@ -159,4 +178,5 @@ class LLMFileAnalysisOperator(LLMOperator):
         )
         if self.system_prompt:
             prompt += f"\n\nAdditional instructions:\n{self.system_prompt}"
+        log.debug("<<< Exiting _build_system_prompt()")
         return prompt

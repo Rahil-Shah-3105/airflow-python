@@ -26,6 +26,7 @@ import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
 import { Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { usePatchTaskInstance } from "src/queries/usePatchTaskInstance";
 import { usePatchTaskInstanceDryRun } from "src/queries/usePatchTaskInstanceDryRun";
 
@@ -37,6 +38,7 @@ type Props = {
 };
 
 const MarkTaskInstanceAsDialog = ({ onClose, open, state, taskInstance }: Props) => {
+logger.debug(`>>> Entering MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance})`);
   const dagId = taskInstance.dag_id;
   const dagRunId = taskInstance.dag_run_id;
   const taskId = taskInstance.task_id;
@@ -46,9 +48,13 @@ const MarkTaskInstanceAsDialog = ({ onClose, open, state, taskInstance }: Props)
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>([]);
 
   const past = selectedOptions.includes("past");
+logger.debug(`MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance}): downstream → ${downstream}`);
 
   const [note, setNote] = useState<string | null>(taskInstance.note);
 
@@ -59,8 +65,10 @@ const MarkTaskInstanceAsDialog = ({ onClose, open, state, taskInstance }: Props)
   }, [open, taskInstance.note]);
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(taskInstance.note);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
   const { isPending, mutate } = usePatchTaskInstance({
@@ -94,6 +102,7 @@ const MarkTaskInstanceAsDialog = ({ onClose, open, state, taskInstance }: Props)
     total_entries: 0,
   };
 
+logger.debug(`<<< Exiting MarkTaskInstanceAsDialog(onClose=${onClose},open=${open},state=${state},taskInstance=${taskInstance})`);
   return (
     <Dialog.Root
       lazyMount

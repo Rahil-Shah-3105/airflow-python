@@ -21,6 +21,8 @@ from collections.abc import Callable
 from sched import scheduler
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class EventScheduler(scheduler, LoggingMixin):
@@ -36,11 +38,13 @@ class EventScheduler(scheduler, LoggingMixin):
         """Call a function at (roughly) a given interval."""
 
         def repeat(*args, **kwargs):
+            autoapi_log.debug(">>> Entering repeat()")
             self.log.debug("Calling %s", action)
             action(*args, **kwargs)
             # This is not perfect. If we want a timer every 60s, but action
             # takes 10s to run, this will run it every 70s.
             # Good enough for now
             self.enter(delay, 1, repeat, args, kwargs)
+            autoapi_log.debug("<<< Exiting repeat()")
 
         self.enter(delay, 1, repeat, arguments, kwargs or {})

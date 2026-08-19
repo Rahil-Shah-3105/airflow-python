@@ -23,6 +23,7 @@ import { LuFileWarning } from "react-icons/lu";
 import { PiFilePy } from "react-icons/pi";
 
 import type { PluginImportErrorResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { SearchBar } from "src/components/SearchBar";
 import { Accordion, ClipboardIconButton, Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
@@ -40,19 +41,24 @@ export const PluginImportErrorsModal: React.FC<PluginImportErrorsModalProps> = (
   onClose,
   open,
 }) => {
+logger.debug(`>>> Entering PluginImportErrorsModal(importErrors=${importErrors},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation("admin");
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
   const [filteredErrors, setFilteredErrors] = useState(importErrors);
 
   const startRange = (page - 1) * PAGE_LIMIT;
+logger.debug(`PluginImportErrorsModal(importErrors=${importErrors},onClose=${onClose},open=${open}): startRange → ${startRange}`);
   const endRange = startRange + PAGE_LIMIT;
   const visibleItems = filteredErrors.slice(startRange, endRange);
+logger.debug(`PluginImportErrorsModal(importErrors=${importErrors},onClose=${onClose},open=${open}): visibleItems → ${visibleItems}`);
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setSearchQuery("");
     setPage(1);
     onClose();
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
   useEffect(() => {
@@ -125,4 +131,5 @@ export const PluginImportErrorsModal: React.FC<PluginImportErrorsModalProps> = (
       </Dialog.Content>
     </Dialog.Root>
   );
+logger.debug(`<<< Exiting PluginImportErrorsModal(importErrors=${importErrors},onClose=${onClose},open=${open})`);
 };

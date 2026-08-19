@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AutoMLTrainingJobBaseOperator(GoogleCloudBaseOperator):
@@ -93,15 +94,19 @@ class AutoMLTrainingJobBaseOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def on_kill(self) -> None:
         """Act as a callback called when the operator is killed; cancel any running job."""
+        log.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.cancel_auto_ml_job()
+            log.debug("<<< Exiting on_kill()")
 
 
 class CreateAutoMLForecastingTrainingJobOperator(AutoMLTrainingJobBaseOperator):
@@ -193,10 +198,13 @@ class CreateAutoMLForecastingTrainingJobOperator(AutoMLTrainingJobBaseOperator):
         self.holiday_regions = holiday_regions
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         self.hook = AutoMLHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         self.parent_model = self.parent_model.split("@")[0] if self.parent_model else None
         model, training_id = self.hook.create_auto_ml_forecasting_training_job(
             project_id=self.project_id,
@@ -245,6 +253,20 @@ class CreateAutoMLForecastingTrainingJobOperator(AutoMLTrainingJobBaseOperator):
             window_max_count=self.window_max_count,
             holiday_regions=self.holiday_regions,
         )
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): display_name → %s", self, context, display_name)
+        log.debug("execute(self=%s,context=%s): dataset → %s", self, context, dataset)
+        log.debug("execute(context=%s): dataset → %s", context, dataset)
+        log.debug("execute(self=%s,context=%s): parent_model → %s", self, context, parent_model)
+        log.debug("execute(self=%s,context=%s): is_default_version → %s", self, context, is_default_version)
+        log.debug("execute(self=%s,context=%s): model_version_aliases → %s", self, context, model_version_aliases)
+        log.debug("execute(self=%s,context=%s): model_version_description → %s", self, context, model_version_description)
+        log.debug("execute(self=%s,context=%s): target_column → %s", self, context, target_column)
+        log.debug("execute(self=%s,context=%s): unavailable_at_forecast_columns → %s", self, context, unavailable_at_forecast_columns)
+        log.debug("execute(self=%s,context=%s): time_column → %s", self, context, time_column)
+        log.debug("execute(self=%s,context=%s): available_at_forecast_columns → %s", self, context, available_at_forecast_columns)
+        log.debug("execute(self=%s,context=%s): time_series_identifier_column → %s", self, context, time_series_identifier_column)
 
         if model:
             result = Model.to_dict(model)
@@ -255,6 +277,7 @@ class CreateAutoMLForecastingTrainingJobOperator(AutoMLTrainingJobBaseOperator):
             result = model  # type: ignore
         context["ti"].xcom_push(key="training_id", value=training_id)
         VertexAITrainingLink.persist(context=context, training_id=training_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result
 
 

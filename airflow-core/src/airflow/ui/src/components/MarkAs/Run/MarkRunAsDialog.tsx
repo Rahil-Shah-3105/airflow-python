@@ -21,6 +21,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DagRunMutableStates, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ActionAccordion } from "src/components/ActionAccordion";
 import { StateBadge } from "src/components/StateBadge";
 import { Dialog } from "src/components/ui";
@@ -34,6 +35,7 @@ type Props = {
 };
 
 const MarkRunAsDialog = ({ dagRun, onClose, open, state }: Props) => {
+logger.debug(`>>> Entering MarkRunAsDialog(dagRun=${dagRun},onClose=${onClose},open=${open},state=${state})`);
   const dagId = dagRun.dag_id;
   const dagRunId = dagRun.dag_run_id;
   const { t: translate } = useTranslation();
@@ -47,11 +49,14 @@ const MarkRunAsDialog = ({ dagRun, onClose, open, state }: Props) => {
   }, [dagRun.note, open]);
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(dagRun.note);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
   const { isPending, mutate } = usePatchDagRun({ dagId, dagRunId, onSuccess: handleClose });
 
+logger.debug(`<<< Exiting MarkRunAsDialog(dagRun=${dagRun},onClose=${onClose},open=${open},state=${state})`);
   return (
     <Dialog.Root
       lazyMount

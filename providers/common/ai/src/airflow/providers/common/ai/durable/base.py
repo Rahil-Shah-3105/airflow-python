@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from pydantic_ai.messages import ModelResponse
+    import logging
+log = logging.getLogger(__name__)
 
 # Marks a stored entry as a cached tool result; lets ``load_tool_result``
 # tell a cached ``None`` apart from a missing entry. Single source of truth so
@@ -49,11 +51,16 @@ class DurableStorageProtocol(Protocol):
     """
 
     def save_model_response(self, key: str, response: ModelResponse, *, fingerprint: str | None) -> None: ...
+    log.debug(">>> Entering save_model_response(key=%s,response=%s,fingerprint=%s)", key, response, fingerprint)
 
     def load_model_response(self, key: str) -> tuple[ModelResponse | None, str | None]: ...
+    log.debug(">>> Entering load_model_response(key=%s)", key)
 
     def save_tool_result(self, key: str, result: Any, *, fingerprint: str | None) -> None: ...
+    log.debug(">>> Entering save_tool_result(key=%s,result=%s,fingerprint=%s)", key, result, fingerprint)
 
     def load_tool_result(self, key: str) -> tuple[bool, Any, str | None]: ...
+    log.debug(">>> Entering load_tool_result(key=%s)", key)
 
     def cleanup(self) -> None: ...
+    log.debug(">>> Entering cleanup()")

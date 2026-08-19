@@ -31,6 +31,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { TaskTrySelect } from "src/components/TaskTrySelect";
 import { IconButton, Menu, Select } from "src/components/ui";
 import { LazyClipboard } from "src/components/ui/LazyClipboard";
@@ -102,6 +103,7 @@ export const TaskLogHeader = ({
   });
 
   const handleLevelChange = ({ value }: SelectValueChangeDetails<string>) => {
+	logger.debug(`>>> Entering handleLevelChange(value=${value})`);
     const [val, ...rest] = value;
 
     if (((val === undefined || val === "all") && rest.length === 0) || rest.includes("all")) {
@@ -113,9 +115,11 @@ export const TaskLogHeader = ({
         .map((state) => searchParams.append(SearchParamsKeys.LOG_LEVEL, state));
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleLevelChange(value=${value})`);
   };
 
   const handleSourceChange = ({ value }: SelectValueChangeDetails<string>) => {
+	logger.debug(`>>> Entering handleSourceChange(value=${value})`);
     const [val, ...rest] = value;
 
     if (((val === undefined || val === "all") && rest.length === 0) || rest.includes("all")) {
@@ -127,6 +131,7 @@ export const TaskLogHeader = ({
         .map((state) => searchParams.append(SearchParamsKeys.SOURCE, state));
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSourceChange(value=${value})`);
   };
 
   return (

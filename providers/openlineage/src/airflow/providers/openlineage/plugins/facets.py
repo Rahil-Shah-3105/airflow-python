@@ -19,6 +19,8 @@ from __future__ import annotations
 from attrs import define
 from openlineage.client.facet_v2 import JobFacet, RunFacet
 from openlineage.client.utils import RedactMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 @define
@@ -32,8 +34,12 @@ class AirflowMappedTaskRunFacet(RunFacet):
 
     @classmethod
     def from_task_instance(cls, task_instance):
+        log.debug(">>> Entering from_task_instance(task_instance=%s)", task_instance)
+        log.debug("from_task_instance(cls=%s,task_instance=%s): mapIndex → %s", cls, task_instance, mapIndex)
         from airflow.providers.openlineage.utils.utils import get_fully_qualified_class_name
 
+        log.debug("<<< Exiting from_task_instance(task_instance=%s)", task_instance)
+        log.debug("from_task_instance(cls=%s,task_instance=%s): operatorClass → %s", cls, task_instance, operatorClass)
         return cls(
             mapIndex=task_instance.map_index,
             operatorClass=get_fully_qualified_class_name(task_instance.task),

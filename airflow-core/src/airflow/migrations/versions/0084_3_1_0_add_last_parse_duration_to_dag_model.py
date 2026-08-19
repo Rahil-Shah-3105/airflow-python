@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "eaf332f43c7c"
@@ -41,21 +43,30 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Apply add last_parse_duration to dag model."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("last_parse_duration", sa.Float(), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add last_parse_duration to dag model."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
 
     if dialect_name == "sqlite":
+        import time; __log_start = time.time()
         # SQLite requires foreign key constraints to be disabled during batch operations
         conn.execute(text("PRAGMA foreign_keys=OFF"))
+        autoapi_log.info("downgrade()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.drop_column("last_parse_duration")
         conn.execute(text("PRAGMA foreign_keys=ON"))
     else:
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("last_parse_duration")

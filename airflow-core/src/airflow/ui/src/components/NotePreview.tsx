@@ -24,6 +24,7 @@ import { FiEdit } from "react-icons/fi";
 import MarkdownModal from "src/components/MarkdownModal";
 import NoteIcon from "src/components/NoteIcon";
 import ReactMarkdown from "src/components/ReactMarkdown";
+const logger = console;
 import { IconButton } from "src/components/ui";
 
 type Props = {
@@ -36,21 +37,28 @@ type Props = {
 };
 
 const NotePreview = ({ header, isPending, note, onOpen, onSave, setNote }: Props) => {
+logger.debug(`>>> Entering NotePreview(header=${header},isPending=${isPending},note=${note},onOpen=${onOpen},onSave=${onSave},setNote=${setNote})`);
   const { t: translate } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
 
   const hasNote = note !== null && note.trim().length > 0;
+logger.debug(`NotePreview(header=${header},isPending=${isPending},note=${note},onOpen=${onOpen},onSave=${onSave},setNote=${setNote}): hasNote → ${hasNote}`);
   // Only the first non-empty line drives the single-line preview; append an
   // ellipsis when there's more content below it that the preview hides.
   const meaningfulLines = hasNote ? note.split("\n").filter((line) => line.trim().length > 0) : [];
+logger.debug(`NotePreview(header=${header},isPending=${isPending},note=${note},onOpen=${onOpen},onSave=${onSave},setNote=${setNote}): meaningfulLines → ${meaningfulLines}`);
   const firstLine = meaningfulLines[0] ?? "";
+logger.debug(`NotePreview(header=${header},isPending=${isPending},note=${note},onOpen=${onOpen},onSave=${onSave},setNote=${setNote}): firstLine → ${firstLine}`);
   const previewContent = meaningfulLines.length > 1 ? `${firstLine} …` : firstLine;
 
   const handleOpen = () => {
+	logger.debug('>>> Entering handleOpen()');
     onOpen();
     setIsOpen(true);
+	logger.debug('<<< Exiting handleOpen()');
   };
 
+logger.debug(`<<< Exiting NotePreview(header=${header},isPending=${isPending},note=${note},onOpen=${onOpen},onSave=${onSave},setNote=${setNote})`);
   return (
     <HStack alignItems="center" gap={2} px={3}>
       {/* Icon indicates whether a note exists */}

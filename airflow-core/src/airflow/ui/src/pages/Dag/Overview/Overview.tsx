@@ -33,6 +33,7 @@ import type { ReactAppResponse } from "openapi/requests/types.gen";
 import { AssetEvents } from "src/components/Assets/AssetEvents";
 import { DurationChart } from "src/components/DurationChart";
 import TimeRangeSelector from "src/components/TimeRangeSelector";
+const logger = console;
 import { TrendCountButton } from "src/components/TrendCountButton";
 import { dagRunsLimitKey } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
@@ -47,10 +48,12 @@ const FailedLogs = lazy(() => import("./FailedLogs"));
 const defaultHour = "24";
 
 export const Overview = () => {
+logger.debug('>>> Entering Overview()');
   const { t: translate } = useTranslation("dag");
   const { dagId } = useParams();
 
   const now = dayjs();
+logger.debug(`Overview(): now → ${now}`);
   const [startDate, setStartDate] = useState(now.subtract(Number(defaultHour), "hour").toISOString());
   const [endDate, setEndDate] = useState(now.toISOString());
   const [assetSortBy, setAssetSortBy] = useState("-timestamp");
@@ -77,6 +80,7 @@ export const Overview = () => {
   });
   const { data: gridRuns, isLoading: isLoadingRuns } = useGridRuns({ limit });
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`Overview(): refetchInterval → ${refetchInterval}`);
   const isAutoRefreshing =
     Boolean(refetchInterval) && (gridRuns ?? []).some((run) => isStatePending(run.state));
   const { data: assetEventsData, isLoading: isLoadingAssetEvents } = useAssetServiceGetAssetEvents({
@@ -92,6 +96,7 @@ export const Overview = () => {
       .flatMap((plugin) => plugin.react_apps)
       .filter((plugin: ReactAppResponse) => plugin.destination === "dag_overview") ?? [];
 
+logger.debug('<<< Exiting Overview()');
   return (
     <VStack alignItems="stretch" gap={4} m={4}>
       <Box my={2} order={1}>

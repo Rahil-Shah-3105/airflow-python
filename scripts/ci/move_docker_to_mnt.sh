@@ -16,6 +16,7 @@
 # specific language governing permissions and limitations
 # under the License.
 function cleanup_runner {
+	echo ">>> Entering cleanup_runner()" >&2
     set -x
     echo "Checking free space!"
     df -H
@@ -48,6 +49,7 @@ function cleanup_runner {
         echo "Checking free space!"
         df -H
     fi
+	echo "<<< Exiting cleanup_runner()" >&2
 }
 
 cleanup_runner

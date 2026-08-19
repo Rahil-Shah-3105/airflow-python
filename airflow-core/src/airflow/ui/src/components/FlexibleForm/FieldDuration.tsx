@@ -24,10 +24,12 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 dayjs.extend(duration);
 
 export const FieldDuration = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldDuration(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
@@ -60,6 +62,7 @@ export const FieldDuration = ({ name, namespace = "default", onUpdate }: Flexibl
     }
   };
 
+logger.debug(`<<< Exiting FieldDuration(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <Input
       disabled={disabled}

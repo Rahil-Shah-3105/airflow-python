@@ -20,6 +20,7 @@ import type { Virtualizer } from "@tanstack/react-virtual";
 import type { TFunction } from "i18next";
 
 import type { TaskInstancesLogResponse } from "openapi/requests/types.gen";
+const logger = console;
 import {
   extractTIContext,
   renderStructuredLog,
@@ -168,18 +169,26 @@ type ScrollToBottomOptions = {
  * Scroll to the top of the list
  */
 export const scrollToTop = ({ element, virtualizer }: ScrollToTopOptions): void => {
+logger.debug(`>>> Entering scrollToTop(element=${element},virtualizer=${virtualizer})`);
   virtualizer.scrollToOffset(0);
   element.scrollTop = 0;
+logger.debug(`scrollToTop(element=${element},virtualizer=${virtualizer}): element.scrollTop → ${element.scrollTop}`);
+logger.debug(`<<< Exiting scrollToTop(element=${element},virtualizer=${virtualizer})`);
 };
 
 /**
  * Scroll to the bottom of the list
  */
 export const scrollToBottom = ({ element, virtualizer }: ScrollToBottomOptions): void => {
+logger.debug(`>>> Entering scrollToBottom(element=${element},virtualizer=${virtualizer})`);
   const totalSize = virtualizer.getTotalSize();
   const clientHeight = element.clientHeight || 0;
+logger.debug(`scrollToBottom(element=${element},virtualizer=${virtualizer}): totalSize → ${totalSize}`);
   const offset = Math.max(0, totalSize - clientHeight);
+logger.debug(`scrollToBottom(element=${element},virtualizer=${virtualizer}): offset → ${offset}`);
 
   virtualizer.scrollToOffset(offset);
   element.scrollTop = offset;
+logger.debug(`scrollToBottom(element=${element},virtualizer=${virtualizer}): element.scrollTop → ${element.scrollTop}`);
+logger.debug(`<<< Exiting scrollToBottom(element=${element},virtualizer=${virtualizer})`);
 };

@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSObjectExistenceSensor(BaseSensorOperator):
@@ -94,16 +95,21 @@ class GCSObjectExistenceSensor(BaseSensorOperator):
         self.deferrable = deferrable
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Sensor checks existence of : %s, %s", self.bucket, self.object)
         hook = GCSHook(
             gcp_conn_id=self.google_cloud_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         self._matches = (
             bool(hook.list(self.bucket, match_glob=self.object))
             if self.use_glob
             else hook.exists(self.bucket, self.object, self.retry)
         )
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return self._matches
 
     def execute(self, context: Context):
@@ -126,6 +132,7 @@ class GCSObjectExistenceSensor(BaseSensorOperator):
                 )
         else:
             super().execute(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return self._matches
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> bool:
@@ -137,6 +144,9 @@ class GCSObjectExistenceSensor(BaseSensorOperator):
         if event["status"] == "error":
             raise AirflowException(event["message"])
         self.log.info("File %s was found in bucket %s.", self.object, self.bucket)
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
         return True
 
 
@@ -147,6 +157,8 @@ def ts_function(context):
     The default behaviour is check for the object being updated after the data
     interval's end.
     """
+    log.debug(">>> Entering ts_function(context=%s)", context)
+    log.debug("<<< Exiting ts_function(context=%s)", context)
     return context["data_interval_end"]
 
 
@@ -319,6 +331,15 @@ class GCSObjectsWithPrefixExistenceSensor(BaseSensorOperator):
                 method_name="execute_complete",
             )
         else:
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+            log.debug("execute(self=%s,context=%s): hook_params → %s", self, context, hook_params)
+            log.debug("execute(self=%s,context=%s): prefix → %s", self, context, prefix)
+            log.debug("execute(self=%s,context=%s): bucket → %s", self, context, bucket)
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            log.debug("execute(self=%s,context=%s): inactivity_period → %s", self, context, inactivity_period)
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            log.debug("execute(self=%s,context=%s): google_cloud_conn_id → %s", self, context, google_cloud_conn_id)
             return self._matches
 
     def execute_complete(self, context: dict[str, Any], event: dict[str, str | list[str]]) -> str | list[str]:
@@ -331,6 +352,8 @@ class GCSObjectsWithPrefixExistenceSensor(BaseSensorOperator):
 
 def get_time():
     """Act as a wrapper of datetime.datetime.now to simplify mocking in the unittests."""
+    log.debug(">>> Entering get_time()")
+    log.debug("<<< Exiting get_time()")
     return datetime.now()
 
 
@@ -410,11 +433,15 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
         self.deferrable = deferrable
 
     def _get_gcs_hook(self) -> GCSHook | None:
+        log.debug(">>> Entering _get_gcs_hook()")
+        log.debug("_get_gcs_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
         if not self.hook:
             self.hook = GCSHook(
                 gcp_conn_id=self.google_cloud_conn_id,
                 impersonation_chain=self.impersonation_chain,
             )
+            log.debug("_get_gcs_hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("<<< Exiting _get_gcs_hook()")
         return self.hook
 
     def is_bucket_updated(self, current_objects: set[str]) -> bool:
@@ -423,7 +450,9 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
 
         :param current_objects: set of object ids in bucket during last poke.
         """
+        log.debug(">>> Entering is_bucket_updated(current_objects=%s)", current_objects)
         current_num_objects = len(current_objects)
+        log.debug("is_bucket_updated(self=%s,current_objects=%s): current_num_objects → %s", self, current_objects, current_num_objects)
         if current_objects > self.previous_objects:
             # When new objects arrived, reset the inactivity_seconds
             # and update previous_objects for the next poke.
@@ -434,7 +463,9 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
             self.log.debug("New objects: %s", "\n".join(current_objects - self.previous_objects))
             self.last_activity_time = get_time()
             self.inactivity_seconds = 0
+            log.debug("is_bucket_updated(self=%s,current_objects=%s): self.inactivity_seconds → %s", self, current_objects, self.inactivity_seconds)
             self.previous_objects = current_objects
+            log.debug("is_bucket_updated(self=%s,current_objects=%s): self.previous_objects → %s", self, current_objects, self.previous_objects)
             return False
 
         if self.previous_objects - current_objects:
@@ -453,6 +484,7 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
                     ),
                     self.previous_objects - current_objects,
                 )
+                log.debug("is_bucket_updated(self=%s,current_objects=%s): message → %s", self, current_objects, message)
                 return False
 
             message = (
@@ -470,6 +502,7 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
 
         if self.inactivity_seconds >= self.inactivity_period:
             path = os.path.join(self.bucket, self.prefix)
+            log.debug("is_bucket_updated(self=%s,current_objects=%s): path → %s", self, current_objects, path)
 
             if current_num_objects >= self.min_objects:
                 self.log.info(
@@ -489,6 +522,7 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
             self.log.error("FAILURE: Inactivity Period passed, not enough objects found in %s", path)
 
             return False
+        log.debug("<<< Exiting is_bucket_updated(current_objects=%s)", current_objects)
         return False
 
     def poke(self, context: Context) -> bool:
@@ -498,9 +532,11 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
 
     def execute(self, context: Context) -> None:
         """Airflow runs this method on the worker and defers using the trigger."""
+        log.debug(">>> Entering execute(context=%s)", context)
         hook_params = {"impersonation_chain": self.impersonation_chain}
 
         if not self.deferrable:
+            log.debug("<<< Exiting execute(context=%s)", context)
             return super().execute(context)
 
         if not self.poke(context=context):

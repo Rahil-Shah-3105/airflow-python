@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class CloudLoggingHook(GoogleBaseHook):
@@ -56,15 +57,24 @@ class CloudLoggingHook(GoogleBaseHook):
 
     def get_conn(self) -> ConfigServiceV2Client:
         """Return the Google Cloud Logging Config client."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._client:
             self._client = ConfigServiceV2Client(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+            log.debug("get_conn(): client_options → %s", client_options)
+            log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+            log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("<<< Exiting get_conn()")
         return self._client
 
     def get_parent(self, project_id):
+        log.debug(">>> Entering get_parent(project_id=%s)", project_id)
+        log.debug("<<< Exiting get_parent(project_id=%s)", project_id)
         return f"projects/{project_id}"
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -80,18 +90,30 @@ class CloudLoggingHook(GoogleBaseHook):
 
     @GoogleBaseHook.fallback_to_default_project_id
     def get_sink(self, sink_name: str, project_id: str = PROVIDE_PROJECT_ID) -> LogSink:
+        log.debug(">>> Entering get_sink(sink_name=%s,project_id=%s)", sink_name, project_id)
         request = GetSinkRequest(sink_name=f"projects/{project_id}/sinks/{sink_name}")
+        log.debug("get_sink(sink_name=%s,project_id=%s): request → %s", sink_name, project_id, request)
+        log.debug("get_sink(self=%s,sink_name=%s,project_id=%s): request → %s", self, sink_name, project_id, request)
+        log.debug("<<< Exiting get_sink(sink_name=%s,project_id=%s)", sink_name, project_id)
         return self.get_conn().get_sink(request=request)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def list_sinks(self, page_size: int | None = None, project_id: str = PROVIDE_PROJECT_ID) -> list[LogSink]:
+        log.debug(">>> Entering list_sinks(page_size=%s,project_id=%s)", page_size, project_id)
         request = ListSinksRequest(parent=self.get_parent(project_id), page_size=page_size)
+        log.debug("list_sinks(page_size=%s,project_id=%s): request → %s", page_size, project_id, request)
+        log.debug("list_sinks(self=%s,page_size=%s,project_id=%s): request → %s", self, page_size, project_id, request)
+        log.debug("<<< Exiting list_sinks(page_size=%s,project_id=%s)", page_size, project_id)
         return list(self.get_conn().list_sinks(request=request))
 
     @GoogleBaseHook.fallback_to_default_project_id
     def delete_sink(self, sink_name: str, project_id: str = PROVIDE_PROJECT_ID) -> None:
+        log.debug(">>> Entering delete_sink(sink_name=%s,project_id=%s)", sink_name, project_id)
         request = DeleteSinkRequest(sink_name=f"projects/{project_id}/sinks/{sink_name}")
+        log.debug("delete_sink(sink_name=%s,project_id=%s): request → %s", sink_name, project_id, request)
+        log.debug("delete_sink(self=%s,sink_name=%s,project_id=%s): request → %s", self, sink_name, project_id, request)
         self.get_conn().delete_sink(request=request)
+        log.debug("<<< Exiting delete_sink(sink_name=%s,project_id=%s)", sink_name, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def update_sink(

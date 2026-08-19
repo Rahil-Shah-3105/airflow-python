@@ -25,6 +25,7 @@ import { useSearchParams } from "react-router-dom";
 import type { HITLDetailHistory, TaskInstanceHistoryResponse } from "openapi/requests/types.gen";
 import { FlexibleForm } from "src/components/FlexibleForm/FlexibleForm";
 import Time from "src/components/Time";
+const logger = console;
 import { useParamStore } from "src/queries/useParamStore";
 import { useUpdateHITLDetail } from "src/queries/useUpdateHITLDetail";
 import { DEFAULT_DATETIME_FORMAT } from "src/utils/datetimeUtils";
@@ -43,20 +44,25 @@ const isHighlightOption = (
   hitlDetail: HITLDetailHistory,
   preloadedHITLOptions: Array<string>,
 ) => {
+logger.debug(`>>> Entering isHighlightOption(option=${option},hitlDetail=${hitlDetail},preloadedHITLOptions=${preloadedHITLOptions})`);
   // preload's priority is higher than default
   const defaultOptions = preloadedHITLOptions.length > 0 ? preloadedHITLOptions : hitlDetail.defaults;
 
   const isSelected = hitlDetail.chosen_options?.includes(option) && Boolean(hitlDetail.response_received);
+logger.debug(`isHighlightOption(option=${option},hitlDetail=${hitlDetail},preloadedHITLOptions=${preloadedHITLOptions}): isSelected → ${isSelected}`);
   const isDefault = defaultOptions?.includes(option) && !Boolean(hitlDetail.response_received);
+logger.debug(`isHighlightOption(option=${option},hitlDetail=${hitlDetail},preloadedHITLOptions=${preloadedHITLOptions}): isDefault → ${isDefault}`);
 
   // highlight if:
   // 1. the option is selected and the response is received
   // 2. the option is in default options and the response is not received
   // 3. the option is not selected and the response is not received and there is no default options
+logger.debug(`<<< Exiting isHighlightOption(option=${option},hitlDetail=${hitlDetail},preloadedHITLOptions=${preloadedHITLOptions})`);
   return isSelected ?? isDefault ?? !Boolean(hitlDetail.defaults);
 };
 
 export const HITLResponseForm = ({ hitlDetail, namespace = "hitl", onResponded }: HITLResponseFormProps) => {
+logger.debug(`>>> Entering HITLResponseForm(hitlDetail=${hitlDetail},namespace=${namespace},onResponded=${onResponded})`);
   const { t: translate } = useTranslation("hitl");
   const [errors, setErrors] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -82,7 +88,9 @@ export const HITLResponseForm = ({ hitlDetail, namespace = "hitl", onResponded }
     taskId: hitlDetail.task_instance.task_id,
   });
 
+logger.debug(`HITLResponseForm(hitlDetail=${hitlDetail},namespace=${namespace},onResponded=${onResponded}): isPending → ${isPending}`);
   const handleSubmit = (option?: string) => {
+	logger.debug(`>>> Entering handleSubmit(option=${option})`);
     if (errors || isSubmitting) {
       return;
     }
@@ -91,15 +99,19 @@ export const HITLResponseForm = ({ hitlDetail, namespace = "hitl", onResponded }
 
     try {
       const formData = getHITLFormData(paramsDict, option);
+	logger.debug(`handleSubmit(option=${option}): formData → ${formData}`);
 
       updateHITLResponse(formData);
     } catch {
       setErrors(true);
     }
 
+	logger.error(`Exception in HITLResponseForm(hitlDetail=${hitlDetail},namespace=${namespace},onResponded=${onResponded}): (no error binding)`);
     setIsSubmitting(false);
+	logger.debug(`<<< Exiting handleSubmit(option=${option})`);
   };
 
+logger.debug(`<<< Exiting HITLResponseForm(hitlDetail=${hitlDetail},namespace=${namespace},onResponded=${onResponded})`);
   return (
     <Box mt={4}>
       {hitlDetail.response_received ? (

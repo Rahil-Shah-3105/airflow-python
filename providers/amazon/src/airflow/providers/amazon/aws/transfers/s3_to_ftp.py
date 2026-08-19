@@ -28,6 +28,8 @@ from airflow.providers.ftp.hooks.ftp import FTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToFTPOperator(BaseOperator):
@@ -86,11 +88,14 @@ class S3ToFTPOperator(BaseOperator):
         self.fail_on_file_not_exist = fail_on_file_not_exist
 
     def _download_from_s3(self, s3_hook: S3Hook, ftp_hook: FTPHook, s3_key: str, ftp_path: str) -> None:
+        log.debug(">>> Entering _download_from_s3(s3_hook=%s,ftp_hook=%s,s3_key=%s,ftp_path=%s)", s3_hook, ftp_hook, s3_key, ftp_path)
         validate_destination_path(ftp_path, self.ftp_path, base_name="ftp_path")
         if not s3_hook.check_for_key(s3_key, self.s3_bucket):
             if self.fail_on_file_not_exist:
                 raise FileNotFoundError(f"Key {s3_key!r} not found in S3 bucket {self.s3_bucket!r}")
             self.log.info("Key %s not found in S3. Skipping transfer.", s3_key)
+            log.debug("<<< Exiting _download_from_s3(s3_hook=%s,ftp_hook=%s,s3_key=%s,ftp_path=%s)", s3_hook, ftp_hook, s3_key, ftp_path)
+            log.debug("_download_from_s3(self=%s,s3_hook=%s,ftp_hook=%s,s3_key=%s,ftp_path=%s): s3_obj → %s", self, s3_hook, ftp_hook, s3_key, ftp_path, s3_obj)
             return
         s3_obj = s3_hook.get_key(s3_key, self.s3_bucket)
         with NamedTemporaryFile() as local_tmp_file:
@@ -101,16 +106,22 @@ class S3ToFTPOperator(BaseOperator):
             self.log.info("File stored in %s", ftp_path)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         s3_hook = S3Hook(self.aws_conn_id)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         ftp_hook = FTPHook(ftp_conn_id=self.ftp_conn_id)
+        log.debug("execute(self=%s,context=%s): ftp_hook → %s", self, context, ftp_hook)
 
         if self.s3_filenames:
             if isinstance(self.s3_filenames, str):
                 self.log.info("Getting files in s3://%s/%s", self.s3_bucket, self.s3_key)
                 all_keys = s3_hook.list_keys(bucket_name=self.s3_bucket, prefix=self.s3_key) or []
+                log.debug("execute(self=%s,context=%s): all_keys → %s", self, context, all_keys)
                 filenames = [k[len(self.s3_key) :] for k in all_keys]
+                log.debug("execute(self=%s,context=%s): filenames → %s", self, context, filenames)
                 if self.s3_filenames == "*":
                     files = filenames
+                    log.debug("execute(self=%s,context=%s): files → %s", self, context, files)
                 else:
                     s3_prefix: str = self.s3_filenames
                     files = [f for f in filenames if s3_prefix in f]
@@ -119,6 +130,7 @@ class S3ToFTPOperator(BaseOperator):
                     self.log.info("Moving file %s", file)
                     if self.ftp_filenames and isinstance(self.ftp_filenames, str):
                         ftp_filename = file.replace(self.s3_filenames, self.ftp_filenames)
+                        log.debug("execute(self=%s,context=%s): ftp_filename → %s", self, context, ftp_filename)
                     else:
                         ftp_filename = file
                     self._download_from_s3(
@@ -136,4 +148,5 @@ class S3ToFTPOperator(BaseOperator):
                             s3_hook, ftp_hook, self.s3_key + s3_file, self.ftp_path + s3_file
                         )
         else:
+            log.debug("<<< Exiting execute(context=%s)", context)
             self._download_from_s3(s3_hook, ftp_hook, self.s3_key, self.ftp_path)

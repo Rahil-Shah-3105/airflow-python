@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.datamodels.tasks import TaskCollectionResponse
 from airflow.api_fastapi.core_api.openapi.exceptions import create_openapi_http_exception_doc
 from airflow.api_fastapi.core_api.security import requires_access_dag
 from airflow.exceptions import TaskNotFound
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 tasks_router = AirflowRouter(tags=["Task"], prefix="/dags/{dag_id}/tasks")
 
@@ -104,9 +106,14 @@ def get_tasks(
 )
 def get_task(dag_id: str, task_id, session: SessionDep, dag_bag: DagBagDep) -> TaskResponse:
     """Get simplified representation of a task."""
+    autoapi_log.debug(">>> Entering get_task(dag_id=%s,task_id=%s,session=%s,dag_bag=%s)", dag_id, task_id, session, dag_bag)
+    autoapi_log.debug("get_task(dag_id=%s,task_id=%s,session=%s,dag_bag=%s): dag → %s", dag_id, task_id, session, dag_bag, dag)
     dag = get_latest_version_of_dag(dag_bag, dag_id, session)
     try:
         task = dag.get_task(task_id=task_id)
+        autoapi_log.debug("get_task(dag_id=%s,task_id=%s,session=%s,dag_bag=%s): task → %s", dag_id, task_id, session, dag_bag, task)
     except TaskNotFound:
+        autoapi_log.error("Exception in get_task(dag_id=%s,task_id=%s,session=%s,dag_bag=%s)", dag_id, task_id, session, dag_bag, exc_info=True)
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Task with id {task_id} was not found")
+    autoapi_log.debug("<<< Exiting get_task(dag_id=%s,task_id=%s,session=%s,dag_bag=%s)", dag_id, task_id, session, dag_bag)
     return cast("TaskResponse", task)

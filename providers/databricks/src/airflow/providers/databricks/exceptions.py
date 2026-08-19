@@ -22,6 +22,8 @@
 from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksSqlExecutionError(AirflowException):
@@ -41,4 +43,7 @@ class DatabricksApiError(AirflowException):
 
     def __init__(self, message: str, *, http_status_code: int | None = None) -> None:
         super().__init__(message)
+        log.debug(">>> Entering __init__(message=%s,http_status_code=%s)", message, http_status_code)
+        log.debug("<<< Exiting __init__(message=%s,http_status_code=%s)", message, http_status_code)
         self.http_status_code = http_status_code
+        log.debug("__init__(self=%s,message=%s,http_status_code=%s): self.http_status_code → %s", self, message, http_status_code, self.http_status_code)

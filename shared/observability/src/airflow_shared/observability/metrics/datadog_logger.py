@@ -59,7 +59,9 @@ class SafeDogStatsdLogger:
         self.statsd_influxdb_enabled = statsd_influxdb_enabled
 
     def _build_tags_list(self, tags: dict[str, str] | None) -> list[str]:
+        log.debug(">>> Entering _build_tags_list(tags=%s)", tags)
         if not (self.metrics_tags and isinstance(tags, dict)):
+            log.debug("<<< Exiting _build_tags_list(tags=%s)", tags)
             return []
         return [
             (f"{key}:{value}" if value != "" else key)

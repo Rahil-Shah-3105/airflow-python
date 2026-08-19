@@ -31,6 +31,8 @@ from airflow.utils.sqlalchemy import UtcDateTime
 
 if TYPE_CHECKING:
     from airflow.models.hitl import HITLDetail
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class HITLDetailHistory(Base, HITLDetailPropertyMixin):
@@ -74,11 +76,13 @@ class HITLDetailHistory(Base, HITLDetailPropertyMixin):
 
     def __init__(self, hitl_detail: HITLDetail):
         super().__init__()
+        autoapi_log.debug(">>> Entering __init__(hitl_detail=%s)", hitl_detail)
         for column in self.__table__.columns:
             if column.name == "ti_history_id":
                 setattr(self, column.name, hitl_detail.ti_id)
                 continue
             setattr(self, column.name, getattr(hitl_detail, column.name))
+            autoapi_log.debug("<<< Exiting __init__(hitl_detail=%s)", hitl_detail)
 
     __table_args__ = (
         ForeignKeyConstraint(

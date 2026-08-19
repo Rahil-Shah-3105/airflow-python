@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,6 +27,7 @@ interface WorkerDeleteButtonProps {
 }
 
 export const WorkerDeleteButton = ({ onDelete, workerName }: WorkerDeleteButtonProps) => {
+logger.debug(`>>> Entering WorkerDeleteButton(onDelete=${onDelete},workerName=${workerName})`);
   const { onClose, onOpen, open } = useDisclosure();
 
   const deleteMutation = useUiServiceDeleteWorker({
@@ -47,9 +49,12 @@ export const WorkerDeleteButton = ({ onDelete, workerName }: WorkerDeleteButtonP
   });
 
   const handleDelete = () => {
+	logger.debug('>>> Entering handleDelete()');
     deleteMutation.mutate({ workerName });
+	logger.debug('<<< Exiting handleDelete()');
   };
 
+logger.debug(`<<< Exiting WorkerDeleteButton(onDelete=${onDelete},workerName=${workerName})`);
   return (
     <>
       <IconButton

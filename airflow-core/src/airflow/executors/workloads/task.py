@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from airflow.api_fastapi.auth.tokens import JWTGenerator
     from airflow.models.taskinstance import TaskInstance as TIModel
     from airflow.models.taskinstancekey import TaskInstanceKey
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskInstanceDTO(TaskInstance):
@@ -51,8 +53,13 @@ class TaskInstanceDTO(TaskInstance):
     # TODO: Task-SDK: Can we replace TaskInstanceKey with just the uuid across the codebase?
     @property
     def key(self) -> TaskInstanceKey:
+        autoapi_log.debug(">>> Entering key()")
+        autoapi_log.debug("key(self=%s): dag_id → %s", self, dag_id)
+        autoapi_log.debug("key(self=%s): try_number → %s", self, try_number)
+        autoapi_log.debug("key(self=%s): run_id → %s", self, run_id)
         from airflow.models.taskinstancekey import TaskInstanceKey
 
+        autoapi_log.debug("<<< Exiting key()")
         return TaskInstanceKey(
             dag_id=self.dag_id,
             task_id=self.task_id,
@@ -78,14 +85,20 @@ class ExecuteTask(BaseDagBundleWorkload):
     @property
     def display_name(self) -> str:
         """Return the task instance ID as a display name."""
+        autoapi_log.debug(">>> Entering display_name()")
+        autoapi_log.debug("<<< Exiting display_name()")
         return str(self.ti.id)
 
     @property
     def success_state(self) -> TaskInstanceState:
+        autoapi_log.debug(">>> Entering success_state()")
+        autoapi_log.debug("<<< Exiting success_state()")
         return TaskInstanceState.SUCCESS
 
     @property
     def failure_state(self) -> TaskInstanceState:
+        autoapi_log.debug(">>> Entering failure_state()")
+        autoapi_log.debug("<<< Exiting failure_state()")
         return TaskInstanceState.FAILED
 
     @classmethod

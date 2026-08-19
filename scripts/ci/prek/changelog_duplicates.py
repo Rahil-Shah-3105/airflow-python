@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import re
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 # These are known exceptions, for example where the PR was present in multiple releases
 known_exceptions = [
@@ -41,6 +43,7 @@ pr_number_re = re.compile(r".*\(#([0-9]{1,6})\)`?`?$")
 
 def find_duplicates(lines: list[str]) -> list[str]:
     """Find duplicate PR numbers in changelog lines, excluding known exceptions."""
+    logger.debug(">>> Entering find_duplicates(lines=%s)", lines)
     seen: list[str] = []
     dups: list[str] = []
     for line in lines:
@@ -49,17 +52,22 @@ def find_duplicates(lines: list[str]) -> list[str]:
                 seen.append(pr)
             elif pr not in known_exceptions:
                 dups.append(pr)
+    logger.debug("<<< Exiting find_duplicates(lines=%s)", lines)
     return dups
 
 
 def main(filenames: list[str]) -> int:
+    logger.debug(">>> Entering main(filenames=%s)", filenames)
     failed = False
+    logger.debug("main(filenames=%s): failed → %s", filenames, failed)
     for filename in filenames:
         with open(filename) as f:
             dups = find_duplicates(f.readlines())
+            logger.debug("main(filenames=%s): dups → %s", filenames, dups)
         if dups:
             print(f"Duplicate changelog entries found for {filename}: {dups}")
             failed = True
+    logger.debug("<<< Exiting main(filenames=%s)", filenames)
     return 1 if failed else 0
 
 

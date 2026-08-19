@@ -18,6 +18,7 @@
  */
 import type { ButtonProps } from "@chakra-ui/react";
 import * as React from "react";
+const logger = console;
 import { LuCheck, LuClipboard } from "react-icons/lu";
 
 import { IconButton } from ".";
@@ -33,11 +34,13 @@ export const LazyClipboard = React.forwardRef<HTMLButtonElement, LazyClipboardPr
     const [copied, setCopied] = React.useState(false);
 
     const handleClick = () => {
+	logger.debug('>>> Entering handleClick()');
       const value = getValue();
 
       void navigator.clipboard.writeText(value);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
+	logger.debug('<<< Exiting handleClick()');
     };
 
     return (

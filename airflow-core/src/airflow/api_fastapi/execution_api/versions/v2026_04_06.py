@@ -34,6 +34,8 @@ from airflow.api_fastapi.execution_api.datamodels.taskinstance import (
     TIDeferredStatePayload,
     TIRunContext,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddPartitionKeyField(VersionChange):
@@ -52,18 +54,24 @@ class AddPartitionKeyField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_partition_key_from_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the `partition_key` field from the dag_run object when converting to the previous version."""
+        autoapi_log.debug(">>> Entering remove_partition_key_from_dag_run(response=%s)", response)
+        autoapi_log.debug("remove_partition_key_from_dag_run(response=%s): dag_run → %s", response, dag_run)
         dag_run = response.body.get("dag_run")
         if isinstance(dag_run, dict):
             dag_run.pop("partition_key", None)
             for event in dag_run.get("consumed_asset_events") or ():
                 if isinstance(event, dict):
+                    autoapi_log.debug("<<< Exiting remove_partition_key_from_dag_run(response=%s)", response)
                     event.pop("partition_key", None)
 
     @convert_response_to_previous_version_for(AssetEventsResponse)  # type: ignore[arg-type]
     def remove_partition_key_from_asset_events(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the `partition_key` field from the dag_run object when converting to the previous version."""
+        autoapi_log.debug(">>> Entering remove_partition_key_from_asset_events(response=%s)", response)
+        autoapi_log.debug("remove_partition_key_from_asset_events(response=%s): events → %s", response, events)
         events = response.body["asset_events"]
         for elem in events:
+            autoapi_log.debug("<<< Exiting remove_partition_key_from_asset_events(response=%s)", response)
             elem.pop("partition_key", None)
 
 
@@ -103,14 +111,19 @@ class MakeDagRunStartDateNullable(VersionChange):
         Older Task SDK clients expect start_date to be non-nullable. When the
         DagRun hasn't started yet (e.g. queued), fall back to run_after.
         """
+        autoapi_log.debug(">>> Entering ensure_start_date_in_ti_run_context(response=%s)", response)
+        autoapi_log.debug("ensure_start_date_in_ti_run_context(response=%s): dag_run → %s", response, dag_run)
         dag_run = response.body.get("dag_run")
         if isinstance(dag_run, dict) and dag_run.get("start_date") is None:
+            autoapi_log.debug("<<< Exiting ensure_start_date_in_ti_run_context(response=%s)", response)
             dag_run["start_date"] = dag_run.get("run_after")
 
     @convert_response_to_previous_version_for(DagRun)  # type: ignore[arg-type]
     def ensure_start_date_in_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Ensure start_date is never None in direct DagRun responses for previous API versions."""
+        autoapi_log.debug(">>> Entering ensure_start_date_in_dag_run(response=%s)", response)
         if response.body.get("start_date") is None:
+            autoapi_log.debug("<<< Exiting ensure_start_date_in_dag_run(response=%s)", response)
             response.body["start_date"] = response.body.get("run_after")
 
 
@@ -167,6 +180,8 @@ class RemoveUpstreamMapIndexesField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def add_upstream_map_indexes_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Add upstream_map_indexes field with None for older API versions."""
+        autoapi_log.debug(">>> Entering add_upstream_map_indexes_field(response=%s)", response)
+        autoapi_log.debug("<<< Exiting add_upstream_map_indexes_field(response=%s)", response)
         response.body["upstream_map_indexes"] = None
 
 
@@ -183,7 +198,9 @@ class AddNoteField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_note_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove note field for older API versions."""
+        autoapi_log.debug(">>> Entering remove_note_field(response=%s)", response)
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.debug("<<< Exiting remove_note_field(response=%s)", response)
             response.body["dag_run"].pop("note", None)
 
 
@@ -197,6 +214,8 @@ class AddTaskInstanceStartDateField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_start_date_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove start_date field for older API versions."""
+        autoapi_log.debug(">>> Entering remove_start_date_field(response=%s)", response)
+        autoapi_log.debug("<<< Exiting remove_start_date_field(response=%s)", response)
         response.body.pop("start_date", None)
 
 

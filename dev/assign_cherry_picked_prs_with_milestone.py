@@ -56,8 +56,10 @@ EXCLUDED_CHANGES_FILE = "excluded-changes.txt"
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"], "max_content_width": 500})
 def cli(): ...
+logger.debug(">>> Entering cli()")
 
 
+logger.debug("<<< Exiting cli()")
 option_verbose = click.option(
     "--verbose",
     is_flag=True,
@@ -205,12 +207,19 @@ class Change(NamedTuple):
 
 
 def get_change_from_line(line: str) -> Change:
+    logger.debug(">>> Entering get_change_from_line(line=%s)", line)
     split_line = line.split(" ", maxsplit=3)
+    logger.debug("get_change_from_line(line=%s): split_line → %s", line, split_line)
     message = split_line[3]
     pr = None
+    logger.debug("get_change_from_line(line=%s): message → %s", line, message)
+    logger.debug("get_change_from_line(line=%s): pr → %s", line, pr)
+    logger.debug("get_change_from_line(line=%s): full_hash → %s", line, full_hash)
     pr_match = PR_PATTERN.match(message)
+    logger.debug("get_change_from_line(line=%s): pr_match → %s", line, pr_match)
     if pr_match:
         pr = pr_match.group(1)
+    logger.debug("<<< Exiting get_change_from_line(line=%s)", line)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],

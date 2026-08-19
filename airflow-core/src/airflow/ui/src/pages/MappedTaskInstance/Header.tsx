@@ -26,11 +26,14 @@ import type { LightGridTaskInstanceSummary } from "openapi/requests/types.gen";
 import { ClearTaskInstanceButton } from "src/components/Clear";
 import { HeaderCard } from "src/components/HeaderCard";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 export const Header = ({ taskInstance }: { readonly taskInstance: LightGridTaskInstanceSummary }) => {
+logger.debug(`>>> Entering Header(taskInstance=${taskInstance})`);
   const { dagId = "", runId = "" } = useParams();
   const { t: translate } = useTranslation();
+logger.debug(`Header(taskInstance=${taskInstance}): dagId → ${dagId}`);
   const entries: Array<{ key?: string; label: string; value: number | ReactNode | string }> = [];
   let taskCount: number = 0;
 
@@ -68,6 +71,7 @@ export const Header = ({ taskInstance }: { readonly taskInstance: LightGridTaskI
       : []),
   ];
 
+logger.debug(`<<< Exiting Header(taskInstance=${taskInstance})`);
   return (
     <Box>
       <HeaderCard

@@ -21,9 +21,12 @@ from collections.abc import Callable
 
 from airflow._shared.observability.metrics.base_stats_logger import NoStatsLogger
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_stats_factory() -> Callable:
+    autoapi_log.debug(">>> Entering get_stats_factory()")
     if conf.getboolean("metrics", "statsd_datadog_enabled"):
         from airflow.observability.metrics import datadog_logger
 

@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.triggers.wasb import WasbBlobSensorTrigge
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class WasbBlobSensor(BaseSensorOperator):
@@ -68,6 +70,9 @@ class WasbBlobSensor(BaseSensorOperator):
     def poke(self, context: Context):
         self.log.info("Poking for blob: %s\n in wasb://%s", self.blob_name, self.container_name)
         hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return hook.check_for_blob(self.container_name, self.blob_name, **self.check_options)
 
     def execute(self, context: Context) -> None:
@@ -92,6 +97,19 @@ class WasbBlobSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.debug(">>> Entering execute(context=%s)", context)
+                logger.debug("execute(self=%s,context=%s): public_read → %s", self, context, public_read)
+                logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+                logger.debug("execute(self=%s,context=%s): wasb_conn_id → %s", self, context, wasb_conn_id)
+                logger.debug("execute(self=%s,context=%s): prefix → %s", self, context, prefix)
+                logger.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+                logger.debug("execute(self=%s,context=%s): check_options → %s", self, context, check_options)
+                logger.debug("execute(self=%s,context=%s): container_name → %s", self, context, container_name)
+                logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+                logger.debug("execute(context=%s): timeout → %s", context, timeout)
+                logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+                logger.debug("<<< Exiting execute(context=%s)", context)
+                logger.debug("execute(context=%s): method_name → %s", context, method_name)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -99,11 +117,13 @@ class WasbBlobSensor(BaseSensorOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event:
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
         else:
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             raise AirflowException("Did not receive valid event from the triggerer")
 
 
@@ -155,6 +175,7 @@ class WasbPrefixSensor(BaseSensorOperator):
         In deferrable mode, the polling is deferred to the triggerer. Otherwise
         the sensor waits synchronously.
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
         if not self.deferrable:
             super().execute(context=context)
         else:

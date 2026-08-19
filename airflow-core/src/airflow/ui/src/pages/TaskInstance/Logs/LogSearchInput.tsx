@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -55,6 +56,7 @@ export const LogSearchInput = ({
   });
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering handleSearchKeyDown(event=${event})`);
     if (event.key === "Enter") {
       if (event.shiftKey) {
         onSearchPrevious();
@@ -65,6 +67,7 @@ export const LogSearchInput = ({
     if (event.key === "Escape") {
       onSearchChange("");
       searchInputRef.current?.blur();
+	logger.debug(`<<< Exiting handleSearchKeyDown(event=${event})`);
     }
   };
 

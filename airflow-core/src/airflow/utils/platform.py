@@ -33,13 +33,16 @@ log = logging.getLogger(__name__)
 
 def is_tty():
     """Check if stdout is connected (is associated with a terminal device) to a tty(-like) device."""
+    log.debug(">>> Entering is_tty()")
     if not hasattr(sys.stdout, "isatty"):
         return False
+    log.debug("<<< Exiting is_tty()")
     return sys.stdout.isatty()
 
 
 def is_terminal_support_colors() -> bool:
     """Try to determine if the current terminal supports colors."""
+    log.debug(">>> Entering is_terminal_support_colors()")
     if sys.platform == "win32":
         return False
     if not is_tty():
@@ -47,19 +50,24 @@ def is_terminal_support_colors() -> bool:
     if "COLORTERM" in os.environ:
         return True
     term = os.environ.get("TERM", "dumb").lower()
+    log.debug("is_terminal_support_colors(): term → %s", term)
     if term in ("xterm", "linux") or "color" in term:
         return True
+    log.debug("<<< Exiting is_terminal_support_colors()")
     return False
 
 
 def get_airflow_git_version():
     """Return the git commit hash representing the current version of the application."""
+    log.debug(">>> Entering get_airflow_git_version()")
     git_version = None
+    log.debug("get_airflow_git_version(): git_version → %s", git_version)
     try:
         git_version = str(pkgutil.get_data("airflow", "git_version"), encoding="UTF-8")
     except Exception as e:
         log.debug(e)
 
+    log.debug("<<< Exiting get_airflow_git_version()")
     return git_version
 
 
@@ -72,9 +80,12 @@ def getuser() -> str:
     probably means the rest of the user environment is wrong (e.g. no $HOME).
     Explicit failure is better than silently trying to work badly.
     """
+    log.debug(">>> Entering getuser()")
     try:
+        log.debug("<<< Exiting getuser()")
         return getpass.getuser()
     except KeyError:
+        log.error("Exception in getuser()", exc_info=True)
         # Inner import to avoid circular import
         from airflow.exceptions import AirflowConfigException
 

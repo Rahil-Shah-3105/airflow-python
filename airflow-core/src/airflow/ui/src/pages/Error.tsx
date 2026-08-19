@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,12 +24,16 @@ import { useNavigate, useRouteError, isRouteErrorResponse } from "react-router-d
 import { Logo } from "src/components/Logo";
 
 export const ErrorPage = () => {
+logger.debug('>>> Entering ErrorPage()');
   const navigate = useNavigate();
   const error = useRouteError();
+logger.debug(`ErrorPage(): error → ${error}`);
   const { t: translate } = useTranslation();
 
   let errorMessage = translate("error.defaultMessage");
+logger.debug(`ErrorPage(): errorMessage → ${errorMessage}`);
   let statusCode = "";
+logger.debug(`ErrorPage(): statusCode → ${statusCode}`);
 
   if (error === null || error === undefined) {
     statusCode = "404";
@@ -47,6 +52,7 @@ export const ErrorPage = () => {
   // This is vite's dev mode. We should switch to Airflow's dev mode as part of a UI config endpoint
   const isDev = import.meta.env.DEV;
 
+logger.debug('<<< Exiting ErrorPage()');
   return (
     <Box alignItems="center" display="flex" justifyContent="center" pt={36} px={4}>
       <Container maxW="lg">

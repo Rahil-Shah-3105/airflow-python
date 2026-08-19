@@ -33,6 +33,8 @@ from alembic import op
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import disable_sqlite_fkeys
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "134de42d3cb0"
 down_revision = "e42d9fcd10d9"
@@ -43,19 +45,27 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Apply Add partition_key to backfill_dag_run."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         op.add_column("dag_run", sa.Column("created_at", UtcDateTime(timezone=True), nullable=True))
         with op.batch_alter_table("backfill_dag_run", schema=None) as batch_op:
             batch_op.add_column(sa.Column("partition_key", StringID(), nullable=True))
             batch_op.alter_column("logical_date", existing_type=sa.TIMESTAMP(), nullable=True)
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add partition_key to backfill_dag_run."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
     with disable_sqlite_fkeys(op):
         op.execute("DELETE FROM backfill_dag_run WHERE logical_date IS NULL;")
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.info("downgrade()=: delete operation took %s ms", int((time.time() - __log_start) * 1000))
         with op.batch_alter_table("backfill_dag_run", schema=None) as batch_op:
             batch_op.alter_column("logical_date", existing_type=sa.TIMESTAMP(), nullable=False)
             batch_op.drop_column("partition_key")
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("created_at")

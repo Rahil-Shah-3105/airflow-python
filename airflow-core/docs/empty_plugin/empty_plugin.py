@@ -25,6 +25,8 @@ from flask_appbuilder import BaseView, expose
 from airflow.api_fastapi.auth.managers.models.resource_details import AccessView
 from airflow.plugins_manager import AirflowPlugin
 from airflow.providers.fab.www.auth import has_access_view
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class EmptyPluginView(BaseView):
@@ -36,6 +38,8 @@ class EmptyPluginView(BaseView):
     @has_access_view(AccessView.PLUGINS)
     def index(self):
         """Create default view"""
+        autoapi_log.debug(">>> Entering index()")
+        autoapi_log.debug("<<< Exiting index()")
         return self.render_template("empty_plugin/index.html", name="Empty Plugin")
 
 

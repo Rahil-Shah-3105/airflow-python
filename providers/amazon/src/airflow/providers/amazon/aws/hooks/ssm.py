@@ -32,6 +32,8 @@ else:
             from airflow.sdk.execution_time.secrets_masker import mask_secret
         except ImportError:
             from airflow.utils.log.secrets_masker import mask_secret
+            import logging
+log = logging.getLogger(__name__)
 
 
 class SsmHook(AwsBaseHook):
@@ -49,8 +51,10 @@ class SsmHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "ssm"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def get_parameter_value(self, parameter: str, default: str | ArgNotSet = NOTSET) -> str:
         """
@@ -64,6 +68,11 @@ class SsmHook(AwsBaseHook):
         :param parameter: The SSM Parameter name to return the value for.
         :param default: Optional default value to return if none is found.
         """
+        log.debug(">>> Entering get_parameter_value(parameter=%s,default=%s)", parameter, default)
+        log.debug("get_parameter_value(parameter=%s,default=%s): value → %s", parameter, default, value)
+        log.debug("get_parameter_value(parameter=%s,default=%s): param → %s", parameter, default, param)
+        log.debug("get_parameter_value(self=%s,parameter=%s,default=%s): param → %s", self, parameter, default, param)
+        log.debug("get_parameter_value(self=%s,parameter=%s,default=%s): value → %s", self, parameter, default, value)
         try:
             param = self.conn.get_parameter(Name=parameter, WithDecryption=True)["Parameter"]
             value = param["Value"]
@@ -71,7 +80,9 @@ class SsmHook(AwsBaseHook):
                 mask_secret(value)
             return value
         except self.conn.exceptions.ParameterNotFound:
+            log.error("Exception in get_parameter_value(parameter=%s,default=%s)", parameter, default, exc_info=True)
             if is_arg_set(default):
+                log.debug("<<< Exiting get_parameter_value(parameter=%s,default=%s)", parameter, default)
                 return default
             raise
 
@@ -86,6 +97,8 @@ class SsmHook(AwsBaseHook):
         :param instance_id: The ID of the instance.
         :return: The command invocation details including output.
         """
+        log.debug(">>> Entering get_command_invocation(command_id=%s,instance_id=%s)", command_id, instance_id)
+        log.debug("<<< Exiting get_command_invocation(command_id=%s,instance_id=%s)", command_id, instance_id)
         return self.conn.get_command_invocation(CommandId=command_id, InstanceId=instance_id)
 
     def list_command_invocations(self, command_id: str) -> dict:
@@ -98,6 +111,8 @@ class SsmHook(AwsBaseHook):
         :param command_id: The ID of the command.
         :return: Response from SSM list_command_invocations API.
         """
+        log.debug(">>> Entering list_command_invocations(command_id=%s)", command_id)
+        log.debug("<<< Exiting list_command_invocations(command_id=%s)", command_id)
         return self.conn.list_command_invocations(CommandId=command_id)
 
     @staticmethod
@@ -120,4 +135,6 @@ class SsmHook(AwsBaseHook):
         :param status: The command invocation status from SSM.
         :return: True if the status represents an AWS-level failure, False otherwise.
         """
+        log.debug(">>> Entering is_aws_level_failure(status=%s)", status)
+        log.debug("<<< Exiting is_aws_level_failure(status=%s)", status)
         return status in ("Cancelled", "TimedOut", "Cancelling")

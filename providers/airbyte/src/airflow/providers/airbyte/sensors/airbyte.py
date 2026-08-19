@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteJobSensor(BaseSensorOperator):
@@ -71,12 +73,16 @@ class AirbyteJobSensor(BaseSensorOperator):
         self.api_version = api_version
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         hook = AirbyteHook(airbyte_conn_id=self.airbyte_conn_id, api_version=self.api_version)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         job = hook.get_job_details(job_id=self.airbyte_job_id)
+        logger.debug("poke(self=%s,context=%s): job → %s", self, context, job)
         status = job.status
 
         if status == JobStatusEnum.FAILED:
             message = f"Job failed: \n{job}"
+            logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             self.log.debug("Failed with context: %s", context)
             raise AirflowException(message)
         if status == JobStatusEnum.CANCELLED:
@@ -91,14 +97,23 @@ class AirbyteJobSensor(BaseSensorOperator):
 
     def execute(self, context: Context) -> Any:
         """Submit a job which generates a run_id and gets deferred."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         if not self.deferrable:
             super().execute(context)
         else:
+            logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
             hook = AirbyteHook(airbyte_conn_id=self.airbyte_conn_id, api_version=self.api_version)
+            logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
             job = hook.get_job_details(job_id=(int(self.airbyte_job_id)))
+            logger.debug("execute(self=%s,context=%s): job → %s", self, context, job)
             state = job.status
             end_time = time.time() + self.timeout
+            logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
 
+            logger.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+            logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
             self.log.info("Airbyte Job Id: Job %s", self.airbyte_job_id)
 
             if state in (JobStatusEnum.RUNNING, JobStatusEnum.PENDING, JobStatusEnum.INCOMPLETE):
@@ -127,6 +142,7 @@ class AirbyteJobSensor(BaseSensorOperator):
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         Invoke this callback when the trigger fires; return immediately.
 
         Relies on trigger to throw an exception, otherwise it assumes execution was

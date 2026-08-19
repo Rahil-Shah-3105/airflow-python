@@ -19,11 +19,13 @@
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { MemoryRouter } from "react-router-dom";
 
 import { TimezoneProvider } from "src/context/timezone";
 
 export const BaseWrapper = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering BaseWrapper(children=${children})`);
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -32,6 +34,8 @@ export const BaseWrapper = ({ children }: PropsWithChildren) => {
     },
   });
 
+logger.debug(`BaseWrapper(children=${children}): queryClient → ${queryClient}`);
+logger.debug(`<<< Exiting BaseWrapper(children=${children})`);
   return (
     <ChakraProvider value={defaultSystem}>
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

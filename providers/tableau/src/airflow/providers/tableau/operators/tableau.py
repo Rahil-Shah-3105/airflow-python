@@ -34,6 +34,8 @@ from airflow.providers.tableau.hooks.tableau import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 RESOURCES_METHODS = {
     "datasources": ["delete", "refresh"],
@@ -122,12 +124,16 @@ class TableauOperator(BaseOperator):
         :param context: The task context during execution.
         :return: the id of the job that executes the extract refresh or downloaded file URI.
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
         available_resources = RESOURCES_METHODS.keys()
+        logger.debug("execute(self=%s,context=%s): available_resources → %s", self, context, available_resources)
         if self.resource not in available_resources:
             error_message = f"Resource not found! Available Resources: {available_resources}"
+            logger.debug("execute(self=%s,context=%s): error_message → %s", self, context, error_message)
             raise AirflowException(error_message)
 
         available_methods = RESOURCES_METHODS[self.resource]
+        logger.debug("execute(self=%s,context=%s): available_methods → %s", self, context, available_methods)
         if self.method not in available_methods:
             error_message = f"Method not found! Available methods for {self.resource}: {available_methods}"
             raise AirflowException(error_message)
@@ -140,36 +146,50 @@ class TableauOperator(BaseOperator):
             )
 
         with TableauHook(self.site_id, self.tableau_conn_id) as tableau_hook:
+            logger.error("Exception in execute(context=%s): %s", context, str(e), exc_info=True)
             resource = getattr(tableau_hook.server, self.resource)
+            logger.debug("execute(self=%s,context=%s): resource → %s", self, context, resource)
             method = getattr(resource, self.method)
+            logger.debug("execute(self=%s,context=%s): method → %s", self, context, method)
 
             resource_id = self._get_resource_id(tableau_hook)
+            logger.debug("execute(self=%s,context=%s): resource_id → %s", self, context, resource_id)
 
             if self.resource == "tasks" and self.method == "run":
                 task_item = resource.get_by_id(resource_id)
+                logger.debug("execute(self=%s,context=%s): task_item → %s", self, context, task_item)
                 response_bytes = method(task_item)
+                logger.debug("execute(self=%s,context=%s): response_bytes → %s", self, context, response_bytes)
                 job_items = JobItem.from_response(response_bytes, tableau_hook.server.namespace)
+                logger.debug("execute(self=%s,context=%s): job_items → %s", self, context, job_items)
                 if not job_items:
                     raise ValueError("Tableau tasks.run returned no JobItem in response")
                 job_id = job_items[0].id
+                logger.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
             elif self.method == "refresh":
                 if self.incremental_refresh:
                     try:
                         response = method(resource_id, incremental=True)
+                        logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
                     except TypeError as e:
                         if "incremental" in str(e):
                             raise AirflowOptionalProviderFeatureException(
                                 "Incremental refresh requires tableauserverclient>=0.35. "
                                 "Please upgrade: pip install 'tableauserverclient>=0.35'"
                             ) from e
+                        logger.debug("execute(self=%s,context=%s): max_check_interval → %s", self, context, max_check_interval)
+                        logger.debug("execute(self=%s,context=%s): exponential_backoff → %s", self, context, exponential_backoff)
                         raise
                 else:
                     response = method(resource_id)
                 job_id = response.id
             else:
+                logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
                 response = method(resource_id)
                 job_id = response.id
 
+                logger.debug("execute(self=%s,context=%s): target_state → %s", self, context, target_state)
+                logger.debug("execute(self=%s,context=%s): check_interval → %s", self, context, check_interval)
             if self.method == "refresh":
                 if self.blocking_refresh:
                     if not tableau_hook.wait_for_state(
@@ -182,20 +202,24 @@ class TableauOperator(BaseOperator):
                     ):
                         raise TableauJobFailedException(f"The Tableau Refresh {self.resource} Job failed!")
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return job_id
 
     def _get_resource_id(self, tableau_hook: TableauHook) -> str:
+        logger.debug(">>> Entering _get_resource_id(tableau_hook=%s)", tableau_hook)
         if self.match_with == "id":
             return self.find
 
         for resource in tableau_hook.get_all(resource_name=self.resource):
             if getattr(resource, self.match_with) == self.find:
                 resource_id = resource.id
+                logger.debug("_get_resource_id(self=%s,tableau_hook=%s): resource_id → %s", self, tableau_hook, resource_id)
                 self.log.info("Found matching with id %s", resource_id)
                 self.log.info("Resource object %s", resource)
                 self.log.info("Content Name : %s", resource.name)
                 self.log.info("Content Folder : %s", resource.project_name)
                 self.log.info("Content URL : %s", resource.webpage_url)
+                logger.debug("<<< Exiting _get_resource_id(tableau_hook=%s)", tableau_hook)
                 return resource_id
 
         raise AirflowException(f"{self.resource} with {self.match_with} {self.find} not found!")

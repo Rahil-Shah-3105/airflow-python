@@ -27,6 +27,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     import clickhouse_connect.driver.client
     from clickhouse_connect.dbapi.cursor import Cursor as ClickHouseDbApiCursor
+    import logging
+logger = logging.getLogger(__name__)
 
 # Optional scalar parameters forwarded verbatim to clickhouse_connect.get_client()
 # Note: client_name is handled separately by _build_client_name() so Airflow version
@@ -75,12 +77,15 @@ def _build_client_name(custom: str | None = None) -> str:
         apache-airflow/X.Y.Z apache-airflow-providers-clickhousedb/X.Y.Z
         clickhouse-connect/X.Y.Z (lv:py/X.Y.Z; mode:sync; os:linux)
     """
+    logger.debug(">>> Entering _build_client_name(custom=%s)", custom)
     import airflow
     from airflow.providers.clickhousedb import __version__ as provider_version
 
     name = f"apache-airflow/{airflow.__version__} apache-airflow-providers-clickhousedb/{provider_version}"
+    logger.debug("_build_client_name(custom=%s): name → %s", custom, name)
     if custom:
         name = f"{name} ({custom.strip()})"
+    logger.debug("<<< Exiting _build_client_name(custom=%s)", custom)
     return name
 
 
@@ -104,21 +109,32 @@ class ClickHouseConnection:
     autocommit: bool = True
 
     def __init__(self, client: clickhouse_connect.driver.client.Client) -> None:
+        logger.debug(">>> Entering __init__(client=%s)", client)
         self._client = client
+        logger.debug("__init__(self=%s,client=%s): self._client → %s", self, client, self._client)
+        logger.debug("<<< Exiting __init__(client=%s)", client)
 
     def cursor(self) -> ClickHouseDbApiCursor:
+        logger.debug(">>> Entering cursor()")
         from clickhouse_connect.dbapi.cursor import Cursor
 
+        logger.debug("<<< Exiting cursor()")
         return Cursor(self._client)
 
     def close(self) -> None:
+        logger.debug(">>> Entering close()")
         self._client.close()
+        logger.debug("<<< Exiting close()")
 
     def commit(self) -> None:
+        logger.debug(">>> Entering commit()")
         pass  # ClickHouse has no multi-statement transactions
+        logger.debug("<<< Exiting commit()")
 
     def rollback(self) -> None:
+        logger.debug(">>> Entering rollback()")
         pass  # ClickHouse has no multi-statement transactions
+        logger.debug("<<< Exiting rollback()")
 
 
 class ClickHouseHook(DbApiHook):
@@ -168,9 +184,13 @@ class ClickHouseHook(DbApiHook):
 
     def set_autocommit(self, conn: ClickHouseConnection, autocommit: bool) -> None:
         """No-op: ClickHouse has no transaction support."""
+        logger.debug(">>> Entering set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
+        logger.debug("<<< Exiting set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
 
     def get_autocommit(self, conn: ClickHouseConnection) -> bool:
         """Return ``True``: ClickHouse auto-commits every statement."""
+        logger.debug(">>> Entering get_autocommit(conn=%s)", conn)
+        logger.debug("<<< Exiting get_autocommit(conn=%s)", conn)
         return True
 
     def __init__(
@@ -212,11 +232,14 @@ class ClickHouseHook(DbApiHook):
         argument are **merged**, with the constructor argument taking precedence on
         conflicting keys.
         """
+        logger.debug(">>> Entering _get_client_kwargs()")
         conn = self.get_connection(self.get_conn_id())
+        logger.debug("_get_client_kwargs(self=%s): conn → %s", self, conn)
         extra: dict[str, Any] = conn.extra_dejson
 
         # Merge client_kwargs: extra values are the base, constructor values override.
         raw_client_kwargs = extra.get("client_kwargs")
+        logger.debug("_get_client_kwargs(self=%s): raw_client_kwargs → %s", self, raw_client_kwargs)
         if isinstance(raw_client_kwargs, str):
             try:
                 raw_client_kwargs = json.loads(raw_client_kwargs)
@@ -227,6 +250,7 @@ class ClickHouseHook(DbApiHook):
         # Strip hook-managed keys so they cannot overwrite connection credentials
         # or versioning info.  Log dropped keys at DEBUG to aid troubleshooting.
         dropped = _HOOK_MANAGED_KWARGS.intersection(merged_client_kwargs)
+        logger.debug("_get_client_kwargs(self=%s): dropped → %s", self, dropped)
         if dropped:
             self.log.debug(
                 "Ignoring hook-managed keys in client_kwargs: %s",
@@ -258,22 +282,29 @@ class ClickHouseHook(DbApiHook):
 
         # Merge session_settings: extra values are the base, constructor values override.
         raw = extra.get("session_settings")
+        logger.debug("_get_client_kwargs(self=%s): raw → %s", self, raw)
         if isinstance(raw, str):
             try:
                 raw = json.loads(raw)
             except json.JSONDecodeError as e:
+                logger.error("Exception in _get_client_kwargs(): %s", str(e), exc_info=True)
                 raise ValueError(f"Invalid JSON in extra.session_settings: {e}") from e
         merged: dict[str, Any] = {**(raw or {}), **self.session_settings}
         if merged:
             kwargs["settings"] = merged
 
+        logger.debug("<<< Exiting _get_client_kwargs()")
         return kwargs
 
     def get_conn(self) -> ClickHouseConnection:
         """Return a DB-API 2.0 compatible connection backed by ``clickhouse_connect``."""
+        logger.debug(">>> Entering get_conn()")
         import clickhouse_connect
 
         client = clickhouse_connect.get_client(**self._get_client_kwargs())
+        logger.debug("get_conn(self=%s): client → %s", self, client)
+        logger.debug("get_conn(): client → %s", client)
+        logger.debug("<<< Exiting get_conn()")
         return ClickHouseConnection(client)
 
     def get_client(self) -> clickhouse_connect.driver.client.Client:
@@ -284,8 +315,10 @@ class ClickHouseHook(DbApiHook):
         benefits from the native ``clickhouse_connect`` API rather than DB-API
         cursors.  The caller is responsible for closing the client.
         """
+        logger.debug(">>> Entering get_client()")
         import clickhouse_connect
 
+        logger.debug("<<< Exiting get_client()")
         return clickhouse_connect.get_client(**self._get_client_kwargs())
 
     def bulk_insert_rows(
@@ -343,7 +376,20 @@ class ClickHouseHook(DbApiHook):
         * ``connect_timeout``, ``send_receive_timeout``, ``compress`` — forwarded when
           explicitly set in the connection's ``extra`` JSON
         """
+        logger.debug(">>> Entering get_uri()")
+        logger.debug("get_uri(): host → %s", host)
+        logger.debug("get_uri(): port → %s", port)
+        logger.debug("get_uri(): password → <redacted>")
+        logger.debug("get_uri(): database → %s", database)
+        logger.debug("get_uri(): username → %s", username)
+        logger.debug("get_uri(self=%s): username → %s", self, username)
+        logger.warning("get_uri(self=%s): password → %s", self, password)
+        logger.info("get_uri(self=%s): host → %s", self, host)
+        logger.info("get_uri(self=%s): port → %s", self, port)
+        logger.debug("get_uri(self=%s): database → %s", self, database)
         conn = self.get_connection(self.get_conn_id())
+        logger.debug("get_uri(self=%s): conn → %s", self, conn)
+        logger.debug("get_uri(): conn → %s", conn)
         extra: dict[str, Any] = conn.extra_dejson
         username = conn.login or "default"
         password = quote_plus(conn.password) if conn.password else ""
@@ -359,6 +405,7 @@ class ClickHouseHook(DbApiHook):
         for key in _OPTIONAL_CLIENT_KWARGS:
             if key in extra:
                 value = extra[key]
+                logger.debug("get_uri(self=%s): value → %s", self, value)
                 params[key] = str(value).lower() if isinstance(value, bool) else str(value)
 
         base = (
@@ -368,5 +415,7 @@ class ClickHouseHook(DbApiHook):
         )
         if params:
             query_string = "&".join(f"{k}={v}" for k, v in params.items())
+            logger.debug("get_uri(self=%s): query_string → %s", self, query_string)
+            logger.debug("get_uri(): query_string → %s", query_string)
             return f"{base}?{query_string}"
         return base

@@ -21,12 +21,15 @@ import { VisuallyHidden } from "@chakra-ui/react";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 /** Render a "const" field where user can not change data as hidden */
 export const HiddenInput = ({ name, namespace = "default" }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering HiddenInput(name=${name},namespace=${namespace})`);
   const { paramsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
 
+logger.debug(`<<< Exiting HiddenInput(name=${name},namespace=${namespace})`);
   return (
     <VisuallyHidden asChild>
       <input

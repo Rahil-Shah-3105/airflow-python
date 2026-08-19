@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerBaseSensor(AwsBaseSensor[SageMakerHook]):
@@ -42,30 +44,44 @@ class SageMakerBaseSensor(AwsBaseSensor[SageMakerHook]):
 
     def __init__(self, *, resource_type: str = "job", **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(resource_type=%s)", resource_type)
         self.resource_type = resource_type  # only used for logs, to say what kind of resource we are sensing
+        log.debug("__init__(self=%s,resource_type=%s): self.resource_type → %s", self, resource_type, self.resource_type)
+        log.debug(">>> Entering __init__(endpoint_name=%s)", endpoint_name)
+        log.debug("<<< Exiting __init__(endpoint_name=%s)", endpoint_name)
+        log.debug("__init__(self=%s,endpoint_name=%s): self.endpoint_name → %s", self, endpoint_name, self.endpoint_name)
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.get_sagemaker_response()
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
             self.log.info("Bad HTTP response: %s", response)
             return False
         state = self.state_from_response(response)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
         self.log.info("%s currently %s", self.resource_type, state)
         if state in self.non_terminal_states():
             return False
         if state in self.failed_states():
             failed_reason = self.get_failed_reason_from_response(response)
+            log.debug("poke(self=%s,context=%s): failed_reason → %s", self, context, failed_reason)
             raise AirflowException(
                 f"Sagemaker {self.resource_type} failed for the following reason: {failed_reason}"
             )
+        log.debug("<<< Exiting poke(context=%s)", context)
         return True
 
     def non_terminal_states(self) -> set[str]:
         """Return states with should not terminate."""
+        log.debug(">>> Entering non_terminal_states()")
+        log.debug("<<< Exiting non_terminal_states()")
         raise NotImplementedError("Please implement non_terminal_states() in subclass")
 
     def failed_states(self) -> set[str]:
         """Return states with are considered failed."""
+        log.debug(">>> Entering failed_states()")
+        log.debug("<<< Exiting failed_states()")
         raise NotImplementedError("Please implement failed_states() in subclass")
 
     def get_sagemaker_response(self) -> dict:
@@ -74,10 +90,14 @@ class SageMakerBaseSensor(AwsBaseSensor[SageMakerHook]):
 
     def get_failed_reason_from_response(self, response: dict) -> str:
         """Extract the reason for failure from an AWS response."""
+        log.debug(">>> Entering get_failed_reason_from_response(response=%s)", response)
+        log.debug("<<< Exiting get_failed_reason_from_response(response=%s)", response)
         return "Unknown"
 
     def state_from_response(self, response: dict) -> str:
         """Extract the state from an AWS response."""
+        log.debug(">>> Entering state_from_response(response=%s)", response)
+        log.debug("<<< Exiting state_from_response(response=%s)", response)
         raise NotImplementedError("Please implement state_from_response() in subclass")
 
 
@@ -174,6 +194,15 @@ class SageMakerTuningSensor(SageMakerBaseSensor):
     def __init__(self, *, job_name: str, **kwargs):
         super().__init__(**kwargs)
         self.job_name = job_name
+        log.debug(">>> Entering __init__(job_name=%s,print_log=%s)", job_name, print_log)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.job_name → %s", self, job_name, print_log, self.job_name)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.print_log → %s", self, job_name, print_log, self.print_log)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.positions → %s", self, job_name, print_log, self.positions)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.stream_names → %s", self, job_name, print_log, self.stream_names)
+        log.debug("<<< Exiting __init__(job_name=%s,print_log=%s)", job_name, print_log)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.last_description → %s", self, job_name, print_log, self.last_description)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.last_describe_job_call → %s", self, job_name, print_log, self.last_describe_job_call)
+        log.debug("__init__(self=%s,job_name=%s,print_log=%s): self.log_resource_inited → %s", self, job_name, print_log, self.log_resource_inited)
 
     def non_terminal_states(self):
         return SageMakerHook.non_terminal_states
@@ -183,6 +212,10 @@ class SageMakerTuningSensor(SageMakerBaseSensor):
 
     def get_sagemaker_response(self):
         self.log.info("Poking Sagemaker Tuning Job %s", self.job_name)
+        log.debug(">>> Entering get_sagemaker_response()")
+        log.debug("get_sagemaker_response(self=%s): status → %s", self, status)
+        log.debug("get_sagemaker_response(self=%s): billable_time → %s", self, billable_time)
+        log.debug("<<< Exiting get_sagemaker_response()")
         return self.hook.describe_tuning_job(self.job_name)
 
     def get_failed_reason_from_response(self, response):
@@ -220,17 +253,33 @@ class SageMakerTrainingSensor(SageMakerBaseSensor):
         self.last_description = None
         self.last_describe_job_call = None
         self.log_resource_inited = False
+        log.debug(">>> Entering __init__(pipeline_exec_arn=%s,verbose=%s)", pipeline_exec_arn, verbose)
+        log.debug("<<< Exiting __init__(pipeline_exec_arn=%s,verbose=%s)", pipeline_exec_arn, verbose)
+        log.debug("__init__(self=%s,pipeline_exec_arn=%s,verbose=%s): self.pipeline_exec_arn → %s", self, pipeline_exec_arn, verbose, self.pipeline_exec_arn)
+        log.debug("__init__(self=%s,pipeline_exec_arn=%s,verbose=%s): self.verbose → %s", self, pipeline_exec_arn, verbose, self.verbose)
 
     def init_log_resource(self, hook: SageMakerHook) -> None:
         """Set tailing LogState for associated training job."""
+        log.debug(">>> Entering init_log_resource(hook=%s)", hook)
         description = hook.describe_training_job(self.job_name)
+        log.debug("init_log_resource(self=%s,hook=%s): description → %s", self, hook, description)
+        log.debug("init_log_resource(hook=%s): description → %s", hook, description)
         self.instance_count = description["ResourceConfig"]["InstanceCount"]
+        log.debug("init_log_resource(hook=%s): self.instance_count → %s", hook, self.instance_count)
+        log.debug("init_log_resource(self=%s,hook=%s): self.instance_count → %s", self, hook, self.instance_count)
         status = description["TrainingJobStatus"]
+        log.debug("init_log_resource(hook=%s): status → %s", hook, status)
+        log.debug("init_log_resource(self=%s,hook=%s): status → %s", self, hook, status)
         job_already_completed = status not in self.non_terminal_states()
+        log.debug("init_log_resource(hook=%s): job_already_completed → %s", hook, job_already_completed)
+        log.debug("init_log_resource(self=%s,hook=%s): job_already_completed → %s", self, hook, job_already_completed)
         self.state = LogState.COMPLETE if job_already_completed else LogState.TAILING
+        log.debug("init_log_resource(self=%s,hook=%s): self.state → %s", self, hook, self.state)
+        log.debug("init_log_resource(hook=%s): self.state → %s", hook, self.state)
         self.last_description = description
         self.last_describe_job_call = time.monotonic()
         self.log_resource_inited = True
+        log.debug("<<< Exiting init_log_resource(hook=%s)", hook)
 
     def non_terminal_states(self):
         return SageMakerHook.non_terminal_states
@@ -293,6 +342,9 @@ class SageMakerPipelineSensor(SageMakerBaseSensor):
         super().__init__(resource_type="pipeline", **kwargs)
         self.pipeline_exec_arn = pipeline_exec_arn
         self.verbose = verbose
+        log.debug(">>> Entering __init__(job_name=%s)", job_name)
+        log.debug("<<< Exiting __init__(job_name=%s)", job_name)
+        log.debug("__init__(self=%s,job_name=%s): self.job_name → %s", self, job_name, self.job_name)
 
     def non_terminal_states(self) -> set[str]:
         return SageMakerHook.pipeline_non_terminal_states

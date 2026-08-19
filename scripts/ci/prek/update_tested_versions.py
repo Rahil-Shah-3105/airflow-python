@@ -50,6 +50,8 @@ from common_prek_utils import (
     read_current_mysql_versions,
     read_current_postgres_versions,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PREREQUISITES_RST = AIRFLOW_ROOT_PATH / "airflow-core" / "docs" / "installation" / "prerequisites.rst"
 README_MD = AIRFLOW_ROOT_PATH / "README.md"
@@ -70,19 +72,29 @@ MYSQL_INNOVATION_RST_LINK = (
 
 def kubernetes_major_minor_versions() -> list[str]:
     """Kubernetes versions reduced to ``major.minor`` (e.g. ``1.30``) for display."""
+    logger.debug(">>> Entering kubernetes_major_minor_versions()")
+    logger.debug("<<< Exiting kubernetes_major_minor_versions()")
     return [".".join(version.split(".")[:2]) for version in read_allowed_kubernetes_versions()]
 
 
 def comma(values: list[str]) -> str:
+    logger.debug(">>> Entering comma(values=%s)", values)
+    logger.debug("<<< Exiting comma(values=%s)", values)
     return ", ".join(values)
 
 
 def render_prerequisites_block() -> str:
     """The bullet list rendered between the prerequisites.rst markers."""
+    logger.debug(">>> Entering render_prerequisites_block()")
     python_versions = comma(read_allowed_python_major_minor_versions())
+    logger.debug("render_prerequisites_block(): python_versions → %s", python_versions)
     postgres_versions = comma(read_current_postgres_versions())
+    logger.debug("render_prerequisites_block(): postgres_versions → %s", postgres_versions)
     mysql_versions = comma([*read_current_mysql_versions(), MYSQL_INNOVATION_RST_LINK])
     kubernetes_versions = comma(kubernetes_major_minor_versions())
+    logger.debug("render_prerequisites_block(): mysql_versions → %s", mysql_versions)
+    logger.debug("render_prerequisites_block(): kubernetes_versions → %s", kubernetes_versions)
+    logger.debug("<<< Exiting render_prerequisites_block()")
     return (
         "\n"
         f"* Python: {python_versions}\n"
@@ -100,12 +112,14 @@ def render_prerequisites_block() -> str:
 
 def dev_version_values() -> dict[str, str]:
     """Generated value for each README row label whose dev column we keep in sync."""
+    logger.debug(">>> Entering dev_version_values()")
     return {
         "Python": comma(read_allowed_python_major_minor_versions()),
         "Kubernetes": comma(kubernetes_major_minor_versions()),
         "PostgreSQL": comma(read_current_postgres_versions()),
         "MySQL": comma([*read_current_mysql_versions(), MYSQL_INNOVATION_ANNOTATION]),
     }
+    logger.debug("<<< Exiting dev_version_values()")
 
 
 def replace_text_between(text: str, start: str, end: str, replacement: str) -> str:
@@ -113,18 +127,23 @@ def replace_text_between(text: str, start: str, end: str, replacement: str) -> s
         raise RuntimeError(f"Could not find markers {start!r} / {end!r} in the file")
     leading = text.split(start)[0]
     trailing = text.split(end)[1]
+    logger.debug("replace_text_between(text=%s,start=%s,end=%s,replacement=%s): trailing → %s", text, start, end, replacement, trailing)
+    logger.debug("update_prerequisites(): updated → %s", updated)
     return leading + start + replacement + end + trailing
 
 
 def update_prerequisites() -> bool:
     """Regenerate the tested-versions block in prerequisites.rst. Return True if changed."""
+    logger.debug(">>> Entering update_prerequisites()")
     original = PREREQUISITES_RST.read_text()
+    logger.debug("update_prerequisites(): original → %s", original)
     updated = replace_text_between(
         original, PREREQUISITES_START, PREREQUISITES_END, render_prerequisites_block()
     )
     if updated != original:
         PREREQUISITES_RST.write_text(updated)
         return True
+    logger.debug("<<< Exiting update_prerequisites()")
     return False
 
 
@@ -136,8 +155,11 @@ def update_readme() -> bool:
     only the dev column) if a generated value no longer fits, keeping the table aligned
     without touching the stable columns.
     """
+    logger.debug(">>> Entering update_readme()")
     lines = README_MD.read_text().splitlines(keepends=True)
+    logger.debug("update_readme(): lines → %s", lines)
     header_index = next(
+    logger.debug("update_readme(): header_index → %s", header_index)
         (i for i, line in enumerate(lines) if README_DEV_HEADER in line and line.lstrip().startswith("|")),
         None,
     )
@@ -148,15 +170,22 @@ def update_readme() -> bool:
 
     # The table spans contiguous lines starting with '|', header first then separator.
     table_end = header_index
+    logger.debug("update_readme(): table_end → %s", table_end)
     while table_end < len(lines) and lines[table_end].lstrip().startswith("|"):
+        logger.debug("<<< Exiting update_readme()")
         table_end += 1
     table_rows = list(range(header_index, table_end))
+    logger.debug("update_readme(): table_rows → %s", table_rows)
     separator_index = header_index + 1
+    logger.debug("update_readme(): separator_index → %s", separator_index)
 
     generated = dev_version_values()
+    logger.debug("update_readme(): generated → %s", generated)
 
     def cells(line: str) -> list[str]:
+        logger.debug(">>> Entering cells(line=%s)", line)
         # Drop the empty fragments before the first and after the last pipe.
+        logger.debug("<<< Exiting cells(line=%s)", line)
         return line.rstrip("\n").split("|")[1:-1]
 
     # Determine the dev column width: max of the current width and every value we render.
@@ -192,6 +221,7 @@ def update_readme() -> bool:
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     changed_files: list[Path] = []
     if update_prerequisites():
         changed_files.append(PREREQUISITES_RST)
@@ -202,6 +232,7 @@ def main() -> int:
             print(f"Updated tested versions in {path.relative_to(AIRFLOW_ROOT_PATH)}")
         print("Files were re-generated from global_constants.py - please re-stage them.")
         return 1
+    logger.debug("<<< Exiting main()")
     return 0
 
 

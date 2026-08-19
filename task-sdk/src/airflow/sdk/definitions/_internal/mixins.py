@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.definitions.mappedoperator import MappedOperator
+    log = structlog.get_logger(logger_name=__name__)
 
     Operator: TypeAlias = BaseOperator | MappedOperator
 
@@ -42,6 +43,8 @@ class DependencyMixin:
 
         a.k.a. the "start" of this sub-graph
         """
+        log.debug(">>> Entering roots()")
+        log.debug("<<< Exiting roots()")
         raise NotImplementedError()
 
     @property
@@ -51,6 +54,8 @@ class DependencyMixin:
 
         a.k.a. the "end" of this sub-graph
         """
+        log.debug(">>> Entering leaves()")
+        log.debug("<<< Exiting leaves()")
         raise NotImplementedError()
 
     @abstractmethod
@@ -69,6 +74,8 @@ class DependencyMixin:
 
     def as_setup(self) -> DependencyMixin:
         """Mark a task as setup task."""
+        log.debug(">>> Entering as_setup()")
+        log.debug("<<< Exiting as_setup()")
         raise NotImplementedError()
 
     def as_teardown(
@@ -91,26 +98,35 @@ class DependencyMixin:
 
     def __lshift__(self, other: DependencyMixin | Sequence[DependencyMixin]):
         """Implement Task << Task."""
+        log.debug(">>> Entering __lshift__(other=%s)", other)
         self.set_upstream(other)
+        log.debug("<<< Exiting __lshift__(other=%s)", other)
         return other
 
     def __rshift__(self, other: DependencyMixin | Sequence[DependencyMixin]):
         """Implement Task >> Task."""
+        log.debug(">>> Entering __rshift__(other=%s)", other)
         self.set_downstream(other)
+        log.debug("<<< Exiting __rshift__(other=%s)", other)
         return other
 
     def __rrshift__(self, other: DependencyMixin | Sequence[DependencyMixin]):
         """Implement Task >> [Task] because list don't have __rshift__ operators."""
+        log.debug(">>> Entering __rrshift__(other=%s)", other)
         self.__lshift__(other)
+        log.debug("<<< Exiting __rrshift__(other=%s)", other)
         return self
 
     def __rlshift__(self, other: DependencyMixin | Sequence[DependencyMixin]):
         """Implement Task << [Task] because list don't have __lshift__ operators."""
+        log.debug(">>> Entering __rlshift__(other=%s)", other)
         self.__rshift__(other)
+        log.debug("<<< Exiting __rlshift__(other=%s)", other)
         return self
 
     @classmethod
     def _iter_references(cls, obj: Any) -> Iterable[tuple[DependencyMixin, str]]:
+        log.debug(">>> Entering _iter_references(obj=%s)", obj)
         from airflow.sdk.definitions._internal.abstractoperator import AbstractOperator
 
         if isinstance(obj, AbstractOperator):
@@ -120,6 +136,7 @@ class DependencyMixin:
         elif isinstance(obj, Sequence):
             for o in obj:
                 yield from cls._iter_references(o)
+                log.debug("<<< Exiting _iter_references(obj=%s)", obj)
 
 
 class ResolveMixin:
@@ -133,6 +150,8 @@ class ResolveMixin:
 
         :meta private:
         """
+        log.debug(">>> Entering iter_references()")
+        log.debug("<<< Exiting iter_references()")
         raise NotImplementedError
 
     def resolve(self, context: Context) -> Any:
@@ -141,4 +160,6 @@ class ResolveMixin:
 
         :meta private:
         """
+        log.debug(">>> Entering resolve(context=%s)", context)
+        log.debug("<<< Exiting resolve(context=%s)", context)
         raise NotImplementedError

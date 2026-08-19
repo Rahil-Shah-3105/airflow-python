@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class ComprehendHook(AwsBaseHook):
@@ -34,8 +36,10 @@ class ComprehendHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "comprehend"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def validate_document_classifier_training_status(
         self, document_classifier_arn: str, fail_on_warnings: bool = False

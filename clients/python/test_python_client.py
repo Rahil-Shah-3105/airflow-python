@@ -43,6 +43,8 @@ except ImportError:
     pass
 from airflow_client.client.api import config_api, dag_api, dag_run_api, task_api
 from airflow_client.client.models.trigger_dag_run_post_body import TriggerDAGRunPostBody
+import logging
+logger = logging.getLogger(__name__)
 
 # The client must use the authentication and authorization parameters
 # in accordance with the API server security policy.
@@ -73,15 +75,20 @@ DAG_ID = "example_simplest_dag"
 # Enter a context with an instance of the API client
 @pytest.mark.execution_timeout(400)
 def test_python_client():
+    logger.debug(">>> Entering test_python_client()")
     with airflow_client.client.ApiClient(configuration) as api_client:
         errors = False
+        logger.debug("test_python_client(): errors → %s", errors)
 
         print("[blue]Getting Dag list")
         max_retries = 10
+        logger.debug("test_python_client(): max_retries → %s", max_retries)
         while max_retries > 0:
             try:
                 dag_api_instance = dag_api.DAGApi(api_client)
+                logger.debug("test_python_client(): dag_api_instance → %s", dag_api_instance)
                 api_response = dag_api_instance.get_dags()
+                logger.debug("test_python_client(): api_response → %s", api_response)
             except airflow_client.client.OpenApiException as e:
                 print(f"[red]Exception when calling DagAPI->get_dags: {e}\n")
                 errors = True
@@ -94,6 +101,7 @@ def test_python_client():
         print("[blue]Getting Tasks for a Dag")
         try:
             task_api_instance = task_api.TaskApi(api_client)
+            logger.debug("test_python_client(): task_api_instance → %s", task_api_instance)
             api_response = task_api_instance.get_tasks(DAG_ID)
             print(api_response)
         except airflow_client.client.exceptions.OpenApiException as e:
@@ -102,10 +110,14 @@ def test_python_client():
         else:
             print("[green]Getting Tasks successful")
 
+            logger.debug("test_python_client(): logical_date → %s", logical_date)
         print("[blue]Triggering a Dag run")
         dag_run_api_instance = dag_run_api.DagRunApi(api_client)
+        logger.debug("test_python_client(): dag_run_api_instance → %s", dag_run_api_instance)
         try:
             # Create a DAGRun object (no dag_id should be specified because it is read-only property of DAGRun)
+            logger.debug("test_python_client(): dag_run_id → %s", dag_run_id)
+            logger.debug("test_python_client(): dag_run → %s", dag_run)
             # dag_run id is generated randomly to allow multiple executions of the script
             dag_run = TriggerDAGRunPostBody(
                 dag_run_id="some_test_run_" + uuid.uuid4().hex,
@@ -123,6 +135,7 @@ def test_python_client():
         # You need to set `expose_config = True` in Airflow configuration in order to retrieve configuration.
         # Sensitive configuration values are always masked in the response.
         conf_api_instance = config_api.ConfigApi(api_client)
+        logger.debug("test_python_client(): conf_api_instance → %s", conf_api_instance)
         try:
             api_response = conf_api_instance.get_config()
             print(api_response)
@@ -144,6 +157,7 @@ def test_python_client():
             sys.exit(1)
         else:
             print("\n[green]Everything went well")
+            logger.debug("<<< Exiting test_python_client()")
 
 
 if __name__ == "__main__":

@@ -21,6 +21,8 @@ import json
 import os
 
 from flask import url_for
+import logging
+log = logging.getLogger(__name__)
 
 
 def configure_manifest_files(app):
@@ -29,11 +31,16 @@ def configure_manifest_files(app):
 
     :param app:
     """
+    log.debug(">>> Entering configure_manifest_files(app=%s)", app)
     manifest = {}
+    log.debug("configure_manifest_files(app=%s): manifest → %s", app, manifest)
+    log.debug("<<< Exiting configure_manifest_files(app=%s)", app)
 
     def parse_manifest_json():
+        log.debug(">>> Entering parse_manifest_json()")
         try:
             manifest_file = os.path.join(os.path.dirname(__file__), os.pardir, "static/dist/manifest.json")
+            log.debug("parse_manifest_json(): manifest_file → %s", manifest_file)
             with open(manifest_file) as file:
                 manifest.update(json.load(file))
 
@@ -41,10 +48,13 @@ def configure_manifest_files(app):
                     manifest[source] = os.path.join("dist", target)
         except Exception:
             print("Please make sure to build the frontend in static/ directory and restart the server")
+            log.debug("<<< Exiting parse_manifest_json()")
 
     def get_asset_url(filename):
+        log.debug(">>> Entering get_asset_url(filename=%s)", filename)
         if app.debug:
             parse_manifest_json()
+        log.debug("<<< Exiting get_asset_url(filename=%s)", filename)
         return url_for("static", filename=manifest.get(filename, filename))
 
     parse_manifest_json()
@@ -58,4 +68,6 @@ def configure_manifest_files(app):
         static/dist folder. This template tag reads the asset name in
         ``manifest.json`` and returns the appropriate file.
         """
+        log.debug(">>> Entering get_url_for_asset()")
+        log.debug("<<< Exiting get_url_for_asset()")
         return {"url_for_asset": get_asset_url}

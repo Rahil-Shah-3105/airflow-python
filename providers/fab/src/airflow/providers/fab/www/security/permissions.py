@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from typing import TypedDict
+import logging
+log = logging.getLogger(__name__)
 
 # Resource Constants
 RESOURCE_ACTION = "Permissions"
@@ -96,6 +98,7 @@ PREFIX_RESOURCES_MAP = {details["prefix"]: resource for resource, details in RES
 
 def resource_name(dag_id: str, resource: str) -> str:
     """Return the resource name for a DAG id."""
+    log.debug(">>> Entering resource_name(dag_id=%s,resource=%s)", dag_id, resource)
     if dag_id.startswith(tuple(PREFIX_RESOURCES_MAP.keys())):
         return dag_id
     return f"{RESOURCE_DETAILS_MAP[resource]['prefix']}{dag_id}"

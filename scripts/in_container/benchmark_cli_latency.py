@@ -33,6 +33,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Add airflow to path
 AIRFLOW_SOURCES_DIR = Path(__file__).resolve().parents[3] / "airflow-core" / "src"
@@ -41,19 +43,25 @@ sys.path.insert(0, str(AIRFLOW_SOURCES_DIR))
 
 def get_available_auth_managers() -> list[str]:
     """Get all available auth manager class names from providers."""
+    logger.debug(">>> Entering get_available_auth_managers()")
     from airflow.providers_manager import ProvidersManager
 
     pm = ProvidersManager()
+    logger.debug("get_available_auth_managers(): pm → %s", pm)
+    logger.debug("<<< Exiting get_available_auth_managers()")
     return pm.auth_managers
 
 
 def get_available_executors() -> list[str]:
     """Get all available executor class names from providers."""
+    logger.debug(">>> Entering get_available_executors()")
     from airflow.providers_manager import ProvidersManager
 
     pm = ProvidersManager()
+    logger.debug("get_available_executors(): pm → %s", pm)
     # Get executors from providers
     executor_names = pm.executor_class_names
+    logger.debug("get_available_executors(): executor_names → %s", executor_names)
 
     # Add core executors
     core_executors = [
@@ -62,6 +70,8 @@ def get_available_executors() -> list[str]:
     ]
 
     all_executors = list(set(core_executors + executor_names))
+    logger.debug("get_available_executors(): all_executors → %s", all_executors)
+    logger.debug("<<< Exiting get_available_executors()")
     return sorted(all_executors)
 
 
@@ -123,16 +133,20 @@ def measure_cli_latency(
 
 def format_class_name(class_name: str | None) -> str:
     """Format class name for display (show only last part)."""
+    logger.debug(">>> Entering format_class_name(class_name=<redacted>)")
     if class_name is None:
         return "Default"
     parts = class_name.split(".")
+    logger.debug("format_class_name(class_name=<redacted>): parts → %s", parts)
     if len(parts) > 1:
         return parts[-1]
+    logger.debug("<<< Exiting format_class_name(class_name=<redacted>)")
     return class_name
 
 
 def generate_markdown_report(results: list[dict]) -> str:
     """Generate markdown formatted report."""
+    logger.debug(">>> Entering generate_markdown_report(results=%s)", results)
     lines = [
         "# Airflow CLI Latency Benchmark",
         "",
@@ -148,11 +162,16 @@ def generate_markdown_report(results: list[dict]) -> str:
 
     for result in results:
         auth_display = format_class_name(result["auth_manager"])
+        logger.debug("generate_markdown_report(results=%s): auth_display → %s", results, auth_display)
         executor_display = format_class_name(result["executor"])
+        logger.debug("generate_markdown_report(results=%s): executor_display → %s", results, executor_display)
         avg_time = f"{result['avg_time']:.3f}" if result["success"] else "N/A"
+        logger.debug("generate_markdown_report(results=%s): avg_time → %s", results, avg_time)
         min_time = f"{result['min_time']:.3f}" if result["success"] else "N/A"
+        logger.debug("generate_markdown_report(results=%s): min_time → %s", results, min_time)
         status = "✅" if result["success"] else "❌"
 
+        logger.debug("generate_markdown_report(results=%s): status → %s", results, status)
         lines.append(f"| {auth_display} | {executor_display} | {avg_time} | {min_time} | {status} |")
 
     lines.extend(
@@ -164,8 +183,10 @@ def generate_markdown_report(results: list[dict]) -> str:
     )
 
     successful_results = [r for r in results if r["success"]]
+    logger.debug("generate_markdown_report(results=%s): successful_results → %s", results, successful_results)
     if successful_results:
         avg_times = [r["avg_time"] for r in successful_results]
+        logger.debug("generate_markdown_report(results=%s): avg_times → %s", results, avg_times)
         lines.extend(
             [
                 f"- **Successful combinations**: {len(successful_results)}/{len(results)}",
@@ -186,11 +207,13 @@ def generate_markdown_report(results: list[dict]) -> str:
         ]
     )
 
+    logger.debug("<<< Exiting generate_markdown_report(results=%s)", results)
     return "\n".join(lines)
 
 
 def main():
     """Main function to run the benchmark."""
+    logger.debug(">>> Entering main()")
     print("=" * 80)
     print("Airflow CLI Latency Benchmark")
     print("=" * 80)
@@ -200,7 +223,9 @@ def main():
 
     try:
         auth_managers = get_available_auth_managers()
+        logger.debug("main(): auth_managers → %s", auth_managers)
         executors = get_available_executors()
+        logger.debug("main(): executors → %s", executors)
     except Exception as e:
         print(f"Error discovering providers: {e}", file=sys.stderr)
         return 1
@@ -211,20 +236,29 @@ def main():
 
     # Add None to test default configuration
     auth_managers_to_test = [None] + auth_managers
+    logger.debug("main(): auth_managers_to_test → %s", auth_managers_to_test)
     executors_to_test = [None] + executors
+    logger.debug("main(): executors_to_test → %s", executors_to_test)
 
     total_combinations = len(auth_managers_to_test) * len(executors_to_test)
+    logger.debug("main(): total_combinations → %s", total_combinations)
     print(f"Testing {total_combinations} combinations...")
     print()
 
     results = []
+    logger.debug("main(): results → %s", results)
     count = 0
+    logger.debug("main(): count → %s", count)
 
     for auth_manager in auth_managers_to_test:
         for executor in executors_to_test:
             count += 1
+            logger.debug("main(): flush → %s", flush)
+            logger.debug("main(): end → %s", end)
             auth_display = format_class_name(auth_manager)
+            logger.debug("main(): auth_display → %s", auth_display)
             executor_display = format_class_name(executor)
+            logger.debug("main(): executor_display → %s", executor_display)
 
             print(
                 f"[{count}/{total_combinations}] Testing: {auth_display} + {executor_display}...",
@@ -256,14 +290,17 @@ def main():
     print()
 
     report = generate_markdown_report(results)
+    logger.debug("main(): report → %s", report)
     print(report)
 
     # Optionally save to file
     output_file = Path("cli_latency_benchmark.md")
+    logger.debug("main(): output_file → %s", output_file)
     output_file.write_text(report)
     print()
     print(f"Report saved to: {output_file.absolute()}")
 
+    logger.debug("<<< Exiting main()")
     return 0
 
 

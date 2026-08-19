@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -79,6 +80,7 @@ export const ChatPage: FC<ChatPageProps> = ({ dagId, runId, taskId, mapIndex }) 
   const chatRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const prevConvLenRef = useRef(0);
+logger.debug(`ChatPage: prevConvLenRef → ${prevConvLenRef}`);
 
   useEffect(() => {
     if (!session?.conversation || !chatRef.current) return;
@@ -90,6 +92,7 @@ export const ChatPage: FC<ChatPageProps> = ({ dagId, runId, taskId, mapIndex }) 
   }, [session?.conversation]);
 
   const autoResize = useCallback(() => {
+	logger.debug(`ChatPage: autoResize → ${autoResize}`);
     const ta = textareaRef.current;
     if (ta) {
       ta.style.height = "auto";
@@ -98,6 +101,7 @@ export const ChatPage: FC<ChatPageProps> = ({ dagId, runId, taskId, mapIndex }) 
   }, []);
 
   const handleSend = useCallback(async () => {
+	logger.debug(`ChatPage: handleSend → ${handleSend}`);
     const text = feedbackText.trim();
     if (!text || isSending) return;
     setIsSending(true);
@@ -119,6 +123,7 @@ export const ChatPage: FC<ChatPageProps> = ({ dagId, runId, taskId, mapIndex }) 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
       if (e.ctrlKey && e.key === "Enter") {
+		logger.debug(`ChatPage: handleKeyDown → ${handleKeyDown}`);
         void handleSend();
       }
     },
@@ -126,6 +131,7 @@ export const ChatPage: FC<ChatPageProps> = ({ dagId, runId, taskId, mapIndex }) 
   );
 
   const execConfirm = useCallback(async () => {
+	logger.debug(`ChatPage: execConfirm → ${execConfirm}`);
     const action = confirmAction;
     setConfirmAction(null);
     if (!action || isSending) return;

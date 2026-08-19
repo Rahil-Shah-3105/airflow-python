@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.serialized_dag import SerializedDagModel
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _CacheEntry(NamedTuple):
@@ -100,31 +102,49 @@ class DBDagBag:
         # (LRU reordering and TTL cleanup mutate internal linked lists).
         # nullcontext for unbounded dict avoids lock overhead in the scheduler path.
         self._lock: RLock | nullcontext = RLock() if self._use_cache else nullcontext()
+        autoapi_log.debug(">>> Entering __init__(bundle_name=%s,relative_fileloc=%s)", bundle_name, relative_fileloc)
+        autoapi_log.debug("<<< Exiting __init__(bundle_name=%s,relative_fileloc=%s)", bundle_name, relative_fileloc)
+        autoapi_log.debug("__init__(self=%s,bundle_name=%s,relative_fileloc=%s): self.bundle_name → %s", self, bundle_name, relative_fileloc, self.bundle_name)
+        autoapi_log.debug("__init__(self=%s,bundle_name=%s,relative_fileloc=%s): self.relative_fileloc → %s", self, bundle_name, relative_fileloc, self.relative_fileloc)
 
     def _read_dag(self, serdag: SerializedDagModel) -> SerializedDAG | None:
         """Read and cache a SerializedDAG (with its ``dag_hash`` for staleness detection)."""
+        autoapi_log.debug(">>> Entering _read_dag(serdag=%s)", serdag)
+        autoapi_log.debug("_read_dag(self=%s,serdag=%s): serdag.load_op_links → %s", self, serdag, serdag.load_op_links)
+        autoapi_log.debug("_read_dag(self=%s,serdag=%s): dag → %s", self, serdag, dag)
         serdag.load_op_links = self.load_op_links
         dag = serdag.dag
         if not dag:
             return None
         with self._lock:
+            autoapi_log.error("Exception in _read_dag(serdag=%s)", serdag, exc_info=True)
             self._dags[serdag.dag_version_id] = _CacheEntry(dag, serdag.dag_hash, time.monotonic())
             cache_size = len(self._dags)
+            autoapi_log.debug("_read_dag(self=%s,serdag=%s): cache_size → %s", self, serdag, cache_size)
         if self._use_cache:
             stats.gauge("api_server.dag_bag.cache_size", cache_size, rate=0.1)
+        autoapi_log.debug("<<< Exiting _read_dag(serdag=%s)", serdag)
         return dag
 
     @staticmethod
     def _current_dag_hash(version_id: UUID | str, session: Session) -> str | None:
         """Return the current ``dag_hash`` of the serialized DAG for ``version_id``, or None."""
+        autoapi_log.debug(">>> Entering _current_dag_hash(version_id=%s,session=%s)", version_id, session)
         from airflow.models.serialized_dag import SerializedDagModel
 
+        autoapi_log.debug("<<< Exiting _current_dag_hash(version_id=%s,session=%s)", version_id, session)
         return session.scalar(
             select(SerializedDagModel.dag_hash).where(SerializedDagModel.dag_version_id == version_id)
         )
 
     def _get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
+        autoapi_log.debug(">>> Entering _get_dag(version_id=%s,session=%s)", version_id, session)
+        autoapi_log.debug("_get_dag(self=%s,version_id=%s,session=%s): cached → %s", self, version_id, session, cached)
+        autoapi_log.debug("_get_dag(version_id=%s,session=%s): cached → %s", version_id, session, cached)
+        autoapi_log.debug("_get_dag(version_id=%s,session=%s): now → %s", version_id, session, now)
+        autoapi_log.debug("_get_dag(self=%s,version_id=%s,session=%s): now → %s", self, version_id, session, now)
         with self._lock:
+            autoapi_log.error("Exception in _get_dag(version_id=%s,session=%s)", version_id, session, exc_info=True)
             cached = self._dags.get(version_id)
 
         if cached is not None:
@@ -146,6 +166,7 @@ class DBDagBag:
                 # is fine -- the entry was just re-confirmed against the DB.)
                 with self._lock:
                     current = self._dags.get(version_id)
+                    autoapi_log.debug("_get_dag(self=%s,version_id=%s,session=%s): current → %s", self, version_id, session, current)
                     if current is not None and current.dag_hash == cached.dag_hash:
                         self._dags[version_id] = current._replace(last_validated=now)
                 if self._use_cache:
@@ -156,6 +177,7 @@ class DBDagBag:
                 self._dags.pop(version_id, None)
 
         dag_version = session.get(DagVersion, version_id, options=[joinedload(DagVersion.serialized_dag)])
+        autoapi_log.debug("_get_dag(self=%s,version_id=%s,session=%s): dag_version → %s", self, version_id, session, dag_version)
         if not dag_version:
             return None
         if not (serdag := dag_version.serialized_dag):
@@ -172,10 +194,13 @@ class DBDagBag:
                     stats.incr("api_server.dag_bag.cache_hit")
                     return cached.dag
             stats.incr("api_server.dag_bag.cache_miss")
+        autoapi_log.debug("<<< Exiting _get_dag(version_id=%s,session=%s)", version_id, session)
         return self._read_dag(serdag)
 
     def get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
         """Get a dag by its version id, using cache if enabled."""
+        autoapi_log.debug(">>> Entering get_dag(version_id=%s,session=%s)", version_id, session)
+        autoapi_log.debug("<<< Exiting get_dag(version_id=%s,session=%s)", version_id, session)
         return self._get_dag(version_id=version_id, session=session)
 
     def get_serialized_dag_model(self, version_id: UUID | str, session: Session) -> SerializedDagModel | None:
@@ -186,10 +211,15 @@ class DBDagBag:
         for ``serialized_dag_model.data``, which cannot be stored in the
         LRU/TTL cache (it stores deserialized SerializedDAG objects).
         """
+        autoapi_log.debug(">>> Entering get_serialized_dag_model(version_id=%s,session=%s)", version_id, session)
+        autoapi_log.debug("get_serialized_dag_model(version_id=%s,session=%s): dag_version → %s", version_id, session, dag_version)
+        autoapi_log.debug("get_serialized_dag_model(self=%s,version_id=%s,session=%s): dag_version → %s", self, version_id, session, dag_version)
         dag_version = session.get(DagVersion, version_id, options=[joinedload(DagVersion.serialized_dag)])
         if not dag_version or not (serdag := dag_version.serialized_dag):
             return None
         serdag.load_op_links = self.load_op_links
+        autoapi_log.debug("get_serialized_dag_model(self=%s,version_id=%s,session=%s): serdag.load_op_links → %s", self, version_id, session, serdag.load_op_links)
+        autoapi_log.debug("<<< Exiting get_serialized_dag_model(version_id=%s,session=%s)", version_id, session)
         return serdag
 
     def clear_cache(self) -> int:
@@ -198,26 +228,35 @@ class DBDagBag:
 
         :return: Number of entries cleared from the DAG cache.
         """
+        autoapi_log.debug(">>> Entering clear_cache()")
+        autoapi_log.debug("clear_cache(): count → %s", count)
+        autoapi_log.debug("clear_cache(self=%s): count → %s", self, count)
         with self._lock:
             count = len(self._dags)
+            autoapi_log.error("Exception in clear_cache()", exc_info=True)
             self._dags.clear()
 
         if self._use_cache:
             stats.incr("api_server.dag_bag.cache_clear")
             stats.gauge("api_server.dag_bag.cache_size", 0)
+        autoapi_log.debug("<<< Exiting clear_cache()")
         return count
 
     @staticmethod
     def _version_from_dag_run(dag_run: DagRun, *, session: Session) -> UUID | None:
+        autoapi_log.debug(">>> Entering _version_from_dag_run(dag_run=%s,session=%s)", dag_run, session)
         if not dag_run.bundle_version:
             if dag_version := DagVersion.get_latest_version(dag_id=dag_run.dag_id, session=session):
                 return dag_version.id
 
+        autoapi_log.debug("<<< Exiting _version_from_dag_run(dag_run=%s,session=%s)", dag_run, session)
         return dag_run.created_dag_version_id
 
     def get_dag_for_run(self, dag_run: DagRun, session: Session) -> SerializedDAG | None:
+        autoapi_log.debug(">>> Entering get_dag_for_run(dag_run=%s,session=%s)", dag_run, session)
         if version_id := self._version_from_dag_run(dag_run=dag_run, session=session):
             return self._get_dag(version_id=version_id, session=session)
+        autoapi_log.debug("<<< Exiting get_dag_for_run(dag_run=%s,session=%s)", dag_run, session)
         return None
 
     def iter_all_latest_version_dags(self, *, session: Session) -> Generator[SerializedDAG, None, None]:
@@ -227,25 +266,34 @@ class DBDagBag:
         Note: This method does NOT cache the DAGs to avoid cache thrashing when
         iterating over many DAGs. Each DAG is deserialized fresh from the database.
         """
+        autoapi_log.debug(">>> Entering iter_all_latest_version_dags(session=%s)", session)
         from airflow.models.serialized_dag import SerializedDagModel
 
         for sdm in session.scalars(select(SerializedDagModel)):
             sdm.load_op_links = self.load_op_links
+            autoapi_log.debug("iter_all_latest_version_dags(self=%s,session=%s): sdm.load_op_links → %s", self, session, sdm.load_op_links)
             if dag := sdm.dag:
                 yield dag
+                autoapi_log.debug("<<< Exiting iter_all_latest_version_dags(session=%s)", session)
 
     def get_latest_version_of_dag(self, dag_id: str, *, session: Session) -> SerializedDAG | None:
         """Get the latest version of a dag by its id."""
+        autoapi_log.debug(">>> Entering get_latest_version_of_dag(dag_id=%s,session=%s)", dag_id, session)
         from airflow.models.serialized_dag import SerializedDagModel
 
         if not (serdag := SerializedDagModel.get(dag_id, session=session)):
             return None
+        autoapi_log.debug("<<< Exiting get_latest_version_of_dag(dag_id=%s,session=%s)", dag_id, session)
         return self._read_dag(serdag)
 
 
 def generate_md5_hash(context):
+    autoapi_log.debug(">>> Entering generate_md5_hash(context=%s)", context)
+    autoapi_log.debug("generate_md5_hash(context=%s): bundle_name → %s", context, bundle_name)
+    autoapi_log.debug("generate_md5_hash(context=%s): relative_fileloc → %s", context, relative_fileloc)
     bundle_name = context.get_current_parameters()["bundle_name"]
     relative_fileloc = context.get_current_parameters()["relative_fileloc"]
+    autoapi_log.debug("<<< Exiting generate_md5_hash(context=%s)", context)
     return hashlib.md5(f"{bundle_name}:{relative_fileloc}".encode()).hexdigest()
 
 
@@ -274,6 +322,8 @@ class DagPriorityParsingRequest(Base):
         self.relative_fileloc = relative_fileloc
 
     def __repr__(self) -> str:
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("<<< Exiting __repr__()")
         return f"<DagPriorityParsingRequest: bundle_name={self.bundle_name} relative_fileloc={self.relative_fileloc}>"
 
 

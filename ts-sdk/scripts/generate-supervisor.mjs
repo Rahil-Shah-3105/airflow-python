@@ -94,8 +94,10 @@ const root = {
 };
 
 function stripDefs(sch) {
+logger.debug(`>>> Entering stripDefs(sch=${sch})`);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { $defs: _, ...rest } = sch;
+logger.debug(`<<< Exiting stripDefs(sch=${sch})`);
   return rest;
 }
 

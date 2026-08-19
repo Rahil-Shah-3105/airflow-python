@@ -21,6 +21,8 @@ from contextlib import suppress
 from pathlib import Path
 
 from sphinx_exts.provider_yaml_utils import load_package_data
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_CONTENT_ROOT_PATH = Path(__file__).parents[4].resolve()
 ALL_PROVIDER_YAMLS = load_package_data()
@@ -43,17 +45,24 @@ def prepare_code_snippet(file_path: str, line_no: int, context_lines_count: int 
     :param line_no: line number
     :param context_lines_count: number of lines of context.
     """
+    autoapi_log.debug(">>> Entering prepare_code_snippet(file_path=%s,line_no=%s,context_lines_count=%s)", file_path, line_no, context_lines_count)
 
+    autoapi_log.error("Exception in prepare_code_snippet(file_path=%s,line_no=%s,context_lines_count=%s)", file_path, line_no, context_lines_count, exc_info=True)
     def guess_lexer_for_filename(filename):
+        autoapi_log.debug("<<< Exiting prepare_code_snippet(file_path=%s,line_no=%s,context_lines_count=%s)", file_path, line_no, context_lines_count)
         from pygments.lexers import get_lexer_for_filename
+        autoapi_log.debug(">>> Entering guess_lexer_for_filename(filename=%s)", filename)
         from pygments.util import ClassNotFound
 
         try:
             lexer = get_lexer_for_filename(filename)
+            autoapi_log.debug("guess_lexer_for_filename(filename=%s): lexer → %s", filename, lexer)
         except ClassNotFound:
+            autoapi_log.error("Exception in guess_lexer_for_filename(filename=%s)", filename, exc_info=True)
             from pygments.lexers.special import TextLexer
 
             lexer = TextLexer()
+        autoapi_log.debug("<<< Exiting guess_lexer_for_filename(filename=%s)", filename)
         return lexer
 
     with open(file_path) as text_file:
@@ -81,7 +90,10 @@ def prepare_code_snippet(file_path: str, line_no: int, context_lines_count: int 
 
 def pretty_format_path(path: str, start: str) -> str:
     """Formats path nicely."""
+    autoapi_log.debug(">>> Entering pretty_format_path(path=%s,start=%s)", path, start)
     relpath = os.path.relpath(path, start)
+    autoapi_log.debug("pretty_format_path(path=%s,start=%s): relpath → %s", path, start, relpath)
     if relpath == path:
         return path
+    autoapi_log.debug("<<< Exiting pretty_format_path(path=%s,start=%s)", path, start)
     return f"{start}/{relpath}"

@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { FiCalendar } from "react-icons/fi";
 
 import Time from "src/components/Time";
+const logger = console;
 import { Select } from "src/components/ui";
 
 type Props = {
@@ -56,10 +57,13 @@ const TimeRangeSelector = ({
   const timeOptions = customTimeOptions ?? defaultTimeOptions;
 
   const handleTimeChange = ({ value }: SelectValueChangeDetails<Array<string>>) => {
+	logger.debug(`>>> Entering handleTimeChange(value=${value})`);
     const cnow = dayjs();
 
+	logger.debug(`handleTimeChange(value=${value}): cnow → ${cnow}`);
     setStartDate(cnow.subtract(Number(value[0]), "hour").toISOString());
     setEndDate(cnow.toISOString());
+	logger.debug(`<<< Exiting handleTimeChange(value=${value})`);
   };
 
   return (

@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from uuid import NAMESPACE_OID, UUID, uuid5
+import logging
+log = logging.getLogger(__name__)
 
 NIL_UUID = UUID(int=0)
 
@@ -38,6 +40,7 @@ def generate_uuid(*values: str | None, namespace: UUID = NAMESPACE_OID) -> str:
 
     :param namespace: Initial namespace value to pass into the ``uuid.uuid5`` function.
     """
+    log.debug(">>> Entering generate_uuid(namespace=%s)", namespace)
     if not values:
         raise ValueError("Expected at least 1 argument")
 
@@ -48,4 +51,5 @@ def generate_uuid(*values: str | None, namespace: UUID = NAMESPACE_OID) -> str:
     for item in values:
         result = uuid5(result, item if item is not None else str(NIL_UUID))
 
+    log.debug("<<< Exiting generate_uuid(namespace=%s)", namespace)
     return str(result)

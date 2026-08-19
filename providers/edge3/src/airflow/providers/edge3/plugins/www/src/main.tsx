@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,9 +33,12 @@ export type PluginComponentProps = object;
  * Main plugin component
  */
 const PluginComponent: FC<PluginComponentProps> = () => {
+logger.debug('>>> Entering PluginComponent()');
   // Set the base URL for OpenAPI client from the HTML base tag
   const baseHref = document.querySelector("head > base")?.getAttribute("href") ?? "";
+logger.debug(`PluginComponent(): baseHref → ${baseHref}`);
   const baseUrl = new URL(baseHref, globalThis.location.origin);
+logger.debug(`PluginComponent(): baseUrl → ${baseUrl}`);
   OpenAPI.BASE = baseUrl.pathname.replace(/\/$/, ""); // Remove trailing slash
 
   // Use the globalChakraUISystem provided by the Airflow Core UI,
@@ -50,6 +54,8 @@ const PluginComponent: FC<PluginComponentProps> = () => {
     },
   });
 
+logger.debug(`PluginComponent(): queryClient → ${queryClient}`);
+logger.debug('<<< Exiting PluginComponent()');
   return (
     <ChakraProvider value={system}>
       <QueryClientProvider client={queryClient}>

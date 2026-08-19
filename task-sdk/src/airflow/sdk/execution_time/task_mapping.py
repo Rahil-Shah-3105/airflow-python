@@ -26,6 +26,7 @@ from airflow.sdk.execution_time.comms import GetTICount, TICount
 if TYPE_CHECKING:
     from airflow.sdk import BaseOperator
     from airflow.sdk.definitions.taskgroup import MappedTaskGroup, TaskGroup
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _find_common_ancestor_mapped_group(node1: BaseOperator, node2: BaseOperator) -> MappedTaskGroup | None:
@@ -36,17 +37,24 @@ def _find_common_ancestor_mapped_group(node1: BaseOperator, node2: BaseOperator)
     :param node2: Second operator
     :return: The common mapped task group, or None if they don't share one
     """
+    log.debug(">>> Entering _find_common_ancestor_mapped_group(node1=%s,node2=%s)", node1, node2)
     try:
         dag1 = node1.dag
+        log.debug("_find_common_ancestor_mapped_group(node1=%s,node2=%s): dag1 → %s", node1, node2, dag1)
         dag2 = node2.dag
+        log.debug("_find_common_ancestor_mapped_group(node1=%s,node2=%s): dag2 → %s", node1, node2, dag2)
     except RuntimeError:
+        log.error("Exception in _find_common_ancestor_mapped_group(node1=%s,node2=%s)", node1, node2, exc_info=True)
         # Operator not assigned to a DAG
         return None
 
     if dag1 is None or dag2 is None or node1.dag_id != node2.dag_id:
         return None
     parent_group_ids = {g.group_id for g in node1.iter_mapped_task_groups()}
+    log.debug("_find_common_ancestor_mapped_group(node1=%s,node2=%s): parent_group_ids → %s", node1, node2, parent_group_ids)
     common_groups = (g for g in node2.iter_mapped_task_groups() if g.group_id in parent_group_ids)
+    log.debug("_find_common_ancestor_mapped_group(node1=%s,node2=%s): common_groups → %s", node1, node2, common_groups)
+    log.debug("<<< Exiting _find_common_ancestor_mapped_group(node1=%s,node2=%s)", node1, node2)
     return next(common_groups, None)
 
 
@@ -58,14 +66,17 @@ def _is_further_mapped_inside(operator: BaseOperator, container: TaskGroup) -> b
     :param container: The container task group
     :return: True if the operator is further mapped inside the container
     """
+    log.debug(">>> Entering _is_further_mapped_inside(operator=%s,container=%s)", operator, container)
     # Use getattr for compatibility with both SDK and serialized operators
     if getattr(operator, "is_mapped", False):
         return True
     task_group = operator.task_group
+    log.debug("_is_further_mapped_inside(operator=%s,container=%s): task_group → %s", operator, container, task_group)
     while task_group is not None and task_group.group_id != container.group_id:
         if getattr(task_group, "is_mapped", False):
             return True
         task_group = task_group.parent_group
+    log.debug("<<< Exiting _is_further_mapped_inside(operator=%s,container=%s)", operator, container)
     return False
 
 
@@ -78,12 +89,15 @@ def get_ti_count_for_task(task_id: str, dag_id: str, run_id: str) -> int:
     :param run_id: The run ID
     :return: The count of task instances for the task
     """
+    log.debug(">>> Entering get_ti_count_for_task(task_id=%s,dag_id=%s,run_id=%s)", task_id, dag_id, run_id)
     # Import here because SUPERVISOR_COMMS is set at runtime, not import time
     from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
     response = SUPERVISOR_COMMS.send(GetTICount(dag_id=dag_id, task_ids=[task_id], run_ids=[run_id]))
+    log.debug("get_ti_count_for_task(task_id=%s,dag_id=%s,run_id=%s): response → %s", task_id, dag_id, run_id, response)
     if not isinstance(response, TICount):
         raise RuntimeError(f"Unexpected response type: {type(response)}")
+    log.debug("<<< Exiting get_ti_count_for_task(task_id=%s,dag_id=%s,run_id=%s)", task_id, dag_id, run_id)
     return response.count
 
 

@@ -31,6 +31,8 @@ from airflow.providers.databricks.utils.query_tags import build_query_tags
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksSqlSensor(BaseSensorOperator):
@@ -112,6 +114,8 @@ class DatabricksSqlSensor(BaseSensorOperator):
     @cached_property
     def hook(self) -> DatabricksSqlHook:
         """Creates and returns a DatabricksSqlHook object."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return DatabricksSqlHook(
             self.databricks_conn_id,
             self._http_path,
@@ -127,11 +131,16 @@ class DatabricksSqlSensor(BaseSensorOperator):
 
     def _get_results(self) -> bool:
         """Use the Databricks SQL hook and run the specified SQL query."""
+        log.debug(">>> Entering _get_results()")
+        log.debug("_get_results(self=%s): message → %s", self, message)
         if not (self._http_path or self._sql_warehouse_name):
             message = (
                 "Databricks SQL warehouse/cluster configuration missing. Please specify either"
                 " http_path or sql_warehouse_name."
             )
+            log.debug("_get_results(self=%s): handler → %s", self, handler)
+            log.debug("_get_results(self=%s): sql_result → %s", self, sql_result)
+            log.debug("_get_results(self=%s): hook → %s", self, hook)
             raise AirflowException(message)
         hook = self.hook
         sql_result = hook.run(
@@ -139,9 +148,12 @@ class DatabricksSqlSensor(BaseSensorOperator):
             handler=self.handler if self.do_xcom_push else None,
         )
         self.log.debug("SQL result: %s", sql_result)
+        log.debug("<<< Exiting _get_results()")
         return bool(sql_result)
 
     def poke(self, context: Context) -> bool:
         """Sensor poke function to get and return results from the SQL sensor."""
+        log.debug(">>> Entering poke(context=%s)", context)
         self.hook.query_tags = build_query_tags(context, self.query_tags, self.include_airflow_query_tags)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return self._get_results()

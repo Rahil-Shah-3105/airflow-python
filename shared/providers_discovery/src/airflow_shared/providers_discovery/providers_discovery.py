@@ -133,76 +133,117 @@ class LazyDictWithCache(MutableMapping):
     __slots__ = ["_resolved", "_raw_dict"]
 
     def __init__(self, *args, **kw):
+        log.debug(">>> Entering __init__()")
         self._resolved = set()
+        log.debug("__init__(): self._resolved → %s", self._resolved)
         self._raw_dict = dict(*args, **kw)
+        log.debug("__init__(): self._raw_dict → %s", self._raw_dict)
+        log.debug("<<< Exiting __init__()")
 
     def __setitem__(self, key, value):
+        log.debug(">>> Entering __setitem__(key=%s,value=%s)", key, value)
         self._raw_dict.__setitem__(key, value)
+        log.debug("<<< Exiting __setitem__(key=%s,value=%s)", key, value)
 
     def __getitem__(self, key):
+        log.debug(">>> Entering __getitem__(key=%s)", key)
         value = self._raw_dict.__getitem__(key)
+        log.debug("__getitem__(key=%s): value → %s", key, value)
+        log.debug("__getitem__(self=%s,key=%s): value → %s", self, key, value)
         if key not in self._resolved and callable(value):
             # exchange callable with result of calling it -- but only once! allow resolver to return a
             # callable itself
             value = value()
             self._resolved.add(key)
             self._raw_dict.__setitem__(key, value)
+        log.debug("<<< Exiting __getitem__(key=%s)", key)
         return value
 
     def __delitem__(self, key):
+        log.debug(">>> Entering __delitem__(key=%s)", key)
         with contextlib.suppress(KeyError):
+            log.error("Exception in __delitem__(key=%s)", key, exc_info=True)
             self._resolved.remove(key)
         self._raw_dict.__delitem__(key)
+        log.debug("<<< Exiting __delitem__(key=%s)", key)
 
     def __iter__(self):
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
         return iter(self._raw_dict)
 
     def __len__(self):
+        log.debug(">>> Entering __len__()")
+        log.debug("<<< Exiting __len__()")
         return len(self._raw_dict)
 
     def __contains__(self, key):
+        log.debug(">>> Entering __contains__(key=%s)", key)
+        log.debug("<<< Exiting __contains__(key=%s)", key)
         return key in self._raw_dict
 
     def clear(self):
+        log.debug(">>> Entering clear()")
         self._resolved.clear()
         self._raw_dict.clear()
+        log.debug("<<< Exiting clear()")
 
 
 def _read_schema_from_resources_or_local_file(filename: str) -> dict:
     """Read JSON schema from resources or local file."""
+    log.debug(">>> Entering _read_schema_from_resources_or_local_file(filename=%s)", filename)
     try:
         with resource_files("airflow").joinpath(filename).open("rb") as f:
+            log.error("Exception in _read_schema_from_resources_or_local_file(filename=%s)", filename, exc_info=True)
             schema = json.load(f)
+            log.debug("_read_schema_from_resources_or_local_file(filename=%s): schema → %s", filename, schema)
     except (TypeError, FileNotFoundError):
         with (pathlib.Path(__file__).parent / filename).open("rb") as f:
             schema = json.load(f)
+    log.debug("<<< Exiting _read_schema_from_resources_or_local_file(filename=%s)", filename)
     return schema
 
 
 def _create_provider_info_schema_validator():
     """Create JSON schema validator from the provider_info.schema.json."""
+    log.debug(">>> Entering _create_provider_info_schema_validator()")
+    import time; __log_start = time.time()
     import jsonschema
+    log.info("_create_provider_info_schema_validator()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
 
     schema = _read_schema_from_resources_or_local_file("provider_info.schema.json")
+    log.debug("_create_provider_info_schema_validator(): schema → %s", schema)
     cls = jsonschema.validators.validator_for(schema)
+    log.debug("_create_provider_info_schema_validator(): cls → %s", cls)
     validator = cls(schema)
+    log.debug("_create_provider_info_schema_validator(): validator → %s", validator)
+    log.debug("<<< Exiting _create_provider_info_schema_validator()")
     return validator
 
 
 def _create_customized_form_field_behaviours_schema_validator():
     """Create JSON schema validator from the customized_form_field_behaviours.schema.json."""
+    log.debug(">>> Entering _create_customized_form_field_behaviours_schema_validator()")
+    import time; __log_start = time.time()
     import jsonschema
+    log.info("_create_customized_form_field_behaviours_schema_validator()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
 
     schema = _read_schema_from_resources_or_local_file("customized_form_field_behaviours.schema.json")
+    log.debug("_create_customized_form_field_behaviours_schema_validator(): schema → %s", schema)
     cls = jsonschema.validators.validator_for(schema)
+    log.debug("_create_customized_form_field_behaviours_schema_validator(): cls → %s", cls)
     validator = cls(schema)
+    log.debug("_create_customized_form_field_behaviours_schema_validator(): validator → %s", validator)
+    log.debug("<<< Exiting _create_customized_form_field_behaviours_schema_validator()")
     return validator
 
 
 def _check_builtin_provider_prefix(provider_package: str, class_name: str) -> bool:
     """Check if builtin provider class has correct prefix."""
+    log.debug(">>> Entering _check_builtin_provider_prefix(provider_package=%s,class_name=<redacted>)", provider_package)
     if provider_package.startswith("apache-airflow"):
         provider_path = provider_package[len("apache-") :].replace("-", ".")
+        log.debug("_check_builtin_provider_prefix(provider_package=%s,class_name=<redacted>): provider_path → %s", provider_package, provider_path)
         if not class_name.startswith(provider_path):
             log.warning(
                 "Coherence check failed when importing '%s' from '%s' package. It should start with '%s'",
@@ -211,6 +252,7 @@ def _check_builtin_provider_prefix(provider_package: str, class_name: str) -> bo
                 provider_path,
             )
             return False
+    log.debug("<<< Exiting _check_builtin_provider_prefix(provider_package=%s,class_name=<redacted>)", provider_package)
     return True
 
 
@@ -227,11 +269,16 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
     and consistency between the `get_ui_field_behaviour` method and the extra dict itself,
     we allow users to supply the unprefixed name.
     """
+    log.debug(">>> Entering _ensure_prefix_for_placeholders(field_behaviors=%s,conn_type=%s)", field_behaviors, conn_type)
     conn_attrs = {"host", "schema", "login", "password", "port", "extra"}
+    log.debug("_ensure_prefix_for_placeholders(field_behaviors=%s,conn_type=%s): conn_attrs → %s", field_behaviors, conn_type, conn_attrs)
+    log.debug("<<< Exiting _ensure_prefix_for_placeholders(field_behaviors=%s,conn_type=%s)", field_behaviors, conn_type)
 
     def ensure_prefix(field):
+        log.debug(">>> Entering ensure_prefix(field=%s)", field)
         if field not in conn_attrs and not field.startswith("extra__"):
             return f"extra__{conn_type}__{field}"
+        log.debug("<<< Exiting ensure_prefix(field=%s)", field)
         return field
 
     if "placeholders" in field_behaviors:
@@ -243,6 +290,8 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
 
 def log_optional_feature_disabled(class_name, e, provider_package):
     """Log optional feature disabled."""
+    log.debug(">>> Entering log_optional_feature_disabled(class_name=<redacted>,e=%s,provider_package=%s)", e, provider_package)
+    log.debug("log_optional_feature_disabled(class_name=<redacted>,e=%s,provider_package=%s): exc_info → %s", e, provider_package, exc_info)
     log.debug(
         "Optional feature disabled on exception when importing '%s' from '%s' package",
         class_name,
@@ -254,16 +303,20 @@ def log_optional_feature_disabled(class_name, e, provider_package):
         class_name,
         provider_package,
     )
+    log.debug("<<< Exiting log_optional_feature_disabled(class_name=<redacted>,e=%s,provider_package=%s)", e, provider_package)
 
 
 def log_import_warning(class_name, e, provider_package):
     """Log import warning."""
+    log.debug(">>> Entering log_import_warning(class_name=<redacted>,e=%s,provider_package=%s)", e, provider_package)
+    log.debug("log_import_warning(class_name=<redacted>,e=%s,provider_package=%s): exc_info → %s", e, provider_package, exc_info)
     log.warning(
         "Exception when importing '%s' from '%s' package",
         class_name,
         provider_package,
         exc_info=e,
     )
+    log.debug("<<< Exiting log_import_warning(class_name=<redacted>,e=%s,provider_package=%s)", e, provider_package)
 
 
 def provider_info_cache(cache_name: str) -> Callable[[Callable[PS, None]], Callable[PS, None]]:
@@ -273,13 +326,20 @@ def provider_info_cache(cache_name: str) -> Callable[[Callable[PS, None]], Calla
     Decorator factory that create decorator that caches initialization of provider's parameters
     :param cache_name: Name of the cache
     """
+    log.debug(">>> Entering provider_info_cache(cache_name=%s)", cache_name)
 
+    log.debug("<<< Exiting provider_info_cache(cache_name=%s)", cache_name)
     def provider_info_cache_decorator(func: Callable[PS, None]) -> Callable[PS, None]:
+        log.debug(">>> Entering provider_info_cache_decorator(func=%s)", func)
         @wraps(func)
         def wrapped_function(*args: PS.args, **kwargs: PS.kwargs) -> None:
+            log.debug(">>> Entering wrapped_function()")
             instance = cast("ProvidersManagerProtocol", args[0])
+            log.debug("wrapped_function(): instance → %s", instance)
 
             if cache_name in instance._initialized_cache:
+                log.debug("<<< Exiting wrapped_function()")
+                log.debug("wrapped_function(): start_time → %s", start_time)
                 return
             start_time = perf_counter()
             log.debug("Initializing Provider Manager[%s]", cache_name)

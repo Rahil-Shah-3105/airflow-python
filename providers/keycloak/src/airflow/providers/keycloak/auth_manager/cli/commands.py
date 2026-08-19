@@ -81,8 +81,10 @@ def _get_resource_methods() -> list[str]:
     Provides backwards compatibility for Airflow <3.2 where ResourceMethod
     was a Literal type, and Airflow >=3.2 where it's an Enum.
     """
+    log.debug(">>> Entering _get_resource_methods()")
     if isinstance(ResourceMethod, type) and issubclass(ResourceMethod, Enum):
         return [method.value for method in ResourceMethod]
+    log.debug("<<< Exiting _get_resource_methods()")
     return list(get_args(ResourceMethod))
 
 
@@ -93,8 +95,10 @@ def _get_extended_resource_methods() -> list[str]:
     Provides backwards compatibility for Airflow <3.2 where ExtendedResourceMethod
     was a Literal type, and Airflow >=3.2 where it's an Enum.
     """
+    log.debug(">>> Entering _get_extended_resource_methods()")
     if isinstance(ExtendedResourceMethod, type) and issubclass(ExtendedResourceMethod, Enum):
         return [method.value for method in ExtendedResourceMethod]
+    log.debug("<<< Exiting _get_extended_resource_methods()")
     return list(get_args(ExtendedResourceMethod))
 
 
@@ -103,10 +107,14 @@ def _get_extended_resource_methods() -> list[str]:
 @dry_run_message_wrap
 def create_scopes_command(args):
     """Create Keycloak auth manager scopes in Keycloak."""
+    log.debug(">>> Entering create_scopes_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("create_scopes_command(args=%s): client → %s", args, client)
     client_uuid = _get_client_uuid(args)
+    log.debug("create_scopes_command(args=%s): client_uuid → %s", args, client_uuid)
 
     _create_scopes(client, client_uuid, _dry_run=args.dry_run)
+    log.debug("<<< Exiting create_scopes_command(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -114,12 +122,17 @@ def create_scopes_command(args):
 @dry_run_message_wrap
 def create_resources_command(args):
     """Create Keycloak auth manager resources in Keycloak."""
+    log.debug(">>> Entering create_resources_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("create_resources_command(args=%s): client → %s", args, client)
     client_uuid = _get_client_uuid(args)
+    log.debug("create_resources_command(args=%s): client_uuid → %s", args, client_uuid)
     teams = _parse_teams(args.teams)
     _ensure_multi_team_enabled(teams=teams, command_name="create-resources")
+    log.debug("create_resources_command(args=%s): teams → %s", args, teams)
 
     _create_resources(client, client_uuid, teams=teams, _dry_run=args.dry_run)
+    log.debug("<<< Exiting create_resources_command(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -127,10 +140,14 @@ def create_resources_command(args):
 @dry_run_message_wrap
 def create_permissions_command(args):
     """Create Keycloak auth manager permissions in Keycloak."""
+    log.debug(">>> Entering create_permissions_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("create_permissions_command(args=%s): client → %s", args, client)
     client_uuid = _get_client_uuid(args)
+    log.debug("create_permissions_command(args=%s): client_uuid → %s", args, client_uuid)
 
     teams = _parse_teams(args.teams)
+    log.debug("create_permissions_command(args=%s): teams → %s", args, teams)
     _ensure_multi_team_enabled(teams=teams, command_name="create-permissions")
     if teams:
         # Role policies are only needed for team-scoped (group+role) authorization.
@@ -142,6 +159,7 @@ def create_permissions_command(args):
     _create_permissions(client, client_uuid, teams=teams, _dry_run=args.dry_run)
     if not teams:
         _attach_default_role_permissions(client, client_uuid, _dry_run=args.dry_run)
+        log.debug("<<< Exiting create_permissions_command(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -149,10 +167,14 @@ def create_permissions_command(args):
 @dry_run_message_wrap
 def create_all_command(args):
     """Create all Keycloak auth manager entities in Keycloak."""
+    log.debug(">>> Entering create_all_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("create_all_command(args=%s): client → %s", args, client)
     client_uuid = _get_client_uuid(args)
+    log.debug("create_all_command(args=%s): client_uuid → %s", args, client_uuid)
     teams = _parse_teams(args.teams)
     _ensure_multi_team_enabled(teams=teams, command_name="create-all")
+    log.debug("create_all_command(args=%s): teams → %s", args, teams)
 
     _create_scopes(client, client_uuid, _dry_run=args.dry_run)
     _create_resources(client, client_uuid, teams=teams, _dry_run=args.dry_run)
@@ -167,12 +189,18 @@ def create_all_command(args):
     _create_permissions(client, client_uuid, teams=teams, _dry_run=args.dry_run)
     if not teams:
         _attach_default_role_permissions(client, client_uuid, _dry_run=args.dry_run)
+        log.debug("<<< Exiting create_all_command(args=%s)", args)
 
 
 def _get_client(args):
+    log.debug(">>> Entering _get_client(args=%s)", args)
+    log.debug("_get_client(args=%s): username → %s", args, username)
     server_url = conf.get(CONF_SECTION_NAME, CONF_SERVER_URL_KEY)
+    log.debug("_get_client(args=%s): server_url → %s", args, server_url)
     realm = conf.get(CONF_SECTION_NAME, CONF_REALM_KEY)
+    log.debug("_get_client(args=%s): realm → %s", args, realm)
 
+    log.debug("<<< Exiting _get_client(args=%s)", args)
     return KeycloakAdmin(
         server_url=server_url,
         username=args.username,
@@ -185,14 +213,20 @@ def _get_client(args):
 
 
 def _get_client_uuid(args):
+    log.debug(">>> Entering _get_client_uuid(args=%s)", args)
     client = _get_client(args)
+    log.debug("_get_client_uuid(args=%s): client → %s", args, client)
     clients = client.get_clients()
     client_id = conf.get(CONF_SECTION_NAME, CONF_CLIENT_ID_KEY)
+    log.debug("_get_client_uuid(args=%s): clients → %s", args, clients)
 
     matches = [client for client in clients if client["clientId"] == client_id]
+    log.debug("_get_client_uuid(args=%s): client_id → %s", args, client_id)
     if not matches:
         raise ValueError(f"Client with ID='{client_id}' not found in realm '{client.realm_name}'")
+        log.debug("_get_client_uuid(args=%s): matches → %s", args, matches)
 
+    log.debug("<<< Exiting _get_client_uuid(args=%s)", args)
     return matches[0]["id"]
 
 
@@ -234,27 +268,36 @@ def _create_group_membership_mapper(
 
 def _get_scopes_to_create() -> list[dict]:
     """Get the list of scopes to be created."""
+    log.debug(">>> Entering _get_scopes_to_create()")
     scopes = [{"name": method} for method in _get_resource_methods()]
+    log.debug("_get_scopes_to_create(): scopes → %s", scopes)
     scopes.extend([{"name": "MENU"}, {"name": "LIST"}])
+    log.debug("<<< Exiting _get_scopes_to_create()")
     return scopes
 
 
 def _parse_teams(teams: str | None) -> list[str]:
+    log.debug(">>> Entering _parse_teams(teams=%s)", teams)
     if not teams:
         return []
+    log.debug("<<< Exiting _parse_teams(teams=%s)", teams)
     return [team.strip() for team in teams.split(",") if team.strip()]
 
 
 def _ensure_multi_team_enabled(*, teams: list[str], command_name: str) -> None:
+    log.debug(">>> Entering _ensure_multi_team_enabled(teams=%s,command_name=%s)", teams, command_name)
     if not teams:
+        log.debug("<<< Exiting _ensure_multi_team_enabled(teams=%s,command_name=%s)", teams, command_name)
         return
     if not conf.getboolean("core", "multi_team", fallback=False):
         raise SystemExit(f"{command_name} requires core.multi_team=True when --teams is used.")
 
 
 def _ensure_default_role_policies(client: KeycloakAdmin, client_uuid: str, *, _dry_run: bool = False) -> None:
+    log.debug(">>> Entering _ensure_default_role_policies(client=%s,client_uuid=%s,_dry_run=%s)", client, client_uuid, _dry_run)
     for role_name in (*TEAM_ROLE_NAMES, SUPER_ADMIN_ROLE_NAME):
         _ensure_role_policy(client, client_uuid, role_name, _dry_run=_dry_run)
+        log.debug("<<< Exiting _ensure_default_role_policies(client=%s,client_uuid=%s,_dry_run=%s)", client, client_uuid, _dry_run)
 
 
 def _attach_default_role_permissions(
@@ -307,22 +350,28 @@ def _attach_default_role_permissions(
 
 def _preview_scopes(*args, **kwargs):
     """Preview scopes that would be created."""
+    log.debug(">>> Entering _preview_scopes()")
     scopes = _get_scopes_to_create()
+    log.debug("_preview_scopes(): scopes → %s", scopes)
     print("Scopes to be created:")
     for scope in scopes:
         print(f"  - {scope['name']}")
     print()
+    log.debug("<<< Exiting _preview_scopes()")
 
 
 @dry_run_preview(_preview_scopes)
 def _create_scopes(client: KeycloakAdmin, client_uuid: str, *, _dry_run: bool = False):
     """Create Keycloak scopes."""
+    log.debug(">>> Entering _create_scopes(client=%s,client_uuid=%s,_dry_run=%s)", client, client_uuid, _dry_run)
     scopes = _get_scopes_to_create()
+    log.debug("_create_scopes(client=%s,client_uuid=%s,_dry_run=%s): scopes → %s", client, client_uuid, _dry_run, scopes)
 
     for scope in scopes:
         client.create_client_authz_scopes(client_id=client_uuid, payload=scope)
 
     print("Scopes created successfully.")
+    log.debug("<<< Exiting _create_scopes(client=%s,client_uuid=%s,_dry_run=%s)", client, client_uuid, _dry_run)
 
 
 def _get_resources_to_create(
@@ -365,23 +414,30 @@ def _get_resources_to_create(
 
 def _preview_resources(client: KeycloakAdmin, client_uuid: str, teams: list[str]):
     """Preview resources that would be created."""
+    log.debug(">>> Entering _preview_resources(client=%s,client_uuid=%s,teams=%s)", client, client_uuid, teams)
     standard_resources, menu_resources = _get_resources_to_create(client, client_uuid, teams=teams)
 
     print("Resources to be created:")
     if standard_resources:
         for resource_name, resource_scopes in standard_resources:
             actual_scope_names = ", ".join([s["name"] for s in resource_scopes])
+            log.debug("_preview_resources(client=%s,client_uuid=%s,teams=%s): actual_scope_names → %s", client, client_uuid, teams, actual_scope_names)
             print(f"  - {resource_name} (scopes: {actual_scope_names})")
     print("\nMenu item resources to be created:")
     for resource_name, resource_scopes in menu_resources:
         actual_scope_names = ", ".join([s["name"] for s in resource_scopes])
         print(f"  - {resource_name} (scopes: {actual_scope_names})")
     print()
+    log.debug("<<< Exiting _preview_resources(client=%s,client_uuid=%s,teams=%s)", client, client_uuid, teams)
 
 
 @dry_run_preview(_preview_resources)
 def _create_resources(client: KeycloakAdmin, client_uuid: str, *, teams: list[str], _dry_run: bool = False):
     """Create Keycloak resources."""
+    log.debug(">>> Entering _create_resources(client=%s,client_uuid=%s,teams=%s,_dry_run=%s)", client, client_uuid, teams, _dry_run)
+    log.debug("_create_resources(client=%s,client_uuid=%s,teams=%s,_dry_run=%s): skip_exists → %s", client, client_uuid, teams, _dry_run, skip_exists)
+    log.debug("_create_resources(client=%s,client_uuid=%s,teams=%s,_dry_run=%s): payload → %s", client, client_uuid, teams, _dry_run, payload)
+    log.debug("_create_resources(client=%s,client_uuid=%s,teams=%s,_dry_run=%s): client_id → %s", client, client_uuid, teams, _dry_run, client_id)
     standard_resources, menu_resources = _get_resources_to_create(client, client_uuid, teams=teams)
 
     for resource_name, scopes in standard_resources:
@@ -406,6 +462,7 @@ def _create_resources(client: KeycloakAdmin, client_uuid: str, *, teams: list[st
         )
 
     print("Resources created successfully.")
+    log.debug("<<< Exiting _create_resources(client=%s,client_uuid=%s,teams=%s,_dry_run=%s)", client, client_uuid, teams, _dry_run)
 
 
 def _get_permissions_to_create(
@@ -555,19 +612,25 @@ def _get_permissions_to_create(
 
 def _preview_permissions(client: KeycloakAdmin, client_uuid: str, teams: list[str]):
     """Preview permissions that would be created."""
+    log.debug(">>> Entering _preview_permissions(client=%s,client_uuid=%s,teams=%s)", client, client_uuid, teams)
     permissions = _get_permissions_to_create(client, client_uuid, teams=teams)
+    log.debug("_preview_permissions(client=%s,client_uuid=%s,teams=%s): permissions → %s", client, client_uuid, teams, permissions)
 
     print("Permissions to be created:")
     for perm in permissions:
         if perm["type"] == "scope-based":
             scope_names = ", ".join(perm["scope_names"])
+            log.debug("_preview_permissions(client=%s,client_uuid=%s,teams=%s): scope_names → %s", client, client_uuid, teams, scope_names)
             resource_names = ", ".join(perm.get("resource_names", []))
+            log.debug("_preview_permissions(client=%s,client_uuid=%s,teams=%s): resource_names → %s", client, client_uuid, teams, resource_names)
             resource_suffix = f", resources: {resource_names}" if resource_names else ""
+            log.debug("_preview_permissions(client=%s,client_uuid=%s,teams=%s): resource_suffix → %s", client, client_uuid, teams, resource_suffix)
             print(f"  - {perm['name']} (type: scope-based, scopes: {scope_names}{resource_suffix})")
         else:  # resource-based
             resource_names = ", ".join(perm["resource_names"])
             print(f"  - {perm['name']} (type: resource-based, resources: {resource_names})")
     print()
+    log.debug("<<< Exiting _preview_permissions(client=%s,client_uuid=%s,teams=%s)", client, client_uuid, teams)
 
 
 @dry_run_preview(_preview_permissions)
@@ -720,10 +783,14 @@ def _update_admin_permission_resources(
 @dry_run_message_wrap
 def create_team_command(args):
     """Create team resources, permissions, and Keycloak group."""
+    log.debug(">>> Entering create_team_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("create_team_command(args=%s): client → %s", args, client)
     client_uuid = _get_client_uuid(args)
+    log.debug("create_team_command(args=%s): client_uuid → %s", args, client_uuid)
     team = args.team
     _ensure_multi_team_enabled(teams=[team], command_name="create-team")
+    log.debug("create_team_command(args=%s): team → %s", args, team)
 
     _create_resources(client, client_uuid, teams=[team], _dry_run=args.dry_run)
     _create_group_membership_mapper(client, client_uuid, _dry_run=args.dry_run)
@@ -734,6 +801,7 @@ def create_team_command(args):
     _attach_team_menu_permissions(client, client_uuid, team, _dry_run=args.dry_run)
     _attach_superadmin_permissions(client, client_uuid, team, _dry_run=args.dry_run)
     _update_admin_permission_resources(client, client_uuid, _dry_run=args.dry_run)
+    log.debug("<<< Exiting create_team_command(args=%s)", args)
 
 
 @cli_utils.action_cli
@@ -741,14 +809,20 @@ def create_team_command(args):
 @dry_run_message_wrap
 def add_user_to_team_command(args):
     """Add a user to a Keycloak team group."""
+    log.debug(">>> Entering add_user_to_team_command(args=%s)", args)
     client = _get_client(args)
+    log.debug("add_user_to_team_command(args=%s): client → %s", args, client)
     team = args.team
+    log.debug("add_user_to_team_command(args=%s): team → %s", args, team)
     username = args.target_username
+    log.debug("add_user_to_team_command(args=%s): username → %s", args, username)
     _ensure_multi_team_enabled(teams=[team], command_name="add-user-to-team")
 
     dry_run = getattr(args, "dry_run", False)
+    log.debug("add_user_to_team_command(args=%s): dry_run → %s", args, dry_run)
     _ensure_group(client, team, _dry_run=dry_run)
     _add_user_to_group(client, username=username, team=team, _dry_run=dry_run)
+    log.debug("<<< Exiting add_user_to_team_command(args=%s)", args)
 
 
 def _ensure_team_policies(
@@ -951,27 +1025,39 @@ def _attach_superadmin_permissions(
 
 
 def _team_group_name(team: str) -> str:
+    log.debug(">>> Entering _team_group_name(team=%s)", team)
+    log.debug("<<< Exiting _team_group_name(team=%s)", team)
     return team
 
 
 def _team_group_policy_name(team: str) -> str:
+    log.debug(">>> Entering _team_group_policy_name(team=%s)", team)
+    log.debug("<<< Exiting _team_group_policy_name(team=%s)", team)
     return f"Allow-Team-{team}"
 
 
 def _role_policy_name(role_name: str) -> str:
+    log.debug(">>> Entering _role_policy_name(role_name=%s)", role_name)
+    log.debug("<<< Exiting _role_policy_name(role_name=%s)", role_name)
     return f"Allow-{role_name}"
 
 
 def _team_role_policy_name(team: str, role_name: str) -> str:
+    log.debug(">>> Entering _team_role_policy_name(team=%s,role_name=%s)", team, role_name)
+    log.debug("<<< Exiting _team_role_policy_name(team=%s,role_name=%s)", team, role_name)
     return f"Allow-{role_name}-{team}"
 
 
 def _ensure_group(client: KeycloakAdmin, team: str, *, _dry_run: bool = False) -> dict | None:
+    log.debug(">>> Entering _ensure_group(client=%s,team=%s,_dry_run=%s)", client, team, _dry_run)
     group_name = _team_group_name(team)
+    log.debug("_ensure_group(client=%s,team=%s,_dry_run=%s): group_name → %s", client, team, _dry_run, group_name)
     group_path = f"/{group_name}"
     try:
+        log.debug("_ensure_group(client=%s,team=%s,_dry_run=%s): group_path → %s", client, team, _dry_run, group_path)
         group = client.get_group_by_path(group_path)
         if group:
+            log.debug("_ensure_group(client=%s,team=%s,_dry_run=%s): group → %s", client, team, _dry_run, group)
             return group
     except KeycloakError:
         pass
@@ -981,9 +1067,11 @@ def _ensure_group(client: KeycloakAdmin, team: str, *, _dry_run: bool = False) -
         return None
 
     group_id = client.create_group(payload={"name": group_name}, skip_exists=True)
+    log.debug("_ensure_group(client=%s,team=%s,_dry_run=%s): group_id → %s", client, team, _dry_run, group_id)
     if not group_id:
         group = client.get_group_by_path(group_path)
         return group
+    log.debug("<<< Exiting _ensure_group(client=%s,team=%s,_dry_run=%s)", client, team, _dry_run)
     return {"id": group_id, "name": group_name, "path": group_path}
 
 
@@ -1028,9 +1116,12 @@ def _ensure_group_policy(
 
 
 def _policy_url(client: KeycloakAdmin, client_uuid: str, *, policy_type: str | None = None) -> str:
+    log.debug(">>> Entering _policy_url(client=%s,client_uuid=%s,policy_type=%s)", client, client_uuid, policy_type)
     realm = client.connection.realm_name
+    log.debug("_policy_url(client=%s,client_uuid=%s,policy_type=%s): realm → %s", client, client_uuid, policy_type, realm)
     if policy_type:
         return f"admin/realms/{realm}/clients/{client_uuid}/authz/resource-server/policy/{policy_type}"
+    log.debug("<<< Exiting _policy_url(client=%s,client_uuid=%s,policy_type=%s)", client, client_uuid, policy_type)
     return f"admin/realms/{realm}/clients/{client_uuid}/authz/resource-server/policy"
 
 
@@ -1045,11 +1136,15 @@ def _get_policy_id(
 
 
 def _get_role_id(client: KeycloakAdmin, client_uuid: str, role_name: str) -> str:
+    log.debug(">>> Entering _get_role_id(client=%s,client_uuid=%s,role_name=%s)", client, client_uuid, role_name)
     try:
         role = client.get_realm_role(role_name)
+        log.debug("_get_role_id(client=%s,client_uuid=%s,role_name=%s): role → %s", client, client_uuid, role_name, role)
         return role["id"]
     except KeycloakGetError:
+        log.error("Exception in _get_role_id(client=%s,client_uuid=%s,role_name=%s)", client, client_uuid, role_name, exc_info=True)
         role = client.get_client_role(client_id=client_uuid, role_name=role_name)
+        log.debug("<<< Exiting _get_role_id(client=%s,client_uuid=%s,role_name=%s)", client, client_uuid, role_name)
         return role["id"]
 
 
@@ -1176,13 +1271,19 @@ def _attach_policy_to_scope_permission(
 
 
 def _get_permission_policy_ids(client: KeycloakAdmin, client_uuid: str, permission_id: str) -> list[str]:
+    log.debug(">>> Entering _get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s)", client, client_uuid, permission_id)
     realm = client.connection.realm_name
+    log.debug("_get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s): realm → %s", client, client_uuid, permission_id, realm)
     url = (
         f"admin/realms/{realm}/clients/{client_uuid}/authz/resource-server/permission/scope/"
         f"{permission_id}/associatedPolicies"
     )
+    log.info("_get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s): url → %s", client, client_uuid, permission_id, url)
     data_raw = client.connection.raw_get(url)
+    log.debug("_get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s): data_raw → %s", client, client_uuid, permission_id, data_raw)
     policies = json.loads(data_raw.text)
+    log.debug("_get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s): policies → %s", client, client_uuid, permission_id, policies)
+    log.debug("<<< Exiting _get_permission_policy_ids(client=%s,client_uuid=%s,permission_id=%s)", client, client_uuid, permission_id)
     return [policy.get("id") for policy in policies if policy.get("id")]
 
 
@@ -1245,24 +1346,32 @@ def _get_resource_permission_policy_ids(
 
 
 def _add_user_to_group(client: KeycloakAdmin, *, username: str, team: str, _dry_run: bool = False) -> None:
+    log.debug(">>> Entering _add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s)", client, username, team, _dry_run)
     group_name = _team_group_name(team)
+    log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): group_name → %s", client, username, team, _dry_run, group_name)
     group_path = f"/{group_name}"
     group = client.get_group_by_path(group_path)
+    log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): group_path → %s", client, username, team, _dry_run, group_path)
     if not group:
         raise ValueError(f"Group '{group_name}' not found.")
+        log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): group → %s", client, username, team, _dry_run, group)
 
     users = client.get_users(query={"username": username})
+    log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): users → %s", client, username, team, _dry_run, users)
     user = next((u for u in users if u.get("username") == username), None)
     if not user:
+        log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): user → %s", client, username, team, _dry_run, user)
         raise ValueError(f"User '{username}' not found.")
 
     existing_groups = client.get_user_groups(user_id=user["id"])
+    log.debug("_add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s): existing_groups → %s", client, username, team, _dry_run, existing_groups)
     if any(g.get("id") == group["id"] for g in existing_groups):
         print(f"User '{username}' is already in group '{group_name}'.")
         return
 
     if _dry_run:
         print(f"Would add user '{username}' to group '{group_name}'.")
+        log.debug("<<< Exiting _add_user_to_group(client=%s,username=%s,team=%s,_dry_run=%s)", client, username, team, _dry_run)
         return
 
     client.group_user_add(user_id=user["id"], group_id=group["id"])

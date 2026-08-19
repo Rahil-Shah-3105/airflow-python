@@ -31,14 +31,20 @@ from airflow.providers.standard.sensors.time_delta import TimeDeltaSensor
 from airflow.providers.standard.sensors.weekday import DayOfWeekSensor
 from airflow.providers.standard.utils.weekday import WeekDay
 from airflow.sdk import DAG
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START example_callables]
 def success_callable():
+    log.debug(">>> Entering success_callable()")
+    log.debug("<<< Exiting success_callable()")
     return True
 
 
 def failure_callable():
+    log.debug(">>> Entering failure_callable()")
+    log.debug("<<< Exiting failure_callable()")
     return False
 
 

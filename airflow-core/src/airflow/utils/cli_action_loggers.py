@@ -48,8 +48,10 @@ def register_pre_exec_callback(action_logger):
     :param action_logger: An action logger function
     :return: None
     """
+    logger.debug(">>> Entering register_pre_exec_callback(action_logger=%s)", action_logger)
     logger.debug("Adding %s to pre execution callback", action_logger)
     __pre_exec_callbacks.append(action_logger)
+    logger.debug("<<< Exiting register_pre_exec_callback(action_logger=%s)", action_logger)
 
 
 def register_post_exec_callback(action_logger):
@@ -63,8 +65,10 @@ def register_post_exec_callback(action_logger):
     :param action_logger: An action logger function
     :return: None
     """
+    logger.debug(">>> Entering register_post_exec_callback(action_logger=%s)", action_logger)
     logger.debug("Adding %s to post execution callback", action_logger)
     __post_exec_callbacks.append(action_logger)
+    logger.debug("<<< Exiting register_post_exec_callback(action_logger=%s)", action_logger)
 
 
 def on_pre_execution(**kwargs):
@@ -76,12 +80,14 @@ def on_pre_execution(**kwargs):
     :param kwargs:
     :return: None
     """
+    logger.debug(">>> Entering on_pre_execution()")
     logger.debug("Calling callbacks: %s", __pre_exec_callbacks)
     for callback in __pre_exec_callbacks:
         try:
             callback(**kwargs)
         except Exception:
             logger.exception("Failed on pre-execution callback using %s", callback)
+            logger.debug("<<< Exiting on_pre_execution()")
 
 
 def on_post_execution(**kwargs):
@@ -95,12 +101,14 @@ def on_post_execution(**kwargs):
     :param kwargs:
     :return: None
     """
+    logger.debug(">>> Entering on_post_execution()")
     logger.debug("Calling callbacks: %s", __post_exec_callbacks)
     for callback in __post_exec_callbacks:
         try:
             callback(**kwargs)
         except Exception:
             logger.exception("Failed on post-execution callback using %s", callback)
+            logger.debug("<<< Exiting on_post_execution()")
 
 
 @provide_session

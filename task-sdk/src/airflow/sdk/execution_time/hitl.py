@@ -29,6 +29,7 @@ from airflow.sdk.execution_time.comms import (
 
 if TYPE_CHECKING:
     from airflow.sdk.api.datamodels._generated import HITLDetailResponse
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class HITLUser(TypedDict):
@@ -86,10 +87,13 @@ def update_hitl_detail_response(
 
 
 def get_hitl_detail_content_detail(ti_id: UUID) -> HITLDetailResponse:
+    log.debug(">>> Entering get_hitl_detail_content_detail(ti_id=%s)", ti_id)
     from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
     response = SUPERVISOR_COMMS.send(msg=GetHITLDetailResponse(ti_id=ti_id))
+    log.debug("get_hitl_detail_content_detail(ti_id=%s): response → %s", ti_id, response)
 
     if TYPE_CHECKING:
         assert isinstance(response, HITLDetailResponse)
+    log.debug("<<< Exiting get_hitl_detail_content_detail(ti_id=%s)", ti_id)
     return response

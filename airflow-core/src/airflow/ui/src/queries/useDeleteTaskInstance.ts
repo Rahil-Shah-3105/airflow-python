@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -53,6 +54,7 @@ export const useDeleteTaskInstance = ({
   const { t: translate } = useTranslation(["common", "dags"]);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -61,9 +63,11 @@ export const useDeleteTaskInstance = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     const queryKeys = [
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),
       [useDagRunServiceGetDagRunsKey],
@@ -91,6 +95,7 @@ export const useDeleteTaskInstance = ({
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   return useTaskInstanceServiceDeleteTaskInstance({

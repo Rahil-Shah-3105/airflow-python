@@ -52,6 +52,8 @@ from airflow_breeze.utils.path_utils import (
 from airflow_breeze.utils.reproducible import get_source_date_epoch, repack_deterministically
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 RC_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)rc(?P<rc>\d+)$")
 SVN_NUM_TRIES = 3
@@ -60,6 +62,10 @@ SVN_OPERATION_RETRY_DELAY = 5
 
 def validate_remote_tracks_apache_airflow(remote_name):
     """Validate that the specified remote tracks the apache/airflow repository."""
+    logger.debug(">>> Entering validate_remote_tracks_apache_airflow(remote_name=%s)", remote_name)
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): capture_output → %s", remote_name, capture_output)
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): check → %s", remote_name, check)
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): result → %s", remote_name, result)
     console_print(f"[info]Validating remote '{remote_name}' tracks apache/airflow...")
 
     result = run_command(
@@ -68,6 +74,7 @@ def validate_remote_tracks_apache_airflow(remote_name):
         capture_output=True,
         text=True,
     )
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): text → %s", remote_name, text)
 
     if result.returncode != 0:
         console_print(f"[error]Remote '{remote_name}' does not exist!")
@@ -76,6 +83,7 @@ def validate_remote_tracks_apache_airflow(remote_name):
         exit(1)
 
     remote_url = result.stdout.strip()
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): remote_url → %s", remote_name, remote_url)
 
     # Check if it's the apache/airflow repository
     apache_patterns = [
@@ -88,6 +96,7 @@ def validate_remote_tracks_apache_airflow(remote_name):
     ]
 
     is_apache_repo = any(pattern in remote_url for pattern in apache_patterns)
+    logger.debug("validate_remote_tracks_apache_airflow(remote_name=%s): is_apache_repo → %s", remote_name, is_apache_repo)
 
     if not is_apache_repo:
         console_print(f"[error]Remote '{remote_name}' does not track apache/airflow!")
@@ -96,10 +105,16 @@ def validate_remote_tracks_apache_airflow(remote_name):
         if not confirm_action("Do you want to continue anyway? This is NOT recommended for releases."):
             exit(1)
     console_print(f"[success]Remote '{remote_name}' correctly tracks apache/airflow")
+    logger.debug("<<< Exiting validate_remote_tracks_apache_airflow(remote_name=%s)", remote_name)
 
 
 def validate_git_status():
     """Validate that git working directory is clean."""
+    logger.debug(">>> Entering validate_git_status()")
+    logger.debug("validate_git_status(): text → %s", text)
+    logger.debug("validate_git_status(): capture_output → %s", capture_output)
+    logger.debug("validate_git_status(): check → %s", check)
+    logger.debug("validate_git_status(): result → %s", result)
     console_print("[info]Validating git status...")
 
     # Check if working directory is clean
@@ -116,17 +131,25 @@ def validate_git_status():
         if not confirm_action("Do you want to continue with uncommitted changes? This is NOT recommended."):
             exit(1)
     console_print("[success]Working directory is clean")
+    logger.debug("<<< Exiting validate_git_status()")
 
 
 def validate_version_branches_exist(version_branch, remote_name):
     """Validate that the required version branches exist."""
+    logger.debug(">>> Entering validate_version_branches_exist(version_branch=%s,remote_name=%s)", version_branch, remote_name)
     console_print(f"[info]Validating version branches exist for {version_branch}...")
 
     # Check if test branch exists
     test_branch = f"v{version_branch}-test"
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): test_branch → %s", version_branch, remote_name, test_branch)
     stable_branch = f"v{version_branch}-stable"
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): stable_branch → %s", version_branch, remote_name, stable_branch)
 
     # Fetch to get latest remote branches
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): text → %s", version_branch, remote_name, text)
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): capture_output → %s", version_branch, remote_name, capture_output)
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): check → %s", version_branch, remote_name, check)
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): result → %s", version_branch, remote_name, result)
     run_command(["git", "fetch", remote_name], check=True)
 
     # Check remote branches
@@ -137,9 +160,12 @@ def validate_version_branches_exist(version_branch, remote_name):
         text=True,
     )
     remote_branches = result.stdout
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): remote_branches → %s", version_branch, remote_name, remote_branches)
 
     test_branch_exists = f"{remote_name}/{test_branch}" in remote_branches
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): test_branch_exists → %s", version_branch, remote_name, test_branch_exists)
     stable_branch_exists = f"{remote_name}/{stable_branch}" in remote_branches
+    logger.debug("validate_version_branches_exist(version_branch=%s,remote_name=%s): stable_branch_exists → %s", version_branch, remote_name, stable_branch_exists)
 
     if not test_branch_exists:
         console_print(f"[error]Test branch '{remote_name}/{test_branch}' does not exist!")
@@ -154,10 +180,15 @@ def validate_version_branches_exist(version_branch, remote_name):
         run_command(["git", "branch", "-r"])
         exit(1)
     console_print(f"[success]Stable branch '{remote_name}/{stable_branch}' exists")
+    logger.debug("<<< Exiting validate_version_branches_exist(version_branch=%s,remote_name=%s)", version_branch, remote_name)
 
 
 def validate_tag_does_not_exist(version, remote_name):
     """Validate that the release tag doesn't already exist."""
+    logger.debug(">>> Entering validate_tag_does_not_exist(version=%s,remote_name=%s)", version, remote_name)
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): capture_output → %s", version, remote_name, capture_output)
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): check → %s", version, remote_name, check)
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): local_result → %s", version, remote_name, local_result)
     console_print(f"[info]Checking if tag '{version}' already exists...")
 
     # Check if tag exists locally
@@ -167,21 +198,26 @@ def validate_tag_does_not_exist(version, remote_name):
         capture_output=True,
         text=True,
     )
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): text → %s", version, remote_name, text)
 
     # Check if tag exists on remote using ls-remote with --exit-code
     remote_result = run_command(
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): remote_result → %s", version, remote_name, remote_result)
         ["git", "ls-remote", "--exit-code", "--tags", remote_name, f"refs/tags/{version}"],
         check=False,
     )
 
     tag_exists_locally = bool(local_result.stdout.strip())
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): tag_exists_locally → %s", version, remote_name, tag_exists_locally)
     tag_exists_remotely = remote_result.returncode == 0
 
     if not tag_exists_locally and not tag_exists_remotely:
         console_print(f"[success]Tag '{version}' does not exist yet")
+        logger.debug("<<< Exiting validate_tag_does_not_exist(version=%s,remote_name=%s)", version, remote_name)
         return
 
     location = []
+    logger.debug("validate_tag_does_not_exist(version=%s,remote_name=%s): location → %s", version, remote_name, location)
     if tag_exists_locally:
         location.append("locally")
     if tag_exists_remotely:
@@ -200,6 +236,12 @@ def validate_tag_does_not_exist(version, remote_name):
 
 def validate_on_correct_branch_for_tagging(version_branch):
     """Validate that we're on the correct branch for tagging (stable branch)."""
+    logger.debug(">>> Entering validate_on_correct_branch_for_tagging(version_branch=%s)", version_branch)
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): text → %s", version_branch, text)
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): capture_output → %s", version_branch, capture_output)
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): expected_branch → %s", version_branch, expected_branch)
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): check → %s", version_branch, check)
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): result → %s", version_branch, result)
     console_print("[info]Validating we're on the correct branch for tagging...")
 
     expected_branch = f"v{version_branch}-stable"
@@ -212,6 +254,7 @@ def validate_on_correct_branch_for_tagging(version_branch):
         text=True,
     )
     current_branch = result.stdout.strip()
+    logger.debug("validate_on_correct_branch_for_tagging(version_branch=%s): current_branch → %s", version_branch, current_branch)
 
     if current_branch != expected_branch:
         console_print(f"[error]Currently on branch '{current_branch}', expected '{expected_branch}'!")
@@ -219,9 +262,12 @@ def validate_on_correct_branch_for_tagging(version_branch):
         console_print("Make sure the PR merge step completed successfully.")
         exit(1)
     console_print(f"[success]On correct branch '{expected_branch}' for tagging")
+    logger.debug("<<< Exiting validate_on_correct_branch_for_tagging(version_branch=%s)", version_branch)
 
 
 def merge_pr(version_branch, remote_name, sync_branch):
+    logger.debug(">>> Entering merge_pr(version_branch=%s,remote_name=%s,sync_branch=%s)", version_branch, remote_name, sync_branch)
+    logger.debug("merge_pr(version_branch=%s,remote_name=%s,sync_branch=%s): check → %s", version_branch, remote_name, sync_branch, check)
     if confirm_action("Do you want to merge the Sync PR?"):
         run_command(
             [
@@ -244,22 +290,28 @@ def merge_pr(version_branch, remote_name, sync_branch):
                 ["git", "push", remote_name, f"v{version_branch}-stable"],
                 check=True,
             )
+            logger.debug("<<< Exiting merge_pr(version_branch=%s,remote_name=%s,sync_branch=%s)", version_branch, remote_name, sync_branch)
 
 
 def git_tag(version, message):
+    logger.debug(">>> Entering git_tag(version=%s,message=%s)", version, message)
+    logger.debug("git_tag(version=%s,message=%s): check → %s", version, message, check)
     if confirm_action(f"Tag {version}?"):
         run_command(
             ["git", "tag", "-s", f"{version}", "-m", message],
             check=True,
         )
         console_print(f"[success]Tagged {version}!")
+        logger.debug("<<< Exiting git_tag(version=%s,message=%s)", version, message)
 
 
 def git_clean():
+    logger.debug(">>> Entering git_clean()")
     if confirm_action("Clean git repo?"):
         run_command(["breeze", "ci", "fix-ownership"], check=True)
         run_command(["git", "clean", "-fxd"], check=True)
         console_print("[success]Git repo cleaned")
+        logger.debug("<<< Exiting git_clean()")
 
 
 def tarball_release(
@@ -362,15 +414,18 @@ def create_tarball_release(
 
 
 def create_artifacts_with_hatch(source_date_epoch: int):
+    logger.debug(">>> Entering create_artifacts_with_hatch(source_date_epoch=%s)", source_date_epoch)
     console_print("[info]Creating artifacts with hatch")
     shutil.rmtree(AIRFLOW_DIST_PATH, ignore_errors=True)
     AIRFLOW_DIST_PATH.mkdir(exist_ok=True)
     hatch_env = {"SOURCE_DATE_EPOCH": str(source_date_epoch), "PATH": os.environ["PATH"]}
+    logger.debug("create_artifacts_with_hatch(source_date_epoch=%s): hatch_env → %s", source_date_epoch, hatch_env)
     # Build Airflow packages
     run_command(
         ["hatch", "build", "-c", "-t", "custom", "-t", "sdist", "-t", "wheel"], check=True, env=hatch_env
     )
     # Build Task SDK packages
+    logger.debug("create_artifacts_with_hatch(source_date_epoch=%s): check → %s", source_date_epoch, check)
     run_command(
         [
             "breeze",
@@ -388,9 +443,12 @@ def create_artifacts_with_hatch(source_date_epoch: int):
     for file in sorted(AIRFLOW_DIST_PATH.glob("*task*")):
         console_print(print(file.name))
     console_print()
+    logger.debug("<<< Exiting create_artifacts_with_hatch(source_date_epoch=%s)", source_date_epoch)
 
 
 def create_artifacts_with_docker():
+    logger.debug(">>> Entering create_artifacts_with_docker()")
+    logger.debug("create_artifacts_with_docker(): check → %s", check)
     console_print("[info]Creating artifacts with docker")
     run_command(
         [
@@ -417,9 +475,11 @@ def create_artifacts_with_docker():
         check=True,
     )
     console_print("[success]Airflow and Task SDK artifacts created")
+    logger.debug("<<< Exiting create_artifacts_with_docker()")
 
 
 def test_airflow():
+    logger.debug(">>> Entering test_airflow()")
     console_print("[info]Testing Airflow: Please perform the actions below before proceeding.")
     console_print("[info]Run these commands in a separate shell in the current directory.")
     console_print("[info] ❯ docker run -it -v ./dist:/dist -p 8080:8080 python:3.12 /bin/bash")
@@ -428,21 +488,27 @@ def test_airflow():
         "[info] root@6b802a7fedab:/# uv pip install ./dist/apache_airflow-*.whl  ./dist/apache_airflow_core-*.whl ./dist/apache_airflow_task_sdk-*-py3-none-any.whl"
     )
     console_print("[info] (.venv) root@6b802a7fedab:/# airflow standalone")
+    logger.debug("test_airflow(): abort → %s", abort)
     confirm_action(
         "I have tested airflow as instructed above. "
         "I installed and ran a DAG with it and there's no issue. Do you agree to the above?",
         abort=True,
     )
+    logger.debug("<<< Exiting test_airflow()")
 
 
 def sign_the_release(repo_root):
+    logger.debug(">>> Entering sign_the_release(repo_root=%s)", repo_root)
     if confirm_action("Do you want to sign the release?"):
         os.chdir(f"{repo_root}/dist")
         run_command("./../dev/sign.sh *", check=True, shell=True)
         console_print("[success]Release signed")
+        logger.debug("<<< Exiting sign_the_release(repo_root=%s)", repo_root)
 
 
 def tag_and_push_constraints(version, version_branch, remote_name):
+    logger.debug(">>> Entering tag_and_push_constraints(version=%s,version_branch=%s,remote_name=%s)", version, version_branch, remote_name)
+    logger.debug("tag_and_push_constraints(version=%s,version_branch=%s,remote_name=%s): check → %s", version, version_branch, remote_name, check)
     if confirm_action("Do you want to tag and push constraints?"):
         run_command(
             ["git", "checkout", f"{remote_name}/constraints-{version_branch}"],
@@ -464,9 +530,11 @@ def tag_and_push_constraints(version, version_branch, remote_name):
             check=True,
         )
         console_print("[success]Constraints tagged and pushed")
+        logger.debug("<<< Exiting tag_and_push_constraints(version=%s,version_branch=%s,remote_name=%s)", version, version_branch, remote_name)
 
 
 def clone_asf_repo(version, repo_root):
+    logger.debug(">>> Entering clone_asf_repo(version=%s,repo_root=%s)", version, repo_root)
     if confirm_action("Do you want to clone asf repo?"):
         os.chdir(repo_root)
 
@@ -476,7 +544,10 @@ def clone_asf_repo(version, repo_root):
             run_command(
                 ["mkdir", "-p", f"{repo_root}/asf-dist/dev/airflow"], check=True, dry_run_override=False
             )
+            logger.debug("clone_asf_repo(version=%s,repo_root=%s): dry_run_override → %s", version, repo_root, dry_run_override)
+            logger.debug("clone_asf_repo(version=%s,repo_root=%s): check → %s", version, repo_root, check)
             console_print("[success]Simulated ASF repo checkout in CI")
+            logger.debug("<<< Exiting clone_asf_repo(version=%s,repo_root=%s)", version, repo_root)
             return
 
         for attempt in range(1, SVN_NUM_TRIES):
@@ -536,11 +607,15 @@ def move_artifacts_to_svn(
 
 
 def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
+    logger.debug(">>> Entering push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s)", version, task_sdk_version, repo_root)
     if confirm_action("Do you want to push artifacts to ASF repo?"):
         base_dir = f"{repo_root}/asf-dist/dev/airflow"
+        logger.debug("push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s): base_dir → %s", version, task_sdk_version, repo_root, base_dir)
         airflow_dir = f"{base_dir}/{version}"
+        logger.debug("push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s): airflow_dir → %s", version, task_sdk_version, repo_root, airflow_dir)
         task_sdk_dir = f"{base_dir}/task-sdk/{task_sdk_version}"
 
+        logger.debug("push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s): task_sdk_dir → %s", version, task_sdk_version, repo_root, task_sdk_dir)
         console_print("Airflow Version Files to push to svn:")
         run_command(["ls"], cwd=airflow_dir if not get_dry_run() else None)
         confirm_action("Do you want to continue?", abort=True)
@@ -551,6 +626,7 @@ def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
             os.chdir(base_dir)
 
         run_command(f"svn add {version}/* task-sdk/{task_sdk_version}/*", check=True, shell=True)
+        logger.debug("push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s): check → %s", version, task_sdk_version, repo_root, check)
         run_command(
             [
                 "svn",
@@ -564,19 +640,24 @@ def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
         console_print(
             "Verify that the files are available here: https://dist.apache.org/repos/dist/dev/airflow/"
         )
+        logger.debug("<<< Exiting push_artifacts_to_asf_repo(version=%s,task_sdk_version=%s,repo_root=%s)", version, task_sdk_version, repo_root)
 
 
 def delete_asf_repo(repo_root):
+    logger.debug(">>> Entering delete_asf_repo(repo_root=%s)", repo_root)
     os.chdir(repo_root)
     if confirm_action("Do you want to remove the cloned asf repo?"):
         run_command(["rm", "-rf", "asf-dist"], check=True)
+        logger.debug("<<< Exiting delete_asf_repo(repo_root=%s)", repo_root)
 
 
 def prepare_pypi_packages(version, version_suffix, repo_root):
+    logger.debug(">>> Entering prepare_pypi_packages(version=%s,version_suffix=%s,repo_root=%s)", version, version_suffix, repo_root)
     if confirm_action("Prepare pypi packages?"):
         console_print("[info]Preparing PyPI packages")
         os.chdir(repo_root)
         run_command(["git", "checkout", f"{version}"], check=True)
+        logger.debug("prepare_pypi_packages(version=%s,version_suffix=%s,repo_root=%s): check → %s", version, version_suffix, repo_root, check)
         run_command(
             [
                 "breeze",
@@ -603,14 +684,17 @@ def prepare_pypi_packages(version, version_suffix, repo_root):
             check=True,
         )
         files_to_check = []
+        logger.debug("prepare_pypi_packages(version=%s,version_suffix=%s,repo_root=%s): files_to_check → %s", version, version_suffix, repo_root, files_to_check)
         for files in Path(AIRFLOW_DIST_PATH).glob("apache_airflow*"):
             if "-sources" not in files.name:
                 files_to_check.append(files.as_posix())
         run_command(["twine", "check", *files_to_check], check=True)
         console_print("[success]PyPI packages prepared")
+        logger.debug("<<< Exiting prepare_pypi_packages(version=%s,version_suffix=%s,repo_root=%s)", version, version_suffix, repo_root)
 
 
 def push_packages_to_pypi(version):
+    logger.debug(">>> Entering push_packages_to_pypi(version=%s)", version)
     if confirm_action("Do you want to push packages to production PyPI?"):
         run_command(["twine", "upload", "-r", "pypi", "dist/*"], check=True)
         console_print("[success]Packages pushed to production PyPI")
@@ -625,6 +709,7 @@ def push_packages_to_pypi(version):
             f"https://raw.githubusercontent.com/apache/airflow/"
             f"constraints-{version}/constraints-3.9.txt"
         )
+        logger.debug("push_packages_to_pypi(version=%s): abort → %s", version, abort)
         confirm_action(
             "I have tested the package I uploaded to PyPI. "
             "I installed and ran a DAG with it and there's no issue. Do you agree to the above?",
@@ -636,9 +721,11 @@ def push_packages_to_pypi(version):
             is not supposed to be used by and advertised to the end-users who do not read the devlist.
             """
         )
+        logger.debug("<<< Exiting push_packages_to_pypi(version=%s)", version)
 
 
 def push_release_candidate_tag_to_github(version, remote_name):
+    logger.debug(">>> Entering push_release_candidate_tag_to_github(version=%s,remote_name=%s)", version, remote_name)
     if confirm_action("Do you want to push release candidate tags to GitHub?"):
         console_print(
             """
@@ -650,16 +737,20 @@ def push_release_candidate_tag_to_github(version, remote_name):
         confirm_action(f"Confirm that {version} is pushed to PyPI(not PyPI test). Is it pushed?", abort=True)
         run_command(["git", "push", remote_name, "tag", f"{version}"], check=True)
         console_print("[success]Release candidate tag pushed to GitHub")
+        logger.debug("<<< Exiting push_release_candidate_tag_to_github(version=%s,remote_name=%s)", version, remote_name)
 
 
 def remove_old_releases(version, task_sdk_version, repo_root):
+    logger.debug(">>> Entering remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s)", version, task_sdk_version, repo_root)
     if not confirm_action("Do you want to look for old RCs to remove?"):
+        logger.debug("<<< Exiting remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s)", version, task_sdk_version, repo_root)
         return
 
     os.chdir(f"{repo_root}/asf-dist/dev/airflow")
 
     # Remove old Airflow releases
     old_releases = []
+    logger.debug("remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s): old_releases → %s", version, task_sdk_version, repo_root, old_releases)
     for entry in os.scandir():
         if entry.name == version:
             # Don't remove the current RC
@@ -672,6 +763,7 @@ def remove_old_releases(version, task_sdk_version, repo_root):
         console_print(f"Removing old Airflow release {old_release}")
         if confirm_action(f"Remove old RC {old_release}?"):
             run_command(["svn", "rm", old_release], check=True)
+            logger.debug("remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s): check → %s", version, task_sdk_version, repo_root, check)
             run_command(
                 ["svn", "commit", "-m", f"Remove old release: {old_release}"],
                 check=True,
@@ -679,9 +771,11 @@ def remove_old_releases(version, task_sdk_version, repo_root):
 
     # Remove old Task SDK releases
     task_sdk_path = f"{repo_root}/asf-dist/dev/airflow/task-sdk"
+    logger.debug("remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s): task_sdk_path → %s", version, task_sdk_version, repo_root, task_sdk_path)
     if os.path.exists(task_sdk_path):
         os.chdir(task_sdk_path)
         old_task_sdk_releases = []
+        logger.debug("remove_old_releases(version=%s,task_sdk_version=%s,repo_root=%s): old_task_sdk_releases → %s", version, task_sdk_version, repo_root, old_task_sdk_releases)
         for entry in os.scandir():
             if entry.name == task_sdk_version:
                 # Don't remove the current RC

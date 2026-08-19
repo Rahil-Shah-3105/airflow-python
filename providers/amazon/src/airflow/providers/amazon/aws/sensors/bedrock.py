@@ -37,6 +37,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.triggers.bedrock import BedrockBaseBatchInferenceTrigger
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 _GenericBedrockHook = TypeVar("_GenericBedrockHook", BedrockAgentHook, BedrockHook)
@@ -77,10 +79,14 @@ class BedrockBaseSensor(AwsBaseSensor[_GenericBedrockHook]):
         self.deferrable = deferrable
 
     def poke(self, context: Context, **kwargs) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         state = self.get_state()
+        log.debug("poke(context=%s): state → %s", context, state)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
         if state in self.FAILURE_STATES:
             raise AirflowException(self.FAILURE_MESSAGE)
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return state not in self.INTERMEDIATE_STATES
 
     @abc.abstractmethod
@@ -150,6 +156,7 @@ class BedrockCustomizeModelCompletedSensor(BedrockBaseSensor[BedrockHook]):
             )
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def get_state(self) -> str:
         return self.hook.conn.get_model_customization_job(jobIdentifier=self.job_name)["status"]
@@ -275,6 +282,9 @@ class BedrockKnowledgeBaseActiveSensor(BedrockBaseSensor[BedrockAgentHook]):
         return self.hook.conn.get_knowledge_base(knowledgeBaseId=self.knowledge_base_id)["knowledgeBase"][
             "status"
         ]
+        log.debug(">>> Entering get_state()")
+        log.debug("<<< Exiting get_state()")
+        log.debug("get_state(self=%s): knowledgeBaseId → %s", self, knowledgeBaseId)
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
@@ -290,6 +300,12 @@ class BedrockKnowledgeBaseActiveSensor(BedrockBaseSensor[BedrockAgentHook]):
         else:
             super().execute(context=context)
 
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            log.debug("execute(self=%s,context=%s): knowledge_base_id → %s", self, context, knowledge_base_id)
+            log.debug("execute(context=%s): data_source_id → %s", context, data_source_id)
+            log.debug("execute(self=%s,context=%s): ingestion_job_id → %s", self, context, ingestion_job_id)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
 
 class BedrockIngestionJobSensor(BedrockBaseSensor[BedrockAgentHook]):
     """
@@ -356,6 +372,7 @@ class BedrockIngestionJobSensor(BedrockBaseSensor[BedrockAgentHook]):
         )["ingestionJob"]["status"]
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.deferrable:
             self.defer(
                 trigger=BedrockIngestionJobTrigger(
@@ -368,11 +385,13 @@ class BedrockIngestionJobSensor(BedrockBaseSensor[BedrockAgentHook]):
                 ),
                 method_name="poke",
             )
+            log.debug("execute(self=%s,context=%s): data_source_id → %s", self, context, data_source_id)
         else:
             super().execute(context=context)
 
 
 class BedrockBatchInferenceSensor(BedrockBaseSensor[BedrockHook]):
+    log.debug("<<< Exiting execute(context=%s)", context)
     """
     Poll the batch inference job status until it reaches a terminal state; fails if creation fails.
 

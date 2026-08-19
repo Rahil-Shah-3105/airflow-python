@@ -37,6 +37,8 @@ import pendulum
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, Asset, AssetAlias
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="asset_s3_bucket_producer_with_no_taskflow",
@@ -47,7 +49,9 @@ with DAG(
 ):
 
     def produce_asset_events():
+        autoapi_log.debug(">>> Entering produce_asset_events()")
         pass
+        autoapi_log.debug("<<< Exiting produce_asset_events()")
 
     PythonOperator(
         task_id="produce_asset_events",
@@ -65,9 +69,13 @@ with DAG(
 ):
 
     def produce_asset_events_through_asset_alias_with_no_taskflow(*, outlet_events=None):
+        autoapi_log.debug(">>> Entering produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events=%s)", outlet_events)
+        autoapi_log.debug("produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events=%s): bucket_name → %s", outlet_events, bucket_name)
         bucket_name = "bucket"
         object_path = "my-task"
         outlet_events[AssetAlias("example-alias-no-taskflow")].add(Asset(f"s3://{bucket_name}/{object_path}"))
+        autoapi_log.debug("produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events=%s): object_path → %s", outlet_events, object_path)
+        autoapi_log.debug("<<< Exiting produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events=%s)", outlet_events)
 
     PythonOperator(
         task_id="produce_asset_events_through_asset_alias_with_no_taskflow",
@@ -84,7 +92,9 @@ with DAG(
 ):
 
     def consume_asset_event():
+        autoapi_log.debug(">>> Entering consume_asset_event()")
         pass
+        autoapi_log.debug("<<< Exiting consume_asset_event()")
 
     PythonOperator(task_id="consume_asset_event", python_callable=consume_asset_event)
 
@@ -97,8 +107,10 @@ with DAG(
 ):
 
     def consume_asset_event_from_asset_alias(*, inlet_events=None):
+        autoapi_log.debug(">>> Entering consume_asset_event_from_asset_alias(inlet_events=%s)", inlet_events)
         for event in inlet_events[AssetAlias("example-alias-no-taskflow")]:
             print(event)
+            autoapi_log.debug("<<< Exiting consume_asset_event_from_asset_alias(inlet_events=%s)", inlet_events)
 
     PythonOperator(
         task_id="consume_asset_event_from_asset_alias",

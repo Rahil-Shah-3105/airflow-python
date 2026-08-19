@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.mysql import LONGBLOB
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "b4078ac230a1"
@@ -41,15 +43,23 @@ airflow_version = "2.9.0"
 
 def upgrade():
     """Apply Change value column type to longblob in xcom table for mysql."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     if conn.dialect.name == "mysql":
         with op.batch_alter_table("xcom", schema=None) as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.alter_column("value", type_=sa.LargeBinary().with_variant(LONGBLOB, "mysql"))
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Change value column type to longblob in xcom table for mysql."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     conn = op.get_bind()
     if conn.dialect.name == "mysql":
         with op.batch_alter_table("xcom", schema=None) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.alter_column("value", type_=sa.LargeBinary)

@@ -16,6 +16,7 @@
 // under the License.
 
 package edge
+import logritelog "log"
 
 import (
 	"bytes"
@@ -32,6 +33,7 @@ import (
 )
 
 func TestFetchJobDoesNotLogToken(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestFetchJobDoesNotLogToken(t=%v)", t)
 	var logBuffer bytes.Buffer
 
 	secretToken := "super-secret-edge-token"
@@ -104,4 +106,6 @@ func TestFetchJobDoesNotLogToken(t *testing.T) {
 	require.Contains(t, logOutput, "example_task")
 	require.NotContains(t, logOutput, secretToken)
 	require.NotContains(t, logOutput, "\"token\"")
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
+	logritelog.Default().Printf("<<< Exiting TestFetchJobDoesNotLogToken(t=%v)", t)
 }

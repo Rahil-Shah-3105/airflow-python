@@ -1,3 +1,5 @@
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -22,6 +24,7 @@
 
 
 def get_provider_info():
+    logger.debug(">>> Entering get_provider_info()")
     return {
         "package-name": "apache-airflow-providers-microsoft-azure",
         "name": "Microsoft Azure",

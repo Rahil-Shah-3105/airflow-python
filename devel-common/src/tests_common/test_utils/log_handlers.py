@@ -15,7 +15,11 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def non_pytest_handlers(handlers):
+    autoapi_log.debug(">>> Entering non_pytest_handlers(handlers=%s)", handlers)
+    autoapi_log.debug("<<< Exiting non_pytest_handlers(handlers=%s)", handlers)
     return [h for h in handlers if "pytest" not in h.__module__]

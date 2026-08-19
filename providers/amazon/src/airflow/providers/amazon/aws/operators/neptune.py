@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def handle_waitable_exception(
@@ -185,17 +187,31 @@ class NeptuneStartDbClusterOperator(AwsBaseOperator[NeptuneHook]):
                 self.cluster_id, self.waiter_delay, self.waiter_max_attempts
             )
 
+        log.debug(">>> Entering execute(context=%s,event=%s)", context, event)
+        log.debug("execute(self=%s,context=%s,event=%s): status → %s", self, context, event, status)
+        log.debug("execute(self=%s,context=%s,event=%s): code → %s", self, context, event, code)
+        log.debug("execute(self=%s,context=%s,event=%s): method_name → %s", self, context, event, method_name)
+        log.debug("execute(self=%s,context=%s,event=%s): waiter_max_attempts → %s", self, context, event, waiter_max_attempts)
+        log.debug("execute(self=%s,context=%s,event=%s): waiter_delay → %s", self, context, event, waiter_delay)
+        log.debug("execute(self=%s,context=%s,event=%s): db_cluster_id → %s", self, context, event, db_cluster_id)
+        log.debug("execute(self=%s,context=%s,event=%s): aws_conn_id → %s", self, context, event, aws_conn_id)
+        log.debug("execute(self=%s,context=%s,event=%s): trigger → %s", self, context, event, trigger)
+        log.debug("<<< Exiting execute(context=%s,event=%s)", context, event)
         return {"db_cluster_id": self.cluster_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, str]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error starting Neptune cluster: {validated_event}")
 
         cluster_id = validated_event.get("db_cluster_id", "")
+        log.debug("execute_complete(self=%s,context=%s,event=%s): cluster_id → %s", self, context, event, cluster_id)
         self.log.info("Neptune cluster %s available with status: %s", cluster_id, validated_event["status"])
 
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return {"db_cluster_id": cluster_id}
 
 

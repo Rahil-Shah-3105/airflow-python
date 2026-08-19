@@ -26,6 +26,8 @@ from airbyte_api.api import CancelJobRequest, GetJobRequest
 from airbyte_api.models import JobCreateRequest, JobStatusEnum, JobTypeEnum, SchemeClientCredentials, Security
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=Any)
 
@@ -56,7 +58,9 @@ class AirbyteHook(BaseHook):
         self.airbyte_api = self.create_api_session()
 
     def get_conn_params(self, conn_id: str) -> Any:
+        logger.debug(">>> Entering get_conn_params(conn_id=%s)", conn_id)
         conn = self.get_connection(conn_id)
+        logger.debug("get_conn_params(self=%s,conn_id=%s): conn → %s", self, conn_id, conn)
 
         # Intentionally left the password out, you can modify the log to print it out if you are doing testing.
         self.log.debug(
@@ -72,6 +76,7 @@ class AirbyteHook(BaseHook):
         conn_params["token_url"] = conn.schema or "v1/applications/token"
         conn_params["proxies"] = conn.extra_dejson.get("proxies", None)
 
+        logger.debug("<<< Exiting get_conn_params(conn_id=%s)", conn_id)
         return conn_params
 
     def create_api_session(self) -> AirbyteAPI:

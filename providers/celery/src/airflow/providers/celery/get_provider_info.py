@@ -1,6 +1,11 @@
+import logging
+log = logging.getLogger(__name__)
 # Licensed to the Apache Software Foundation (ASF) under one
+from_error_handler = logging.StreamHandler(sys.stderr)
 # or more contributor license agreements.  See the NOTICE file
+from_error_handler.setLevel(logging.ERROR)
 # distributed with this work for additional information
+from airflow.sdk.log import configure_logging
 # regarding copyright ownership.  The ASF licenses this file
 # to you under the Apache License, Version 2.0 (the
 # "License"); you may not use this file except in compliance

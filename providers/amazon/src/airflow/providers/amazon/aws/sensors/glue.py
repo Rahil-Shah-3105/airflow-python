@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
@@ -95,6 +97,8 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
         self.next_log_tokens = GlueJobHook.LogContinuationTokens()
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=GlueJobCompleteTrigger(
@@ -108,8 +112,13 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): job_name → %s", self, context, job_name)
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(self=%s,context=%s): run_id → %s", self, context, run_id)
+            log.debug("execute(self=%s,context=%s): verbose → %s", self, context, verbose)
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
@@ -119,6 +128,12 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
             raise AirflowException(message)
 
         self.log.info("AWS Glue Job completed.")
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): verify_result_status → %s", self, context, event, verify_result_status)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): show_results → %s", self, context, event, show_results)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): evaluation_run_id → %s", self, context, event, evaluation_run_id)
 
     def poke(self, context: Context) -> bool:
         self.log.info("Poking for job run status :for Glue Job %s and ID %s", self.job_name, self.run_id)
@@ -141,6 +156,14 @@ class GlueJobSensor(AwsBaseSensor[GlueJobHook]):
                     continuation_tokens=self.next_log_tokens,
                 )
 
+                log.debug(">>> Entering poke(context=%s)", context)
+                log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
+                log.debug("poke(self=%s,context=%s): verify_result_status → %s", self, context, verify_result_status)
+                log.debug("poke(self=%s,context=%s): status → %s", self, context, status)
+                log.debug("poke(self=%s,context=%s): show_results → %s", self, context, show_results)
+                log.debug("poke(self=%s,context=%s): evaluation_run_id → %s", self, context, evaluation_run_id)
+                log.debug("poke(self=%s,context=%s): job_error_message → %s", self, context, job_error_message)
+                log.debug("<<< Exiting poke(context=%s)", context)
 
 class GlueDataQualityRuleSetEvaluationRunSensor(AwsBaseSensor[GlueDataQualityHook]):
     """
@@ -232,6 +255,7 @@ class GlueDataQualityRuleSetEvaluationRunSensor(AwsBaseSensor[GlueDataQualityHoo
         self.log.info("AWS Glue data quality ruleset evaluation run completed.")
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info(
             "Poking for AWS Glue data quality ruleset evaluation run RunId: %s", self.evaluation_run_id
         )

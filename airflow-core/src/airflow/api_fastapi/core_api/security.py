@@ -82,6 +82,8 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import Select
 
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def auth_manager_from_app(request: Request) -> BaseAuthManager:
@@ -91,6 +93,8 @@ def auth_manager_from_app(request: Request) -> BaseAuthManager:
     This ensures that all API routes using AuthManager via dependency injection receive the same
     singleton instance that was initialized at app startup.
     """
+    autoapi_log.debug(">>> Entering auth_manager_from_app(request=%s)", request)
+    autoapi_log.debug("<<< Exiting auth_manager_from_app(request=%s)", request)
     return request.app.state.auth_manager
 
 
@@ -117,12 +121,15 @@ MAP_BULK_ACTION_TO_AUTH_METHOD: dict[BulkAction, ResourceMethod] = {
 
 
 async def resolve_user_from_token(token_str: str | None) -> BaseUser:
+    autoapi_log.debug(">>> Entering resolve_user_from_token(token_str=<redacted>)")
     if not token_str:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
 
     try:
+        autoapi_log.debug("<<< Exiting resolve_user_from_token(token_str=<redacted>)")
         return await get_auth_manager().get_user_from_token(token_str)
     except ExpiredSignatureError:
+        autoapi_log.error("Exception in resolve_user_from_token(token_str=<redacted>)", exc_info=True)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token Expired")
     except InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid JWT token")
@@ -261,6 +268,8 @@ class PermittedDagWarningFilter(PermittedDagFilter):
     """A parameter that filters the permitted dag warnings for the user."""
 
     def to_orm(self, select: Select) -> Select:
+        autoapi_log.debug(">>> Entering to_orm(select=%s)", select)
+        autoapi_log.debug("<<< Exiting to_orm(select=%s)", select)
         return select.where(DagWarning.dag_id.in_(self.value or set()))
 
 
@@ -463,6 +472,7 @@ ReadablePoolsFilterDep = Annotated[PermittedPoolFilter, Depends(permitted_pool_f
 
 
 def requires_access_pool(method: ResourceMethod) -> Callable[[Request, BaseUser], Coroutine[Any, Any, None]]:
+    autoapi_log.debug(">>> Entering requires_access_pool(method=%s)", method)
     async def inner(
         request: Request,
         user: GetUserDep,
@@ -474,6 +484,9 @@ def requires_access_pool(method: ResourceMethod) -> Callable[[Request, BaseUser]
                 return get_auth_manager().is_authorized_pool(
                     method=method, details=PoolDetails(name=pool_name, team_name=tn), user=user
                 )
+                autoapi_log.debug(">>> Entering _callback(tn=%s)", tn)
+                autoapi_log.debug("_callback(tn=%s): method → %s", tn, method)
+                autoapi_log.debug("<<< Exiting _callback(tn=%s)", tn)
 
             _requires_access(is_authorized_callback=_callback)
 
@@ -481,6 +494,7 @@ def requires_access_pool(method: ResourceMethod) -> Callable[[Request, BaseUser]
 
 
 def requires_access_pool_bulk() -> Callable[[BulkBody[PoolBody], BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_pool_bulk()")
     def inner(
         request: BulkBody[PoolBody],
         user: GetUserDep,
@@ -591,6 +605,7 @@ def requires_access_connection(
 
 
 def requires_access_connection_bulk() -> Callable[[BulkBody[ConnectionBody], BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_connection_bulk()")
     def inner(
         request: BulkBody[ConnectionBody],
         user: GetUserDep,
@@ -650,6 +665,7 @@ def requires_access_connection_bulk() -> Callable[[BulkBody[ConnectionBody], Bas
 
 
 def requires_access_configuration(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_configuration(method=%s)", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -676,7 +692,9 @@ class PermittedTeamFilter(OrmClause[set[str]]):
 
 def permitted_team_filter_factory() -> Callable[[BaseUser, BaseAuthManager], PermittedTeamFilter]:
     """Create a callable for Depends in FastAPI that returns a filter of the permitted teams for the user."""
+    autoapi_log.debug(">>> Entering permitted_team_filter_factory()")
 
+    autoapi_log.debug("<<< Exiting permitted_team_filter_factory()")
     def depends_permitted_teams_filter(
         user: GetUserDep,
         auth_manager: AuthManagerDep,
@@ -742,6 +760,7 @@ def requires_access_variable(
 
 
 def requires_access_variable_bulk() -> Callable[[BulkBody[VariableBody], BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_variable_bulk()")
     def inner(
         request: BulkBody[VariableBody],
         user: GetUserDep,
@@ -824,6 +843,7 @@ def _build_dag_run_access_requests(
 
 
 def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUser, str], None]:
+    autoapi_log.debug(">>> Entering requires_access_dag_run_bulk()")
     def inner(
         request: BulkBody[BulkDAGRunBody],
         user: GetUserDep,
@@ -855,6 +875,7 @@ def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUs
 
 
 def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseUser, str], None]:
+    autoapi_log.debug(">>> Entering requires_access_dag_run_clear_bulk()")
     def inner(
         body: BulkDAGRunClearBody,
         user: GetUserDep,
@@ -883,6 +904,7 @@ def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseU
 
 
 def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_asset(method=%s)", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -899,6 +921,7 @@ def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser
 
 
 def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_view(access_view=%s)", access_view)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -913,6 +936,7 @@ def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser
 
 
 def requires_access_asset_alias(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.debug(">>> Entering requires_access_asset_alias(method=%s)", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -930,7 +954,9 @@ def requires_access_asset_alias(method: ResourceMethod) -> Callable[[Request, Ba
 
 def requires_authenticated() -> Callable:
     """Just ensure the user is authenticated - no need to check any specific permissions."""
+    autoapi_log.debug(">>> Entering requires_authenticated()")
 
+    autoapi_log.debug("<<< Exiting requires_authenticated()")
     def inner(
         request: Request,
         user: GetUserDep,
@@ -992,10 +1018,13 @@ def is_safe_url(target_url: str, request: Request | None = None) -> bool:
     Needs to belong to the same domain as base_url, use HTTP or HTTPS (no JavaScript/data schemes),
     is a valid normalized path.
     """
+    autoapi_log.debug(">>> Entering is_safe_url(target_url=%s,request=%s)", target_url, request)
     parsed_bases: tuple[tuple[str, ParseResult], ...] = ()
 
     # Check if the target URL matches either the configured base URL, or the URL used to make the request
     if request is not None:
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): url → %s", target_url, request, url)
+        autoapi_log.info("is_safe_url(target_url=%s,request=%s): url → %s", target_url, request, url)
         url = str(request.base_url)
         parsed_bases += ((url, urlparse(url)),)
     if base_url := conf.get("api", "base_url", fallback=None):
@@ -1013,21 +1042,28 @@ def is_safe_url(target_url: str, request: Request | None = None) -> bool:
         return False
     for base_url, parsed_base in parsed_bases:
         parsed_target = urlparse(urljoin(base_url, unquote(target_url)))  # Resolves relative URLs
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): parsed_target → %s", target_url, request, parsed_target)
 
         base_path = parsed_base.path or "/"
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): base_path → %s", target_url, request, base_path)
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): target_path → %s", target_url, request, target_path)
         target_path = parsed_target.path or "/"
 
         # Normalize as POSIX paths (URL paths) and ensure target is under base.
         norm_base = posixpath.normpath(base_path)
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): norm_base → %s", target_url, request, norm_base)
+        autoapi_log.debug("is_safe_url(target_url=%s,request=%s): norm_target → %s", target_url, request, norm_target)
         norm_target = posixpath.normpath(target_path)
 
         if norm_base != "/":
             norm_base_with_slash = norm_base if norm_base.endswith("/") else norm_base + "/"
             if norm_target != norm_base and not norm_target.startswith(norm_base_with_slash):
+                autoapi_log.debug("is_safe_url(target_url=%s,request=%s): norm_base_with_slash → %s", target_url, request, norm_base_with_slash)
                 continue
 
         if parsed_target.scheme in {"http", "https"} and parsed_target.netloc == parsed_base.netloc:
             return True
+    autoapi_log.debug("<<< Exiting is_safe_url(target_url=%s,request=%s)", target_url, request)
     return False
 
 

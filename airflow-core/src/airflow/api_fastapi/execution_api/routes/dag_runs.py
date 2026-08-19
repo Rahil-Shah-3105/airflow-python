@@ -71,6 +71,8 @@ def get_previous_dagrun_compat(
 def get_dag_run(dag_id: str, run_id: str, session: SessionDep) -> DagRun:
     """Get detail of a Dag run."""
     dr = session.scalar(select(DagRunModel).where(DagRunModel.dag_id == dag_id, DagRunModel.run_id == run_id))
+    log.debug("get_dag_run(dag_id=%s,run_id=%s,session=%s): dr → %s", dag_id, run_id, session, dr)
+    log.debug("get_dag_run(dag_id=%s,run_id=%s,session=%s): detail → %s", dag_id, run_id, session, detail)
     if dr is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
@@ -79,6 +81,7 @@ def get_dag_run(dag_id: str, run_id: str, session: SessionDep) -> DagRun:
                 "message": f"Dag run with dag_id '{dag_id}' and run_id '{run_id}' was not found",
             },
         )
+    log.debug("<<< Exiting get_dag_run(dag_id=%s,run_id=%s,session=%s)", dag_id, run_id, session)
     return DagRun.model_validate(dr)
 
 

@@ -19,6 +19,7 @@
 import "@testing-library/jest-dom";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -27,8 +28,10 @@ import { BaseWrapper } from "src/utils/Wrapper";
 import { PresetFiltersMenu } from "./PresetFiltersMenu";
 
 const LocationProbe = () => {
+logger.debug('>>> Entering LocationProbe()');
   const location = useLocation();
 
+logger.debug('<<< Exiting LocationProbe()');
   return <div data-testid="location-search">{location.search}</div>;
 };
 
@@ -44,8 +47,10 @@ const createWrapper =
   );
 
 const openMenu = async () => {
+logger.debug('>>> Entering openMenu()');
   fireEvent.click(screen.getByTestId("preset-filters-button"));
 
+logger.debug('<<< Exiting openMenu()');
   return screen.findByTestId("preset-filter-name");
 };
 

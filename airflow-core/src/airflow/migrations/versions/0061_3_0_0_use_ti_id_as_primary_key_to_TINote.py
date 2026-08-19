@@ -32,6 +32,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "cf87489a35df"
@@ -43,8 +45,11 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Use TI.id as primary key to TaskInstanceNote."""
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column("ti_id", sa.String(length=36).with_variant(postgresql.UUID(), "postgresql"))
         )
@@ -60,6 +65,7 @@ def upgrade():
             """
         )
     elif dialect_name == "mysql":
+        autoapi_log.debug("upgrade(): tin.task_id → %s", tin.task_id)
         op.execute(
             """
             UPDATE task_instance_note tin
@@ -71,6 +77,7 @@ def upgrade():
             SET tin.ti_id = ti.id
             """
         )
+        autoapi_log.debug("upgrade(): nullable → %s", nullable)
     else:
         op.execute(
             """
@@ -81,6 +88,7 @@ def upgrade():
             AND task_instance_note.map_index = task_instance.map_index)
             """
         )
+        autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
         batch_op.alter_column(
             "ti_id",
@@ -97,18 +105,26 @@ def upgrade():
         batch_op.create_foreign_key(
             "task_instance_note_ti_fkey", "task_instance", ["ti_id"], ["id"], ondelete="CASCADE"
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Use TI.id as primary key to TaskInstanceNote."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): tin.run_id → %s", tin.run_id)
+    autoapi_log.debug("downgrade(): map_index → %s", map_index)
     dialect_name = op.get_bind().dialect.name
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+        autoapi_log.debug("downgrade(): dialect_name → %s", dialect_name)
         batch_op.add_column(sa.Column("dag_id", StringID(), nullable=True))
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("task_id", StringID(), nullable=True))
         batch_op.add_column(sa.Column("run_id", StringID(), nullable=True))
         batch_op.add_column(sa.Column("map_index", sa.Integer(), nullable=True, server_default=sa.text("-1")))
+        autoapi_log.debug("downgrade(): run_id → %s", run_id)
 
     if dialect_name == "postgresql":
+        autoapi_log.debug("downgrade(): task_id → %s", task_id)
         op.execute(
             """
             UPDATE task_instance_note
@@ -120,6 +136,8 @@ def downgrade():
             WHERE task_instance_note.ti_id = task_instance.id
             """
         )
+        autoapi_log.debug("downgrade(): tin.task_id → %s", tin.task_id)
+        autoapi_log.debug("downgrade(): tin.ti_id → %s", tin.ti_id)
     elif dialect_name == "mysql":
         op.execute(
             """
@@ -132,6 +150,7 @@ def downgrade():
                 tin.map_index = ti.map_index
             """
         )
+        autoapi_log.debug("downgrade(): tin.map_index → %s", tin.map_index)
     else:
         op.execute(
             """
@@ -156,8 +175,10 @@ def downgrade():
         batch_op.alter_column(
             "map_index", existing_type=sa.INTEGER(), existing_server_default=sa.text("-1"), nullable=False
         )
+        autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
         batch_op.alter_column("run_id", existing_type=StringID(), nullable=False)
         batch_op.alter_column("task_id", existing_type=StringID(), nullable=False)
         batch_op.alter_column("dag_id", existing_type=StringID(), nullable=False)
 
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.create_primary_key("task_instance_note_pkey", ["dag_id", "task_id", "run_id", "map_index"])

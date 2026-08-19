@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from pendulum import DateTime
 
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EksCreateClusterTrigger(AwsBaseWaiterTrigger):
@@ -92,6 +94,21 @@ class EksCreateClusterTrigger(AwsBaseWaiterTrigger):
             else:
                 yield TriggerEvent({"status": "success"})
 
+                log.debug(">>> Entering run()")
+                log.debug("run(self=%s): region_name → %s", self, region_name)
+                log.debug("run(self=%s): aws_conn_id → %s", self, aws_conn_id)
+                log.debug("run(self=%s): eks_hook → %s", self, eks_hook)
+                log.debug("run(): session → %s", session)
+                log.debug("run(self=%s): session → %s", self, session)
+                log.debug("run(self=%s): credentials_obj → %s", self, credentials_obj)
+                log.debug("run(): credentials_obj → <redacted>")
+                log.debug("run(): credentials → <redacted>")
+                log.debug("run(self=%s): credentials → %s", self, credentials)
+                log.debug("run(self=%s): pod_namespace → %s", self, pod_namespace)
+                log.debug("run(self=%s): eks_cluster_name → %s", self, eks_cluster_name)
+                log.error("Exception in run()", exc_info=True)
+                log.debug("run(self=%s): credentials_file → %s", self, credentials_file)
+                log.debug("<<< Exiting run()")
 
 class EksPodTrigger(KubernetesPodTrigger):
     """
@@ -175,9 +192,12 @@ class EksPodTrigger(KubernetesPodTrigger):
             "airflow.providers.amazon.aws.triggers.eks.EksPodTrigger",
             kwargs,
         )
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
 
     async def run(self):
         """Generate fresh kubeconfig, then delegate to the parent trigger."""
+        log.debug(">>> Entering run()")
         from airflow.utils import yaml
 
         eks_hook = EksHook(
@@ -195,6 +215,7 @@ class EksPodTrigger(KubernetesPodTrigger):
 
         # Create fresh credential and kubeconfig files.  The context managers
         # keep the temp files alive for the entire duration of the trigger.
+        log.error("Exception in run()", exc_info=True)
         with eks_hook._secure_credential_context(
             credentials.access_key, credentials.secret_key, credentials.token
         ) as credentials_file:
@@ -217,6 +238,7 @@ class EksPodTrigger(KubernetesPodTrigger):
 
                 async for event in super().run():
                     yield event
+                    log.debug("<<< Exiting run()")
 
 
 class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
@@ -267,6 +289,8 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return EksHook(aws_conn_id=self.aws_conn_id, region_name=self.region_name)
 
     async def run(self):
@@ -301,7 +325,16 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
         All the EKS Nodegroups are deleted simultaneously. We wait for
         all Nodegroups to be deleted before returning.
         """
+        log.debug(">>> Entering delete_any_nodegroups(client=%s)", client)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): status_message → %s", self, client, status_message)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): status_args → %s", self, client, status_args)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): failure_message → %s", self, client, failure_message)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): args → %s", self, client, args)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): waiter_max_attempts → %s", self, client, waiter_max_attempts)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): waiter → %s", self, client, waiter)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): waiter_delay → %s", self, client, waiter_delay)
         nodegroups = await client.list_nodegroups(clusterName=self.cluster_name)
+        log.debug("delete_any_nodegroups(self=%s,client=%s): nodegroups → %s", self, client, nodegroups)
         if nodegroups.get("nodegroups", None):
             self.log.info("Deleting nodegroups")
             waiter = self.hook().get_waiter("all_nodegroups_deleted", deferrable=True, client=client)
@@ -319,6 +352,7 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
             self.log.info("All nodegroups deleted")
         else:
             self.log.info("No nodegroups associated with cluster %s", self.cluster_name)
+            log.debug("<<< Exiting delete_any_nodegroups(client=%s)", client)
 
     async def delete_any_fargate_profiles(self, client) -> None:
         """
@@ -327,7 +361,16 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
         EKS Fargate profiles must be deleted one at a time, so we must wait
         for one to be deleted before sending the next delete command.
         """
+        log.debug(">>> Entering delete_any_fargate_profiles(client=%s)", client)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): status_message → %s", self, client, status_message)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): failure_message → %s", self, client, failure_message)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): status_args → %s", self, client, status_args)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): args → %s", self, client, args)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): waiter_max_attempts → %s", self, client, waiter_max_attempts)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): waiter_delay → %s", self, client, waiter_delay)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): waiter → %s", self, client, waiter)
         fargate_profiles = await client.list_fargate_profiles(clusterName=self.cluster_name)
+        log.debug("delete_any_fargate_profiles(self=%s,client=%s): fargate_profiles → %s", self, client, fargate_profiles)
         if fargate_profiles.get("fargateProfileNames"):
             self.log.info("Waiting for Fargate profiles to delete.  This will take some time.")
             for profile in fargate_profiles["fargateProfileNames"]:
@@ -344,6 +387,7 @@ class EksDeleteClusterTrigger(AwsBaseWaiterTrigger):
             self.log.info("All Fargate profiles deleted")
         else:
             self.log.info("No Fargate profiles associated with cluster %s", self.cluster_name)
+            log.debug("<<< Exiting delete_any_fargate_profiles(client=%s)", client)
 
 
 class EksCreateFargateProfileTrigger(AwsBaseWaiterTrigger):

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,11 +33,14 @@ export const useNoteEditor = ({
   readonly mutateNote: (note: string | null, options: { onError: () => void }) => void;
   readonly savedNote: string | null;
 }) => {
+logger.debug(`>>> Entering useNoteEditor(isPending=${isPending},mutateNote=${mutateNote},savedNote=${savedNote})`);
   const [note, setNote] = useState<string | null>(savedNote);
 
   const onSave = () => {
+	logger.debug('>>> Entering onSave()');
     if (note !== savedNote) {
       mutateNote(note, { onError: () => setNote(savedNote ?? null) });
+	logger.debug('<<< Exiting onSave()');
     }
   };
 

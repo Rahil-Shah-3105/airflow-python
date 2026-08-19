@@ -37,6 +37,8 @@ from common_prek_utils import (
     is_hidden_within_root,
     run_command_via_breeze_run,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -106,8 +108,11 @@ exclude_regexps = [
 
 
 def get_all_files(folder: str) -> list[str]:
+    logger.debug(">>> Entering get_all_files(folder=%s)", folder)
     files_to_check = []
+    logger.debug("get_all_files(folder=%s): files_to_check → %s", folder, files_to_check)
     python_file_paths = (AIRFLOW_ROOT_PATH / folder).resolve().rglob("*.py")
+    logger.debug("get_all_files(folder=%s): python_file_paths → %s", folder, python_file_paths)
     for file in python_file_paths:
         if (
             (file.name not in ("conftest.py",) and not any(x.match(file.as_posix()) for x in exclude_regexps))
@@ -115,10 +120,12 @@ def get_all_files(folder: str) -> list[str]:
         ) and not file.as_posix().endswith("src/airflow/providers/__init__.py"):
             files_to_check.append(file.relative_to(AIRFLOW_ROOT_PATH).as_posix())
     file_spec = "@/files/mypy_files.txt"
+    logger.debug("get_all_files(folder=%s): file_spec → %s", folder, file_spec)
     if console:
         console.print(f"[info]Running mypy with {file_spec}")
     else:
         print(f"info: Running mypy with {file_spec}")
+    logger.debug("<<< Exiting get_all_files(folder=%s)", folder)
     return files_to_check
 
 

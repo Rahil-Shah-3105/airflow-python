@@ -2,6 +2,7 @@
 import { UseQueryResult } from "@tanstack/react-query";
 
 import type { Options } from "../requests/sdk.gen";
+const logger = console;
 import { createToken, createTokenAllAdmins, createTokenCli, loginAllAdmins } from "../requests/sdk.gen";
 import { CreateTokenAllAdminsData, LoginAllAdminsData } from "../requests/types.gen";
 

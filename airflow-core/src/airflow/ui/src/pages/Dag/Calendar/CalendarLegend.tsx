@@ -25,6 +25,7 @@ import { Tooltip } from "src/components/ui";
 import { LegendIcon } from "./LegendIcon";
 import { PLANNED_COLOR } from "./calendarUtils";
 import type { CalendarScale, CalendarColorMode } from "./types";
+const logger = console;
 
 type Props = {
   readonly hasDeadlines?: boolean;
@@ -34,11 +35,13 @@ type Props = {
 };
 
 export const CalendarLegend = ({ hasDeadlines = false, scale, vertical = false, viewMode }: Props) => {
+logger.debug(`>>> Entering CalendarLegend(hasDeadlines=${hasDeadlines},scale=${scale},vertical=${vertical},viewMode=${viewMode})`);
   const { t: translate } = useTranslation("dag");
 
   const legendTitle =
     viewMode === "failed" ? translate("overview.buttons.failedRun_other") : translate("calendar.totalRuns");
 
+logger.debug(`<<< Exiting CalendarLegend(hasDeadlines=${hasDeadlines},scale=${scale},vertical=${vertical},viewMode=${viewMode})`);
   return (
     <Box>
       <Box mb={4}>

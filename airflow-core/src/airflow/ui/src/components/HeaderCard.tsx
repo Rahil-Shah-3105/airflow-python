@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { Stat } from "src/components/Stat";
 import { StateBadge } from "src/components/StateBadge";
 

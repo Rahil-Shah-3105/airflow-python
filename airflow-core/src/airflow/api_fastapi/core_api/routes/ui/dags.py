@@ -77,6 +77,8 @@ from airflow.models.dag_favorite import DagFavorite
 from airflow.models.hitl import HITLDetail
 from airflow.models.taskinstance import TaskInstance
 from airflow.utils.state import DagRunState, TaskInstanceState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dags_router = AirflowRouter(prefix="/dags", tags=["DAG"])
 
@@ -282,12 +284,14 @@ def get_dags(
 )
 def get_latest_run_info(dag_id: str, session: SessionDep) -> DAGRunLightResponse | None:
     """Get latest run."""
+    autoapi_log.debug(">>> Entering get_latest_run_info(dag_id=%s,session=%s)", dag_id, session)
     if dag_id == "~":
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST,
             "`~` was supplied as dag_id, but querying multiple dags is not supported.",
         )
 
+        autoapi_log.debug("get_latest_run_info(dag_id=%s,session=%s): latest_run_info_select → %s", dag_id, session, latest_run_info_select)
     latest_run_info_select = (
         select(
             DagRun.id,
@@ -304,7 +308,9 @@ def get_latest_run_info(dag_id: str, session: SessionDep) -> DAGRunLightResponse
         .limit(1)
     )
     latest_run_info = session.execute(latest_run_info_select).one_or_none()
+    autoapi_log.debug("get_latest_run_info(dag_id=%s,session=%s): latest_run_info → %s", dag_id, session, latest_run_info)
 
+    autoapi_log.debug("<<< Exiting get_latest_run_info(dag_id=%s,session=%s)", dag_id, session)
     return DAGRunLightResponse(**latest_run_info._mapping) if latest_run_info else None
 
 

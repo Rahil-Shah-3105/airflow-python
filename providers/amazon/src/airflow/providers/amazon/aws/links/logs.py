@@ -19,6 +19,8 @@ from __future__ import annotations
 from urllib.parse import quote_plus
 
 from airflow.providers.amazon.aws.links.base_aws import BASE_AWS_CONSOLE_LINK, BaseAwsLink
+import logging
+log = logging.getLogger(__name__)
 
 
 class CloudWatchEventsLink(BaseAwsLink):
@@ -33,6 +35,7 @@ class CloudWatchEventsLink(BaseAwsLink):
     )
 
     def format_link(self, **kwargs) -> str:
+        log.debug(">>> Entering format_link()")
         for field in ("awslogs_stream_name", "awslogs_group"):
             if field in kwargs:
                 kwargs[field] = quote_plus(kwargs[field])

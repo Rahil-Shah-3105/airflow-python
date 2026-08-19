@@ -31,6 +31,8 @@ from sphinx_exts.operators_and_hooks_ref import (
     DEFAULT_HEADER_SEPARATOR,
     BaseJinjaReferenceDirective,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DOCS_ROOT = AIRFLOW_ROOT_PATH / "docs"
 AIRFLOW_PROVIDERS_ROOT_PATH = AIRFLOW_ROOT_PATH / "providers"
@@ -54,14 +56,19 @@ class Change(NamedTuple):
 
 
 def get_provider_root_path(provider_id: str) -> Path:
+    autoapi_log.debug(">>> Entering get_provider_root_path(provider_id=%s)", provider_id)
+    autoapi_log.debug("<<< Exiting get_provider_root_path(provider_id=%s)", provider_id)
     return Path("providers") / provider_id.replace(".", "/")
 
 
 def _get_version_tag(version: str, provider_id: str):
+    autoapi_log.debug(">>> Entering _get_version_tag(version=%s,provider_id=%s)", version, provider_id)
+    autoapi_log.debug("<<< Exiting _get_version_tag(version=%s,provider_id=%s)", version, provider_id)
     return f"providers-{provider_id.replace('.', '-')}/{version}"
 
 
 def _get_possible_old_provider_paths(provider_id: str) -> list[Path]:
+    autoapi_log.debug(">>> Entering _get_possible_old_provider_paths(provider_id=%s)", provider_id)
     # This is used to get historical commits for the provider
     paths: list[Path] = [
         AIRFLOW_ORIGINAL_PROVIDERS_DIR.joinpath(*provider_id.split(".")).relative_to(AIRFLOW_ROOT_PATH),
@@ -75,6 +82,7 @@ def _get_possible_old_provider_paths(provider_id: str) -> list[Path]:
     if provider_id == "edge3":
         paths.append(get_provider_root_path("edge"))
         paths.append(get_provider_root_path("edgeexecutor"))
+    autoapi_log.debug("<<< Exiting _get_possible_old_provider_paths(provider_id=%s)", provider_id)
     return paths
 
 
@@ -108,12 +116,19 @@ def _get_git_log_command(
 
 
 def _get_change_from_line(line: str, version: str) -> Change:
+    autoapi_log.debug(">>> Entering _get_change_from_line(line=%s,version=%s)", line, version)
+    autoapi_log.debug("_get_change_from_line(line=%s,version=%s): split_line → %s", line, version, split_line)
     split_line = line.split(" ", maxsplit=3)
     message = split_line[3]
     pr = None
+    autoapi_log.debug("_get_change_from_line(line=%s,version=%s): message → %s", line, version, message)
+    autoapi_log.debug("_get_change_from_line(line=%s,version=%s): pr_match → %s", line, version, pr_match)
     pr_match = PR_PATTERN.match(message)
     if pr_match:
         pr = pr_match.group(1)
+        autoapi_log.debug("_get_change_from_line(line=%s,version=%s): date → %s", line, version, date)
+        autoapi_log.debug("_get_change_from_line(line=%s,version=%s): short_hash → %s", line, version, short_hash)
+    autoapi_log.debug("<<< Exiting _get_change_from_line(line=%s,version=%s)", line, version)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],

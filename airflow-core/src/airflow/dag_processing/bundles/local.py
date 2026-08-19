@@ -21,6 +21,8 @@ from pathlib import Path
 
 from airflow import settings
 from airflow.dag_processing.bundles.base import BaseDagBundle
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class LocalDagBundle(BaseDagBundle):
@@ -34,17 +36,26 @@ class LocalDagBundle(BaseDagBundle):
 
     def __init__(self, *, path: str | None = None, **kwargs) -> None:
         super().__init__(**kwargs)
+        autoapi_log.debug(">>> Entering __init__(path=%s)", path)
         if path is None:
             path = settings.DAGS_FOLDER
 
+            autoapi_log.debug("<<< Exiting __init__(path=%s)", path)
+            autoapi_log.debug("__init__(path=%s): self._path → %s", path, self._path)
         self._path = Path(path)
 
     def get_current_version(self) -> None:
+        autoapi_log.debug(">>> Entering get_current_version()")
+        autoapi_log.debug("<<< Exiting get_current_version()")
         return None
 
     def refresh(self) -> None:
         """Nothing to refresh - it's just a local directory."""
+        autoapi_log.debug(">>> Entering refresh()")
 
+        autoapi_log.debug("<<< Exiting refresh()")
     @property
     def path(self) -> Path:
+        autoapi_log.debug(">>> Entering path()")
+        autoapi_log.debug("<<< Exiting path()")
         return self._path

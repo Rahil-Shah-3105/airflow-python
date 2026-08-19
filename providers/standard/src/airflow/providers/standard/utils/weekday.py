@@ -20,6 +20,8 @@ from __future__ import annotations
 
 import enum
 from collections.abc import Iterable
+import logging
+log = logging.getLogger(__name__)
 
 
 @enum.unique
@@ -42,18 +44,24 @@ class WeekDay(enum.IntEnum):
         :param week_day_str: Full Name of the Week Day. Example: "Sunday"
         :return: ISO Week Day Number corresponding to the provided Weekday
         """
+        log.debug(">>> Entering get_weekday_number(week_day_str=%s)", week_day_str)
         sanitized_week_day_str = week_day_str.upper()
+        log.debug("get_weekday_number(cls=%s,week_day_str=%s): sanitized_week_day_str → %s", cls, week_day_str, sanitized_week_day_str)
+        log.debug("get_weekday_number(week_day_str=%s): sanitized_week_day_str → %s", week_day_str, sanitized_week_day_str)
 
         if sanitized_week_day_str not in cls.__members__:
             raise AttributeError(f'Invalid Week Day passed: "{week_day_str}"')
 
+        log.debug("<<< Exiting get_weekday_number(week_day_str=%s)", week_day_str)
         return cls[sanitized_week_day_str]
 
     @classmethod
     def convert(cls, day: str | WeekDay) -> int:
         """Return the day number in the week."""
+        log.debug(">>> Entering convert(day=%s)", day)
         if isinstance(day, WeekDay):
             return day
+        log.debug("<<< Exiting convert(day=%s)", day)
         return cls.get_weekday_number(week_day_str=day)
 
     @classmethod

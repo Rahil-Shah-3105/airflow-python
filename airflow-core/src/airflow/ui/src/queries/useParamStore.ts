@@ -19,6 +19,7 @@
 import { create } from "zustand";
 
 import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export const paramPlaceholder: ParamSpec = {
   description: null,
@@ -66,6 +67,7 @@ const createParamStore = () =>
         }
 
         const parsedConf = JSON.parse(confString) as Record<string, unknown>;
+		logger.debug(`createParamStore(): parsedConf → ${parsedConf}`);
         const baseDict =
           Object.keys(state.initialParamDict).length > 0 ? state.initialParamDict : state.paramsDict;
 
@@ -73,6 +75,7 @@ const createParamStore = () =>
         // by following the order from the initial param dict when available.
         const updatedParamsDictEntries: Array<[string, ParamSpec]> = [];
         const inBase = new Set<string>(Object.keys(baseDict));
+		logger.debug(`createParamStore(): inBase → ${inBase}`);
 
         for (const [key, baseParam] of Object.entries(baseDict)) {
           if (Object.hasOwn(parsedConf, key)) {
@@ -131,13 +134,16 @@ const createParamStore = () =>
 const stores = new Map<string, ReturnType<typeof createParamStore>>();
 
 export const useParamStore = (namespace = "default") => {
+logger.debug(`>>> Entering useParamStore(namespace=${namespace})`);
   if (!stores.has(namespace)) {
     stores.set(namespace, createParamStore());
   }
 
   const store = stores.get(namespace);
+logger.debug(`useParamStore(namespace=${namespace}): store → ${store}`);
 
   if (!store) {
+logger.debug(`<<< Exiting useParamStore(namespace=${namespace})`);
     throw new Error(`Failed to create store for namespace: ${namespace}`);
   }
 

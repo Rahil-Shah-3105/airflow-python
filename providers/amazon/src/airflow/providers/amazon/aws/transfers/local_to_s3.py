@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LocalFilesystemToS3Operator(BaseOperator):
@@ -94,10 +96,13 @@ class LocalFilesystemToS3Operator(BaseOperator):
         self.acl_policy = acl_policy
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id, verify=self.verify)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         s3_bucket, s3_key = s3_hook.get_s3_bucket_key(
             self.dest_bucket, self.dest_key, "dest_bucket", "dest_key"
         )
+        log.debug("execute(context=%s): s3_hook → %s", context, s3_hook)
         s3_hook.load_file(
             self.filename,
             s3_key,
@@ -106,4 +111,5 @@ class LocalFilesystemToS3Operator(BaseOperator):
             self.encrypt,
             self.gzip,
             self.acl_policy,
+        log.debug("<<< Exiting execute(context=%s)", context)
         )

@@ -37,6 +37,7 @@ from airflow.providers.google.cloud.hooks.dataplex import (
     AirflowDataQualityScanResultTimeoutException,
     DataplexHook,
 )
+log = structlog.get_logger(__name__)
 
 
 class TaskState:
@@ -123,6 +124,22 @@ class DataplexTaskStateSensor(BaseSensorOperator):
 
         self.log.info("Current status of the Dataplex task %s => %s", self.dataplex_task_id, task_status)
 
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): data_scan_id → %s", self, context, data_scan_id)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("poke(self=%s,context=%s): duration → %s", self, context, duration)
+        log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
+        log.debug("poke(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("poke(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("poke(self=%s,context=%s): job → %s", self, context, job)
+        log.debug("poke(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.info("poke(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("poke(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("poke(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return task_status == TaskState.ACTIVE
 
 
@@ -190,8 +207,11 @@ class DataplexDataQualityJobStatusSensor(BaseSensorOperator):
         self.start_sensor_time = start_sensor_time
 
     def _duration(self):
+        log.debug(">>> Entering _duration()")
         if not self.start_sensor_time:
             self.start_sensor_time = time.monotonic()
+            log.debug("_duration(): self.start_sensor_time → %s", self.start_sensor_time)
+        log.debug("<<< Exiting _duration()")
         return time.monotonic() - self.start_sensor_time
 
     def poke(self, context: Context) -> bool:

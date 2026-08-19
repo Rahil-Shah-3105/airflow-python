@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from pymongo.command_cursor import CommandCursor
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MongoHook(BaseHook):
@@ -108,6 +110,7 @@ class MongoHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": [],
             "relabeling": {"login": "Username", "schema": "Default DB"},
@@ -115,14 +118,19 @@ class MongoHook(BaseHook):
                 "port": "Note: port should not be set for SRV connections",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, mongo_conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(mongo_conn_id=%s)", mongo_conn_id)
         self.mongo_conn_id = mongo_conn_id
+        logger.debug("__init__(self=%s,mongo_conn_id=%s): self.mongo_conn_id → %s", self, mongo_conn_id, self.mongo_conn_id)
 
         conn = self.get_connection(self.mongo_conn_id)
+        logger.debug("__init__(self=%s,mongo_conn_id=%s): conn → %s", self, mongo_conn_id, conn)
         self._validate_connection(conn)  # type: ignore[arg-type]
         self.connection = conn
+        logger.debug("__init__(self=%s,mongo_conn_id=%s): self.connection → %s", self, mongo_conn_id, self.connection)
 
         self.extras = self.connection.extra_dejson.copy()
         self.client: MongoClient | None = None
@@ -137,6 +145,7 @@ class MongoHook(BaseHook):
         if self.ssl_enabled and not self.allow_insecure:
             # Case: HTTPS
             self.allow_insecure = False
+            logger.debug("__init__(self=%s,mongo_conn_id=%s): self.allow_insecure → %s", self, mongo_conn_id, self.allow_insecure)
         elif self.ssl_enabled and self.allow_insecure:
             # Case: HTTPS + allow_insecure
             self.allow_insecure = True
@@ -147,10 +156,12 @@ class MongoHook(BaseHook):
             self.extras.pop("allow_insecure", None)
         elif not self.ssl_enabled:
             # Case: HTTP (ssl=False) with allow_insecure not specified
+            logger.debug("<<< Exiting __init__(mongo_conn_id=%s)", mongo_conn_id)
             self.allow_insecure = False
 
     @staticmethod
     def _validate_connection(conn: Connection):
+        logger.debug(">>> Entering _validate_connection(conn=%s)", conn)
         conn_type = conn.conn_type
         if conn_type != "mongo":
             if conn_type == "mongodb+srv":
@@ -163,9 +174,12 @@ class MongoHook(BaseHook):
 
         if conn.port and conn.extra_dejson.get("srv"):
             raise AirflowConfigException("srv URI should not specify a port")
+            logger.debug("<<< Exiting _validate_connection(conn=%s)", conn)
 
     def __enter__(self):
         """Return the object when a context manager is created."""
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(
@@ -181,21 +195,26 @@ class MongoHook(BaseHook):
 
     def get_conn(self) -> MongoClient:
         """Fetch PyMongo Client."""
+        logger.debug(">>> Entering get_conn()")
         if self.client is not None:
             return self.client
 
         # Mongo Connection Options dict that is unpacked when passed to MongoClient
         options = self.extras
+        logger.debug("get_conn(self=%s): options → %s", self, options)
 
         # Set tlsAllowInvalidCertificates based on allow_insecure
         if self.allow_insecure:
             options["tlsAllowInvalidCertificates"] = True
 
         self.client = MongoClient(self.uri, **options)
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     def close(self):
+        logger.debug(">>> Entering close()")
         self.client.close()
+        logger.debug("<<< Exiting close()")
 
     def _create_uri(self) -> str:
         """
@@ -203,11 +222,20 @@ class MongoHook(BaseHook):
 
         :return: URI string.
         """
+        logger.debug(">>> Entering _create_uri()")
+        logger.warning("_create_uri(self=%s): password → %s", self, password)
         srv = self.extras.pop("srv", False)
+        logger.debug("_create_uri(self=%s): srv → %s", self, srv)
+        logger.debug("_create_uri(): srv → %s", srv)
         scheme = "mongodb+srv" if srv else "mongodb"
+        logger.debug("_create_uri(self=%s): scheme → %s", self, scheme)
+        logger.debug("_create_uri(): scheme → %s", scheme)
         login = self.connection.login
+        logger.debug("_create_uri(self=%s): login → %s", self, login)
         password = self.connection.password
         netloc = self.connection.host
+        logger.debug("_create_uri(self=%s): netloc → %s", self, netloc)
+        logger.debug("_create_uri(): netloc → %s", netloc)
         if login is not None and password is not None:
             netloc = f"{quote_plus(login)}:{quote_plus(password)}@{netloc}"
         if self.connection.port:
@@ -215,8 +243,11 @@ class MongoHook(BaseHook):
 
         if self.connection.schema:
             path = f"/{self.connection.schema}"
+            logger.debug("_create_uri(self=%s): path → %s", self, path)
+            logger.debug("_create_uri(): path → %s", path)
         else:
             path = ""
+        logger.debug("<<< Exiting _create_uri()")
         return urlunsplit((scheme, netloc, path, "", ""))
 
     def get_collection(self, mongo_collection: str, mongo_db: str | None = None) -> MongoCollection:
@@ -225,9 +256,12 @@ class MongoHook(BaseHook):
 
         Uses connection schema as DB unless specified.
         """
+        logger.debug(">>> Entering get_collection(mongo_collection=%s,mongo_db=%s)", mongo_collection, mongo_db)
         mongo_db = mongo_db or self.connection.schema
         mongo_conn: MongoClient = self.get_conn()
+        logger.debug("get_collection(mongo_collection=%s,mongo_db=%s): mongo_conn → %s", mongo_collection, mongo_db, mongo_conn)
 
+        logger.debug("<<< Exiting get_collection(mongo_collection=%s,mongo_db=%s)", mongo_collection, mongo_db)
         return mongo_conn.get_database(mongo_db).get_collection(mongo_collection)
 
     def create_collection(

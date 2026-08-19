@@ -50,21 +50,29 @@ class InformaticaListener:
     """Informatica listener sends events on task instance state changes to Informatica EDC for lineage tracking."""
 
     def __init__(self):
+        log.debug(">>> Entering __init__()")
         self.log = logging.getLogger(__name__)
+        log.debug("__init__(): self.log → %s", self.log)
         from airflow.providers.informatica.hooks.edc import InformaticaEDCHook
 
         self.hook = InformaticaLineageExtractor(edc_hook=InformaticaEDCHook())
+        log.debug("__init__(): self.hook → %s", self.hook)
         # Cache: _cache_key(ti) -> (valid_inlets, valid_outlets)
         # Populated by on_task_instance_running (pre-validation), consumed by
         # on_task_instance_success and cleared by on_task_instance_failed.
         self._resolved_cache: dict[tuple, tuple[list[tuple[str, str]], list[tuple[str, str]]]] = {}
+        log.debug("<<< Exiting __init__()")
 
     @staticmethod
     def _cache_key(task_instance: TaskInstance) -> tuple:
+        log.debug(">>> Entering _cache_key(task_instance=%s)", task_instance)
         dag_id = getattr(task_instance, "dag_id", None)
+        log.debug("_cache_key(task_instance=%s): dag_id → %s", task_instance, dag_id)
         if dag_id is None:
             task = getattr(task_instance, "task", None)
+            log.debug("_cache_key(task_instance=%s): task → %s", task_instance, task)
             dag_id = getattr(task, "dag_id", None)
+        log.debug("<<< Exiting _cache_key(task_instance=%s)", task_instance)
         return (
             dag_id,
             getattr(task_instance, "run_id", None),
@@ -171,7 +179,10 @@ class InformaticaListener:
 
 def get_informatica_listener() -> InformaticaListener:
     """Get singleton listener manager."""
+    log.debug(">>> Entering get_informatica_listener()")
     global _informatica_listener
     if not _informatica_listener:
         _informatica_listener = InformaticaListener()
+        log.debug("get_informatica_listener(): _informatica_listener → %s", _informatica_listener)
+    log.debug("<<< Exiting get_informatica_listener()")
     return _informatica_listener

@@ -25,6 +25,8 @@ from requests import Session
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class DingdingHook(HttpHook):
@@ -67,16 +69,24 @@ class DingdingHook(HttpHook):
 
     def _get_endpoint(self) -> str:
         """Get DingTalk Custom Robot endpoint for sending message."""
+        logger.debug(">>> Entering _get_endpoint()")
+        logger.warning("_get_endpoint(self=%s): token → %s", self, token)
         conn = self.get_connection(self.http_conn_id)
+        logger.debug("_get_endpoint(self=%s): conn → %s", self, conn)
+        logger.debug("_get_endpoint(): conn → %s", conn)
         token = conn.password
+        logger.debug("_get_endpoint(): token → <redacted>")
         if not token:
             raise AirflowException(
                 "Dingding token is requests but get nothing, check you conn_id configuration."
             )
+        logger.debug("<<< Exiting _get_endpoint()")
         return f"robot/send?access_token={token}"
 
     def _build_message(self) -> str:
         """Build different type of DingTalk custom robot messages."""
+        logger.debug(">>> Entering _build_message()")
+        logger.debug("_build_message(): data → %s", data)
         if self.message_type in ["text", "markdown"]:
             data = {
                 "msgtype": self.message_type,
@@ -85,6 +95,7 @@ class DingdingHook(HttpHook):
             }
         else:
             data = {"msgtype": self.message_type, self.message_type: self.message}
+        logger.debug("<<< Exiting _build_message()")
         return json.dumps(data)
 
     def get_conn(
@@ -107,13 +118,17 @@ class DingdingHook(HttpHook):
 
     def send(self) -> None:
         """Send DingTalk Custom Robot message."""
+        logger.debug(">>> Entering send()")
         support_type = ["text", "link", "markdown", "actionCard", "feedCard"]
+        logger.debug("send(self=%s): support_type → %s", self, support_type)
         if self.message_type not in support_type:
             raise ValueError(
                 f"DingdingWebhookHook only support {support_type} so far, but receive {self.message_type}"
             )
 
         data = self._build_message()
+        logger.info("send(self=%s): endpoint → %s", self, endpoint)
+        logger.debug("send(self=%s): resp → %s", self, resp)
         self.log.info("Sending Dingding type %s message %s", self.message_type, data)
         resp = self.run(
             endpoint=self._get_endpoint(), data=data, headers={"Content-Type": "application/json"}
@@ -122,4 +137,5 @@ class DingdingHook(HttpHook):
         # Success send message will return errcode = 0
         if int(resp.json().get("errcode")) != 0:
             raise AirflowException(f"Send Dingding message failed, receive error message {resp.text}")
+        logger.debug("<<< Exiting send()")
         self.log.info("Success Send Dingding message")

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,9 +22,11 @@ import { useTranslation } from "react-i18next";
 import { MdCenterFocusStrong } from "react-icons/md";
 
 export const GraphControls = ({ selectedNodeId }: { readonly selectedNodeId?: string }) => {
+logger.debug(`>>> Entering GraphControls(selectedNodeId=${selectedNodeId})`);
   const { t: translate } = useTranslation("components");
   const { fitView } = useReactFlow();
 
+logger.debug(`<<< Exiting GraphControls(selectedNodeId=${selectedNodeId})`);
   return (
     <Controls showInteractive={false}>
       {selectedNodeId === undefined ? undefined : (

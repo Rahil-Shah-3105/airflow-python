@@ -42,6 +42,7 @@ if TYPE_CHECKING:
         FeatureViewDataKey,
         FetchFeatureValuesResponse,
     )
+    log = structlog.get_logger(__name__)
 
 
 class FeatureStoreHook(GoogleBaseHook):
@@ -184,12 +185,16 @@ class FeatureStoreHook(GoogleBaseHook):
 
     @staticmethod
     def _get_featurestore_public_endpoint(feature_online_store: FeatureOnlineStore):
+        log.debug(">>> Entering _get_featurestore_public_endpoint(feature_online_store=%s)", feature_online_store)
         public_endpoint = None
+        log.debug("_get_featurestore_public_endpoint(feature_online_store=%s): public_endpoint → %s", feature_online_store, public_endpoint)
         featurestore_data = type(feature_online_store).to_dict(feature_online_store)
+        log.debug("_get_featurestore_public_endpoint(feature_online_store=%s): featurestore_data → %s", feature_online_store, featurestore_data)
         if "dedicated_serving_endpoint" in featurestore_data:
             public_endpoint = featurestore_data["dedicated_serving_endpoint"].get(
                 "public_endpoint_domain_name"
             )
+        log.debug("<<< Exiting _get_featurestore_public_endpoint(feature_online_store=%s)", feature_online_store)
         return public_endpoint
 
     @GoogleBaseHook.fallback_to_default_project_id

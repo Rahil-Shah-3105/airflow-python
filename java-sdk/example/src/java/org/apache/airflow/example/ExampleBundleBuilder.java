@@ -24,9 +24,12 @@ import org.apache.airflow.sdk.*;
 import org.jetbrains.annotations.NotNull;
 
 public class ExampleBundleBuilder implements BundleBuilder {
+private static final System.Logger log = System.getLogger(ExampleBundleBuilder.class.getName());
   @NotNull
   @Override
   public Iterable<Dag> getDags() {
+	log.debug(">>> Entering getDags()");
+	log.debug("<<< Exiting getDags()");
     return List.of(
         InterfaceExampleBuilder.build(),
         AnnotationExampleBuilder.build(),
@@ -34,7 +37,10 @@ public class ExampleBundleBuilder implements BundleBuilder {
   }
 
   public static void main(String[] args) {
+	log.debug(">>> Entering main(args={})", args);
     var bundle = new ExampleBundleBuilder().build();
+	log.debug("main(args={}): bundle → {}", args, bundle);
     Server.create(args).serve(bundle);
+	log.debug("<<< Exiting main(args={})", args);
   }
 }

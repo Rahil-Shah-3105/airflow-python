@@ -23,6 +23,8 @@ from asgiref.sync import sync_to_async
 
 from airflow.providers.redis.hooks.redis import RedisHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AwaitMessageTrigger(BaseTrigger):
@@ -49,6 +51,7 @@ class AwaitMessageTrigger(BaseTrigger):
         self.poll_interval = poll_interval
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.redis.triggers.redis_await_message.AwaitMessageTrigger",
             {
@@ -57,9 +60,17 @@ class AwaitMessageTrigger(BaseTrigger):
                 "poll_interval": self.poll_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self):
+        logger.debug(">>> Entering run()")
+        logger.debug("run(): async_get_message → %s", async_get_message)
+        logger.debug("run(self=%s): async_get_message → %s", self, async_get_message)
+        logger.debug("run(): message → %s", message)
+        logger.debug("run(self=%s): message → %s", self, message)
         hook = RedisHook(redis_conn_id=self.redis_conn_id).get_conn().pubsub()
+        logger.debug("run(): hook → %s", hook)
+        logger.debug("run(self=%s): hook → %s", self, hook)
         hook.subscribe(self.channels)
 
         async_get_message = sync_to_async(hook.get_message)
@@ -73,4 +84,5 @@ class AwaitMessageTrigger(BaseTrigger):
                     message["data"] = message["data"].decode("utf-8")
                 yield TriggerEvent(message)
                 break
+            logger.debug("<<< Exiting run()")
             await asyncio.sleep(self.poll_interval)

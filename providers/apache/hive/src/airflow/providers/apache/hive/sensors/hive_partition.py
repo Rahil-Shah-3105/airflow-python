@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HivePartitionSensor(BaseSensorOperator):
@@ -71,9 +73,12 @@ class HivePartitionSensor(BaseSensorOperator):
         self.schema = schema
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         if "." in self.table:
             self.schema, self.table = self.table.split(".")
         self.log.info("Poking for table %s.%s, partition %s", self.schema, self.table, self.partition)
         if not hasattr(self, "hook"):
             hook = HiveMetastoreHook(metastore_conn_id=self.metastore_conn_id)
+            logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return hook.check_for_partition(self.schema, self.table, self.partition)

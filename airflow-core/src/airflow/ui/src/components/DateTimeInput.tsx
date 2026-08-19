@@ -19,6 +19,7 @@
 import { Input, type InputProps } from "@chakra-ui/react";
 import dayjs from "dayjs";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 import { forwardRef, type ChangeEvent, type ClipboardEvent, useState } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
@@ -33,9 +34,13 @@ const debounceDelay = 1000;
 // absolute instant. Strings without one are treated as being in the selected
 // Airflow UI timezone — consistent between manual input and paste.
 const parseInput = (raw: string, timezone: string) => {
+logger.debug(`>>> Entering parseInput(raw=${raw},timezone=${timezone})`);
   const hasExplicitTz = /(?:[Zz]|[+-]\d{2}:?\d{2})$/u.test(raw);
   const parsed = hasExplicitTz ? dayjs(raw) : dayjs.tz(raw, timezone);
+logger.debug(`parseInput(raw=${raw},timezone=${timezone}): hasExplicitTz → ${hasExplicitTz}`);
+logger.debug(`parseInput(raw=${raw},timezone=${timezone}): parsed → ${parsed}`);
 
+logger.debug(`<<< Exiting parseInput(raw=${raw},timezone=${timezone})`);
   return parsed.isValid() ? parsed : undefined;
 };
 
@@ -48,19 +53,24 @@ export const DateTimeInput = forwardRef<HTMLInputElement, Props>(({ onChange, va
   const [displayDate, setDisplayDate] = useState(value);
 
   const emit = (event: ChangeEvent<HTMLInputElement> | ClipboardEvent<HTMLInputElement>, utc: string) => {
+	logger.debug(`>>> Entering emit(event=${event},utc=${utc})`);
     onChange?.({
       ...event,
       target: { ...event.currentTarget, value: utc },
     });
+	logger.debug(`<<< Exiting emit(event=${event},utc=${utc})`);
   };
 
   const onDateChange = (event: ChangeEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering onDateChange(event=${event})`);
     const parsed = parseInput(event.target.value, selectedTimezone);
 
+	logger.debug(`onDateChange(event=${event}): parsed → ${parsed}`);
     // Set display value via UTC -> local to avoid year mismatch for years
     // before 1000 (dayjs/issues/1237).
     setDisplayDate(parsed ? parsed.tz(selectedTimezone).format(DEFAULT_DATETIME_FORMAT) : "");
     emit(event, parsed ? parsed.toISOString() : "");
+	logger.debug(`<<< Exiting onDateChange(event=${event})`);
   };
 
   const debouncedOnDateChange = useDebouncedCallback(
@@ -69,8 +79,10 @@ export const DateTimeInput = forwardRef<HTMLInputElement, Props>(({ onChange, va
   );
 
   const onPaste = (event: ClipboardEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering onPaste(event=${event})`);
     const parsed = parseInput(event.clipboardData.getData("text").trim(), selectedTimezone);
 
+	logger.debug(`onPaste(event=${event}): parsed → ${parsed}`);
     if (!parsed) {
       return;
     }
@@ -83,6 +95,7 @@ export const DateTimeInput = forwardRef<HTMLInputElement, Props>(({ onChange, va
     // Airflow UI timezone (not the browser's local timezone).
     setDisplayDate(parsed.tz(selectedTimezone).format("YYYY-MM-DDTHH:mm"));
     emit(event, parsed.toISOString());
+	logger.debug(`<<< Exiting onPaste(event=${event})`);
   };
 
   return (

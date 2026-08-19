@@ -28,6 +28,8 @@ from pathlib import Path
 
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 # Debug port mappings for Airflow components
 DEBUG_PORTS = {
@@ -56,6 +58,7 @@ LAUNCH_JSON_FILE = VSCODE_FOLDER_PATH / "launch.json"
 
 def create_debug_configuration(component: str, port: int) -> dict:
     """Create a debug configuration for a specific Airflow component."""
+    logger.debug(">>> Entering create_debug_configuration(component=%s,port=%s)", component, port)
     return {
         "name": f"Debug Airflow {COMPONENT_NAMES[component]}",
         "type": "debugpy",
@@ -64,21 +67,28 @@ def create_debug_configuration(component: str, port: int) -> dict:
         "connect": {"host": "localhost", "port": port},
         "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/opt/airflow"}],
     }
+    logger.debug("<<< Exiting create_debug_configuration(component=%s,port=%s)", component, port)
 
 
 def create_launch_json_content() -> dict:
     """Create the complete launch.json content with all debug configurations."""
+    logger.debug(">>> Entering create_launch_json_content()")
     configurations = []
+    logger.debug("create_launch_json_content(): configurations → %s", configurations)
 
     for component, port in DEBUG_PORTS.items():
         config = create_debug_configuration(component, port)
+        logger.info("create_launch_json_content(): config → %s", config)
+        logger.debug("create_launch_json_content(): config → %s", config)
         configurations.append(config)
 
+    logger.debug("<<< Exiting create_launch_json_content()")
     return {"version": "0.2.0", "configurations": configurations}
 
 
 def setup_vscode():
     """Set up VSCode debug configurations for Airflow components."""
+    logger.debug(">>> Entering setup_vscode()")
     print("[green]Creating[/] VSCode debug configurations for Airflow components...")
 
     # Create configurations for each component
@@ -87,6 +97,7 @@ def setup_vscode():
 
     # Create the launch.json content
     launch_json_content = create_launch_json_content()
+    logger.debug("setup_vscode(): launch_json_content → %s", launch_json_content)
 
     # Ensure .vscode directory exists
     VSCODE_FOLDER_PATH.mkdir(exist_ok=True)
@@ -96,9 +107,11 @@ def setup_vscode():
         json.dump(launch_json_content, f, indent=4)
 
     print(f"\n[green]Successfully created[/] {LAUNCH_JSON_FILE}")
+    logger.debug("<<< Exiting setup_vscode()")
 
 
 def main():
+    logger.debug(">>> Entering main()")
     print("\n[yellow]VSCode Airflow Debug Configuration Setup[/]\n")
     print("This script will create VSCode debug configurations for Airflow components:\n")
 
@@ -110,13 +123,16 @@ def main():
     if LAUNCH_JSON_FILE.exists():
         print(f"\n[yellow]Warning:[/] {LAUNCH_JSON_FILE} already exists!")
         should_overwrite = Confirm.ask("Overwrite the existing file?")
+        logger.debug("main(): should_overwrite → %s", should_overwrite)
         if not should_overwrite:
             print("[yellow]Skipped[/] - No changes made")
             return
     else:
         should_continue = Confirm.ask("Create the debug configurations?")
+        logger.debug("main(): should_continue → %s", should_continue)
         if not should_continue:
             print("[yellow]Skipped[/] - No changes made")
+            logger.debug("<<< Exiting main()")
             return
 
     setup_vscode()

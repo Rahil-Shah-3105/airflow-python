@@ -27,6 +27,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from datetime import datetime
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCalendarToGCSOperator(BaseOperator):
@@ -242,4 +243,5 @@ class GoogleCalendarToGCSOperator(BaseOperator):
 
         if self.unwrap_single:
             return result[0]
+            log.debug("execute(self=%s,context=%s): sync_token → %s", self, context, sync_token)
         return result

@@ -33,6 +33,8 @@ from airflow.api_fastapi.execution_api.datamodels.task_state_store import (
 from airflow.api_fastapi.execution_api.security import ExecutionAPIRoute, require_auth
 from airflow.models.taskinstance import TaskInstance as TI
 from airflow.state import get_state_backend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 router = VersionedAPIRouter(
     route_class=ExecutionAPIRoute,
@@ -47,6 +49,7 @@ router = VersionedAPIRouter(
 
 def _get_task_scope_for_ti(task_instance_id: UUID, session: Session) -> TaskScope:
     ti = session.get(TI, task_instance_id)
+    autoapi_log.debug("_get_task_scope_for_ti(task_instance_id=%s,session=%s): ti → %s", task_instance_id, session, ti)
     if ti is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -55,6 +58,9 @@ def _get_task_scope_for_ti(task_instance_id: UUID, session: Session) -> TaskScop
                 "message": f"Task instance {task_instance_id} not found",
             },
         )
+        autoapi_log.debug("_get_task_scope_for_ti(task_instance_id=%s,session=%s): status_code → %s", task_instance_id, session, status_code)
+        autoapi_log.debug("_get_task_scope_for_ti(task_instance_id=%s,session=%s): detail → %s", task_instance_id, session, detail)
+    autoapi_log.debug("<<< Exiting _get_task_scope_for_ti(task_instance_id=%s,session=%s)", task_instance_id, session)
     return TaskScope(dag_id=ti.dag_id, run_id=ti.run_id, task_id=ti.task_id, map_index=ti.map_index)
 
 

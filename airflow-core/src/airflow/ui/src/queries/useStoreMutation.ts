@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -42,18 +43,22 @@ export const useStoreMutation = ({
   const { t: translate } = useTranslation("common");
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       { params: { resourceName }, titleKey: `toaster.${operation}.error` },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await Promise.all(
       invalidationKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey: [queryKey] })),
     );
 
+	logger.debug('<<< Exiting onSuccess()');
     onSuccessConfirm?.();
 
     toaster.create({

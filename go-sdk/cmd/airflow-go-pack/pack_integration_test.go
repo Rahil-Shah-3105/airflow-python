@@ -16,6 +16,7 @@
 // under the License.
 
 package main
+import logritelog "log"
 
 import (
 	"bytes"
@@ -39,12 +40,14 @@ import (
 // crossArchFor returns an architecture different from the host that the Go
 // toolchain can target, or "" if we have no safe mapping for this host.
 func crossArchFor(hostArch string) string {
+	logritelog.Default().Printf(">>> Entering crossArchFor(hostArch=%v)", hostArch)
 	switch hostArch {
 	case "amd64":
 		return "arm64"
 	case "arm64":
 		return "amd64"
 	default:
+		logritelog.Default().Printf("<<< Exiting crossArchFor(hostArch=%v)", hostArch)
 		return ""
 	}
 }
@@ -55,6 +58,7 @@ func crossArchFor(hostArch string) string {
 // --airflow-metadata output (captured here from a host build of the same
 // sources) rather than the packer rebuilding to guess the metadata.
 func TestPack_CrossArchExecutableWithMetadataFile(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestPack_CrossArchExecutableWithMetadataFile(t=%v)", t)
 	if testing.Short() {
 		t.Skip("cross-arch pack test shells out to `go build` twice")
 	}
@@ -138,6 +142,7 @@ func TestPack_CrossArchExecutableWithMetadataFile(t *testing.T) {
 	assert.Regexp(t, `^(\(devel\)|v[0-9].*)$`, sdkVersion,
 		`sdk.version must be "(devel)" or a v-prefixed module version`)
 
+	logritelog.Default().Printf("<<< Exiting TestPack_CrossArchExecutableWithMetadataFile(t=%v)", t)
 	expectedManifest := `airflow_bundle_metadata_version: "1.0"
 sdk:
   language: "go"
@@ -168,6 +173,7 @@ dags:
 // read the manifest), forwarding the `--` go build flags. The packed binary
 // must be the target-arch artefact built with the forwarded flags.
 func TestPack_CrossCompileBuildModeForwardsFlags(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestPack_CrossCompileBuildModeForwardsFlags(t=%v)", t)
 	if testing.Short() {
 		t.Skip("cross-arch pack test shells out to `go build` twice")
 	}
@@ -225,6 +231,7 @@ func TestPack_CrossCompileBuildModeForwardsFlags(t *testing.T) {
 	binaryRegion := bundleBytes[:len(bundleBytes)-len(source)-len(metadata)-bundlefooter.TrailerSize]
 	assert.Equal(t, wantBytes, binaryRegion,
 		"packed binary must be the cross-built artefact with -trimpath forwarded")
+		logritelog.Default().Printf("<<< Exiting TestPack_CrossCompileBuildModeForwardsFlags(t=%v)", t)
 }
 
 // When --source is supplied, the packer skips source discovery, so a package
@@ -233,6 +240,7 @@ func TestPack_CrossCompileBuildModeForwardsFlags(t *testing.T) {
 // downstream `go build` error, not the discovery error — proving discovery was
 // skipped.
 func TestRunPack_SourceBypassesDiscovery(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_SourceBypassesDiscovery(t=%v)", t)
 	if testing.Short() {
 		t.Skip("shells out to the go toolchain")
 	}
@@ -265,12 +273,14 @@ func TestRunPack_SourceBypassesDiscovery(t *testing.T) {
 		"--source must bypass source discovery")
 	assert.Contains(t, err.Error(), "go build failed",
 		"packing should proceed to the build step when --source is given")
+		logritelog.Default().Printf("<<< Exiting TestRunPack_SourceBypassesDiscovery(t=%v)", t)
 }
 
 // Checks the bundle binary's --airflow-metadata encodings: default is YAML,
 // --format json emits JSON, both decode to the same manifest, and --format
 // without --airflow-metadata is a hard error.
 func TestBundleBinary_AirflowMetadataFormats(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestBundleBinary_AirflowMetadataFormats(t=%v)", t)
 	if testing.Short() {
 		t.Skip("shells out to `go build`")
 	}
@@ -319,12 +329,14 @@ func TestBundleBinary_AirflowMetadataFormats(t *testing.T) {
 	bad, err := exec.Command(hostBin, "--format", "json").CombinedOutput()
 	require.Error(t, err, "--format without --airflow-metadata must exit non-zero")
 	assert.Contains(t, string(bad), "--format is only valid together with --airflow-metadata")
+	logritelog.Default().Printf("<<< Exiting TestBundleBinary_AirflowMetadataFormats(t=%v)", t)
 }
 
 // Running the packer from a directory that is not a bundle main package must
 // turn the bare `go list` failure into an actionable error pointing at a
 // package path or --source.
 func TestDiscoverMainSource_NoGoFilesGivesGuidance(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestDiscoverMainSource_NoGoFilesGivesGuidance(t=%v)", t)
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("go toolchain not on PATH")
 	}
@@ -338,23 +350,29 @@ func TestDiscoverMainSource_NoGoFilesGivesGuidance(t *testing.T) {
 	assert.Contains(t, err.Error(), "airflow-go-pack ./path/to/bundle",
 		"discovery failure should point the user at a package path")
 	assert.Contains(t, err.Error(), "--source")
+	logritelog.Default().Printf("<<< Exiting TestDiscoverMainSource_NoGoFilesGivesGuidance(t=%v)", t)
 }
 
 func goBuild(t *testing.T, pkgDir, out, goos, goarch string) {
+	logritelog.Default().Printf(">>> Entering goBuild(t=%v,pkgDir=%v,out=%v,goos=%v,goarch=%v)", t, pkgDir, out, goos, goarch)
 	t.Helper()
 	cmd := exec.Command("go", "build", "-o", out, pkgDir)
 	cmd.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0")
 	if combined, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("go build %s for %s/%s failed: %v\n%s", pkgDir, goos, goarch, err, combined)
 	}
+	logritelog.Default().Printf("<<< Exiting goBuild(t=%v,pkgDir=%v,out=%v,goos=%v,goarch=%v)", t, pkgDir, out, goos, goarch)
 }
 
 // captureMetadata runs a host-runnable bundle binary with --airflow-metadata
 // and writes its JSON stdout to outPath.
 func captureMetadata(t *testing.T, hostBin, outPath string) {
+	logritelog.Default().Printf(">>> Entering captureMetadata(t=%v,hostBin=%v,outPath=%v)", t, hostBin, outPath)
 	t.Helper()
 	cmd := exec.Command(hostBin, "--airflow-metadata")
 	out, err := cmd.Output()
 	require.NoError(t, err, "running %s --airflow-metadata", hostBin)
 	require.NoError(t, os.WriteFile(outPath, out, 0o644))
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
+	logritelog.Default().Printf("<<< Exiting captureMetadata(t=%v,hostBin=%v,outPath=%v)", t, hostBin, outPath)
 }

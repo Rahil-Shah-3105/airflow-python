@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,12 +30,16 @@ import { getMetaKey } from "src/utils";
 import { SearchDags } from "./SearchDags";
 
 export const SearchDagsButton = () => {
+logger.debug('>>> Entering SearchDagsButton()');
   const { t: translate } = useTranslation("dags");
   const [isOpen, setIsOpen] = useState(false);
   const metaKey = getMetaKey();
+logger.debug(`SearchDagsButton(): metaKey → ${metaKey}`);
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setIsOpen(false);
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
   useShortcut({
@@ -46,6 +51,7 @@ export const SearchDagsButton = () => {
     options: { preventDefault: true },
   });
 
+logger.debug('<<< Exiting SearchDagsButton()');
   return (
     <Box>
       <Button justifyContent="flex-start" minWidth={200} onClick={() => setIsOpen(true)} variant="subtle">

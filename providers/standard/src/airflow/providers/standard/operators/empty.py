@@ -22,6 +22,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmptyOperator(BaseOperator):
@@ -36,4 +38,6 @@ class EmptyOperator(BaseOperator):
     inherits_from_empty_operator = True
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         pass

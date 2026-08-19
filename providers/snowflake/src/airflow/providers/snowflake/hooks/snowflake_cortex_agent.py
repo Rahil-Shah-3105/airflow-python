@@ -22,30 +22,43 @@ from typing import Any
 import requests
 
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeCortexAgentHook(SnowflakeHook):
     """Hook for interacting with Snowflake Cortex Agents."""
 
     def _get_base_url(self) -> str:
+        log.debug(">>> Entering _get_base_url()")
         conn_config = self._get_static_conn_params
+        log.debug("_get_base_url(self=%s): conn_config → %s", self, conn_config)
 
         host = conn_config.get("host")
+        log.info("_get_base_url(self=%s): host → %s", self, host)
+        log.debug("_get_base_url(): host → %s", host)
         if host:
             return f"https://{host}"
 
+        log.debug("<<< Exiting _get_base_url()")
         return f"https://{conn_config['account']}.snowflakecomputing.com"
 
     def _get_access_token(self) -> str:
+        log.debug(">>> Entering _get_access_token()")
+        log.warning("_get_access_token(self=%s): token → %s", self, token)
         conn_config = self._get_conn_params()
+        log.debug("_get_access_token(): conn_config → %s", conn_config)
+        log.debug("_get_access_token(self=%s): conn_config → %s", self, conn_config)
 
         token = conn_config.get("token")
+        log.debug("_get_access_token(): token → <redacted>")
         if not token:
             raise ValueError(
                 "Snowflake connection does not provide an OAuth access token. "
                 "This hook currently requires an OAuth access token."
             )
 
+        log.debug("<<< Exiting _get_access_token()")
         return token
 
     def _request(
@@ -169,6 +182,7 @@ class SnowflakeCortexAgentHook(SnowflakeHook):
     @staticmethod
     def get_text_response(response: dict[str, Any]) -> str:
         """Extract text blocks from a Cortex Agent response."""
+        log.debug(">>> Entering get_text_response(response=%s)", response)
         return "".join(
             block.get("text", "") for block in response.get("content", []) if block.get("type") == "text"
         )

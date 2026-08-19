@@ -23,6 +23,8 @@ from confluent_kafka import KafkaException
 from confluent_kafka.admin import NewTopic
 
 from airflow.providers.apache.kafka.hooks.base import KafkaBaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 
 class KafkaAdminClientHook(KafkaBaseHook):
@@ -34,6 +36,8 @@ class KafkaAdminClientHook(KafkaBaseHook):
 
     def __init__(self, kafka_config_id=KafkaBaseHook.default_conn_name) -> None:
         super().__init__(kafka_config_id=kafka_config_id)
+        local_logger.debug(">>> Entering __init__(kafka_config_id=%s)", kafka_config_id)
+        local_logger.debug("<<< Exiting __init__(kafka_config_id=%s)", kafka_config_id)
 
     def create_topic(
         self,

@@ -22,6 +22,7 @@ import { FiTrash2 } from "react-icons/fi";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useDeleteTaskInstance } from "src/queries/useDeleteTaskInstance";
 
@@ -30,6 +31,7 @@ type DeleteTaskInstanceButtonProps = {
 };
 
 const DeleteTaskInstanceButton = ({ taskInstance }: DeleteTaskInstanceButtonProps) => {
+logger.debug(`>>> Entering DeleteTaskInstanceButton(taskInstance=${taskInstance})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation();
 
@@ -43,6 +45,7 @@ const DeleteTaskInstanceButton = ({ taskInstance }: DeleteTaskInstanceButtonProp
     taskId: taskInstance.task_id,
   });
 
+logger.debug(`<<< Exiting DeleteTaskInstanceButton(taskInstance=${taskInstance})`);
   return (
     <>
       <IconButton

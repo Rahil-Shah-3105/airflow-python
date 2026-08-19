@@ -29,6 +29,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LocalFilesystemToGoogleDriveOperator(BaseOperator):
@@ -103,12 +104,21 @@ class LocalFilesystemToGoogleDriveOperator(BaseOperator):
         self.show_full_target_path = show_full_target_path
 
     def execute(self, context: Context) -> list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = GoogleDriveHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): chunk_size → %s", self, context, chunk_size)
+        log.debug("execute(self=%s,context=%s): remote_location → %s", self, context, remote_location)
+        log.debug("execute(self=%s,context=%s): local_location → %s", self, context, local_location)
+        log.debug("execute(self=%s,context=%s): remote_file_id → %s", self, context, remote_file_id)
 
         remote_file_ids = []
+        log.debug("execute(self=%s,context=%s): remote_file_ids → %s", self, context, remote_file_ids)
 
         for local_path in self.local_paths:
             self.log.info("Uploading file to Google Drive: %s", local_path)
@@ -122,6 +132,9 @@ class LocalFilesystemToGoogleDriveOperator(BaseOperator):
                     folder_id=self.folder_id,
                     show_full_target_path=self.show_full_target_path,
                 )
+                log.debug("execute(self=%s,context=%s): resumable → %s", self, context, resumable)
+                log.debug("execute(self=%s,context=%s): folder_id → %s", self, context, folder_id)
+                log.debug("execute(self=%s,context=%s): show_full_target_path → %s", self, context, show_full_target_path)
 
                 remote_file_ids.append(remote_file_id)
 
@@ -135,4 +148,5 @@ class LocalFilesystemToGoogleDriveOperator(BaseOperator):
 
         if not self.ignore_if_missing and len(remote_file_ids) < len(self.local_paths):
             raise AirflowFailException("Some files couldn't be uploaded")
+        log.debug("<<< Exiting execute(context=%s)", context)
         return remote_file_ids

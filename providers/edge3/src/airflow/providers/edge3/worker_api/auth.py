@@ -38,6 +38,10 @@ log = logging.getLogger(__name__)
 
 @cache
 def jwt_validator() -> JWTValidator:
+    log.debug(">>> Entering jwt_validator()")
+    log.debug("jwt_validator(): leeway → %s", leeway)
+    log.debug("jwt_validator(): secret_key → %s", secret_key)
+    log.debug("<<< Exiting jwt_validator()")
     return JWTValidator(
         secret_key=conf.get("api_auth", "jwt_secret"),
         leeway=conf.getint("api_auth", "jwt_leeway", fallback=30),
@@ -46,24 +50,32 @@ def jwt_validator() -> JWTValidator:
 
 
 def jwt_validate(authorization: str) -> dict:
+    log.debug(">>> Entering jwt_validate(authorization=<redacted>)")
+    log.debug("<<< Exiting jwt_validate(authorization=<redacted>)")
     return jwt_validator().validated_claims(authorization)
 
 
 def _forbidden_response(message: str):
     """Log the error and return the response anonymized."""
+    log.debug(">>> Entering _forbidden_response(message=%s)", message)
     error_id = uuid4()
+    log.debug("_forbidden_response(message=%s): error_id → %s", message, error_id)
     log.exception("%s error_id=%s", message, error_id)
     raise HTTPException(
         status.HTTP_403_FORBIDDEN,
         f"Forbidden. The server side traceback may be identified with error_id={error_id}",
+    log.debug("<<< Exiting _forbidden_response(message=%s)", message)
     )
 
 
 def jwt_token_authorization(method: str, authorization: str):
     """Check if the JWT token is correct."""
+    log.debug(">>> Entering jwt_token_authorization(method=%s,authorization=<redacted>)", method)
     try:
         payload = jwt_validate(authorization)
+        log.debug("jwt_token_authorization(method=%s,authorization=<redacted>): payload → %s", method, payload)
         signed_method = payload.get("method")
+        log.debug("jwt_token_authorization(method=%s,authorization=<redacted>): signed_method → %s", method, signed_method)
         if not signed_method or signed_method != method:
             _forbidden_response(
                 "Invalid method in token authorization. "
@@ -71,6 +83,7 @@ def jwt_token_authorization(method: str, authorization: str):
                 f"called method='{method}'",
             )
     except BadSignature:
+        log.error("Exception in jwt_token_authorization(method=%s,authorization=<redacted>)", method, exc_info=True)
         _forbidden_response("Bad Signature. Please use only the tokens provided by the API.")
     except InvalidAudienceError:
         _forbidden_response("Invalid audience for the request")
@@ -90,6 +103,7 @@ def jwt_token_authorization(method: str, authorization: str):
         )
     except Exception:
         _forbidden_response("Unable to authenticate API via token.")
+        log.debug("<<< Exiting jwt_token_authorization(method=%s,authorization=<redacted>)", method)
 
 
 def jwt_token_authorization_rest(

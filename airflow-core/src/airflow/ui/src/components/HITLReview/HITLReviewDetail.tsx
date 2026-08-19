@@ -20,6 +20,7 @@ import { Text, VStack } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 import { HITLResponseForm } from "src/pages/HITLTaskInstances/HITLResponseForm.tsx";
 
 import { HITLReviewDetailSummary } from "./HITLReviewDetailSummary.tsx";
@@ -45,6 +46,7 @@ export const HITLReviewDetail = ({
 
   const ti = detail.task_instance;
 
+logger.debug(`<<< Exiting HITLReviewDetail(detail=${detail},onOpenTask=${onOpenTask},onResponded=${onResponded})`);
   return (
     <VStack alignItems="stretch" gap={4}>
       <HITLReviewDetailSummary detail={detail} onOpenTask={onOpenTask} />

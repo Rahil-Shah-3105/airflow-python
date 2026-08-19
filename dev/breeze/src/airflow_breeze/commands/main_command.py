@@ -55,28 +55,36 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from click import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def print_deprecated(deprecated_command: str, command_to_use: str):
+    logger.debug(">>> Entering print_deprecated(deprecated_command=%s,command_to_use=%s)", deprecated_command, command_to_use)
     console_print("\n[warning]" + ("#" * 80) + "\n")
     console_print(f"[warning]The command '{deprecated_command}' is deprecated!\n")
     console_print(f"Use 'breeze {command_to_use}' instead\n")
     console_print("[warning]" + ("#" * 80) + "\n")
+    logger.debug("<<< Exiting print_deprecated(deprecated_command=%s,command_to_use=%s)", deprecated_command, command_to_use)
 
 
 def print_removed(deprecated_command: str, non_breeze_command_to_use: str, installation_notes: str | None):
+    logger.debug(">>> Entering print_removed(deprecated_command=%s,non_breeze_command_to_use=%s,installation_notes=%s)", deprecated_command, non_breeze_command_to_use, installation_notes)
     console_print("\n[warning]" + ("#" * 80) + "\n")
     console_print(f"[warning]The command '{deprecated_command}' is removed!\n")
     console_print(f"Use '{non_breeze_command_to_use}' instead.\n")
     if installation_notes:
         console_print(installation_notes)
     console_print("[warning]" + ("#" * 80) + "\n")
+    logger.debug("<<< Exiting print_removed(deprecated_command=%s,non_breeze_command_to_use=%s,installation_notes=%s)", deprecated_command, non_breeze_command_to_use, installation_notes)
 
 
 class MainGroupWithAliases(BreezeGroup):
     def get_command(self, ctx: Context, cmd_name: str):
+        logger.debug(">>> Entering get_command(ctx=%s,cmd_name=%s)", ctx, cmd_name)
         # Aliases for important commands moved to sub-commands or deprecated commands
         rv = click.Group.get_command(self, ctx, cmd_name)
+        logger.debug("get_command(ctx=%s,cmd_name=%s): rv → %s", ctx, cmd_name, rv)
         if rv is not None:
             return rv
         if cmd_name == "static-checks":
@@ -91,6 +99,7 @@ class MainGroupWithAliases(BreezeGroup):
                 "[special]prek install -f[/]\n",
             )
             sys.exit(1)
+        logger.debug("<<< Exiting get_command(ctx=%s,cmd_name=%s)", ctx, cmd_name)
         return None
 
 
@@ -120,6 +129,7 @@ class MainGroupWithAliases(BreezeGroup):
 @option_verbose
 @click.pass_context
 def main(ctx: click.Context, **kwargs: dict[str, Any]):
+    logger.debug(">>> Entering main(ctx=%s)", ctx)
     from airflow_breeze.commands.developer_commands import shell
 
     check_for_rosetta_environment()
@@ -128,12 +138,16 @@ def main(ctx: click.Context, **kwargs: dict[str, Any]):
 
     if not ctx.invoked_subcommand:
         ctx.forward(shell, extra_args={})
+        logger.debug("<<< Exiting main(ctx=%s)", ctx)
 
 
 def check_for_python_emulation():
+    logger.debug(">>> Entering check_for_python_emulation()")
     try:
         system_machine = subprocess.check_output(["uname", "-m"], text=True).strip()
+        logger.debug("check_for_python_emulation(): system_machine → %s", system_machine)
         python_machine = platform.uname().machine
+        logger.debug("check_for_python_emulation(): python_machine → %s", python_machine)
         if system_machine != python_machine:
             console_print(
                 f"\n\n[error]Your Python architecture is {python_machine} and "
@@ -144,8 +158,11 @@ def check_for_python_emulation():
                 "[warning]You likely installed your Python wrongly and you should "
                 "remove it and reinstall from scratch[/]\n"
             )
+            logger.info("check_for_python_emulation(): timeout → %s", timeout)
             from inputimeout import TimeoutOccurred, inputimeout
 
+            logger.debug("check_for_python_emulation(): prompt → %s", prompt)
+            logger.debug("check_for_python_emulation(): user_status → %s", user_status)
             try:
                 user_status = inputimeout(
                     prompt="Are you REALLY sure you want to continue? "
@@ -158,19 +175,25 @@ def check_for_python_emulation():
                 console_print("\nNo answer, exiting...")
                 sys.exit(1)
     except FileNotFoundError:
+        logger.error("Exception in check_for_python_emulation()", exc_info=True)
         pass
     except subprocess.CalledProcessError:
         pass
     except PermissionError:
         pass
+        logger.debug("<<< Exiting check_for_python_emulation()")
 
 
 def check_for_rosetta_environment():
+    logger.debug(">>> Entering check_for_rosetta_environment()")
     if sys.platform != "darwin" or platform.processor() == "i386":
+        logger.debug("<<< Exiting check_for_rosetta_environment()")
         return
 
     from inputimeout import TimeoutOccurred, inputimeout
 
+    logger.debug("check_for_rosetta_environment(): stderr → %s", stderr)
+    logger.debug("check_for_rosetta_environment(): text → %s", text)
     try:
         runs_in_rosetta = subprocess.check_output(
             ["sysctl", "-n", "sysctl.proc_translated"],
@@ -182,6 +205,7 @@ def check_for_rosetta_environment():
                 "\n\n[error]You are starting breeze in `rosetta 2` emulated environment on Mac[/]\n"
             )
             console_print("[warning]This is very bad and your Python is 10x slower as it is emulated[/]\n")
+            logger.info("check_for_rosetta_environment(): timeout → %s", timeout)
             console_print(
                 "You have emulated Python interpreter (Intel rather than ARM). You should check:\n\n"
                 '  * Your IDE (PyCharm/VSCode/Intellij): the "About" window should show `aarch64` '
@@ -204,6 +228,7 @@ def check_for_rosetta_environment():
         console_print("\nNo answer, exiting...")
         sys.exit(1)
     except subprocess.CalledProcessError:
+        logger.error("Exception in check_for_rosetta_environment()", exc_info=True)
         pass
     except PermissionError:
         pass
@@ -222,6 +247,7 @@ def check_for_rosetta_environment():
 @option_dry_run
 @option_answer
 def cleanup(all: bool):
+    logger.debug(">>> Entering cleanup(all=%s)", all)
     if all:
         console_print(
             "\n[info]Removing cache of parameters, clean up docker cache "
@@ -239,7 +265,9 @@ def cleanup(all: bool):
             "{{.Repository}}:{{.Tag}}",
         ]
         command_result = run_command(docker_images_command_to_execute, text=True, capture_output=True)
+        logger.debug("cleanup(all=%s): command_result → %s", all, command_result)
         images = command_result.stdout.splitlines() if command_result and command_result.stdout else []
+        logger.debug("cleanup(all=%s): images → %s", all, images)
         if images:
             console_print("[info]Removing images:[/]")
             for image in images:
@@ -252,6 +280,7 @@ def cleanup(all: bool):
             ]
             docker_rmi_command_to_execute.extend(images)
             given_answer = user_confirm("Are you sure with the removal?")
+            logger.debug("cleanup(all=%s): given_answer → %s", all, given_answer)
             if given_answer == Answer.YES:
                 run_command(docker_rmi_command_to_execute, check=False)
             elif given_answer == Answer.QUIT:
@@ -267,9 +296,11 @@ def cleanup(all: bool):
     if given_answer == Answer.YES:
         remove_docker_volumes()
     console_print("Pruning docker images")
+    logger.debug("cleanup(all=%s): check → %s", all, check)
     given_answer = user_confirm("Are you sure with the removal of docker images?")
     if given_answer == Answer.YES:
         system_prune_command_to_execute = ["docker", "system", "prune", "-f"]
+        logger.debug("cleanup(all=%s): system_prune_command_to_execute → %s", all, system_prune_command_to_execute)
         run_command(
             system_prune_command_to_execute,
             check=False,
@@ -318,4 +349,5 @@ def cleanup(all: bool):
             check=False,
         )
     elif given_answer == Answer.QUIT:
+        logger.debug("<<< Exiting cleanup(all=%s)", all)
         sys.exit(0)

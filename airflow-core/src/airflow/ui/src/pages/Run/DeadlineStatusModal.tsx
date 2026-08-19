@@ -28,6 +28,7 @@ import { useDeadlinesServiceGetDeadlines } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
 import { renderDuration } from "src/utils/datetimeUtils";
@@ -74,8 +75,10 @@ export const DeadlineStatusModal = ({
   const totalEntries = data?.total_entries ?? 0;
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setPage(1);
     onClose();
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
   return (

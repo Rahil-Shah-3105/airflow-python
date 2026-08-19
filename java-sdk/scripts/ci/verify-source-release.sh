@@ -52,8 +52,10 @@ tarball="$(cd "$(dirname "$tarball")" && pwd)/$(basename "$tarball")"
 work="$(mktemp -d)"
 tagco="$work/tagco"
 cleanup() {
+echo ">>> Entering cleanup()" >&2
   git -C "$REPO_ROOT" worktree remove --force "$tagco" >/dev/null 2>&1 || true
   rm -rf "$work"
+echo "<<< Exiting cleanup()" >&2
 }
 trap cleanup EXIT
 

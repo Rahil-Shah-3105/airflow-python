@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerVolumeHook(BaseHook):
@@ -68,6 +70,7 @@ class AzureContainerVolumeHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -82,12 +85,19 @@ class AzureContainerVolumeHook(BaseHook):
                 "resource_group": "Resource group name (required for Azure AD authentication)",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_container_volume_conn_id: str = "azure_container_volume_default") -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_container_volume_conn_id=%s)", azure_container_volume_conn_id)
         self.conn_id = azure_container_volume_conn_id
+        logger.debug("__init__(self=%s,azure_container_volume_conn_id=%s): self.conn_id → %s", self, azure_container_volume_conn_id, self.conn_id)
+        logger.debug("<<< Exiting __init__(azure_container_volume_conn_id=%s)", azure_container_volume_conn_id)
 
     def _get_field(self, extras, name):
+        logger.debug(">>> Entering _get_field(extras=%s,name=%s)", extras, name)
+        logger.debug("_get_field(self=%s,extras=%s,name=%s): conn_id → %s", self, extras, name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,name=%s)", extras, name)
         return get_field(
             conn_id=self.conn_id,
             conn_type=self.conn_type,
@@ -97,13 +107,24 @@ class AzureContainerVolumeHook(BaseHook):
 
     def get_storagekey(self, *, storage_account_name: str | None = None) -> str:
         """Get Azure File Volume storage key."""
+        logger.debug(">>> Entering get_storagekey(storage_account_name=%s)", storage_account_name)
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_storagekey(self=%s,storage_account_name=%s): conn → %s", self, storage_account_name, conn)
+        logger.debug("get_storagekey(storage_account_name=%s): conn → %s", storage_account_name, conn)
         extras = conn.extra_dejson
+        logger.debug("get_storagekey(self=%s,storage_account_name=%s): extras → %s", self, storage_account_name, extras)
         connection_string = self._get_field(extras, "connection_string")
+        logger.debug("get_storagekey(storage_account_name=%s): connection_string → %s", storage_account_name, connection_string)
+        logger.debug("get_storagekey(self=%s,storage_account_name=%s): connection_string → %s", self, storage_account_name, connection_string)
         if connection_string:
             for keyvalue in connection_string.split(";"):
                 key, value = keyvalue.split("=", 1)
                 if key == "AccountKey":
+                    logger.debug("get_storagekey(self=%s,storage_account_name=%s): workload_identity_tenant_id → %s", self, storage_account_name, workload_identity_tenant_id)
+                    logger.debug("get_storagekey(self=%s,storage_account_name=%s): managed_identity_client_id → %s", self, storage_account_name, managed_identity_client_id)
+                    logger.debug("get_storagekey(self=%s,storage_account_name=%s): subscription_id → %s", self, storage_account_name, subscription_id)
+                    logger.debug("get_storagekey(self=%s,storage_account_name=%s): resource_group → %s", self, storage_account_name, resource_group)
+                    logger.debug("get_storagekey(self=%s,storage_account_name=%s): credential → %s", self, storage_account_name, credential)
                     return value
 
         subscription_id = self._get_field(extras, "subscription_id")
@@ -121,6 +142,7 @@ class AzureContainerVolumeHook(BaseHook):
             )
             return storage_account_list_keys_result.as_dict()["keys"][0]["value"]
 
+        logger.debug("<<< Exiting get_storagekey(storage_account_name=%s)", storage_account_name)
         return cast("str", conn.password)
 
     def get_file_volume(

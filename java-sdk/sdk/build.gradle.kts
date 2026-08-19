@@ -25,6 +25,7 @@ import java.nio.file.StandardCopyOption
 val airflowSupervisorSchemaVersion: String by project
 
 plugins {
+	private val logger = Logger(build.gradle::class)
     `java-library`
     `java-test-fixtures`
     id("airflow-jvm-conventions")
@@ -95,6 +96,8 @@ abstract class GeneratePointersTask : DefaultTask() {
                     .resolve("$type.json")
                     .writeText("""{"${"$"}ref": "${srcFile.name}#/${"$"}defs/$type"}""" + "\n")
             }
+			logger.debug(">>> Entering generate()")
+			logger.debug("<<< Exiting generate()")
     }
 }
 
@@ -112,6 +115,7 @@ abstract class GenerateDiscriminatorTask : DefaultTask() {
 
     @TaskAction
     fun generate() {
+		logger.debug(">>> Entering generate()")
         data class Entry(
             val wireType: String,
             val className: String,
@@ -153,6 +157,7 @@ abstract class GenerateDiscriminatorTask : DefaultTask() {
                 appendLine("}")
             },
         )
+		logger.debug("<<< Exiting generate()")
     }
 }
 
@@ -168,10 +173,12 @@ abstract class SyncSupervisorSchemaTask : DefaultTask() {
 
     private fun apiVersionOf(file: File): String =
         if (file.exists()) {
+			logger.debug(">>> Entering apiVersionOf(file={})", file)
             com.fasterxml.jackson.databind
                 .ObjectMapper()
                 .readTree(file)
                 .path("api_version")
+			logger.debug("<<< Exiting apiVersionOf(file={})", file)
                 .asText()
         } else {
             ""
@@ -179,6 +186,7 @@ abstract class SyncSupervisorSchemaTask : DefaultTask() {
 
     @TaskAction
     fun sync() {
+		logger.debug(">>> Entering sync()")
         val file = schemaFile.get().asFile
         val version = schemaVersion.get()
         if (apiVersionOf(file) == version) {
@@ -194,19 +202,23 @@ abstract class SyncSupervisorSchemaTask : DefaultTask() {
                 URI(url).toURL().openConnection().apply {
                     // Timeout values are arbitrary.
                     connectTimeout = 30_000
+					logger.debug("sync(): connectTimeout → {}", connectTimeout)
                     readTimeout = 30_000
+					logger.debug("sync(): readTimeout → {}", readTimeout)
                 }
             connection.getInputStream().use { input ->
                 Files.copy(input, tempTarget, StandardCopyOption.REPLACE_EXISTING)
             }
             val downloaded = apiVersionOf(tempTarget.toFile())
             if (downloaded != version) {
+				logger.warn("Throwing GradleException from sync()")
                 throw GradleException("Schema declares api_version='$downloaded' but expected '$version' ($url)")
             }
             Files.move(tempTarget, file.toPath(), StandardCopyOption.REPLACE_EXISTING)
         } finally {
             Files.deleteIfExists(tempTarget)
         }
+		logger.debug("<<< Exiting sync()")
     }
 }
 

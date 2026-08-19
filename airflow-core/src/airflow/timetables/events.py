@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from pendulum import DateTime
 
     from airflow.timetables.base import TimeRestriction
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class EventsTimetable(Timetable):
@@ -75,9 +77,13 @@ class EventsTimetable(Timetable):
 
     @property
     def summary(self) -> str:
+        autoapi_log.debug(">>> Entering summary()")
+        autoapi_log.debug("<<< Exiting summary()")
         return self._summary
 
     def __repr__(self):
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("<<< Exiting __repr__()")
         return self.summary
 
     def next_dagrun_info(
@@ -109,6 +115,7 @@ class EventsTimetable(Timetable):
         return DagRunInfo.exact(next_event)
 
     def infer_manual_data_interval(self, *, run_after: DateTime) -> DataInterval:
+        autoapi_log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
         # If Timetable not restricted to events, run for the time specified
         if not self.restrict_to_events or not self.event_dates:
             return DataInterval.exact(run_after)
@@ -118,24 +125,34 @@ class EventsTimetable(Timetable):
         if run_after < self.event_dates[0]:
             return DataInterval.exact(self.event_dates[0])
         past_events = itertools.dropwhile(lambda when: when > run_after, self.event_dates[::-1])
+        autoapi_log.debug("infer_manual_data_interval(self=%s,run_after=%s): past_events → %s", self, run_after, past_events)
+        autoapi_log.debug("infer_manual_data_interval(self=%s,run_after=%s): most_recent_event → %s", self, run_after, most_recent_event)
         most_recent_event = next(past_events)
+        autoapi_log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
         return DataInterval.exact(most_recent_event)
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         return {
             "event_dates": [x.isoformat(sep="T") for x in self.event_dates],
             "restrict_to_events": self.restrict_to_events,
             "description": self.description,
             "_summary": self._summary,
         }
+        autoapi_log.debug("<<< Exiting serialize()")
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> Timetable:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
         timetable = cls(
             event_dates=[pendulum.DateTime.fromisoformat(x) for x in data["event_dates"]],
             restrict_to_events=data["restrict_to_events"],
             presorted=True,
             description=data["description"],
         )
+        autoapi_log.debug("deserialize(cls=%s,data=%s): timetable → %s", cls, data, timetable)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): event_dates → %s", cls, data, event_dates)
         timetable._summary = data["_summary"]
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): restrict_to_events → %s", cls, data, restrict_to_events)
         return timetable

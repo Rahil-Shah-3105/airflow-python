@@ -27,6 +27,7 @@ import type { ReactAppResponse } from "openapi/requests/types.gen";
 import { DurationChart } from "src/components/DurationChart";
 import { NeedsReviewButton } from "src/components/NeedsReviewButton";
 import TimeRangeSelector from "src/components/TimeRangeSelector";
+const logger = console;
 import { TrendCountButton } from "src/components/TrendCountButton";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { ReactPlugin } from "src/pages/ReactPlugin";
@@ -35,14 +36,17 @@ import { isStatePending, useAutoRefresh } from "src/utils";
 const defaultHour = "24";
 
 export const Overview = () => {
+logger.debug('>>> Entering Overview()');
   const { dagId = "", groupId, taskId } = useParams();
   const { t: translate } = useTranslation("dag");
 
   const now = dayjs();
+logger.debug(`Overview(): now → ${now}`);
   const [startDate, setStartDate] = useState(now.subtract(Number(defaultHour), "hour").toISOString());
   const [endDate, setEndDate] = useState(now.toISOString());
 
   const refetchInterval = useAutoRefresh({});
+logger.debug(`Overview(): refetchInterval → ${refetchInterval}`);
 
   const { data: failedTaskInstancesData, isLoading: isFailedTaskInstancesLoading } =
     useTaskInstanceServiceGetTaskInstances({
@@ -79,6 +83,7 @@ export const Overview = () => {
       .flatMap((plugin) => plugin.react_apps)
       .filter((plugin: ReactAppResponse) => plugin.destination === "task_overview") ?? [];
 
+logger.debug('<<< Exiting Overview()');
   return (
     <VStack alignItems="stretch" gap={4} m={4}>
       <Box css={{ "&:empty": { display: "none" } }} order={1}>

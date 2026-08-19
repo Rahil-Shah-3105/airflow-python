@@ -44,6 +44,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStudioNotebookHook]):
@@ -137,8 +139,12 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
     @property
     def _hook_parameters(self):
         params = super()._hook_parameters
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("_hook_parameters(self=%s): params → %s", self, params)
+        log.debug("_hook_parameters(): params → %s", params)
         if self.endpoint_url:
             params["endpoint_url"] = self.endpoint_url
+        log.debug("<<< Exiting _hook_parameters()")
         return params
 
     def _push_notebook_outputs(self, context: Context, notebook_run_id: str) -> dict[str, Any]:
@@ -152,6 +158,11 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
         :param notebook_run_id: The ID of the completed notebook run.
         :return: A flat dict containing notebook_run_id and all notebook outputs.
         """
+        log.debug(">>> Entering _push_notebook_outputs(context=%s,notebook_run_id=%s)", context, notebook_run_id)
+        log.debug("_push_notebook_outputs(self=%s,context=%s,notebook_run_id=%s): owning_project_identifier → %s", self, context, notebook_run_id, owning_project_identifier)
+        log.debug("_push_notebook_outputs(self=%s,context=%s,notebook_run_id=%s): domain_identifier → %s", self, context, notebook_run_id, domain_identifier)
+        log.debug("_push_notebook_outputs(self=%s,context=%s,notebook_run_id=%s): notebook_identifier → %s", self, context, notebook_run_id, notebook_identifier)
+        log.debug("_push_notebook_outputs(self=%s,context=%s,notebook_run_id=%s): outputs → %s", self, context, notebook_run_id, outputs)
         result: dict[str, Any] = {"notebook_run_id": notebook_run_id}
         context["ti"].xcom_push(key="notebook_run_id", value=notebook_run_id)
         outputs = self.hook.get_notebook_outputs(
@@ -164,9 +175,13 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
             for key, value in outputs.items():
                 context["ti"].xcom_push(key=f"{NOTEBOOK_OUTPUT_KEY_PREFIX}.{key}", value=value)
             result.update({f"{NOTEBOOK_OUTPUT_KEY_PREFIX}.{k}": v for k, v in outputs.items()})
+        log.debug("<<< Exiting _push_notebook_outputs(context=%s,notebook_run_id=%s)", context, notebook_run_id)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
         return result
 
     def execute(self, context: Context):
+        log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
         SageMakerUnifiedStudioLink.persist(
             context=context,
             operator=self,
@@ -184,6 +199,11 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
             timeout_configuration=self.timeout_configuration,
             workflow_name=workflow_name,
         )
+        log.debug("execute(self=%s,context=%s): workflow_name → %s", self, context, workflow_name)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): notebook_identifier → %s", self, context, notebook_identifier)
+        log.debug("execute(self=%s,context=%s): domain_identifier → %s", self, context, domain_identifier)
+        log.debug("execute(self=%s,context=%s): owning_project_identifier → %s", self, context, owning_project_identifier)
         notebook_run_id = response["id"]
         self.log.info("Started notebook run %s for notebook %s", notebook_run_id, self.notebook_identifier)
 
@@ -198,6 +218,8 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): client_token → %s", self, context, client_token)
+            log.debug("execute(self=%s,context=%s): notebook_parameters → %s", self, context, notebook_parameters)
         elif self.wait_for_completion:
             self.hook.wait_for_notebook_run(
                 notebook_run_id,
@@ -205,16 +227,24 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
                 waiter_delay=self.waiter_delay,
                 timeout_configuration=self.timeout_configuration,
             )
+            log.debug("execute(self=%s,context=%s): compute_configuration → %s", self, context, compute_configuration)
+            log.debug("execute(self=%s,context=%s): timeout_configuration → %s", self, context, timeout_configuration)
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            log.debug("execute(self=%s,context=%s): notebook_run_id → %s", self, context, notebook_run_id)
             return self._push_notebook_outputs(context, notebook_run_id)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return {"notebook_run_id": notebook_run_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event.get("status") != "success":
             raise RuntimeError(f"Notebook run did not succeed: {validated_event}")
 
         notebook_run_id = validated_event["notebook_run_id"]
+        log.debug("execute_complete(self=%s,context=%s,event=%s): notebook_run_id → %s", self, context, event, notebook_run_id)
         self.log.info("Notebook run %s completed for notebook %s", notebook_run_id, self.notebook_identifier)
         return self._push_notebook_outputs(context, notebook_run_id)

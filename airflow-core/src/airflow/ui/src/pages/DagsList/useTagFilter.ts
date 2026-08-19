@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,12 +27,15 @@ const { OFFSET, TAGS, TAGS_MATCH_MODE }: SearchParamsKeysType = SearchParamsKeys
 type TagMatchMode = "all" | "any";
 
 export const useTagFilter = () => {
+logger.debug('>>> Entering useTagFilter()');
   const [searchParams, setSearchParams] = useSearchParams();
   const [savedTags, setSavedTags] = useLocalStorage<Array<string>>(TAGS, []);
   const [savedTagMatchMode, setSavedTagMatchMode] = useLocalStorage<TagMatchMode>(TAGS_MATCH_MODE, "any");
 
   const urlTags = searchParams.getAll(TAGS);
+logger.debug(`useTagFilter(): urlTags → ${urlTags}`);
   const urlMatchMode = searchParams.get(TAGS_MATCH_MODE);
+logger.debug(`useTagFilter(): urlMatchMode → ${urlMatchMode}`);
 
   // URL params take precedence; fall back to localStorage when URL has no tags.
   const selectedTags = urlTags.length > 0 ? urlTags : savedTags;
@@ -43,6 +47,7 @@ export const useTagFilter = () => {
       : (urlMatchMode as TagMatchMode);
 
   const setSelectedTags = (tags: Array<string>) => {
+	logger.debug(`>>> Entering setSelectedTags(tags=${tags})`);
     searchParams.delete(TAGS);
     tags.forEach((tag) => {
       searchParams.append(TAGS, tag);
@@ -50,14 +55,18 @@ export const useTagFilter = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setSavedTags(tags);
+	logger.debug(`<<< Exiting setSelectedTags(tags=${tags})`);
   };
 
   const setTagFilterMode = (mode: TagMatchMode) => {
+	logger.debug(`>>> Entering setTagFilterMode(mode=${mode})`);
     searchParams.set(TAGS_MATCH_MODE, mode);
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setSavedTagMatchMode(mode);
+	logger.debug(`<<< Exiting setTagFilterMode(mode=${mode})`);
   };
 
+logger.debug('<<< Exiting useTagFilter()');
   return { selectedTags, setSelectedTags, setTagFilterMode, tagFilterMode };
 };

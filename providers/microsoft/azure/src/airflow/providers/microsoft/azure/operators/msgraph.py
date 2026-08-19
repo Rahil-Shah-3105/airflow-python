@@ -39,13 +39,17 @@ if TYPE_CHECKING:
     from msgraph_core import APIVersion
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 def default_event_handler(event: dict[Any, Any] | None = None, **context) -> Any:
+    logger.debug(">>> Entering default_event_handler(event=%s)", event)
     if event:
         if event.get("status") == "failure":
             raise AirflowException(event.get("message"))
 
+        logger.debug("<<< Exiting default_event_handler(event=%s)", event)
         return event.get("response")
 
 
@@ -163,6 +167,8 @@ class MSGraphAsyncOperator(BaseOperator):
         self.serializer: ResponseSerializer = serializer()
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.info("execute(self=%s,context=%s): url → %s", self, context, url)
         self.defer(
             trigger=MSGraphTrigger(
                 url=self.url,
@@ -182,6 +188,8 @@ class MSGraphAsyncOperator(BaseOperator):
             ),
             method_name=self.execute_complete.__name__,
         )
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(
         self,
@@ -261,10 +269,15 @@ class MSGraphAsyncOperator(BaseOperator):
                     return result
                 return [result]
             return result
+        logger.debug("pull_xcom(self=%s,context=%s): value → %s", self, context, value)
+        logger.warning("pull_xcom(self=%s,context=%s): key → %s", self, context, key)
+        logger.debug("pull_xcom(self=%s,context=%s): task_ids → %s", self, context, task_ids)
         return results
 
     def pull_xcom(self, context: Context | dict[str, Any]) -> list:
+        logger.debug(">>> Entering pull_xcom(context=%s)", context)
         map_index = context["ti"].map_index
+        logger.debug("pull_xcom(self=%s,context=%s): map_index → %s", self, context, map_index)
         value = list(
             context["ti"].xcom_pull(
                 key=self.key,
@@ -284,6 +297,8 @@ class MSGraphAsyncOperator(BaseOperator):
                 map_index,
                 value,
             )
+            logger.debug("pull_xcom(self=%s,context=%s): dag_id → %s", self, context, dag_id)
+            logger.debug("pull_xcom(self=%s,context=%s): map_indexes → %s", self, context, map_indexes)
         else:
             self.log.info(
                 "Pulled XCom with task_id '%s' and dag_id '%s' and key '%s': %s",
@@ -293,9 +308,11 @@ class MSGraphAsyncOperator(BaseOperator):
                 value,
             )
 
+        logger.debug("<<< Exiting pull_xcom(context=%s)", context)
         return value
 
     def push_xcom(self, context: Any, value) -> None:
+        logger.debug(">>> Entering push_xcom(context=%s,value=%s)", context, value)
         self.log.debug("do_xcom_push: %s", self.do_xcom_push)
         if self.do_xcom_push:
             self.log.info(
@@ -306,6 +323,7 @@ class MSGraphAsyncOperator(BaseOperator):
                 value,
             )
             context["ti"].xcom_push(key=self.key, value=value)
+            logger.debug("<<< Exiting push_xcom(context=%s,value=%s)", context, value)
 
     @staticmethod
     def paginate(
@@ -319,9 +337,15 @@ class MSGraphAsyncOperator(BaseOperator):
         )
 
     def trigger_next_link(self, response, method_name: str, context: Context) -> None:
+        logger.debug(">>> Entering trigger_next_link(response=%s,method_name=%s,context=%s)", response, method_name, context)
         if isinstance(response, dict):
             try:
                 with warnings.catch_warnings():
+                    logger.error("Exception in trigger_next_link(response=%s,method_name=%s,context=%s)", response, method_name, context, exc_info=True)
+                    logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): serializer → %s", self, response, method_name, context, serializer)
+                    logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): api_version → %s", self, response, method_name, context, api_version)
+                    logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): proxies → %s", self, response, method_name, context, proxies)
+                    logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): stacklevel → %s", self, response, method_name, context, stacklevel)
                     warnings.simplefilter("ignore", category=DeprecationWarning)
                     warnings.filterwarnings("ignore", category=UserWarning)
                     url, query_parameters = self.pagination_function(self, response, **context)  # type: ignore
@@ -331,6 +355,13 @@ class MSGraphAsyncOperator(BaseOperator):
                     AirflowProviderDeprecationWarning,
                     stacklevel=2,
                 )
+                logger.info("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): timeout → %s", self, response, method_name, context, timeout)
+                logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): conn_id → %s", self, response, method_name, context, conn_id)
+                logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): response_type → %s", self, response, method_name, context, response_type)
+                logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): query_parameters → %s", self, response, method_name, context, query_parameters)
+                logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): method → %s", self, response, method_name, context, method)
+                logger.info("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): url → %s", self, response, method_name, context, url)
+                logger.debug("trigger_next_link(self=%s,response=%s,method_name=%s,context=%s): trigger → %s", self, response, method_name, context, trigger)
                 url, query_parameters = self.pagination_function(self, response, context)  # type: ignore
 
             self.log.debug("url: %s", url)

@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 # Represents
@@ -52,18 +54,23 @@ class _Operation(Enum):
 
 # Handler to handle single result set of a SQL query
 def _single_result_row_handler(cursor):
+    logger.debug(">>> Entering _single_result_row_handler(cursor=%s)", cursor)
     records = cursor.fetchone()
+    logger.debug("_single_result_row_handler(cursor=%s): records → %s", cursor, records)
     if isinstance(records, list):
         return records[0]
     if records is None:
+        logger.debug("<<< Exiting _single_result_row_handler(cursor=%s)", cursor)
         return records
     raise TypeError(f"Unexpected results: {cursor.fetchone()!r}")
 
 
 # Providers given operation is setup or state operation
 def _determine_operation_context(operation):
+    logger.debug(">>> Entering _determine_operation_context(operation=%s)", operation)
     if operation == Constants.CC_CREATE_OPR or operation == Constants.CC_DROP_OPR:
         return _Operation.SETUP
+    logger.debug("<<< Exiting _determine_operation_context(operation=%s)", operation)
     return _Operation.STATE
 
 
@@ -103,11 +110,15 @@ class _TeradataComputeClusterOperator(BaseOperator):
 
     @cached_property
     def hook(self) -> TeradataHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return TeradataHook(teradata_conn_id=self.teradata_conn_id)
 
     @abstractmethod
     def execute(self, context: Context):
         pass
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -115,7 +126,9 @@ class _TeradataComputeClusterOperator(BaseOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         self._compute_cluster_execute_complete(event)
+        logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
     def _compute_cluster_execute(self, operation: str | None = None):
         # Verifies the provided compute profile name.
@@ -150,16 +163,30 @@ class _TeradataComputeClusterOperator(BaseOperator):
             else:
                 raise AirflowException(Constants.CC_ERR_VERSION_GET)
         except Exception:
+            logger.debug(">>> Entering _compute_cluster_execute(operation=%s)", operation)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): cg_status_query → %s", self, operation, cg_status_query)
+            logger.info("_compute_cluster_execute(operation)=%s: find operation took %s ms", operation, int((time.time() - __log_start) * 1000))
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): cg_status_result → %s", self, operation, cg_status_result)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): create_cg_query → %s", self, operation, create_cg_query)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): cp_status_query → %s", self, operation, cp_status_query)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): cp_status_result → %s", self, operation, cp_status_result)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): msg → %s", self, operation, msg)
+            logger.debug("_compute_cluster_execute(self=%s,operation=%s): create_cp_query → %s", self, operation, create_cp_query)
+            logger.debug("<<< Exiting _compute_cluster_execute(operation=%s)", operation)
             raise AirflowException(Constants.CC_ERR_VERSION_GET)
 
     def _compute_cluster_execute_complete(self, event: dict[str, Any]) -> None:
+        logger.debug(">>> Entering _compute_cluster_execute_complete(event=%s)", event)
         if event["status"] == "success":
+            logger.debug("<<< Exiting _compute_cluster_execute_complete(event=%s)", event)
             return event["message"]
         if event["status"] == "error":
             raise AirflowException(event["message"])
 
     def _handle_cc_status(self, operation_type, sql):
+        logger.debug(">>> Entering _handle_cc_status(operation_type=%s,sql=%s)", operation_type, sql)
         create_sql_result = self._hook_run(sql, handler=_single_result_row_handler)
+        logger.debug("_handle_cc_status(self=%s,operation_type=%s,sql=%s): create_sql_result → %s", self, operation_type, sql, create_sql_result)
         self.log.info(
             "%s query ran successfully. Differing to trigger to check status in db. Result from sql: %s",
             operation_type,
@@ -176,26 +203,41 @@ class _TeradataComputeClusterOperator(BaseOperator):
             ),
             method_name="execute_complete",
         )
+        logger.debug("_handle_cc_status(self=%s,operation_type=%s,sql=%s): trigger → %s", self, operation_type, sql, trigger)
+        logger.debug("_handle_cc_status(self=%s,operation_type=%s,sql=%s): teradata_conn_id → %s", self, operation_type, sql, teradata_conn_id)
+        logger.debug("_handle_cc_status(self=%s,operation_type=%s,sql=%s): compute_group_name → %s", self, operation_type, sql, compute_group_name)
+        logger.debug("_handle_cc_status(self=%s,operation_type=%s,sql=%s): compute_profile_name → %s", self, operation_type, sql, compute_profile_name)
 
+        logger.debug("<<< Exiting _handle_cc_status(operation_type=%s,sql=%s)", operation_type, sql)
         return create_sql_result
 
     def _hook_run(self, query, handler=None):
         try:
+            logger.debug(">>> Entering _hook_run(query=%s,handler=%s)", handler)
             if handler is not None:
                 return self.hook.run(query, handler=handler)
+            logger.debug("<<< Exiting _hook_run(query=%s,handler=%s)", handler)
             return self.hook.run(query)
         except Exception as ex:
             self.log.error(str(ex))
             raise
 
     def _get_initially_suspended(self, create_cp_query):
+        logger.debug(">>> Entering _get_initially_suspended(create_cp_query=%s)", create_cp_query)
+        logger.debug("_get_initially_suspended(self=%s,create_cp_query=%s): match → %s", self, create_cp_query, match)
+        logger.debug("_get_initially_suspended(create_cp_query=%s): match → %s", create_cp_query, match)
         initially_suspended = "FALSE"
+        logger.debug("_get_initially_suspended(self=%s,create_cp_query=%s): initially_suspended → %s", self, create_cp_query, initially_suspended)
+        logger.debug("_get_initially_suspended(create_cp_query=%s): initially_suspended → %s", create_cp_query, initially_suspended)
         pattern = r"INITIALLY_SUSPENDED\s*\(\s*'(TRUE|FALSE)'\s*\)"
+        logger.debug("_get_initially_suspended(create_cp_query=%s): pattern → %s", create_cp_query, pattern)
+        logger.debug("_get_initially_suspended(self=%s,create_cp_query=%s): pattern → %s", self, create_cp_query, pattern)
         # Search for the pattern in the input string
         match = re.search(pattern, create_cp_query, re.IGNORECASE)
         if match:
             # Get the value of INITIALLY_SUSPENDED
             initially_suspended = match.group(1).strip().upper()
+            logger.debug("<<< Exiting _get_initially_suspended(create_cp_query=%s)", create_cp_query)
         return initially_suspended
 
 
@@ -247,7 +289,10 @@ class TeradataComputeClusterProvisionOperator(_TeradataComputeClusterOperator):
         self.compute_attribute = compute_attribute
 
     def _build_ccp_setup_query(self):
+        logger.debug(">>> Entering _build_ccp_setup_query()")
         create_cp_query = "CREATE COMPUTE PROFILE " + self.compute_profile_name
+        logger.debug("_build_ccp_setup_query(): create_cp_query → %s", create_cp_query)
+        logger.debug("_build_ccp_setup_query(self=%s): create_cp_query → %s", self, create_cp_query)
         if self.compute_group_name:
             create_cp_query = create_cp_query + " IN " + self.compute_group_name
         if self.compute_map is not None:
@@ -256,6 +301,7 @@ class TeradataComputeClusterProvisionOperator(_TeradataComputeClusterOperator):
             create_cp_query = create_cp_query + ", INSTANCE TYPE = " + self.query_strategy
         if self.compute_attribute is not None:
             create_cp_query = create_cp_query + " USING " + self.compute_attribute
+            logger.debug("<<< Exiting _build_ccp_setup_query()")
         return create_cp_query
 
     def execute(self, context: Context):
@@ -270,6 +316,7 @@ class TeradataComputeClusterProvisionOperator(_TeradataComputeClusterOperator):
 
     def _compute_cluster_execute(self, operation: str | None = None):
         super()._compute_cluster_execute("Provision")
+        logger.debug(">>> Entering _compute_cluster_execute(operation=%s)", operation)
         if self.compute_group_name:
             cg_status_query = (
                 "SELECT  count(1) FROM DBC.ComputeGroups WHERE UPPER(ComputeGroupName) = UPPER('"

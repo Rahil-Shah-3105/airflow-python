@@ -26,6 +26,7 @@ import { useEditConnection } from "src/queries/useEditConnection";
 
 import ConnectionForm from "./ConnectionForm";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 type Props = {
   readonly connection: ConnectionResponse;
@@ -33,6 +34,7 @@ type Props = {
 };
 
 const EditConnectionButton = ({ connection, disabled }: Props) => {
+logger.debug(`>>> Entering EditConnectionButton(connection=${connection},disabled=${disabled})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const initialConnectionValue: ConnectionBody = {
@@ -52,10 +54,13 @@ const EditConnectionButton = ({ connection, disabled }: Props) => {
   });
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setError(undefined);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug(`<<< Exiting EditConnectionButton(connection=${connection},disabled=${disabled})`);
   return (
     <>
       <IconButton disabled={disabled} label={translate("connections.edit")} onClick={onOpen}>

@@ -30,6 +30,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook
 
 if TYPE_CHECKING:
     from datetime import datetime
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def prepare_event_data(
@@ -102,12 +104,14 @@ class PagerdutyEventsHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["port", "login", "schema", "host", "extra"],
             "relabeling": {
                 "password": "Pagerduty Integration key",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self, integration_key: str | None = None, pagerduty_events_conn_id: str | None = None
@@ -232,11 +236,16 @@ class PagerdutyEventsHook(BaseHook):
         return client.send_change_event(payload=payload, links=links)
 
     def test_connection(self):
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("test_connection(): client → %s", client)
+        logger.debug("test_connection(self=%s): client → %s", self, client)
         try:
             client = pagerduty.EventsApiV2Client(self.integration_key)
             client.resolve("some_dedup_key_that_dont_exist")
         except Exception:
+            logger.error("Exception in test_connection()", exc_info=True)
             return False, "connection test failed, invalid routing key"
+        logger.debug("<<< Exiting test_connection()")
         return True, "connection tested successfully"
 
 
@@ -281,13 +290,17 @@ class PagerdutyEventsAsyncHook(HttpAsyncHook):
 
     async def get_integration_key(self) -> str:
         """Get integration key from the connection."""
+        logger.debug(">>> Entering get_integration_key()")
         if self.integration_key:
             return self.integration_key
 
         if self.pagerduty_events_conn_id is not None:
             conn = await get_async_connection(self.pagerduty_events_conn_id)
+            logger.debug("get_integration_key(self=%s): conn → %s", self, conn)
             self.integration_key = conn.password
+            logger.debug("get_integration_key(self=%s): self.integration_key → %s", self, self.integration_key)
             if self.integration_key:
+                logger.debug("<<< Exiting get_integration_key()")
                 return self.integration_key
 
         raise AirflowException(

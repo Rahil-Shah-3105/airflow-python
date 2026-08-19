@@ -22,6 +22,7 @@ import { LuUserRoundPen } from "react-icons/lu";
 import { Link } from "react-router-dom";
 
 import type { HITLDetail } from "openapi/requests/types.gen";
+const logger = console;
 import { HITLReviewModal } from "src/components/HITLReview/HITLReviewModal.tsx";
 import { StateBadge } from "src/components/StateBadge";
 import { Tooltip } from "src/components/ui";
@@ -31,10 +32,12 @@ type Props = {
 };
 
 export const NeedsReviewBadge = ({ pendingActions }: Props) => {
+logger.debug(`>>> Entering NeedsReviewBadge(pendingActions=${pendingActions})`);
   const { t: translate } = useTranslation("hitl");
   const { onClose, onOpen, open } = useDisclosure();
 
   if (pendingActions.length === 0) {
+logger.debug(`<<< Exiting NeedsReviewBadge(pendingActions=${pendingActions})`);
     return undefined;
   }
 

@@ -28,9 +28,14 @@ if TYPE_CHECKING:
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 from airflow.utils.strings import to_boolean
+import logging
+logger = logging.getLogger(__name__)
+import airflow.logging_config as alc
 
 
+from airflow.utils.log.logging_mixin import ExternalLoggingMixin, LoggingMixin
 class OpenSearchClientArguments(TypedDict, total=False):
+    from airflow.logging_config import _ActiveLoggingConfig, get_remote_task_log
     """Typed arguments to the open search client."""
 
     hosts: str | list[dict] | None
@@ -87,11 +92,19 @@ class OpenSearchHook(BaseHook):
 
     @cached_property
     def conn(self):
+        logger.debug(">>> Entering conn()")
+        logger.debug("<<< Exiting conn()")
+        logger.debug("client(): hosts → %s", hosts)
+        logger.debug("client(self=%s): use_ssl → %s", self, use_ssl)
+        logger.debug("client(self=%s): verify_certs → %s", self, verify_certs)
+        logger.debug("client(self=%s): connection_class → %s", self, connection_class)
         return self.get_connection(self.conn_id)
 
     @cached_property
     def client(self) -> OpenSearch:
         """This function is intended for Operators that forward high level client objects."""
+        logger.debug(">>> Entering client()")
+        logger.debug("client(self=%s): hosts → %s", self, hosts)
         client_args: OpenSearchClientArguments = dict(
             hosts=[{"host": self.conn.host, "port": self.conn.port}],
             use_ssl=self.use_ssl,
@@ -113,6 +126,9 @@ class OpenSearchHook(BaseHook):
         if self.conn.login and self.conn.password:
             client_args["http_auth"] = (self.conn.login, self.conn.password)
         client = OpenSearch(**client_args)
+        logger.debug("client(self=%s): client → %s", self, client)
+        logger.debug("client(): client → %s", client)
+        logger.debug("<<< Exiting client()")
         return client
 
     def search(self, query: dict, index_name: str, **kwargs: Any) -> Any:
@@ -122,8 +138,10 @@ class OpenSearchHook(BaseHook):
         :param query: The query for the search against OpenSearch.
         :param index_name: The name of the index to search against
         """
+        logger.debug(">>> Entering search(query=%s,index_name=%s)", query, index_name)
         if self.log_query:
             self.log.info("Searching %s with Query: %s", index_name, query)
+        logger.debug("<<< Exiting search(query=%s,index_name=%s)", index_name)
         return self.client.search(body=query, index=index_name, **kwargs)
 
     def index(self, document: dict, index_name: str, doc_id: int, **kwargs: Any) -> Any:
@@ -134,6 +152,8 @@ class OpenSearchHook(BaseHook):
         :param index_name: the name of the index that this document will be associated with
         :param doc_id: the numerical identifier that will be used to identify the document on the index.
         """
+        logger.debug(">>> Entering index(document=%s,index_name=%s,doc_id=%s)", document, index_name, doc_id)
+        logger.debug("<<< Exiting index(document=%s,index_name=%s,doc_id=%s)", document, index_name, doc_id)
         return self.client.index(index=index_name, id=doc_id, body=document, **kwargs)
 
     def delete(self, index_name: str, query: dict | None = None, doc_id: int | None = None) -> Any:
@@ -145,11 +165,13 @@ class OpenSearchHook(BaseHook):
             identify documents to delete.
         :param doc_id: The identifier of the document to delete.
         """
+        logger.debug(">>> Entering delete(index_name=%s,query=%s,doc_id=%s)", index_name, query, doc_id)
         if query is not None:
             if self.log_query:
                 self.log.info("Deleting from %s using Query: %s", index_name, query)
             return self.client.delete_by_query(index=index_name, body=query)
         if doc_id is not None:
+            logger.debug("<<< Exiting delete(index_name=%s,query=%s,doc_id=%s)", index_name, query, doc_id)
             return self.client.delete(index=index_name, id=doc_id)
         raise AirflowException(
             "To delete a document you must include one of either a query or a document id."
@@ -158,6 +180,7 @@ class OpenSearchHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for OpenSearch Connection."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema"],
             "relabeling": {

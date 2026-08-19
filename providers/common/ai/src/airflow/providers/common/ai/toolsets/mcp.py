@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MCPToolset(AbstractToolset[Any]):
@@ -63,7 +65,7 @@ class MCPToolset(AbstractToolset[Any]):
 
     :param mcp_conn_id: Airflow connection ID for the MCP server.
     :param tool_prefix: Optional prefix prepended to tool names
-        (e.g. ``"weather"`` → ``"weather_get_forecast"``).
+    (e.g. ``"weather"`` → ``"weather_get_forecast"``).
     :param token_provider: Optional zero-argument callable returning a bearer
         token string, overriding the connection ``password`` for HTTP/SSE auth.
         Called once, the first time this toolset establishes a connection.
@@ -89,9 +91,18 @@ class MCPToolset(AbstractToolset[Any]):
 
     @property
     def id(self) -> str:
+        log.debug(">>> Entering id()")
+        log.debug("<<< Exiting id()")
+        log.debug("_get_server(self=%s): token_provider → %s", self, token_provider)
+        log.debug("_get_server(self=%s): env_provider → %s", self, env_provider)
+        log.debug("_get_server(): self._server → %s", self._server)
         return f"mcp-{self._mcp_conn_id}"
 
     def _get_server(self) -> Any:
+        log.debug(">>> Entering _get_server()")
+        log.debug("_get_server(self=%s): tool_prefix → %s", self, tool_prefix)
+        log.debug("_get_server(self=%s): mcp_conn_id → %s", self, mcp_conn_id)
+        log.debug("_get_server(self=%s): hook → %s", self, hook)
         if self._server is None:
             from airflow.providers.common.ai.hooks.mcp import MCPHook
 
@@ -102,18 +113,25 @@ class MCPToolset(AbstractToolset[Any]):
                 env_provider=self._env_provider,
             )
             self._server = hook.get_conn()
+        log.debug("<<< Exiting _get_server()")
         return self._server
 
     async def __aenter__(self) -> Self:
+        log.debug(">>> Entering __aenter__()")
         await self._get_server().__aenter__()
+        log.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(self, *args: Any) -> bool | None:
+        log.debug(">>> Entering __aexit__()")
         if self._server is not None:
             return await self._server.__aexit__(*args)
+        log.debug("<<< Exiting __aexit__()")
         return None
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
+        log.debug(">>> Entering get_tools(ctx=%s)", ctx)
+        log.debug("<<< Exiting get_tools(ctx=%s)", ctx)
         return await self._get_server().get_tools(ctx)
 
     async def call_tool(

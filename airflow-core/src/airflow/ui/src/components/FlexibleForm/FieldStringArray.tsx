@@ -22,8 +22,10 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 export const FieldStringArray = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldStringArray(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
@@ -53,7 +55,9 @@ export const FieldStringArray = ({ name, namespace = "default", onUpdate }: Flex
   };
 
   const value = Array.isArray(param.value) ? param.value.join("\n") : [];
+logger.debug(`FieldStringArray(name=${name},namespace=${namespace},onUpdate=${onUpdate}): value → ${value}`);
 
+logger.debug(`<<< Exiting FieldStringArray(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <Textarea
       disabled={disabled}

@@ -35,6 +35,7 @@ try:
         from openlineage.client.generated.base import JobFacet
     except ImportError:  # Old OpenLineage client is used
         from openlineage.client.facet import BaseFacet as JobFacet  # type: ignore[assignment]
+        log = structlog.get_logger(__name__)
 
     @define
     class BigQueryJobRunFacet(RunFacet):
@@ -58,6 +59,8 @@ try:
                 "openlineage/BigQueryJobRunFacet.json"
             )
 
+    log.debug(">>> Entering _get_schema()")
+    log.debug("<<< Exiting _get_schema()")
     @define
     class CloudStorageTransferJobFacet(JobFacet):
         """
@@ -91,6 +94,8 @@ try:
 
         @staticmethod
         def _get_schema() -> str:
+            log.debug(">>> Entering _get_schema()")
+            log.debug("<<< Exiting _get_schema()")
             return (
                 "https://raw.githubusercontent.com/apache/airflow/"
                 f"providers-google/{provider_version}/airflow/providers/google/"
@@ -160,6 +165,8 @@ except ImportError:  # OpenLineage is not available
         This function creates and returns a None value, used as a placeholder when the OpenLineage client
         library is available. It represents an action that has no effect.
         """
+        log.debug(">>> Entering create_no_op()")
+        log.debug("<<< Exiting create_no_op()")
         return None
 
     BigQueryJobRunFacet = create_no_op  # type: ignore[misc, assignment]

@@ -47,6 +47,8 @@ from pathlib import Path
 
 import graphviz
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -64,13 +66,20 @@ NOTE = ("#fffde7", "#f9a825")  # caption
 
 
 def _label(title: str, sub: str | None = None) -> str:
+    autoapi_log.debug(">>> Entering _label(title=%s,sub=%s)", title, sub)
+    autoapi_log.debug("_label(title=%s,sub=%s): html → %s", title, sub, html)
     html = f"<<b>{title}</b>"
     if sub:
         html += f'<br/><font point-size="11" color="#37474f">{sub}</font>'
+    autoapi_log.debug("<<< Exiting _label(title=%s,sub=%s)", title, sub)
     return html + ">"
 
 
 def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str, str]) -> None:
+    autoapi_log.debug(">>> Entering _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): label → %s", g, node_id, title, sub, shape, theme, label)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): style → %s", g, node_id, title, sub, shape, theme, style)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): fillcolor → %s", g, node_id, title, sub, shape, theme, fillcolor)
     fill, border = theme
     style = "filled" if shape in ("box3d", "cylinder", "component", "note") else "rounded,filled"
     g.node(
@@ -83,12 +92,17 @@ def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str
         penwidth="2",
         margin="0.18,0.12",
     )
+    autoapi_log.debug("<<< Exiting _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
 
 
 def generate_native_language_sdk_architecture_diagram():
+    autoapi_log.debug(">>> Entering generate_native_language_sdk_architecture_diagram()")
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): image_file → %s", image_file)
     image_file = MY_DIR / f"{MY_FILENAME}.png"
     console.print(f"[bright_blue]Generating architecture image {image_file}")
 
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): rankdir → %s", rankdir)
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): g → %s", g)
     g = graphviz.Digraph("native_language_sdk_architecture")
     g.attr(
         rankdir="TB",
@@ -102,12 +116,16 @@ def generate_native_language_sdk_architecture_diagram():
         compound="true",
     )
     g.attr("node", fontname="Helvetica", fontsize="13", fontcolor="#102027")
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): splines → %s", splines)
     g.attr("edge", fontname="Helvetica", fontsize="10", penwidth="1.8", color="#546e7a")
 
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): nodesep → %s", nodesep)
     # ------------------------------------------------------------------ #
     # Worker host — compiled native OS processes, no Python runtime.
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): ranksep → %s", ranksep)
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_host") as host:
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): pad → %s", pad)
         host.attr(
             label="Worker host — native OS processes (compiled binary · no Python runtime)",
             labelloc="t",
@@ -120,6 +138,7 @@ def generate_native_language_sdk_architecture_diagram():
             margin="18",
         )
 
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): bgcolor → %s", bgcolor)
         with host.subgraph(name="cluster_worker") as worker:
             worker.attr(
                 label="Edge-worker process   ·   long-running compiled binary",
@@ -132,6 +151,7 @@ def generate_native_language_sdk_architecture_diagram():
                 fontname="Helvetica-Bold",
                 margin="14",
             )
+            autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): fontname → %s", fontname)
             _node(
                 worker,
                 "worker",
@@ -150,6 +170,7 @@ def generate_native_language_sdk_architecture_diagram():
             )
             worker.edge("worker", "edge_client", style="dotted", color=GO[1], arrowhead="none")
 
+            autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): compound → %s", compound)
         with host.subgraph(name="cluster_bundle") as bundle:
             bundle.attr(
                 label="Dag bundle plugin process   ·   go-plugin (gRPC) subprocess   ·   runs USER CODE",
@@ -162,6 +183,7 @@ def generate_native_language_sdk_architecture_diagram():
                 fontname="Helvetica-Bold",
                 margin="14",
             )
+            autoapi_log.error("Exception in generate_native_language_sdk_architecture_diagram()", exc_info=True)
             _node(
                 bundle,
                 "gotask",
@@ -180,8 +202,10 @@ def generate_native_language_sdk_architecture_diagram():
                 theme=GO,
             )
             bundle.edge("gotask", "tei_client", style="dotted", color=GO[1], arrowhead="none")
+            autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): labelloc → %s", labelloc)
 
         # Worker launches the bundle plugin and invokes the task over gRPC.
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): style → %s", style)
         g.edge(
             "worker",
             "gotask",
@@ -191,8 +215,11 @@ def generate_native_language_sdk_architecture_diagram():
             penwidth="2.2",
         )
 
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): fillcolor → %s", fillcolor)
     # ------------------------------------------------------------------ #
     # Airflow API server — separate process / host.
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): color → %s", color)
+    autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): penwidth → %s", penwidth)
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_server") as server:
         server.attr(
@@ -206,6 +233,7 @@ def generate_native_language_sdk_architecture_diagram():
             fontname="Helvetica-Bold",
             margin="16",
         )
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): fontsize → %s", fontsize)
         _node(server, "edge_api", "Edge Executor API", "(edge provider)", shape="component", theme=EDGE)
         _node(
             server,
@@ -217,6 +245,7 @@ def generate_native_language_sdk_architecture_diagram():
         )
         _node(server, "metadata_db", "Metadata DB", "", shape="cylinder", theme=NEUTRAL)
         server.edge("edge_api", "metadata_db", style="dotted", color=EDGE[1], dir="both")
+        autoapi_log.debug("generate_native_language_sdk_architecture_diagram(): margin → %s", margin)
         server.edge("execution_api", "metadata_db", style="dotted", color=API[1], dir="both")
 
     g.edge(
@@ -252,6 +281,7 @@ def generate_native_language_sdk_architecture_diagram():
 
     g.render(outfile=str(image_file), format="png", cleanup=True)
     console.print(f"[green]Generated architecture image {image_file}")
+    autoapi_log.debug("<<< Exiting generate_native_language_sdk_architecture_diagram()")
 
 
 if __name__ == "__main__":

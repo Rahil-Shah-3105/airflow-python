@@ -29,12 +29,14 @@ import {
 import { PiQueue } from "react-icons/pi";
 
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 
 type Props = {
   readonly state?: TaskInstanceState | null;
 } & IconBaseProps;
 
 export const StateIcon = ({ state, ...rest }: Props) => {
+logger.debug(`>>> Entering StateIcon(state=${state},rest=${rest})`);
   // false positive eslint - we have a default.
   // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
   switch (state) {
@@ -65,6 +67,7 @@ export const StateIcon = ({ state, ...rest }: Props) => {
     case "upstream_failed":
       return <LuCircleFadingArrowUp {...rest} />;
     default:
+	logger.debug(`<<< Exiting StateIcon(state=${state},rest=${rest})`);
       return <LuCircleDashed {...rest} />;
   }
 };

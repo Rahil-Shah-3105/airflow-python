@@ -45,12 +45,18 @@ log = logging.getLogger(__name__)
 
 
 def _list_asset_aliases(args, *, session: Session) -> tuple[Any, type[BaseModel]]:
+    log.debug(">>> Entering _list_asset_aliases(args=%s,session=%s)", args, session)
     aliases = session.scalars(select(AssetAliasModel).order_by(AssetAliasModel.name))
+    log.debug("_list_asset_aliases(args=%s,session=%s): aliases → %s", args, session, aliases)
+    log.debug("<<< Exiting _list_asset_aliases(args=%s,session=%s)", args, session)
     return aliases, AssetAliasResponse
 
 
 def _list_assets(args, *, session: Session) -> tuple[Any, type[BaseModel]]:
+    log.debug(">>> Entering _list_assets(args=%s,session=%s)", args, session)
     assets = session.scalars(select(AssetModel).order_by(AssetModel.name))
+    log.debug("_list_assets(args=%s,session=%s): assets → %s", args, session, assets)
+    log.debug("<<< Exiting _list_assets(args=%s,session=%s)", args, session)
     return assets, AssetResponse
 
 
@@ -59,37 +65,48 @@ def _list_assets(args, *, session: Session) -> tuple[Any, type[BaseModel]]:
 @provide_session
 def asset_list(args, *, session: Session = NEW_SESSION) -> None:
     """Display assets in the command line."""
+    log.debug(">>> Entering asset_list(args=%s,session=%s)", args, session)
     if args.alias:
         data, model_cls = _list_asset_aliases(args, session=session)
     else:
         data, model_cls = _list_assets(args, session=session)
+        log.debug("<<< Exiting asset_list(args=%s,session=%s)", args, session)
 
     def detail_mapper(asset: Any) -> dict[str, Any]:
+        log.debug(">>> Entering detail_mapper(asset=%s)", asset)
         model = model_cls.model_validate(asset)
+        log.debug("detail_mapper(asset=%s): model → %s", asset, model)
+        log.debug("<<< Exiting detail_mapper(asset=%s)", asset)
         return model.model_dump(mode="json", include=args.columns)
 
     AirflowConsole().print_as(data=data, output=args.output, mapper=detail_mapper)
 
 
 def _detail_asset_alias(args, *, session: Session) -> BaseModel:
+    log.debug(">>> Entering _detail_asset_alias(args=%s,session=%s)", args, session)
     if not args.name:
         raise SystemExit("Required --name with --alias")
     if args.uri:
         raise SystemExit("Cannot use --uri with --alias")
 
     alias = session.scalar(select(AssetAliasModel).where(AssetAliasModel.name == args.name))
+    log.debug("_detail_asset_alias(args=%s,session=%s): alias → %s", args, session, alias)
     if alias is None:
         raise SystemExit(f"Asset alias with name {args.name} does not exist.")
 
+    log.debug("<<< Exiting _detail_asset_alias(args=%s,session=%s)", args, session)
     return AssetAliasResponse.model_validate(alias)
 
 
 def _detail_asset(args, *, session: Session) -> BaseModel:
+    log.debug(">>> Entering _detail_asset(args=%s,session=%s)", args, session)
     if not args.name and not args.uri:
         raise SystemExit("Either --name or --uri is required")
 
     stmt = select(AssetModel)
+    log.debug("_detail_asset(args=%s,session=%s): stmt → %s", args, session, stmt)
     select_message_parts = []
+    log.debug("_detail_asset(args=%s,session=%s): select_message_parts → %s", args, session, select_message_parts)
     if args.name:
         stmt = stmt.where(AssetModel.name == args.name)
         select_message_parts.append(f"name {args.name}")
@@ -97,13 +114,16 @@ def _detail_asset(args, *, session: Session) -> BaseModel:
         stmt = stmt.where(AssetModel.uri == args.uri)
         select_message_parts.append(f"URI {args.uri}")
     asset_it = iter(session.scalars(stmt.limit(2)))
+    log.debug("_detail_asset(args=%s,session=%s): asset_it → %s", args, session, asset_it)
     select_message = " and ".join(select_message_parts)
+    log.debug("_detail_asset(args=%s,session=%s): select_message → %s", args, session, select_message)
 
     if (asset := next(asset_it, None)) is None:
         raise SystemExit(f"Asset with {select_message} does not exist.")
     if next(asset_it, None) is not None:
         raise SystemExit(f"More than one asset exists with {select_message}.")
 
+    log.debug("<<< Exiting _detail_asset(args=%s,session=%s)", args, session)
     return AssetResponse.model_validate(asset)
 
 
@@ -112,18 +132,23 @@ def _detail_asset(args, *, session: Session) -> BaseModel:
 @provide_session
 def asset_details(args, *, session: Session = NEW_SESSION) -> None:
     """Display details of an asset."""
+    log.debug(">>> Entering asset_details(args=%s,session=%s)", args, session)
     if args.alias:
         model = _detail_asset_alias(args, session=session)
+        log.debug("asset_details(args=%s,session=%s): model → %s", args, session, model)
     else:
         model = _detail_asset(args, session=session)
 
     model_data = model.model_dump(mode="json")
+    log.debug("asset_details(args=%s,session=%s): model_data → %s", args, session, model_data)
     if args.output in ["table", "plain"]:
         data = [{"property_name": key, "property_value": value} for key, value in model_data.items()]
+        log.debug("asset_details(args=%s,session=%s): data → %s", args, session, data)
     else:
         data = [model_data]
 
     AirflowConsole().print_as(data=data, output=args.output)
+    log.debug("<<< Exiting asset_details(args=%s,session=%s)", args, session)
 
 
 @deprecated_for_airflowctl("airflowctl assets materialize")
@@ -136,11 +161,14 @@ def asset_materialize(args, *, session: Session = NEW_SESSION) -> None:
     This is done by finding the DAG with the asset defined as outlet, and create
     a run for that DAG.
     """
+    log.debug(">>> Entering asset_materialize(args=%s,session=%s)", args, session)
     if not args.name and not args.uri:
         raise SystemExit("Either --name or --uri is required")
 
     stmt = select(TaskOutletAssetReference.dag_id).join(TaskOutletAssetReference.asset)
+    log.debug("asset_materialize(args=%s,session=%s): stmt → %s", args, session, stmt)
     select_message_parts = []
+    log.debug("asset_materialize(args=%s,session=%s): select_message_parts → %s", args, session, select_message_parts)
     if args.name:
         stmt = stmt.where(AssetModel.name == args.name)
         select_message_parts.append(f"name {args.name}")
@@ -148,12 +176,20 @@ def asset_materialize(args, *, session: Session = NEW_SESSION) -> None:
         stmt = stmt.where(AssetModel.uri == args.uri)
         select_message_parts.append(f"URI {args.uri}")
     dag_id_it = iter(session.scalars(stmt.group_by(TaskOutletAssetReference.dag_id).limit(2)))
+    log.debug("asset_materialize(args=%s,session=%s): dag_id_it → %s", args, session, dag_id_it)
     select_message = " and ".join(select_message_parts)
+    log.debug("asset_materialize(args=%s,session=%s): select_message → %s", args, session, select_message)
 
     if (dag_id := next(dag_id_it, None)) is None:
         raise SystemExit(f"Asset with {select_message} does not exist.")
     if next(dag_id_it, None) is not None:
         raise SystemExit(f"More than one DAG materializes asset with {select_message}.")
+        log.debug("asset_materialize(args=%s,session=%s): triggering_user_name → %s", args, session, triggering_user_name)
+        log.debug("asset_materialize(args=%s,session=%s): run_type → %s", args, session, run_type)
+        log.debug("asset_materialize(args=%s,session=%s): triggered_by → %s", args, session, triggered_by)
+        log.debug("asset_materialize(args=%s,session=%s): user → %s", args, session, user)
+        log.debug("asset_materialize(args=%s,session=%s): dag_id → %s", args, session, dag_id)
+        log.debug("asset_materialize(args=%s,session=%s): dagrun → %s", args, session, dagrun)
 
     try:
         user = getuser()
@@ -169,7 +205,9 @@ def asset_materialize(args, *, session: Session = NEW_SESSION) -> None:
     )
     if dagrun is not None:
         data = [DAGRunResponse.model_validate(dagrun).model_dump(mode="json")]
+        log.debug("asset_materialize(args=%s,session=%s): data → %s", args, session, data)
     else:
         data = []
 
+    log.debug("<<< Exiting asset_materialize(args=%s,session=%s)", args, session)
     AirflowConsole().print_as(data=data, output=args.output)
