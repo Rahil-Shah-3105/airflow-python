@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -41,9 +42,12 @@ const COMBO_ALIASES: Record<string, string> = {
  * label like `"⌘ ⇧ F"`. `metaKey` is the platform's meta key symbol (`⌘`/`Ctrl`).
  */
 export const formatShortcutCombo = (combo: string, metaKey: string): string => {
+logger.debug(`>>> Entering formatShortcutCombo(combo=${combo},metaKey=${metaKey})`);
   const alias = COMBO_ALIASES[combo.toLowerCase()];
 
+logger.debug(`formatShortcutCombo(combo=${combo},metaKey=${metaKey}): alias → ${alias}`);
   if (alias !== undefined) {
+logger.debug(`<<< Exiting formatShortcutCombo(combo=${combo},metaKey=${metaKey})`);
     return alias;
   }
 

@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -30,6 +31,7 @@ import (
 )
 
 func TestSocketLogHandlerBasicOutput(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerBasicOutput(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -47,9 +49,11 @@ func TestSocketLogHandlerBasicOutput(t *testing.T) {
 	assert.Equal(t, "info", entry["level"])
 	assert.Equal(t, "val1", entry["key1"])
 	assert.Contains(t, entry, "timestamp")
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerBasicOutput(t=%v)", t)
 }
 
 func TestSocketLogHandlerLevelFiltering(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerLevelFiltering(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelWarn)
 	logger := slog.New(handler)
@@ -65,9 +69,11 @@ func TestSocketLogHandlerLevelFiltering(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(lines[0]), &entry))
 	assert.Equal(t, "should appear", entry["event"])
 	assert.Equal(t, "warn", entry["level"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerLevelFiltering(t=%v)", t)
 }
 
 func TestSocketLogHandlerBuffering(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerBuffering(t=%v)", t)
 	// Create handler without a writer — messages should be buffered.
 	handler := NewSocketLogHandler(nil, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -87,9 +93,12 @@ func TestSocketLogHandlerBuffering(t *testing.T) {
 	logger.Info("direct message")
 	lines = strings.Split(strings.TrimSpace(buf.String()), "\n")
 	assert.Len(t, lines, 3)
+	logritelog.Default().Printf("TestSocketLogHandlerBuffering(t=%v): lines → %v", t, lines)
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerBuffering(t=%v)", t)
 }
 
 func TestSocketLogHandlerWithAttrs(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerWithAttrs(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).With("component", "test")
@@ -99,9 +108,11 @@ func TestSocketLogHandlerWithAttrs(t *testing.T) {
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "test", entry["component"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerWithAttrs(t=%v)", t)
 }
 
 func TestSocketLogHandlerWithGroup(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerWithGroup(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).WithGroup("grp")
@@ -111,6 +122,7 @@ func TestSocketLogHandlerWithGroup(t *testing.T) {
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "val", entry["grp.key"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerWithGroup(t=%v)", t)
 }
 
 // TestSocketLogHandlerInlineGroup verifies that an inline slog.Group passed as
@@ -119,6 +131,7 @@ func TestSocketLogHandlerWithGroup(t *testing.T) {
 // unexported slog.Value would otherwise drop every field, so task code logging
 // with slog.Group would silently lose data.
 func TestSocketLogHandlerInlineGroup(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerInlineGroup(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -133,12 +146,14 @@ func TestSocketLogHandlerInlineGroup(t *testing.T) {
 	assert.Equal(t, "GET", entry["req.method"])
 	assert.EqualValues(t, 200, entry["req.code"])
 	assert.NotContains(t, entry, "req")
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerInlineGroup(t=%v)", t)
 }
 
 // TestSocketLogHandlerInlineGroupUnderActiveGroup verifies that an inline group
 // is further qualified by any group active at Handle time, so the dotted prefix
 // stacks (outer.req.method).
 func TestSocketLogHandlerInlineGroupUnderActiveGroup(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerInlineGroupUnderActiveGroup(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).WithGroup("outer")
@@ -148,11 +163,13 @@ func TestSocketLogHandlerInlineGroupUnderActiveGroup(t *testing.T) {
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "GET", entry["outer.req.method"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerInlineGroupUnderActiveGroup(t=%v)", t)
 }
 
 // TestSocketLogHandlerGroupViaWithAttrs verifies that a group added through
 // With() (a pre-configured attr) is expanded the same way as an inline group.
 func TestSocketLogHandlerGroupViaWithAttrs(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerGroupViaWithAttrs(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).With(slog.Group("req", slog.String("method", "GET")))
@@ -163,11 +180,13 @@ func TestSocketLogHandlerGroupViaWithAttrs(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "GET", entry["req.method"])
 	assert.NotContains(t, entry, "req")
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerGroupViaWithAttrs(t=%v)", t)
 }
 
 // TestSocketLogHandlerEmptyGroupOmitted verifies that a group with no attrs is
 // dropped entirely, matching the slog.Handler contract.
 func TestSocketLogHandlerEmptyGroupOmitted(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerEmptyGroupOmitted(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -178,9 +197,11 @@ func TestSocketLogHandlerEmptyGroupOmitted(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.NotContains(t, entry, "empty")
 	assert.Equal(t, "yes", entry["kept"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerEmptyGroupOmitted(t=%v)", t)
 }
 
 func TestSocketLogHandlerKeyMapping(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerKeyMapping(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -199,6 +220,7 @@ func TestSocketLogHandlerKeyMapping(t *testing.T) {
 	assert.False(t, hasMsg)
 	_, hasTime := entry["time"]
 	assert.False(t, hasTime)
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerKeyMapping(t=%v)", t)
 }
 
 // TestSocketLogHandlerStringifiesErrorAttr verifies that an attribute whose
@@ -206,6 +228,7 @@ func TestSocketLogHandlerKeyMapping(t *testing.T) {
 // resolution the underlying struct's unexported fields would be marshaled as
 // "{}", silently dropping the message.
 func TestSocketLogHandlerStringifiesErrorAttr(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerStringifiesErrorAttr(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -215,6 +238,7 @@ func TestSocketLogHandlerStringifiesErrorAttr(t *testing.T) {
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "boom", entry["error"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerStringifiesErrorAttr(t=%v)", t)
 }
 
 // logValuerAttr is an slog.LogValuer that resolves to a string. Used to
@@ -222,6 +246,7 @@ func TestSocketLogHandlerStringifiesErrorAttr(t *testing.T) {
 type logValuerAttr string
 
 func (l logValuerAttr) LogValue() slog.Value {
+	logritelog.Default().Printf(">>> Entering LogValue()")
 	return slog.StringValue(string(l) + ":resolved")
 }
 
@@ -229,6 +254,7 @@ func (l logValuerAttr) LogValue() slog.Value {
 // value implements slog.LogValuer has Resolve() called before marshaling,
 // matching the behaviour of slog.NewJSONHandler.
 func TestSocketLogHandlerResolvesLogValuer(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerResolvesLogValuer(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler)
@@ -238,6 +264,7 @@ func TestSocketLogHandlerResolvesLogValuer(t *testing.T) {
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
 	assert.Equal(t, "hello:resolved", entry["field"])
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerResolvesLogValuer(t=%v)", t)
 }
 
 // TestSocketLogHandlerWithAttrsBeforeWithGroup verifies that attributes added
@@ -248,6 +275,7 @@ func TestSocketLogHandlerResolvesLogValuer(t *testing.T) {
 // current group prefix at Handle time would break this and silently re-key
 // pre-group attrs.
 func TestSocketLogHandlerWithAttrsBeforeWithGroup(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerWithAttrsBeforeWithGroup(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).With("a", 1).WithGroup("g").With("b", 2)
@@ -282,6 +310,7 @@ func TestSocketLogHandlerWithAttrsBeforeWithGroup(t *testing.T) {
 		entry["g.c"],
 		"record-level attr must be qualified by the active group",
 	)
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerWithAttrsBeforeWithGroup(t=%v)", t)
 }
 
 // TestSocketLogHandlerNestedGroups verifies that nested WithGroup calls
@@ -289,6 +318,7 @@ func TestSocketLogHandlerWithAttrsBeforeWithGroup(t *testing.T) {
 // between two WithGroup calls only sees the groups that were active at its
 // WithAttrs call site (not the later one).
 func TestSocketLogHandlerNestedGroups(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSocketLogHandlerNestedGroups(t=%v)", t)
 	var buf bytes.Buffer
 	handler := NewSocketLogHandler(&buf, slog.LevelDebug)
 	logger := slog.New(handler).WithGroup("outer").With("a", 1).WithGroup("inner").With("b", 2)
@@ -297,8 +327,10 @@ func TestSocketLogHandlerNestedGroups(t *testing.T) {
 
 	var entry map[string]any
 	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &entry))
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 
 	assert.EqualValues(t, 1, entry["outer.a"], "a was added under outer only")
 	assert.EqualValues(t, 2, entry["outer.inner.b"], "b was added under outer.inner")
 	assert.EqualValues(t, 3, entry["outer.inner.c"], "record attr inherits outer.inner")
+	logritelog.Default().Printf("<<< Exiting TestSocketLogHandlerNestedGroups(t=%v)", t)
 }

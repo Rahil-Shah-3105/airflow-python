@@ -43,6 +43,7 @@ class _IgnoreRule(Protocol):
         ``base_dir`` and ``definition_file`` should be absolute paths.
         """
 
+    log.debug("<<< Exiting compile(pattern=%s,base_dir=%s,definition_file=%s)", pattern, base_dir, definition_file)
     @staticmethod
     def match(path: Path, rules: list[_IgnoreRule]) -> bool:
         """Match a candidate absolute path against a list of rules."""
@@ -63,6 +64,10 @@ class _RegexpIgnoreRule(NamedTuple):
             log.warning("Ignoring invalid regex '%s' from %s: %s", pattern, definition_file, e)
             return None
 
+    log.debug(">>> Entering compile(pattern=%s,base_dir=%s,definition_file=%s)", pattern, base_dir, definition_file)
+    log.debug("compile(pattern=%s,base_dir=%s,definition_file=%s): relative_to → %s", pattern, base_dir, definition_file, relative_to)
+    log.debug("compile(pattern=%s,base_dir=%s,definition_file=%s): raw_pattern → %s", pattern, base_dir, definition_file, raw_pattern)
+    log.debug("compile(pattern=%s,base_dir=%s,definition_file=%s): ignore_pattern → %s", pattern, base_dir, definition_file, ignore_pattern)
     @staticmethod
     def match(path: Path, rules: list[_IgnoreRule]) -> bool:
         """Match a list of ignore rules against the supplied path."""
@@ -71,6 +76,12 @@ class _RegexpIgnoreRule(NamedTuple):
                 raise ValueError(f"_RegexpIgnoreRule cannot match rules of type: {type(rule)}")
             if rule.pattern.search(str(path.relative_to(rule.base_dir))) is not None:
                 return True
+        log.debug(">>> Entering match(path=%s,rules=%s)", path, rules)
+        log.debug("match(path=%s,rules=%s): matched → %s", path, rules, matched)
+        log.debug("match(path=%s,rules=%s): is_dir → %s", path, rules, is_dir)
+        log.debug("match(path=%s,rules=%s): rel_obj → %s", path, rules, rel_obj)
+        log.debug("match(path=%s,rules=%s): rel_path → %s", path, rules, rel_path)
+        log.debug("<<< Exiting match(path=%s,rules=%s)", path, rules)
         return False
 
 
@@ -84,6 +95,7 @@ class _GlobIgnoreRule(NamedTuple):
     @staticmethod
     def compile(pattern: str, base_dir: Path, definition_file: Path) -> _IgnoreRule | None:
         """Build an ignore rule from the supplied glob pattern and log a useful warning if it is invalid."""
+        log.debug(">>> Entering compile(pattern=%s,base_dir=%s,definition_file=%s)", pattern, base_dir, definition_file)
         relative_to: Path | None = None
         if pattern.strip() == "/":
             # "/" doesn't match anything in gitignore

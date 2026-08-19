@@ -29,6 +29,8 @@ from airflow.providers.samba.hooks.samba import SambaHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveToSambaOperator(BaseOperator):
@@ -65,11 +67,15 @@ class HiveToSambaOperator(BaseOperator):
         self.hql = hql
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.hql = self.hql.strip().rstrip(";")
         with NamedTemporaryFile() as tmp_file:
             self.log.info("Fetching file from Hive")
             hive = HiveServer2Hook(hiveserver2_conn_id=self.hiveserver2_conn_id)
+            logger.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
             hive.to_csv(self.hql, csv_filepath=tmp_file.name, hive_conf=context_to_airflow_vars(context))
             self.log.info("Pushing to samba")
             samba = SambaHook(samba_conn_id=self.samba_conn_id)
+            logger.debug("execute(self=%s,context=%s): samba → %s", self, context, samba)
+            logger.debug("<<< Exiting execute(context=%s)", context)
             samba.push_from_local(self.destination_filepath, tmp_file.name)

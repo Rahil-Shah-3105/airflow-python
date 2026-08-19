@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from kubernetes.client import models as k8s
+import logging
+log = logging.getLogger(__name__)
 
 
 def convert_secret(secret_name: str) -> k8s.V1EnvFromSource:
@@ -26,6 +28,8 @@ def convert_secret(secret_name: str) -> k8s.V1EnvFromSource:
     :param secret_name:
     :return:
     """
+    log.debug(">>> Entering convert_secret(secret_name=<redacted>)")
+    log.debug("<<< Exiting convert_secret(secret_name=<redacted>)")
     return k8s.V1EnvFromSource(secret_ref=k8s.V1SecretEnvSource(name=secret_name))
 
 
@@ -36,5 +40,8 @@ def convert_image_pull_secrets(image_pull_secrets: str) -> list[k8s.V1LocalObjec
     :param image_pull_secrets: comma separated string that contains secrets
     :return:
     """
+    log.debug(">>> Entering convert_image_pull_secrets(image_pull_secrets=<redacted>)")
     secrets = image_pull_secrets.split(",")
+    log.debug("convert_image_pull_secrets(image_pull_secrets=<redacted>): secrets → <redacted>")
+    log.debug("<<< Exiting convert_image_pull_secrets(image_pull_secrets=<redacted>)")
     return [k8s.V1LocalObjectReference(name=secret) for secret in secrets]

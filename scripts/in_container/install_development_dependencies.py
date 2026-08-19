@@ -33,6 +33,8 @@ import sys
 
 from in_container_utils import AIRFLOW_ROOT_PATH, click, console, run_command
 from packaging.requirements import Requirement
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.command()
@@ -51,11 +53,15 @@ from packaging.requirements import Requirement
     help="Running in GitHub Actions",
 )
 def install_development_dependencies(constraint: str, github_actions: bool):
+    logger.debug(">>> Entering install_development_dependencies(constraint=%s,github_actions=%s)", constraint, github_actions)
     pyproject_toml_of_devel_commons = (AIRFLOW_ROOT_PATH / "devel-common" / "pyproject.toml").read_text()
+    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): pyproject_toml_of_devel_commons → %s", constraint, github_actions, pyproject_toml_of_devel_commons)
     development_dependencies: list[str] = []
     in_devel_common_dependencies = False
+    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): in_devel_common_dependencies → %s", constraint, github_actions, in_devel_common_dependencies)
     for line in pyproject_toml_of_devel_commons.splitlines():
         stripped_line = line.strip()
+        logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): stripped_line → %s", constraint, github_actions, stripped_line)
         if stripped_line.startswith("dependencies = ["):
             in_devel_common_dependencies = True
             continue
@@ -64,14 +70,20 @@ def install_development_dependencies(constraint: str, github_actions: bool):
         if in_devel_common_dependencies:
             if not stripped_line.startswith("#"):
                 dependency = stripped_line.strip('",')
+                logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): dependency → %s", constraint, github_actions, dependency)
                 requirement = Requirement(dependency)
+                logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): requirement → %s", constraint, github_actions, requirement)
                 marker = requirement.marker
+                logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): marker → %s", constraint, github_actions, marker)
                 if marker and not marker.evaluate():
                     continue
                 dep = dependency.split(";")[0]
                 if dep.startswith("apache-airflow-devel-common"):
                     local_dep = dep[len("apache-airflow-") :]
+                    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): local_dep → %s", constraint, github_actions, local_dep)
+                    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): providers_dependencies → %s", constraint, github_actions, providers_dependencies)
                     dep = f"{AIRFLOW_ROOT_PATH}/{local_dep}"
+                    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): dep → %s", constraint, github_actions, dep)
                 development_dependencies.append(dep)
     providers_dependencies = json.loads(
         (AIRFLOW_ROOT_PATH / "generated" / "provider_dependencies.json").read_text()
@@ -89,7 +101,9 @@ def install_development_dependencies(constraint: str, github_actions: bool):
     )
     development_dependencies.extend(shared_distributions)
     command = ["uv", "pip", "install", *development_dependencies, "--constraints", constraint]
+    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): command → %s", constraint, github_actions, command)
     result = run_command(command, check=False, github_actions=github_actions)
+    logger.debug("install_development_dependencies(constraint=%s,github_actions=%s): result → %s", constraint, github_actions, result)
     if result.returncode != 0:
         console.print("[yellow]Failed to install development dependencies with constraints[/]\n")
         console.print("Trying without constraints\n")
@@ -98,6 +112,7 @@ def install_development_dependencies(constraint: str, github_actions: bool):
         if result.returncode != 0:
             console.print("[red]Failed to install development dependencies even without constraints[/]")
             sys.exit(1)
+            logger.debug("<<< Exiting install_development_dependencies(constraint=%s,github_actions=%s)", constraint, github_actions)
 
 
 if __name__ == "__main__":

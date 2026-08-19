@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCrawlerSensor(AwsBaseSensor[GlueCrawlerHook]):
@@ -60,11 +62,18 @@ class GlueCrawlerSensor(AwsBaseSensor[GlueCrawlerHook]):
 
     def __init__(self, *, crawler_name: str, **kwargs) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(crawler_name=%s)", crawler_name)
         self.crawler_name = crawler_name
+        log.debug("__init__(self=%s,crawler_name=%s): self.crawler_name → %s", self, crawler_name, self.crawler_name)
         self.success_statuses = "SUCCEEDED"
+        log.debug("__init__(self=%s,crawler_name=%s): self.success_statuses → %s", self, crawler_name, self.success_statuses)
+        log.debug("__init__(crawler_name=%s): self.success_statuses → %s", crawler_name, self.success_statuses)
         self.errored_statuses = ("FAILED", "CANCELLED")
+        log.debug("__init__(crawler_name=%s): self.errored_statuses → %s", crawler_name, self.errored_statuses)
+        log.debug("<<< Exiting __init__(crawler_name=%s)", crawler_name)
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Poking for AWS Glue crawler: %s", self.crawler_name)
         crawler_state = self.hook.get_crawler(self.crawler_name)["State"]
         if crawler_state == "READY":
@@ -74,4 +83,5 @@ class GlueCrawlerSensor(AwsBaseSensor[GlueCrawlerHook]):
                 self.log.info("Status: %s", crawler_status)
                 return True
             raise AirflowException(f"Status: {crawler_status}")
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False

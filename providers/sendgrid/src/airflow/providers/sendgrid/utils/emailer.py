@@ -123,12 +123,17 @@ def send_email(
 
 
 def _post_sendgrid_mail(mail_data: dict, conn_id: str = "sendgrid_default") -> None:
+    log.debug(">>> Entering _post_sendgrid_mail(mail_data=%s,conn_id=%s)", mail_data, conn_id)
     conn = BaseHook.get_connection(conn_id)
+    log.debug("_post_sendgrid_mail(mail_data=%s,conn_id=%s): conn → %s", mail_data, conn_id, conn)
     api_key = conn.password
     sendgrid_client = sendgrid.SendGridAPIClient(api_key=api_key)
+    log.debug("_post_sendgrid_mail(mail_data=%s,conn_id=%s): api_key → %s", mail_data, conn_id, api_key)
+    log.debug("_post_sendgrid_mail(mail_data=%s,conn_id=%s): sendgrid_client → %s", mail_data, conn_id, sendgrid_client)
     response = sendgrid_client.client.mail.send.post(request_body=mail_data)
     # 2xx status code.
     if 200 <= response.status_code < 300:
+        log.debug("_post_sendgrid_mail(mail_data=%s,conn_id=%s): response → %s", mail_data, conn_id, response)
         log.info(
             "Email with subject %s is successfully sent to recipients: %s",
             mail_data["subject"],
@@ -139,4 +144,5 @@ def _post_sendgrid_mail(mail_data: dict, conn_id: str = "sendgrid_default") -> N
             "Failed to send out email with subject %s, status code: %s",
             mail_data["subject"],
             response.status_code,
+        log.debug("<<< Exiting _post_sendgrid_mail(mail_data=%s,conn_id=%s)", mail_data, conn_id)
         )

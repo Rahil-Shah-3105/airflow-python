@@ -15,13 +15,17 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_docs_url(page: str | None = None) -> str:
     """Prepare link to Airflow documentation."""
+    autoapi_log.debug(">>> Entering get_docs_url(page=%s)", page)
     from airflow.version import version
 
     if any(suffix in version for suffix in ["dev", "a", "b"]):
+        autoapi_log.debug("get_docs_url(page=%s): result → %s", page, result)
         result = (
             "http://apache-airflow-docs.s3-website.eu-central-1.amazonaws.com/docs/apache-airflow/stable/"
         )
@@ -29,4 +33,5 @@ def get_docs_url(page: str | None = None) -> str:
         result = f"https://airflow.apache.org/docs/apache-airflow/{version}/"
     if page:
         result = result + page
+    autoapi_log.debug("<<< Exiting get_docs_url(page=%s)", page)
     return result

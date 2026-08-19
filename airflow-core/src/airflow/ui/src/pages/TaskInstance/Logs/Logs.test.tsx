@@ -17,6 +17,7 @@
  * under the License.
  */
 import "@testing-library/jest-dom";
+const logger = console;
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeAll } from "vitest";
 
@@ -34,6 +35,7 @@ beforeAll(() => {
 });
 
 const waitForLogs = async () => {
+logger.debug('>>> Entering waitForLogs()');
   await waitFor(() => expect(screen.getByTestId("virtualized-list")).toBeInTheDocument());
 
   // Wait for virtualized items to be rendered - they might not all be visible initially
@@ -48,6 +50,7 @@ const waitForLogs = async () => {
   });
 
   fireEvent.scroll(screen.getByTestId("virtualized-list"), { target: { scrollTop: ITEM_HEIGHT * 2 } });
+logger.debug('<<< Exiting waitForLogs()');
 };
 
 describe("Task log source", () => {
@@ -414,6 +417,7 @@ describe("Task log search", () => {
     await waitForLogs();
 
     const expectRenderedLineNumber = async (pattern: RegExp, expectedLineNumber: number) => {
+	logger.debug(`>>> Entering expectRenderedLineNumber(pattern=${pattern},expectedLineNumber=${expectedLineNumber})`);
       const row = (await screen.findByText(pattern)).closest('[data-testid^="virtualized-item-"]');
 
       expect(row).not.toBeNull();
@@ -423,6 +427,7 @@ describe("Task log search", () => {
       expect(anchor).not.toBeNull();
 
       expect(Number(anchor?.id)).toBe(expectedLineNumber);
+	logger.debug(`<<< Exiting expectRenderedLineNumber(pattern=${pattern},expectedLineNumber=${expectedLineNumber})`);
     };
 
     const summaryPre = screen.getByTestId("summary-Pre task execution logs");

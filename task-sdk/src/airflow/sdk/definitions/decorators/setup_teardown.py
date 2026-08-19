@@ -33,6 +33,7 @@ try:
     from airflow.providers.standard.decorators.python import python_task
 except (ImportError, AttributeError):
     from airflow.decorators import python_task  # type: ignore
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def setup_task(func: Callable) -> Callable:
@@ -73,15 +74,20 @@ def teardown_task(_func=None, *, on_failure_fail_dagrun: bool = False) -> Callab
     """
 
     def teardown(func: Callable) -> Callable:
+        log.debug(">>> Entering teardown(func=%s)", func)
         # Using FunctionType here since _TaskDecorator is also a callable
         if isinstance(func, types.FunctionType):
             func = python_task(func)
+            log.debug("teardown(func=%s): func → %s", func, func)
         if isinstance(func, _TaskGroupFactory):
             raise AirflowException("Task groups cannot be marked as setup or teardown.")
         func = cast("_TaskDecorator", func)
 
         func.is_teardown = True
+        log.debug("teardown(func=%s): func.is_teardown → %s", func, func.is_teardown)
         func.on_failure_fail_dagrun = on_failure_fail_dagrun
+        log.debug("teardown(func=%s): func.on_failure_fail_dagrun → %s", func, func.on_failure_fail_dagrun)
+        log.debug("<<< Exiting teardown(func=%s)", func)
         return func
 
     if _func is None:
@@ -93,11 +99,16 @@ class ContextWrapper(list):
     """A list subclass that has a context manager that pushes setup/teardown tasks to the context."""
 
     def __init__(self, tasks: list[BaseOperator | XComArg]):
+        log.debug(">>> Entering __init__(tasks=%s)", tasks)
         self.tasks = tasks
+        log.debug("__init__(self=%s,tasks=%s): self.tasks → %s", self, tasks, self.tasks)
         super().__init__(tasks)
+        log.debug("<<< Exiting __init__(tasks=%s)", tasks)
 
     def __enter__(self):
+        log.debug(">>> Entering __enter__()")
         operators = []
+        log.debug("__enter__(self=%s): operators → %s", self, operators)
         for task in self.tasks:
             if isinstance(task, BaseOperator):
                 operators.append(task)
@@ -109,10 +120,14 @@ class ContextWrapper(list):
             # means we have XComArgs
             operators = [task.operator for task in self.tasks]
         SetupTeardownContext.push_setup_teardown_task(operators)
+        log.debug("<<< Exiting __enter__()")
         return SetupTeardownContext
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        log.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
+        log.debug("__exit__(self=%s,exc_type=%s,exc_val=%s,exc_tb=%s): SetupTeardownContext → %s", self, exc_type, exc_val, exc_tb, SetupTeardownContext)
         SetupTeardownContext.set_work_task_roots_and_leaves()
+        log.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
 
 context_wrapper = ContextWrapper

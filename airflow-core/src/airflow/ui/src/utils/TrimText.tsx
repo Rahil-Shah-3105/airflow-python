@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,8 +26,11 @@ import { capitalize } from "./capitalize";
 import { trimText } from "./trimTextFn";
 
 const formatKey = (key: string): string => {
+logger.debug(`>>> Entering formatKey(key=${key})`);
   const formatted = capitalize(key).replaceAll("_", " ");
 
+logger.debug(`formatKey(key=${key}): formatted → ${formatted}`);
+logger.debug(`<<< Exiting formatKey(key=${key})`);
   return formatted;
 };
 

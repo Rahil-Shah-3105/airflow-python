@@ -62,12 +62,16 @@ def require_openlineage_version(
         raise ValueError(err_msg)
 
     def decorator(func):
+        log.debug(">>> Entering decorator(func=%s)", func)
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            log.debug(">>> Entering wrapper()")
             if provider_min_version:
                 try:
                     provider_version: str = metadata.version("apache-airflow-providers-openlineage")
+                    log.debug("wrapper(): provider_version → %s", provider_version)
                 except metadata.PackageNotFoundError:
+                    log.error("Exception in wrapper()", exc_info=True)
                     try:
                         from airflow.providers.openlineage import __version__ as provider_version
                     except (ImportError, AttributeError, ModuleNotFoundError):
@@ -86,6 +90,7 @@ def require_openlineage_version(
             if client_min_version:
                 try:
                     client_version: str = metadata.version("openlineage-python")
+                    log.debug("wrapper(): client_version → %s", client_version)
                 except metadata.PackageNotFoundError:
                     raise AirflowOptionalProviderFeatureException(
                         f"OpenLineage client not found, skipping function `{func.__name__}` execution"
@@ -98,6 +103,7 @@ def require_openlineage_version(
                         f"skipping function `{func.__name__}` execution"
                     )
 
+            log.debug("<<< Exiting wrapper()")
             return func(*args, **kwargs)
 
         return wrapper

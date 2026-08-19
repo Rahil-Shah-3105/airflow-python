@@ -38,8 +38,10 @@ logger = logging.getLogger(__name__)
 
 
 def _status_signal() -> signal.Signals:
+    logger.debug(">>> Entering _status_signal()")
     if IS_WINDOWS:
         return signal.SIGBREAK  # type: ignore[attr-defined]
+    logger.debug("<<< Exiting _status_signal()")
     return signal.SIGUSR2
 
 
@@ -48,10 +50,12 @@ SIG_STATUS = _status_signal()
 
 def write_pid_to_pidfile(pid_file_path: str):
     """Write PIDs for Edge Workers to disk, handling existing PID files."""
+    logger.debug(">>> Entering write_pid_to_pidfile(pid_file_path=%s)", pid_file_path)
     if Path(pid_file_path).exists():
         # Handle existing PID files on disk
         logger.info("An existing PID file has been found: %s.", pid_file_path)
         pid_stored_in_pid_file = read_pid_from_pidfile(pid_file_path)
+        logger.debug("write_pid_to_pidfile(pid_file_path=%s): pid_stored_in_pid_file → %s", pid_file_path, pid_stored_in_pid_file)
         if os.getpid() == pid_stored_in_pid_file:
             raise SystemExit("A PID file has already been written")
         # PID file was written by dead or already running instance
@@ -66,23 +70,33 @@ def write_pid_to_pidfile(pid_file_path: str):
         remove_existing_pidfile(pid_file_path)
     logger.debug("PID file written to %s.", pid_file_path)
     write_pid(pid_file_path)
+    logger.debug("<<< Exiting write_pid_to_pidfile(pid_file_path=%s)", pid_file_path)
 
 
 def pid_file_path(pid_file: str | None) -> str:
+    logger.debug(">>> Entering pid_file_path(pid_file=%s)", pid_file)
+    logger.debug("<<< Exiting pid_file_path(pid_file=%s)", pid_file)
     return cli_utils.setup_locations(process=EDGE_WORKER_PROCESS_NAME, pid=pid_file)[0]
 
 
 def get_pid(pid_file: str | None) -> int:
+    logger.debug(">>> Entering get_pid(pid_file=%s)", pid_file)
     pid = read_pid_from_pidfile(pid_file_path(pid_file))
+    logger.debug("get_pid(pid_file=%s): pid → %s", pid_file, pid)
     if not pid:
         logger.warning("Could not find PID of worker.")
         sys.exit(1)
+    logger.debug("<<< Exiting get_pid(pid_file=%s)", pid_file)
     return pid
 
 
 def status_file_path(pid_file: str | None) -> str:
+    logger.debug(">>> Entering status_file_path(pid_file=%s)", pid_file)
+    logger.debug("<<< Exiting status_file_path(pid_file=%s)", pid_file)
     return cli_utils.setup_locations(process=EDGE_WORKER_PROCESS_NAME, pid=pid_file)[1]
 
 
 def maintenance_marker_file_path(pid_file: str | None) -> str:
+    logger.debug(">>> Entering maintenance_marker_file_path(pid_file=%s)", pid_file)
+    logger.debug("<<< Exiting maintenance_marker_file_path(pid_file=%s)", pid_file)
     return cli_utils.setup_locations(process=EDGE_WORKER_PROCESS_NAME, pid=pid_file)[1][:-4] + ".in"

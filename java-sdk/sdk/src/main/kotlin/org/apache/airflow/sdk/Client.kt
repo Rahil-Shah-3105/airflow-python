@@ -56,6 +56,7 @@ class Client internal constructor(
   internal val details: StartupDetails,
   internal val impl: Client,
 ) {
+private val logger = Logger(Client::class)
   internal companion object {
     /**
      * Default XCom key used for a task's return value ({@value}).
@@ -72,6 +73,8 @@ class Client internal constructor(
    */
   fun getConnection(id: String): Connection =
     with(impl.getConnection(id)) {
+	logger.debug(">>> Entering getConnection(id={})", id)
+      logger.error("Exception in getConnection(id={}): {}", id, e.message, e)
       Connection(
         id = connId,
         type = connType,
@@ -84,6 +87,14 @@ class Client internal constructor(
         port = (port as Number?)?.toInt(),
         extra = extra,
       )
+	logger.warn("getConnection(id={}): password → {}", id, password)
+	logger.info("getConnection(id={}): port → {}", id, port)
+	logger.info("getConnection(id={}): host → {}", id, host)
+	logger.debug("getConnection(id={}): extra → {}", id, extra)
+	logger.debug("getConnection(id={}): type → {}", id, type)
+	logger.debug("getConnection(id={}): schema → {}", id, schema)
+	logger.debug("getConnection(id={}): login → {}", id, login)
+	logger.debug("<<< Exiting getConnection(id={})", id)
     }
 
   /**
@@ -94,6 +105,7 @@ class Client internal constructor(
    * @throws ApiError if the API call fails.
    */
   fun getVariable(key: String): Any? = impl.getVariable(key).value
+logger.debug(">>> Entering getVariable(key={})", key)
 
   /**
    * Reads an XCom value pushed by another task.
@@ -115,6 +127,7 @@ class Client internal constructor(
    * "collective result" is returned. Results from all mapped instances are
    * aggregated into a list, ordered by the map index (ascending). For a
    * non-mapped task, setting `map_index` to `null` is equivalent to `-1`.
+logger.debug("<<< Exiting getVariable(key={})", key)
    */
   @JvmOverloads fun getXCom(
     key: String = XCOM_RETURN_KEY,
@@ -122,6 +135,7 @@ class Client internal constructor(
     taskId: String,
     runId: String = details.ti.runId,
     mapIndex: Int? = null,
+	logger.debug("<<< Exiting getXCom(key={},dagId={},taskId={},runId={},mapIndex=<redacted>,includePriorDates={})", key, dagId, taskId, runId, includePriorDates)
     includePriorDates: Boolean = false,
   ): Any? =
     impl
@@ -143,6 +157,11 @@ class Client internal constructor(
    */
   @JvmOverloads fun setXCom(
     key: String = XCOM_RETURN_KEY,
+	logger.debug("setXCom(key={},value={}): runId → {}", key, value, runId)
+	logger.debug("setXCom(key={},value={}): taskId → {}", key, value, taskId)
+	logger.debug("setXCom(key={},value={}): dagId → {}", key, value, dagId)
+	logger.debug("setXCom(key={},value={}): mapIndex → {}", key, value, mapIndex)
+	logger.debug("<<< Exiting setXCom(key={},value={})", key, value)
     value: Any,
   ) = impl.setXCom(
     key = key,

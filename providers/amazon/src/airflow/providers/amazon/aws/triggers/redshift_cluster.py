@@ -27,6 +27,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftCreateClusterTrigger(AwsBaseWaiterTrigger):
@@ -71,6 +73,10 @@ class RedshiftCreateClusterTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): region_name → %s", self, region_name)
+        log.debug("hook(self=%s): aws_conn_id → %s", self, aws_conn_id)
+        log.debug("<<< Exiting hook()")
         return RedshiftHook(
             aws_conn_id=self.aws_conn_id,
             region_name=self.region_name,
@@ -310,6 +316,7 @@ class RedshiftClusterTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize RedshiftClusterTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.amazon.aws.triggers.redshift_cluster.RedshiftClusterTrigger",
             {
@@ -322,6 +329,7 @@ class RedshiftClusterTrigger(BaseTrigger):
                 "botocore_config": self.botocore_config,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     @cached_property
     def hook(self) -> RedshiftHook:
@@ -334,14 +342,18 @@ class RedshiftClusterTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Run async until the cluster status matches the target status."""
+        log.debug(">>> Entering run()")
         try:
             while True:
                 status = await self.hook.cluster_status_async(self.cluster_identifier)
+                log.debug("run(): status → %s", status)
                 if status == self.target_status:
                     yield TriggerEvent({"status": "success", "message": "target state met"})
+                    log.debug("<<< Exiting run()")
                     return
                 await asyncio.sleep(self.poke_interval)
         except Exception as e:
+            log.error("Exception in run(): %s", str(e), exc_info=True)
             yield TriggerEvent({"status": "error", "message": str(e)})
 
 

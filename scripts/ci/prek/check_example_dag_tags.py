@@ -36,6 +36,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -50,54 +52,67 @@ def _resolves_to_dag(node: ast.AST) -> bool:
     an attribute (``models.DAG``). This keeps an unrelated ``something.dag(...)``
     method call from being mistaken for a DAG definition.
     """
+    logger.debug(">>> Entering _resolves_to_dag(node=%s)", node)
     if isinstance(node, ast.Name):
         return node.id in ("DAG", "dag")
     if isinstance(node, ast.Attribute):
         return node.attr == "DAG"
+    logger.debug("<<< Exiting _resolves_to_dag(node=%s)", node)
     return False
 
 
 def _tags_keyword(call: ast.Call) -> ast.keyword | None:
+    logger.debug(">>> Entering _tags_keyword(call=%s)", call)
     for keyword in call.keywords:
         if keyword.arg == "tags":
             return keyword
+    logger.debug("<<< Exiting _tags_keyword(call=%s)", call)
     return None
 
 
 def _dag_call_error(location: str, call: ast.Call) -> str | None:
     """Return an error message when a ``DAG(...)`` / ``@dag(...)`` call lacks the tag."""
+    logger.debug(">>> Entering _dag_call_error(location=%s,call=%s)", location, call)
     tags_keyword = _tags_keyword(call)
+    logger.debug("_dag_call_error(location=%s,call=%s): tags_keyword → %s", location, call, tags_keyword)
     if tags_keyword is None:
         return (
             f"[red]{location}: example DAG is missing the '{REQUIRED_TAG}' tag.[/]\n"
             f'Add [yellow]tags=["{REQUIRED_TAG}"][/] to the DAG definition.\n'
         )
     value = tags_keyword.value
+    logger.debug("_dag_call_error(location=%s,call=%s): value → %s", location, call, value)
     if not isinstance(value, (ast.List, ast.Tuple)):
         return (
             f"[red]{location}: 'tags' must be an inline list literal so the "
             f"'{REQUIRED_TAG}' tag can be verified statically.[/]\n"
         )
     literal_tags = [element.value for element in value.elts if isinstance(element, ast.Constant)]
+    logger.debug("_dag_call_error(location=%s,call=%s): literal_tags → %s", location, call, literal_tags)
     if REQUIRED_TAG not in literal_tags:
         return (
             f"[red]{location}: example DAG is missing the '{REQUIRED_TAG}' tag.[/]\n"
             f"Add [yellow]\"{REQUIRED_TAG}\"[/] to the existing 'tags' list.\n"
         )
+    logger.debug("<<< Exiting _dag_call_error(location=%s,call=%s)", location, call)
     return None
 
 
 def check_file(file: Path) -> list[str]:
     """Return the list of tagging errors found in a single example DAG file."""
+    logger.debug(">>> Entering check_file(file=%s)", file)
     try:
         tree = ast.parse(file.read_text(), filename=str(file))
+        logger.debug("check_file(file=%s): tree → %s", file, tree)
     except SyntaxError as exc:
+        logger.error("Exception in check_file(file=%s): %s", file, str(exc), exc_info=True)
         return [f"[red]{file}: could not be parsed: {exc}[/]\n"]
     errors: list[str] = []
     for node in ast.walk(tree):
         # ``DAG(...)``, ``with DAG(...) as ...:`` and ``@dag(...)`` are all calls.
         if isinstance(node, ast.Call) and _resolves_to_dag(node.func):
             error = _dag_call_error(f"{file}:{node.lineno}", node)
+            logger.debug("check_file(file=%s): error → %s", file, error)
             if error:
                 errors.append(error)
             continue
@@ -114,10 +129,12 @@ def check_file(file: Path) -> list[str]:
                     f"'{REQUIRED_TAG}' tag.[/]\n"
                     f'Add [yellow]tags=["{REQUIRED_TAG}"][/] to the [yellow]@dag[/] decorator.\n'
                 )
+    logger.debug("<<< Exiting check_file(file=%s)", file)
     return errors
 
 
 def main(argv: list[str]) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     errors: list[str] = []
     for argument in argv:
         errors.extend(check_file(Path(argument)))
@@ -130,6 +147,7 @@ def main(argv: list[str]) -> int:
         f'Every example DAG must be tagged with [yellow]"{REQUIRED_TAG}"[/] '
         "so it can be filtered consistently.\n"
     )
+    logger.debug("<<< Exiting main(argv=%s)", argv)
     return 1
 
 

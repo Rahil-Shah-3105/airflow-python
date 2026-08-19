@@ -28,6 +28,8 @@ import sys
 from typing import Any
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 BASE_OPERATOR_CLASS_NAME = "BaseOperator"
@@ -42,9 +44,11 @@ def _is_operator(class_node: ast.ClassDef) -> bool:
     :param class_node: The class node to check.
     :return: True if the class definition is of an operator, False otherwise.
     """
+    logger.debug(">>> Entering _is_operator(class_node=<redacted>)")
     for base in class_node.bases:
         if isinstance(base, ast.Name) and base.id.endswith(BASE_OPERATOR_CLASS_NAME):
             return True
+    logger.debug("<<< Exiting _is_operator(class_node=<redacted>)")
     return False
 
 
@@ -57,6 +61,7 @@ def _extract_template_fields(class_node: ast.ClassDef) -> list[str]:
     :param class_node: The class node representing the class for which template fields need to be extracted.
     :return: A list of template fields extracted from the class node.
     """
+    logger.debug(">>> Entering _extract_template_fields(class_node=<redacted>)")
     for class_item in class_node.body:
         if isinstance(class_item, ast.Assign):
             for target in class_item.targets:
@@ -73,6 +78,7 @@ def _extract_template_fields(class_node: ast.ClassDef) -> list[str]:
                 and isinstance(class_item.value, ast.Tuple)
             ):
                 return [str(elt.value) for elt in class_item.value.elts if isinstance(elt, ast.Constant)]
+    logger.debug("<<< Exiting _extract_template_fields(class_node=<redacted>)")
     return []
 
 
@@ -184,14 +190,19 @@ def _check_constructor_template_fields(class_node: ast.ClassDef, template_fields
     :param template_fields: a tuple of template fields
     :return: the number of invalid template fields found
     """
+    logger.debug(">>> Entering _check_constructor_template_fields(class_node=<redacted>,template_fields=%s)", template_fields)
     count = 0
+    logger.debug("_check_constructor_template_fields(class_node=<redacted>,template_fields=%s): count → %s", template_fields, count)
     class_name = class_node.name
+    logger.debug("_check_constructor_template_fields(class_node=<redacted>,template_fields=%s): class_name → %s", template_fields, class_name)
     missing_assignments = template_fields.copy()
+    logger.debug("_check_constructor_template_fields(class_node=<redacted>,template_fields=%s): missing_assignments → %s", template_fields, missing_assignments)
     invalid_assignments: list[str] = []
     init_flag: bool = False
     for class_item in class_node.body:
         if isinstance(class_item, ast.FunctionDef) and class_item.name == "__init__":
             init_flag = True
+            logger.debug("_check_constructor_template_fields(class_node=<redacted>,template_fields=%s): init_flag → %s", template_fields, init_flag)
             for ctor_stmt in class_item.body:
                 missing_assignments = _handle_parent_constructor_kwargs(
                     template_fields, ctor_stmt, missing_assignments, invalid_assignments
@@ -217,6 +228,7 @@ def _check_constructor_template_fields(class_node: ast.ClassDef, template_fields
             f"(i.e., self.field_name = field_name):"
         )
         console.print(f"[red]{[f'self.{entry}' for entry in invalid_assignments]}[/red]")
+    logger.debug("<<< Exiting _check_constructor_template_fields(class_node=<redacted>,template_fields=%s)", template_fields)
     return count
 
 
@@ -226,14 +238,19 @@ def main():
 
     :return: The total number of errors found.
     """
+    logger.debug(">>> Entering main()")
     err = 0
+    logger.debug("main(): err → %s", err)
     for path in sys.argv[1:]:
         console.print(f"[yellow]{path}[/yellow]")
         tree = ast.parse(open(path).read())
+        logger.debug("main(): tree → %s", tree)
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef) and _is_operator(class_node=node):
                 template_fields = _extract_template_fields(node) or []
+                logger.debug("main(): template_fields → %s", template_fields)
                 err += _check_constructor_template_fields(node, template_fields)
+    logger.debug("<<< Exiting main()")
     return err
 
 

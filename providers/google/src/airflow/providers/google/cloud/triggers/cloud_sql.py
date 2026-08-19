@@ -27,6 +27,7 @@ from asgiref.sync import sync_to_async
 from airflow.providers.google.cloud.hooks.cloud_sql import CloudSQLAsyncHook, CloudSqlOperationStatus
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudSQLExportTrigger(BaseTrigger):
@@ -58,6 +59,7 @@ class CloudSQLExportTrigger(BaseTrigger):
         )
 
     def serialize(self):
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.google.cloud.triggers.cloud_sql.CloudSQLExportTrigger",
             {
@@ -69,8 +71,12 @@ class CloudSQLExportTrigger(BaseTrigger):
                 "api_version": self.api_version,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self):
+        log.debug(">>> Entering run()")
+        log.debug("run(self=%s): operation_kwargs → %s", self, operation_kwargs)
+        log.debug("run(self=%s): sync_hook → %s", self, sync_hook)
         try:
             sync_hook = await self.hook.get_sync_hook(api_version=self.api_version)
             operation_kwargs = {
@@ -81,6 +87,7 @@ class CloudSQLExportTrigger(BaseTrigger):
             while True:
                 if sync_hook.is_default_universe():
                     operation = await self.hook.get_operation(**operation_kwargs)
+                    log.debug("run(self=%s): operation → %s", self, operation)
                 else:
                     operation = await sync_to_async(sync_hook.get_operation)(**operation_kwargs)
 
@@ -101,6 +108,7 @@ class CloudSQLExportTrigger(BaseTrigger):
                             "status": "success",
                         }
                     )
+                    log.debug("<<< Exiting run()")
                     return
                 else:
                     self.log.info(

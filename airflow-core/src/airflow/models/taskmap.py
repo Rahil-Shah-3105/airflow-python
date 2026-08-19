@@ -40,6 +40,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.serialization.definitions.mappedoperator import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 tracer = trace.get_tracer(__name__)
 
 
@@ -108,8 +110,12 @@ class TaskMap(TaskInstanceDependencies):
 
     @classmethod
     def from_task_instance_xcom(cls, ti: TaskInstance, value: Collection) -> TaskMap:
+        autoapi_log.debug(">>> Entering from_task_instance_xcom(ti=%s,value=%s)", ti, value)
+        autoapi_log.debug("from_task_instance_xcom(cls=%s,ti=%s,value=%s): dag_id → %s", cls, ti, value, dag_id)
+        autoapi_log.debug("from_task_instance_xcom(cls=%s,ti=%s,value=%s): run_id → %s", cls, ti, value, run_id)
         if ti.run_id is None:
             raise ValueError("cannot record task map for unrun task instance")
+        autoapi_log.debug("<<< Exiting from_task_instance_xcom(ti=%s,value=%s)", ti, value)
         return cls(
             dag_id=ti.dag_id,
             task_id=ti.task_id,
@@ -121,8 +127,10 @@ class TaskMap(TaskInstanceDependencies):
 
     @property
     def variant(self) -> TaskMapVariant:
+        autoapi_log.debug(">>> Entering variant()")
         if self.keys is None:
             return TaskMapVariant.LIST
+        autoapi_log.debug("<<< Exiting variant()")
         return TaskMapVariant.DICT
 
     @classmethod

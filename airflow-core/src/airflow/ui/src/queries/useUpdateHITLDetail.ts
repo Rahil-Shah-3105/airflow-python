@@ -35,6 +35,7 @@ import {
 import { toaster } from "src/components/ui/Toaster";
 import { createErrorToaster } from "src/utils";
 import type { HITLResponseParams } from "src/utils/hitl";
+const logger = console;
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
 
@@ -55,6 +56,7 @@ export const useUpdateHITLDetail = ({
   const [error, setError] = useState<unknown>(undefined);
   const { t: translate } = useTranslation("hitl");
   const handleSuccess = async () => {
+	logger.debug('>>> Entering handleSuccess()');
     const queryKeys = [
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),
       [useDagRunServiceGetDagRunsKey],
@@ -78,10 +80,13 @@ export const useUpdateHITLDetail = ({
       type: "success",
     });
     onSuccess?.();
+	logger.debug('<<< Exiting handleSuccess()');
   };
 
   const onError = (apiError: unknown) => {
+	logger.debug(`>>> Entering onError(apiError=${apiError})`);
     createErrorToaster(apiError, { titleKey: "hitl:response.error" }, translate);
+	logger.debug(`<<< Exiting onError(apiError=${apiError})`);
   };
 
   const { isPending, mutate } = useTaskInstanceServiceUpdateHitlDetail({
@@ -90,6 +95,7 @@ export const useUpdateHITLDetail = ({
   });
 
   const updateHITLResponse = (updateHITLResponseRequestBody: HITLResponseParams) => {
+	logger.debug(`>>> Entering updateHITLResponse(updateHITLResponseRequestBody=${updateHITLResponseRequestBody})`);
     const mapIndexValue = mapIndex ?? -1;
 
     const requestBody = {
@@ -107,6 +113,7 @@ export const useUpdateHITLDetail = ({
       });
     } catch (parseError) {
       setError(parseError);
+	logger.debug(`<<< Exiting updateHITLResponse(updateHITLResponseRequestBody=${updateHITLResponseRequestBody})`);
     }
   };
 

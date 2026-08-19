@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from tests_common.test_utils.system_tests_class import SystemTest
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Terraform(SystemTest):
@@ -25,13 +27,19 @@ class Terraform(SystemTest):
     TERRAFORM_DIR: str
 
     def setup_method(self) -> None:
+        autoapi_log.debug(">>> Entering setup_method()")
         self.execute_cmd(["terraform", "init", "-input=false", self.TERRAFORM_DIR])
         self.execute_cmd(["terraform", "plan", "-input=false", self.TERRAFORM_DIR])
         self.execute_cmd(["terraform", "apply", "-input=false", "-auto-approve", self.TERRAFORM_DIR])
+        autoapi_log.debug("<<< Exiting setup_method()")
 
     def get_tf_output(self, name):
+        autoapi_log.debug(">>> Entering get_tf_output(name=%s)", name)
+        autoapi_log.debug("<<< Exiting get_tf_output(name=%s)", name)
         return "".join(self.check_output(["terraform", "output", name]).decode("utf-8").splitlines())
 
     def teardown_method(self) -> None:
+        autoapi_log.debug(">>> Entering teardown_method()")
         self.execute_cmd(["terraform", "plan", "-destroy", "-input=false", self.TERRAFORM_DIR])
+        autoapi_log.debug("<<< Exiting teardown_method()")
         self.execute_cmd(["terraform", "destroy", "-input=false", "-auto-approve", self.TERRAFORM_DIR])

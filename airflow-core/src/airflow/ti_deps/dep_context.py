@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 
     from airflow.models.dagrun import DagRun
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attr.define
@@ -92,14 +94,19 @@ class DepContext:
          :param dag_run: The DagRun for which to find finished tasks
          :return: A list of all the finished tasks of this DAG and logical_date
         """
+        autoapi_log.debug(">>> Entering ensure_finished_tis(dag_run=%s,session=%s)", dag_run, session)
         if self.finished_tis is None:
             finished_tis = dag_run.get_task_instances(state=State.finished, session=session)
+            autoapi_log.debug("ensure_finished_tis(self=%s,dag_run=%s,session=%s): finished_tis → %s", self, dag_run, session, finished_tis)
             for ti in finished_tis:
                 if getattr(ti, "task", None) is not None or (dag := dag_run.dag) is None:
                     continue
                 with contextlib.suppress(TaskNotFound):
+                    autoapi_log.error("Exception in ensure_finished_tis(dag_run=%s,session=%s)", dag_run, session, exc_info=True)
                     ti.task = dag.get_task(ti.task_id)
             self.finished_tis = finished_tis
+            autoapi_log.debug("ensure_finished_tis(self=%s,dag_run=%s,session=%s): self.finished_tis → %s", self, dag_run, session, self.finished_tis)
         else:
             finished_tis = self.finished_tis
+        autoapi_log.debug("<<< Exiting ensure_finished_tis(dag_run=%s,session=%s)", dag_run, session)
         return finished_tis

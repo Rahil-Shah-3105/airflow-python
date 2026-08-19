@@ -30,6 +30,8 @@ from airflow_breeze.global_constants import (
 )
 from airflow_breeze.params.common_build_params import CommonBuildParams
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -60,29 +62,40 @@ class BuildProdParams(CommonBuildParams):
 
     @property
     def airflow_version(self) -> str:
+        logger.debug(">>> Entering airflow_version()")
         if self.install_airflow_version:
             return self.install_airflow_version
+        logger.debug("<<< Exiting airflow_version()")
         return self._get_version_with_suffix()
 
     @property
     def airflow_semver_version(self) -> str:
         """The airflow version in SemVer compatible form"""
+        logger.debug(">>> Entering airflow_semver_version()")
         from packaging.version import Version
 
         pyVer = Version(self.airflow_version)
+        logger.debug("airflow_semver_version(self=%s): pyVer → %s", self, pyVer)
+        logger.debug("airflow_semver_version(): pyVer → %s", pyVer)
 
         ver = pyVer.base_version
+        logger.debug("airflow_semver_version(self=%s): ver → %s", self, ver)
         # if (dev := pyVer.dev) is not None:
         #     ver += f"-dev.{dev}"
+        logger.debug("<<< Exiting airflow_semver_version()")
         return ver
 
     @property
     def image_type(self) -> str:
+        logger.debug(">>> Entering image_type()")
+        logger.debug("<<< Exiting image_type()")
         return "PROD"
 
     @property
     def args_for_remote_install(self) -> list:
+        logger.debug(">>> Entering args_for_remote_install()")
         build_args = []
+        logger.debug("args_for_remote_install(self=%s): build_args → %s", self, build_args)
         build_args.extend(
             [
                 "--build-arg",
@@ -106,6 +119,7 @@ class BuildProdParams(CommonBuildParams):
             )
         if self.airflow_version == "v2-0-test":
             self.airflow_branch_for_pypi_preloading = "v2-0-test"
+            logger.debug("args_for_remote_install(self=%s): self.airflow_branch_for_pypi_preloading → %s", self, self.airflow_branch_for_pypi_preloading)
         elif self.airflow_version == "v2-1-test":
             self.airflow_branch_for_pypi_preloading = "v2-1-test"
         elif self.airflow_version == "v2-2-test":
@@ -120,10 +134,13 @@ class BuildProdParams(CommonBuildParams):
             self.airflow_branch_for_pypi_preloading = "v2-3-stable"
         else:
             self.airflow_branch_for_pypi_preloading = AIRFLOW_BRANCH
+        logger.debug("<<< Exiting args_for_remote_install()")
         return build_args
 
     def _extra_prod_docker_build_flags(self) -> list[str]:
+        logger.debug(">>> Entering _extra_prod_docker_build_flags()")
         extra_build_flags = []
+        logger.debug("_extra_prod_docker_build_flags(self=%s): extra_build_flags → %s", self, extra_build_flags)
         if self.install_airflow_reference:
             extra_build_flags.extend(
                 [
@@ -154,6 +171,7 @@ class BuildProdParams(CommonBuildParams):
                 f"{constraints_base}/constraints-{self.install_airflow_version}/constraints-{self.python}.txt"
             )
             self.airflow_constraints_location = constraints_location
+            logger.debug("_extra_prod_docker_build_flags(self=%s): self.airflow_constraints_location → %s", self, self.airflow_constraints_location)
             extra_build_flags.extend(self.args_for_remote_install)
         elif self.install_distributions_from_context:
             extra_build_flags.extend(
@@ -168,6 +186,8 @@ class BuildProdParams(CommonBuildParams):
                     f"AIRFLOW_CONSTRAINTS_REFERENCE={self.airflow_constraints_reference}",
                 ],
             )
+            logger.debug("_extra_prod_docker_build_flags(self=%s): readme_url → %s", self, readme_url)
+            logger.debug("_extra_prod_docker_build_flags(): logo_url → %s", logo_url)
         else:
             extra_build_flags.extend(
                 [
@@ -181,7 +201,10 @@ class BuildProdParams(CommonBuildParams):
                     f"AIRFLOW_CONSTRAINTS_REFERENCE={self.airflow_constraints_reference}",
                 ]
             )
+            logger.debug("_extra_prod_docker_build_flags(self=%s): logo_url → %s", self, logo_url)
         maintainers = json.dumps([{"name": "Apache Airflow PMC", "email": "dev@airflow.apache.org"}])
+        logger.debug("_extra_prod_docker_build_flags(self=%s): maintainers → %s", self, maintainers)
+        logger.debug("_extra_prod_docker_build_flags(): maintainers → %s", maintainers)
         logo_url = "https://github.com/apache/airflow/raw/main/airflow-core/docs/img/logos/wordmark_1.png"
         readme_url = (
             "https://raw.githubusercontent.com/apache/airflow/refs/heads/main/docker-stack-docs/README.md"
@@ -198,29 +221,41 @@ class BuildProdParams(CommonBuildParams):
                 f"io.artifacthub.package.logo-url={logo_url}",
             ]
         )
+        logger.debug("<<< Exiting _extra_prod_docker_build_flags()")
         return extra_build_flags
 
     @property
     def install_mssql_client(self) -> str:
+        logger.debug(">>> Entering install_mssql_client()")
+        logger.debug("<<< Exiting install_mssql_client()")
         return "false" if self.disable_mssql_client_installation else "true"
 
     @property
     def install_mysql_client(self) -> str:
+        logger.debug(">>> Entering install_mysql_client()")
+        logger.debug("<<< Exiting install_mysql_client()")
         return "false" if self.disable_mysql_client_installation else "true"
 
     @property
     def install_postgres_client(self) -> str:
+        logger.debug(">>> Entering install_postgres_client()")
+        logger.debug("<<< Exiting install_postgres_client()")
         return "false" if self.disable_postgres_client_installation else "true"
 
     @property
     def docker_context_files(self) -> str:
+        logger.debug(">>> Entering docker_context_files()")
+        logger.debug("<<< Exiting docker_context_files()")
         return "./docker-context-files"
 
     @property
     def airflow_image_kubernetes(self) -> str:
+        logger.debug(">>> Entering airflow_image_kubernetes()")
+        logger.debug("<<< Exiting airflow_image_kubernetes()")
         return f"{self.airflow_image_name}-kubernetes"
 
     def prepare_arguments_for_docker_build_command(self) -> list[str]:
+        logger.debug(">>> Entering prepare_arguments_for_docker_build_command()")
         self.build_arg_values: list[str] = []
         # Required build args
         self._set_common_req_args()
@@ -254,5 +289,8 @@ class BuildProdParams(CommonBuildParams):
             "AIRFLOW_FALLBACK_NO_CONSTRAINTS_INSTALLATION", self.airflow_fallback_no_constraints_installation
         )
         build_args = self._to_build_args()
+        logger.debug("prepare_arguments_for_docker_build_command(self=%s): build_args → %s", self, build_args)
+        logger.debug("prepare_arguments_for_docker_build_command(): build_args → %s", build_args)
         build_args.extend(self._extra_prod_docker_build_flags())
+        logger.debug("<<< Exiting prepare_arguments_for_docker_build_command()")
         return build_args

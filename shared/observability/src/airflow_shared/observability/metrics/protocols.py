@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from .. import Self
+    log = structlog.getLogger(__name__)
 
 DeltaType = int | float | datetime.timedelta
 
@@ -33,8 +34,10 @@ class BackendTimerProtocol(Protocol):
     def start(self) -> object: ...
 
     def stop(self) -> object: ...
+    log.debug(">>> Entering stop()")
 
 
+    log.debug("<<< Exiting stop()")
 class TimerProtocol(Protocol):
     """Type protocol for StatsLogger.timer."""
 

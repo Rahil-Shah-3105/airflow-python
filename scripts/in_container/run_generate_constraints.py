@@ -35,6 +35,8 @@ try:
     import tomllib
 except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "main")
 PYTHON_VERSION = os.environ.get("PYTHON_MAJOR_MINOR_VERSION", "3.10")
@@ -42,18 +44,26 @@ GENERATED_PROVIDER_DEPENDENCIES_FILE = AIRFLOW_ROOT_PATH / "generated" / "provid
 
 
 def _read_version_from_pyproject(pyproject_path: Path) -> str:
+    logger.debug(">>> Entering _read_version_from_pyproject(pyproject_path=%s)", pyproject_path)
+    logger.debug("_read_version_from_pyproject(pyproject_path=%s): data → %s", pyproject_path, data)
+    logger.debug("_read_version_from_pyproject(pyproject_path=%s): version → %s", pyproject_path, version)
     with pyproject_path.open("rb") as f:
+        logger.error("Exception in _read_version_from_pyproject(pyproject_path=%s)", pyproject_path, exc_info=True)
         data = tomllib.load(f)
     version = data.get("project", {}).get("version")
     if not version:
         raise RuntimeError(f"Couldn't find project.version in {pyproject_path}")
+    logger.debug("<<< Exiting _read_version_from_pyproject(pyproject_path=%s)", pyproject_path)
     return str(version)
 
 
 def _read_dynamic_version_from_init(init_path: Path) -> str:
+    logger.debug(">>> Entering _read_dynamic_version_from_init(init_path=%s)", init_path)
     ast_obj = ast.parse(init_path.read_text())
+    logger.debug("_read_dynamic_version_from_init(init_path=%s): ast_obj → %s", init_path, ast_obj)
     for node in ast_obj.body:
         if isinstance(node, ast.Assign) and node.targets[0].id == "__version__":  # type: ignore[attr-defined]
+            logger.debug("<<< Exiting _read_dynamic_version_from_init(init_path=%s)", init_path)
             return ast.literal_eval(node.value)
     raise RuntimeError(f"Couldn't find __version__ in {init_path}")
 
@@ -253,6 +263,8 @@ def download_latest_constraint_file(config_params: ConfigParams):
 
 def diff_constraints(config_params: ConfigParams) -> None:
     """
+    logger.debug(">>> Entering diff_constraints(config_params=%s)", config_params)
+    logger.debug("diff_constraints(config_params=%s): check → %s", config_params, check)
     Diffs constraints files and prints the diff to the console.
     """
     console.print("[bright_blue]Diffing constraints files")
@@ -291,10 +303,15 @@ def diff_constraints(config_params: ConfigParams) -> None:
             f"for Python {config_params.python}\n\n"
         )
         diff_file.write("```diff\n")
+        logger.debug("diff_constraints(config_params=%s): result → %s", config_params, result)
+        logger.debug("diff_constraints(config_params=%s): capture_output → %s", config_params, capture_output)
+        logger.debug("diff_constraints(config_params=%s): github_actions → %s", config_params, github_actions)
+        logger.debug("diff_constraints(config_params=%s): text → %s", config_params, text)
         diff_file.write(result.stdout)
         diff_file.write("```\n")
     console.print(f"[green]Diff generated to file: {config_params.constraints_diff_file}")
 
+    logger.debug("<<< Exiting diff_constraints(config_params=%s)", config_params)
 
 def _read_provider_versions_from_constraints(constraints_file: Path) -> dict[str, str]:
     """Extract ``apache-airflow-providers-*`` name -> version pairs from a constraints file."""
@@ -376,6 +393,7 @@ def write_provider_downgrade_slack_message(
 
 def check_providers_not_downgraded(config_params: ConfigParams) -> None:
     """
+    logger.debug(">>> Entering check_providers_not_downgraded(config_params=%s)", config_params)
     Fail generation if any released provider is downgraded compared to the latest constraints.
 
     Released provider versions only ever move forward on PyPI, so a lower version in the freshly
@@ -460,6 +478,7 @@ def get_all_active_provider_distributions(python_version: str | None = None) -> 
 
 def generate_constraints_source_providers(config_params: ConfigParams) -> None:
     """
+    logger.debug(">>> Entering generate_constraints_source_providers(config_params=%s)", config_params)
     Generates constraints with provider dependencies used from current sources. This might be different
     from the constraints generated from the latest released version of the providers in PyPI. Those
     constraints are used in CI builds when we install providers built using current sources and in
@@ -474,6 +493,7 @@ def generate_constraints_source_providers(config_params: ConfigParams) -> None:
 
 def get_locally_build_distribution_specs() -> list[str]:
     """
+    logger.debug(">>> Entering get_locally_build_distribution_specs()")
     Get all locally build distribution specification.
 
     This is used to exclude them from the constraints file.
@@ -490,6 +510,7 @@ def get_locally_build_distribution_specs() -> list[str]:
 
 def generate_constraints_pypi_providers(config_params: ConfigParams) -> None:
     """
+    logger.debug(">>> Entering generate_constraints_pypi_providers(config_params=%s)", config_params)
     Generates constraints with provider installed from PyPI. This is the default constraints file
     used in production/release builds when we install providers from PyPI and when tagged, those
     providers are used by our users to install Airflow in reproducible way.
@@ -579,6 +600,7 @@ def generate_constraints_pypi_providers(config_params: ConfigParams) -> None:
 
 def generate_constraints_no_providers(config_params: ConfigParams) -> None:
     """
+    logger.debug(">>> Entering generate_constraints_no_providers(config_params=%s)", config_params)
     Generates constraints without any provider dependencies. This is used mostly to generate SBOM
     files - where we generate list of dependencies for Airflow without any provider installed.
     """

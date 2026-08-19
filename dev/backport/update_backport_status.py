@@ -20,10 +20,14 @@ import os
 import sys
 
 import requests
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_success_comment(branch: str, pr_url: str, pr_number: str):
+    logger.debug(">>> Entering get_success_comment(branch=%s,pr_url=%s,pr_number=%s)", branch, pr_url, pr_number)
     shield_url = f"https://img.shields.io/badge/PR-{pr_number}-blue"
+    logger.debug("get_success_comment(branch=%s,pr_url=%s,pr_number=%s): shield_url → %s", branch, pr_url, pr_number, shield_url)
     comment = f"""### Backport successfully created: {branch}
 
 Note: As of [Merging PRs targeted for Airflow 3.X](https://github.com/apache/airflow/blob/main/dev/README_AIRFLOW3_DEV.md#merging-prs-targeted-for-airflow-3x)

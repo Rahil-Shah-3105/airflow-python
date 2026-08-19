@@ -25,6 +25,7 @@ from airflow.sdk.exceptions import AirflowTimetableInvalid
 
 if TYPE_CHECKING:
     from pendulum.tz.timezone import FixedTimezone, Timezone
+    log = structlog.get_logger(logger_name=__name__)
 
 
 # NOTE: Keep in sync with cron_presets in airflow-core/src/airflow/utils/dates.py
@@ -47,13 +48,19 @@ class CronMixin:
     timezone: str | Timezone | FixedTimezone
 
     def __attrs_post_init__(self) -> None:
+        log.debug(">>> Entering __attrs_post_init__()")
         # Resolve preset aliases (e.g. "@quarterly") to their cron expressions
         # in-place. After this point the original preset string is lost;
         # attrs.evolve, equality, and serialisation all see the resolved form.
+        log.debug("<<< Exiting __attrs_post_init__()")
         self.expression = CRON_PRESETS.get(self.expression, self.expression)
+        log.debug("__attrs_post_init__(): self.expression → %s", self.expression)
 
     def validate(self) -> None:
+        log.debug(">>> Entering validate()")
         try:
             croniter(self.expression)
         except (CroniterBadCronError, CroniterBadDateError) as e:
+            log.error("Exception in validate(): %s", str(e), exc_info=True)
+            log.debug("<<< Exiting validate()")
             raise AirflowTimetableInvalid(str(e))

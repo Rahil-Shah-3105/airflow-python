@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.microsoft.azure.hooks.wasb import WasbAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class WasbBlobSensorTrigger(BaseTrigger):
@@ -64,6 +66,8 @@ class WasbBlobSensorTrigger(BaseTrigger):
                 "public_read": self.public_read,
             },
         )
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to Azure WASB and polls for existence of the given blob name."""
@@ -90,6 +94,13 @@ class WasbBlobSensorTrigger(BaseTrigger):
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            logger.debug(">>> Entering run()")
+            logger.debug("run(self=%s): prefix_exists → %s", self, prefix_exists)
+            logger.debug("run(self=%s): hook → %s", self, hook)
+            logger.debug("run(self=%s): container_name → %s", self, container_name)
+            logger.debug("run(self=%s): message → %s", self, message)
+            logger.debug("<<< Exiting run()")
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
 
 class WasbPrefixSensorTrigger(BaseTrigger):
     """
@@ -145,6 +156,7 @@ class WasbPrefixSensorTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to Azure WASB and polls for existence of a blob with given prefix."""
+        logger.debug(">>> Entering run()")
         prefix_exists = False
         hook = WasbAsyncHook(wasb_conn_id=self.wasb_conn_id, public_read=self.public_read)
         try:

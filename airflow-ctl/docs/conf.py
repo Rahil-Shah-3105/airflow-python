@@ -125,12 +125,16 @@ def add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns: list[str]):
     :param browsable_utils: Set of browsable utils.
     :param models_included: Set of included models.
     """
+    autoapi_log.debug(">>> Entering add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns=%s)", exclude_patterns)
+    autoapi_log.debug("add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns=%s): root → %s", exclude_patterns, root)
     # first - excluded everything that is not allowed or browsable
     root = AIRFLOW_CTL_SRC_PATH / "airflowctl"
     for path in root.iterdir():
+        autoapi_log.warning("add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns=%s): root → %s", exclude_patterns, root)
         if path.is_file() and path.name not in ALLOWED_TOP_LEVEL_FILES:
             exclude_patterns.append(get_rst_filepath_from_path(path, root.parent))
             print(f"Excluding {path} from Sphinx docs")
+            autoapi_log.debug("<<< Exiting add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns=%s)", exclude_patterns)
 
 
 add_airflow_ctl_exclude_patterns_to_sphinx(exclude_patterns)
@@ -296,4 +300,6 @@ graphviz_output_format = "svg"
 
 
 def setup(sphinx):
+    autoapi_log.debug(">>> Entering setup(sphinx=%s)", sphinx)
+    autoapi_log.debug("<<< Exiting setup(sphinx=%s)", sphinx)
     sphinx.connect("autoapi-skip-member", skip_util_classes_extension)

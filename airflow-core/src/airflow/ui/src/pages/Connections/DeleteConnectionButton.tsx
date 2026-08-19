@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,12 +30,14 @@ type Props = {
 };
 
 const DeleteConnectionButton = ({ connectionId, disabled }: Props) => {
+logger.debug(`>>> Entering DeleteConnectionButton(connectionId=${connectionId},disabled=${disabled})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { isPending, mutate } = useDeleteConnection({
     onSuccessConfirm: onClose,
   });
 
+logger.debug(`<<< Exiting DeleteConnectionButton(connectionId=${connectionId},disabled=${disabled})`);
   return (
     <>
       <IconButton

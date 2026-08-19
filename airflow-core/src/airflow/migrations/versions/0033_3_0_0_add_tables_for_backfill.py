@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 import airflow
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "522625f6d606"
@@ -42,6 +44,7 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Add tables for backfill."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "backfill",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -69,9 +72,12 @@ def upgrade():
         ),
         sa.ForeignKeyConstraint(["dag_run_id"], ["dag_run.id"], name="bdr_dag_run_fkey", ondelete="set null"),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add tables for backfill."""
+    autoapi_log.debug(">>> Entering downgrade()")
     op.drop_table("backfill_dag_run")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("backfill")

@@ -20,13 +20,19 @@ import rich
 
 from airflowctl import __version__ as airflowctl_version
 from airflowctl.api.client import ClientKind, get_client
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def version_info(arg):
     """Get version information."""
+    autoapi_log.debug(">>> Entering version_info(arg=%s)", arg)
+    autoapi_log.debug("version_info(arg=%s): version_dict → %s", arg, version_dict)
     version_dict = {"airflowctl_version": airflowctl_version}
     if arg.remote:
         with get_client(kind=ClientKind.NO_AUTH) as api_client:
             version_response = api_client.version.get()
+            autoapi_log.debug("version_info(arg=%s): version_response → %s", arg, version_response)
             version_dict.update(version_response.model_dump())
+    autoapi_log.debug("<<< Exiting version_info(arg=%s)", arg)
     rich.print(version_dict)

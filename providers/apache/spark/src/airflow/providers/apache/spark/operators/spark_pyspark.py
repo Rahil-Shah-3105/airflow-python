@@ -23,6 +23,8 @@ from collections.abc import Callable, Sequence
 from airflow.providers.apache.spark.hooks.spark_connect import SparkConnectHook
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.common.compat.standard.operators import PythonOperator
+import logging
+logger = logging.getLogger(__name__)
 
 SPARK_CONTEXT_KEYS = ["spark", "sc"]
 
@@ -57,16 +59,22 @@ class PySparkOperator(PythonOperator):
         )
 
     def execute_callable(self):
+        logger.debug(">>> Entering execute_callable()")
         from pyspark import SparkConf
         from pyspark.sql import SparkSession
 
         conf = SparkConf()
+        logger.debug("execute_callable(self=%s): conf → %s", self, conf)
+        logger.debug("execute_callable(): conf → %s", conf)
         conf.set("spark.app.name", f"{self.dag_id}-{self.task_id}")
 
         url = "local[*]"
+        logger.info("execute_callable(self=%s): url → %s", self, url)
         if self.conn_id:
             # we handle both spark connect and spark standalone
             conn = BaseHook.get_connection(self.conn_id)
+            logger.debug("execute_callable(self=%s): conn → %s", self, conn)
+            logger.debug("execute_callable(): conn → %s", conn)
             if conn.conn_type == SparkConnectHook.conn_type:
                 url = SparkConnectHook(self.conn_id).get_connection_url()
             elif conn.port:
@@ -89,9 +97,14 @@ class PySparkOperator(PythonOperator):
             conf.set("spark.master", url)
 
         spark_session = SparkSession.builder.config(conf=conf).getOrCreate()
+        logger.debug("execute_callable(self=%s): spark_session → %s", self, spark_session)
+        logger.debug("execute_callable(): spark_session → %s", spark_session)
 
         try:
             self.op_kwargs = {**self.op_kwargs, "spark": spark_session}
+            logger.debug("execute_callable(self=%s): self.op_kwargs → %s", self, self.op_kwargs)
+            logger.debug("execute_callable(): self.op_kwargs → %s", self.op_kwargs)
             return super().execute_callable()
         finally:
+            logger.debug("<<< Exiting execute_callable()")
             spark_session.stop()

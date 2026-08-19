@@ -21,6 +21,7 @@ import { FiChevronRight, FiChevronLeft } from "react-icons/fi";
 import { Link as RouterLink } from "react-router-dom";
 
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { StateBadge } from "src/components/StateBadge";
 
 export const StatsCard = ({
@@ -44,6 +45,7 @@ export const StatsCard = ({
   readonly onClick?: () => void;
   readonly state?: TaskInstanceState | null;
 }) => {
+logger.debug(`>>> Entering StatsCard(colorScheme=${colorScheme},count=${count},icon=${icon},isLoading=${isLoading},isRTL=${isRTL},label=${label},link=${link},onClick=${onClick},state=${state})`);
   if (isLoading) {
     return <Skeleton borderRadius="lg" height="42px" width="175px" />;
   }
@@ -71,6 +73,7 @@ export const StatsCard = ({
   );
 
   if (onClick) {
+logger.debug(`<<< Exiting StatsCard(colorScheme=${colorScheme},count=${count},icon=${icon},isLoading=${isLoading},isRTL=${isRTL},label=${label},link=${link},onClick=${onClick},state=${state})`);
     return (
       <Box as="button" onClick={onClick}>
         {content}

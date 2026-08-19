@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "959e216a3abb"
 down_revision = "0e9519b56710"
@@ -38,15 +40,24 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Rename is_active to is_stale column in DAG table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     with op.batch_alter_table("dag", schema=None) as batch_op:
         batch_op.alter_column("is_active", new_column_name="is_stale", type_=sa.Boolean)
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
 
+        autoapi_log.debug("<<< Exiting upgrade()")
     op.execute("UPDATE dag SET is_stale = NOT is_stale")
 
 
 def downgrade():
     """Revert renaming of is_active to is_stale column in DAG table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.alter_column("is_stale", new_column_name="is_active", type_=sa.Boolean)
 
+        autoapi_log.debug("<<< Exiting downgrade()")
     op.execute("UPDATE dag SET is_active = NOT is_active")
+    autoapi_log.info("downgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))

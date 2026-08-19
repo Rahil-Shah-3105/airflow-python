@@ -19,10 +19,13 @@
 
 import { createListCollection } from "@chakra-ui/react";
 import type { EdgeWorkerState, TaskInstanceState } from "../openapi-gen/requests/types.gen";
+const logger = console;
 import { $EdgeWorkerState, $TaskInstanceState } from "../openapi-gen/requests/schemas.gen";
 
 // Helper function to convert snake_case or space-separated strings to Title Case
 const toTitleCase = (str: string): string => {
+logger.debug(`>>> Entering toTitleCase(str=${str})`);
+logger.debug(`<<< Exiting toTitleCase(str=${str})`);
   return str
     .split(/[\s_]+/)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())

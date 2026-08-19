@@ -23,6 +23,7 @@ import { FiClock } from "react-icons/fi";
 
 import { useDeadlinesServiceGetDagDeadlineAlerts } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { useDeadlines } from "src/queries/useDeadlines";
 
@@ -36,6 +37,7 @@ type DagDeadlinesProps = {
 };
 
 export const DagDeadlines = ({ dagId }: DagDeadlinesProps) => {
+logger.debug(`>>> Entering DagDeadlines(dagId=${dagId})`);
   const { t: translate } = useTranslation("dag");
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -48,6 +50,7 @@ export const DagDeadlines = ({ dagId }: DagDeadlinesProps) => {
   });
 
   const alertMap = new Map<string, DeadlineAlertResponse>();
+logger.debug(`DagDeadlines(dagId=${dagId}): alertMap → ${alertMap}`);
 
   for (const alert of alertData?.deadline_alerts ?? []) {
     alertMap.set(alert.id, alert);
@@ -64,6 +67,7 @@ export const DagDeadlines = ({ dagId }: DagDeadlinesProps) => {
   const getAlert = (alertId?: string | null) =>
     alertId !== undefined && alertId !== null ? alertMap.get(alertId) : undefined;
 
+logger.debug(`<<< Exiting DagDeadlines(dagId=${dagId})`);
   return (
     <Box>
       <Flex alignItems="center" color="fg.muted" gap={1} mb={2}>

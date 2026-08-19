@@ -47,6 +47,8 @@ from pathlib import Path
 
 import graphviz
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -64,13 +66,20 @@ NOTE = ("#fffde7", "#f9a825")  # caption
 
 
 def _label(title: str, sub: str | None = None) -> str:
+    autoapi_log.debug(">>> Entering _label(title=%s,sub=%s)", title, sub)
+    autoapi_log.debug("_label(title=%s,sub=%s): html → %s", title, sub, html)
     html = f"<<b>{title}</b>"
     if sub:
         html += f'<br/><font point-size="11" color="#37474f">{sub}</font>'
+    autoapi_log.debug("<<< Exiting _label(title=%s,sub=%s)", title, sub)
     return html + ">"
 
 
 def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str, str]) -> None:
+    autoapi_log.debug(">>> Entering _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): label → %s", g, node_id, title, sub, shape, theme, label)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): style → %s", g, node_id, title, sub, shape, theme, style)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): fillcolor → %s", g, node_id, title, sub, shape, theme, fillcolor)
     fill, border = theme
     style = "filled" if shape in ("box3d", "cylinder", "component", "note") else "rounded,filled"
     g.node(
@@ -83,12 +92,17 @@ def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str
         penwidth="2",
         margin="0.18,0.12",
     )
+    autoapi_log.debug("<<< Exiting _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
 
 
 def generate_java_sdk_execution_architecture_diagram():
+    autoapi_log.debug(">>> Entering generate_java_sdk_execution_architecture_diagram()")
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): image_file → %s", image_file)
     image_file = MY_DIR / f"{MY_FILENAME}.png"
     console.print(f"[bright_blue]Generating architecture image {image_file}")
 
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): rankdir → %s", rankdir)
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): g → %s", g)
     g = graphviz.Digraph("java_sdk_execution_architecture")
     g.attr(
         rankdir="TB",
@@ -102,12 +116,16 @@ def generate_java_sdk_execution_architecture_diagram():
         compound="true",
     )
     g.attr("node", fontname="Helvetica", fontsize="13", fontcolor="#102027")
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): splines → %s", splines)
     g.attr("edge", fontname="Helvetica", fontsize="10", penwidth="1.8", color="#546e7a")
 
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): nodesep → %s", nodesep)
     # ------------------------------------------------------------------ #
     # Worker host — native OS processes.
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): ranksep → %s", ranksep)
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_host") as host:
+        autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): pad → %s", pad)
         host.attr(
             label="Worker host — native OS processes",
             labelloc="t",
@@ -120,6 +138,7 @@ def generate_java_sdk_execution_architecture_diagram():
             margin="18",
         )
 
+        autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): bgcolor → %s", bgcolor)
         with host.subgraph(name="cluster_sup") as sup:
             sup.attr(
                 label="Supervisor process   ·   native OS process (Python)",
@@ -132,6 +151,7 @@ def generate_java_sdk_execution_architecture_diagram():
                 fontname="Helvetica-Bold",
                 margin="14",
             )
+            autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): fontname → %s", fontname)
             _node(
                 sup,
                 "coord_mgr",
@@ -170,9 +190,12 @@ def generate_java_sdk_execution_architecture_diagram():
             sup.edge(
                 "java_coord", "supervisor", style="dotted", color=SUP[1], arrowhead="vee", label="drives"
             )
+            autoapi_log.error("Exception in generate_java_sdk_execution_architecture_diagram()", exc_info=True)
+            autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): label → %s", label)
             sup.edge("supervisor", "client", style="dotted", color=SUP[1], arrowhead="none")
 
         with host.subgraph(name="cluster_jvm") as jvm:
+            autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): labelloc → %s", labelloc)
             jvm.attr(
                 label="JVM bundle subprocess   ·   native OS process (JVM)   ·   runs USER CODE",
                 labelloc="t",
@@ -210,6 +233,8 @@ def generate_java_sdk_execution_architecture_diagram():
             )
             jvm.edge("server", "task", style="dotted", color=JVM[1], arrowhead="vee", label="invokes")
             jvm.edge("task", "comm", style="dotted", color=JVM[1], arrowhead="none")
+            autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): color → %s", color)
+            autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): penwidth → %s", penwidth)
 
         # Loopback-TCP comms between the two native OS processes (JVM connects back).
         g.edge(
@@ -221,6 +246,7 @@ def generate_java_sdk_execution_architecture_diagram():
             dir="both",
             penwidth="2.2",
         )
+        autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): fontsize → %s", fontsize)
         g.edge(
             "comm",
             "supervisor",
@@ -232,6 +258,7 @@ def generate_java_sdk_execution_architecture_diagram():
 
     # ------------------------------------------------------------------ #
     # API server — separate process / host.
+    autoapi_log.debug("generate_java_sdk_execution_architecture_diagram(): margin → %s", margin)
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_server") as server:
         server.attr(
@@ -281,6 +308,7 @@ def generate_java_sdk_execution_architecture_diagram():
 
     g.render(outfile=str(image_file), format="png", cleanup=True)
     console.print(f"[green]Generated architecture image {image_file}")
+    autoapi_log.debug("<<< Exiting generate_java_sdk_execution_architecture_diagram()")
 
 
 if __name__ == "__main__":

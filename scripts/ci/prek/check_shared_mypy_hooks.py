@@ -32,6 +32,8 @@ from __future__ import annotations
 import sys
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 
@@ -58,14 +60,19 @@ repos:
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     missing: list[str] = []
     for dist_dir in sorted(SHARED_DIR.iterdir()):
         if not (dist_dir / "pyproject.toml").exists():
+            logger.debug("main(): config → %s", config)
             continue
         dist = dist_dir.name
+        logger.debug("main(): dist → %s", dist)
         hook_id = f"mypy-shared-{dist}"
+        logger.debug("main(): hook_id → %s", hook_id)
         config = dist_dir / ".pre-commit-config.yaml"
         if not config.exists() or hook_id not in config.read_text():
+            logger.info("main(): config → %s", config)
             missing.append(dist)
 
     if missing:
@@ -85,6 +92,7 @@ def main() -> int:
             print(f"--- shared/{dist}/.pre-commit-config.yaml ---")
             print(EXPECTED_TEMPLATE.format(dist=dist))
         return 1
+    logger.debug("<<< Exiting main()")
     return 0
 
 

@@ -21,11 +21,15 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task
 def fail_task():
     """A task that always fails to generate error_detail."""
+    autoapi_log.debug(">>> Entering fail_task()")
+    autoapi_log.debug("<<< Exiting fail_task()")
     raise RuntimeError("This is a test exception for stacktrace rendering")
 
 

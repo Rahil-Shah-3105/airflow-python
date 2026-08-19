@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,11 +28,13 @@ export const dateTimeAttrFormat = "YYYY-MM-DDThh:mm:ssZ";
 export const TimezoneEvent = "timezone";
 
 export function formatTimezone(what) {
+logger.debug(`>>> Entering formatTimezone(what=${what})`);
   if (what instanceof moment) {
     return what.isUTC() ? "UTC" : what.format(defaultTZFormat);
   }
 
   if (what === "UTC") {
+logger.debug(`<<< Exiting formatTimezone(what=${what})`);
     return what;
   }
 
@@ -39,11 +42,15 @@ export function formatTimezone(what) {
 }
 
 export function isoDateToTimeEl(datetime, options) {
+logger.debug(`>>> Entering isoDateToTimeEl(datetime=${datetime},options=${options})`);
   const dateTimeObj = moment(datetime);
 
+logger.debug(`isoDateToTimeEl(datetime=${datetime},options=${options}): dateTimeObj → ${dateTimeObj}`);
   const addTitle = $.extend({ title: true }, options).title;
+logger.debug(`isoDateToTimeEl(datetime=${datetime},options=${options}): addTitle → ${addTitle}`);
 
   const el = document.createElement("time");
+logger.debug(`isoDateToTimeEl(datetime=${datetime},options=${options}): el → ${el}`);
   el.setAttribute("datetime", dateTimeObj.format());
   if (addTitle) {
     el.setAttribute(
@@ -52,6 +59,7 @@ export function isoDateToTimeEl(datetime, options) {
     );
   }
   el.innerText = dateTimeObj.format(defaultFormat);
+logger.debug(`<<< Exiting isoDateToTimeEl(datetime=${datetime},options=${options})`);
   return el;
 }
 
@@ -59,16 +67,24 @@ export const formatDateTime = (datetime) =>
   moment(datetime).format(defaultFormatWithTZ);
 
 export const convertAndFormatUTC = (datetime, tz) => {
+logger.debug(`>>> Entering convertAndFormatUTC(datetime=${datetime},tz=${tz})`);
   let dateTimeObj = moment.utc(datetime);
   if (tz) dateTimeObj = dateTimeObj.tz(tz);
+logger.debug(`convertAndFormatUTC(datetime=${datetime},tz=${tz}): dateTimeObj → ${dateTimeObj}`);
+logger.debug(`<<< Exiting convertAndFormatUTC(datetime=${datetime},tz=${tz})`);
   return dateTimeObj.format(defaultFormatWithTZ);
 };
 
 export const secondsToString = (seconds) => {
+logger.debug(`>>> Entering secondsToString(seconds=${seconds})`);
   const numdays = Math.floor((seconds % 31536000) / 86400);
   const numhours = Math.floor(((seconds % 31536000) % 86400) / 3600);
+logger.debug(`secondsToString(seconds=${seconds}): numdays → ${numdays}`);
+logger.debug(`secondsToString(seconds=${seconds}): numhours → ${numhours}`);
   const numminutes = Math.floor((((seconds % 31536000) % 86400) % 3600) / 60);
   const numseconds = Math.floor((((seconds % 31536000) % 86400) % 3600) % 60);
+logger.debug(`secondsToString(seconds=${seconds}): numminutes → ${numminutes}`);
+logger.debug(`<<< Exiting secondsToString(seconds=${seconds})`);
   return (
     (numdays > 0 ? numdays + (numdays === 1 ? " day " : " days ") : "") +
     (numhours > 0 ? numhours + (numhours === 1 ? " hour " : " hours ") : "") +
@@ -82,6 +98,7 @@ export const secondsToString = (seconds) => {
 };
 
 export function updateAllDateTimes() {
+logger.debug('>>> Entering updateAllDateTimes()');
   // Called after `moment.tz.setDefault` has changed the default TZ to display.
 
   $('time[data-datetime-convert!="false"]').each((_, el) => {
@@ -107,11 +124,14 @@ export function updateAllDateTimes() {
     // eslint-disable-next-line no-param-reassign
     el.value = moment(el.value).format();
   });
+logger.debug('<<< Exiting updateAllDateTimes()');
 }
 
 export function setDisplayedTimezone(tz) {
+logger.debug(`>>> Entering setDisplayedTimezone(tz=${tz})`);
   moment.tz.setDefault(tz);
   updateAllDateTimes();
+logger.debug(`<<< Exiting setDisplayedTimezone(tz=${tz})`);
 }
 
 // moment will resolve the enddate to now if it is undefined
@@ -119,8 +139,11 @@ export const getDuration = (startDate, endDate) =>
   moment(endDate || undefined).diff(startDate || undefined);
 
 export const formatDuration = (dur) => {
+logger.debug(`>>> Entering formatDuration(dur=${dur})`);
   const duration = moment.duration(dur);
   const totalDays = duration.asDays();
+logger.debug(`formatDuration(dur=${dur}): duration → ${duration}`);
+logger.debug(`formatDuration(dur=${dur}): totalDays → ${totalDays}`);
   const days = Math.floor(totalDays);
   // .as('milliseconds') is necessary for .format() to work correctly
   return `${days > 0 ? `${days}d` : ""}${moment
@@ -129,6 +152,9 @@ export const formatDuration = (dur) => {
 };
 
 export const approxTimeFromNow = (dur) => {
+logger.debug(`>>> Entering approxTimeFromNow(dur=${dur})`);
   const timefromNow = moment(dur);
+logger.debug(`approxTimeFromNow(dur=${dur}): timefromNow → ${timefromNow}`);
+logger.debug(`<<< Exiting approxTimeFromNow(dur=${dur})`);
   return `${timefromNow.fromNow()}`;
 };

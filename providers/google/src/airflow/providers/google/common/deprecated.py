@@ -24,6 +24,7 @@ from typing import Any
 
 from deprecated import deprecated as standard_deprecated
 from deprecated.classic import ClassicAdapter
+log = structlog.get_logger(__name__)
 
 
 class AirflowDeprecationAdapter(ClassicAdapter):
@@ -71,70 +72,106 @@ class AirflowDeprecationAdapter(ClassicAdapter):
         :param instance: The instance to which the callable belongs. (not used)
         :return: A formatted deprecation message with all the details.
         """
+        log.debug(">>> Entering get_deprecated_msg(wrapped=%s,instance=%s)", wrapped, instance)
         entity_type = self.entity_type(entity=wrapped)
+        log.debug("get_deprecated_msg(self=%s,wrapped=%s,instance=%s): entity_type → %s", self, wrapped, instance, entity_type)
+        log.debug("get_deprecated_msg(wrapped=%s,instance=%s): entity_type → %s", wrapped, instance, entity_type)
         entity_path = self.entity_path(entity=wrapped)
+        log.debug("get_deprecated_msg(self=%s,wrapped=%s,instance=%s): entity_path → %s", self, wrapped, instance, entity_path)
+        log.debug("get_deprecated_msg(wrapped=%s,instance=%s): entity_path → %s", wrapped, instance, entity_path)
         sunset = self.sunset_message()
+        log.debug("get_deprecated_msg(self=%s,wrapped=%s,instance=%s): sunset → %s", self, wrapped, instance, sunset)
+        log.debug("get_deprecated_msg(wrapped=%s,instance=%s): sunset → %s", wrapped, instance, sunset)
         replacement = self.replacement_message()
+        log.debug("get_deprecated_msg(self=%s,wrapped=%s,instance=%s): replacement → %s", self, wrapped, instance, replacement)
+        log.debug("get_deprecated_msg(wrapped=%s,instance=%s): replacement → %s", wrapped, instance, replacement)
         msg = f"The {entity_type} `{entity_path}` is deprecated and will be removed {sunset}. {replacement}"
+        log.debug("get_deprecated_msg(self=%s,wrapped=%s,instance=%s): msg → %s", self, wrapped, instance, msg)
+        log.debug("get_deprecated_msg(wrapped=%s,instance=%s): msg → %s", wrapped, instance, msg)
         if self.reason:
             msg += f" The reason is: {self.reason}"
         if self.instructions:
             msg += f" Instructions: {self.instructions}"
+        log.debug("<<< Exiting get_deprecated_msg(wrapped=%s,instance=%s)", wrapped, instance)
         return msg
 
     @staticmethod
     def _validate_date(value: str | None) -> date | None:
+        log.debug(">>> Entering _validate_date(value=%s)", value)
         if value:
             try:
+                log.debug("_validate_date(value=%s): error_message → %s", value, error_message)
                 return datetime.strptime(value, "%B %d, %Y").date()
             except ValueError as ex:
+                log.error("Exception in _validate_date(value=%s): %s", value, str(ex), exc_info=True)
                 error_message = (
                     f"Invalid date '{value}'. "
                     f"The expected format is 'Month DD, YYYY', for example 'August 22, 2024'."
                 )
                 raise ValueError(error_message) from ex
+        log.debug("<<< Exiting _validate_date(value=%s)", value)
         return None
 
     @staticmethod
     def _validate_removal_release(value: str | None) -> str | None:
+        log.debug(">>> Entering _validate_removal_release(value=%s)", value)
         if value:
             pattern = r"^apache-airflow(-providers-[a-zA-Z-]+)?==\d+\.\d+\.\d+.*$"
+            log.debug("_validate_removal_release(value=%s): pattern → %s", value, pattern)
             if not bool(re.match(pattern, value)):
                 raise ValueError(
                     f"`{value}` must follow the format 'apache-airflow(-providers-<name>)==<X.Y.Z>'."
                 )
+        log.debug("<<< Exiting _validate_removal_release(value=%s)", value)
         return value
 
     def _validate_fields(self):
+        log.debug(">>> Entering _validate_fields()")
         msg = "Only one of two parameters must be set: `planned_removal_date` or 'planned_removal_release'."
+        log.debug("_validate_fields(): msg → %s", msg)
+        log.debug("_validate_fields(self=%s): msg → %s", self, msg)
         if self.planned_removal_release and self.planned_removal_date:
             raise ValueError(f"{msg} You specified both.")
+            log.debug("<<< Exiting _validate_fields()")
 
     @staticmethod
     def entity_type(entity: Callable) -> str:
+        log.debug(">>> Entering entity_type(entity=%s)", entity)
+        log.debug("<<< Exiting entity_type(entity=%s)", entity)
         return "class" if inspect.isclass(entity) else "function (or method)"
 
     @staticmethod
     def entity_path(entity: Callable) -> str:
+        log.debug(">>> Entering entity_path(entity=%s)", entity)
         module_name = getattr(entity, "__module__", "")
+        log.debug("entity_path(entity=%s): module_name → %s", entity, module_name)
         qualified_name = getattr(entity, "__qualname__", "")
         full_path = f"{module_name}.{qualified_name}".strip(".")
+        log.debug("entity_path(entity=%s): qualified_name → %s", entity, qualified_name)
 
         if module_name and full_path:
+            log.debug("entity_path(entity=%s): full_path → %s", entity, full_path)
             return full_path
+        log.debug("<<< Exiting entity_path(entity=%s)", entity)
         return str(entity)
 
     def sunset_message(self) -> str:
+        log.debug(">>> Entering sunset_message()")
         if self.planned_removal_date:
             return f"after {self.planned_removal_date.strftime('%B %d, %Y')}"
         if self.planned_removal_release:
             return f"since version {self.planned_removal_release}"
+        log.debug("<<< Exiting sunset_message()")
         return "in the future"
 
     def replacement_message(self):
+        log.debug(">>> Entering replacement_message()")
+        log.debug("replacement_message(): replacements → %s", replacements)
+        log.debug("replacement_message(self=%s): replacements → %s", self, replacements)
         if self.use_instead:
             replacements = ", ".join(f"`{replacement}`" for replacement in self.use_instead.split(", "))
             return f"Please use {replacements} instead."
+        log.debug("<<< Exiting replacement_message()")
         return "There is no replacement."
 
 

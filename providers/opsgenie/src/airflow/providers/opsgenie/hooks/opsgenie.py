@@ -30,6 +30,8 @@ from opsgenie_sdk import (
 )
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieAlertHook(BaseHook):
@@ -54,12 +56,21 @@ class OpsgenieAlertHook(BaseHook):
 
     def __init__(self, opsgenie_conn_id: str = "opsgenie_default") -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(opsgenie_conn_id=%s)", opsgenie_conn_id)
+        logger.debug("__init__(self=%s,opsgenie_conn_id=%s): configuration.host → %s", self, opsgenie_conn_id, configuration.host)
+        logger.debug("__init__(opsgenie_conn_id=%s): self.alert_api_instance → %s", opsgenie_conn_id, self.alert_api_instance)
         self.conn_id = opsgenie_conn_id
+        logger.debug("__init__(self=%s,opsgenie_conn_id=%s): self.conn_id → %s", self, opsgenie_conn_id, self.conn_id)
         configuration = Configuration()
+        logger.info("__init__(self=%s,opsgenie_conn_id=%s): configuration → %s", self, opsgenie_conn_id, configuration)
+        logger.debug("__init__(opsgenie_conn_id=%s): configuration → %s", opsgenie_conn_id, configuration)
         conn = self.get_connection(self.conn_id)
+        logger.debug("__init__(opsgenie_conn_id=%s): conn → %s", opsgenie_conn_id, conn)
+        logger.debug("__init__(self=%s,opsgenie_conn_id=%s): conn → %s", self, opsgenie_conn_id, conn)
         configuration.api_key["Authorization"] = conn.password
         configuration.host = conn.host or "https://api.opsgenie.com"
         self.alert_api_instance = AlertApi(ApiClient(configuration))
+        logger.debug("<<< Exiting __init__(opsgenie_conn_id=%s)", opsgenie_conn_id)
 
     def _get_api_key(self) -> str:
         """
@@ -67,7 +78,11 @@ class OpsgenieAlertHook(BaseHook):
 
         :return: API key
         """
+        logger.debug(">>> Entering _get_api_key()")
         conn = self.get_connection(self.conn_id)
+        logger.debug("_get_api_key(self=%s): conn → %s", self, conn)
+        logger.debug("_get_api_key(): conn → %s", conn)
+        logger.debug("<<< Exiting _get_api_key()")
         return cast("str", conn.password)
 
     def get_conn(self) -> AlertApi:
@@ -76,6 +91,8 @@ class OpsgenieAlertHook(BaseHook):
 
         :return: AlertApi client
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.alert_api_instance
 
     def create_alert(self, payload: dict | None = None) -> SuccessResponse:
@@ -86,11 +103,17 @@ class OpsgenieAlertHook(BaseHook):
             See https://docs.opsgenie.com/docs/alert-api#section-create-alert
         :return: api response
         """
+        logger.debug(">>> Entering create_alert(payload=%s)", payload)
         payload = payload or {}
 
+        logger.debug("create_alert(payload=%s): api_response → %s", payload, api_response)
+        logger.debug("create_alert(payload=%s): create_alert_payload → %s", payload, create_alert_payload)
+        logger.debug("create_alert(self=%s,payload=%s): create_alert_payload → %s", self, payload, create_alert_payload)
+        logger.debug("create_alert(self=%s,payload=%s): api_response → %s", self, payload, api_response)
         try:
             create_alert_payload = CreateAlertPayload(**payload)
             api_response = self.alert_api_instance.create_alert(create_alert_payload)
+            logger.debug("<<< Exiting create_alert(payload=%s)", payload)
             return api_response
         except OpenApiException as e:
             self.log.exception("Exception when sending alert to opsgenie with payload: %s", payload)
@@ -162,6 +185,7 @@ class OpsgenieAlertHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Opsgenie connection."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["port", "schema", "login", "extra"],
             "relabeling": {"password": "Opsgenie API Key"},

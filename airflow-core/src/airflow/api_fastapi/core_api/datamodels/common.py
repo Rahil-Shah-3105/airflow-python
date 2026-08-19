@@ -97,11 +97,15 @@ class AssetExpressionAll(BaseModel):
 
 def _asset_expression_discriminator(value: Any) -> str | None:
     """Select an expression variant by the single key that is present."""
+    log.debug(">>> Entering _asset_expression_discriminator(value=%s)", value)
     keys = ("asset", "alias", "asset_ref", "any", "all")
+    log.debug("_asset_expression_discriminator(value=%s): keys → %s", value, keys)
     if isinstance(value, dict):
         present = [key for key in keys if key in value]
+        log.debug("_asset_expression_discriminator(value=%s): present → %s", value, present)
     else:
         present = [key for key in keys if getattr(value, key, None) is not None]
+    log.debug("<<< Exiting _asset_expression_discriminator(value=%s)", value)
     return present[0] if len(present) == 1 else None
 
 
@@ -220,6 +224,8 @@ class BulkDeleteAction(BulkBaseAction[T]):
 
 
 def _action_discriminator(action: Any) -> str:
+    log.debug(">>> Entering _action_discriminator(action=%s)", action)
+    log.debug("<<< Exiting _action_discriminator(action=%s)", action)
     return BulkAction(action["action"]).value
 
 

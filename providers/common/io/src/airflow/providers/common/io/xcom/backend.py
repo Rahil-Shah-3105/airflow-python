@@ -40,6 +40,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.io.path import ObjectStoragePath  # type: ignore[no-redef]
     from airflow.models.xcom import BaseXCom  # type: ignore[no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -52,8 +54,10 @@ def _get_compression_suffix(compression: str) -> str:
 
     :raises ValueError: if the compression is not supported
     """
+    logger.debug(">>> Entering _get_compression_suffix(compression=%s)", compression)
     for suffix, c in fsspec.utils.compressions.items():
         if c == compression:
+            logger.debug("<<< Exiting _get_compression_suffix(compression=%s)", compression)
             return suffix
 
     raise ValueError(f"Compression {compression} is not supported. Make sure it is installed.")
@@ -61,16 +65,22 @@ def _get_compression_suffix(compression: str) -> str:
 
 @cache
 def _get_base_path() -> ObjectStoragePath:
+    logger.debug(">>> Entering _get_base_path()")
+    logger.debug("<<< Exiting _get_base_path()")
     return ObjectStoragePath(conf.get_mandatory_value(SECTION, "xcom_objectstorage_path"))
 
 
 @cache
 def _get_compression() -> str | None:
+    logger.debug(">>> Entering _get_compression()")
+    logger.debug("<<< Exiting _get_compression()")
     return conf.get(SECTION, "xcom_objectstorage_compression", fallback=None) or None
 
 
 @cache
 def _get_threshold() -> int:
+    logger.debug(">>> Entering _get_threshold()")
+    logger.debug("<<< Exiting _get_threshold()")
     return conf.getint(SECTION, "xcom_objectstorage_threshold", fallback=-1)
 
 
@@ -92,17 +102,23 @@ class XComObjectStorageBackend(BaseXCom):
         :raises ValueError: if the key is not relative to the configured path
         :raises TypeError: if the url is not a valid url or cannot be split
         """
+        logger.debug(">>> Entering _get_full_path(data=%s)", data)
         p = _get_base_path()
+        logger.debug("_get_full_path(data=%s): p → %s", data, p)
 
         # normalize the path
         try:
             url = urlsplit(data)
+            logger.info("_get_full_path(data=%s): url → %s", data, url)
+            logger.debug("_get_full_path(data=%s): url → %s", data, url)
         except AttributeError:
+            logger.error("Exception in _get_full_path(data=%s)", data, exc_info=True)
             raise TypeError(f"Not a valid url: {data}") from None
 
         if url.scheme:
             if not ObjectStoragePath(data).is_relative_to(p):
                 raise ValueError(f"Invalid key: {data}")
+            logger.debug("<<< Exiting _get_full_path(data=%s)", data)
             return p / data.replace(str(p), "", 1).lstrip("/")
 
         raise ValueError(f"Not a valid url: {data}")
@@ -157,27 +173,36 @@ class XComObjectStorageBackend(BaseXCom):
 
         Compression is inferred from the file extension.
         """
+        logger.debug(">>> Entering deserialize_value(result=%s)", result)
         base_xcom_deser_result = BaseXCom.deserialize_value(result)
+        logger.debug("deserialize_value(result=%s): base_xcom_deser_result → %s", result, base_xcom_deser_result)
         data = base_xcom_deser_result
+        logger.debug("deserialize_value(result=%s): data → %s", result, data)
 
         if not AIRFLOW_V_3_0_PLUS:
             with contextlib.suppress(TypeError, ValueError):
+                logger.error("Exception in deserialize_value(result=%s)", result, exc_info=True)
                 # When XComObjectStorageBackend is used, xcom value will be serialized using json.dumps
                 # likely, we need to deserialize it using json.loads
                 data = json.loads(base_xcom_deser_result, cls=XComDecoder)
         try:
             path = XComObjectStorageBackend._get_full_path(base_xcom_deser_result)
+            logger.debug("deserialize_value(result=%s): path → %s", result, path)
         except (TypeError, ValueError):  # Likely value stored directly in the database.
             return data
         try:
             with path.open(mode="rb", compression="infer") as f:
                 return json.load(f, cls=XComDecoder)
         except (FileNotFoundError, TypeError, ValueError):
+            logger.debug("<<< Exiting deserialize_value(result=%s)", result)
             return data
 
     @staticmethod
     def purge(xcom: XComResult, session: Session | None = None) -> None:
+        logger.debug(">>> Entering purge(xcom=%s,session=%s)", xcom, session)
         if not isinstance(xcom.value, str):
+            logger.debug("<<< Exiting purge(xcom=%s,session=%s)", xcom, session)
             return
         with contextlib.suppress(TypeError, ValueError):
+            logger.error("Exception in purge(xcom=%s,session=%s)", xcom, session, exc_info=True)
             XComObjectStorageBackend._get_full_path(xcom.value).unlink(missing_ok=True)

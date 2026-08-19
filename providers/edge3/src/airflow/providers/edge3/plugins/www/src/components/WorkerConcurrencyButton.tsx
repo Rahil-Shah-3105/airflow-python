@@ -29,6 +29,7 @@ import {
 } from "@chakra-ui/react";
 import { useUiServiceSetWorkerConcurrencyLimit } from "openapi/queries";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useState } from "react";
 import { LuSlidersHorizontal } from "react-icons/lu";
 
@@ -67,8 +68,10 @@ export const WorkerConcurrencyButton = ({
   });
 
   const handleSetConcurrency = () => {
+	logger.debug('>>> Entering handleSetConcurrency()');
     const value = parseInt(concurrency, 10);
 
+	logger.debug(`handleSetConcurrency(): value → ${value}`);
     if (!concurrency.trim() || isNaN(value) || value <= 0) {
       onConcurrencyUpdate({
         description: "Please enter a valid concurrency value greater than 0.",
@@ -82,11 +85,14 @@ export const WorkerConcurrencyButton = ({
       requestBody: { concurrency: value },
       workerName,
     });
+	logger.debug('<<< Exiting handleSetConcurrency()');
   };
 
   const handleOpen = () => {
+	logger.debug('>>> Entering handleOpen()');
     setConcurrency(currentConcurrency !== undefined ? String(currentConcurrency) : "");
     onOpen();
+	logger.debug('<<< Exiting handleOpen()');
   };
 
   const concurrencyValue = parseInt(concurrency, 10);

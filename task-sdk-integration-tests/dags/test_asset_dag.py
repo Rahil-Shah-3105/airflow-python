@@ -26,6 +26,8 @@ This file contains:
 from __future__ import annotations
 
 from airflow.sdk import DAG, Asset, AssetAlias, task
+import logging
+logger = logging.getLogger(__name__)
 
 test_asset = Asset(uri="test://asset1", name="test_asset")
 test_asset_alias = AssetAlias(name="test_asset_alias")
@@ -40,11 +42,13 @@ with DAG(
     @task(outlets=[test_asset, test_asset_alias])
     def produce_asset(**context):
         """Task that produces the test asset."""
+        logger.debug(">>> Entering produce_asset()")
         print("Producing test asset")
 
         # Ensure AssetAlias is associated with Asset
         context["outlet_events"][test_asset_alias].add(test_asset)
 
+        logger.debug("<<< Exiting produce_asset()")
         return "asset_produced"
 
     produce_asset()

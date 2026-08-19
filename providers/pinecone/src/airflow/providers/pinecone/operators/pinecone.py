@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PineconeIngestOperator(BaseOperator):
@@ -79,6 +81,8 @@ class PineconeIngestOperator(BaseOperator):
     @cached_property
     def hook(self) -> PineconeHook:
         """Return an instance of the PineconeHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return PineconeHook(conn_id=self.conn_id)
 
     def execute(self, context: Context) -> None:
@@ -93,6 +97,12 @@ class PineconeIngestOperator(BaseOperator):
 
         self.log.info("Successfully ingested data into Pinecone index %s.", self.index_name)
 
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): shards → %s", self, context, shards)
+        logger.debug("execute(self=%s,context=%s): pod_spec_obj → %s", self, context, pod_spec_obj)
+        logger.debug("execute(self=%s,context=%s): pods → %s", self, context, pods)
+        logger.debug("execute(self=%s,context=%s): replicas → %s", self, context, replicas)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
 class CreatePodIndexOperator(BaseOperator):
     """

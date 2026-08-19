@@ -17,12 +17,14 @@
  * under the License.
  */
 import type { ButtonGroupProps } from "@chakra-ui/react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { ExpandCollapseButtons } from "src/components/ExpandCollapseButtons";
 import { useGroups } from "src/context/groups";
 
 export const ToggleGroups = (props: ButtonGroupProps) => {
+logger.debug(`>>> Entering ToggleGroups(props=${props})`);
   const { t: translate } = useTranslation();
   const { allGroupIds, openGroupIds, setOpenGroupIds } = useGroups();
 
@@ -35,16 +37,23 @@ export const ToggleGroups = (props: ButtonGroupProps) => {
   const isCollapseDisabled = !openGroupIds.length;
 
   const onExpand = () => {
+	logger.debug('>>> Entering onExpand()');
     setOpenGroupIds(allGroupIds);
+	logger.debug('<<< Exiting onExpand()');
   };
 
   const onCollapse = () => {
+	logger.debug('>>> Entering onCollapse()');
     setOpenGroupIds([]);
+	logger.debug('<<< Exiting onCollapse()');
   };
 
   const expandLabel = translate("dag:taskGroups.expandAll");
+logger.debug(`ToggleGroups(props=${props}): expandLabel → ${expandLabel}`);
   const collapseLabel = translate("dag:taskGroups.collapseAll");
+logger.debug(`ToggleGroups(props=${props}): collapseLabel → ${collapseLabel}`);
 
+logger.debug(`<<< Exiting ToggleGroups(props=${props})`);
   return (
     <ExpandCollapseButtons
       collapseLabel={collapseLabel}

@@ -45,6 +45,8 @@ import dataclasses
 import pathlib
 import re
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclasses.dataclass
@@ -57,8 +59,10 @@ class VersionSite:
 
     def extract(self) -> str | None:
         """Find version string with regex."""
+        logger.debug(">>> Entering extract()")
         if m := self.pattern.search(self.path.read_text()):
             return m.group(1)
+        logger.debug("<<< Exiting extract()")
         return None
 
 
@@ -122,7 +126,9 @@ SITES = [
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     results = [(site, site.extract()) for site in SITES]
+    logger.debug("main(): results → %s", results)
 
     if not_found := [(site, v) for site, v in results if v is None]:
         for site, _ in not_found:
@@ -131,6 +137,7 @@ def main() -> int:
         return len(not_found)
 
     versions = {v for _, v in results}
+    logger.debug("main(): versions → %s", versions)
     if len(versions) == 1:
         (version,) = versions
         print(f"OK: Java SDK version is consistently {version} across all {len(SITES)} locations.")
@@ -139,12 +146,14 @@ def main() -> int:
     print("ERROR: Java SDK version is inconsistent across files:")
     print()
     col = max(len(site.label) for site, _ in results)
+    logger.debug("main(): col → %s", col)
     for site, version in results:
         print(f"  {site.label:<{col}}  {version}")
     print()
     print("Update all locations to the same version, or adjust the patterns in")
     print(f"  {pathlib.Path(__file__).relative_to(REPO_ROOT)}")
     print("if the pattern no longer matches.")
+    logger.debug("<<< Exiting main()")
     return 1
 
 

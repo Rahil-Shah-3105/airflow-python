@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         automl_translation,
     )
     from google.cloud.translate_v3.types.translation_service import Glossary
+    log = structlog.get_logger(__name__)
 
 
 class WaitOperationNotDoneYetError(Exception):
@@ -63,12 +64,16 @@ class WaitOperationNotDoneYetError(Exception):
 
 
 def _if_exc_is_wait_failed_error(exc: Exception):
+    log.debug(">>> Entering _if_exc_is_wait_failed_error(exc=%s)", exc)
+    log.debug("<<< Exiting _if_exc_is_wait_failed_error(exc=%s)", exc)
     return isinstance(exc, WaitOperationNotDoneYetError)
 
 
 def _check_if_operation_done(operation: Operation):
+    log.debug(">>> Entering _check_if_operation_done(operation=%s)", operation)
     if not operation.done():
         raise WaitOperationNotDoneYetError("Operation is not done yet.")
+        log.debug("<<< Exiting _check_if_operation_done(operation=%s)", operation)
 
 
 class CloudTranslateHook(GoogleBaseHook):
@@ -98,12 +103,19 @@ class CloudTranslateHook(GoogleBaseHook):
 
         :return: Google Cloud Translate client object.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._client:
             self._client = Client(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._client
 
     @GoogleBaseHook.quota_retry()
@@ -184,12 +196,19 @@ class TranslateHook(GoogleBaseHook, OperationHelper):
 
         :return: Google Cloud Translation Service client object.
         """
+        log.debug(">>> Entering get_client()")
+        log.debug("get_client(): client_options → %s", client_options)
+        log.debug("get_client(): credentials → <redacted>")
+        log.debug("get_client(self=%s): client_info → %s", self, client_info)
+        log.debug("get_client(self=%s): client_options → %s", self, client_options)
+        log.debug("get_client(self=%s): credentials → %s", self, credentials)
         if self._client is None:
             self._client = TranslationServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_client()")
         return self._client
 
     @staticmethod
@@ -230,6 +249,8 @@ class TranslateHook(GoogleBaseHook, OperationHelper):
     @staticmethod
     def extract_object_id(obj: dict) -> str:
         """Return unique id of the object."""
+        log.debug(">>> Entering extract_object_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_object_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
     def translate_text(

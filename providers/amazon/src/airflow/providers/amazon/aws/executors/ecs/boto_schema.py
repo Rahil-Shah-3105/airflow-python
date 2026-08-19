@@ -24,6 +24,8 @@ Schemas for easily and consistently parsing boto responses.
 from __future__ import annotations
 
 from marshmallow import EXCLUDE, Schema, fields, post_load
+import logging
+log = logging.getLogger(__name__)
 
 
 class BotoContainerSchema(Schema):
@@ -62,9 +64,11 @@ class BotoTaskSchema(Schema):
     @post_load
     def make_task(self, data, **kwargs):
         """Overwrite marshmallow load() to return an EcsExecutorTask instance instead of a dictionary."""
+        log.debug(">>> Entering make_task(data=%s)", data)
         # Imported here to avoid circular import.
         from airflow.providers.amazon.aws.executors.ecs.utils import EcsExecutorTask
 
+        log.debug("<<< Exiting make_task(data=%s)", data)
         return EcsExecutorTask(**data)
 
     class Meta:

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,6 +20,7 @@
 import { type MutableRefObject, useEffect, useState } from "react";
 
 export const useContainerWidth = (ref: MutableRefObject<HTMLDivElement | null | undefined>) => {
+logger.debug(`>>> Entering useContainerWidth(ref=${ref})`);
   const [width, setWidth] = useState(0);
 
   useEffect(() => {
@@ -39,5 +41,6 @@ export const useContainerWidth = (ref: MutableRefObject<HTMLDivElement | null | 
     };
   }, [ref]);
 
+logger.debug(`<<< Exiting useContainerWidth(ref=${ref})`);
   return width;
 };

@@ -20,12 +20,15 @@ import { useTranslation } from "react-i18next";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
 import EditableMarkdownButton from "src/components/EditableMarkdownButton";
+const logger = console;
 import { useTaskInstanceNote } from "src/queries/useTaskInstanceNote";
 
 const TaskInstanceNoteButton = ({ taskInstance }: { readonly taskInstance: TaskInstanceResponse }) => {
+logger.debug(`>>> Entering TaskInstanceNoteButton(taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation();
   const { isPending, note, onOpen, onSave, setNote } = useTaskInstanceNote(taskInstance);
 
+logger.debug(`<<< Exiting TaskInstanceNoteButton(taskInstance=${taskInstance})`);
   return (
     <EditableMarkdownButton
       header={translate("note.taskInstance")}

@@ -21,6 +21,8 @@ from airflow._shared.timezones import timezone
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
 from airflow.utils.state import TaskInstanceState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class NotInRetryPeriodDep(BaseTIDep):
@@ -32,6 +34,8 @@ class NotInRetryPeriodDep(BaseTIDep):
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): reason → %s", self, ti, dep_context, session, reason)
         if dep_context.ignore_in_retry_period:
             yield self._passing_status(
                 reason="The context specified that being in a retry period was permitted."
@@ -40,11 +44,14 @@ class NotInRetryPeriodDep(BaseTIDep):
 
         if ti.state != TaskInstanceState.UP_FOR_RETRY:
             yield self._passing_status(reason="The task instance was not marked for retrying.")
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
 
         # Calculate the date first so that it is always smaller than the timestamp used by
         # ready_for_retry
         cur_date = timezone.utcnow()
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): cur_date → %s", self, ti, dep_context, session, cur_date)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): next_task_retry_date → %s", self, ti, dep_context, session, next_task_retry_date)
         next_task_retry_date = ti.next_retry_datetime()
         if ti.is_premature:
             yield self._failing_status(

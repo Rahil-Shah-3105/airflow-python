@@ -23,6 +23,8 @@ from typing import ClassVar
 
 from airflow.partition_mappers.window import Window
 from airflow.plugins_manager import AirflowPlugin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # [START custom_window]
@@ -47,12 +49,16 @@ class BusinessDayWindow(Window):
     expected_decoded_type: ClassVar[type] = datetime
 
     def to_upstream(self, period_start: datetime) -> Iterable[datetime]:
+        autoapi_log.debug(">>> Entering to_upstream(period_start=%s)", period_start)
         if period_start.day != 1:
             raise ValueError(
                 f"BusinessDayWindow expects a period start on day 1 of the month, "
                 f"got {period_start.isoformat()}."
             )
+            autoapi_log.debug("to_upstream(period_start=%s): days_in_month → %s", period_start, days_in_month)
+            autoapi_log.debug("to_upstream(self=%s,period_start=%s): days_in_month → %s", self, period_start, days_in_month)
         days_in_month = calendar.monthrange(period_start.year, period_start.month)[1]
+        autoapi_log.debug("<<< Exiting to_upstream(period_start=%s)", period_start)
         return (day for i in range(days_in_month) if (day := period_start + timedelta(days=i)).weekday() < 5)
 
 

@@ -30,6 +30,8 @@ from airflow.api_fastapi.common.types import Mimetype
 from airflow.api_fastapi.core_api.openapi.exceptions import create_openapi_http_exception_doc
 from airflow.api_fastapi.core_api.security import is_safe_url
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 login_router = AirflowRouter(tags=["SimpleAuthManagerLogin"])
 
@@ -76,6 +78,8 @@ def create_token(
 )
 def create_token_all_admins() -> LoginResponse:
     """Create a token with no credentials only if ``simple_auth_manager_all_admins`` is True."""
+    autoapi_log.debug(">>> Entering create_token_all_admins()")
+    autoapi_log.debug("<<< Exiting create_token_all_admins()")
     return LoginResponse(access_token=SimpleAuthManagerLogin.create_token_all_admins())
 
 
@@ -86,15 +90,21 @@ def create_token_all_admins() -> LoginResponse:
 )
 def login_all_admins(request: Request) -> RedirectResponse:
     """Login the user with no credentials."""
+    autoapi_log.debug(">>> Entering login_all_admins(request=%s)", request)
+    autoapi_log.debug("login_all_admins(request=%s): fallback_url → %s", request, fallback_url)
+    autoapi_log.debug("login_all_admins(request=%s): next_url → %s", request, next_url)
     fallback_url = conf.get("api", "base_url", fallback="/")
     next_url = request.query_params.get("next")
     redirect_url = next_url if next_url and is_safe_url(next_url, request=request) else fallback_url
     response = RedirectResponse(url=redirect_url)
+    autoapi_log.debug("login_all_admins(request=%s): redirect_url → %s", request, redirect_url)
 
     # The default config has this as an empty string, so we can't use `has_option`.
+    autoapi_log.debug("login_all_admins(request=%s): response → %s", request, response)
     # And look at the request info (needs `--proxy-headers` flag to api-server)
     secure = request.base_url.scheme == "https" or bool(conf.get("api", "ssl_cert", fallback=""))
 
+    autoapi_log.debug("login_all_admins(request=%s): path → %s", request, path)
     response.set_cookie(
         COOKIE_NAME_JWT_TOKEN,
         SimpleAuthManagerLogin.create_token_all_admins(),
@@ -103,6 +113,10 @@ def login_all_admins(request: Request) -> RedirectResponse:
         httponly=True,
         samesite="lax",
     )
+    autoapi_log.debug("login_all_admins(request=%s): secure → %s", request, secure)
+    autoapi_log.debug("login_all_admins(request=%s): samesite → %s", request, samesite)
+    autoapi_log.debug("login_all_admins(request=%s): httponly → %s", request, httponly)
+    autoapi_log.debug("<<< Exiting login_all_admins(request=%s)", request)
     return response
 
 

@@ -45,6 +45,7 @@ import LogoutModal from "./LogoutModal";
 import { NavButton } from "./NavButton";
 import { PluginMenuItem } from "./PluginMenuItem";
 import TokenGenerationModal from "./TokenGenerationModal";
+const logger = console;
 
 const COLOR_MODES = {
   DARK: "dark",
@@ -53,6 +54,7 @@ const COLOR_MODES = {
 } as const;
 
 export const UserSettingsButton = ({ externalViews }: { readonly externalViews: Array<NavItemResponse> }) => {
+logger.debug(`>>> Entering UserSettingsButton(externalViews=${externalViews})`);
   const { i18n, t: translate } = useTranslation();
   const { selectedTheme, setColorMode } = useColorMode();
   const { data: currentUser } = useAuthLinksServiceGetCurrentUserInfo();
@@ -84,7 +86,9 @@ export const UserSettingsButton = ({ externalViews }: { readonly externalViews: 
   const theme = selectedTheme ?? COLOR_MODES.SYSTEM;
 
   const isRTL = i18n.dir() === "rtl";
+logger.debug(`UserSettingsButton(externalViews=${externalViews}): isRTL → ${isRTL}`);
 
+logger.debug(`<<< Exiting UserSettingsButton(externalViews=${externalViews})`);
   return (
     <>
       <Menu.Root positioning={{ placement: "right" }}>

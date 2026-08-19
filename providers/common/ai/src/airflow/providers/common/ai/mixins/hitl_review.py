@@ -262,12 +262,15 @@ class HITLReviewMixin:
         :param message_history: Provider-specific conversation state.
         :returns: ``(new_output_string, updated_message_history)``.
         """
+        log.debug(">>> Entering regenerate_with_feedback(feedback=%s,message_history=%s)", feedback, message_history)
         raise NotImplementedError(
             "Operators using HITLReviewMixin must implement regenerate_with_feedback()."
         )
+        log.debug("<<< Exiting regenerate_with_feedback(feedback=%s,message_history=%s)", feedback, message_history)
 
     @staticmethod
     def _to_string(output: Any) -> str:
+        log.debug(">>> Entering _to_string(output=%s)", output)
         if isinstance(output, BaseModel):
             return output.model_dump_json()
         if not isinstance(output, str):

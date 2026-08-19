@@ -20,15 +20,22 @@ import os
 from pathlib import Path
 
 import yaml
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CHART_DIR = Path(__file__).resolve().parents[2] / "chart"
 CHART_YAML_PATH = os.path.join(CHART_DIR, "Chart.yaml")
 
 
 def chart_yaml() -> dict:
+    autoapi_log.debug(">>> Entering chart_yaml()")
     with open(CHART_YAML_PATH) as f:
+        autoapi_log.error("Exception in chart_yaml()", exc_info=True)
+        autoapi_log.debug("<<< Exiting chart_yaml()")
         return yaml.safe_load(f)
 
 
 def chart_version() -> str:
+    autoapi_log.debug(">>> Entering chart_version()")
+    autoapi_log.debug("<<< Exiting chart_version()")
     return chart_yaml()["version"]

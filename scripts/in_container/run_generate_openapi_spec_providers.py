@@ -28,6 +28,8 @@ from airflow.providers_manager import ProvidersManager
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ProviderDef(NamedTuple):
@@ -40,8 +42,12 @@ ProvidersManager().initialize_providers_configuration()
 
 
 def get_providers_defs(provider_name: str) -> ProviderDef:
+    logger.debug(">>> Entering get_providers_defs(provider_name=%s)", provider_name)
     if provider_name == "fab":
         from airflow.providers.fab.auth_manager.api_fastapi import __file__ as FAB_AUTHMGR_API_PATH
+        logger.debug("get_providers_defs(provider_name=%s): prefix → %s", provider_name, prefix)
+        logger.debug("get_providers_defs(provider_name=%s): app → %s", provider_name, app)
+        logger.debug("get_providers_defs(provider_name=%s): openapi_spec_file → %s", provider_name, openapi_spec_file)
         from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
 
         return ProviderDef(
@@ -67,6 +73,7 @@ def get_providers_defs(provider_name: str) -> ProviderDef:
         from airflow.providers.keycloak.auth_manager import __file__ as KEYCLOAK_AUTHMGR_PATH
         from airflow.providers.keycloak.auth_manager.keycloak_auth_manager import KeycloakAuthManager
 
+        logger.debug("<<< Exiting get_providers_defs(provider_name=%s)", provider_name)
         return ProviderDef(
             openapi_spec_file=Path(KEYCLOAK_AUTHMGR_PATH).parent
             / "openapi"
@@ -79,12 +86,16 @@ def get_providers_defs(provider_name: str) -> ProviderDef:
 
 # Generate FAB auth manager openapi spec
 def generate_openapi_specs(provider_name: str):
+    logger.debug(">>> Entering generate_openapi_specs(provider_name=%s)", provider_name)
     provider_def = get_providers_defs(provider_name)
+    logger.debug("generate_openapi_specs(provider_name=%s): provider_def → %s", provider_name, provider_def)
     if provider_def is None:
         console.print(f"[red]Provider '{provider_name}' not found. Skipping OpenAPI spec generation.[/]")
         sys.exit(1)
     app = provider_def.app
+    logger.debug("generate_openapi_specs(provider_name=%s): app → %s", provider_name, app)
     openapi_spec_file = provider_def.openapi_spec_file
+    logger.debug("generate_openapi_specs(provider_name=%s): openapi_spec_file → %s", provider_name, openapi_spec_file)
 
     if app:
         generate_openapi_file(app=app, file_path=openapi_spec_file, prefix=provider_def.prefix)
@@ -94,6 +105,7 @@ def generate_openapi_specs(provider_name: str):
             f"[red]Provider '{provider_name}' has no FastAPI app. Skipping OpenAPI spec generation.[/]"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting generate_openapi_specs(provider_name=%s)", provider_name)
 
 
 if __name__ == "__main__":

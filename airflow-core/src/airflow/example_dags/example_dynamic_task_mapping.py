@@ -23,6 +23,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from airflow.sdk import DAG, task, task_group
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="example_dynamic_task_mapping", schedule=None, start_date=datetime(2022, 3, 4), tags=["example"]
@@ -30,12 +32,17 @@ with DAG(
 
     @task
     def add_one(x: int):
+        autoapi_log.debug(">>> Entering add_one(x=%s)", x)
+        autoapi_log.debug("<<< Exiting add_one(x=%s)", x)
         return x + 1
 
     @task
     def sum_it(values):
+        autoapi_log.debug(">>> Entering sum_it(values=%s)", values)
+        autoapi_log.debug("sum_it(values=%s): total → %s", values, total)
         total = sum(values)
         print(f"Total was {total}")
+        autoapi_log.debug("<<< Exiting sum_it(values=%s)", values)
 
     added_values = add_one.expand(x=[1, 2, 3])
     sum_it(added_values)
@@ -50,14 +57,20 @@ with DAG(
 
     @task
     def get_nums():
+        autoapi_log.debug(">>> Entering get_nums()")
+        autoapi_log.debug("<<< Exiting get_nums()")
         return [1, 2, 3]
 
     @task
     def times_2(num):
+        autoapi_log.debug(">>> Entering times_2(num=%s)", num)
+        autoapi_log.debug("<<< Exiting times_2(num=%s)", num)
         return num * 2
 
     @task
     def add_10(num):
+        autoapi_log.debug(">>> Entering add_10(num=%s)", num)
+        autoapi_log.debug("<<< Exiting add_10(num=%s)", num)
         return num + 10
 
     _get_nums = get_nums()
@@ -74,12 +87,17 @@ with DAG(
 
     @task_group
     def op(num):
+        autoapi_log.debug(">>> Entering op(num=%s)", num)
         @task
         def add_1(num):
+            autoapi_log.debug(">>> Entering add_1(num=%s)", num)
+            autoapi_log.debug("<<< Exiting add_1(num=%s)", num)
             return num + 1
 
         @task
         def mul_2(num):
+            autoapi_log.debug(">>> Entering mul_2(num=%s)", num)
+            autoapi_log.debug("<<< Exiting mul_2(num=%s)", num)
             return num * 2
 
         return mul_2(add_1(num))

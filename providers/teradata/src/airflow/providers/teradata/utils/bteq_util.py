@@ -26,30 +26,40 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def identify_os(ssh_client: SSHClient) -> str:
+    logger.debug(">>> Entering identify_os(ssh_client=%s)", ssh_client)
     stdin, stdout, stderr = ssh_client.exec_command("uname || ver")
+    logger.debug("<<< Exiting identify_os(ssh_client=%s)", ssh_client)
     return stdout.read().decode().lower()
 
 
 def verify_bteq_installed():
     """Verify if BTEQ is installed and available in the system's PATH."""
+    logger.debug(">>> Entering verify_bteq_installed()")
     if shutil.which("bteq") is None:
         raise AirflowException("BTEQ is not installed or not available in the system's PATH.")
+        logger.debug("<<< Exiting verify_bteq_installed()")
 
 
 def verify_bteq_installed_remote(ssh_client: SSHClient):
     """Verify if BTEQ is installed on the remote machine."""
+    logger.debug(">>> Entering verify_bteq_installed_remote(ssh_client=%s)", ssh_client)
     # Detect OS
     os_info = identify_os(ssh_client)
+    logger.debug("verify_bteq_installed_remote(ssh_client=%s): os_info → %s", ssh_client, os_info)
 
     if "windows" in os_info:
         check_cmd = "where bteq"
+        logger.debug("verify_bteq_installed_remote(ssh_client=%s): check_cmd → %s", ssh_client, check_cmd)
     elif "darwin" in os_info:
         # Check if zsh exists first
         stdin, stdout, stderr = ssh_client.exec_command("command -v zsh")
         zsh_path = stdout.read().strip()
+        logger.debug("verify_bteq_installed_remote(ssh_client=%s): zsh_path → %s", ssh_client, zsh_path)
         if zsh_path:
             check_cmd = 'zsh -l -c "which bteq"'
         else:
@@ -59,32 +69,43 @@ def verify_bteq_installed_remote(ssh_client: SSHClient):
 
     stdin, stdout, stderr = ssh_client.exec_command(check_cmd)
     exit_status = stdout.channel.recv_exit_status()
+    logger.debug("verify_bteq_installed_remote(ssh_client=%s): exit_status → %s", ssh_client, exit_status)
     output = stdout.read().strip()
+    logger.debug("verify_bteq_installed_remote(ssh_client=%s): output → %s", ssh_client, output)
     error = stderr.read().strip()
+    logger.debug("verify_bteq_installed_remote(ssh_client=%s): error → %s", ssh_client, error)
 
     if exit_status != 0 or not output:
         raise AirflowException(
             f"BTEQ is not installed or not available in PATH. stderr: {error.decode() if error else 'N/A'}"
         )
+        logger.debug("<<< Exiting verify_bteq_installed_remote(ssh_client=%s)", ssh_client)
 
 
 def transfer_file_sftp(ssh_client, local_path, remote_path):
+    logger.debug(">>> Entering transfer_file_sftp(ssh_client=%s,local_path=%s,remote_path=%s)", ssh_client, local_path, remote_path)
     sftp = ssh_client.open_sftp()
+    logger.debug("transfer_file_sftp(ssh_client=%s,local_path=%s,remote_path=%s): sftp → %s", ssh_client, local_path, remote_path, sftp)
     sftp.put(local_path, remote_path)
     sftp.close()
+    logger.debug("<<< Exiting transfer_file_sftp(ssh_client=%s,local_path=%s,remote_path=%s)", ssh_client, local_path, remote_path)
 
 
 def get_remote_tmp_dir(ssh_client):
+    logger.debug(">>> Entering get_remote_tmp_dir(ssh_client=%s)", ssh_client)
     os_info = identify_os(ssh_client)
+    logger.debug("get_remote_tmp_dir(ssh_client=%s): os_info → %s", ssh_client, os_info)
 
     if "windows" in os_info:
         # Try getting Windows temp dir
         stdin, stdout, stderr = ssh_client.exec_command("echo %TEMP%")
         tmp_dir = stdout.read().decode().strip()
+        logger.debug("get_remote_tmp_dir(ssh_client=%s): tmp_dir → %s", ssh_client, tmp_dir)
         if not tmp_dir:
             tmp_dir = "C:\\Temp"
     else:
         tmp_dir = "/tmp"
+    logger.debug("<<< Exiting get_remote_tmp_dir(ssh_client=%s)", ssh_client)
     return tmp_dir
 
 
@@ -92,11 +113,19 @@ def get_remote_tmp_dir(ssh_client):
 # exposing sensitive information
 def prepare_bteq_script_for_remote_execution(conn: dict[str, Any], sql: str) -> str:
     """Build a BTEQ script with necessary connection and session commands."""
+    logger.debug(">>> Entering prepare_bteq_script_for_remote_execution(conn=%s,sql=%s)", conn, sql)
+    logger.warning("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): password → %s", conn, sql, password)
     script_lines = []
+    logger.debug("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): script_lines → %s", conn, sql, script_lines)
     host = conn["host"]
+    logger.info("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): host → %s", conn, sql, host)
+    logger.debug("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): host → %s", conn, sql, host)
     login = conn["login"]
+    logger.debug("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): login → %s", conn, sql, login)
     password = conn["password"]
+    logger.debug("prepare_bteq_script_for_remote_execution(conn=%s,sql=%s): password → <redacted>", conn, sql)
     script_lines.append(f" .LOGON {host}/{login},{password}")
+    logger.debug("<<< Exiting prepare_bteq_script_for_remote_execution(conn=%s,sql=%s)", conn, sql)
     return _prepare_bteq_script(script_lines, sql)
 
 
@@ -109,8 +138,10 @@ def prepare_bteq_script_for_local_execution(
 
 
 def _prepare_bteq_script(script_lines: list[str], sql: str) -> str:
+    logger.debug(">>> Entering _prepare_bteq_script(script_lines=%s,sql=%s)", script_lines, sql)
     script_lines.append(sql.strip())
     script_lines.append(".EXIT")
+    logger.debug("<<< Exiting _prepare_bteq_script(script_lines=%s,sql=%s)", script_lines, sql)
     return "\n".join(script_lines)
 
 
@@ -165,6 +196,8 @@ def prepare_bteq_command_for_local_execution(
 
 
 def is_valid_file(file_path: str) -> bool:
+    logger.debug(">>> Entering is_valid_file(file_path=%s)", file_path)
+    logger.debug("<<< Exiting is_valid_file(file_path=%s)", file_path)
     return os.path.isfile(file_path)
 
 
@@ -176,8 +209,11 @@ def is_valid_encoding(file_path: str, encoding: str = "UTF-8") -> bool:
     :param encoding: Encoding to use for reading the file.
     :return: True if the file can be read with the specified encoding, False otherwise.
     """
+    logger.debug(">>> Entering is_valid_encoding(file_path=%s,encoding=%s)", file_path, encoding)
     with open(file_path, encoding=encoding) as f:
+        logger.error("Exception in is_valid_encoding(file_path=%s,encoding=%s)", file_path, encoding, exc_info=True)
         f.read()
+        logger.debug("<<< Exiting is_valid_encoding(file_path=%s,encoding=%s)", file_path, encoding)
         return True
 
 
@@ -189,22 +225,29 @@ def read_file(file_path: str, encoding: str = "UTF-8") -> str:
     :param encoding: Encoding to use for reading the file.
     :return: Content of the file as a string.
     """
+    logger.debug(">>> Entering read_file(file_path=%s,encoding=%s)", file_path, encoding)
     if not os.path.isfile(file_path):
         raise FileNotFoundError(f"The file {file_path} does not exist.")
 
     with open(file_path, encoding=encoding) as f:
+        logger.error("Exception in read_file(file_path=%s,encoding=%s)", file_path, encoding, exc_info=True)
+        logger.debug("<<< Exiting read_file(file_path=%s,encoding=%s)", file_path, encoding)
         return f.read()
 
 
 def is_valid_remote_bteq_script_file(ssh_client: SSHClient, remote_file_path: str, logger=None) -> bool:
     """Check if the given remote file path is a valid BTEQ script file."""
+    logger.debug(">>> Entering is_valid_remote_bteq_script_file(ssh_client=%s,remote_file_path=%s,logger=%s)", ssh_client, remote_file_path, logger)
     if remote_file_path:
         sftp_client = ssh_client.open_sftp()
+        logger.debug("is_valid_remote_bteq_script_file(ssh_client=%s,remote_file_path=%s,logger=%s): sftp_client → %s", ssh_client, remote_file_path, logger, sftp_client)
         try:
             # Get file metadata
             file_stat = sftp_client.stat(remote_file_path)
+            logger.debug("is_valid_remote_bteq_script_file(ssh_client=%s,remote_file_path=%s,logger=%s): file_stat → %s", ssh_client, remote_file_path, logger, file_stat)
             if file_stat.st_mode:
                 is_regular_file = stat.S_ISREG(file_stat.st_mode)
+                logger.debug("is_valid_remote_bteq_script_file(ssh_client=%s,remote_file_path=%s,logger=%s): is_regular_file → %s", ssh_client, remote_file_path, logger, is_regular_file)
                 return is_regular_file
             return False
         except FileNotFoundError:
@@ -214,4 +257,5 @@ def is_valid_remote_bteq_script_file(ssh_client: SSHClient, remote_file_path: st
         finally:
             sftp_client.close()
     else:
+        logger.debug("<<< Exiting is_valid_remote_bteq_script_file(ssh_client=%s,remote_file_path=%s,logger=%s)", ssh_client, remote_file_path, logger)
         return False

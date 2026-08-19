@@ -23,6 +23,7 @@ import { IconButton } from "src/components/ui";
 
 import MarkdownModal from "./MarkdownModal";
 import NoteIcon from "./NoteIcon";
+const logger = console;
 
 const EditableMarkdownButton = ({
   header,
@@ -41,19 +42,24 @@ const EditableMarkdownButton = ({
   readonly placeholder: string;
   readonly setMdContent: (value: string) => void;
 }) => {
+logger.debug(`>>> Entering EditableMarkdownButton(header=${header},isPending=${isPending},mdContent=${mdContent},onConfirm=${onConfirm},onOpen=${onOpen},placeholder=${placeholder},setMdContent=${setMdContent})`);
   const { t: translate } = useTranslation("common");
   const [isOpen, setIsOpen] = useState(false);
 
   const hasContent = Boolean(mdContent?.trim());
+logger.debug(`EditableMarkdownButton(header=${header},isPending=${isPending},mdContent=${mdContent},onConfirm=${onConfirm},onOpen=${onOpen},placeholder=${placeholder},setMdContent=${setMdContent}): hasContent → ${hasContent}`);
   const label = hasContent ? translate("note.label") : translate("note.add");
 
   const handleOpen = () => {
+	logger.debug('>>> Entering handleOpen()');
     if (!isOpen) {
       onOpen();
     }
     setIsOpen(true);
+	logger.debug('<<< Exiting handleOpen()');
   };
 
+logger.debug(`<<< Exiting EditableMarkdownButton(header=${header},isPending=${isPending},mdContent=${mdContent},onConfirm=${onConfirm},onOpen=${onOpen},placeholder=${placeholder},setMdContent=${setMdContent})`);
   return (
     <>
       <IconButton label={label} onClick={handleOpen}>

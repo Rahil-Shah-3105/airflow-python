@@ -26,6 +26,7 @@ from airflow.sdk.exceptions import AirflowTimetableInvalid
 
 if TYPE_CHECKING:
     from dateutil.relativedelta import relativedelta
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -35,6 +36,10 @@ class DeltaMixin:
     delta: datetime.timedelta | relativedelta
 
     def validate(self) -> None:
+        log.debug(">>> Entering validate()")
         now = datetime.datetime.now()
+        log.debug("validate(): now → %s", now)
+        log.debug("validate(self=%s): now → %s", self, now)
         if (now + self.delta) <= now:
+            log.debug("<<< Exiting validate()")
             raise AirflowTimetableInvalid(f"schedule interval must be positive, not {self.delta!r}")

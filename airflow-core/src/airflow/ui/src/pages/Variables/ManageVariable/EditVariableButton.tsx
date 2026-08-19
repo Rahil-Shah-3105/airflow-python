@@ -26,6 +26,7 @@ import { useEditVariable } from "src/queries/useEditVariable";
 
 import type { VariableBody } from "./VariableForm";
 import VariableForm from "./VariableForm";
+const logger = console;
 
 type Props = {
   readonly disabled: boolean;
@@ -33,16 +34,19 @@ type Props = {
 };
 
 const formatValue = (value: string): string => {
+logger.debug(`>>> Entering formatValue(value=${value})`);
   try {
     const parsed: unknown = JSON.parse(value);
 
     return JSON.stringify(parsed, undefined, 2);
   } catch {
+	logger.debug(`<<< Exiting formatValue(value=${value})`);
     return value;
   }
 };
 
 const EditVariableButton = ({ disabled, variable }: Props) => {
+logger.debug(`>>> Entering EditVariableButton(disabled=${disabled},variable=${variable})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
 
@@ -57,10 +61,13 @@ const EditVariableButton = ({ disabled, variable }: Props) => {
   });
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setError(undefined);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug(`<<< Exiting EditVariableButton(disabled=${disabled},variable=${variable})`);
   return (
     <>
       <IconButton disabled={disabled} label={translate("variables.edit")} onClick={onOpen}>

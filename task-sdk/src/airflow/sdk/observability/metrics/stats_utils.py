@@ -21,9 +21,11 @@ from collections.abc import Callable
 
 from airflow.sdk._shared.observability.metrics.base_stats_logger import NoStatsLogger
 from airflow.sdk.configuration import conf
+log = structlog.get_logger(logger_name=__name__)
 
 
 def get_stats_factory() -> Callable:
+    log.debug(">>> Entering get_stats_factory()")
     if conf.getboolean("metrics", "statsd_datadog_enabled"):
         from airflow.sdk.observability.metrics import datadog_logger
 

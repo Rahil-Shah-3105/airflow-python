@@ -31,6 +31,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 # Default Neo4j port
 DEFAULT_NEO4J_PORT = 7687
@@ -52,20 +54,28 @@ class Neo4jHook(BaseHook):
 
     def __init__(self, conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(conn_id=%s)", conn_id)
         self.neo4j_conn_id = conn_id
+        logger.debug("__init__(self=%s,conn_id=%s): self.neo4j_conn_id → %s", self, conn_id, self.neo4j_conn_id)
         self.connection = kwargs.pop("connection", None)
+        logger.debug("__init__(conn_id=%s): self.connection → %s", conn_id, self.connection)
         self.client: Driver | None = None
+        logger.debug("<<< Exiting __init__(conn_id=%s)", conn_id)
 
     def get_conn(self) -> Driver:
         """Initiate a new Neo4j connection with username, password and database schema."""
+        logger.debug(">>> Entering get_conn()")
         if self.client is not None:
             return self.client
 
         self.connection = self.get_connection(self.neo4j_conn_id)
         uri = self.get_uri(self.connection)
+        logger.debug("get_conn(self=%s): uri → %s", self, uri)
         self.log.info("URI: %s", uri)
         encrypted = self.connection.extra_dejson.get("encrypted", False)
+        logger.debug("get_conn(self=%s): encrypted → %s", self, encrypted)
         self.client = self._create_driver(self.connection, encrypted, uri)
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     def _create_driver(self, conn: Connection, encrypted: bool, uri: str) -> Driver:
@@ -77,13 +87,19 @@ class Neo4jHook(BaseHook):
         :param uri: URI string for connection.
         :return: Neo4j Driver instance.
         """
+        logger.debug(">>> Entering _create_driver(conn=%s,encrypted=%s,uri=%s)", conn, encrypted, uri)
         parsed_uri = urlsplit(uri)
+        logger.debug("_create_driver(self=%s,conn=%s,encrypted=%s,uri=%s): parsed_uri → %s", self, conn, encrypted, uri, parsed_uri)
+        logger.debug("_create_driver(conn=%s,encrypted=%s,uri=%s): parsed_uri → %s", conn, encrypted, uri, parsed_uri)
         kwargs: dict[str, Any] = {}
         if parsed_uri.scheme in ["bolt", "neo4j"]:
             kwargs["encrypted"] = encrypted
+            logger.warning("_create_driver(self=%s,conn=%s,encrypted=%s,uri=%s): auth → %s", self, conn, encrypted, uri, auth)
         auth = None
+        logger.debug("_create_driver(conn=%s,encrypted=%s,uri=%s): auth → %s", conn, encrypted, uri, auth)
         if conn.login is not None and conn.password is not None:
             auth = (conn.login, conn.password)
+        logger.debug("<<< Exiting _create_driver(conn=%s,encrypted=%s,uri=%s)", conn, encrypted, uri)
         return GraphDatabase.driver(uri, auth=auth, **kwargs)
 
     def get_uri(self, conn: Connection) -> str:
@@ -99,7 +115,12 @@ class Neo4jHook(BaseHook):
         :param conn: Connection object.
         :return: Constructed URI string.
         """
+        logger.debug(">>> Entering get_uri(conn=%s)", conn)
+        logger.debug("get_uri(conn=%s): encryption_scheme → %s", conn, encryption_scheme)
+        logger.debug("get_uri(self=%s,conn=%s): encryption_scheme → %s", self, conn, encryption_scheme)
         scheme = "neo4j" if conn.extra_dejson.get("neo4j_scheme", False) else "bolt"
+        logger.debug("get_uri(self=%s,conn=%s): scheme → %s", self, conn, scheme)
+        logger.debug("get_uri(conn=%s): scheme → %s", conn, scheme)
 
         # Determine encryption scheme
         encryption_scheme = ""
@@ -109,6 +130,8 @@ class Neo4jHook(BaseHook):
             encryption_scheme = "+s"
 
         port = conn.port or DEFAULT_NEO4J_PORT
+        logger.info("get_uri(self=%s,conn=%s): port → %s", self, conn, port)
+        logger.debug("<<< Exiting get_uri(conn=%s)", conn)
         return f"{scheme}{encryption_scheme}://{conn.host}:{port}"
 
     def run(self, query: str, parameters: dict[str, Any] | None = None) -> list[Any]:
@@ -119,9 +142,16 @@ class Neo4jHook(BaseHook):
         :param parameters: Optional parameters for the query.
         :return: List of result records.
         """
+        logger.debug(">>> Entering run(query=%s,parameters=%s)", parameters)
         driver = self.get_conn()
+        logger.debug("run(self=%s,query=%s,parameters=%s): driver → %s", self, parameters, driver)
+        logger.debug("run(query=%s,parameters=%s): driver → %s", parameters, driver)
         session_params = {"database": self.connection.schema} if self.connection.schema else {}
+        logger.debug("run(self=%s,query=%s,parameters=%s): session_params → %s", self, parameters, session_params)
+        logger.debug("run(query=%s,parameters=%s): session_params → %s", parameters, session_params)
 
         with driver.session(**session_params) as session:
             result = session.run(query, parameters) if parameters else session.run(query)
+            logger.error("Exception in run(query=%s,parameters=%s)", parameters, exc_info=True)
+            logger.debug("<<< Exiting run(query=%s,parameters=%s)", parameters)
             return result.data()

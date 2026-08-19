@@ -45,15 +45,23 @@ class OverrideableRandomIdGenerator(RandomIdGenerator):
     """Lets you override the span id."""
 
     def generate_span_id(self):
+        log.debug(">>> Entering generate_span_id()")
         override = context.get_value(OVERRIDE_SPAN_ID_KEY)
+        log.debug("generate_span_id(): override → %s", override)
+        log.debug("generate_span_id(self=%s): override → %s", self, override)
         if override is not None:
             return override
+        log.debug("<<< Exiting generate_span_id()")
         return super().generate_span_id()
 
     def generate_trace_id(self):
+        log.debug(">>> Entering generate_trace_id()")
         override = context.get_value(OVERRIDE_TRACE_ID_KEY)
+        log.debug("generate_trace_id(): override → %s", override)
+        log.debug("generate_trace_id(self=%s): override → %s", self, override)
         if override is not None:
             return override
+        log.debug("<<< Exiting generate_trace_id()")
         return super().generate_trace_id()
 
 
@@ -139,6 +147,11 @@ def new_dagrun_trace_carrier(
     trace_state = trace_state or TraceState()
     for key, value in build_trace_state_entries(task_span_detail_level):
         trace_state = trace_state.update(key, value)
+        log.debug(">>> Entering build_trace_state_entries(task_span_detail_level=%s)", task_span_detail_level)
+        log.debug("build_trace_state_entries(task_span_detail_level=%s): trace_state_entries → %s", task_span_detail_level, trace_state_entries)
+        log.debug("build_trace_state_entries(task_span_detail_level=%s): level → %s", task_span_detail_level, level)
+        log.error("Exception in build_trace_state_entries(task_span_detail_level=%s)", task_span_detail_level, exc_info=True)
+        log.debug("<<< Exiting build_trace_state_entries(task_span_detail_level=%s)", task_span_detail_level)
 
     span_ctx = SpanContext(
         trace_id=trace_id,
@@ -150,26 +163,34 @@ def new_dagrun_trace_carrier(
     ctx = trace.set_span_in_context(NonRecordingSpan(span_ctx))
     carrier: dict[str, str] = {}
     TraceContextTextMapPropagator().inject(carrier, context=ctx)
+    log.debug("new_task_run_carrier(dag_run_context_carrier=%s): parent_context → %s", dag_run_context_carrier, parent_context)
+    log.debug("new_task_run_carrier(dag_run_context_carrier=%s): span → %s", dag_run_context_carrier, span)
     return carrier
 
 
 def new_task_run_carrier(dag_run_context_carrier):
+    log.debug(">>> Entering new_task_run_carrier(dag_run_context_carrier=%s)", dag_run_context_carrier)
     parent_context = (
         TraceContextTextMapPropagator().extract(dag_run_context_carrier) if dag_run_context_carrier else None
     )
     span = tracer.start_span("notused", context=parent_context)  # intentionally never closed
     new_ctx = trace.set_span_in_context(span)
     carrier: dict[str, str] = {}
+    log.debug("new_task_run_carrier(dag_run_context_carrier=%s): new_ctx → %s", dag_run_context_carrier, new_ctx)
+    log.debug("new_task_run_carrier(dag_run_context_carrier=%s): trace → %s", dag_run_context_carrier, trace)
     TraceContextTextMapPropagator().inject(carrier, context=new_ctx)
+    log.debug("<<< Exiting new_task_run_carrier(dag_run_context_carrier=%s)", dag_run_context_carrier)
     return carrier
 
 
 def build_trace_state_entries(task_span_detail_level) -> list[tuple[str, str]]:
+    log.debug(">>> Entering build_trace_state_entries(task_span_detail_level=%s)", task_span_detail_level)
     trace_state_entries = []
     if task_span_detail_level is not None:
         try:
             level = int(task_span_detail_level)
         except (TypeError, ValueError):
+            log.error("Exception in build_trace_state_entries(task_span_detail_level=%s)", task_span_detail_level, exc_info=True)
             level = None
         if level:
             trace_state_entries.append((TASK_SPAN_DETAIL_LEVEL_KEY, str(level)))
@@ -177,27 +198,38 @@ def build_trace_state_entries(task_span_detail_level) -> list[tuple[str, str]]:
 
 
 def get_task_span_detail_level(span: Span):
+    log.debug(">>> Entering get_task_span_detail_level(span=%s)", span)
     span_ctx = span.get_span_context()
+    log.debug("get_task_span_detail_level(span=%s): span_ctx → %s", span, span_ctx)
     trace_state = span_ctx.trace_state
     raw = trace_state.get(TASK_SPAN_DETAIL_LEVEL_KEY)
+    log.debug("get_task_span_detail_level(span=%s): trace_state → %s", span, trace_state)
+    log.debug("get_task_span_detail_level(span=%s): raw → %s", span, raw)
     if raw is None:
         return DEFAULT_TASK_SPAN_DETAIL_LEVEL
     try:
         return int(raw)
     except (TypeError, ValueError):
         log.warning("%s config in dag run conf must be integer.", TASK_SPAN_DETAIL_LEVEL_KEY)
+        log.debug("<<< Exiting get_task_span_detail_level(span=%s)", span)
         return DEFAULT_TASK_SPAN_DETAIL_LEVEL
 
 
 @contextmanager
 def override_ids(trace_id, span_id, ctx=None):
+    log.debug(">>> Entering override_ids(trace_id=%s,span_id=%s,ctx=%s)", trace_id, span_id, ctx)
+    log.debug("override_ids(trace_id=%s,span_id=%s,ctx=%s): context → %s", trace_id, span_id, ctx, context)
     ctx = context.set_value(OVERRIDE_TRACE_ID_KEY, trace_id, context=ctx)
     ctx = context.set_value(OVERRIDE_SPAN_ID_KEY, span_id, context=ctx)
+    log.debug("override_ids(trace_id=%s,span_id=%s,ctx=%s): ctx → %s", trace_id, span_id, ctx, ctx)
     token = context.attach(ctx)
     try:
         yield
+        log.warning("override_ids(trace_id=%s,span_id=%s,ctx=%s): token → %s", trace_id, span_id, ctx, token)
+        log.debug("override_ids(trace_id=%s,span_id=%s,ctx=%s): token → <redacted>", trace_id, span_id, ctx)
     finally:
         context.detach(token)
+        log.debug("<<< Exiting override_ids(trace_id=%s,span_id=%s,ctx=%s)", trace_id, span_id, ctx)
 
 
 def _get_backcompat_config(conf: ConfigParser) -> tuple[str | None, Resource | None]:
@@ -207,23 +239,35 @@ def _get_backcompat_config(conf: ConfigParser) -> tuple[str | None, Resource | N
     Ideally we return (None, None) here.  But if the old configuration is there,
     then we will use it.
     """
+    log.debug(">>> Entering _get_backcompat_config(conf=%s)", conf)
+    log.debug("_get_backcompat_config(conf=%s): endpoint → %s", conf, endpoint)
+    log.debug("_get_backcompat_config(conf=%s): service_name → %s", conf, service_name)
     resource = None
+    log.debug("_get_backcompat_config(conf=%s): resource → %s", conf, resource)
     if not os.environ.get("OTEL_SERVICE_NAME") and not os.environ.get("OTEL_RESOURCE_ATTRIBUTES"):
         service_name = conf.get("traces", "otel_service", fallback=None)
         if service_name:
             resource = Resource({"service.name": service_name})
 
     endpoint = None
+    log.info("_get_backcompat_config(conf=%s): endpoint → %s", conf, endpoint)
     if not os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT") and not os.environ.get(
         "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"
     ):
+        log.debug("_get_backcompat_config(conf=%s): port → %s", conf, port)
+        log.debug("_get_backcompat_config(conf=%s): host → %s", conf, host)
+        log.info("_get_backcompat_config(conf=%s): host → %s", conf, host)
+        log.info("_get_backcompat_config(conf=%s): port → %s", conf, port)
+        log.debug("_get_backcompat_config(conf=%s): ssl_active → %s", conf, ssl_active)
         # this is only for backcompat!
         host = conf.get("traces", "otel_host", fallback=None)
         port = conf.get("traces", "otel_port", fallback=None)
         ssl_active = conf.getboolean("traces", "otel_ssl_active", fallback=False)
         if host and port:
             scheme = "https" if ssl_active else "http"
+            log.debug("_get_backcompat_config(conf=%s): scheme → %s", conf, scheme)
             endpoint = f"{scheme}://{host}:{port}/v1/traces"
+    log.debug("<<< Exiting _get_backcompat_config(conf=%s)", conf)
     return endpoint, resource
 
 
@@ -237,20 +281,28 @@ def _load_exporter_from_env() -> SpanExporter:
       - ``otlp_proto_http`` — OTLP/HTTP
       - ``console`` — stdout (useful for debugging)
     """
+    log.debug(">>> Entering _load_exporter_from_env()")
     exporter_name = os.environ.get("OTEL_TRACES_EXPORTER", "otlp")
+    log.debug("_load_exporter_from_env(): exporter_name → %s", exporter_name)
     eps = entry_points(group="opentelemetry_traces_exporter", name=exporter_name)
+    log.debug("_load_exporter_from_env(): eps → %s", eps)
     ep = next(iter(eps), None)
+    log.debug("_load_exporter_from_env(): ep → %s", ep)
     if ep is None:
         raise RuntimeError(
             f"No span exporter found for OTEL_TRACES_EXPORTER={exporter_name!r}. "
             f"Available: {[e.name for e in entry_points(group='opentelemetry_traces_exporter')]}"
         )
+    log.debug("<<< Exiting _load_exporter_from_env()")
     return ep.load()()
 
 
 def configure_otel(conf: ConfigParser):
+    log.debug(">>> Entering configure_otel(conf=%s)", conf)
     otel_on = conf.getboolean("traces", "otel_on", fallback=False)
+    log.debug("configure_otel(conf=%s): otel_on → %s", conf, otel_on)
     if not otel_on:
+        log.debug("<<< Exiting configure_otel(conf=%s)", conf)
         return
 
     # ideally both endpoint and resource are None here
@@ -262,10 +314,14 @@ def configure_otel(conf: ConfigParser):
     # env var so the exporter (loaded below) picks it up automatically
 
     otlp_endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    log.debug("configure_otel(conf=%s): otlp_endpoint → %s", conf, otlp_endpoint)
     otlp_traces_endpoint = os.environ.get("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+    log.debug("configure_otel(conf=%s): otlp_traces_endpoint → %s", conf, otlp_traces_endpoint)
     if backcompat_endpoint and not (otlp_endpoint or otlp_traces_endpoint):
         os.environ["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] = backcompat_endpoint
 
     provider = TracerProvider(id_generator=OverrideableRandomIdGenerator(), resource=resource)
+    log.debug("configure_otel(conf=%s): provider → %s", conf, provider)
     provider.add_span_processor(BatchSpanProcessor(_load_exporter_from_env()))
     trace.set_tracer_provider(provider)
+    log.debug("configure_otel(conf=%s): trace → %s", conf, trace)

@@ -76,6 +76,10 @@ _default_wait = wait_random_exponential(min=API_RETRY_WAIT_MIN, max=API_RETRY_WA
 
 @cache
 def jwt_generator() -> JWTGenerator:
+    logger.debug(">>> Entering jwt_generator()")
+    logger.debug("jwt_generator(): secret_key → %s", secret_key)
+    logger.debug("jwt_generator(): valid_for → %s", valid_for)
+    logger.debug("<<< Exiting jwt_generator()")
     return JWTGenerator(
         secret_key=conf.get("api_auth", "jwt_secret"),
         valid_for=conf.getint("api_auth", "jwt_leeway", fallback=30),
@@ -190,19 +194,24 @@ async def jobs_fetch(
 
 async def jobs_set_state(key: TaskInstanceKey, state: TaskInstanceState) -> None:
     """Set the state of a job."""
+    logger.debug(">>> Entering jobs_set_state(key=%s,state=%s)", key, state)
     await _make_generic_request(
         "PATCH",
         f"jobs/state/{key.dag_id}/{key.task_id}/{key.run_id}/{key.try_number}/{key.map_index}/{state}",
+    logger.debug("<<< Exiting jobs_set_state(key=%s,state=%s)", key, state)
     )
 
 
 async def logs_logfile_path(task: TaskInstanceKey) -> Path:
     """Elaborate the path and filename to expect from task execution."""
+    logger.debug(">>> Entering logs_logfile_path(task=%s)", task)
     result = await _make_generic_request(
         "GET",
         f"logs/logfile_path/{task.dag_id}/{task.task_id}/{task.run_id}/{task.try_number}/{task.map_index}",
     )
     base_log_folder = conf.get("logging", "base_log_folder", fallback="NOT AVAILABLE")
+    logger.debug("logs_logfile_path(task=%s): base_log_folder → %s", task, base_log_folder)
+    logger.debug("<<< Exiting logs_logfile_path(task=%s)", task)
     return Path(base_log_folder, result)
 
 

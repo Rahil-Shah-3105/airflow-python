@@ -24,6 +24,8 @@ from airflow.providers.microsoft.azure.hooks.data_lake import AzureDataLakeHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class LocalFilesystemToADLSOperator(BaseOperator):
@@ -81,12 +83,19 @@ class LocalFilesystemToADLSOperator(BaseOperator):
         self.azure_data_lake_conn_id = azure_data_lake_conn_id
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): nthreads → %s", self, context, nthreads)
+        logger.debug("execute(self=%s,context=%s): remote_path → %s", self, context, remote_path)
+        logger.debug("execute(self=%s,context=%s): local_path → %s", self, context, local_path)
+        logger.debug("execute(self=%s,context=%s): self.extra_upload_options → %s", self, context, self.extra_upload_options)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         if "**" in self.local_path:
             raise AirflowException("Recursive glob patterns using `**` are not supported")
         if not self.extra_upload_options:
             self.extra_upload_options = {}
         hook = AzureDataLakeHook(azure_data_lake_conn_id=self.azure_data_lake_conn_id)
         self.log.info("Uploading %s to %s", self.local_path, self.remote_path)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return hook.upload_file(
             local_path=self.local_path,
             remote_path=self.remote_path,

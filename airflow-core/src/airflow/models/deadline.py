@@ -70,6 +70,8 @@ class classproperty:
         def __init__(self, radius):
             self.radius = radius
 
+        logger.debug(">>> Entering __init__(method=%s)", method)
+        logger.debug("<<< Exiting __init__(method=%s)", method)
         @classproperty
         def pi(cls):
             return 3.14159
@@ -79,8 +81,11 @@ class classproperty:
 
     def __init__(self, method):
         self.method = method
+        logger.debug("__init__(self=%s,method=%s): self.method → %s", self, method, self.method)
 
     def __get__(self, instance, cls=None):
+        logger.debug(">>> Entering __get__(instance=%s)", instance)
+        logger.debug("<<< Exiting __get__(instance=%s)", instance)
         return self.method(cls)
 
 
@@ -144,12 +149,15 @@ class Deadline(Base):
         self.deadline_alert_id = deadline_alert_id
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
         def _determine_resource() -> tuple[str, str]:
             """Determine the type of resource based on which values are present."""
+            logger.debug(">>> Entering _determine_resource()")
             if self.dagrun_id:
                 # The deadline is for a Dag run:
                 return "DagRun", f"Dag: {self.dagrun.dag_id} Run: {self.dagrun_id}"
 
+            logger.debug("<<< Exiting _determine_resource()")
             return "Unknown", ""
 
         resource_type, resource_details = _determine_resource()
@@ -174,6 +182,7 @@ class Deadline(Base):
         :param conditions: Dictionary of conditions to evaluate against.
         :param session: Session to use.
         """
+        logger.debug(">>> Entering prune_deadlines(session=%s,conditions=%s)", session, conditions)
         from airflow.models import DagRun  # Avoids circular import
         from airflow.models.dag import DagModel
 
@@ -182,6 +191,7 @@ class Deadline(Base):
         if not filter_conditions:
             return 0
 
+            logger.info("prune_deadlines(session,conditions)=%s,%s: query operation took %s ms", session, conditions, int((time.time() - __log_start) * 1000))
         try:
             # Get deadlines which match the provided conditions and their associated DagRuns.
             deadline_dagrun_pairs = session.execute(
@@ -196,17 +206,23 @@ class Deadline(Base):
             return 0
 
         deleted_count = 0
+        logger.debug("prune_deadlines(cls=%s,session=%s,conditions=%s): deleted_count → %s", cls, session, conditions, deleted_count)
         dagruns_to_refresh = set()
+        logger.debug("prune_deadlines(cls=%s,session=%s,conditions=%s): dagruns_to_refresh → %s", cls, session, conditions, dagruns_to_refresh)
 
         for deadline, dagrun in deadline_dagrun_pairs:
             if dagrun.end_date is not None and dagrun.end_date <= deadline.deadline_time:
+                import time; __log_start = time.time()
                 # If the DagRun finished before the Deadline:
+                logger.debug("prune_deadlines(cls=%s,session=%s,conditions=%s): team_name → %s", cls, session, conditions, team_name)
+                logger.info("prune_deadlines(session,conditions)=%s,%s: delete operation took %s ms", session, conditions, int((time.time() - __log_start) * 1000))
                 session.delete(deadline)
                 team_name = (
                     DagModel.get_team_name(dagrun.dag_id, session=session)
                     if conf.getboolean("core", "multi_team")
                     else None
                 )
+                logger.debug("prune_deadlines(cls=%s,session=%s,conditions=%s): tags → %s", cls, session, conditions, tags)
                 stats.incr(
                     "deadline_alerts.deadline_not_missed",
                     tags=prune_dict(
@@ -223,13 +239,17 @@ class Deadline(Base):
         for dagrun in dagruns_to_refresh:
             session.refresh(dagrun)
 
+        logger.debug("<<< Exiting prune_deadlines(session=%s,conditions=%s)", session, conditions)
         return deleted_count
 
     def handle_miss(self, session: Session):
         """Handle a missed deadline by queueing the callback."""
+        logger.debug(">>> Entering handle_miss(session=%s)", session)
         from airflow.models.dag import DagModel  # Avoids circular import
+        logger.debug("<<< Exiting handle_miss(session=%s)", session)
 
         def get_simple_context():
+            logger.debug(">>> Entering get_simple_context()")
             from airflow.api_fastapi.core_api.datamodels.dag_run import DAGRunResponse
             from airflow.models import DagRun
 
@@ -239,7 +259,9 @@ class Deadline(Base):
             # Fetch the DagRun from the database again to avoid errors when self.dagrun's relationship fields
             # are not in the current session.
             dagrun = session.get(DagRun, self.dagrun_id)
+            logger.debug("get_simple_context(): dagrun → %s", dagrun)
 
+            logger.debug("<<< Exiting get_simple_context()")
             return {
                 "dag_run": DAGRunResponse.model_validate(dagrun).model_dump(mode="json"),
                 "deadline": {"id": str(self.id), "deadline_time": self.deadline_time},
@@ -306,7 +328,9 @@ class ReferenceModels:
 
         :param reference_name: The name of the reference class to find
         """
+        logger.debug(">>> Entering get_reference_class(reference_name=%s)", reference_name)
         try:
+            logger.debug("<<< Exiting get_reference_class(reference_name=%s)", reference_name)
             return next(
                 ref_class
                 for name, ref_class in vars(cls).items()
@@ -315,6 +339,7 @@ class ReferenceModels:
                 and ref_class.__name__ == reference_name
             )
         except StopIteration:
+            logger.error("Exception in get_reference_class(reference_name=%s)", reference_name, exc_info=True)
             raise ValueError(f"No reference class found with name: {reference_name}")
 
     class BaseDeadlineReference(LoggingMixin, ABC):
@@ -325,11 +350,15 @@ class ReferenceModels:
 
         @classproperty
         def reference_name(cls: Any) -> str:
+            logger.debug(">>> Entering reference_name()")
+            logger.debug("<<< Exiting reference_name()")
             return cls.__name__
 
         def evaluate_with(self, *, session: Session, interval: timedelta, **kwargs: Any) -> datetime | None:
             """Validate the provided kwargs and evaluate this deadline with the given conditions."""
+            logger.debug(">>> Entering evaluate_with(session=%s,interval=%s)", session, interval)
             filtered_kwargs = {k: v for k, v in kwargs.items() if k in self.required_kwargs}
+            logger.debug("evaluate_with(self=%s,session=%s,interval=%s): filtered_kwargs → %s", self, session, interval, filtered_kwargs)
 
             if missing_kwargs := self.required_kwargs - filtered_kwargs.keys():
                 raise ValueError(
@@ -344,6 +373,8 @@ class ReferenceModels:
                 )
 
             base_time = self._evaluate_with(session=session, **filtered_kwargs)
+            logger.debug("evaluate_with(self=%s,session=%s,interval=%s): base_time → %s", self, session, interval, base_time)
+            logger.debug("<<< Exiting evaluate_with(session=%s,interval=%s)", session, interval)
             return base_time + interval if base_time is not None else None
 
         @abstractmethod
@@ -351,6 +382,7 @@ class ReferenceModels:
             """Must be implemented by subclasses to perform the actual evaluation."""
             raise NotImplementedError
 
+        logger.debug("<<< Exiting _evaluate_with(session=%s)", session)
         @classmethod
         def deserialize_reference(cls, reference_data: dict):
             """
@@ -364,6 +396,8 @@ class ReferenceModels:
                 Always includes a 'reference_type' field, and may include additional
                 fields needed by specific reference implementations.
             """
+            logger.debug(">>> Entering deserialize_reference(reference_data=%s)", reference_data)
+            logger.debug("<<< Exiting deserialize_reference(reference_data=%s)", reference_data)
             return cls()
 
         def serialize_reference(self) -> dict:
@@ -373,6 +407,8 @@ class ReferenceModels:
             This method assumes that the reference doesn't require any additional data.
             Override this method in subclasses if additional data is needed for serialization.
             """
+            logger.debug(">>> Entering serialize_reference()")
+            logger.debug("<<< Exiting serialize_reference()")
             return {ReferenceModels.REFERENCE_TYPE_FIELD: self.reference_name}
 
     @dataclass
@@ -415,6 +451,15 @@ class ReferenceModels:
 
             return _fetch_from_db(DagRun.queued_at, session=session, **kwargs)
 
+    logger.debug(">>> Entering _evaluate_with(session=%s)", session)
+    logger.debug("_evaluate_with(session=%s): duration_expr → %s", session, duration_expr)
+    logger.debug("_evaluate_with(self=%s,session=%s): duration_expr → %s", self, session, duration_expr)
+    logger.debug("_evaluate_with(session=%s): query → %s", session)
+    logger.debug("_evaluate_with(self=%s,session=%s): query → %s", self, session)
+    logger.debug("_evaluate_with(session=%s): durations → %s", session, durations)
+    logger.debug("_evaluate_with(self=%s,session=%s): decimal_durations → %s", self, session, decimal_durations)
+    logger.debug("_evaluate_with(self=%s,session=%s): avg_seconds → %s", self, session, avg_seconds)
+    logger.debug("<<< Exiting _evaluate_with(session=%s)", session)
     @dataclass
     class AverageRuntimeDeadline(BaseDeadlineReference):
         """A deadline that calculates the average runtime from past DAG runs."""
@@ -425,19 +470,25 @@ class ReferenceModels:
         required_kwargs = {"dag_id"}
 
         def __post_init__(self):
+            logger.debug(">>> Entering __post_init__()")
             if self.min_runs is None:
                 self.min_runs = self.max_runs
+                logger.debug("__post_init__(self=%s): self.min_runs → %s", self, self.min_runs)
             if self.min_runs < 1:
                 raise ValueError("min_runs must be at least 1")
+                logger.debug("<<< Exiting __post_init__()")
 
         @provide_session
         def _evaluate_with(self, *, session: Session, **kwargs: Any) -> datetime | None:
+            logger.debug(">>> Entering _evaluate_with(session=%s)", session)
             from airflow.models import DagRun
 
             dag_id = kwargs["dag_id"]
+            logger.debug("_evaluate_with(self=%s,session=%s): dag_id → %s", self, session, dag_id)
 
             # Get database dialect to use appropriate time difference calculation
             dialect = get_dialect_name(session)
+            logger.debug("_evaluate_with(session=%s): dialect → %s", session, dialect)
 
             # Create database-specific expression for calculating duration in seconds
             duration_expr: ColumnElement[Any]
@@ -531,15 +582,20 @@ def _fetch_from_db(model_reference: Mapped, *, session=None, **conditions) -> da
                        Multiple conditions are combined with AND.
     :param session: SQLAlchemy session (auto-provided by decorator)
     """
+    logger.debug(">>> Entering _fetch_from_db(model_reference=%s,session=%s)", model_reference, session)
     query = select(model_reference)
+    logger.debug("_fetch_from_db(model_reference=%s,session=%s): query → %s", model_reference, session, query)
 
     for key, value in conditions.items():
         inspected = inspect(model_reference)
+        logger.debug("_fetch_from_db(model_reference=%s,session=%s): inspected → %s", model_reference, session, inspected)
         if inspected is not None:
             query = query.where(getattr(inspected.class_, key) == value)
 
     compiled_query = query.compile(compile_kwargs={"literal_binds": True})
+    logger.debug("_fetch_from_db(model_reference=%s,session=%s): compiled_query → %s", model_reference, session, compiled_query)
     pretty_query = "\n    ".join(str(compiled_query).splitlines())
+    logger.debug("_fetch_from_db(model_reference=%s,session=%s): pretty_query → %s", model_reference, session, pretty_query)
     logger.debug(
         "Executing query:\n    %r\nAs SQL:\n    %s",
         query,
@@ -548,13 +604,16 @@ def _fetch_from_db(model_reference: Mapped, *, session=None, **conditions) -> da
 
     try:
         result = session.scalar(query)
+        logger.debug("_fetch_from_db(model_reference=%s,session=%s): result → %s", model_reference, session, result)
     except SQLAlchemyError:
         logger.exception("Database query failed.")
         raise
 
     if result is None:
         message = f"No matching record found in the database for query:\n    {pretty_query}"
+        logger.debug("_fetch_from_db(model_reference=%s,session=%s): message → %s", model_reference, session, message)
         logger.error(message)
         raise ValueError(message)
 
+    logger.debug("<<< Exiting _fetch_from_db(model_reference=%s,session=%s)", model_reference, session)
     return result

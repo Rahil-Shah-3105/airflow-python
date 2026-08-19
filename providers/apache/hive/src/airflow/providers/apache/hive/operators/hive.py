@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveOperator(BaseOperator):
@@ -125,6 +127,9 @@ class HiveOperator(BaseOperator):
     @cached_property
     def hook(self) -> HiveCliHook:
         """Get Hive cli hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): mapred_queue → %s", self, mapred_queue)
+        logger.debug("<<< Exiting hook()")
         return HiveCliHook(
             hive_cli_conn_id=self.hive_cli_conn_id,
             mapred_queue=self.mapred_queue,
@@ -137,19 +142,26 @@ class HiveOperator(BaseOperator):
         )
 
     def prepare_template(self) -> None:
+        logger.debug(">>> Entering prepare_template()")
         if self.hiveconf_jinja_translate:
             self.hql = re.sub(r"(\$\{(hiveconf:)?([ a-zA-Z0-9_]*)\})", r"{{ \g<3> }}", self.hql)
+            logger.debug("prepare_template(): self.hql → %s", self.hql)
         if self.script_begin_tag and self.script_begin_tag in self.hql:
+            logger.debug("<<< Exiting prepare_template()")
             self.hql = "\n".join(self.hql.split(self.script_begin_tag)[1:])
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing: %s", self.hql)
 
         # set the mapred_job_name if it's not set with dag, task, execution time info
         if not self.mapred_job_name:
+            logger.debug("execute(self=%s,context=%s): hostname → %s", self, context, hostname)
             ti = context["ti"]
             logical_date = context.get("logical_date", None)
+            logger.debug("execute(self=%s,context=%s): logical_date → %s", self, context, logical_date)
             if logical_date is None:
+                logger.debug("execute(self=%s,context=%s): task_id → %s", self, context, task_id)
                 raise RuntimeError(
                     "logical_date is not available. Please make sure the task is not used in an asset-triggered Dag. "
                     "HiveOperator was designed to work with timetable scheduled Dags, "
@@ -157,6 +169,7 @@ class HiveOperator(BaseOperator):
                     "If you need to use HiveOperator in an asset-triggered Dag,"
                     "please open an issue on the Airflow project."
                 )
+                logger.debug("execute(self=%s,context=%s): dag_id → %s", self, context, dag_id)
             hostname = ti.hostname or ""
             self.hook.mapred_job_name = self.mapred_job_name_template.format(
                 dag_id=ti.dag_id,
@@ -172,19 +185,28 @@ class HiveOperator(BaseOperator):
 
         self.log.info("Passing HiveConf: %s", self.hiveconfs)
         self.hook.run_cli(hql=self.hql, schema=self.schema, hive_conf=self.hiveconfs)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def dry_run(self) -> None:
+        logger.debug(">>> Entering dry_run()")
         # Reset airflow environment variables to prevent
         # existing env vars from impacting behavior.
         self.clear_airflow_vars()
 
         self.hook.test_hql(hql=self.hql)
+        logger.debug("<<< Exiting dry_run()")
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.kill()
+            logger.debug("<<< Exiting on_kill()")
 
     def clear_airflow_vars(self) -> None:
         """Reset airflow environment variables to prevent existing ones from impacting behavior."""
+        logger.debug(">>> Entering clear_airflow_vars()")
+        import time; __log_start = time.time()
         blank_env_vars = {value["env_var_format"]: "" for value in AIRFLOW_VAR_NAME_FORMAT_MAPPING.values()}
+        logger.debug("<<< Exiting clear_airflow_vars()")
         os.environ.update(blank_env_vars)
+        logger.info("clear_airflow_vars()=: update operation took %s ms", int((time.time() - __log_start) * 1000))

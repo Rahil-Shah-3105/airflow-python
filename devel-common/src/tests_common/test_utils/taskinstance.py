@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.sdk import Context
     from airflow.sdk.types import Operator as SdkOperator, RuntimeTaskInstanceProtocol
     from airflow.serialization.definitions.mappedoperator import Operator as SerializedOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 __all__ = ["TaskInstanceWrapper", "create_task_instance", "render_template_fields", "run_task_instance"]
 
@@ -50,27 +52,47 @@ class TaskInstanceWrapper:
     """Compat wrapper for TaskInstance to support ``run()``."""
 
     def __init__(self, ti: TaskInstance, task: SdkOperator) -> None:
+        autoapi_log.debug("<<< Exiting __init__(ti=%s,task=%s)", ti, task)
         self.__dict__.update(__ti=ti, __task=task)
 
     def __delattr__(self, name):
+        autoapi_log.debug(">>> Entering __delattr__(name=%s)", name)
         delattr(self.__dict__["__ti"], name)
+        autoapi_log.debug("<<< Exiting __delattr__(name=%s)", name)
 
     def __setattr__(self, name, value):
+        autoapi_log.debug(">>> Entering __setattr__(name=%s,value=%s)", name, value)
         setattr(self.__dict__["__ti"], name, value)
+        autoapi_log.debug("<<< Exiting __setattr__(name=%s,value=%s)", name, value)
 
     def __getattr__(self, name):
+        autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
+        autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
         return getattr(self.__dict__["__ti"], name)
 
     def __copy__(self):
+        autoapi_log.debug(">>> Entering __copy__()")
+        autoapi_log.debug("<<< Exiting __copy__()")
         return TaskInstanceWrapper(copy.copy(self.__dict__["__ti"]), copy.copy(self.__dict__["__task"]))
 
     def run(self, **kwargs) -> RuntimeTaskInstanceProtocol:
+        autoapi_log.debug(">>> Entering run()")
+        autoapi_log.debug("<<< Exiting run()")
         return run_task_instance(self.__dict__["__ti"], self.__dict__["__task"], **kwargs)
 
     def render_templates(self, **kwargs) -> SdkOperator:
+        autoapi_log.debug(">>> Entering render_templates()")
+        autoapi_log.debug("<<< Exiting render_templates()")
         return render_template_fields(self.__dict__["__ti"], self.__dict__["__task"], **kwargs)
 
     def get_template_context(self) -> Context:
+        autoapi_log.debug(">>> Entering get_template_context()")
+        autoapi_log.debug("<<< Exiting get_template_context()")
+        autoapi_log.debug(">>> Entering get_template_context(ti=%s,task=%s,session=%s)", ti, task, session)
+        autoapi_log.debug("get_template_context(ti=%s,task=%s,session=%s): test_mode → %s", ti, task, session, test_mode)
+        autoapi_log.debug("get_template_context(ti=%s,task=%s,session=%s): conn → %s", ti, task, session, conn)
+        autoapi_log.debug("get_template_context(ti=%s,task=%s,session=%s): context → %s", ti, task, session, context)
+        autoapi_log.debug("<<< Exiting get_template_context(ti=%s,task=%s,session=%s)", ti, task, session)
         return get_template_context(self.__dict__["__ti"], self.__dict__["__task"])
 
 

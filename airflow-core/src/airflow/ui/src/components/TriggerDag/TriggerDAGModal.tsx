@@ -27,6 +27,7 @@ import { useTrigger } from "src/queries/useTrigger";
 
 import RunBackfillForm from "../DagActions/RunBackfillForm";
 import TriggerDAGForm from "./TriggerDAGForm";
+const logger = console;
 
 enum RunMode {
   BACKFILL = "backfill",
@@ -56,6 +57,7 @@ const TriggerDAGModal: React.FC<TriggerDAGModalProps> = ({
   open,
   prefillConfig,
 }) => {
+logger.debug(`>>> Entering TriggerDAGModal(dagDisplayName=${dagDisplayName},dagId=${dagId},isPaused=${isPaused},onClose=${onClose},open=${open},prefillConfig=${prefillConfig})`);
   const { t: translate } = useTranslation("components");
   const [runMode, setRunMode] = useState<RunMode>(RunMode.SINGLE);
   const {
@@ -111,6 +113,7 @@ const TriggerDAGModal: React.FC<TriggerDAGModalProps> = ({
                 <RadioCardRoot
                   my={4}
                   onChange={(event) => {
+					logger.debug(`<<< Exiting TriggerDAGModal(dagDisplayName=${dagDisplayName},dagId=${dagId},isPaused=${isPaused},onClose=${onClose},open=${open},prefillConfig=${prefillConfig})`);
                     setRunMode((event.target as HTMLInputElement).value as RunMode);
                   }}
                   value={runMode}

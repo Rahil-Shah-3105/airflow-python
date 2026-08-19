@@ -23,6 +23,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.providers.informatica.hooks.edc import InformaticaEDCHook
+    import logging
+task_logger = logging.getLogger("airflow.task")
 
 
 class InformaticaLineageExtractor(LoggingMixin):
@@ -30,14 +32,21 @@ class InformaticaLineageExtractor(LoggingMixin):
 
     def __init__(self, edc_hook: InformaticaEDCHook) -> None:
         super().__init__()
+        task_logger.debug(">>> Entering __init__(edc_hook=%s)", edc_hook)
+        task_logger.debug("__init__(self=%s,edc_hook=%s): self.edc_hook → %s", self, edc_hook, self.edc_hook)
         self.edc_hook = edc_hook
+        task_logger.debug("<<< Exiting __init__(edc_hook=%s)", edc_hook)
 
     def get_object(self, object_id: str) -> dict[str, Any]:
         """Return Informatica catalog object by id via EDC hook."""
+        task_logger.debug(">>> Entering get_object(object_id=%s)", object_id)
+        task_logger.debug("<<< Exiting get_object(object_id=%s)", object_id)
         return self.edc_hook.get_object(object_id)
 
     def create_lineage_link(self, source_object_id: str, target_object_id: str) -> dict[str, Any]:
         """Create a lineage link between source and target objects via EDC hook."""
+        task_logger.debug(">>> Entering create_lineage_link(source_object_id=%s,target_object_id=%s)", source_object_id, target_object_id)
+        task_logger.debug("<<< Exiting create_lineage_link(source_object_id=%s,target_object_id=%s)", source_object_id, target_object_id)
         return self.edc_hook.create_lineage_link(source_object_id, target_object_id)
 
     def find_object_id(

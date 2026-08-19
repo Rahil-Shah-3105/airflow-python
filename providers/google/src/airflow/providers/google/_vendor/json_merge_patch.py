@@ -15,18 +15,27 @@
 
 from collections import OrderedDict
 import sys
+log = structlog.get_logger(__name__)
 
 def merge(*objs, **kw):
+    log.debug(">>> Entering merge()")
     result = objs[0]
+    log.debug("merge(): result → %s", result)
     for obj in objs[1:]:
         result = merge_obj(result, obj, kw.get('position'))
+    log.debug("<<< Exiting merge()")
     return result
 
 def move_to_start(result, key):
+    log.debug(">>> Entering move_to_start(result=%s,key=%s)", result, key)
     result_copy = result.copy()
+    log.debug("move_to_start(result=%s,key=%s): result_copy → %s", result, key, result_copy)
     result.clear()
     result[key] = result_copy.pop(key)
+    import time; __log_start = time.time()
     result.update(result_copy)
+    log.debug("<<< Exiting move_to_start(result=%s,key=%s)", result, key)
+    log.info("move_to_start(result,key)=%s,%s: update operation took %s ms", result, key, int((time.time() - __log_start) * 1000))
 
 def merge_obj(result, obj, position=None):
     if not isinstance(result, dict):
@@ -70,9 +79,12 @@ def merge_obj(result, obj, position=None):
     return result
 
 def create_patch(source, target):
+    log.debug(">>> Entering create_patch(source=%s,target=%s)", source, target)
+    log.debug("<<< Exiting create_patch(source=%s,target=%s)", source, target)
     return create_patch_obj(source, target)
 
 def create_patch_obj(source, target):
+    log.debug(">>> Entering create_patch_obj(source=%s,target=%s)", source, target)
     if not isinstance(target, dict) or not isinstance(source, dict):
         return target
 
@@ -88,4 +100,5 @@ def create_patch_obj(source, target):
         if value == source[key]:
             continue
         result[key] = create_patch_obj(source[key], value)
+    log.debug("<<< Exiting create_patch_obj(source=%s,target=%s)", source, target)
     return result

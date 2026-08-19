@@ -61,6 +61,8 @@ from common_prek_utils import (
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -82,20 +84,26 @@ EXPECTED_CLASS_NAMES = [
 
 
 def _parse(file_path: Path) -> ast.Module:
+    logger.debug(">>> Entering _parse(file_path=%s)", file_path)
+    logger.debug("<<< Exiting _parse(file_path=%s)", file_path)
     return ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
 
 
 def _find_class(tree: ast.Module, name: str, file_path: Path) -> ast.ClassDef:
     """Return the ClassDef named *name* from *tree*; raise ValueError if absent."""
+    logger.debug(">>> Entering _find_class(tree=%s,name=%s,file_path=%s)", tree, name, file_path)
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == name:
+            logger.debug("<<< Exiting _find_class(tree=%s,name=%s,file_path=%s)", tree, name, file_path)
             return node
     raise ValueError(f"{file_path}: no class {name!r} found.")
 
 
 def _extract_enum_members(tree: ast.Module, file_path: Path) -> dict[str, str]:
     """Return the ``{member_name: value}`` dict for ``Direction``."""
+    logger.debug(">>> Entering _extract_enum_members(tree=%s,file_path=%s)", tree, file_path)
     cls = _find_class(tree, "Direction", file_path)
+    logger.debug("_extract_enum_members(tree=%s,file_path=%s): cls → %s", tree, file_path, cls)
     members: dict[str, str] = {}
     for stmt in cls.body:
         if (
@@ -106,6 +114,7 @@ def _extract_enum_members(tree: ast.Module, file_path: Path) -> dict[str, str]:
             and isinstance(stmt.value.value, str)
         ):
             members[stmt.targets[0].id] = stmt.value.value
+    logger.debug("<<< Exiting _extract_enum_members(tree=%s,file_path=%s)", tree, file_path)
     return members
 
 
@@ -121,37 +130,49 @@ def _find_method(
 
 def _extract_method_source(class_def: ast.ClassDef, method_name: str, file_path: Path) -> str:
     """Return the unparsed body of *method_name* in *class_def*."""
+    logger.debug(">>> Entering _extract_method_source(class_def=%s,method_name=%s,file_path=%s)", class_def, method_name, file_path)
     method = _find_method(class_def, method_name, file_path)
+    logger.debug("_extract_method_source(class_def=%s,method_name=%s,file_path=%s): method → %s", class_def, method_name, file_path, method)
+    logger.debug("<<< Exiting _extract_method_source(class_def=%s,method_name=%s,file_path=%s)", class_def, method_name, file_path)
     return "\n".join(ast.unparse(stmt) for stmt in method.body)
 
 
 def _extract_direction_default(class_def: ast.ClassDef, file_path: Path) -> str:
     """Return the ``ast.unparse`` of the ``direction`` kwarg default in ``Window.__init__``."""
+    logger.debug(">>> Entering _extract_direction_default(class_def=%s,file_path=%s)", class_def, file_path)
     init = _find_method(class_def, "__init__", file_path)
+    logger.debug("_extract_direction_default(class_def=%s,file_path=%s): init → %s", class_def, file_path, init)
     args = init.args
+    logger.debug("_extract_direction_default(class_def=%s,file_path=%s): args → %s", class_def, file_path, args)
     for i, kwarg in enumerate(args.kwonlyargs):
         if kwarg.arg == "direction":
             default = args.kw_defaults[i]
+            logger.debug("_extract_direction_default(class_def=%s,file_path=%s): default → %s", class_def, file_path, default)
             if default is None:
                 raise ValueError(
                     f"{file_path}: Window.__init__ 'direction' kwarg has no default — "
                     "expected Direction.FORWARD."
                 )
+            logger.debug("<<< Exiting _extract_direction_default(class_def=%s,file_path=%s)", class_def, file_path)
             return ast.unparse(default)
     raise ValueError(f"{file_path}: Window.__init__ has no 'direction' kwonly parameter.")
 
 
 def _extract_decoded_types(tree: ast.Module, file_path: Path) -> dict[str, str]:
     """Return ``{class_name: ast.unparse(expected_decoded_type value)}`` for the Window class hierarchy."""
+    logger.debug(">>> Entering _extract_decoded_types(tree=%s,file_path=%s)", tree, file_path)
     result: dict[str, str] = {}
     for name in EXPECTED_CLASS_NAMES:
         try:
             cls = _find_class(tree, name, file_path)
+            logger.debug("_extract_decoded_types(tree=%s,file_path=%s): cls → %s", tree, file_path, cls)
         except ValueError:
+            logger.error("Exception in _extract_decoded_types(tree=%s,file_path=%s)", tree, file_path, exc_info=True)
             continue
         for stmt in cls.body:
             target_name = None
             value_node = None
+            logger.debug("_extract_decoded_types(tree=%s,file_path=%s): value_node → %s", tree, file_path, value_node)
             if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
                 target_name = stmt.target.id
                 value_node = stmt.value
@@ -165,12 +186,17 @@ def _extract_decoded_types(tree: ast.Module, file_path: Path) -> dict[str, str]:
             if target_name == "expected_decoded_type" and value_node is not None:
                 result[name] = ast.unparse(value_node)
                 break
+    logger.debug("<<< Exiting _extract_decoded_types(tree=%s,file_path=%s)", tree, file_path)
+    logger.debug("_build_surface(file_path=%s): present_classes → %s", file_path, present_classes)
+    logger.debug("_build_surface(file_path=%s): window_cls → %s", file_path, window_cls)
     return result
 
 
 def _build_surface(file_path: Path) -> dict[str, object]:
     """Build the comparable surface dict for one ``window.py`` file."""
+    logger.debug(">>> Entering _build_surface(file_path=%s)", file_path)
     tree = _parse(file_path)
+    logger.debug("_build_surface(file_path=%s): tree → %s", file_path, tree)
     present_classes = sorted(
         name
         for name in EXPECTED_CLASS_NAMES
@@ -186,12 +212,16 @@ def _build_surface(file_path: Path) -> dict[str, object]:
         "deserialize_body": _extract_method_source(window_cls, "deserialize", file_path),
         "decoded_types": _extract_decoded_types(tree, file_path),
     }
+    logger.debug("<<< Exiting _build_surface(file_path=%s)", file_path)
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     try:
         core_surface = _build_surface(CORE_FILE)
+        logger.debug("main(): core_surface → %s", core_surface)
         sdk_surface = _build_surface(SDK_FILE)
+        logger.debug("main(): sdk_surface → %s", sdk_surface)
     except ValueError as exc:
         console.print(f"[red]Could not read the window definitions:[/red] {exc}")
         return 1
@@ -201,14 +231,17 @@ def main() -> int:
 
     console.print("[red]window.py shared surface is out of sync between core and the Task SDK.[/red]\n")
     all_keys = sorted(set(core_surface) | set(sdk_surface))
+    logger.debug("main(): all_keys → %s", all_keys)
     for key in all_keys:
         core_val = core_surface.get(key, "<missing>")
         sdk_val = sdk_surface.get(key, "<missing>")
+        logger.debug("main(): sdk_val → %s", sdk_val)
         marker = "  " if core_val == sdk_val else "->"
         color = "" if core_val == sdk_val else "[red]"
         end = "" if core_val == sdk_val else "[/red]"
         console.print(f"{color}{marker} {key}: core={core_val!r} sdk={sdk_val!r}{end}")
     console.print(f"\nMake both copies match:\n  core: {CORE_FILE}\n  sdk:  {SDK_FILE}")
+    logger.debug("<<< Exiting main()")
     return 1
 
 

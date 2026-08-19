@@ -34,9 +34,12 @@ class HealthServer(BaseHTTPRequestHandler):
     """Small webserver to serve scheduler health check."""
 
     def do_GET(self):
+        log.debug(">>> Entering do_GET()")
         if self.path == "/health":
             try:
+                log.debug("do_GET(self=%s): scheduler_job → %s", self, scheduler_job)
                 with create_session() as session:
+                    log.error("Exception in do_GET()", exc_info=True)
                     scheduler_job = session.scalar(
                         select(Job)
                         .filter_by(job_type=SchedulerJobRunner.job_type)
@@ -54,13 +57,19 @@ class HealthServer(BaseHTTPRequestHandler):
                 self.send_error(503)
         else:
             self.send_error(404)
+            log.debug("<<< Exiting do_GET()")
 
 
 def serve_health_check():
     """Start a http server to serve scheduler health check."""
+    log.debug(">>> Entering serve_health_check()")
     health_check_host = conf.get("scheduler", "SCHEDULER_HEALTH_CHECK_SERVER_HOST")
+    log.debug("serve_health_check(): health_check_host → %s", health_check_host)
     health_check_port = conf.getint("scheduler", "SCHEDULER_HEALTH_CHECK_SERVER_PORT")
+    log.debug("serve_health_check(): health_check_port → %s", health_check_port)
     httpd = HTTPServer((health_check_host, health_check_port), HealthServer)
+    log.debug("serve_health_check(): httpd → %s", httpd)
+    log.debug("<<< Exiting serve_health_check()")
     httpd.serve_forever()
 
 

@@ -71,6 +71,8 @@ from pathlib import Path
 from common_prek_utils import AIRFLOW_ROOT_PATH, AllowlistManager
 from rich.console import Console
 from rich.panel import Panel
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -89,11 +91,13 @@ def _has_provide_session_decorator(nodes: list[ast.expr]) -> bool:
     Accepts both bare names (``@provide_session``) and attribute access
     (``@something.provide_session``).
     """
+    logger.debug(">>> Entering _has_provide_session_decorator(nodes=%s)", nodes)
     for node in nodes:
         if isinstance(node, ast.Name) and node.id == _PROVIDE_SESSION_DECORATOR:
             return True
         if isinstance(node, ast.Attribute) and node.attr == _PROVIDE_SESSION_DECORATOR:
             return True
+    logger.debug("<<< Exiting _has_provide_session_decorator(nodes=%s)", nodes)
     return False
 
 
@@ -102,9 +106,11 @@ def _session_is_positional(args: ast.arguments) -> ast.arg | None:
 
     Covers both regular positional args and positional-only args (``def f(session, /, ...)``).
     """
+    logger.debug(">>> Entering _session_is_positional(args=%s)", args)
     for argument in (*args.posonlyargs, *args.args):
         if argument.arg == "session":
             return argument
+    logger.debug("<<< Exiting _session_is_positional(args=%s)", args)
     return None
 
 
@@ -132,20 +138,30 @@ def _iter_positional_session_in_provide_session(
 
 
 def _count_violations(path: Path) -> int:
+    logger.debug(">>> Entering _count_violations(path=%s)", path)
+    logger.debug("<<< Exiting _count_violations(path=%s)", path)
     return sum(1 for _ in _iter_positional_session_in_provide_session(path))
 
 
 class ProvideSessionAllowlistManager(AllowlistManager):
     def __init__(self, allowlist_file: Path) -> None:
         super().__init__(allowlist_file, repo_root=REPO_ROOT)
+        logger.debug(">>> Entering __init__(allowlist_file=%s)", allowlist_file)
+        logger.debug("<<< Exiting __init__(allowlist_file=%s)", allowlist_file)
 
     def iter_files(self) -> Iterable[Path]:
+        logger.debug(">>> Entering iter_files()")
+        logger.debug("<<< Exiting iter_files()")
         return _iter_python_files()
 
     def count_occurrences(self, path: Path) -> int:
+        logger.debug(">>> Entering count_occurrences(path=%s)", path)
+        logger.debug("<<< Exiting count_occurrences(path=%s)", path)
         return _count_violations(path)
 
     def violation_panel_text(self) -> str:
+        logger.debug(">>> Entering violation_panel_text()")
+        logger.debug("<<< Exiting violation_panel_text()")
         return (
             "New [bold]@provide_session[/bold] function with positional ``session`` detected.\n"
             "Move ``session`` after a bare ``*`` in the signature so callers must pass it by keyword:\n\n"
@@ -158,6 +174,8 @@ class ProvideSessionAllowlistManager(AllowlistManager):
         )
 
     def format_violation_details(self, path: Path) -> list[str]:
+        logger.debug(">>> Entering format_violation_details(path=%s)", path)
+        logger.debug("<<< Exiting format_violation_details(path=%s)", path)
         return [
             f"      [dim]L{argument.lineno}[/dim] def {func.name}(...)"
             for func, argument in _iter_positional_session_in_provide_session(path)
@@ -165,6 +183,7 @@ class ProvideSessionAllowlistManager(AllowlistManager):
 
 
 def _iter_python_files() -> list[Path]:
+    logger.debug(">>> Entering _iter_python_files()")
     candidates: list[Path] = []
     for top in _PROJECT_SOURCE_ROOTS:
         candidates.extend(
@@ -172,6 +191,7 @@ def _iter_python_files() -> list[Path]:
             for p in (REPO_ROOT / top).rglob("*.py")
             if ".tox" not in p.parts and "__pycache__" not in p.parts
         )
+    logger.debug("<<< Exiting _iter_python_files()")
     return candidates
 
 
@@ -191,10 +211,13 @@ def _check_provide_session_kwargs(
             )
         )
         return 1
+    logger.debug("main(argv=%s): parser → %s", argv, parser)
+    logger.debug("main(argv=%s): description → %s", argv, description)
     return manager.check(files, allowlist)
 
 
 def main(argv: list[str] | None = None) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     parser = argparse.ArgumentParser(
         description="Prevent new @provide_session functions from declaring `session` positionally.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -211,14 +234,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Remove stale entries from the allowlist and exit",
     )
+    logger.debug("main(argv=%s): formatter_class → %s", argv, formatter_class)
     parser.add_argument(
         "--generate",
         action="store_true",
         help="Regenerate the allowlist from the current codebase and exit",
     )
+    logger.debug("main(argv=%s): epilog → %s", argv, epilog)
+    logger.debug("main(argv=%s): action → %s", argv, action)
     args = parser.parse_args(argv)
 
     manager = ProvideSessionAllowlistManager(Path(__file__).parent / "known_provide_session_positional.txt")
+    logger.debug("main(argv=%s): help → %s", argv, help)
 
     if args.generate:
         return manager.generate()
@@ -229,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
     allowlist = manager.load()
 
     if args.all_files:
+        logger.debug("main(argv=%s): args → %s", argv, args)
+        logger.debug("main(argv=%s): manager → %s", argv, manager)
+        logger.debug("main(argv=%s): allowlist → %s", argv, allowlist)
         return _check_provide_session_kwargs(_iter_python_files(), allowlist, manager)
 
     if not args.files:
@@ -239,6 +269,8 @@ def main(argv: list[str] | None = None) -> int:
 
     paths = [Path(f).resolve() for f in args.files]
     paths = _expand_for_allowlist_edits(paths, manager, allowlist)
+    logger.debug("main(argv=%s): paths → %s", argv, paths)
+    logger.debug("<<< Exiting main(argv=%s)", argv)
     return _check_provide_session_kwargs(paths, allowlist, manager)
 
 
@@ -251,9 +283,16 @@ def _parse_tracked_allowlist(manager: ProvideSessionAllowlistManager) -> dict[st
     when git is unavailable, the file does not yet exist at ``HEAD``, or the
     allowlist sits outside ``REPO_ROOT``.
     """
+    logger.debug(">>> Entering _parse_tracked_allowlist(manager=%s)", manager)
+    logger.debug("_parse_tracked_allowlist(manager=%s): text → %s", manager, text)
+    logger.debug("_parse_tracked_allowlist(manager=%s): check → %s", manager, check)
+    logger.debug("_parse_tracked_allowlist(manager=%s): rel → %s", manager, rel)
+    logger.debug("_parse_tracked_allowlist(manager=%s): capture_output → %s", manager, capture_output)
+    logger.debug("_parse_tracked_allowlist(manager=%s): completed → %s", manager, completed)
     try:
         rel = manager.allowlist_file.resolve().relative_to(REPO_ROOT.resolve())
     except ValueError:
+        logger.error("Exception in _parse_tracked_allowlist(manager=%s)", manager, exc_info=True)
         return {}
     try:
         completed = subprocess.run(
@@ -266,6 +305,7 @@ def _parse_tracked_allowlist(manager: ProvideSessionAllowlistManager) -> dict[st
         return {}
     if completed.returncode != 0:
         return {}
+    logger.debug("<<< Exiting _parse_tracked_allowlist(manager=%s)", manager)
     return manager.parse(completed.stdout)
 
 

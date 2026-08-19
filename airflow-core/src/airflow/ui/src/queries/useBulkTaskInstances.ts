@@ -25,6 +25,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { BulkBody_BulkTaskInstanceBody_, BulkResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -35,10 +36,13 @@ type Props = {
 };
 
 export const useBulkTaskInstances = ({ deselectKeys, onSuccessConfirm }: Props) => {
+logger.debug(`>>> Entering useBulkTaskInstances(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation(["common", "dags"]);
+logger.debug(`useBulkTaskInstances(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onSuccess = async (responseData: BulkResponse) => {
+	logger.debug(`>>> Entering onSuccess(responseData=${responseData})`);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [useTaskInstanceServiceGetTaskInstancesKey] }),
       queryClient.invalidateQueries({ queryKey: [useDagRunServiceGetDagRunsKey] }),
@@ -46,8 +50,10 @@ export const useBulkTaskInstances = ({ deselectKeys, onSuccessConfirm }: Props) 
     ]);
 
     const isDelete = Boolean(responseData.delete);
+	logger.debug(`onSuccess(responseData=${responseData}): isDelete → ${isDelete}`);
     const actionResult = responseData.delete ?? responseData.update;
     const toasterKey = isDelete ? "toaster.bulkDelete" : "toaster.bulkUpdate";
+	logger.debug(`onSuccess(responseData=${responseData}): toasterKey → ${toasterKey}`);
 
     if (!actionResult) {
       return;
@@ -76,14 +82,18 @@ export const useBulkTaskInstances = ({ deselectKeys, onSuccessConfirm }: Props) 
     if (actionErrors.length === 0) {
       onSuccessConfirm();
     }
+	logger.debug(`<<< Exiting onSuccess(responseData=${responseData})`);
   };
 
   const { data, error, isPending, mutate, reset } = useTaskInstanceServiceBulkTaskInstances({ onSuccess });
 
   const bulkAction = (requestBody: BulkBody_BulkTaskInstanceBody_) => {
+	logger.debug(`>>> Entering bulkAction(requestBody=${requestBody})`);
     reset();
     mutate({ dagId: "~", dagRunId: "~", requestBody });
+	logger.debug(`<<< Exiting bulkAction(requestBody=${requestBody})`);
   };
 
+logger.debug(`<<< Exiting useBulkTaskInstances(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   return { bulkAction, data, error, isPending, reset };
 };

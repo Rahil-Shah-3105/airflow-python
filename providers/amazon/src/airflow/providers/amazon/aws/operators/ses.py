@@ -27,6 +27,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SesEmailOperator(AwsBaseOperator[SesHook]):
@@ -117,6 +119,15 @@ class SesEmailOperator(AwsBaseOperator[SesHook]):
         :param context: The task context
         :return: Response from Amazon SES service with unique message identifier
         """
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): bcc → %s", self, context, bcc)
+        log.debug("execute(self=%s,context=%s): html_content → %s", self, context, html_content)
+        log.debug("execute(self=%s,context=%s): subject → %s", self, context, subject)
+        log.debug("execute(self=%s,context=%s): mime_subtype → %s", self, context, mime_subtype)
+        log.debug("execute(self=%s,context=%s): files → %s", self, context, files)
+        log.debug("execute(self=%s,context=%s): mime_charset → %s", self, context, mime_charset)
+        log.debug("execute(self=%s,context=%s): mail_from → %s", self, context, mail_from)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info(
             "Sending email via Amazon SES from %s to %s with subject: %s",
             self.mail_from,
@@ -138,6 +149,10 @@ class SesEmailOperator(AwsBaseOperator[SesHook]):
             return_path=self.return_path,
             custom_headers=self.custom_headers,
         )
+        log.debug("execute(self=%s,context=%s): reply_to → %s", self, context, reply_to)
+        log.debug("execute(self=%s,context=%s): return_path → %s", self, context, return_path)
+        log.debug("execute(self=%s,context=%s): custom_headers → %s", self, context, custom_headers)
 
         self.log.info("Email sent successfully. Message ID: %s", response.get("MessageId"))
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response

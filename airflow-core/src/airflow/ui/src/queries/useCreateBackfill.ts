@@ -22,15 +22,19 @@ import { useTranslation } from "react-i18next";
 
 import { useBackfillServiceCreateBackfill, useBackfillServiceListBackfillsUiKey } from "openapi/queries";
 import type { CreateBackfillData } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useCreateBackfill(onSuccessConfirm=${onSuccessConfirm})`);
   const [dateValidationError, setDateValidationError] = useState<unknown>(undefined);
   const [error, setError] = useState<unknown>(undefined);
   const queryClient = useQueryClient();
+logger.debug(`useCreateBackfill(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation("components");
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useBackfillServiceListBackfillsUiKey],
     });
@@ -40,15 +44,19 @@ export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () =
       type: "success",
     });
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useBackfillServiceCreateBackfill({ onError, onSuccess });
 
   const createBackfill = (data: CreateBackfillData) => {
+	logger.debug(`>>> Entering createBackfill(data=${data})`);
     if (data.requestBody.from_date === "" || data.requestBody.to_date === "") {
       setDateValidationError({
         body: {
@@ -60,7 +68,9 @@ export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () =
     }
 
     const dataIntervalStart = new Date(data.requestBody.from_date);
+	logger.debug(`createBackfill(data=${data}): dataIntervalStart → ${dataIntervalStart}`);
     const dataIntervalEnd = new Date(data.requestBody.to_date);
+	logger.debug(`createBackfill(data=${data}): dataIntervalEnd → ${dataIntervalEnd}`);
     const dagId = data.requestBody.dag_id;
 
     if (dataIntervalStart > dataIntervalEnd) {
@@ -88,7 +98,9 @@ export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () =
         to_date: formattedDataIntervalEnd,
       },
     });
+	logger.debug(`<<< Exiting createBackfill(data=${data})`);
   };
 
+logger.debug(`<<< Exiting useCreateBackfill(onSuccessConfirm=${onSuccessConfirm})`);
   return { createBackfill, dateValidationError, error, isPending };
 };

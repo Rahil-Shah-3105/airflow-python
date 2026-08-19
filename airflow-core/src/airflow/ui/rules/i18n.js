@@ -23,6 +23,7 @@
 import jsoncParser from "jsonc-eslint-parser";
 import fs from "node:fs";
 import path from "node:path";
+const logger = console;
 import { fileURLToPath } from "node:url";
 
 export const i18nNamespace = "i18n";
@@ -33,6 +34,7 @@ export const i18nNamespace = "i18n";
  * @returns {string[]}
  */
 const getKeys = (obj, prefix = "") => {
+logger.debug(`>>> Entering getKeys(obj=${obj},prefix=${prefix})`);
   if (Array.isArray(obj)) {
     return [];
   }
@@ -45,6 +47,7 @@ const getKeys = (obj, prefix = "") => {
       return [newPrefix, ...getKeys(value, newPrefix)];
     }
 
+logger.debug(`<<< Exiting getKeys(obj=${obj},prefix=${prefix})`);
     return [newPrefix];
   });
 };
@@ -77,13 +80,17 @@ export const i18nPlugin = {
     "check-translations-completeness": {
       /** @param {import('@typescript-eslint/utils').TSESLint.RuleContext<'missingKeys' | 'fileError', []>} context */
       create(context) {
+		logger.debug(`>>> Entering create(context=${context})`);
         return {
           /** @param {import('@typescript-eslint/utils').TSESTree.Program} node */
           Program(node) {
+			logger.debug(`>>> Entering Program(node=${node})`);
             // Get language code and namespace from file path
             const currentFilePath = context.filename;
             const langCode = path.dirname(path.relative(localesDir, currentFilePath));
+			logger.debug(`Program(node=${node}): langCode → ${langCode}`);
             const namespace = path.basename(currentFilePath, ".json");
+			logger.debug(`Program(node=${node}): namespace → ${namespace}`);
 
             if (langCode === defaultLanguage) {
               return;
@@ -101,8 +108,10 @@ export const i18nPlugin = {
                 parsedLangJson !== null &&
                 !Array.isArray(parsedLangJson)
               ) {
+				logger.debug(`Program(node=${node}): parsedLangJson → ${parsedLangJson}`);
                 langKeys = getKeys(parsedLangJson);
               } else {
+				logger.debug(`Program(node=${node}): langKeys → ${langKeys}`);
                 context.report({
                   data: { error: "Invalid JSON object.", filePath: currentFilePath },
                   messageId: "fileError",
@@ -112,6 +121,7 @@ export const i18nPlugin = {
                 return;
               }
             } catch (error) {
+			logger.error(`Exception in create(context=${context}): ${error.message}`, error);
               const message = error instanceof Error ? error.message : String(error);
 
               context.report({
@@ -120,12 +130,15 @@ export const i18nPlugin = {
                 node,
               });
 
+			logger.error(`Exception in Program(node=${node}): ${error.message}`, error);
               return;
             }
 
             // Check for missing translations
             const langKeysSet = new Set(langKeys);
+			logger.debug(`Program(node=${node}): langKeysSet → ${langKeysSet}`);
             const missingKeys = referenceKeys.filter((key) => !langKeysSet.has(key));
+			logger.debug(`Program(node=${node}): missingKeys → ${missingKeys}`);
 
             if (missingKeys.length > 0) {
               context.report({
@@ -134,8 +147,10 @@ export const i18nPlugin = {
                 node,
               });
             }
+			logger.debug(`<<< Exiting Program(node=${node})`);
           },
         };
+		logger.debug(`<<< Exiting create(context=${context})`);
       },
       meta: {
         docs: {

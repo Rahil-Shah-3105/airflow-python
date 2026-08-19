@@ -32,6 +32,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d469d27e2a64"
@@ -43,8 +45,11 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Use ti_id as FK to TaskReschedule."""
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect_name = op.get_context().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column(
                 "ti_id", sa.String(length=36).with_variant(postgresql.UUID(), "postgresql"), nullable=True
@@ -62,6 +67,7 @@ def upgrade():
             """
         )
     elif dialect_name == "mysql":
+        autoapi_log.debug("upgrade(): tir.task_id → %s", tir.task_id)
         op.execute(
             """
             UPDATE task_reschedule tir
@@ -74,6 +80,7 @@ def upgrade():
             """
         )
     else:
+        autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
         op.execute(
             """
             UPDATE task_reschedule
@@ -83,6 +90,7 @@ def upgrade():
             AND task_reschedule.map_index = task_instance.map_index)
             """
         )
+        autoapi_log.debug("upgrade(): nullable → %s", nullable)
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
         batch_op.alter_column(
             "ti_id",
@@ -101,16 +109,23 @@ def upgrade():
         batch_op.drop_column("dag_id")
         batch_op.drop_column("task_id")
         batch_op.drop_column("run_id")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Use ti_id as FK to TaskReschedule."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): map_index → %s", map_index)
+    autoapi_log.debug("downgrade(): nullable → %s", nullable)
     dialect_name = op.get_context().dialect.name
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+        autoapi_log.debug("downgrade(): dialect_name → %s", dialect_name)
         batch_op.drop_constraint("task_reschedule_ti_fkey", type_="foreignkey")
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("run_id", StringID(), nullable=True))
         batch_op.add_column(sa.Column("task_id", StringID(), nullable=True))
         batch_op.add_column(sa.Column("dag_id", StringID(), nullable=True))
+        autoapi_log.debug("downgrade(): server_default → %s", server_default)
         batch_op.add_column(
             sa.Column(
                 "map_index",
@@ -119,8 +134,10 @@ def downgrade():
                 nullable=False,
             )
         )
+        autoapi_log.debug("downgrade(): run_id → %s", run_id)
     # fill the task_id, dag_id, run_id, map_index columns from taskinstance
     if dialect_name == "postgresql":
+        autoapi_log.debug("downgrade(): task_id → %s", task_id)
         op.execute(
             """
                 UPDATE task_reschedule
@@ -133,6 +150,7 @@ def downgrade():
                 """
         )
     elif dialect_name == "mysql":
+        autoapi_log.debug("downgrade(): tir.ti_id → %s", tir.ti_id)
         op.execute(
             """
                 UPDATE task_reschedule tir
@@ -144,6 +162,8 @@ def downgrade():
                     tir.map_index = ti.map_index
                 """
         )
+        autoapi_log.debug("downgrade(): tir.task_id → %s", tir.task_id)
+        autoapi_log.debug("downgrade(): tir.run_id → %s", tir.run_id)
     else:
         op.execute(
             """
@@ -154,6 +174,7 @@ def downgrade():
                     map_index = (SELECT map_index FROM task_instance WHERE task_reschedule.ti_id = task_instance.id)
                 """
         )
+        autoapi_log.debug("downgrade(): tir.map_index → %s", tir.map_index)
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
         batch_op.drop_column("ti_id")
         batch_op.alter_column("run_id", nullable=False, existing_type=StringID())
@@ -168,6 +189,7 @@ def downgrade():
             ["dag_id", "run_id"],
             ondelete="CASCADE",
         )
+        autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
         batch_op.create_foreign_key(
             "task_reschedule_ti_fkey",
             "task_instance",
@@ -178,4 +200,5 @@ def downgrade():
         batch_op.create_index(
             "idx_task_reschedule_dag_task_run", ["dag_id", "task_id", "run_id", "map_index"], unique=False
         )
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.create_index("idx_task_reschedule_dag_run", ["dag_id", "run_id"], unique=False)

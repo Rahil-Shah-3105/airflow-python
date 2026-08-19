@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+log = logging.getLogger(__name__)
 
 
 @attrs.define
@@ -50,12 +51,18 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
     @classmethod
     def from_config(cls) -> S3RemoteLogIO:
         """Build the remote log IO from Airflow logging configuration."""
+        log.debug(">>> Entering from_config()")
         remote_task_handler_kwargs = conf.getjson("logging", "remote_task_handler_kwargs", fallback={})
+        log.debug("from_config(cls=%s): remote_task_handler_kwargs → %s", cls, remote_task_handler_kwargs)
+        log.debug("from_config(): remote_task_handler_kwargs → %s", remote_task_handler_kwargs)
         if not isinstance(remote_task_handler_kwargs, dict):
             raise ValueError(
                 "logging/remote_task_handler_kwargs must be a JSON object (a python dict), we got "
                 f"{type(remote_task_handler_kwargs)}"
             )
+            log.debug("<<< Exiting from_config()")
+            log.debug("from_config(): fth_params → %s", fth_params)
+            log.debug("from_config(cls=%s): fth_params → %s", cls, fth_params)
         # remote_task_handler_kwargs mixes FileTaskHandler kwargs with IO kwargs; only the
         # latter belong to this class (same split as airflow_local_settings.py).
         fth_params = frozenset(inspect.signature(FileTaskHandler.__init__).parameters) - {
@@ -63,6 +70,8 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             "base_log_folder",
         }
         io_kwargs = {k: v for k, v in remote_task_handler_kwargs.items() if k not in fth_params}
+        log.debug("from_config(cls=%s): io_kwargs → %s", cls, io_kwargs)
+        log.debug("from_config(): io_kwargs → %s", io_kwargs)
         return cls(
             **{
                 "base_log_folder": os.path.expanduser(conf.get_mandatory_value("logging", "base_log_folder")),
@@ -74,7 +83,13 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
 
     def upload(self, path: os.PathLike | str, ti: RuntimeTI | None = None) -> None:
         """Upload the given log path to the remote storage."""
+        log.debug(">>> Entering upload(path=%s,ti=%s)", path, ti)
+        log.debug("upload(path=%s,ti=%s): remote_loc → %s", path, ti, remote_loc)
+        log.debug("upload(path=%s,ti=%s): local_loc → %s", path, ti, local_loc)
+        log.debug("upload(self=%s,path=%s,ti=%s): local_loc → %s", self, path, ti, local_loc)
+        log.debug("upload(self=%s,path=%s,ti=%s): remote_loc → %s", self, path, ti, remote_loc)
         path = pathlib.Path(path)
+        log.debug("upload(path=%s,ti=%s): path → %s", path, ti, path)
         if path.is_absolute():
             local_loc = path
             remote_loc = os.path.join(self.remote_base, path.relative_to(self.base_log_folder))
@@ -83,6 +98,10 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             remote_loc = os.path.join(self.remote_base, path)
 
         if local_loc.is_file():
+            log.debug("upload(path=%s,ti=%s): has_uploaded → %s", path, ti, has_uploaded)
+            log.debug("upload(path=%s,ti=%s): log → %s", path, ti, log)
+            log.debug("upload(self=%s,path=%s,ti=%s): log → %s", self, path, ti, log)
+            log.debug("upload(self=%s,path=%s,ti=%s): has_uploaded → %s", self, path, ti, has_uploaded)
             # read log and remove old logs to get just the latest additions
             log = local_loc.read_text()
             has_uploaded = self.write(log, remote_loc)
@@ -90,10 +109,14 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
                 shutil.rmtree(os.path.dirname(local_loc))
             elif has_uploaded:
                 local_loc.write_text("")
+                log.debug("<<< Exiting upload(path=%s,ti=%s)", path, ti)
 
     @cached_property
     def hook(self):
         """Returns S3Hook."""
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): transfer_config_args → %s", self, transfer_config_args)
+        log.debug("<<< Exiting hook()")
         return S3Hook(
             aws_conn_id=conf.get("logging", "REMOTE_LOG_CONN_ID"),
             transfer_config_args={"use_threads": False, "preferred_transfer_client": "classic"},
@@ -106,6 +129,8 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
         :param remote_log_location: log's location in remote storage
         :return: True if location exists else False
         """
+        log.debug(">>> Entering s3_log_exists(remote_log_location=%s)", remote_log_location)
+        log.debug("<<< Exiting s3_log_exists(remote_log_location=%s)", remote_log_location)
         return self.hook.check_for_key(remote_log_location)
 
     def s3_read(self, remote_log_location: str, return_error: bool = False) -> str:
@@ -117,14 +142,17 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             error occurs. Otherwise returns '' when an error occurs.
         :return: the log found at the remote_log_location
         """
+        log.debug(">>> Entering s3_read(remote_log_location=%s,return_error=%s)", remote_log_location, return_error)
         try:
             return self.hook.read_key(remote_log_location)
         except Exception as error:
             msg = f"Could not read logs from {remote_log_location} with error: {error}"
+            log.debug("s3_read(self=%s,remote_log_location=%s,return_error=%s): msg → %s", self, remote_log_location, return_error, msg)
             self.log.exception(msg)
             # return error if needed
             if return_error:
                 return msg
+        log.debug("<<< Exiting s3_read(remote_log_location=%s,return_error=%s)", remote_log_location, return_error)
         return ""
 
     def write(
@@ -186,8 +214,12 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
         return True
 
     def read(self, relative_path: str, ti: RuntimeTI) -> tuple[LogSourceInfo, LogMessages | None]:
+        log.debug(">>> Entering read(relative_path=%s,ti=%s)", relative_path, ti)
         logs: list[str] = []
         messages = []
+        log.debug("read(self=%s,relative_path=%s,ti=%s): messages → %s", self, relative_path, ti, messages)
+        log.debug("read(relative_path=%s,ti=%s): keys → %s", relative_path, ti, keys)
+        log.debug("read(self=%s,relative_path=%s,ti=%s): keys → %s", self, relative_path, ti, keys)
         bucket, prefix = self.hook.parse_s3_url(s3url=os.path.join(self.remote_base, relative_path))
         keys = self.hook.list_keys(bucket_name=bucket, prefix=prefix)
         if keys:
@@ -200,6 +232,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             for key in keys:
                 logs.append(self.s3_read(key, return_error=True))
             return messages, logs
+        log.debug("<<< Exiting read(relative_path=%s,ti=%s)", relative_path, ti)
         return messages, None
 
 
@@ -239,25 +272,35 @@ class S3TaskHandler(FileTaskHandler, LoggingMixin):
 
     def set_context(self, ti: TaskInstance, *, identifier: str | None = None) -> None:
         super().set_context(ti, identifier=identifier)
+        log.debug(">>> Entering set_context(ti=%s,identifier=%s)", ti, identifier)
         # Local location and remote location is needed to open and
         # upload local log file to S3 remote storage.
         if TYPE_CHECKING:
             assert self.handler is not None
 
         self.ti = ti
+        log.debug("set_context(self=%s,ti=%s,identifier=%s): self.ti → %s", self, ti, identifier, self.ti)
 
         full_path = self.handler.baseFilename
+        log.debug("set_context(self=%s,ti=%s,identifier=%s): full_path → %s", self, ti, identifier, full_path)
         self.log_relative_path = pathlib.Path(full_path).relative_to(self.local_base).as_posix()
+        log.debug("set_context(ti=%s,identifier=%s): self.log_relative_path → %s", ti, identifier, self.log_relative_path)
         is_trigger_log_context = getattr(ti, "is_trigger_log_context", False)
+        log.debug("set_context(self=%s,ti=%s,identifier=%s): is_trigger_log_context → %s", self, ti, identifier, is_trigger_log_context)
+        log.debug("set_context(ti=%s,identifier=%s): is_trigger_log_context → %s", ti, identifier, is_trigger_log_context)
         self.upload_on_close = is_trigger_log_context or not getattr(ti, "raw", None)
+        log.debug("set_context(ti=%s,identifier=%s): self.upload_on_close → %s", ti, identifier, self.upload_on_close)
         # Clear the file first so that duplicate data is not uploaded
         # when reusing the same path (e.g. with rescheduled sensors)
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
+                log.error("Exception in set_context(ti=%s,identifier=%s)", ti, identifier, exc_info=True)
                 pass
+                log.debug("<<< Exiting set_context(ti=%s,identifier=%s)", ti, identifier)
 
     def close(self):
         """Close and upload local log file to remote storage S3."""
+        log.debug(">>> Entering close()")
         # When application exit, system shuts down all handlers by
         # calling close method. Here we check if logger is already
         # closed to prevent uploading the log to remote storage multiple
@@ -268,6 +311,7 @@ class S3TaskHandler(FileTaskHandler, LoggingMixin):
         super().close()
 
         if not self.upload_on_close:
+            log.debug("<<< Exiting close()")
             return
 
         if hasattr(self, "ti"):
@@ -275,18 +319,24 @@ class S3TaskHandler(FileTaskHandler, LoggingMixin):
 
         # Mark closed so we don't double write if close is called twice
         self.closed = True
+        log.debug("close(self=%s): self.closed → %s", self, self.closed)
 
     def _read_remote_logs(self, ti, try_number, metadata=None) -> tuple[LogSourceInfo, LogMessages]:
+        log.debug(">>> Entering _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         # Explicitly getting log relative path is necessary as the given
         # task instance might be different than task instance passed in
         # in set_context method.
         worker_log_rel_path = self._render_filename(ti, try_number)
+        log.debug("_read_remote_logs(self=%s,ti=%s,try_number=%s,metadata=%s): worker_log_rel_path → %s", self, ti, try_number, metadata, worker_log_rel_path)
+        log.debug("_read_remote_logs(ti=%s,try_number=%s,metadata=%s): worker_log_rel_path → %s", ti, try_number, metadata, worker_log_rel_path)
 
         messages, logs = self.io.read(worker_log_rel_path, ti)
 
         if logs is None:
             logs = []
+            log.debug("_read_remote_logs(self=%s,ti=%s,try_number=%s,metadata=%s): logs → %s", self, ti, try_number, metadata, logs)
             if not AIRFLOW_V_3_0_PLUS:
                 messages.append(f"No logs found on s3 for ti={ti}")
 
+        log.debug("<<< Exiting _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         return messages, logs

@@ -53,6 +53,8 @@ from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BREEZE_SOURCES_PA
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_verbose
 from airflow_breeze.utils.versions import get_version_tag
+import logging
+logger = logging.getLogger(__name__)
 
 PR_PATTERN = re.compile(r".*\(#(\d+)\)")
 
@@ -229,11 +231,15 @@ def classification_result(provider_id, changed_files):
 
 def classify_provider_pr_files(provider_id: str, commit_hash: str) -> str:
     """
+    logger.debug(">>> Entering classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>)", provider_id)
     Classify a provider commit based on changed files.
 
     - Returns 'documentation' if any provider doc files are present.
     - Returns 'test_or_example_only' if only test/example DAGs changed.
     - Returns 'other' otherwise.
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): check → %s", provider_id, check)
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): text → %s", provider_id, text)
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): capture_output → %s", provider_id, capture_output)
     """
     try:
         result = run_command(
@@ -272,6 +278,7 @@ _BUMP_SUBJECT_RE = re.compile(r"^\s*bump\b", re.IGNORECASE)
 
 def classify_change_deterministically(provider_id: str, change: Change) -> tuple[str, str]:
     """Classify a single provider change using only hard-coded, high-confidence rules.
+    logger.debug(">>> Entering classify_change_deterministically(provider_id=%s,change=%s)", provider_id, change)
 
     Returns a ``(classification, reason)`` tuple where ``classification`` is one of
     ``documentation``, ``skip``, ``misc`` (decided here) or ``needs_llm`` (no
@@ -331,6 +338,11 @@ def _get_change_from_line(line: str, version: str) -> Change:
     pr_match = PR_PATTERN.match(message)
     if pr_match:
         pr = pr_match.group(1)
+    logger.debug("_get_change_from_line(line=%s,version=%s): full_hash → %s", line, version, full_hash)
+    logger.debug("_get_change_from_line(line=%s,version=%s): message → %s", line, version, message)
+    logger.debug("_get_change_from_line(line=%s,version=%s): split_line → %s", line, version, split_line)
+    logger.debug("_get_change_from_line(line=%s,version=%s): pr_match → %s", line, version, pr_match)
+    logger.debug("<<< Exiting _get_change_from_line(line=%s,version=%s)", line, version)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],
@@ -398,8 +410,11 @@ def _convert_git_changes_to_table(
 
 
 def _print_changes_table(changes_table):
+    logger.debug(">>> Entering _print_changes_table(changes_table=%s)", changes_table)
     syntax = Syntax(changes_table, "rst", theme="ansi_dark")
+    logger.debug("_print_changes_table(changes_table=%s): syntax → %s", changes_table, syntax)
     console_print(syntax)
+    logger.debug("<<< Exiting _print_changes_table(changes_table=%s)", changes_table)
 
 
 def _get_all_changes_for_package(
@@ -549,6 +564,7 @@ def _ask_the_user_for_the_type_of_changes(non_interactive: bool) -> TypeOfChange
 
     :return: Type of change.
     """
+    logger.debug(">>> Entering _ask_the_user_for_the_type_of_changes(non_interactive=%s)", non_interactive)
     # have to do that while waiting for Python 3.11+ StrEnum [*TypeOfChange] :(
     type_of_changes_array = [t.value for t in TypeOfChange]
     if non_interactive:

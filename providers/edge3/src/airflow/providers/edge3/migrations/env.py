@@ -24,6 +24,8 @@ from alembic import context
 
 from airflow import settings
 from airflow.providers.edge3.models.db import EdgeDBManager
+import logging
+log = logging.getLogger(__name__)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -49,8 +51,10 @@ target_metadata = EdgeDBManager.metadata
 
 
 def include_object(_, name, type_, *args):
+    log.debug(">>> Entering include_object(_=%s,name=%s,type_=%s)", _, name, type_)
     if type_ == "table" and name not in target_metadata.tables:
         return False
+    log.debug("<<< Exiting include_object(_=%s,name=%s,type_=%s)", _, name, type_)
     return True
 
 
@@ -67,6 +71,15 @@ def run_migrations_offline():
     script output.
 
     """
+    log.debug(">>> Entering run_migrations_offline()")
+    log.info("run_migrations_offline(): url → %s", url)
+    log.debug("run_migrations_offline(): target_metadata → %s", target_metadata)
+    log.debug("run_migrations_offline(): compare_type → %s", compare_type)
+    log.debug("run_migrations_offline(): literal_binds → %s", literal_binds)
+    log.debug("run_migrations_offline(): include_object → %s", include_object)
+    log.debug("run_migrations_offline(): version_table → %s", version_table)
+    log.debug("run_migrations_offline(): compare_server_default → %s", compare_server_default)
+    log.debug("run_migrations_offline(): render_as_batch → %s", render_as_batch)
     context.configure(
         url=settings.SQL_ALCHEMY_CONN,
         target_metadata=target_metadata,
@@ -79,7 +92,9 @@ def run_migrations_offline():
     )
 
     with context.begin_transaction():
+        log.error("Exception in run_migrations_offline()", exc_info=True)
         context.run_migrations()
+        log.debug("<<< Exiting run_migrations_offline()")
 
 
 def run_migrations_online():
@@ -90,13 +105,19 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    log.debug(">>> Entering run_migrations_online()")
 
+    log.error("Exception in run_migrations_online()", exc_info=True)
     def process_revision_directives(context, revision, directives):
+        log.debug("<<< Exiting run_migrations_online()")
         if getattr(config.cmd_opts, "autogenerate", False):
+            log.debug(">>> Entering process_revision_directives(context=%s,revision=%s,directives=%s)", context, revision, directives)
             script = directives[0]
+            log.debug("process_revision_directives(context=%s,revision=%s,directives=%s): script → %s", context, revision, directives, script)
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
                 print("No change detected in ORM schema, skipping revision.")
+                log.debug("<<< Exiting process_revision_directives(context=%s,revision=%s,directives=%s)", context, revision, directives)
 
     with contextlib.ExitStack() as stack:
         connection = config.attributes.get("connection", None)

@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "be2cc2f742cf"
@@ -38,24 +40,30 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     # It's just easier to delete all the rows from the table
     # No need to keep any records that may be in there during a major upgrade
     op.execute("DELETE FROM dag_priority_parsing_request")
 
     with op.batch_alter_table("dag_priority_parsing_request", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("bundle_name", sa.String(length=250), nullable=False))
         batch_op.add_column(sa.Column("relative_fileloc", sa.String(length=2000), nullable=False))
         batch_op.drop_column("fileloc")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     # It's just easier to delete all the rows from the table
     # No need to keep any records that may be in there during a major upgrade
     op.execute("DELETE FROM dag_priority_parsing_request")
 
     with op.batch_alter_table("dag_priority_parsing_request", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column("fileloc", sa.VARCHAR(length=2000), autoincrement=False, nullable=False)
         )
         batch_op.drop_column("relative_fileloc")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("bundle_name")

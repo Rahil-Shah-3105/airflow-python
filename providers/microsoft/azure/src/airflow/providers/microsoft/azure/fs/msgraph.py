@@ -24,19 +24,26 @@ from airflow.providers.microsoft.azure.utils import get_field
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 schemes = ["msgraph", "sharepoint", "onedrive", "msgd"]
 
 
 def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -> AbstractFileSystem:
+    logger.debug(">>> Entering get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     from msgraphfs import MSGDriveFS
 
     if conn_id is None:
         return MSGDriveFS({})
 
     conn = BaseHook.get_connection(conn_id)
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn → %s", conn_id, storage_options, conn)
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn_id → %s", conn_id, storage_options, conn_id)
     extras = conn.extra_dejson
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): extras → %s", conn_id, storage_options, extras)
     conn_type = conn.conn_type or "msgraph"
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn_type → %s", conn_id, storage_options, conn_type)
 
     options: dict[str, Any] = {}
 
@@ -72,6 +79,7 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
     ]
     for field in fields:
         value = get_field(conn_id=conn_id, conn_type=conn_type, extras=extras, field_name=field)
+        logger.debug("get_fs(conn_id=%s,storage_options=%s): value → %s", conn_id, storage_options, value)
         if value is not None:
             if value == "":
                 options.pop(field, "")
@@ -83,6 +91,7 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
 
     # Create oauth2 client parameters if authentication is provided
     oauth2_client_params = {}
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): oauth2_client_params → %s", conn_id, storage_options, oauth2_client_params)
     if options.get("client_id") and options.get("client_secret") and options.get("tenant_id"):
         oauth2_client_params = {
             "client_id": options["client_id"],
@@ -113,5 +122,7 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
 
     # Determine which filesystem to return based on drive_id
     drive_id = options.get("drive_id")
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): drive_id → %s", conn_id, storage_options, drive_id)
 
+    logger.debug("<<< Exiting get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     return MSGDriveFS(drive_id=drive_id, oauth2_client_params=oauth2_client_params)

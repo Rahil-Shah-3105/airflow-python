@@ -25,12 +25,16 @@ from airflow_breeze.utils.path_utils import skip_group_output
 
 if TYPE_CHECKING:
     from airflow_breeze.utils.parallel import Output
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def in_github_actions() -> bool:
     """
     Check if the code is running in GitHub Actions.
     """
+    logger.debug(">>> Entering in_github_actions()")
+    logger.debug("<<< Exiting in_github_actions()")
     return os.environ.get("GITHUB_ACTIONS", "false") == "true"
 
 

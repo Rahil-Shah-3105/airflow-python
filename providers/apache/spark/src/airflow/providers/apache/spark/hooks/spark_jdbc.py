@@ -22,6 +22,8 @@ from typing import Any, cast
 
 from airflow.providers.apache.spark.hooks.spark_submit import SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkJDBCHook(SparkSubmitHook):
@@ -159,9 +161,12 @@ class SparkJDBCHook(SparkSubmitHook):
         self._use_krb5ccache = use_krb5ccache
 
     def _resolve_jdbc_connection(self) -> dict[str, Any]:
+        logger.debug(">>> Entering _resolve_jdbc_connection()")
         conn_data = {"url": "", "schema": "", "conn_prefix": "", "user": "", "password": ""}
+        logger.debug("_resolve_jdbc_connection(self=%s): conn_data → %s", self, conn_data)
         try:
             conn = self.get_connection(self._jdbc_conn_id)
+            logger.debug("_resolve_jdbc_connection(self=%s): conn → %s", self, conn)
             if conn.host is not None and "/" in conn.host:
                 raise ValueError("The jdbc host should not contain a '/'")
             if conn.schema is not None and "?" in conn.schema:
@@ -174,15 +179,19 @@ class SparkJDBCHook(SparkSubmitHook):
             conn_data["user"] = cast("str", conn.login)
             conn_data["password"] = cast("str", conn.password)
             extra = conn.extra_dejson
+            logger.debug("_resolve_jdbc_connection(self=%s): extra → %s", self, extra)
             conn_data["conn_prefix"] = extra.get("conn_prefix", "")
         except AirflowException:
             self.log.debug(
                 "Could not load jdbc connection string %s, defaulting to %s", self._jdbc_conn_id, ""
             )
+        logger.debug("<<< Exiting _resolve_jdbc_connection()")
         return conn_data
 
     def _build_jdbc_application_arguments(self, jdbc_conn: dict[str, Any]) -> Any:
+        logger.debug(">>> Entering _build_jdbc_application_arguments(jdbc_conn=%s)", jdbc_conn)
         arguments = []
+        logger.debug("_build_jdbc_application_arguments(self=%s,jdbc_conn=%s): arguments → %s", self, jdbc_conn, arguments)
         arguments += ["-cmdType", self._cmd_type]
         if self._jdbc_connection["url"]:
             if "?" in jdbc_conn["conn_prefix"]:
@@ -225,12 +234,18 @@ class SparkJDBCHook(SparkSubmitHook):
             arguments += ["-saveFormat", self._save_format]
         if self._create_table_column_types:
             arguments += ["-createTableColumnTypes", self._create_table_column_types]
+        logger.debug("<<< Exiting _build_jdbc_application_arguments(jdbc_conn=%s)", jdbc_conn)
         return arguments
 
     def submit_jdbc_job(self) -> None:
         """Submit Spark JDBC job."""
+        logger.debug(">>> Entering submit_jdbc_job()")
         self._application_args = self._build_jdbc_application_arguments(self._jdbc_connection)
+        logger.debug("submit_jdbc_job(): self._application_args → %s", self._application_args)
         self.submit(application=f"{os.path.dirname(os.path.abspath(__file__))}/spark_jdbc_script.py")
+        logger.debug("<<< Exiting submit_jdbc_job()")
 
     def get_conn(self) -> Any:
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         pass

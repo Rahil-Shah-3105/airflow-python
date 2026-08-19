@@ -28,6 +28,8 @@ from airflow.providers.influxdb.hooks.influxdb3 import InfluxDB3Hook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Operator(BaseOperator):
@@ -62,11 +64,15 @@ class InfluxDB3Operator(BaseOperator):
         :param context: Airflow context
         :return: List of dictionaries representing query results
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing SQL query: %s", self.sql)
         hook = InfluxDB3Hook(conn_id=self.influxdb3_conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         result = hook.query(self.sql)
 
         self.log.info("Query executed successfully. Rows returned: %d", len(result))
 
         json_str = result.to_json(orient="records", date_format="iso")
+        logger.debug("execute(self=%s,context=%s): json_str → %s", self, context, json_str)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return json.loads(json_str)

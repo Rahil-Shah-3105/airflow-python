@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { ComponentProps } from "react";
+const logger = console;
 import { useState } from "react";
 
 import { AirflowPin } from "src/assets/AirflowPin";
@@ -26,12 +27,16 @@ import { useConfig } from "src/queries/useConfig";
 type LogoProps = ComponentProps<typeof AirflowPin>;
 
 export const Logo = ({ height = "1.5em", width = "1.5em", ...rest }: LogoProps) => {
+logger.debug(`>>> Entering Logo(height=${height})`);
   const theme = useConfig("theme") as unknown as { icon?: string; icon_dark_mode?: string } | undefined;
   const { colorMode } = useColorMode();
+logger.debug(`Logo(height=${height}): theme → ${theme}`);
   const darkIcon = theme?.icon_dark_mode ?? undefined;
   const lightIcon = theme?.icon ?? undefined;
   const iconSrc = colorMode === "dark" && darkIcon !== undefined ? darkIcon : lightIcon;
+logger.debug(`Logo(height=${height}): iconSrc → ${iconSrc}`);
   const hasIconSrc = Boolean(iconSrc);
+logger.debug(`Logo(height=${height}): hasIconSrc → ${hasIconSrc}`);
   const [failedLoadingCustomIcon, setFailedLoadingCustomIcon] = useState({ dark: false, light: false });
 
   if (hasIconSrc && colorMode && !failedLoadingCustomIcon[colorMode]) {
@@ -50,5 +55,6 @@ export const Logo = ({ height = "1.5em", width = "1.5em", ...rest }: LogoProps) 
     );
   }
 
+logger.debug(`<<< Exiting Logo(height=${height})`);
   return <AirflowPin height={height} width={width} {...rest} />;
 };

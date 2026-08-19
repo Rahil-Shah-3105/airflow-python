@@ -25,6 +25,8 @@ from airflow.providers.redis.hooks.redis import RedisHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class RedisKeySensor(BaseSensorOperator):
@@ -35,9 +37,16 @@ class RedisKeySensor(BaseSensorOperator):
 
     def __init__(self, *, key: str, redis_conn_id: str, **kwargs) -> None:
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(key=%s,redis_conn_id=%s)", key, redis_conn_id)
         self.redis_conn_id = redis_conn_id
+        logger.debug("__init__(self=%s,key=%s,redis_conn_id=%s): self.redis_conn_id → %s", self, key, redis_conn_id, self.redis_conn_id)
         self.key = key
+        logger.debug("__init__(self=%s,key=%s,redis_conn_id=%s): self.key → %s", self, key, redis_conn_id, self.key)
+        logger.debug("__init__(key=%s,redis_conn_id=%s): self.key → %s", key, redis_conn_id, self.key)
+        logger.debug("<<< Exiting __init__(key=%s,redis_conn_id=%s)", key, redis_conn_id)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Sensor checks for existence of key: %s", self.key)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return RedisHook(self.redis_conn_id).get_conn().exists(self.key)

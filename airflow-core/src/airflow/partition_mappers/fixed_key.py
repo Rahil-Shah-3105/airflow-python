@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.partition_mappers.base import PartitionMapper
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class FixedKeyMapper(PartitionMapper):
@@ -46,23 +48,32 @@ class FixedKeyMapper(PartitionMapper):
     downstream_key: str
 
     def __init__(self, downstream_key: str, *, max_downstream_keys: int | None = None) -> None:
+        autoapi_log.debug(">>> Entering __init__(downstream_key=%s,max_downstream_keys=%s)", downstream_key, max_downstream_keys)
         if not downstream_key or not isinstance(downstream_key, str):
             raise ValueError(
                 f"FixedKeyMapper downstream_key must be a non-empty str; got {downstream_key!r}."
             )
         super().__init__(max_downstream_keys=max_downstream_keys)
         self.downstream_key = downstream_key
+        autoapi_log.debug("__init__(self=%s,downstream_key=%s,max_downstream_keys=%s): self.downstream_key → %s", self, downstream_key, max_downstream_keys, self.downstream_key)
+        autoapi_log.debug("<<< Exiting __init__(downstream_key=%s,max_downstream_keys=%s)", downstream_key, max_downstream_keys)
 
     def to_downstream(self, key: str) -> str:
         """Return the fixed downstream key regardless of *key*."""
+        autoapi_log.debug(">>> Entering to_downstream(key=%s)", key)
+        autoapi_log.debug("<<< Exiting to_downstream(key=%s)", key)
         return self.downstream_key
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         data: dict[str, Any] = {"downstream_key": self.downstream_key}
         if self.max_downstream_keys is not None:
             data["max_downstream_keys"] = self.max_downstream_keys
+        autoapi_log.debug("<<< Exiting serialize()")
         return data
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> FixedKeyMapper:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(data["downstream_key"], max_downstream_keys=data.get("max_downstream_keys"))

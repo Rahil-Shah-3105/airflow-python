@@ -26,6 +26,8 @@ Create Date: 2025-05-27 12:30:00.000000
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "3ac9e5732b1f"
 down_revision = "0242ac120002"
@@ -36,7 +38,10 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Alter task_instance.dag_version_id foreign key to use ON DELETE RESTRICT."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("task_instance_dag_version_id_fkey"), type_="foreignkey")
         batch_op.create_foreign_key(
             batch_op.f("task_instance_dag_version_id_fkey"),
@@ -45,11 +50,15 @@ def upgrade():
             ["id"],
             ondelete="RESTRICT",
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Revert task_instance.dag_version_id foreign key to ON DELETE CASCADE."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("task_instance_dag_version_id_fkey"), type_="foreignkey")
         batch_op.create_foreign_key(
             batch_op.f("task_instance_dag_version_id_fkey"),

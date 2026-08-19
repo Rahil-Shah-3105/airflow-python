@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def strip_leading_zeros_from_version(version: str) -> str:
@@ -27,16 +29,23 @@ def strip_leading_zeros_from_version(version: str) -> str:
     :param version: version number in CALVER format (potentially with leading 0s in date and month)
     :return: string with leading 0s after dot replaced.
     """
+    logger.debug(">>> Entering strip_leading_zeros_from_version(version=%s)", version)
+    logger.debug("<<< Exiting strip_leading_zeros_from_version(version=%s)", version)
     return ".".join(i.lstrip("0") or "0" for i in version.split("."))
 
 
 def get_version_tag(version: str, provider_id: str, version_suffix: str = ""):
+    logger.debug(">>> Entering get_version_tag(version=%s,provider_id=%s,version_suffix=%s)", version, provider_id, version_suffix)
     if version_suffix is None:
         version_suffix = ""
+        logger.debug("get_version_tag(version=%s,provider_id=%s,version_suffix=%s): version_suffix → %s", version, provider_id, version_suffix, version_suffix)
+    logger.debug("<<< Exiting get_version_tag(version=%s,provider_id=%s,version_suffix=%s)", version, provider_id, version_suffix)
     return f"providers-{provider_id.replace('.', '-')}/{version}{version_suffix}"
 
 
 def is_pre_release(version: str) -> bool:
+    logger.debug(">>> Entering is_pre_release(version=%s)", version)
     from packaging.version import Version
 
+    logger.debug("<<< Exiting is_pre_release(version=%s)", version)
     return Version(version).is_prerelease

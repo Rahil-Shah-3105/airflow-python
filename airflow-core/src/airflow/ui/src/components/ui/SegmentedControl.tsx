@@ -20,6 +20,7 @@ import { Button, Group } from "@chakra-ui/react";
 import { useEffect, useState } from "react";
 
 import type { Option } from "src/utils/option";
+const logger = console;
 
 type SegmentedControlProps = {
   readonly defaultValues?: Array<string>;
@@ -29,9 +30,11 @@ type SegmentedControlProps = {
 };
 
 const SegmentedControl = ({ defaultValues, multiple = false, onChange, options }: SegmentedControlProps) => {
+logger.debug(`>>> Entering SegmentedControl(defaultValues=${defaultValues},multiple=${multiple},onChange=${onChange},options=${options})`);
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(defaultValues ?? []);
 
   const onClick = (selected: string) => {
+	logger.debug(`>>> Entering onClick(selected=${selected})`);
     if (multiple) {
       if (selectedOptions.includes(selected)) {
         setSelectedOptions((prevState) => prevState.filter((value) => value !== selected));
@@ -41,12 +44,14 @@ const SegmentedControl = ({ defaultValues, multiple = false, onChange, options }
     } else {
       if (!selectedOptions.includes(selected)) {
         setSelectedOptions([selected]);
+		logger.debug(`<<< Exiting onClick(selected=${selected})`);
       }
     }
   };
 
   useEffect(() => onChange?.(selectedOptions), [onChange, selectedOptions]);
 
+logger.debug(`<<< Exiting SegmentedControl(defaultValues=${defaultValues},multiple=${multiple},onChange=${onChange},options=${options})`);
   return (
     <Group
       backgroundColor="bg.muted"

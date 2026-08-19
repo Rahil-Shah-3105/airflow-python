@@ -29,6 +29,7 @@ import {
 import type { CSSProperties } from "react";
 
 import type { Theme } from "openapi/requests/types.gen";
+const logger = console;
 
 const generateSemanticTokens = (color: string, darkContrast: string = "white") => ({
   solid: { value: `{colors.${color}.600}` },
@@ -450,8 +451,10 @@ const defaultAirflowTheme: ThemingConfig = {
 };
 
 export const createTheme = (userTheme?: Theme) => {
+logger.debug(`>>> Entering createTheme(userTheme=${userTheme})`);
   const defaultAirflowConfig = defineConfig({ theme: defaultAirflowTheme });
 
+logger.debug(`createTheme(userTheme=${userTheme}): defaultAirflowConfig → ${defaultAirflowConfig}`);
   const userConfig = userTheme
     ? defineConfig({
         ...(userTheme.tokens !== undefined && {
@@ -467,6 +470,7 @@ export const createTheme = (userTheme?: Theme) => {
     ? mergeConfigs(defaultConfig, defaultAirflowConfig, userConfig)
     : mergeConfigs(defaultConfig, defaultAirflowConfig);
 
+logger.debug(`<<< Exiting createTheme(userTheme=${userTheme})`);
   return createSystem(mergedConfig);
 };
 

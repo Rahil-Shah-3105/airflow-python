@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,6 +38,7 @@ interface AddQueueButtonProps {
 }
 
 export const AddQueueButton = ({ onQueueUpdate, workerName }: AddQueueButtonProps) => {
+logger.debug(`>>> Entering AddQueueButton(onQueueUpdate=${onQueueUpdate},workerName=${workerName})`);
   const { onClose, onOpen, open } = useDisclosure();
   const [queueName, setQueueName] = useState("");
 
@@ -60,6 +62,7 @@ export const AddQueueButton = ({ onQueueUpdate, workerName }: AddQueueButtonProp
   });
 
   const handleAddQueue = () => {
+	logger.debug('>>> Entering handleAddQueue()');
     if (!queueName.trim()) {
       onQueueUpdate({
         description: "Please enter a queue name.",
@@ -73,8 +76,10 @@ export const AddQueueButton = ({ onQueueUpdate, workerName }: AddQueueButtonProp
       queueName: queueName.trim(),
       workerName,
     });
+	logger.debug('<<< Exiting handleAddQueue()');
   };
 
+logger.debug(`<<< Exiting AddQueueButton(onQueueUpdate=${onQueueUpdate},workerName=${workerName})`);
   return (
     <>
       <IconButton

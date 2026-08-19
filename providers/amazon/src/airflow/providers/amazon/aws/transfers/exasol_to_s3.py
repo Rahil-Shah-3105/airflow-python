@@ -29,6 +29,8 @@ from airflow.providers.exasol.hooks.exasol import ExasolHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExasolToS3Operator(BaseOperator):
@@ -87,8 +89,13 @@ class ExasolToS3Operator(BaseOperator):
         self.aws_conn_id = aws_conn_id
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): query_or_table → %s", self, context, query_or_table)
+        log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
         exasol_hook = ExasolHook(exasol_conn_id=self.exasol_conn_id)
+        log.debug("execute(self=%s,context=%s): exasol_hook → %s", self, context, exasol_hook)
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
 
         with NamedTemporaryFile("w+") as file:
             exasol_hook.export_to_file(
@@ -97,8 +104,11 @@ class ExasolToS3Operator(BaseOperator):
                 export_params=self.export_params,
                 query_params=self.query_params,
             )
+            log.debug("execute(self=%s,context=%s): export_params → %s", self, context, export_params)
+            import time; __log_start = time.time()
             file.flush()
             self.log.info("Uploading the data as %s", self.key)
+            log.debug("execute(self=%s,context=%s): query_params → %s", self, context, query_params)
             s3_hook.load_file(
                 filename=file.name,
                 key=self.key,
@@ -108,5 +118,8 @@ class ExasolToS3Operator(BaseOperator):
                 gzip=self.gzip,
                 acl_policy=self.acl_policy,
             )
+            log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
         self.log.info("Data uploaded")
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
         return self.key

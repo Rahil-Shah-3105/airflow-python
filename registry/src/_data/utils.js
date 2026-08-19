@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -20,11 +21,13 @@
 const fs = require("fs");
 
 function tryReadJson(filePath) {
+logger.debug(`>>> Entering tryReadJson(filePath=${filePath})`);
   if (!fs.existsSync(filePath)) return null;
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch (err) {
     console.warn(`Skipping invalid ${filePath}: ${err.message}`);
+	logger.debug(`<<< Exiting tryReadJson(filePath=${filePath})`);
     return null;
   }
 }

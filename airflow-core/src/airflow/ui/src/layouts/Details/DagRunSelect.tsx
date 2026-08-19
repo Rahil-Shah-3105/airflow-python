@@ -24,6 +24,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { GridRunsResponse } from "openapi/requests/types.gen";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { useGridRuns } from "src/queries/useGridRuns.ts";
 
 type DagRunSelected = {
@@ -50,6 +51,7 @@ export const DagRunSelect = forwardRef<HTMLDivElement, DagRunSelectProps>(({ lim
   });
 
   const selectDagRun = ({ items }: SelectValueChangeDetails<DagRunSelected>) => {
+	logger.debug(`>>> Entering selectDagRun(items=${items})`);
     const runPartialPath = items.length > 0 ? `/runs/${items[0]?.run.run_id}` : "";
 
     void Promise.resolve(
@@ -57,6 +59,7 @@ export const DagRunSelect = forwardRef<HTMLDivElement, DagRunSelectProps>(({ lim
         pathname: `/dags/${dagId}${runPartialPath}/${taskId === undefined ? "" : `tasks/${taskId}`}`,
       }),
     );
+	logger.debug(`<<< Exiting selectDagRun(items=${items})`);
   };
 
   const selectedRun = (gridRuns ?? []).find((dr) => dr.run_id === runId);

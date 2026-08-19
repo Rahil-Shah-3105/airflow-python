@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,10 +29,12 @@ import { StatsCard } from "src/components/StatsCard";
 import { DagImportErrorsModal } from "./DagImportErrorsModal";
 
 export const DagImportErrors = ({ iconOnly = false }: { readonly iconOnly?: boolean }) => {
+logger.debug(`>>> Entering DagImportErrors(iconOnly=${iconOnly})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { i18n, t: translate } = useTranslation("dashboard");
 
   const isRTL = i18n.dir() === "rtl";
+logger.debug(`DagImportErrors(iconOnly=${iconOnly}): isRTL → ${isRTL}`);
 
   const { data, error, isLoading } = useImportErrorServiceGetImportErrors({ limit: 1 });
   const importErrorsCount = data?.total_entries ?? 0;
@@ -41,6 +44,7 @@ export const DagImportErrors = ({ iconOnly = false }: { readonly iconOnly?: bool
   }
 
   if (importErrorsCount === 0) {
+logger.debug(`<<< Exiting DagImportErrors(iconOnly=${iconOnly})`);
     return undefined;
   }
 

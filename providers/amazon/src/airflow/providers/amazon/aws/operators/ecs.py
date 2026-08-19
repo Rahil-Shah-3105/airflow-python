@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.models import TaskInstance
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EcsBaseOperator(AwsBaseOperator[EcsHook]):
@@ -57,6 +59,8 @@ class EcsBaseOperator(AwsBaseOperator[EcsHook]):
     @cached_property
     def client(self) -> boto3.client:
         """Create and return the EcsHook's client."""
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.hook.conn
 
     def execute(self, context: Context):
@@ -65,11 +69,17 @@ class EcsBaseOperator(AwsBaseOperator[EcsHook]):
 
     def _complete_exec_with_cluster_desc(self, context, event=None):
         """To be used as trigger callback for operators that return the cluster description."""
+        log.debug(">>> Entering _complete_exec_with_cluster_desc(context=%s,event=%s)", context, event)
         if event["status"] != "success":
             raise AirflowException(f"Error while waiting for operation on cluster to complete: {event}")
+            log.debug("_complete_exec_with_cluster_desc(context=%s,event=%s): details → %s", context, event, details)
+            log.debug("_complete_exec_with_cluster_desc(self=%s,context=%s,event=%s): details → %s", self, context, event, details)
         cluster_arn = event.get("arn")
+        log.debug("_complete_exec_with_cluster_desc(self=%s,context=%s,event=%s): cluster_arn → %s", self, context, event, cluster_arn)
+        log.debug("_complete_exec_with_cluster_desc(context=%s,event=%s): cluster_arn → %s", context, event, cluster_arn)
         # We cannot get the cluster definition from the waiter on success, so we have to query it here.
         details = self.hook.conn.describe_clusters(clusters=[cluster_arn])["clusters"][0]
+        log.debug("<<< Exiting _complete_exec_with_cluster_desc(context=%s,event=%s)", context, event)
         return details
 
 

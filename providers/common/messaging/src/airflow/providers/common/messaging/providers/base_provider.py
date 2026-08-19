@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class BaseMessageQueueProvider:
@@ -42,6 +44,8 @@ class BaseMessageQueueProvider:
 
         :param scheme: The scheme identifier
         """
+        logger.debug(">>> Entering scheme_matches(scheme=%s)", scheme)
+        logger.debug("<<< Exiting scheme_matches(scheme=%s)", scheme)
         return self.scheme == scheme
 
     @abstractmethod
@@ -54,15 +58,20 @@ class BaseMessageQueueProvider:
 
         :param queue: The queue identifier
         """
+        logger.debug(">>> Entering queue_matches(queue=%s)", queue)
 
+        logger.debug("<<< Exiting queue_matches(queue=%s)", queue)
     @abstractmethod
     def trigger_class(self) -> type[BaseEventTrigger]:
         """Trigger class to use when ``queue_matches`` returns True."""
+        logger.debug(">>> Entering trigger_class()")
 
+        logger.debug("<<< Exiting trigger_class()")
     @abstractmethod
     def trigger_kwargs(self, queue: str, **kwargs) -> dict:
         """
         Parameters passed to the instance of ``trigger_class``.
 
         :param queue: The queue identifier
+        logger.debug("<<< Exiting trigger_kwargs(queue=%s)", queue)
         """

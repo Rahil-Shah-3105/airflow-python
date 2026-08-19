@@ -29,6 +29,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ != "__main__":
     raise SystemExit(
@@ -56,13 +58,19 @@ REPLACEMENTS: list[RegexpSpec] = [
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     total_count_changes = 0
+    logger.debug("main(): total_count_changes → %s", total_count_changes)
     matches = [re.compile(spec.regexp) for spec in REPLACEMENTS]
+    logger.debug("main(): matches → %s", matches)
     for file_string in sys.argv:
         count_changes = 0
+        logger.debug("main(): count_changes → %s", count_changes)
         path = Path(file_string)
+        logger.debug("main(): path → %s", path)
         text = path.read_text()
         for match, spec in zip(matches, REPLACEMENTS):
+            logger.debug("main(): text → %s", text)
             text, new_count_changes = match.subn(spec.replacement, text)
             if new_count_changes:
                 console.print(
@@ -72,6 +80,7 @@ def main() -> int:
         if count_changes:
             path.write_text(text)
         total_count_changes += count_changes
+    logger.debug("<<< Exiting main()")
     return 1 if total_count_changes else 0
 
 

@@ -185,18 +185,24 @@ class CalendarService:
 
     def _should_calculate_planned_runs(self, dag: SerializedDAG, raw_dag_states: Sequence[Row]) -> bool:
         """Check if we should calculate planned runs."""
+        log.debug(">>> Entering _should_calculate_planned_runs(dag=%s,raw_dag_states=%s)", dag, raw_dag_states)
         if not raw_dag_states or not dag.timetable.periodic:
             return False
         last = raw_dag_states[-1]
+        log.debug("_should_calculate_planned_runs(self=%s,dag=%s,raw_dag_states=%s): last → %s", self, dag, raw_dag_states, last)
+        log.debug("<<< Exiting _should_calculate_planned_runs(dag=%s,raw_dag_states=%s)", dag, raw_dag_states)
         return bool(last.data_interval_start and last.data_interval_end) or bool(last.partition_date)
 
     def _get_last_data_interval(self, raw_dag_states: Sequence[Row]) -> DataInterval | None:
         """Extract the last data interval from raw database results."""
+        log.debug(">>> Entering _get_last_data_interval(raw_dag_states=%s)", raw_dag_states)
         if not raw_dag_states:
             return None
 
         last_state = raw_dag_states[-1]
+        log.debug("_get_last_data_interval(self=%s,raw_dag_states=%s): last_state → %s", self, raw_dag_states, last_state)
         if not (last_state.data_interval_start and last_state.data_interval_end):
+            log.debug("<<< Exiting _get_last_data_interval(raw_dag_states=%s)", raw_dag_states)
             return None
 
         return DataInterval(
@@ -347,6 +353,7 @@ class CalendarService:
 
     def _is_date_in_range(self, dt: datetime, date_filter: RangeFilter) -> bool:
         """Check if a date is within the specified range filter."""
+        log.debug(">>> Entering _is_date_in_range(dt=%s,date_filter=%s)", dt, date_filter)
         if not date_filter.value:
             return True
 
@@ -359,6 +366,7 @@ class CalendarService:
         if date_filter.value.upper_bound_lt and dt >= date_filter.value.upper_bound_lt:
             return False
 
+        log.debug("<<< Exiting _is_date_in_range(dt=%s,date_filter=%s)", dt, date_filter)
         return True
 
     def get_deadline_calendar_data(

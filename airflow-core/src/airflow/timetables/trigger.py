@@ -59,6 +59,10 @@ class _TriggerTimetable(Timetable):
             coerce_datetime(run_after - self._interval),
             run_after,
         )
+        log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
+        log.debug("infer_manual_data_interval(self=%s,run_after=%s): intervals → %s", self, run_after, intervals)
+        log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
+        log.debug("infer_manual_data_interval(run_after=%s): intervals → %s", run_after, intervals)
 
     def _calc_first_run(self) -> DateTime:
         """
@@ -70,15 +74,23 @@ class _TriggerTimetable(Timetable):
         raise NotImplementedError()
 
     def _align_to_next(self, current: DateTime) -> DateTime:
+        log.debug(">>> Entering _align_to_next(current=%s)", current)
+        log.debug("<<< Exiting _align_to_next(current=%s)", current)
         raise NotImplementedError()
 
     def _align_to_prev(self, current: DateTime) -> DateTime:
+        log.debug(">>> Entering _align_to_prev(current=%s)", current)
+        log.debug("<<< Exiting _align_to_prev(current=%s)", current)
         raise NotImplementedError()
 
     def _get_next(self, current: DateTime) -> DateTime:
+        log.debug(">>> Entering _get_next(current=%s)", current)
+        log.debug("<<< Exiting _get_next(current=%s)", current)
         raise NotImplementedError()
 
     def _get_prev(self, current: DateTime) -> DateTime:
+        log.debug(">>> Entering _get_prev(current=%s)", current)
+        log.debug("<<< Exiting _get_prev(current=%s)", current)
         raise NotImplementedError()
 
     def next_dagrun_info(
@@ -153,6 +165,17 @@ class DeltaTriggerTimetable(DeltaMixin, _TriggerTimetable):
         }
 
     def _calc_first_run(self) -> DateTime:
+        log.debug(">>> Entering _calc_first_run()")
+        log.debug("_calc_first_run(): next_run_time → %s", next_run_time)
+        log.debug("_calc_first_run(): past_run_time → %s", past_run_time)
+        log.debug("_calc_first_run(): now → %s", now)
+        log.debug("_calc_first_run(self=%s): now → %s", self, now)
+        log.debug("_calc_first_run(self=%s): past_run_time → %s", self, past_run_time)
+        log.debug("_calc_first_run(self=%s): next_run_time → %s", self, next_run_time)
+        log.debug("_calc_first_run(self=%s): gap_between_runs → %s", self, gap_between_runs)
+        log.debug("_calc_first_run(self=%s): gap_to_past → %s", self, gap_to_past)
+        log.debug("_calc_first_run(self=%s): buffer_between_runs → %s", self, buffer_between_runs)
+        log.debug("<<< Exiting _calc_first_run()")
         return self._align_to_prev(coerce_datetime(utcnow()))
 
 
@@ -220,6 +243,9 @@ class CronTriggerTimetable(CronMixin, _TriggerTimetable):
             "interval": encode_interval(self._interval),
             "run_immediately": encode_run_immediately(self._run_immediately),
         }
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
+        log.debug("serialize(self=%s): timetable → %s", self, timetable)
 
     def _calc_first_run(self) -> DateTime:
         """
@@ -281,6 +307,14 @@ class MultipleCronTriggerTimetable(Timetable):
             interval=decode_interval(data["interval"]),
             run_immediately=decode_run_immediately(data["run_immediately"]),
         )
+        log.debug(">>> Entering deserialize(data=%s)", data)
+        log.debug("deserialize(cls=%s,data=%s): run_offset → %s", cls, data, run_offset)
+        log.debug("deserialize(cls=%s,data=%s): timezone → %s", cls, data, timezone)
+        log.debug("deserialize(cls=%s,data=%s): offset → %s", cls, data, offset)
+        log.debug("deserialize(cls=%s,data=%s): cron → %s", cls, data, cron)
+        log.debug("deserialize(cls=%s,data=%s): key_format → %s", cls, data, key_format)
+        log.debug("<<< Exiting deserialize(data=%s)", data)
+        log.debug("deserialize(cls=%s,data=%s): run_immediately → %s", cls, data, run_immediately)
 
     def serialize(self) -> dict[str, Any]:
         from airflow.serialization.encoders import encode_interval, encode_run_immediately, encode_timezone
@@ -297,6 +331,8 @@ class MultipleCronTriggerTimetable(Timetable):
 
     @property
     def summary(self) -> str:
+        log.debug(">>> Entering summary()")
+        log.debug("<<< Exiting summary()")
         return ", ".join(t.summary for t in self._timetables)
 
     def infer_manual_data_interval(self, *, run_after: DateTime) -> DataInterval:
@@ -337,8 +373,10 @@ class MultipleCronTriggerTimetable(Timetable):
         Unix timestamp. If the input is *None* (no next run), *inf* is returned
         so it's selected last.
         """
+        log.debug(">>> Entering _dagrun_info_sort_key_catchup(info=%s)", info)
         if info is None or info.logical_date is None:
             return math.inf
+        log.debug("<<< Exiting _dagrun_info_sort_key_catchup(info=%s)", info)
         return info.logical_date.timestamp()
 
     @staticmethod
@@ -354,10 +392,12 @@ class MultipleCronTriggerTimetable(Timetable):
         order values by ``-logical_date`` if they are earlier than or at current
         time, but ``+logical_date`` if later.
         """
+        log.debug(">>> Entering _dagrun_info_sort_key_no_catchup(info=%s,now=%s)", info, now)
         if info is None or info.logical_date is None:
             return math.inf
         if (ts := info.logical_date.timestamp()) <= now:
             return -ts
+        log.debug("<<< Exiting _dagrun_info_sort_key_no_catchup(info=%s,now=%s)", info, now)
         return ts
 
 
@@ -445,7 +485,10 @@ class CronPartitionTimetable(CronTriggerTimetable):
         }
 
     def _get_partition_date(self, *, run_date) -> DateTime:
+        log.debug(">>> Entering _get_partition_date(run_date=%s)", run_date)
         if self._run_offset == 0:
+            log.debug("_get_partition_date(self=%s,run_date=%s): run_offset → %s", self, run_date, run_offset)
+            log.debug("_get_partition_date(self=%s,run_date=%s): partition_date → %s", self, run_date, partition_date)
             return run_date
         # we will need to apply offset to determine run date
         partition_date = coerce_datetime(run_date)
@@ -455,16 +498,24 @@ class CronPartitionTimetable(CronTriggerTimetable):
             run_offset=self._run_offset,
         )
         iter_func = self._get_next if self._run_offset > 0 else self._get_prev
+        log.debug("_get_partition_date(self=%s,run_date=%s): iter_func → %s", self, run_date, iter_func)
         for _ in range(abs(self._run_offset)):
             partition_date = iter_func(partition_date)
         log.info("new partition date", partition_date=partition_date)
+        log.debug("<<< Exiting _get_partition_date(run_date=%s)", run_date)
         return partition_date
 
     def _get_partition_info(self, run_date: DateTime) -> tuple[DateTime, str]:
+        log.debug(">>> Entering _get_partition_info(run_date=%s)", run_date)
+        log.debug("_get_partition_info(run_date=%s): partition_key → %s", run_date, partition_key)
+        log.debug("_get_partition_info(run_date=%s): partition_date → %s", run_date, partition_date)
+        log.debug("_get_partition_info(self=%s,run_date=%s): partition_date → %s", self, run_date, partition_date)
+        log.debug("_get_partition_info(self=%s,run_date=%s): partition_key → %s", self, run_date, partition_key)
         # Partition info is inferred from the run date here; this is only correct when run date and
         # partition are 1-1, which is not guaranteed for every offset.
         partition_date = self._get_partition_date(run_date=run_date)
         partition_key = self._format_key(partition_date)
+        log.debug("<<< Exiting _get_partition_info(run_date=%s)", run_date)
         return partition_date, partition_key
 
     def iter_partition_dagrun_infos(
@@ -519,9 +570,11 @@ class CronPartitionTimetable(CronTriggerTimetable):
             current = self._get_next(current)
 
     def _format_key(self, partition_date: DateTime) -> str:
+        log.debug(">>> Entering _format_key(partition_date=%s)", partition_date)
         # partition_date is a UTC instant; format the key in the timetable timezone so the
         # key reflects the local partition date the user reasons about (e.g. an Asia/Taipei
         # midnight partition keys as "...T00:00:00", not the prior UTC day's "...T16:00:00").
+        log.debug("<<< Exiting _format_key(partition_date=%s)", partition_date)
         return partition_date.in_timezone(self._timezone).strftime(self._key_format)
 
     def _decode_partition_date(self, partition_key: str) -> datetime.datetime:
@@ -535,13 +588,18 @@ class CronPartitionTimetable(CronTriggerTimetable):
         :raises InvalidPartitionKeyError: When *partition_key* does not match
             the timetable's ``key_format``.
         """
+        log.debug(">>> Entering _decode_partition_date(partition_key=%s)", partition_key)
+        log.debug("_decode_partition_date(partition_key=%s): naive → %s", partition_key, naive)
+        log.debug("_decode_partition_date(self=%s,partition_key=%s): naive → %s", self, partition_key, naive)
         try:
             naive = datetime.datetime.strptime(partition_key, self._key_format)
         except ValueError as exc:
+            log.error("Exception in _decode_partition_date(partition_key=%s): %s", partition_key, str(exc), exc_info=True)
             raise InvalidPartitionKeyError(
                 f"Partition key {partition_key!r} does not match the timetable's "
                 f"key_format {self._key_format!r}: {exc}"
             ) from exc
+        log.debug("<<< Exiting _decode_partition_date(partition_key=%s)", partition_key)
         return make_aware(naive, self._timezone)
 
     def next_dagrun_info_v2(

@@ -24,6 +24,8 @@ from typing import Any
 
 import jsonschema
 import yaml
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(__file__).parents[3].resolve()
 AIRFLOW_PROVIDERS_PATH = AIRFLOW_ROOT_PATH / "providers"
@@ -35,17 +37,24 @@ PROVIDER_DATA_SCHEMA_PATH = (
 
 @cache
 def provider_yaml_schema() -> dict[str, Any]:
+    autoapi_log.debug(">>> Entering provider_yaml_schema()")
     with open(PROVIDER_DATA_SCHEMA_PATH) as schema_file:
+        autoapi_log.error("Exception in provider_yaml_schema()", exc_info=True)
+        autoapi_log.debug("<<< Exiting provider_yaml_schema()")
         return json.load(schema_file)
 
 
 def _provider_yaml_directory_to_module(provider_yaml_directory_path: str) -> str:
+    autoapi_log.debug(">>> Entering _provider_yaml_directory_to_module(provider_yaml_directory_path=%s)", provider_yaml_directory_path)
+    autoapi_log.debug("<<< Exiting _provider_yaml_directory_to_module(provider_yaml_directory_path=%s)", provider_yaml_directory_path)
     return str(Path(provider_yaml_directory_path).relative_to(AIRFLOW_PROVIDERS_SRC)).replace("/", ".")
 
 
 def _get_provider_root_path(provider_yaml_directory_path: Path) -> Path:
+    autoapi_log.debug(">>> Entering _get_provider_root_path(provider_yaml_directory_path=%s)", provider_yaml_directory_path)
     for parent in Path(provider_yaml_directory_path).parents:
         if (parent / "src").exists():
+            autoapi_log.debug("<<< Exiting _get_provider_root_path(provider_yaml_directory_path=%s)", provider_yaml_directory_path)
             return parent
     raise ValueError(
         f"The path {provider_yaml_directory_path} should "
@@ -67,6 +76,7 @@ def get_all_provider_yaml_paths() -> list[Path]:
 @cache
 def load_package_data(include_suspended: bool = False) -> list[dict[str, Any]]:
     """
+    autoapi_log.debug(">>> Entering load_package_data(include_suspended=%s)", include_suspended)
     Load all data from providers files
 
     :return: A list containing the contents of all provider.yaml files - old and new structure.

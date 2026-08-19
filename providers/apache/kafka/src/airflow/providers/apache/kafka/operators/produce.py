@@ -29,6 +29,7 @@ local_logger = logging.getLogger("airflow")
 
 
 def acked(err, msg):
+    local_logger.debug(">>> Entering acked(err=%s,msg=%s)", err, msg)
     if err is not None:
         local_logger.error("Failed to deliver message: %s", err)
     else:
@@ -38,6 +39,7 @@ def acked(err, msg):
             msg.partition(),
             msg.offset(),
         )
+        local_logger.debug("<<< Exiting acked(err=%s,msg=%s)", err, msg)
 
 
 class ProduceToTopicOperator(BaseOperator):
@@ -109,17 +111,22 @@ class ProduceToTopicOperator(BaseOperator):
         return
 
     def execute(self, context) -> None:
+        local_logger.debug(">>> Entering execute(context=%s)", context)
+        local_logger.debug("execute(context=%s): producer → %s", context, producer)
+        local_logger.debug("execute(self=%s,context=%s): producer → %s", self, context, producer)
         # Get producer and callable
         producer = KafkaProducerHook(kafka_config_id=self.kafka_config_id).get_producer()
 
         if isinstance(self.producer_function, str):
             self.producer_function = import_string(self.producer_function)
+            local_logger.debug("execute(context=%s): self.producer_function → %s", context, self.producer_function)
 
         if self.producer_function is not None and not callable(self.producer_function):
             raise TypeError(
                 f"producer_function is not a callable, got {type(self.producer_function)} instead."
             )
 
+            local_logger.debug("execute(self=%s,context=%s): producer_callable → %s", self, context, producer_callable)
         producer_callable = partial(
             self.producer_function,
             *self.producer_function_args,
@@ -130,7 +137,10 @@ class ProduceToTopicOperator(BaseOperator):
         for k, v in producer_callable():
             producer.produce(self.topic, key=k, value=v, on_delivery=self.delivery_callback)
             producer.poll(self.poll_timeout)
+            import time; __log_start = time.time()
             if self.synchronous:
                 producer.flush()
+                local_logger.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
 
+        local_logger.debug("<<< Exiting execute(context=%s)", context)
         producer.flush()

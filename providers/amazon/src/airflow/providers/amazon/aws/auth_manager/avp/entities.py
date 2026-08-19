@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+log = logging.getLogger(__name__)
 
 AVP_PREFIX_ENTITIES = "Airflow::"
 
@@ -55,6 +57,8 @@ def get_entity_type(resource_type: AvpEntities) -> str:
 
     Example: Airflow::Action, Airflow::Group, Airflow::Variable, Airflow::User.
     """
+    log.debug(">>> Entering get_entity_type(resource_type=%s)", resource_type)
+    log.debug("<<< Exiting get_entity_type(resource_type=%s)", resource_type)
     return AVP_PREFIX_ENTITIES + resource_type.value
 
 
@@ -68,7 +72,10 @@ def get_action_id(resource_type: AvpEntities, method: ResourceMethod | str, enti
     :param method: Resource method.
     :param entity_id: The entity ID.
     """
+    log.debug(">>> Entering get_action_id(resource_type=%s,method=%s,entity_id=%s)", resource_type, method, entity_id)
     if method == "GET" and not entity_id:
         method = "LIST"
+        log.debug("get_action_id(resource_type=%s,method=%s,entity_id=%s): method → %s", resource_type, method, entity_id, method)
 
+    log.debug("<<< Exiting get_action_id(resource_type=%s,method=%s,entity_id=%s)", resource_type, method, entity_id)
     return f"{resource_type.value}.{method}"

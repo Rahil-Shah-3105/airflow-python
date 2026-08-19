@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from airflow.sdk import Context
 
 from airflow.utils.hashlib_wrapper import md5
+log = structlog.get_logger(__name__)
 
 
 class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
@@ -104,6 +105,7 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
         self.force_rerun = force_rerun
 
     def _workflow_id(self, context: Context) -> str:
+        log.debug(">>> Entering _workflow_id(context=%s)", context)
         if self.workflow_id and not self.force_rerun:
             # If users provide workflow id then assuring the idempotency
             # is on their side
@@ -111,6 +113,7 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
 
         if self.force_rerun:
             hash_base = str(uuid.uuid4())
+            log.debug("_workflow_id(self=%s,context=%s): hash_base → %s", self, context, hash_base)
         else:
             hash_base = json.dumps(self.workflow, sort_keys=True)
 
@@ -119,6 +122,7 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
         if AIRFLOW_V_3_0_PLUS:
             if dag_run := context.get("dag_run"):
                 run_after = pendulum.instance(dag_run.run_after)
+                log.debug("_workflow_id(self=%s,context=%s): run_after → %s", self, context, run_after)
             else:
                 run_after = pendulum.now("UTC")
         else:
@@ -127,14 +131,22 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
             else:
                 run_after = pendulum.now("UTC")
         base = f"airflow_{self.dag_id}_{self.task_id}_{run_after.isoformat()}_{hash_base}"
+        log.debug("_workflow_id(self=%s,context=%s): base → %s", self, context, base)
         workflow_id = md5(base.encode()).hexdigest()
+        log.debug("_workflow_id(self=%s,context=%s): workflow_id → %s", self, context, workflow_id)
+        log.debug("<<< Exiting _workflow_id(context=%s)", context)
         return re.sub(r"[:\-+.]", "_", workflow_id)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = WorkflowsHook(gcp_conn_id=self.gcp_conn_id, impersonation_chain=self.impersonation_chain)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         workflow_id = self._workflow_id(context)
+        log.debug("execute(self=%s,context=%s): workflow_id → %s", self, context, workflow_id)
 
         self.log.info("Creating workflow")
+        log.debug("execute(self=%s,context=%s): workflow → %s", self, context, workflow)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
         try:
             operation = hook.create_workflow(
                 workflow=self.workflow,
@@ -145,6 +157,9 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+            log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
             workflow = operation.result()
         except AlreadyExists:
             workflow = hook.get_workflow(
@@ -155,6 +170,8 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
 
         WorkflowsWorkflowDetailsLink.persist(
             context=context,
@@ -163,6 +180,8 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return Workflow.to_dict(workflow)
 
 

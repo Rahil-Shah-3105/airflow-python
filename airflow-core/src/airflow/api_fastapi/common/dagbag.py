@@ -35,8 +35,11 @@ log = logging.getLogger(__name__)
 
 def create_dag_bag() -> DBDagBag:
     """Create DagBag with configurable LRU+TTL caching for API server usage."""
+    log.debug(">>> Entering create_dag_bag()")
     cache_size = conf.getint("api", "dag_cache_size", fallback=64)
+    log.debug("create_dag_bag(): cache_size → %s", cache_size)
     cache_ttl_config = conf.getint("api", "dag_cache_ttl", fallback=3600)
+    log.debug("create_dag_bag(): cache_ttl_config → %s", cache_ttl_config)
 
     if cache_size < 0:
         log.warning("dag_cache_size must be >= 0, using unbounded dict")
@@ -52,6 +55,7 @@ def create_dag_bag() -> DBDagBag:
     # Disable TTL if cache_ttl is 0
     cache_ttl: int | None = cache_ttl_config if cache_ttl_config > 0 else None
 
+    log.debug("<<< Exiting create_dag_bag()")
     return DBDagBag(cache_size=cache_size, cache_ttl=cache_ttl)
 
 
@@ -62,6 +66,8 @@ def dag_bag_from_app(request: Request) -> DBDagBag:
     This ensures that all API routes using DagBag via dependency injection receive the same
     singleton instance that was initialized at app startup.
     """
+    log.debug(">>> Entering dag_bag_from_app(request=%s)", request)
+    log.debug("<<< Exiting dag_bag_from_app(request=%s)", request)
     return request.app.state.dag_bag
 
 
@@ -83,9 +89,12 @@ def get_latest_version_of_dag(
 
 
 def get_dag_for_run(dag_bag: DBDagBag, dag_run: DagRun, session: Session) -> SerializedDAG:
+    log.debug(">>> Entering get_dag_for_run(dag_bag=%s,dag_run=%s,session=%s)", dag_bag, dag_run, session)
     dag = dag_bag.get_dag_for_run(dag_run, session=session)
+    log.debug("get_dag_for_run(dag_bag=%s,dag_run=%s,session=%s): dag → %s", dag_bag, dag_run, session, dag)
     if not dag:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"The Dag with ID: `{dag_run.dag_id}` was not found")
+    log.debug("<<< Exiting get_dag_for_run(dag_bag=%s,dag_run=%s,session=%s)", dag_bag, dag_run, session)
     return dag
 
 

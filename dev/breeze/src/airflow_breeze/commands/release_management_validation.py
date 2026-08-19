@@ -25,6 +25,8 @@ from airflow_breeze.commands.release_management_group import release_management_
 from airflow_breeze.utils.airflow_release_validator import AirflowReleaseValidator
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.release_validator import CheckType
+import logging
+logger = logging.getLogger(__name__)
 
 
 @release_management_group.command(
@@ -219,8 +221,10 @@ def verify_rc_by_pmc(
 @click.pass_context
 def validate_rc_by_pmc(ctx: click.Context, **kwargs):
     """Deprecated alias for verify-rc-by-pmc."""
+    logger.debug(">>> Entering validate_rc_by_pmc(ctx=%s)", ctx)
     console_print(
         "[yellow]Warning: 'validate-rc-by-pmc' is deprecated and will be removed in a future release. "
         "Use 'verify-rc-by-pmc' instead.[/yellow]"
     )
+    logger.debug("<<< Exiting validate_rc_by_pmc(ctx=%s)", ctx)
     ctx.invoke(verify_rc_by_pmc, **kwargs)

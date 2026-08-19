@@ -21,12 +21,15 @@ from __future__ import annotations
 
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+log = logging.getLogger(__name__)
 
 
 @cli_utils.action_cli
 @providers_configuration_loaded
 def sync_perm(args):
     """Update permissions for existing roles and DAGs."""
+    log.debug(">>> Entering sync_perm(args=%s)", args)
     from airflow.providers.fab.auth_manager.cli_commands.utils import get_application_builder
 
     with get_application_builder() as appbuilder:
@@ -36,4 +39,5 @@ def sync_perm(args):
         appbuilder.sm.sync_roles()
         if args.include_dags:
             print("Updating permission on all DAG views")
+            log.debug("<<< Exiting sync_perm(args=%s)", args)
             appbuilder.sm.create_dag_specific_permissions()

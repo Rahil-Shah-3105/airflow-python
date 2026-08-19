@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export const TeamFilter = ({ onChange, selectedTeams }: Props) => {
+logger.debug(`>>> Entering TeamFilter(onChange=${onChange},selectedTeams=${selectedTeams})`);
   const { t: translate } = useTranslation("common");
   const { data } = useTeamsServiceListTeams({ orderBy: ["name"] });
 
@@ -36,10 +38,12 @@ export const TeamFilter = ({ onChange, selectedTeams }: Props) => {
     value: team.name,
   }));
 
+logger.debug(`TeamFilter(onChange=${onChange},selectedTeams=${selectedTeams}): options → ${options}`);
   const handleChange = (selected: MultiValue<{ label: string; value: string }>) => {
     onChange(selected.map(({ value }) => value));
   };
 
+logger.debug(`<<< Exiting TeamFilter(onChange=${onChange},selectedTeams=${selectedTeams})`);
   return (
     <Box>
       <Field.Root>

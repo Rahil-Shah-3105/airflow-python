@@ -45,7 +45,10 @@ def _get_parent_job_information_as_spark_properties(context: Context) -> dict:
     Returns:
         Spark properties with the parent job information.
     """
+    log.debug(">>> Entering _get_parent_job_information_as_spark_properties(context=%s)", context)
     ti = context["ti"]
+    log.debug("_get_parent_job_information_as_spark_properties(context=%s): ti → %s", context, ti)
+    log.debug("<<< Exiting _get_parent_job_information_as_spark_properties(context=%s)", context)
     return {
         "spark.openlineage.parentJobNamespace": lineage_job_namespace(),
         "spark.openlineage.parentJobName": lineage_job_name(ti),  # type: ignore[arg-type]
@@ -58,8 +61,11 @@ def _get_parent_job_information_as_spark_properties(context: Context) -> dict:
 
 def _get_transport_information_as_spark_properties() -> dict:
     """Retrieve transport information as Spark properties."""
+    log.debug(">>> Entering _get_transport_information_as_spark_properties()")
 
+    log.debug("<<< Exiting _get_transport_information_as_spark_properties()")
     def _get_transport_information(tp) -> dict:
+        log.debug(">>> Entering _get_transport_information(tp=%s)", tp)
         properties = {
             "type": tp.kind,
             "url": tp.url,
@@ -68,6 +74,7 @@ def _get_transport_information_as_spark_properties() -> dict:
                 int(tp.timeout) * 1000  # convert to milliseconds, as required by Spark integration
             ),
         }
+        log.debug("_get_transport_information(tp=%s): properties → %s", tp, properties)
         if hasattr(tp, "compression") and tp.compression:
             properties["compression"] = str(tp.compression)
 
@@ -78,14 +85,17 @@ def _get_transport_information_as_spark_properties() -> dict:
         if hasattr(tp.config, "custom_headers") and tp.config.custom_headers:
             for key, value in tp.config.custom_headers.items():
                 properties[f"headers.{key}"] = value
+        log.debug("<<< Exiting _get_transport_information(tp=%s)", tp)
         return properties
 
     def _format_transport(props: dict, transport: dict, name: str | None):
+        log.debug(">>> Entering _format_transport(props=%s,transport=%s,name=%s)", props, transport, name)
         for key, value in transport.items():
             if name:
                 props[f"spark.openlineage.transport.transports.{name}.{key}"] = value
             else:
                 props[f"spark.openlineage.transport.{key}"] = value
+        log.debug("<<< Exiting _format_transport(props=%s,transport=%s,name=%s)", props, transport, name)
         return props
 
     transport = get_openlineage_listener().adapter.get_or_create_openlineage_client().transport
@@ -137,6 +147,8 @@ def _is_parent_job_information_present_in_spark_properties(properties: dict) -> 
     Returns:
         True if parent job information is present, False otherwise.
     """
+    log.debug(">>> Entering _is_parent_job_information_present_in_spark_properties(properties=%s)", properties)
+    log.debug("<<< Exiting _is_parent_job_information_present_in_spark_properties(properties=%s)", properties)
     return any(str(key).startswith("spark.openlineage.parent") for key in properties)
 
 
@@ -150,6 +162,8 @@ def _is_transport_information_present_in_spark_properties(properties: dict) -> b
     Returns:
         True if transport information is present, False otherwise.
     """
+    log.debug(">>> Entering _is_transport_information_present_in_spark_properties(properties=%s)", properties)
+    log.debug("<<< Exiting _is_transport_information_present_in_spark_properties(properties=%s)", properties)
     return any(str(key).startswith("spark.openlineage.transport") for key in properties)
 
 
@@ -164,6 +178,7 @@ def inject_parent_job_information_into_spark_properties(properties: dict, contex
     Returns:
         Modified Spark properties with OpenLineage parent job information properties injected, if applicable.
     """
+    log.debug(">>> Entering inject_parent_job_information_into_spark_properties(properties=%s,context=%s)", properties, context)
     if _is_parent_job_information_present_in_spark_properties(properties):
         log.info(
             "Some OpenLineage properties with parent job information are already present "
@@ -172,6 +187,7 @@ def inject_parent_job_information_into_spark_properties(properties: dict, contex
         )
         return properties
 
+    log.debug("<<< Exiting inject_parent_job_information_into_spark_properties(properties=%s,context=%s)", properties, context)
     return {**properties, **_get_parent_job_information_as_spark_properties(context)}
 
 
@@ -186,6 +202,7 @@ def inject_transport_information_into_spark_properties(properties: dict, context
     Returns:
         Modified Spark properties with OpenLineage transport information properties injected, if applicable.
     """
+    log.debug(">>> Entering inject_transport_information_into_spark_properties(properties=%s,context=%s)", properties, context)
     if _is_transport_information_present_in_spark_properties(properties):
         log.info(
             "Some OpenLineage properties with transport information are already present "
@@ -194,6 +211,7 @@ def inject_transport_information_into_spark_properties(properties: dict, context
         )
         return properties
 
+    log.debug("<<< Exiting inject_transport_information_into_spark_properties(properties=%s,context=%s)", properties, context)
     return {**properties, **_get_transport_information_as_spark_properties()}
 
 
@@ -212,7 +230,9 @@ def inject_parent_job_information_into_glue_arguments(script_args: dict, context
     Returns:
         Modified script_args dict with OpenLineage parent job information injected, if applicable.
     """
+    log.debug(">>> Entering inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
     existing_conf = script_args.get("--conf", "")
+    log.debug("inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s): existing_conf → %s", script_args, context, existing_conf)
 
     if "spark.openlineage.parent" in existing_conf:
         log.info(
@@ -223,12 +243,16 @@ def inject_parent_job_information_into_glue_arguments(script_args: dict, context
         return script_args
 
     parent_props = _get_parent_job_information_as_spark_properties(context)
+    log.debug("inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s): parent_props → %s", script_args, context, parent_props)
     if not parent_props:
         return script_args
 
     new_conf_parts = " --conf ".join(f"{k}={v}" for k, v in parent_props.items())
+    log.debug("inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s): new_conf_parts → %s", script_args, context, new_conf_parts)
 
     combined_conf = f"{existing_conf} --conf {new_conf_parts}" if existing_conf else new_conf_parts
+    log.debug("inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s): combined_conf → %s", script_args, context, combined_conf)
+    log.debug("<<< Exiting inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
     return {**script_args, "--conf": combined_conf}
 
 
@@ -247,7 +271,9 @@ def inject_transport_information_into_glue_arguments(script_args: dict, context:
     Returns:
         Modified script_args dict with OpenLineage transport information injected, if applicable.
     """
+    log.debug(">>> Entering inject_transport_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
     existing_conf = script_args.get("--conf", "")
+    log.debug("inject_transport_information_into_glue_arguments(script_args=%s,context=%s): existing_conf → %s", script_args, context, existing_conf)
 
     if "spark.openlineage.transport" in existing_conf:
         log.info(
@@ -258,12 +284,16 @@ def inject_transport_information_into_glue_arguments(script_args: dict, context:
         return script_args
 
     transport_props = _get_transport_information_as_spark_properties()
+    log.debug("inject_transport_information_into_glue_arguments(script_args=%s,context=%s): transport_props → %s", script_args, context, transport_props)
     if not transport_props:
         return script_args
 
     new_conf_parts = " --conf ".join(f"{k}={v}" for k, v in transport_props.items())
+    log.debug("inject_transport_information_into_glue_arguments(script_args=%s,context=%s): new_conf_parts → %s", script_args, context, new_conf_parts)
 
     combined_conf = f"{existing_conf} --conf {new_conf_parts}" if existing_conf else new_conf_parts
+    log.debug("inject_transport_information_into_glue_arguments(script_args=%s,context=%s): combined_conf → %s", script_args, context, combined_conf)
+    log.debug("<<< Exiting inject_transport_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
     return {**script_args, "--conf": combined_conf}
 
 
@@ -277,13 +307,18 @@ def _get_or_create_spark_defaults_properties(configuration_overrides: dict) -> d
 
     If no ``spark-defaults`` entry exists, one is created.
     """
+    log.debug(">>> Entering _get_or_create_spark_defaults_properties(configuration_overrides=%s)", configuration_overrides)
+    log.debug("_get_or_create_spark_defaults_properties(configuration_overrides=%s): configuration_overrides → %s", configuration_overrides, configuration_overrides)
     app_config = configuration_overrides.setdefault("applicationConfiguration", [])
+    log.debug("_get_or_create_spark_defaults_properties(configuration_overrides=%s): app_config → %s", configuration_overrides, app_config)
     for entry in app_config:
         if entry.get("classification") == "spark-defaults":
             entry.setdefault("properties", {})
+            log.debug("_get_or_create_spark_defaults_properties(configuration_overrides=%s): entry → %s", configuration_overrides, entry)
             return entry["properties"]
     new_entry: dict = {"classification": "spark-defaults", "properties": {}}
     app_config.append(new_entry)
+    log.debug("<<< Exiting _get_or_create_spark_defaults_properties(configuration_overrides=%s)", configuration_overrides)
     return new_entry["properties"]
 
 

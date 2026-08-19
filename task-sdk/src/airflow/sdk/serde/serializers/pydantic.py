@@ -24,6 +24,7 @@ from airflow.sdk.serde.typing import is_pydantic_model
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 serializers = [
     "pydantic.main.BaseModel",
@@ -43,11 +44,13 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     - version number
     - is_serialized flag (True if handled)
     """
+    log.debug(">>> Entering serialize(o=%s)", o)
     if not is_pydantic_model(o):
         return "", "", 0, False
 
     data = o.model_dump(mode="json")  # type: ignore
 
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return data, qualname(o), __version__, True
 
 
@@ -64,6 +67,7 @@ def deserialize(cls: type, version: int, data: dict):
     :param data: Dictionary with built-in types, typically from model_dump()
     :return: An instance of the actual Pydantic model
     """
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     if version > __version__:
         raise TypeError(f"Serialized version {version} is newer than the supported version {__version__}")
 
@@ -72,4 +76,5 @@ def deserialize(cls: type, version: int, data: dict):
         raise TypeError(f"No deserializer found for {qualname(cls)}")
 
     # Perform validation-based reconstruction
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return cls.model_validate(data)  # type: ignore

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -40,10 +41,13 @@ export const useClearDagRun = ({
   dagRunId: string;
   onSuccessConfirm: () => void;
 }) => {
+logger.debug(`>>> Entering useClearDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation("dags");
+logger.debug(`useClearDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -52,9 +56,11 @@ export const useClearDagRun = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     const queryKeys = [
       [useTaskInstanceServiceGetTaskInstancesKey],
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),
@@ -70,8 +76,10 @@ export const useClearDagRun = ({
     ]);
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
+logger.debug(`<<< Exiting useClearDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   return useDagRunServiceClearDagRun({
     onError,
     onSuccess,

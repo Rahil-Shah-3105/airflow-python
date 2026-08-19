@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 CLOUD_COMPOSER_BASE_LINK = BASE_LINK + "/composer/environments"
 CLOUD_COMPOSER_DETAILS_LINK = (
@@ -135,14 +136,18 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "project_id": self.project_id,
             "region": self.region,
             "environment_id": self.environment_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def _raise_if_environment_not_running(self, environment: Environment) -> None:
+        log.debug(">>> Entering _raise_if_environment_not_running(environment=%s)", environment)
         env_state = Environment.State(environment.state)
+        log.debug("_raise_if_environment_not_running(self=%s,environment=%s): env_state → %s", self, environment, env_state)
         self.log.info("Environment state: %s", env_state.name)
 
         self.log.info(
@@ -156,14 +161,26 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
             raise ComposerEnvironmentNotRunningError(
                 f"Composer environment is not in RUNNING state. Current state: {env_state.name}"
             )
+            log.debug("<<< Exiting _raise_if_environment_not_running(environment=%s)", environment)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = CloudComposerHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("execute(self=%s,context=%s): environment → %s", self, context, environment)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
 
         name = hook.get_environment_name(self.project_id, self.region, self.environment_id)
+        log.debug("execute(self=%s,context=%s): name → %s", self, context, name)
         if isinstance(self.environment, Environment):
             self.environment.name = name
         else:
@@ -182,6 +199,7 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
             context["ti"].xcom_push(key="operation_id", value=result.operation.name)
 
             if not self.deferrable:
+                log.debug("execute(self=%s,context=%s): environment_id → %s", self, context, environment_id)
                 self.log.info("Waiting for the create environment operation to complete...")
                 hook.wait_for_operation(timeout=self.timeout, operation=result)
                 self.log.info(
@@ -196,8 +214,10 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
                     metadata=self.metadata,
                 )
                 self._raise_if_environment_not_running(environment)
+                log.debug("execute(self=%s,context=%s): operation_name → %s", self, context, operation_name)
 
                 self.log.info("Environment created and is in RUNNING state")
+                log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
                 return Environment.to_dict(environment)
             self.defer(
                 trigger=CloudComposerExecutionTrigger(
@@ -211,6 +231,7 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
                 method_name=GOOGLE_DEFAULT_DEFERRABLE_METHOD_NAME,
             )
         except AlreadyExists:
+            log.debug("execute(self=%s,context=%s): pooling_period_seconds → %s", self, context, pooling_period_seconds)
             environment = hook.get_environment(
                 project_id=self.project_id,
                 region=self.region,
@@ -219,13 +240,19 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
             self.log.info("Environment already exists. Checking its state...")
             self._raise_if_environment_not_running(environment)
 
             self.log.info("Environment already exists and is in RUNNING state")
+            log.debug("<<< Exiting execute(context=%s)", context)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): gcp_conn_id → %s", self, context, event, gcp_conn_id)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): impersonation_chain → %s", self, context, event, impersonation_chain)
             return Environment.to_dict(environment)
 
     def execute_complete(self, context: Context, event: dict):
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): hook → %s", self, context, event, hook)
         if event["operation_done"]:
             hook = CloudComposerHook(
                 gcp_conn_id=self.gcp_conn_id,
@@ -240,10 +267,18 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute_complete(self=%s,context=%s,event=%s): env → %s", self, context, event, env)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): project_id → %s", self, context, event, project_id)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): region → %s", self, context, event, region)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): environment_id → %s", self, context, event, environment_id)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): metadata → %s", self, context, event, metadata)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): retry → %s", self, context, event, retry)
+            log.info("execute_complete(self=%s,context=%s,event=%s): timeout → %s", self, context, event, timeout)
             self._raise_if_environment_not_running(env)
 
             self.log.info("Environment created and is in RUNNING state")
             return Environment.to_dict(env)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         raise AirflowException(f"Unexpected error in the operation: {event['operation_name']}")
 
 
@@ -825,19 +860,30 @@ class CloudComposerRunAirflowCLICommandOperator(GoogleCloudBaseOperator):
 
     def _parse_cmd_to_args(self, cmd: str) -> tuple:
         """Parse user command to command, subcommand and parameters."""
+        log.debug(">>> Entering _parse_cmd_to_args(cmd=%s)", cmd)
         cmd_dict = shlex.split(cmd)
+        log.debug("_parse_cmd_to_args(self=%s,cmd=%s): cmd_dict → %s", self, cmd, cmd_dict)
+        log.debug("_parse_cmd_to_args(cmd=%s): cmd_dict → %s", cmd, cmd_dict)
         if not cmd_dict:
             raise AirflowException("The provided command is empty.")
 
         command = cmd_dict[0] if len(cmd_dict) >= 1 else None
+        log.debug("_parse_cmd_to_args(cmd=%s): command → %s", cmd, command)
         subcommand = cmd_dict[1] if len(cmd_dict) >= 2 else None
+        log.debug("_parse_cmd_to_args(cmd=%s): subcommand → %s", cmd, subcommand)
         parameters = cmd_dict[2:] if len(cmd_dict) >= 3 else None
+        log.debug("_parse_cmd_to_args(cmd=%s): parameters → %s", cmd, parameters)
 
+        log.debug("<<< Exiting _parse_cmd_to_args(cmd=%s)", cmd)
         return command, subcommand, parameters
 
     def _merge_cmd_output_result(self, result) -> str:
         """Merge output to one string."""
+        log.debug(">>> Entering _merge_cmd_output_result(result=%s)", result)
         result_str = "\n".join(line_dict["content"] for line_dict in result["output"])
+        log.debug("_merge_cmd_output_result(self=%s,result=%s): result_str → %s", self, result, result_str)
+        log.debug("_merge_cmd_output_result(result=%s): result_str → %s", result, result_str)
+        log.debug("<<< Exiting _merge_cmd_output_result(result=%s)", result)
         return result_str
 
 

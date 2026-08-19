@@ -20,6 +20,7 @@ import { CloseButton, Drawer, Portal } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 
 import { HITLReviewDetail } from "./HITLReviewDetail.tsx";
 
@@ -30,8 +31,10 @@ type HITLReviewDrawerProps = {
 };
 
 export const HITLReviewDrawer = ({ detail, onClose, open }: HITLReviewDrawerProps) => {
+logger.debug(`>>> Entering HITLReviewDrawer(detail=${detail},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation("hitl");
 
+logger.debug(`<<< Exiting HITLReviewDrawer(detail=${detail},onClose=${onClose},open=${open})`);
   return (
     <Drawer.Root
       lazyMount

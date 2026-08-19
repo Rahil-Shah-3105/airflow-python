@@ -45,6 +45,8 @@ import os
 import re
 import subprocess
 import sys
+import logging
+log = logging.getLogger(__name__)
 
 WAVE_TAG_RE = re.compile(r"^providers/[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 WAVE_TAG_GLOB = "providers/[0-9]*-*-*"
@@ -66,7 +68,10 @@ PROVIDER_PREFIX = "apache-airflow-providers-"
 
 
 def _git(*args: str) -> list[str]:
+    log.debug(">>> Entering _git()")
     result = subprocess.run(["git", *args], capture_output=True, text=True, check=True)
+    log.debug("_git(): result → %s", result)
+    log.debug("<<< Exiting _git()")
     return [line for line in result.stdout.splitlines() if line]
 
 
@@ -78,28 +83,37 @@ def previous_wave_tag(ref: str, wave_tags: list[str]) -> str | None:
     unrelated tags (e.g. `providers/2.11/2026-02-16` for an Airflow 2.11
     release with a date suffix).
     """
+    log.debug(">>> Entering previous_wave_tag(ref=%s,wave_tags=%s)", ref, wave_tags)
     valid = [t for t in wave_tags if WAVE_TAG_RE.match(t)]
+    log.debug("previous_wave_tag(ref=%s,wave_tags=%s): valid → %s", ref, wave_tags, valid)
     try:
         idx = valid.index(ref)
+        log.debug("previous_wave_tag(ref=%s,wave_tags=%s): idx → %s", ref, wave_tags, idx)
     except ValueError:
+        log.error("Exception in previous_wave_tag(ref=%s,wave_tags=%s)", ref, wave_tags, exc_info=True)
         return None
+    log.debug("<<< Exiting previous_wave_tag(ref=%s,wave_tags=%s)", ref, wave_tags)
     return valid[idx + 1] if idx + 1 < len(valid) else None
 
 
 def wave_provider_ids(tags: list[str]) -> list[str]:
     """Provider IDs from per-provider tags, dropping rc tags. Sorted."""
+    log.debug(">>> Entering wave_provider_ids(tags=%s)", tags)
     ids: set[str] = set()
     for tag in tags:
         if RC_SUFFIX_RE.search(tag):
             continue
         match = PROVIDER_TAG_RE.match(tag)
+        log.debug("wave_provider_ids(tags=%s): match → %s", tags, match)
         if match:
             ids.add(match.group("id"))
+    log.debug("<<< Exiting wave_provider_ids(tags=%s)", tags)
     return sorted(ids)
 
 
 def parse_explicit_packages(include_docs: str) -> list[str]:
     """Per-package incremental path -- INCLUDE_DOCS without meta-tokens."""
+    log.debug(">>> Entering parse_explicit_packages(include_docs=%s)", include_docs)
     providers: list[str] = []
     seen: set[str] = set()
     for token in include_docs.split():
@@ -107,11 +121,13 @@ def parse_explicit_packages(include_docs: str) -> list[str]:
             continue
         if token.startswith(PROVIDER_PREFIX):
             provider_id = token[len(PROVIDER_PREFIX) :]
+            log.debug("parse_explicit_packages(include_docs=%s): provider_id → %s", include_docs, provider_id)
         else:
             provider_id = token.replace(".", "-")
         if provider_id and provider_id not in seen:
             seen.add(provider_id)
             providers.append(provider_id)
+    log.debug("<<< Exiting parse_explicit_packages(include_docs=%s)", include_docs)
     return providers
 
 
@@ -120,18 +136,25 @@ def derive(include_docs: str, ref: str, *, git_runner=_git) -> tuple[str, bool, 
 
     Pure function -- pass git_runner=fake for tests.
     """
+    log.debug(">>> Entering derive(include_docs=%s,ref=%s,git_runner=%s)", include_docs, ref, git_runner)
     tokens = include_docs.split()
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): tokens → %s", include_docs, ref, git_runner, tokens)
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): tokens → <redacted>", include_docs, ref, git_runner)
     has_meta = any(t in META_TOKENS for t in tokens)
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): has_meta → %s", include_docs, ref, git_runner, has_meta)
 
     if not has_meta:
         providers = parse_explicit_packages(include_docs)
+        log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): providers → %s", include_docs, ref, git_runner, providers)
         return " ".join(providers), False, ""
 
     if not WAVE_TAG_RE.match(ref):
         return "", True, f"REF={ref} is not a wave-tag pattern; using full rebuild for meta-token dispatch."
 
     wave_tags = git_runner("tag", "--list", WAVE_TAG_GLOB, "--sort=-creatordate")
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): wave_tags → %s", include_docs, ref, git_runner, wave_tags)
     prev = previous_wave_tag(ref, wave_tags)
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): prev → %s", include_docs, ref, git_runner, prev)
     if not prev:
         return (
             "",
@@ -140,6 +163,7 @@ def derive(include_docs: str, ref: str, *, git_runner=_git) -> tuple[str, bool, 
         )
 
     raw_tags = git_runner("tag", "--merged", ref, "--no-merged", prev, "--list", PROVIDER_TAG_GLOB)
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): raw_tags → %s", include_docs, ref, git_runner, raw_tags)
     providers = wave_provider_ids(raw_tags)
     if not providers:
         return (
@@ -149,23 +173,31 @@ def derive(include_docs: str, ref: str, *, git_runner=_git) -> tuple[str, bool, 
         )
 
     joined = " ".join(providers)
+    log.debug("derive(include_docs=%s,ref=%s,git_runner=%s): joined → %s", include_docs, ref, git_runner, joined)
+    log.debug("<<< Exiting derive(include_docs=%s,ref=%s,git_runner=%s)", include_docs, ref, git_runner)
     return joined, False, f"Derived wave providers ({prev} -> {ref}): {joined}"
 
 
 def main() -> int:
+    log.debug(">>> Entering main()")
     include_docs = os.environ.get("INCLUDE_DOCS", "")
+    log.debug("main(): include_docs → %s", include_docs)
     ref = os.environ.get("REF", "")
     output_path = os.environ.get("GITHUB_OUTPUT")
+    log.debug("main(): ref → %s", ref)
     if not output_path:
         print("GITHUB_OUTPUT not set", file=sys.stderr)
+        log.debug("main(): output_path → %s", output_path)
         return 1
 
     registry_providers, full_build, log = derive(include_docs, ref)
     if log:
         print(log)
     with open(output_path, "a", encoding="utf-8") as fh:
+        log.error("Exception in main()", exc_info=True)
         fh.write(f"registry-providers={registry_providers}\n")
         fh.write(f"registry-full-build={'true' if full_build else 'false'}\n")
+    log.debug("<<< Exiting main()")
     return 0
 
 

@@ -37,6 +37,8 @@ from airflow.providers.yandex.utils.fields import get_field_from_extras
 from airflow.providers.yandex.utils.user_agent import provider_user_agent
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 TEAM_SEP_MULTIPLIER = 2
 
@@ -156,6 +158,7 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the connection (if any)
         :return: Connection Value
         """
+        log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self.connections_prefix is None:
             return None
 
@@ -165,6 +168,7 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
             return None
 
+        log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return self._get_secret_value(self.connections_prefix, conn_id, team_name=team_name)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -175,12 +179,14 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self.variables_prefix is None:
             return None
 
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
+        log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return self._get_secret_value(self.variables_prefix, key, team_name=team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -190,9 +196,11 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Config Key
         :return: Config Value
         """
+        log.debug(">>> Entering get_config(key=%s)", key)
         if self.config_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_config(key=%s)", key)
         return self._get_secret_value(self.config_prefix, key)
 
     @cached_property
@@ -203,6 +211,16 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         Lazy loading is used here
         because we can't establish a Connection until all secrets backends have been initialized.
         """
+        log.debug(">>> Entering _client()")
+        log.debug("_client(self=%s): service_account_json_path → %s", self, service_account_json_path)
+        log.debug("_client(self=%s): service_account_json → %s", self, service_account_json)
+        log.debug("_client(self=%s): oauth_token → %s", self, oauth_token)
+        log.debug("_client(): self.yc_oauth_token → <redacted>")
+        log.debug("_client(): self.yc_sa_key_json → %s", self.yc_sa_key_json)
+        log.debug("_client(): self.yc_sa_key_json_path → %s", self.yc_sa_key_json_path)
+        log.debug("_client(): self.folder_id → %s", self.folder_id)
+        log.debug("_client(): self.endpoint → %s", self.endpoint)
+        log.debug("_client(self=%s): credentials → %s", self, credentials)
         if self.yc_connection_id:
             self.yc_oauth_token = self._get_field("oauth")
             self.yc_sa_key_json = self._get_field("service_account_json")
@@ -216,29 +234,42 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
             service_account_json_path=self.yc_sa_key_json_path,
         )
         sdk_config = self._get_endpoint()
+        log.debug("_client(self=%s): sdk_config → %s", self, sdk_config)
+        log.debug("_client(): sdk_config → %s", sdk_config)
+        log.debug("<<< Exiting _client()")
         return yandexcloud.SDK(user_agent=provider_user_agent(), **credentials, **sdk_config).client
 
     def _get_endpoint(self) -> dict[str, str]:
+        log.debug(">>> Entering _get_endpoint()")
         sdk_config = {}
+        log.debug("_get_endpoint(self=%s): sdk_config → %s", self, sdk_config)
 
         if self.endpoint:
             sdk_config["endpoint"] = self.endpoint
 
+        log.debug("<<< Exiting _get_endpoint()")
         return sdk_config
 
     @cached_property
     def _connection(self) -> Connection | None:
+        log.debug(">>> Entering _connection()")
         if not self.yc_connection_id:
             return None
 
         conn = Connection.get_connection_from_secrets(self.yc_connection_id)
+        log.debug("_connection(self=%s): conn → %s", self, conn)
         self.log.info("Using connection ID '%s' for task execution.", conn.conn_id)
 
+        log.debug("<<< Exiting _connection()")
         return conn
 
     def _get_field(self, field_name: str, default: Any = None) -> Any:
+        log.debug(">>> Entering _get_field(field_name=%s,default=%s)", field_name, default)
         conn = self._connection
+        log.debug("_get_field(self=%s,field_name=%s,default=%s): conn → %s", self, field_name, default, conn)
         if not conn:
+            log.debug("_get_field(self=%s,field_name=%s,default=%s): extras → %s", self, field_name, default, extras)
+            log.debug("<<< Exiting _get_field(field_name=%s,default=%s)", field_name, default)
             return None
 
         return get_field_from_extras(
@@ -248,20 +279,35 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         )
 
     def _build_secret_name(self, prefix: str, key: str):
+        log.debug(">>> Entering _build_secret_name(prefix=%s,key=%s)", prefix, key)
         if len(prefix) == 0:
             return key
+        log.debug("<<< Exiting _build_secret_name(prefix=%s,key=%s)", prefix, key)
         return f"{prefix}{self.sep}{key}"
 
     def _build_team_secret_name(self, prefix: str, team_name: str, key: str) -> str:
+        log.debug(">>> Entering _build_team_secret_name(prefix=%s,team_name=%s,key=%s)", prefix, team_name, key)
         team_prefix = self._build_secret_name(prefix, team_name)
+        log.debug("_build_team_secret_name(prefix=%s,team_name=%s,key=%s): team_prefix → %s", prefix, team_name, key, team_prefix)
+        log.debug("_build_team_secret_name(self=%s,prefix=%s,team_name=%s,key=%s): team_prefix → %s", self, prefix, team_name, key, team_prefix)
+        log.debug("<<< Exiting _build_team_secret_name(prefix=%s,team_name=%s,key=%s)", prefix, team_name, key)
         return f"{team_prefix}{self.sep * TEAM_SEP_MULTIPLIER}{key}"
 
     def _is_team_specific_accessed_as_global(self, secret_id: str, team_name: str | None = None) -> bool:
+        log.debug(">>> Entering _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
         team_sep = re.escape(self.sep * TEAM_SEP_MULTIPLIER)
+        log.debug("_is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s): team_sep → %s", team_name, team_sep)
+        log.debug("_is_team_specific_accessed_as_global(self=%s,secret_id=<redacted>,team_name=%s): team_sep → %s", self, team_name, team_sep)
+        log.debug("<<< Exiting _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
         return team_name is None and bool(re.fullmatch(rf"[^{re.escape(self.sep)}]+{team_sep}.+", secret_id))
 
     def _get_secret_value(self, prefix: str, key: str, team_name: str | None = None) -> str | None:
+        log.debug(">>> Entering _get_secret_value(prefix=%s,key=%s,team_name=%s)", prefix, key, team_name)
+        log.debug("_get_secret_value(prefix=%s,key=%s,team_name=%s): secret → <redacted>", prefix, key, team_name)
+        log.warning("_get_secret_value(self=%s,prefix=%s,key=%s,team_name=%s): secret → %s", self, prefix, key, team_name, secret)
         secrets = self._get_secrets()
+        log.debug("_get_secret_value(prefix=%s,key=%s,team_name=%s): secrets → <redacted>", prefix, key, team_name)
+        log.debug("_get_secret_value(self=%s,prefix=%s,key=%s,team_name=%s): secrets → %s", self, prefix, key, team_name, secrets)
         secret: secret_pb.Secret | None = None
         if team_name:
             secret = self._find_secret(secrets, prefix, self._build_team_secret_name("", team_name, key))
@@ -273,26 +319,37 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
             return None
 
         payload = self._get_payload(secret.id, secret.current_version.id)
+        log.debug("_get_secret_value(self=%s,prefix=%s,key=%s,team_name=%s): payload → %s", self, prefix, key, team_name, payload)
         entries = {entry.key: entry.text_value for entry in payload.entries if entry.text_value}
+        log.debug("_get_secret_value(self=%s,prefix=%s,key=%s,team_name=%s): entries → %s", self, prefix, key, team_name, entries)
 
         if len(entries) == 0:
             return None
+        log.debug("<<< Exiting _get_secret_value(prefix=%s,key=%s,team_name=%s)", prefix, key, team_name)
         return sorted(entries.values())[0]
 
     def _find_secret(self, secrets: list[secret_pb.Secret], prefix: str, key: str) -> secret_pb.Secret | None:
+        log.debug(">>> Entering _find_secret(secrets=<redacted>,prefix=%s,key=%s)", prefix, key)
         for s in secrets:
             if s.name == self._build_secret_name(prefix=prefix, key=key):
                 return s
+        log.debug("<<< Exiting _find_secret(secrets=<redacted>,prefix=%s,key=%s)", prefix, key)
         return None
 
     def _get_secrets(self) -> list[secret_pb.Secret]:
+        log.debug(">>> Entering _get_secrets()")
         # generate client if not exists, to load folder_id from connections
         _ = self._client
+        log.debug("_get_secrets(self=%s): page_token → %s", self, page_token)
+        log.debug("_get_secrets(self=%s): folder_id → %s", self, folder_id)
 
         response = self._list_secrets(folder_id=self.folder_id)
+        log.debug("_get_secrets(self=%s): response → %s", self, response)
+        log.debug("_get_secrets(): response → %s", response)
 
         secrets: list[secret_pb.Secret] = response.secrets[:]
         next_page_token = response.next_page_token
+        log.debug("_get_secrets(self=%s): next_page_token → %s", self, next_page_token)
         while next_page_token != "":
             response = self._list_secrets(
                 folder_id=self.folder_id,
@@ -301,18 +358,25 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
             secrets.extend(response.secrets)
             next_page_token = response.next_page_token
 
+        log.debug("<<< Exiting _get_secrets()")
+        log.debug("_get_payload(self=%s,secret_id=<redacted>,version_id=%s): request → %s", self, version_id, request)
         return secrets
 
     def _get_payload(self, secret_id: str, version_id: str) -> payload_pb.Payload:
+        log.debug(">>> Entering _get_payload(secret_id=<redacted>,version_id=%s)", version_id)
         request = payload_service_pb.GetPayloadRequest(
             secret_id=secret_id,
             version_id=version_id,
         )
+        log.debug("<<< Exiting _get_payload(secret_id=<redacted>,version_id=%s)", version_id)
+        log.debug("_list_secrets(self=%s,folder_id=%s,page_token=<redacted>): request → %s", self, folder_id, request)
         return self._client(payload_service_pb_grpc.PayloadServiceStub).Get(request)
 
     def _list_secrets(self, folder_id: str, page_token: str = "") -> secret_service_pb.ListSecretsResponse:
+        log.debug(">>> Entering _list_secrets(folder_id=%s,page_token=<redacted>)", folder_id)
         request = secret_service_pb.ListSecretsRequest(
             folder_id=folder_id,
             page_token=page_token,
         )
+        log.debug("<<< Exiting _list_secrets(folder_id=%s,page_token=<redacted>)", folder_id)
         return self._client(secret_service_pb_grpc.SecretServiceStub).List(request)

@@ -28,6 +28,7 @@ import {
   type ChartOptions,
 } from "chart.js";
 import dayjs from "dayjs";
+const logger = console;
 import { useRef, useEffect } from "react";
 import { Line } from "react-chartjs-2";
 
@@ -38,10 +39,14 @@ ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, 
 export type ChartEvent = { timestamp: string | null };
 
 const aggregateEventsIntoIntervals = (events: Array<ChartEvent>, startDate: string, endDate: string) => {
+logger.debug(`>>> Entering aggregateEventsIntoIntervals(events=${events},startDate=${startDate},endDate=${endDate})`);
   const totalMinutes = dayjs(endDate).diff(startDate, "minutes");
   const intervalSize = Math.floor(totalMinutes / 10);
+logger.debug(`aggregateEventsIntoIntervals(events=${events},startDate=${startDate},endDate=${endDate}): totalMinutes → ${totalMinutes}`);
+logger.debug(`aggregateEventsIntoIntervals(events=${events},startDate=${startDate},endDate=${endDate}): intervalSize → ${intervalSize}`);
   const intervals = Array.from({ length: 10 }).fill(0) as Array<number>;
 
+logger.debug(`aggregateEventsIntoIntervals(events=${events},startDate=${startDate},endDate=${endDate}): intervals → ${intervals}`);
   events.forEach((event) => {
     if (event.timestamp === null) {
       return;
@@ -54,6 +59,7 @@ const aggregateEventsIntoIntervals = (events: Array<ChartEvent>, startDate: stri
     }
   });
 
+logger.debug(`<<< Exiting aggregateEventsIntoIntervals(events=${events},startDate=${startDate},endDate=${endDate})`);
   return intervals;
 };
 
@@ -97,8 +103,10 @@ type Props = {
 };
 
 export const TrendCountChart = ({ endDate, events, startDate }: Props) => {
+logger.debug(`>>> Entering TrendCountChart(endDate=${endDate},events=${events},startDate=${startDate})`);
   const { colorMode } = useColorMode();
   const chartRef = useRef<ChartJS<"line">>(null);
+logger.debug(`TrendCountChart(endDate=${endDate},events=${events},startDate=${startDate}): chartRef → ${chartRef}`);
 
   // Get raw color values instead of CSS variables
   const [bgLightGreen, bgDarkGreen, lineLightGreen, lineDarkGreen] = useToken("colors", [
@@ -116,6 +124,7 @@ export const TrendCountChart = ({ endDate, events, startDate }: Props) => {
   ]);
 
   const intervalData = aggregateEventsIntoIntervals(events, startDate, endDate);
+logger.debug(`TrendCountChart(endDate=${endDate},events=${events},startDate=${startDate}): intervalData → ${intervalData}`);
 
   const backgroundColor =
     colorMode === "light"
@@ -160,6 +169,8 @@ export const TrendCountChart = ({ endDate, events, startDate }: Props) => {
     labels: Array.from({ length: 10 }).fill(""),
   };
 
+logger.debug(`TrendCountChart(endDate=${endDate},events=${events},startDate=${startDate}): data → ${data}`);
+logger.debug(`<<< Exiting TrendCountChart(endDate=${endDate},events=${events},startDate=${startDate})`);
   return (
     <Box data-testid="trend-count-chart" h="25px" w="200px">
       <Line data={data} options={options} ref={chartRef} />

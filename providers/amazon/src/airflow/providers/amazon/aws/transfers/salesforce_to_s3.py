@@ -27,6 +27,8 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SalesforceToS3Operator(BaseOperator):
@@ -100,12 +102,18 @@ class SalesforceToS3Operator(BaseOperator):
         self.acl_policy = acl_policy
 
     def execute(self, context: Context) -> str:
+        log.debug(">>> Entering execute(context=%s)", context)
         salesforce_hook = SalesforceHook(salesforce_conn_id=self.salesforce_conn_id)
+        log.debug("execute(self=%s,context=%s): salesforce_hook → %s", self, context, salesforce_hook)
         response = salesforce_hook.make_query(
             query=self.salesforce_query,
             include_deleted=self.include_deleted,
             query_params=self.query_params,
         )
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): query → %s", self, context, query)
+        log.debug("execute(self=%s,context=%s): include_deleted → %s", self, context, include_deleted)
+        log.debug("execute(self=%s,context=%s): query_params → %s", self, context, query_params)
 
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "salesforce_temp_file")
@@ -116,6 +124,9 @@ class SalesforceToS3Operator(BaseOperator):
                 coerce_to_timestamp=self.coerce_to_timestamp,
                 record_time_added=self.record_time_added,
             )
+            log.error("Exception in execute(context=%s)", context, exc_info=True)
+            log.debug("execute(self=%s,context=%s): path → %s", self, context, path)
+            log.debug("execute(self=%s,context=%s): query_results → %s", self, context, query_results)
 
             s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
             s3_hook.load_file(
@@ -127,8 +138,15 @@ class SalesforceToS3Operator(BaseOperator):
                 gzip=self.gzip,
                 acl_policy=self.acl_policy,
             )
+            log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
+            log.debug("execute(self=%s,context=%s): fmt → %s", self, context, fmt)
+            log.debug("execute(self=%s,context=%s): coerce_to_timestamp → %s", self, context, coerce_to_timestamp)
+            log.debug("execute(self=%s,context=%s): record_time_added → %s", self, context, record_time_added)
+            log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
 
             s3_uri = f"s3://{self.s3_bucket_name}/{self.s3_key}"
             self.log.info("Salesforce data uploaded to S3 at %s.", s3_uri)
 
+            log.debug("<<< Exiting execute(context=%s)", context)
+            log.warning("execute(self=%s,context=%s): key → %s", self, context, key)
             return s3_uri

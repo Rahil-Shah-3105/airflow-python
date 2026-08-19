@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 const NULL_STRING_VALUE = "__null__";
 
@@ -29,18 +30,22 @@ const labelLookup = (
   key: boolean | number | string | null,
   valuesDisplay: Record<string, string> | undefined,
 ): string => {
+logger.debug(`>>> Entering labelLookup(key=${key},valuesDisplay=${valuesDisplay})`);
   if (valuesDisplay && typeof valuesDisplay === "object") {
     const stringKey = key === null ? "null" : String(key);
+	logger.debug(`labelLookup(key=${key},valuesDisplay=${valuesDisplay}): stringKey → ${stringKey}`);
 
     return valuesDisplay[stringKey] ?? valuesDisplay.None ?? stringKey;
   }
 
+logger.debug(`<<< Exiting labelLookup(key=${key},valuesDisplay=${valuesDisplay})`);
   return key === null ? "null" : String(key);
 };
 
 const enumTypes = ["string", "number", "integer"];
 
 export const FieldDropdown = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldDropdown(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
@@ -82,6 +87,7 @@ export const FieldDropdown = ({ name, namespace = "default", onUpdate }: Flexibl
     onUpdate(selected?.value ?? "");
   };
 
+logger.debug(`<<< Exiting FieldDropdown(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <ReactSelect
       id={`element_${name}`}

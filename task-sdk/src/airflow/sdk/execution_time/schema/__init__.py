@@ -55,11 +55,14 @@ from airflow.sdk.execution_time.schema.migrator import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _iter_model_types(t: object) -> Iterable[type[BaseModel]]:
     """Generate BaseModel subclass included in type."""
+    log.debug(">>> Entering _iter_model_types(t=%s)", t)
     origin = get_origin(t)
+    log.debug("_iter_model_types(t=%s): origin → %s", t, origin)
     if origin is Annotated:
         yield from _iter_model_types(get_args(t)[0])
     elif origin is UnionType:
@@ -67,6 +70,7 @@ def _iter_model_types(t: object) -> Iterable[type[BaseModel]]:
             yield from _iter_model_types(member)
     elif isinstance(t, type) and issubclass(t, BaseModel):
         yield t
+        log.debug("<<< Exiting _iter_model_types(t=%s)", t)
 
 
 @functools.cache
@@ -91,6 +95,7 @@ def registered_models_by_name() -> dict[str, type[BaseModel]]:
     single head class, so a name clash is a programmer error that must
     surface immediately rather than silently picking a winner.
     """
+    log.debug(">>> Entering registered_models_by_name()")
     from airflow.dag_processing.processor import ToDagProcessor, ToManager
     from airflow.sdk.execution_time.comms import ToSupervisor, ToTask
 
@@ -98,6 +103,7 @@ def registered_models_by_name() -> dict[str, type[BaseModel]]:
     for source in (ToTask, ToSupervisor, ToManager, ToDagProcessor):
         for model in _iter_model_types(source):
             existing = by_name.get(model.__name__)
+            log.debug("registered_models_by_name(): existing → %s", existing)
             if existing is None:
                 by_name[model.__name__] = model
             elif existing is not model:
@@ -105,20 +111,25 @@ def registered_models_by_name() -> dict[str, type[BaseModel]]:
                     f"Duplicate supervisor schema body name {model.__name__!r}: "
                     f"both {existing!r} and {model!r} register the same wire type"
                 )
+    log.debug("<<< Exiting registered_models_by_name()")
     return by_name
 
 
 def resolve_body_class(body: Any) -> type[BaseModel] | None:
     """Resolve a wire-body dict's ``type`` discriminator to its head Pydantic class."""
+    log.debug(">>> Entering resolve_body_class(body=%s)", body)
     if not isinstance(body, dict):
         return None
     name = body.get("type")
+    log.debug("resolve_body_class(body=%s): name → %s", body, name)
     if not isinstance(name, str):
         return None
+    log.debug("<<< Exiting resolve_body_class(body=%s)", body)
     return registered_models_by_name().get(name)
 
 
 def __getattr__(name: str) -> Any:
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     # Re-export ``bundle`` lazily so importing this package does not import ``cadwyn`` (-> FastAPI/
     # Starlette) until something actually accesses ``schema.bundle``. The Task SDK supervisor imports
     # this package on every worker, but only the foreign-language-SDK migration path touches the
@@ -126,6 +137,7 @@ def __getattr__(name: str) -> Any:
     if name == "bundle":
         from airflow.sdk.execution_time.schema.versions import get_bundle
 
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return get_bundle()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 

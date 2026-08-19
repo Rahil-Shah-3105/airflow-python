@@ -27,6 +27,7 @@ import type { Direction } from "src/components/Graph/DirectionDropdown";
 import { DownloadButton } from "src/components/Graph/DownloadButton";
 import { edgeTypes, nodeTypes } from "src/components/Graph/graphTypes";
 import type { CustomNodeProps } from "src/components/Graph/reactflowUtils";
+const logger = console;
 import { useGraphLayout } from "src/components/Graph/useGraphLayout";
 import { directionKey } from "src/constants/localStorage";
 import { useColorMode } from "src/context/colorMode";
@@ -40,8 +41,10 @@ export const AssetGraph = ({
   readonly asset?: AssetResponse;
   readonly dependencyType?: "data" | "scheduling";
 }) => {
+logger.debug(`>>> Entering AssetGraph(asset=${asset},dependencyType=${dependencyType})`);
   const { assetId } = useParams();
   const { colorMode = "light" } = useColorMode();
+logger.debug(`AssetGraph(asset=${asset},dependencyType=${dependencyType}): colorMode → ${colorMode}`);
 
   // Fetch graph data from backend - filtering is done server-side
   const { data: graphData = { edges: [], nodes: [] } } = useDependencyGraph(`asset:${assetId}`, {
@@ -63,6 +66,7 @@ export const AssetGraph = ({
   const nodes = layoutData?.nodes.map((node) =>
     node.id === `asset:${assetId}` ? { ...node, data: { ...node.data, isSelected: true } } : node,
   );
+logger.debug(`AssetGraph(asset=${asset},dependencyType=${dependencyType}): selectedColor → ${selectedColor}`);
 
   const edges = (layoutData?.edges ?? []).map((edge) => ({
     ...edge,
@@ -76,6 +80,8 @@ export const AssetGraph = ({
     },
   }));
 
+logger.debug(`AssetGraph(asset=${asset},dependencyType=${dependencyType}): nodes → ${nodes}`);
+logger.debug(`<<< Exiting AssetGraph(asset=${asset},dependencyType=${dependencyType})`);
   return (
     <ReactFlow
       colorMode={colorMode}

@@ -22,6 +22,7 @@ import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 
 import type { DateRangeValue } from "src/components/FilterBar/types";
+const logger = console;
 import { isValidDateValue } from "src/components/FilterBar/utils";
 import { useTimezone } from "src/context/timezone";
 
@@ -89,19 +90,24 @@ const validateTimeInput = (timeStr: string): boolean => {
 };
 
 const validateDateRange = (startDate?: string, endDate?: string): boolean => {
+logger.debug(`>>> Entering validateDateRange(startDate=${startDate},endDate=${endDate})`);
   if (!Boolean(startDate) || !Boolean(endDate)) {
     return true; // Incomplete ranges are valid
   }
 
   const start = dayjs(startDate);
   const end = dayjs(endDate);
+logger.debug(`validateDateRange(startDate=${startDate},endDate=${endDate}): end → ${end}`);
 
+logger.debug(`<<< Exiting validateDateRange(startDate=${startDate},endDate=${endDate})`);
   return start.isBefore(end) || start.isSame(end);
 };
 
 const combineDateAndTime = (dateStr: string, timeStr: string, tz: string): string => {
+logger.debug(`>>> Entering combineDateAndTime(dateStr=${dateStr},timeStr=${timeStr},tz=${tz})`);
   const date = dayjs(dateStr, DATE_INPUT_FORMAT, true);
 
+logger.debug(`combineDateAndTime(dateStr=${dateStr},timeStr=${timeStr},tz=${tz}): date → ${date}`);
   if (!date.isValid()) {
     return "";
   }
@@ -112,19 +118,24 @@ const combineDateAndTime = (dateStr: string, timeStr: string, tz: string): strin
   }
 
   const time = dayjs(`2000-01-01 ${timeStr}`, `YYYY-MM-DD ${TIME_INPUT_FORMAT}`, true);
+logger.debug(`combineDateAndTime(dateStr=${dateStr},timeStr=${timeStr},tz=${tz}): time → ${time}`);
 
   if (!time.isValid()) {
     return date.startOf("day").tz(tz, true).toISOString();
   }
 
   const combined = date.hour(time.hour()).minute(time.minute()).second(0).millisecond(0);
+logger.debug(`combineDateAndTime(dateStr=${dateStr},timeStr=${timeStr},tz=${tz}): combined → ${combined}`);
 
+logger.debug(`<<< Exiting combineDateAndTime(dateStr=${dateStr},timeStr=${timeStr},tz=${tz})`);
   return combined.tz(tz, true).toISOString();
 };
 
 export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeFilterArgs) => {
+logger.debug(`>>> Entering useDateRangeFilter(onChange=${onChange},translate=${translate},value=${value})`);
   const { selectedTimezone } = useTimezone();
   const startDateValue = isValidDateValue(value.startDate) ? dayjs(value.startDate) : undefined;
+logger.debug(`useDateRangeFilter(onChange=${onChange},translate=${translate},value=${value}): startDateValue → ${startDateValue}`);
   const endDateValue = isValidDateValue(value.endDate) ? dayjs(value.endDate) : undefined;
 
   const [editingState, setEditingState] = useState<DateRangeEditingState>(() => ({
@@ -139,7 +150,9 @@ export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeF
     validationErrors: [],
   }));
 
+logger.debug(`useDateRangeFilter(onChange=${onChange},translate=${translate},value=${value}): endDateValue → ${endDateValue}`);
   const validateInputs = (inputs: DateRangeEditingState["inputs"]): Array<ValidationError> => {
+	logger.debug(`>>> Entering validateInputs(inputs=${inputs})`);
     const errors: Array<ValidationError> = [];
 
     if (inputs.start && !validateDateInput(inputs.start)) {
@@ -177,7 +190,9 @@ export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeF
       validateDateInput(inputs.end)
     ) {
       const startDateTime = combineDateAndTime(inputs.start, inputs.startTime, selectedTimezone);
+	logger.debug(`validateInputs(inputs=${inputs}): startDateTime → ${startDateTime}`);
       const endDateTime = combineDateAndTime(inputs.end, inputs.endTime, selectedTimezone);
+	logger.debug(`validateInputs(inputs=${inputs}): endDateTime → ${endDateTime}`);
 
       if (Boolean(startDateTime) && Boolean(endDateTime) && !validateDateRange(startDateTime, endDateTime)) {
         errors.push({
@@ -185,8 +200,10 @@ export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeF
           message: translate("components:dateRangeFilter.validation.startBeforeEnd"),
         });
       }
+	logger.debug(`<<< Exiting validateDateInput(dateStr=${dateStr})`);
     }
 
+	logger.debug(`<<< Exiting validateInputs(inputs=${inputs})`);
     return errors;
   };
 
@@ -297,8 +314,10 @@ export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeF
       // simplified format for same-day ranges
       if (startDateValue.isSame(endDateValue, "day")) {
         const dateStr = startDateValue.tz(selectedTimezone).format("MMM DD, YYYY");
+		logger.debug(`formatDisplayValue(): dateStr → ${dateStr}`);
         const startTime = startDateValue.tz(selectedTimezone).format("HH:mm");
         const endTime = endDateValue.tz(selectedTimezone).format("HH:mm");
+		logger.debug(`formatDisplayValue(): endTime → ${endTime}`);
 
         return `${dateStr} ${startTime} - ${endTime}`;
       }
@@ -318,6 +337,7 @@ export const useDateRangeFilter = ({ onChange, translate, value }: UseDateRangeF
 
   const hasValidationErrors = editingState.validationErrors.length > 0;
 
+logger.debug(`<<< Exiting useDateRangeFilter(onChange=${onChange},translate=${translate},value=${value})`);
   return {
     editingState,
     endDateValue,

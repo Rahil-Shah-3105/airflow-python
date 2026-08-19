@@ -57,8 +57,10 @@ log = logging.getLogger(__name__)
 
 def get_dialect_name(session: Session) -> str | None:
     """Safely get the name of the dialect associated with the given session."""
+    log.debug(">>> Entering get_dialect_name(session=%s)", session)
     if (bind := session.get_bind()) is None:
         raise ValueError("No bind/engine is associated with the provided Session")
+    log.debug("<<< Exiting get_dialect_name(session=%s)", session)
     return getattr(bind.dialect, "name", None)
 
 
@@ -80,15 +82,20 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
     (e.g. SQLite) and when the configured timeout is ``0`` (which also means regexp filtering is
     disabled).
     """
+    log.debug(">>> Entering apply_regex_query_timeout(session=%s)", session)
     timeout_seconds = conf.getfloat("api", "regexp_query_timeout")
+    log.debug("apply_regex_query_timeout(session=%s): timeout_seconds → %s", session, timeout_seconds)
     if timeout_seconds <= 0:
         yield
+        log.debug("<<< Exiting apply_regex_query_timeout(session=%s)", session)
         return
     # ``timeout_ms`` is derived from the (operator-controlled) config, not from user input.
     timeout_ms = int(timeout_seconds * 1000)
+    log.debug("apply_regex_query_timeout(session=%s): timeout_ms → %s", session, timeout_ms)
     dialect_name = get_dialect_name(session)
     if dialect_name == "postgresql":
         previous = session.execute(text("SELECT current_setting('statement_timeout')")).scalar()
+        log.debug("apply_regex_query_timeout(session=%s): previous → %s", session, previous)
         session.execute(
             text("SELECT set_config('statement_timeout', :timeout, true)").bindparams(timeout=str(timeout_ms))
         )
@@ -97,6 +104,7 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
         finally:
             # Restore the previous value (e.g. a global statement_timeout) instead of clearing it, so
             # the bound only applies to the regexp query and not later statements in the transaction.
+            log.info("apply_regex_query_timeout(session=%s): timeout → %s", session, timeout)
             session.execute(
                 text("SELECT set_config('statement_timeout', :timeout, true)").bindparams(
                     timeout=str(previous) if previous is not None else "0"
@@ -173,16 +181,22 @@ class random_db_uuid(FunctionElement):
 
 @compiles(random_db_uuid, "postgresql")
 def _random_db_uuid_pg(element, compiler, **kw):
+    log.debug(">>> Entering _random_db_uuid_pg(element=%s,compiler=%s)", element, compiler)
+    log.debug("<<< Exiting _random_db_uuid_pg(element=%s,compiler=%s)", element, compiler)
     return "gen_random_uuid()"
 
 
 @compiles(random_db_uuid, "mysql")
 def _random_db_uuid_mysql(element, compiler, **kw):
+    log.debug(">>> Entering _random_db_uuid_mysql(element=%s,compiler=%s)", element, compiler)
+    log.debug("<<< Exiting _random_db_uuid_mysql(element=%s,compiler=%s)", element, compiler)
     return "UUID()"
 
 
 @compiles(random_db_uuid, "sqlite")
 def _random_db_uuid_sqlite(element, compiler, **kw):
+    log.debug(">>> Entering _random_db_uuid_sqlite(element=%s,compiler=%s)", element, compiler)
+    log.debug("<<< Exiting _random_db_uuid_sqlite(element=%s,compiler=%s)", element, compiler)
     return "uuid4()"
 
 
@@ -200,39 +214,58 @@ class JsonContains(ColumnElement):
     type = NullType()
 
     def __init__(self, column, kv_dict: dict[str, str]):
+        log.debug(">>> Entering __init__(column=%s,kv_dict=%s)", column, kv_dict)
         self.column = column
+        log.debug("__init__(self=%s,column=%s,kv_dict=%s): self.column → %s", self, column, kv_dict, self.column)
         self.kv_dict = kv_dict
+        log.debug("__init__(self=%s,column=%s,kv_dict=%s): self.kv_dict → %s", self, column, kv_dict, self.kv_dict)
+        log.debug("<<< Exiting __init__(column=%s,kv_dict=%s)", column, kv_dict)
 
 
+        log.debug(">>> Entering __init__(session=%s)", session)
+        log.debug("<<< Exiting __init__(session=%s)", session)
 @compiles(JsonContains, "postgresql")
 def _pg_json_contains(element, compiler, **kw):
+    log.debug(">>> Entering _pg_json_contains(element=%s,compiler=%s)", element, compiler)
     from sqlalchemy import cast, literal
 
     col = cast(element.column, JSONB)
+    log.debug("_pg_json_contains(element=%s,compiler=%s): col → %s", element, compiler, col)
     param = literal(json.dumps(element.kv_dict)).cast(JSONB)
+    log.debug("_pg_json_contains(element=%s,compiler=%s): param → %s", element, compiler, param)
     expr = col.contains(param)
+    log.debug("_pg_json_contains(element=%s,compiler=%s): expr → %s", element, compiler, expr)
+    log.debug("<<< Exiting _pg_json_contains(element=%s,compiler=%s)", element, compiler)
     return compiler.process(expr, **kw)
 
 
 @compiles(JsonContains, "mysql")
 def _mysql_json_contains(element, compiler, **kw):
+    log.debug(">>> Entering _mysql_json_contains(element=%s,compiler=%s)", element, compiler)
     from sqlalchemy import bindparam, func
 
     param = bindparam(None, json.dumps(element.kv_dict), expanding=False)
+    log.debug("_mysql_json_contains(element=%s,compiler=%s): param → %s", element, compiler, param)
     expr = func.JSON_CONTAINS(element.column, param)
+    log.debug("_mysql_json_contains(element=%s,compiler=%s): expr → %s", element, compiler, expr)
+    log.debug("<<< Exiting _mysql_json_contains(element=%s,compiler=%s)", element, compiler)
     return compiler.process(expr == 1, **kw)
 
 
 @compiles(JsonContains)
 def _default_json_contains(element, compiler, **kw):
+    log.debug(">>> Entering _default_json_contains(element=%s,compiler=%s)", element, compiler)
     from sqlalchemy import and_, func, literal
 
     clauses = []
+    log.debug("_default_json_contains(element=%s,compiler=%s): clauses → %s", element, compiler, clauses)
     for k, v in element.kv_dict.items():
         path = f"$.{k}"
+        log.debug("_default_json_contains(element=%s,compiler=%s): path → %s", element, compiler, path)
         clauses.append(func.json_extract(element.column, literal(path)) == literal(v))
     if len(clauses) == 1:
         return compiler.process(clauses[0], **kw)
+    log.debug("<<< Exiting _default_json_contains(element=%s,compiler=%s)", element, compiler)
     return compiler.process(and_(*clauses), **kw)
 
 
@@ -255,6 +288,7 @@ class UtcDateTime(TypeDecorator):
     cache_ok = True
 
     def process_bind_param(self, value, dialect):
+        log.debug(">>> Entering process_bind_param(value=%s,dialect=%s)", value, dialect)
         if not isinstance(value, datetime.datetime):
             if value is None:
                 return None
@@ -265,6 +299,7 @@ class UtcDateTime(TypeDecorator):
             # For mysql versions prior 8.0.19 we should send timestamps as naive values in UTC
             # see: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-literals.html
             return make_naive(value, timezone=utc)
+        log.debug("<<< Exiting process_bind_param(value=%s,dialect=%s)", value, dialect)
         return value.astimezone(utc)
 
     def process_result_value(self, value, dialect):
@@ -275,17 +310,22 @@ class UtcDateTime(TypeDecorator):
         while the DB might be running with some other setting. We assume UTC
         datetimes in the database.
         """
+        log.debug(">>> Entering process_result_value(value=%s,dialect=%s)", value, dialect)
         if value is not None:
             if value.tzinfo is None:
                 value = value.replace(tzinfo=utc)
+                log.debug("process_result_value(value=%s,dialect=%s): value → %s", value, dialect, value)
             else:
                 value = value.astimezone(utc)
 
+        log.debug("<<< Exiting process_result_value(value=%s,dialect=%s)", value, dialect)
         return value
 
     def load_dialect_impl(self, dialect):
         if dialect.name == "mysql":
             return mysql.TIMESTAMP(fsp=6)
+        log.debug(">>> Entering load_dialect_impl(dialect=%s)", dialect)
+        log.debug("<<< Exiting load_dialect_impl(dialect=%s)", dialect)
         return super().load_dialect_impl(dialect)
 
 
@@ -350,6 +390,7 @@ def sanitize_for_serialization(obj: V1Pod):
 
     :meta private:
     """
+    log.debug(">>> Entering sanitize_for_serialization(obj=%s)", obj)
     if obj is None:
         return None
     if isinstance(obj, (float, bool, bytes, str, int)):
@@ -363,6 +404,7 @@ def sanitize_for_serialization(obj: V1Pod):
 
     if isinstance(obj, dict):
         obj_dict = obj
+        log.debug("sanitize_for_serialization(obj=%s): obj_dict → %s", obj, obj_dict)
     else:
         obj_dict = {
             obj.attribute_map[attr]: getattr(obj, attr)
@@ -371,6 +413,7 @@ def sanitize_for_serialization(obj: V1Pod):
             if getattr(obj, attr, None) is not None
         }
 
+    log.debug("<<< Exiting sanitize_for_serialization(obj=%s)", obj)
     return {key: sanitize_for_serialization(val) for key, val in obj_dict.items()}
 
 
@@ -388,10 +431,12 @@ def deserialize_pod_dict(pod_dict: dict) -> V1Pod:
 
     :meta private:
     """
+    log.debug(">>> Entering deserialize_pod_dict(pod_dict=%s)", pod_dict)
     from kubernetes.client import Configuration
     from kubernetes.client.api_client import ApiClient
     from kubernetes.client.models.v1_pod import V1Pod
 
+    log.debug("<<< Exiting deserialize_pod_dict(pod_dict=%s)", pod_dict)
     return ApiClient(configuration=Configuration())._ApiClient__deserialize_model(pod_dict, V1Pod)
 
 
@@ -410,11 +455,13 @@ def ensure_pod_is_valid_after_unpickling(pod: V1Pod) -> V1Pod | None:
 
     :meta private:
     """
+    log.debug(">>> Entering ensure_pod_is_valid_after_unpickling(pod=%s)", pod)
     try:
         # if to_dict works, the pod is fine
         pod.to_dict()
         return pod
     except AttributeError:
+        log.error("Exception in ensure_pod_is_valid_after_unpickling(pod=%s)", pod, exc_info=True)
         pass
     try:
         from kubernetes.client.models.v1_pod import V1Pod
@@ -425,8 +472,10 @@ def ensure_pod_is_valid_after_unpickling(pod: V1Pod) -> V1Pod | None:
     try:
         # now we actually reserialize / deserialize the pod
         pod_dict = sanitize_for_serialization(pod)
+        log.debug("ensure_pod_is_valid_after_unpickling(pod=%s): pod_dict → %s", pod, pod_dict)
         return deserialize_pod_dict(pod_dict)
     except Exception:
+        log.debug("<<< Exiting ensure_pod_is_valid_after_unpickling(pod=%s)", pod)
         return None
 
 
@@ -442,7 +491,11 @@ class ExecutorConfigType(PickleType):
     cache_ok = True
 
     def bind_processor(self, dialect):
+        log.debug(">>> Entering bind_processor(dialect=%s)", dialect)
+        log.debug("bind_processor(dialect=%s): super_process → %s", dialect, super_process)
+        log.debug("bind_processor(self=%s,dialect=%s): super_process → %s", self, dialect, super_process)
         from airflow.serialization.serialized_objects import BaseSerialization
+        log.debug("<<< Exiting bind_processor(dialect=%s)", dialect)
 
         super_process = super().bind_processor(dialect)
 
@@ -450,12 +503,21 @@ class ExecutorConfigType(PickleType):
             val_copy = copy.copy(value)
             if isinstance(val_copy, dict) and "pod_override" in val_copy:
                 val_copy["pod_override"] = BaseSerialization.serialize(val_copy["pod_override"])
+            log.debug(">>> Entering process(value=%s)", value)
+            log.debug("process(value=%s): value → %s", value, value)
+            log.debug("process(value=%s): pod_override → %s", value, pod_override)
+            log.debug("process(value=%s): new_pod → %s", value, new_pod)
+            log.debug("<<< Exiting process(value=%s)", value)
             return super_process(val_copy)
 
         return process
 
     def result_processor(self, dialect, coltype):
+        log.debug(">>> Entering result_processor(dialect=%s,coltype=%s)", dialect, coltype)
+        log.debug("result_processor(dialect=%s,coltype=%s): super_process → %s", dialect, coltype, super_process)
+        log.debug("result_processor(self=%s,dialect=%s,coltype=%s): super_process → %s", self, dialect, coltype, super_process)
         from airflow.serialization.serialized_objects import BaseSerialization
+        log.debug("<<< Exiting result_processor(dialect=%s,coltype=%s)", dialect, coltype)
 
         super_process = super().result_processor(dialect, coltype)
 
@@ -493,11 +555,14 @@ class ExecutorConfigType(PickleType):
         k8s objects, but there could still be raw pickled k8s objects in the database,
         stored from earlier version, so we still compare them defensively here.
         """
+        log.debug(">>> Entering compare_values(x=%s,y=%s)", x, y)
         if self.comparator:
             return self.comparator(x, y)
         try:
             return x == y
         except AttributeError:
+            log.error("Exception in compare_values(x=%s,y=%s)", x, y, exc_info=True)
+            log.debug("<<< Exiting compare_values(x=%s,y=%s)", x, y)
             return False
 
 
@@ -509,8 +574,10 @@ def nulls_first(col: ColumnElement, session: Session) -> ColumnElement:
     Other databases do not need it since NULL values are considered lower than
     any other values, and appear first when the order is ASC (ascending).
     """
+    log.debug(">>> Entering nulls_first(col=%s,session=%s)", col, session)
     if get_dialect_name(session) == "postgresql":
         return nullsfirst(col)
+    log.debug("<<< Exiting nulls_first(col=%s,session=%s)", col, session)
     return col
 
 
@@ -578,9 +645,12 @@ def lock_rows(query: Select, session: Session) -> Generator[None, None, None]:
 
     :meta private:
     """
+    log.debug(">>> Entering lock_rows(query=%s,session=%s)", session)
     locked_rows = with_row_locks(query, session)
+    log.debug("lock_rows(query=%s,session=%s): locked_rows → %s", session, locked_rows)
     yield
     del locked_rows
+    log.debug("<<< Exiting lock_rows(query=%s,session=%s)", session)
 
 
 @contextlib.contextmanager
@@ -594,15 +664,18 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
     :param session: ORM Session
     :param lock_timeout: Lock timeout in seconds.
     """
+    log.debug(">>> Entering with_db_lock_timeout(session=%s,lock_timeout=%s)", session, lock_timeout)
     if lock_timeout <= 0:
         raise ValueError("lock_timeout must be a positive integer number of seconds")
 
     try:
         dialect_name = get_dialect_name(session)
     except ValueError:
+        log.error("Exception in with_db_lock_timeout(session=%s,lock_timeout=%s)", session, lock_timeout, exc_info=True)
         dialect_name = None
 
     old_mysql_timeout = None
+    log.debug("with_db_lock_timeout(session=%s,lock_timeout=%s): old_mysql_timeout → %s", session, lock_timeout, old_mysql_timeout)
 
     if dialect_name == "postgresql":
         # SET LOCAL applies only to the current transaction and resets on COMMIT/ROLLBACK.
@@ -623,6 +696,7 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
     finally:
         if dialect_name == "mysql" and old_mysql_timeout is not None:
             session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {old_mysql_timeout}"))
+            log.debug("<<< Exiting with_db_lock_timeout(session=%s,lock_timeout=%s)", session, lock_timeout)
 
 
 class CommitProhibitorGuard:
@@ -632,19 +706,27 @@ class CommitProhibitorGuard:
 
     def __init__(self, session: Session):
         self.session = session
+        log.debug("__init__(self=%s,session=%s): self.session → %s", self, session, self.session)
 
     def _validate_commit(self, _):
+        log.debug(">>> Entering _validate_commit(_=%s)", _)
         if self.expected_commit:
             self.expected_commit = False
+            log.debug("_validate_commit(self=%s,_=%s): self.expected_commit → %s", self, _, self.expected_commit)
+            log.debug("<<< Exiting _validate_commit(_=%s)", _)
             return
         raise RuntimeError("UNEXPECTED COMMIT - THIS WILL BREAK HA LOCKS!")
 
     def __enter__(self) -> Self:
+        log.debug(">>> Entering __enter__()")
         event.listen(self.session, "before_commit", self._validate_commit)
+        log.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, *exc_info):
+        log.debug(">>> Entering __exit__()")
         event.remove(self.session, "before_commit", self._validate_commit)
+        log.debug("<<< Exiting __exit__()")
 
     def commit(self):
         """
@@ -652,7 +734,10 @@ class CommitProhibitorGuard:
 
         This is the required way to commit when the guard is in scope
         """
+        log.debug(">>> Entering commit()")
         self.expected_commit = True
+        log.debug("commit(self=%s): self.expected_commit → %s", self, self.expected_commit)
+        log.debug("<<< Exiting commit()")
         self.session.commit()
 
 
@@ -675,11 +760,15 @@ def prohibit_commit(session):
             # This would throw an error
             # session.commit()
     """
+    log.debug(">>> Entering prohibit_commit(session=%s)", session)
+    log.error("Exception in prohibit_commit(session=%s)", session, exc_info=True)
+    log.debug("<<< Exiting prohibit_commit(session=%s)", session)
     return CommitProhibitorGuard(session)
 
 
 def is_lock_not_available_error(error: OperationalError):
     """Check if the Error is about not being able to acquire lock."""
+    log.debug(">>> Entering is_lock_not_available_error(error=%s)", error)
     # DB specific error codes:
     # Postgres: 55P03
     # MySQL: 3572, 'Statement aborted because lock(s) could not be acquired immediately and NOWAIT

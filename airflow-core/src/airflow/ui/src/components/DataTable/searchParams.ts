@@ -21,6 +21,7 @@ import type { SortingState } from "@tanstack/react-table";
 import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searchParams";
 
 import type { TableState } from "./types";
+const logger = console;
 
 const {
   CURSOR: CURSOR_PARAM,
@@ -30,8 +31,10 @@ const {
 }: SearchParamsKeysType = SearchParamsKeys;
 
 export const stateToSearchParams = (state: TableState, defaultTableState?: TableState): URLSearchParams => {
+logger.debug(`>>> Entering stateToSearchParams(state=${state},defaultTableState=${defaultTableState})`);
   const queryParams = new URLSearchParams(globalThis.location.search);
 
+logger.debug(`stateToSearchParams(state=${state},defaultTableState=${defaultTableState}): queryParams → ${queryParams}`);
   if (state.pagination.pageSize === defaultTableState?.pagination.pageSize) {
     queryParams.delete(LIMIT_PARAM);
   } else if (state.pagination.pageSize) {
@@ -62,13 +65,17 @@ export const stateToSearchParams = (state: TableState, defaultTableState?: Table
     queryParams.delete(SORT_PARAM);
   }
 
+logger.debug(`<<< Exiting stateToSearchParams(state=${state},defaultTableState=${defaultTableState})`);
   return queryParams;
 };
 
 export const searchParamsToState = (searchParams: URLSearchParams, defaultState: TableState) => {
+logger.debug(`>>> Entering searchParamsToState(searchParams=${searchParams},defaultState=${defaultState})`);
   let urlState: Partial<TableState> = {};
   const pageIndex = searchParams.get(OFFSET_PARAM) ?? "";
+logger.debug(`searchParamsToState(searchParams=${searchParams},defaultState=${defaultState}): pageIndex → ${pageIndex}`);
   const pageSize = searchParams.get(LIMIT_PARAM) ?? "";
+logger.debug(`searchParamsToState(searchParams=${searchParams},defaultState=${defaultState}): pageSize → ${pageSize}`);
 
   if (pageIndex !== "") {
     urlState = {
@@ -81,6 +88,7 @@ export const searchParamsToState = (searchParams: URLSearchParams, defaultState:
   }
 
   const cursorValue = searchParams.get(CURSOR_PARAM);
+logger.debug(`searchParamsToState(searchParams=${searchParams},defaultState=${defaultState}): cursorValue → ${cursorValue}`);
 
   if (cursorValue !== null) {
     urlState = { ...urlState, cursor: cursorValue };
@@ -92,9 +100,11 @@ export const searchParamsToState = (searchParams: URLSearchParams, defaultState:
     id: sort.replace("-", ""),
   }));
 
+logger.debug(`searchParamsToState(searchParams=${searchParams},defaultState=${defaultState}): sorts → ${sorts}`);
   if (sorting.length) {
     urlState = { ...urlState, sorting };
   }
 
+logger.debug(`<<< Exiting searchParamsToState(searchParams=${searchParams},defaultState=${defaultState})`);
   return { ...defaultState, ...urlState };
 };

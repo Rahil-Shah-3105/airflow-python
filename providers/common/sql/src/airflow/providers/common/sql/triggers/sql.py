@@ -27,6 +27,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from typing import Any
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SQLExecuteQueryTrigger(BaseTrigger):
@@ -52,6 +54,7 @@ class SQLExecuteQueryTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize the SQLExecuteQueryTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -60,6 +63,7 @@ class SQLExecuteQueryTrigger(BaseTrigger):
                 "hook_params": self.hook_params,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     def get_hook(self) -> DbApiHook:
         """
@@ -67,8 +71,13 @@ class SQLExecuteQueryTrigger(BaseTrigger):
 
         :return: DbApiHook for this connection
         """
+        log.debug(">>> Entering get_hook()")
         connection = BaseHook.get_connection(self.conn_id)
+        log.debug("get_hook(self=%s): connection → %s", self, connection)
+        log.debug("get_hook(): connection → %s", connection)
         hook = connection.get_hook(hook_params=self.hook_params)
+        log.debug("get_hook(self=%s): hook → %s", self, hook)
+        log.debug("get_hook(): hook → %s", hook)
         if not isinstance(hook, DbApiHook):
             raise AirflowException(
                 f"You are trying to use `common-sql` with {hook.__class__.__name__},"
@@ -77,29 +86,37 @@ class SQLExecuteQueryTrigger(BaseTrigger):
                 f" `{hook.__class__.__module__}.{hook.__class__.__name__}`."
                 f" Got {hook.__class__.__name__} hook with class hierarchy: {hook.__class__.mro()}"
             )
+        log.debug("<<< Exiting get_hook()")
         return hook
 
     async def _get_records(self) -> Any:
+        log.debug(">>> Entering _get_records()")
         from asgiref.sync import sync_to_async
 
         hook = self.get_hook()
+        log.debug("_get_records(self=%s): hook → %s", self, hook)
+        log.debug("_get_records(): hook → %s", hook)
 
         if AIRFLOW_V_3_2_PLUS:
             # This is only supported from Airflow 3.2 or higher due to added async support in CommsDecoder
             return await sync_to_async(hook.get_records)(self.sql)
+        log.debug("<<< Exiting _get_records()")
         return hook.get_records(self.sql)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        log.debug(">>> Entering run()")
         try:
             self.log.info("Extracting data from %s", self.conn_id)
             self.log.info("Executing: \n %s", self.sql)
             self.log.info("Reading records from %s", self.conn_id)
 
             results = await self._get_records()
+            log.debug("run(self=%s): results → %s", self, results)
 
             self.log.info("Reading records from %s done!", self.conn_id)
             self.log.debug("results: %s", results)
             yield TriggerEvent({"status": "success", "results": results})
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
+            log.debug("<<< Exiting run()")
             yield TriggerEvent({"status": "failure", "message": str(e)})

@@ -43,6 +43,9 @@ fi
 readonly GITHUB_TOKEN
 
 function github_api_call() {
+	echo ">>> Entering github_api_call()" >&2
+	echo "github_api_call(): external service call took $((SECONDS - __logStart)) ms" >&2
+	__logStart=$SECONDS
     curl --connect-timeout 60 --max-time 60 \
         --silent --location --user "${GITHUB_USER}:${GITHUB_TOKEN}" "$@"
 }
@@ -52,14 +55,17 @@ TEMPFILE=$(mktemp)
 readonly TEMPFILE
 
 function loop_through_artifacts_and_delete() {
+echo ">>> Entering loop_through_artifacts_and_delete()" >&2
 
     # Process all artifacts on this repository, loop on returned "pages".
     artifact_url=${GITHUB_REPO}/actions/artifacts
+	echo "loop_through_artifacts_and_delete(): artifact_url → $artifact_url" >&2
 
     while [[ -n "${artifact_url}" ]]; do
         # Get current page, get response headers in a temporary file.
         json=$(github_api_call --dump-header "${TEMPFILE}" "$artifact_url")
 
+		echo "loop_through_artifacts_and_delete(): json → $json" >&2
         # Get artifact_url of next page. Will be empty if we are at the last page.
         artifact_url=$(grep '^Link:' "$TEMPFILE" | tr ',' '\n' | \
             grep 'rel="next"' | head -1 | sed -e 's/.*<//' -e 's/>.*//')
@@ -68,6 +74,7 @@ function loop_through_artifacts_and_delete() {
         # Number of artifacts on this page:
         count=$(($(jq <<<"${json}" -r '.artifacts | length')))
 
+		echo "loop_through_artifacts_and_delete(): count → $count" >&2
         # Loop on all artifacts on this page.
         for ((i = 0; "${i}" < "${count}"; i++)); do
             # Get the name of artifact and count instances of this name
@@ -75,10 +82,12 @@ function loop_through_artifacts_and_delete() {
             id=$(jq <<<"${json}" -r ".artifacts[$i].id?")
             size=$(($(jq <<<"${json}" -r ".artifacts[$i].size_in_bytes?")))
             printf "Deleting '%s': [%s] : %'d bytes\n" "${name}" "${id}" "${size}"
+			echo "loop_through_artifacts_and_delete(): name → $name" >&2
             github_api_call -X DELETE "${GITHUB_REPO}/actions/artifacts/${id}"
             sleep 1 # There is a GitHub API limit of 5000 calls/hr. This is to limit the API calls below that
         done
     done
+	echo "<<< Exiting loop_through_artifacts_and_delete()" >&2
 }
 
 loop_through_artifacts_and_delete

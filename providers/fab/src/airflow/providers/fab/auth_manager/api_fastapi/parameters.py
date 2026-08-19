@@ -31,7 +31,9 @@ def get_effective_limit(default: int = 100):
 
     :param default: Default limit if not provided by client.
     """
+    log.debug(">>> Entering get_effective_limit(default=%s)", default)
 
+    log.debug("<<< Exiting get_effective_limit(default=%s)", default)
     def _limit(
         limit: int = Query(
             default,

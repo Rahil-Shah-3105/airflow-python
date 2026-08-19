@@ -19,6 +19,7 @@
 
 import { Box, ChakraProvider } from "@chakra-ui/react";
 import type { FC } from "react";
+const logger = console;
 
 import { ChatPage } from "src/components/ChatPage";
 import { NoSession } from "src/components/NoSession";
@@ -60,8 +61,11 @@ const PluginComponent: FC<PluginComponentProps> = ({
  * Chakra semantic tokens handle light/dark mode automatically.
  */
 const WrappedPluginComponent: FC<PluginComponentProps> = (props) => {
+logger.debug(`>>> Entering WrappedPluginComponent(props=${props})`);
   const system = (globalThis as Record<string, unknown>).ChakraUISystem ?? localSystem;
 
+logger.debug(`WrappedPluginComponent(props=${props}): system → ${system}`);
+logger.debug(`<<< Exiting WrappedPluginComponent(props=${props})`);
   return (
     <ChakraProvider value={system}>
       <Box height="100%" minHeight={0}>

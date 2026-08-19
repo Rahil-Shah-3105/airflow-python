@@ -36,12 +36,16 @@ if TYPE_CHECKING:
     from vertexai._genai import types
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _serialize_agent_engine(agent_engine: types.AgentEngine) -> dict[str, Any]:
+    log.debug(">>> Entering _serialize_agent_engine(agent_engine=%s)", agent_engine)
     api_resource = getattr(agent_engine, "api_resource", None)
+    log.debug("_serialize_agent_engine(agent_engine=%s): api_resource → %s", agent_engine, api_resource)
     if api_resource is not None:
         return serialize_value(api_resource)
+    log.debug("<<< Exiting _serialize_agent_engine(agent_engine=%s)", agent_engine)
     return serialize_value(agent_engine)
 
 
@@ -87,6 +91,9 @@ class CreateAgentEngineOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> AgentEngineHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return AgentEngineHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -162,6 +169,20 @@ class GetAgentEngineOperator(GoogleCloudBaseOperator):
         )
         result = _serialize_agent_engine(agent_engine)
         self.log.info("Agent Engine %s was retrieved.", self.agent_engine_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): query_job → %s", self, context, query_job)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): agent_engine_id → %s", self, context, agent_engine_id)
+        log.info("execute(self=%s,context=%s): config → %s", self, context, config)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): operation_name → %s", self, context, operation_name)
+        log.debug("execute(self=%s,context=%s): operation_id → %s", self, context, operation_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): completed_job → %s", self, context, completed_job)
         return result
 
 
@@ -273,6 +294,7 @@ class RunQueryJobOperator(GoogleCloudBaseOperator):
         return serialize_value(completed_job)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise RuntimeError("No event received in trigger callback")
         if event["status"] == "success":

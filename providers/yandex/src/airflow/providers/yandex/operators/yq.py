@@ -26,6 +26,8 @@ from airflow.providers.yandex.links.yq import YQLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class YQExecuteQueryOperator(BaseOperator):
@@ -68,6 +70,9 @@ class YQExecuteQueryOperator(BaseOperator):
     @cached_property
     def hook(self) -> YQHook:
         """Get valid hook."""
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): default_folder_id → %s", self, default_folder_id)
+        log.debug("<<< Exiting hook()")
         return YQHook(
             yandex_conn_id=self.yandex_conn_id,
             default_folder_id=self.folder_id,
@@ -76,18 +81,27 @@ class YQExecuteQueryOperator(BaseOperator):
         )
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.query_id = self.hook.create_query(query_text=self.sql, name=self.name)
 
         # pass to YQLink
         web_link = self.hook.compose_query_web_link(self.query_id)
+        log.debug("execute(self=%s,context=%s): web_link → %s", self, context, web_link)
+        log.debug("execute(context=%s): web_link → %s", context, web_link)
         YQLink.persist(context, web_link)
 
         results = self.hook.wait_results(self.query_id)
+        log.debug("execute(self=%s,context=%s): results → %s", self, context, results)
+        log.debug("execute(context=%s): results → %s", context, results)
         # forget query to avoid 'stop_query' in on_kill
         self.query_id = None
+        log.debug("execute(self=%s,context=%s): self.query_id → %s", self, context, self.query_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return results
 
     def on_kill(self) -> None:
+        log.debug(">>> Entering on_kill()")
         if self.hook is not None and self.query_id is not None:
             self.hook.stop_query(self.query_id)
+            log.debug("<<< Exiting on_kill()")
             self.hook.close()

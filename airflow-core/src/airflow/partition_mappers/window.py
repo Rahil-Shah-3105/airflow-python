@@ -25,6 +25,8 @@ import attrs
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _require_day_one(dt: datetime, window_cls: type) -> None:
@@ -39,12 +41,14 @@ def _require_day_one(dt: datetime, window_cls: type) -> None:
     any day — checking here turns a confusing scheduler-tick crash into
     an explicit signal about the upstream-mapper contract.
     """
+    autoapi_log.debug(">>> Entering _require_day_one(dt=%s,window_cls=%s)", dt, window_cls)
     if dt.day != 1:
         raise ValueError(
             f"{window_cls.__name__} expects a period start on day 1 of the month, "
             f"got {dt.isoformat()}. The paired upstream mapper's decode_downstream "
             "must normalise to day 1."
         )
+        autoapi_log.debug("<<< Exiting _require_day_one(dt=%s,window_cls=%s)", dt, window_cls)
 
 
 def _shift_months(dt: datetime, months: int) -> datetime:
@@ -54,6 +58,8 @@ def _shift_months(dt: datetime, months: int) -> datetime:
     Caller is responsible for ensuring *dt* is on day 1 (see
     :func:`_require_day_one`) so that ``replace(month=...)`` is always valid.
     """
+    autoapi_log.debug(">>> Entering _shift_months(dt=%s,months=%s)", dt, months)
+    autoapi_log.debug("_shift_months(dt=%s,months=%s): total → %s", dt, months, total)
     total = dt.month - 1 + months
     return dt.replace(year=dt.year + total // 12, month=total % 12 + 1)
 
@@ -122,17 +128,25 @@ class Window(ABC):
     expected_decoded_type: ClassVar[type] = str
 
     def __init__(self, *, direction: Window.Direction = Direction.FORWARD) -> None:
+        autoapi_log.debug(">>> Entering __init__(direction=%s)", direction)
+        autoapi_log.debug("__init__(direction=%s): direction → %s", direction, direction)
         self.direction = self.Direction(direction)
+        autoapi_log.debug("<<< Exiting __init__(direction=%s)", direction)
 
     @abstractmethod
     def to_upstream(self, decoded_downstream: Any) -> Iterable[Any]:
         """Yield each decoded upstream item composing *decoded_downstream*."""
+        autoapi_log.debug("<<< Exiting to_upstream(period_start=%s)", period_start)
 
     def serialize(self) -> dict[str, Any]:
         return {"direction": self.direction.value}
 
+    autoapi_log.debug(">>> Entering serialize()")
+    autoapi_log.debug("<<< Exiting serialize()")
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> Window:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(direction=cls.Direction(data["direction"]))
 
 
@@ -194,6 +208,12 @@ class WeekWindow(Window):
     expected_decoded_type: ClassVar[type] = datetime
 
     def to_upstream(self, period_start: datetime) -> Iterable[datetime]:
+        autoapi_log.debug(">>> Entering to_upstream(period_start=%s)", period_start)
+        autoapi_log.debug("to_upstream(period_start=%s): days → %s", period_start, days)
+        autoapi_log.debug("to_upstream(period_start=%s): prev → %s", period_start, prev)
+        autoapi_log.debug("to_upstream(self=%s,period_start=%s): prev → %s", self, period_start, prev)
+        autoapi_log.debug("to_upstream(self=%s,period_start=%s): days → %s", self, period_start, days)
+        autoapi_log.debug("to_upstream(self=%s,period_start=%s): next_start → %s", self, period_start, next_start)
         return _build_directional_steps(period_start, 7, lambda s, i: s + timedelta(days=i), self.direction)
 
 
@@ -210,6 +230,7 @@ class MonthWindow(Window):
     expected_decoded_type: ClassVar[type] = datetime
 
     def to_upstream(self, period_start: datetime) -> Iterable[datetime]:
+        autoapi_log.debug(">>> Entering to_upstream(period_start=%s)", period_start)
         # Not expressible via _build_directional_steps: the member count is not fixed (28-31)
         # and BACKWARD is an open-closed (prev_month_start, anchor] generator, not a
         # shift-then-forward mirror of FORWARD.
@@ -222,10 +243,15 @@ class MonthWindow(Window):
             # previous month's 1st up to and including anchor itself.  This does NOT
             # align to a calendar month: anchor=Mar 1 yields Feb 2…Mar 1 (29 days in
             # 2024), not the full calendar February.
+            autoapi_log.debug("to_upstream(period_start=%s): days → %s", period_start, days)
+            autoapi_log.debug("to_upstream(period_start=%s): prev → %s", period_start, prev)
+            autoapi_log.debug("to_upstream(self=%s,period_start=%s): prev → %s", self, period_start, prev)
+            autoapi_log.debug("to_upstream(self=%s,period_start=%s): days → %s", self, period_start, days)
             prev = _shift_months(period_start, -1)
             days = (period_start - prev).days
             return (prev + timedelta(days=i + 1) for i in range(days))
         next_start = _shift_months(period_start, 1)
+        autoapi_log.debug("to_upstream(self=%s,period_start=%s): next_start → %s", self, period_start, next_start)
         days = (next_start - period_start).days
         return (period_start + timedelta(days=i) for i in range(days))
 
@@ -247,6 +273,8 @@ class YearWindow(Window):
 
     def to_upstream(self, period_start: datetime) -> Iterable[datetime]:
         _require_day_one(period_start, type(self))
+        autoapi_log.debug(">>> Entering to_upstream(decoded_downstream=%s)", decoded_downstream)
+        autoapi_log.debug("<<< Exiting to_upstream(decoded_downstream=%s)", decoded_downstream)
         return _build_directional_steps(period_start, 12, _shift_months, self.direction)
 
 
@@ -257,6 +285,7 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
     Validates each element for type and non-emptiness (with index reporting)
     before collapsing into a frozenset, then checks the result is non-empty.
     """
+    autoapi_log.debug(">>> Entering _convert_segments(segments=%s)", segments)
     validated: list[str] = []
     for i, item in enumerate(segments):
         if not isinstance(item, str):
@@ -269,8 +298,10 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
             )
         validated.append(item)
     result = frozenset(validated)
+    autoapi_log.debug("_convert_segments(segments=%s): result → %s", segments, result)
     if not result:
         raise ValueError("SegmentWindow requires at least one segment key; got an empty iterable.")
+    autoapi_log.debug("<<< Exiting _convert_segments(segments=%s)", segments)
     return result
 
 
@@ -303,6 +334,7 @@ class SegmentWindow(Window):
         return self._segments
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         return {"segments": sorted(self._segments)}
 
     @classmethod

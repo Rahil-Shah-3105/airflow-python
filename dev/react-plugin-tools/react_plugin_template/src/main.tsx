@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -33,12 +34,15 @@ export interface PluginComponentProps {
  * Main plugin component
  */
 const PluginComponent: FC<PluginComponentProps> = (props) => {
+logger.debug(`>>> Entering PluginComponent(props=${props})`);
 
   // Use the globalChakraUISystem provided by the Airflow Core UI,
   // so the plugin has a consistent theming with the host Airflow UI,
   // fallback to localSystem for local development.
   const system = (globalThis.ChakraUISystem) ?? localSystem;
+logger.debug(`PluginComponent(props=${props}): system → ${system}`);
 
+logger.debug(`<<< Exiting PluginComponent(props=${props})`);
   return (
     <ChakraProvider value={system}>
       <ColorModeProvider>

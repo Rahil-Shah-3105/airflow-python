@@ -27,16 +27,22 @@ import re
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, read_airflow_version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def update_version(pattern: re.Pattern, v: str, file_path: Path):
+    logger.debug(">>> Entering update_version(pattern=%s,v=%s,file_path=%s)", pattern, v, file_path)
     print(f"Checking {pattern} in {file_path}")
     with file_path.open("r+") as f:
         file_content = f.read()
+        logger.debug("update_version(pattern=%s,v=%s,file_path=%s): file_content → %s", pattern, v, file_path, file_content)
         if not pattern.search(file_content):
             raise RuntimeError(f"Pattern {pattern!r} doesn't found in {file_path!r} file")
         new_content = pattern.sub(rf"\g<1>{v}\g<2>", file_content)
+        logger.debug("update_version(pattern=%s,v=%s,file_path=%s): new_content → %s", pattern, v, file_path, new_content)
         if file_content == new_content:
+            logger.debug("<<< Exiting update_version(pattern=%s,v=%s,file_path=%s)", pattern, v, file_path)
             return
         print("    Updated.")
         f.seek(0)

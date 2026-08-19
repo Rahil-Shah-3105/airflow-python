@@ -19,23 +19,31 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from importlib import import_module
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_serde_serialize() -> Callable[[Any], Any]:
+    log.debug(">>> Entering get_serde_serialize()")
     try:
         return import_module("airflow.sdk.serde").serialize
     except ImportError:
+        log.error("Exception in get_serde_serialize()", exc_info=True)
+        log.debug("<<< Exiting get_serde_serialize()")
         return import_module("airflow.serialization.serde").serialize
 
 
 def validate_deferrable_databricks_retry_args(retry_args: Mapping[str, Any] | None, *, owner: str) -> None:
     """Validate retry args that need to cross the trigger serialization boundary."""
+    log.debug(">>> Entering validate_deferrable_databricks_retry_args(retry_args=%s,owner=%s)", retry_args, owner)
     if retry_args is None:
+        log.debug("<<< Exiting validate_deferrable_databricks_retry_args(retry_args=%s,owner=%s)", retry_args, owner)
         return
 
     try:
         get_serde_serialize()(retry_args)
     except (AttributeError, RecursionError, TypeError, ValueError) as err:
+        log.error("Exception in validate_deferrable_databricks_retry_args(retry_args=%s,owner=%s): %s", retry_args, owner, str(err), exc_info=True)
         raise ValueError(
             f"{owner} does not support non-serializable retry_args/databricks_retry_args "
             "when deferrable=True. "

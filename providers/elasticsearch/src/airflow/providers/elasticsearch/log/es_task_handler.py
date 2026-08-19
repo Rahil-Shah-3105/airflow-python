@@ -92,11 +92,14 @@ TASK_LOG_FIELDS = ["timestamp", "event", "level", "chan", "logger", "error_detai
 
 def _deduplicate_fields(fields: Iterable[str]) -> list[str]:
     """Return non-empty field names in order without duplicates."""
+    logger.debug(">>> Entering _deduplicate_fields(fields=%s)", fields)
+    logger.debug("<<< Exiting _deduplicate_fields(fields=%s)", fields)
     return list(dict.fromkeys(field for field in fields if field))
 
 
 def _format_error_detail(error_detail: Any) -> str | None:
     """Render the structured ``error_detail`` written by the Airflow 3 supervisor as a traceback string."""
+    logger.debug(">>> Entering _format_error_detail(error_detail=%s)", error_detail)
     if not error_detail:
         return None
     if not isinstance(error_detail, list):
@@ -115,15 +118,20 @@ def _format_error_detail(error_detail: Any) -> str | None:
                 f'  File "{frame.get("filename", "<unknown>")}", line {frame.get("lineno", "?")}, in {frame.get("name", "<unknown>")}'
             )
         exc_type = exc_info.get("exc_type", "")
+        logger.debug("_format_error_detail(error_detail=%s): exc_type → %s", error_detail, exc_type)
         exc_value = exc_info.get("exc_value", "")
+        logger.debug("_format_error_detail(error_detail=%s): exc_value → %s", error_detail, exc_value)
         if exc_type:
             lines.append(f"{exc_type}: {exc_value}" if exc_value else exc_type)
+    logger.debug("<<< Exiting _format_error_detail(error_detail=%s)", error_detail)
     return "\n".join(lines)
 
 
 def _build_log_fields(hit_dict: dict[str, Any]) -> dict[str, Any]:
     """Filter an ES hit to ``TASK_LOG_FIELDS`` and ensure compatibility with StructuredLogMessage."""
+    logger.debug(">>> Entering _build_log_fields(hit_dict=%s)", hit_dict)
     fields = {k: v for k, v in hit_dict.items() if k.lower() in TASK_LOG_FIELDS or k == "@timestamp"}
+    logger.debug("_build_log_fields(hit_dict=%s): fields → %s", hit_dict, fields)
 
     # Map @timestamp to timestamp
     if "@timestamp" in fields and "timestamp" not in fields:
@@ -140,6 +148,7 @@ def _build_log_fields(hit_dict: dict[str, Any]) -> dict[str, Any]:
     # Clean up error_detail if it's empty
     if "error_detail" in fields and not fields["error_detail"]:
         fields.pop("error_detail")
+    logger.debug("<<< Exiting _build_log_fields(hit_dict=%s)", hit_dict)
     return fields
 
 
@@ -152,10 +161,14 @@ def _safe_build_structured_log_message(hit_dict: dict[str, Any]) -> StructuredLo
     log-fetch request. Fall back to a stringified event, mirroring the fallback used for
     unparsable raw log lines in ``_log_stream_to_parsed_log_stream``.
     """
+    logger.debug(">>> Entering _safe_build_structured_log_message(hit_dict=%s)", hit_dict)
     fields = _build_log_fields(hit_dict)
+    logger.debug("_safe_build_structured_log_message(hit_dict=%s): fields → %s", hit_dict, fields)
     try:
+        logger.debug("<<< Exiting _safe_build_structured_log_message(hit_dict=%s)", hit_dict)
         return StructuredLogMessage(**fields)
     except ValidationError:
+        logger.debug("_safe_build_structured_log_message(hit_dict=%s): event → %s", hit_dict, event)
         logger.debug(
             "Failed to parse stored log entry into StructuredLogMessage; falling back to "
             "stringified event. Offending fields: %s",
@@ -190,9 +203,12 @@ def getattr_nested(obj, item, default):
 
     :meta private:
     """
+    logger.debug(">>> Entering getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default)
     try:
         return attrgetter(item)(obj)
     except AttributeError:
+        logger.error("Exception in getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default, exc_info=True)
+        logger.debug("<<< Exiting getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default)
         return default
 
 

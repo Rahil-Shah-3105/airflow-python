@@ -64,12 +64,14 @@ with DAG(
     # [START howto_operator_python]
     def print_context(ds=None, **kwargs):
         """Print the Airflow context and ds variable from the context."""
+        log.debug(">>> Entering print_context(ds=%s)", ds)
         print("::group::All kwargs")
         pprint(kwargs)
         print("::endgroup::")
         print("::group::Context variable ds")
         print(ds)
         print("::endgroup::")
+        log.debug("<<< Exiting print_context(ds=%s)", ds)
         return "Whatever you return gets printed in the logs"
 
     run_this = PythonOperator(task_id="print_the_context", python_callable=print_context)
@@ -77,7 +79,9 @@ with DAG(
 
     # [START howto_operator_python_render_sql]
     def log_sql(**kwargs):
+        log.debug(">>> Entering log_sql()")
         log.info("Python task decorator query: %s", str(kwargs["templates_dict"]["query"]))
+        log.debug("<<< Exiting log_sql()")
 
     log_the_sql = PythonOperator(
         task_id="log_sql_query",
@@ -91,7 +95,9 @@ with DAG(
     # Generate 5 sleeping tasks, sleeping from 0.0 to 0.4 seconds respectively
     def my_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
+        log.debug(">>> Entering my_sleeping_function(random_base=%s)", random_base)
         time.sleep(random_base)
+        log.debug("<<< Exiting my_sleeping_function(random_base=%s)", random_base)
 
     for i in range(5):
         sleeping_task = PythonOperator(
@@ -106,7 +112,9 @@ with DAG(
     # Asynchronous callables are natively supported since Airflow 3.2+
     async def my_async_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
+        log.debug(">>> Entering my_async_sleeping_function(random_base=%s)", random_base)
         await asyncio.sleep(random_base)
+        log.debug("<<< Exiting my_async_sleeping_function(random_base=%s)", random_base)
 
     for i in range(5):
         async_sleeping_task = PythonOperator(
@@ -126,6 +134,7 @@ with DAG(
         Importing at the function level ensures that it will not attempt to import the
         library before it is installed.
         """
+        log.debug(">>> Entering callable_virtualenv()")
         from time import sleep
 
         from colorama import Back, Fore, Style
@@ -138,6 +147,7 @@ with DAG(
             print(Style.DIM + "Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.debug("<<< Exiting callable_virtualenv()")
 
     virtualenv_task = PythonVirtualenvOperator(
         task_id="virtualenv_python",
@@ -157,6 +167,7 @@ with DAG(
         Importing at the module level ensures that it will not attempt to import the
         library before it is installed.
         """
+        log.debug(">>> Entering callable_external_python()")
         import sys
         from time import sleep
 
@@ -166,6 +177,7 @@ with DAG(
             print("Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.debug("<<< Exiting callable_external_python()")
 
     external_python_task = ExternalPythonOperator(
         task_id="external_python",

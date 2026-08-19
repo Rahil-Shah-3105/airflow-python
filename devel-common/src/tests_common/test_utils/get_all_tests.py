@@ -22,6 +22,8 @@ from __future__ import annotations
 
 import sys
 from xml.etree import ElementTree
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def last_replace(s, old, new, number_of_occurrences):
@@ -34,7 +36,10 @@ def last_replace(s, old, new, number_of_occurrences):
     :param number_of_occurrences: how many occurrences should be replaced
     :return: string with last n occurrences replaced
     """
+    autoapi_log.debug(">>> Entering last_replace(s=%s,old=%s,new=%s,number_of_occurrences=%s)", s, old, new, number_of_occurrences)
+    autoapi_log.debug("last_replace(s=%s,old=%s,new=%s,number_of_occurrences=%s): list_of_components → %s", s, old, new, number_of_occurrences, list_of_components)
     list_of_components = s.rsplit(old, number_of_occurrences)
+    autoapi_log.debug("<<< Exiting last_replace(s=%s,old=%s,new=%s,number_of_occurrences=%s)", s, old, new, number_of_occurrences)
     return new.join(list_of_components)
 
 
@@ -45,17 +50,28 @@ def print_all_cases(xunit_test_file_path):
     :param xunit_test_file_path: path of the xunit file
     :return: None
     """
+    autoapi_log.debug(">>> Entering print_all_cases(xunit_test_file_path=%s)", xunit_test_file_path)
+    autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): text → %s", xunit_test_file_path, text)
+    autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): root → %s", xunit_test_file_path, root)
+    autoapi_log.warning("print_all_cases(xunit_test_file_path=%s): root → %s", xunit_test_file_path, root)
     with open(xunit_test_file_path) as file:
+        autoapi_log.error("Exception in print_all_cases(xunit_test_file_path=%s)", xunit_test_file_path, exc_info=True)
         text = file.read()
 
     root = ElementTree.fromstring(text)
 
     test_cases = root.findall(".//testcase")
+    autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): test_cases → %s", xunit_test_file_path, test_cases)
+    autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): classes → %s", xunit_test_file_path, classes)
+    autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): modules → %s", xunit_test_file_path, modules)
     classes = set()
     modules = set()
 
     for test_case in test_cases:
         the_module = test_case["classname"].rpartition(".")[0]
+        autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): the_module → %s", xunit_test_file_path, the_module)
+        autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): the_class → %s", xunit_test_file_path, the_class)
+        autoapi_log.debug("print_all_cases(xunit_test_file_path=%s): test_method → %s", xunit_test_file_path, test_method)
         the_class = last_replace(test_case.get("classname"), ".", ":", 1)
         test_method = test_case.get("name")
         modules.add(the_module)
@@ -67,6 +83,7 @@ def print_all_cases(xunit_test_file_path):
 
     for the_module in modules:
         print(the_module)
+        autoapi_log.debug("<<< Exiting print_all_cases(xunit_test_file_path=%s)", xunit_test_file_path)
 
 
 if __name__ == "__main__":

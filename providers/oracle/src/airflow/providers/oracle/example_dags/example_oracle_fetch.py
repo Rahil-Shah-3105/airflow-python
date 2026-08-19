@@ -23,6 +23,8 @@ from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.operators.python import PythonOperator
 from airflow.providers.oracle.hooks.oracle import OracleHook
+import logging
+logger = logging.getLogger(__name__)
 
 DOC = """
 ### Example: Simple Oracle fetch
@@ -38,17 +40,27 @@ into XCom for downstream tasks. Adapt this pattern for your transfers.
 
 def fetch_rows():
     """Fetch sample rows from Oracle table DEMO_TABLE."""
+    logger.debug(">>> Entering fetch_rows()")
+    import time; __log_start = time.time()
     hook = OracleHook(oracle_conn_id="oracle_default")
     sql = "SELECT id, name FROM demo_table WHERE ROWNUM <= 5"
+    logger.debug("fetch_rows(): hook → %s", hook)
+    logger.debug("fetch_rows(): sql → %s", sql)
+    logger.debug("fetch_rows(): rows → %s", rows)
+    logger.info("fetch_rows()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
     rows = hook.get_records(sql)
+    logger.debug("<<< Exiting fetch_rows()")
     return rows
 
 
 def print_rows(ti=None):
     """Print rows pulled from Oracle."""
+    logger.debug(">>> Entering print_rows(ti=%s)", ti)
     rows = ti.xcom_pull(task_ids="fetch_rows")
+    logger.debug("print_rows(ti=%s): rows → %s", ti, rows)
     for r in rows or []:
         print(r)
+        logger.debug("<<< Exiting print_rows(ti=%s)", ti)
 
 
 with DAG(

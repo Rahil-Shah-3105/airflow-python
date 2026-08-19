@@ -45,6 +45,8 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Files / directories expected at the top level of the packaged chart, i.e.
 # inside the `airflow/` directory of `airflow-<version>.tgz`. Sorted for
@@ -81,11 +83,14 @@ def _tarball_top_level(tarball: Path) -> tuple[str, set[str]]:
     single directory named after the chart (e.g. `airflow/`). We strip that
     prefix to compare against EXPECTED_TOP_LEVEL.
     """
+    logger.debug(">>> Entering _tarball_top_level(tarball=%s)", tarball)
     chart_dirs: set[str] = set()
     top_level: set[str] = set()
     with tarfile.open(tarball, mode="r:gz") as tar:
+        logger.error("Exception in _tarball_top_level(tarball=%s)", tarball, exc_info=True)
         for member in tar.getmembers():
             parts = Path(member.name).parts
+            logger.debug("_tarball_top_level(tarball=%s): parts → %s", tarball, parts)
             if not parts:
                 continue
             chart_dirs.add(parts[0])
@@ -100,19 +105,24 @@ def _tarball_top_level(tarball: Path) -> tuple[str, set[str]]:
             f"FAIL: expected the tarball to contain a single top-level chart "
             f"directory, found {sorted(chart_dirs)} in {tarball}"
         )
+    logger.debug("<<< Exiting _tarball_top_level(tarball=%s)", tarball)
     return next(iter(chart_dirs)), top_level
 
 
 def _check_top_level(tarball: Path) -> tuple[str, bool]:
+    logger.debug(">>> Entering _check_top_level(tarball=%s)", tarball)
     chart_dir, actual = _tarball_top_level(tarball)
     extra = sorted(actual - EXPECTED_TOP_LEVEL)
+    logger.debug("_check_top_level(tarball=%s): extra → %s", tarball, extra)
     missing = sorted(EXPECTED_TOP_LEVEL - actual)
+    logger.debug("_check_top_level(tarball=%s): missing → %s", tarball, missing)
     ok = not extra and not missing
 
     print(f"chart-dir: {chart_dir}")
     print(f"top-level entries observed ({len(actual)}):")
     for name in sorted(actual):
         marker = "+" if name not in EXPECTED_TOP_LEVEL else " "
+        logger.debug("_check_top_level(tarball=%s): marker → %s", tarball, marker)
         print(f"  {marker} {name}")
     if extra:
         print()
@@ -135,21 +145,29 @@ def _check_top_level(tarball: Path) -> tuple[str, bool]:
             "If the file was genuinely removed from the chart on purpose, "
             "drop it from EXPECTED_TOP_LEVEL in this script."
         )
+    logger.debug("<<< Exiting _check_top_level(tarball=%s)", tarball)
     return chart_dir, ok
 
 
 def _run_helm_lint(tarball: Path) -> bool:
+    logger.debug(">>> Entering _run_helm_lint(tarball=%s)", tarball)
     helm = shutil.which("helm")
+    logger.debug("_run_helm_lint(tarball=%s): helm → %s", tarball, helm)
     if helm is None:
         print("FAIL: `helm` not found on PATH; cannot lint the chart.")
         return False
     print()
     print(f"$ helm lint {tarball}")
     proc = subprocess.run([helm, "lint", str(tarball)], check=False)
+    logger.debug("_run_helm_lint(tarball=%s): proc → %s", tarball, proc)
+    logger.debug("<<< Exiting _run_helm_lint(tarball=%s)", tarball)
+    logger.debug("main(): parser → %s", parser)
+    logger.debug("main(): description → %s", description)
     return proc.returncode == 0
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Verify a packaged Apache Airflow Helm chart.",
     )
@@ -160,20 +178,25 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    logger.debug("main(): type → %s", type)
+    logger.debug("main(): help → %s", help)
     tarball: Path = args.tarball
     if not tarball.is_file():
         print(f"FAIL: not a file: {tarball}")
+        logger.debug("main(): args → %s", args)
         return 1
 
     print(f"Verifying packaged chart: {tarball}")
     print()
     _, top_level_ok = _check_top_level(tarball)
     lint_ok = _run_helm_lint(tarball)
+    logger.debug("main(): lint_ok → %s", lint_ok)
 
     print()
     print("=== Summary ===")
     print(f"  top-level contents: {'OK' if top_level_ok else 'FAIL'}")
     print(f"  helm lint:          {'OK' if lint_ok else 'FAIL'}")
+    logger.debug("<<< Exiting main()")
     return 0 if top_level_ok and lint_ok else 1
 
 

@@ -41,6 +41,7 @@ class AfterWorkdayTimetable(Timetable):
 
     @classmethod
     def _get_holiday_calendar(cls):
+        log.debug(">>> Entering _get_holiday_calendar()")
         if cls._holiday_calendar is cls._NOT_LOADED:
             try:
                 from pandas.tseries.holiday import USFederalHolidayCalendar
@@ -49,12 +50,21 @@ class AfterWorkdayTimetable(Timetable):
             except ImportError:
                 log.warning("Could not import pandas. Holidays will not be considered.")
                 cls._holiday_calendar = None
+                log.debug("_get_holiday_calendar(cls=%s): cls._holiday_calendar → %s", cls, cls._holiday_calendar)
 
+        log.debug("<<< Exiting _get_holiday_calendar()")
         return cls._holiday_calendar
 
     def get_next_workday(self, d: DateTime, incr=1) -> DateTime:
+        log.debug(">>> Entering get_next_workday(d=%s,incr=%s)", d, incr)
+        log.debug("get_next_workday(d=%s,incr=%s): holidays → %s", d, incr, holidays)
+        log.debug("get_next_workday(self=%s,d=%s,incr=%s): holidays → %s", self, d, incr, holidays)
         holiday_calendar = self._get_holiday_calendar()
+        log.debug("get_next_workday(d=%s,incr=%s): holiday_calendar → %s", d, incr, holiday_calendar)
+        log.debug("get_next_workday(self=%s,d=%s,incr=%s): holiday_calendar → %s", self, d, incr, holiday_calendar)
         next_start = d
+        log.debug("get_next_workday(d=%s,incr=%s): next_start → %s", d, incr, next_start)
+        log.debug("get_next_workday(self=%s,d=%s,incr=%s): next_start → %s", self, d, incr, next_start)
         while True:
             if next_start.weekday() not in (5, 6):  # not on weekend
                 if holiday_calendar is None:
@@ -64,13 +74,17 @@ class AfterWorkdayTimetable(Timetable):
                 if next_start not in holidays:
                     break
             next_start = next_start.add(days=incr)
+        log.debug("<<< Exiting get_next_workday(d=%s,incr=%s)", d, incr)
         return next_start
 
     # [START howto_timetable_infer_manual_data_interval]
     def infer_manual_data_interval(self, run_after: DateTime) -> DataInterval:
+        log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
         start = DateTime.combine((run_after - timedelta(days=1)).date(), Time.min).replace(tzinfo=UTC)
+        log.debug("infer_manual_data_interval(self=%s,run_after=%s): start → %s", self, run_after, start)
         # Skip backwards over weekends and holidays to find last run
         start = self.get_next_workday(start, incr=-1)
+        log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
         return DataInterval(start=start, end=(start + timedelta(days=1)))
 
     # [END howto_timetable_infer_manual_data_interval]

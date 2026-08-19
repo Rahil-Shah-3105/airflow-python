@@ -33,6 +33,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _BashDecoratedOperator(DecoratedOperator, BashOperator):
@@ -80,16 +82,22 @@ class _BashDecoratedOperator(DecoratedOperator, BashOperator):
         )
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): kwargs → %s", context, kwargs)
+        log.debug("execute(self=%s,context=%s): kwargs → %s", self, context, kwargs)
         context_merge(context, self.op_kwargs)
         kwargs = determine_kwargs(self.python_callable, self.op_args, context)
 
         self.bash_command = self.python_callable(*self.op_args, **kwargs)
+        log.debug("execute(context=%s): bash_command → %s", context, bash_command)
 
         if not isinstance(self.bash_command, str) or self.bash_command.strip() == "":
             raise TypeError("The returned value from the TaskFlow callable must be a non-empty string.")
 
         self._is_inline_cmd = self._is_inline_command(bash_command=self.bash_command)
+        log.debug("execute(context=%s): self._is_inline_cmd → %s", context, self._is_inline_cmd)
         self.render_template_fields(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return super().execute(context)
 
 

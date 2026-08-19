@@ -531,6 +531,7 @@ def ti_update_state(
 
 
 def _emit_task_span(ti, state):
+    log.debug(">>> Entering _emit_task_span(ti=%s,state=%s)", ti, state)
     # just to be safe
     if not ti.dag_run:
         return
@@ -539,6 +540,7 @@ def _emit_task_span(ti, state):
     if not isinstance(ti.context_carrier, dict):
         return
     dr_ctx = TraceContextTextMapPropagator().extract(ti.dag_run.context_carrier)
+    log.debug("_emit_task_span(ti=%s,state=%s): dr_ctx → %s", ti, state, dr_ctx)
 
     # Skip if the run was head-sampled out, so every span in the run agrees with the
     # carrier's decision. A parent-based sampler would already drop this child span,
@@ -547,7 +549,16 @@ def _emit_task_span(ti, state):
     # An invalid/empty carrier (legacy/NULL) recorded no decision, so it falls through
     # and still emits — preserving prior behavior.
     dr_span_context = trace.get_current_span(context=dr_ctx).get_span_context()
+    log.debug("_emit_task_span(ti=%s,state=%s): dr_span_context → %s", ti, state, dr_span_context)
+    log.debug("_emit_task_span(ti=%s,state=%s): context → %s", ti, state, context)
+    log.debug("_emit_task_span(ti=%s,state=%s): start_time → %s", ti, state, start_time)
+    log.debug("_emit_task_span(ti=%s,state=%s): ti_ctx → %s", ti, state, ti_ctx)
+    log.debug("_emit_task_span(ti=%s,state=%s): ti_span → %s", ti, state, ti_span)
+    log.debug("_emit_task_span(ti=%s,state=%s): span_context → %s", ti, state, span_context)
+    log.debug("_emit_task_span(ti=%s,state=%s): start_time_candidates → %s", ti, state, start_time_candidates)
+    log.debug("_emit_task_span(ti=%s,state=%s): name → %s", ti, state, name)
     if dr_span_context.is_valid and not dr_span_context.trace_flags.sampled:
+        log.debug("<<< Exiting _emit_task_span(ti=%s,state=%s)", ti, state)
         return
 
     ti_ctx = TraceContextTextMapPropagator().extract(ti.context_carrier)
@@ -557,7 +568,9 @@ def _emit_task_span(ti, state):
     name = f"task_run.{ti.task_id}"
     if ti.map_index >= 0:
         name += f"[{ti.map_index}]"
+        log.debug("_emit_task_span(ti=%s,state=%s): span → %s", ti, state, span)
     with override_ids(span_context.trace_id, span_context.span_id):
+        log.error("Exception in _emit_task_span(ti=%s,state=%s)", ti, state, exc_info=True)
         span = tracer.start_span(
             name=name,
             start_time=int(min(start_time_candidates).timestamp() * 1e9),
@@ -581,19 +594,25 @@ def _emit_task_span(ti, state):
 
 
 def _handle_fail_fast_for_dag(ti: TI, dag_id: str, session: SessionDep, dag_bag: DagBagDep) -> None:
+    log.debug(">>> Entering _handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s)", ti, dag_id, session, dag_bag)
     dr = ti.dag_run
 
     # Check fail_fast from DagModel (simple column lookup) - early exit if False
     # This avoids loading 5-50 MB SerializedDAG in 99% of cases
     fail_fast = session.scalar(select(DagModel.fail_fast).where(DagModel.dag_id == dag_id))
+    log.debug("_handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s): fail_fast → %s", ti, dag_id, session, dag_bag, fail_fast)
     if not fail_fast:
+        log.debug("<<< Exiting _handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s)", ti, dag_id, session, dag_bag)
         return
 
     # Only load SerializedDAG when fail_fast=True (rare case ~1%)
     ser_dag = dag_bag.get_dag_for_run(dag_run=dr, session=session)
+    log.debug("_handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s): ser_dag → %s", ti, dag_id, session, dag_bag, ser_dag)
     if ser_dag:
         task_dict = getattr(ser_dag, "task_dict")
+        log.debug("_handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s): task_dict → %s", ti, dag_id, session, dag_bag, task_dict)
         task_teardown_map = {k: v.is_teardown for k, v in task_dict.items()}
+        log.debug("_handle_fail_fast_for_dag(ti=%s,dag_id=%s,session=%s,dag_bag=%s): task_teardown_map → %s", ti, dag_id, session, dag_bag, task_teardown_map)
         _stop_remaining_tasks(task_instance=ti, task_teardown_map=task_teardown_map, session=session)
 
 
@@ -605,6 +624,7 @@ def _validate_outlet_event_partition_keys(outlet_events: list[dict[str, Any]]) -
     if any per-emission partition key is empty/whitespace-only or exceeds the
     ``ID_LEN`` column width used in the metadata database.
     """
+    log.debug(">>> Entering _validate_outlet_event_partition_keys(outlet_events=%s)", outlet_events)
     for event in outlet_events:
         if (pk := event.get("partition_key")) is None:
             continue
@@ -616,6 +636,7 @@ def _validate_outlet_event_partition_keys(outlet_events: list[dict[str, Any]]) -
             raise InvalidPartitionKeyError(
                 f"partition_key in outlet event must be at most {ID_LEN} characters; got {len(pk)}."
             )
+            log.debug("<<< Exiting _validate_outlet_event_partition_keys(outlet_events=%s)", outlet_events)
 
 
 def _create_ti_state_update_query_and_update_state(
@@ -861,6 +882,8 @@ def _raise_ti_not_in_live_table(task_instance_id: UUID, session: SessionDep) -> 
     if session.scalar(
         select(func.count(TIH.task_instance_id)).where(TIH.task_instance_id == task_instance_id)
     ):
+        log.debug("_raise_ti_not_in_live_table(task_instance_id=%s,session=%s): detail → %s", task_instance_id, session, detail)
+        log.debug("_raise_ti_not_in_live_table(task_instance_id=%s,session=%s): status_code → %s", task_instance_id, session, status_code)
         log.error("TaskInstance not in live table but archived in history", ti_id=str(task_instance_id))
         raise HTTPException(
             status_code=status.HTTP_410_GONE,
@@ -877,6 +900,7 @@ def _raise_ti_not_in_live_table(task_instance_id: UUID, session: SessionDep) -> 
             "message": "Task Instance not found",
         },
     )
+    log.debug("<<< Exiting _raise_ti_not_in_live_table(task_instance_id=%s,session=%s)", task_instance_id, session)
 
 
 @ti_id_router.put(
@@ -1261,6 +1285,8 @@ def get_task_instance_states(
         for task in results
     ]
 
+    log.debug("get_task_instance_breadcrumbs(dag_id=%s,run_id=%s,session=%s): result → %s", dag_id, run_id, session, result)
+    log.debug("<<< Exiting get_task_instance_breadcrumbs(dag_id=%s,run_id=%s,session=%s)", dag_id, run_id, session)
     return TaskStatesResponse(task_states=run_id_task_state_map)
 
 
@@ -1273,14 +1299,17 @@ def get_task_instance_breadcrumbs(dag_id: str, run_id: str, session: SessionDep)
     ).mappings()
 
     def _iter_breadcrumbs() -> Iterator[dict[str, Any]]:
+        log.debug(">>> Entering _iter_breadcrumbs()")
         for row in result:
             yield {str(k): v for k, v in row.items()}
+            log.debug("<<< Exiting _iter_breadcrumbs()")
 
     return TaskBreadcrumbsResponse(breadcrumbs=_iter_breadcrumbs())
 
 
 def _is_eligible_to_retry(state: str, try_number: int, max_tries: int) -> bool:
     """Is task instance is eligible for retry."""
+    log.debug(">>> Entering _is_eligible_to_retry(state=%s,try_number=%s,max_tries=%s)", state, try_number, max_tries)
     if state == TaskInstanceState.RESTARTING:
         # If a task is cleared when running, it goes into RESTARTING state and is always
         # eligible for retry
@@ -1288,6 +1317,7 @@ def _is_eligible_to_retry(state: str, try_number: int, max_tries: int) -> bool:
 
     # max_tries is initialised with the retries defined at task level, we do not need to explicitly ask for
     # retries from the task SDK now, we can handle using max_tries
+    log.debug("<<< Exiting _is_eligible_to_retry(state=%s,try_number=%s,max_tries=%s)", state, try_number, max_tries)
     return max_tries != 0 and try_number <= max_tries
 
 

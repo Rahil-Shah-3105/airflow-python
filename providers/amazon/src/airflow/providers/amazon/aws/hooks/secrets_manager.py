@@ -21,6 +21,8 @@ import base64
 import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class SecretsManagerHook(AwsBaseHook):
@@ -39,6 +41,8 @@ class SecretsManagerHook(AwsBaseHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(client_type="secretsmanager", *args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def get_secret(self, secret_name: str) -> str | bytes:
         """
@@ -52,13 +56,19 @@ class SecretsManagerHook(AwsBaseHook):
         :param secret_name: name of the secrets.
         :return: Union[str, bytes] with the information about the secrets
         """
+        log.debug(">>> Entering get_secret(secret_name=<redacted>)")
         # Depending on whether the secret is a string or binary, one of
         # these fields will be populated.
+        log.debug("get_secret(secret_name=<redacted>): secret → <redacted>")
+        log.warning("get_secret(self=%s,secret_name=<redacted>): secret → %s", self, secret)
         get_secret_value_response = self.get_conn().get_secret_value(SecretId=secret_name)
+        log.debug("get_secret(self=%s,secret_name=<redacted>): get_secret_value_response → %s", self, get_secret_value_response)
+        log.debug("get_secret(secret_name=<redacted>): get_secret_value_response → <redacted>")
         if "SecretString" in get_secret_value_response:
             secret = get_secret_value_response["SecretString"]
         else:
             secret = base64.b64decode(get_secret_value_response["SecretBinary"])
+        log.debug("<<< Exiting get_secret(secret_name=<redacted>)")
         return secret
 
     def get_secret_as_dict(self, secret_name: str) -> dict:
@@ -68,4 +78,6 @@ class SecretsManagerHook(AwsBaseHook):
         :param secret_name: name of the secrets.
         :return: dict with the information about the secrets
         """
+        log.debug(">>> Entering get_secret_as_dict(secret_name=<redacted>)")
+        log.debug("<<< Exiting get_secret_as_dict(secret_name=<redacted>)")
         return json.loads(self.get_secret(secret_name))

@@ -21,10 +21,13 @@ import { useTranslation } from "react-i18next";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 
 export const TriggererInfo = ({ taskInstance }: { readonly taskInstance: TaskInstanceResponse }) => {
+logger.debug(`>>> Entering TriggererInfo(taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation();
 
+logger.debug(`<<< Exiting TriggererInfo(taskInstance=${taskInstance})`);
   return (
     <Box py={1}>
       <Heading py={1} size="sm">

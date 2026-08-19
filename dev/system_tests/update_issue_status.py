@@ -23,6 +23,8 @@ from pathlib import Path
 import rich_click as click
 from github import Github, Issue
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -88,19 +90,27 @@ option_start_from = click.option(
 
 
 def process_paths_from_body(body: str, dry_run: bool, verbose: bool) -> tuple[str, int, int, int, int]:
+    logger.debug(">>> Entering process_paths_from_body(body=%s,dry_run=%s,verbose=%s)", body, dry_run, verbose)
     count_re_added = 0
+    logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): count_re_added → %s", body, dry_run, verbose, count_re_added)
     count_completed = 0
+    logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): count_completed → %s", body, dry_run, verbose, count_completed)
     count_done = 0
+    logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): count_done → %s", body, dry_run, verbose, count_done)
     count_all = 0
+    logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): count_all → %s", body, dry_run, verbose, count_all)
     new_body = []
+    logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): new_body → %s", body, dry_run, verbose, new_body)
     for line in body.splitlines(keepends=True):
         if line.startswith("- ["):
             if verbose:
                 console.print(line)
             path = SOURCE_DIR_PATH / line[len("- [ ] ") :].strip().split(" ")[0]
+            logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): path → %s", body, dry_run, verbose, path)
             if path.exists():
                 count_all += 1
                 prefix = ""
+                logger.debug("process_paths_from_body(body=%s,dry_run=%s,verbose=%s): prefix → %s", body, dry_run, verbose, prefix)
                 if line.startswith("- [x]"):
                     if dry_run:
                         prefix = "(changed) "
@@ -118,6 +128,7 @@ def process_paths_from_body(body: str, dry_run: bool, verbose: bool) -> tuple[st
         else:
             if not dry_run:
                 new_body.append(line)
+    logger.debug("<<< Exiting process_paths_from_body(body=%s,dry_run=%s,verbose=%s)", body, dry_run, verbose)
     return "".join(new_body), count_re_added, count_completed, count_done, count_all
 
 

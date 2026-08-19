@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryDataTransferServiceTransferRunSensor(BaseSensorOperator):
@@ -106,8 +107,11 @@ class BigQueryDataTransferServiceTransferRunSensor(BaseSensorOperator):
         self.location = location
 
     def _normalize_state_list(self, states) -> set[TransferState]:
+        log.debug(">>> Entering _normalize_state_list(states=%s)", states)
         states = {states} if isinstance(states, (str, TransferState, int)) else states
+        log.debug("_normalize_state_list(states=%s): states → %s", states, states)
         result = set()
+        log.debug("_normalize_state_list(states=%s): result → %s", states, result)
         for state in states:
             if isinstance(state, str):
                 # The proto.Enum type is indexable (via MetaClass and aliased) but MyPy is not able to
@@ -123,9 +127,12 @@ class BigQueryDataTransferServiceTransferRunSensor(BaseSensorOperator):
                     f"Expected: str, int, google.cloud.bigquery_datatransfer_v1.TransferState."
                     f"Current type: {type(state)}"
                 )
+        log.debug("<<< Exiting _normalize_state_list(states=%s)", states)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         return result
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = BiqQueryDataTransferServiceHook(
             gcp_conn_id=self.gcp_cloud_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -139,9 +146,17 @@ class BigQueryDataTransferServiceTransferRunSensor(BaseSensorOperator):
             timeout=self.request_timeout,
             metadata=self.metadata,
         )
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("poke(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("poke(self=%s,context=%s): run → %s", self, context, run)
+        log.debug("poke(self=%s,context=%s): run_id → %s", self, context, run_id)
+        log.debug("poke(self=%s,context=%s): transfer_config_id → %s", self, context, transfer_config_id)
         self.log.info("Status of %s run: %s", self.run_id, run.state)
 
         if run.state in (TransferState.FAILED, TransferState.CANCELLED):
             message = f"Transfer {self.run_id} did not succeed"
             raise AirflowException(message)
+        log.debug("<<< Exiting poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): retry → %s", self, context, retry)
         return run.state in self.expected_statuses

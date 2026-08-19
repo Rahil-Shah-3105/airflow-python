@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SuccessTrigger(BaseTrigger):
@@ -29,11 +31,15 @@ class SuccessTrigger(BaseTrigger):
     """
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        autoapi_log.debug(">>> Entering serialize()")
+        autoapi_log.debug("<<< Exiting serialize()")
         return ("airflow.triggers.testing.SuccessTrigger", {})
 
     async def run(self):
         yield TriggerEvent(True)
 
+        autoapi_log.debug(">>> Entering run()")
+        autoapi_log.debug("<<< Exiting run()")
 
 class FailureTrigger(BaseTrigger):
     """

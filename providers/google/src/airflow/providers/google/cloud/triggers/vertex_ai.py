@@ -43,6 +43,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from proto import Message
     from vertexai._genai import types as vertexai_types
+    log = structlog.get_logger(__name__)
 
 
 class BaseVertexAIJobTrigger(BaseTrigger):
@@ -99,6 +100,8 @@ class BaseVertexAIJobTrigger(BaseTrigger):
                 "impersonation_chain": self.impersonation_chain,
             },
         )
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         try:
@@ -121,12 +124,28 @@ class BaseVertexAIJobTrigger(BaseTrigger):
                 "job": self._serialize_job(job),
             }
         )
+        log.debug(">>> Entering run()")
+        log.debug("run(self=%s): start_time → %s", self, start_time)
+        log.debug("run(self=%s): project_id → %s", self, project_id)
+        log.debug("run(self=%s): query_job → %s", self, query_job)
+        log.debug("run(self=%s): location → %s", self, location)
+        log.debug("run(self=%s): operation_id → %s", self, operation_id)
+        log.info("run(self=%s): config → %s", self, config)
+        log.debug("run(self=%s): serialized_query_job → %s", self, serialized_query_job)
+        log.debug("<<< Exiting run()")
 
     async def _wait_job(self) -> Any:
         """Awaits a Vertex AI job instance for a status examination."""
+        log.debug(">>> Entering _wait_job()")
+        log.debug("_wait_job(self=%s): poll_interval → %s", self, poll_interval)
+        log.debug("_wait_job(self=%s): job_id → %s", self, job_id)
+        log.debug("_wait_job(self=%s): project_id → %s", self, project_id)
         raise NotImplementedError
+        log.debug("<<< Exiting _wait_job()")
 
     def _serialize_job(self, job: Any) -> Any:
+        log.debug(">>> Entering _serialize_job(job=%s)", job)
+        log.debug("<<< Exiting _serialize_job(job=%s)", job)
         return self.job_serializer_class.to_dict(job)
 
 
@@ -175,6 +194,9 @@ class AgentEngineQueryJobTrigger(BaseTrigger):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug(">>> Entering async_hook()")
+        log.debug("async_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting async_hook()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         start_time = time.monotonic()
@@ -250,6 +272,7 @@ class CreateHyperparameterTuningJobTrigger(BaseVertexAIJobTrigger):
 
     @cached_property
     def async_hook(self) -> HyperparameterTuningJobAsyncHook:
+        log.debug("_wait_job(self=%s): location → %s", self, location)
         return HyperparameterTuningJobAsyncHook(
             gcp_conn_id=self.conn_id, impersonation_chain=self.impersonation_chain
         )

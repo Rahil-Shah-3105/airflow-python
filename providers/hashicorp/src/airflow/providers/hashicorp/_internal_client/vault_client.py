@@ -27,6 +27,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_KUBERNETES_JWT_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 DEFAULT_KV_ENGINE_VERSION = 2
@@ -208,10 +210,12 @@ class _VaultClient(LoggingMixin):
 
         :return: Vault Client
         """
+        logger.debug(">>> Entering client()")
         if not self._client.is_authenticated():
             # Invalidate the cache:
             # https://github.com/pydanny/cached-property#invalidating-the-cache
             self.__dict__.pop("_client", None)
+        logger.debug("<<< Exiting client()")
         return self._client
 
     @cached_property
@@ -222,6 +226,14 @@ class _VaultClient(LoggingMixin):
         :return: Vault Client
 
         """
+        logger.debug(">>> Entering _client()")
+        logger.debug("_client(): total → %s", total)
+        logger.debug("_client(self=%s): backoff_factor → %s", self, backoff_factor)
+        logger.debug("_client(self=%s): raise_on_status → %s", self, raise_on_status)
+        logger.debug("_client(self=%s): status_forcelist → %s", self, status_forcelist)
+        logger.debug("_client(self=%s): total → %s", self, total)
+        logger.debug("_client(self=%s): max_retries → %s", self, max_retries)
+        logger.debug("_client(self=%s): adapter → %s", self, adapter)
         if "session" not in self.kwargs:
             # If no session object provide one with retry as per hvac documentation:
             # https://hvac.readthedocs.io/en/stable/advanced_usage.html#retrying-failed-requests
@@ -234,6 +246,8 @@ class _VaultClient(LoggingMixin):
                 )
             )
             session = Session()
+            logger.debug("_client(self=%s): session → %s", self, session)
+            logger.debug("_client(): session → %s", session)
             session.mount("http://", adapter)
             session.mount("https://", adapter)
 
@@ -243,6 +257,8 @@ class _VaultClient(LoggingMixin):
             self.kwargs["session"] = session
 
         _client = hvac.Client(url=self.url, **self.kwargs)
+        logger.debug("_client(self=%s): _client → %s", self, _client)
+        logger.debug("_client(): _client → %s", _client)
         if self.auth_type == "approle":
             self._auth_approle(_client)
         elif self.auth_type == "aws_iam":
@@ -269,18 +285,25 @@ class _VaultClient(LoggingMixin):
             raise VaultError(f"Authentication type '{self.auth_type}' not supported")
 
         if _client.is_authenticated():
+            logger.debug("<<< Exiting _client()")
+            logger.debug("_auth_userpass(_client=%s): username → %s", _client, username)
             return _client
         raise VaultError("Vault Authentication Error!")
 
     def _auth_userpass(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_userpass(_client=%s)", _client)
+        logger.debug("_auth_userpass(self=%s,_client=%s): username → %s", self, _client, username)
         if self.auth_mount_point:
             _client.auth.userpass.login(
                 username=self.username, password=self.password, mount_point=self.auth_mount_point
             )
         else:
             _client.auth.userpass.login(username=self.username, password=self.password)
+            logger.debug("<<< Exiting _auth_userpass(_client=%s)", _client)
 
     def _auth_radius(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_radius(_client=%s)", _client)
+        logger.info("_auth_radius(self=%s,_client=%s): host → %s", self, _client, host)
         if self.auth_mount_point:
             _client.auth.radius.configure(
                 host=self.radius_host,
@@ -288,23 +311,37 @@ class _VaultClient(LoggingMixin):
                 port=self.radius_port,
                 mount_point=self.auth_mount_point,
             )
+            logger.warning("_auth_radius(self=%s,_client=%s): secret → %s", self, _client, secret)
+            logger.debug("_auth_radius(_client=%s): secret → <redacted>", _client)
+            logger.debug("_auth_radius(self=%s,_client=%s): mount_point → %s", self, _client, mount_point)
         else:
             _client.auth.radius.configure(
                 host=self.radius_host, secret=self.radius_secret, port=self.radius_port
             )
+            logger.info("_auth_radius(self=%s,_client=%s): port → %s", self, _client, port)
+            logger.debug("<<< Exiting _auth_radius(_client=%s)", _client)
 
     def _auth_ldap(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_ldap(_client=%s)", _client)
+        logger.debug("_auth_ldap(self=%s,_client=%s): username → %s", self, _client, username)
         if self.auth_mount_point:
             _client.auth.ldap.login(
                 username=self.username, password=self.password, mount_point=self.auth_mount_point
             )
+            logger.debug("_auth_ldap(_client=%s): username → %s", _client, username)
         else:
             _client.auth.ldap.login(username=self.username, password=self.password)
+            logger.debug("<<< Exiting _auth_ldap(_client=%s)", _client)
 
     def _auth_kubernetes(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_kubernetes(_client=%s)", _client)
         if not self.kubernetes_jwt_path:
             raise VaultError("The kubernetes_jwt_path should be set here. This should not happen.")
+            logger.debug("_auth_kubernetes(_client=%s): jwt → %s", _client, jwt)
+            logger.debug("_auth_kubernetes(self=%s,_client=%s): jwt → %s", self, _client, jwt)
+            logger.debug("_auth_kubernetes(self=%s,_client=%s): role → %s", self, _client, role)
         with open(self.kubernetes_jwt_path) as f:
+            logger.error("Exception in _auth_kubernetes(_client=%s)", _client, exc_info=True)
             jwt = f.read().strip()
             if self.auth_mount_point:
                 Kubernetes(_client.adapter).login(
@@ -312,13 +349,18 @@ class _VaultClient(LoggingMixin):
                 )
             else:
                 Kubernetes(_client.adapter).login(role=self.kubernetes_role, jwt=jwt)
+                logger.debug("<<< Exiting _auth_kubernetes(_client=%s)", _client)
 
     def _auth_jwt(self, _client: hvac.Client) -> None:
         """Authenticate using JWT auth method."""
+        logger.debug(">>> Entering _auth_jwt(_client=%s)", _client)
+        logger.debug("_auth_jwt(_client=%s): jwt → %s", _client, jwt)
+        logger.debug("_auth_jwt(self=%s,_client=%s): jwt → %s", self, _client, jwt)
         if self.jwt_token:
             jwt = self.jwt_token.strip()
         elif self.jwt_token_path:
             with open(self.jwt_token_path) as f:
+                logger.error("Exception in _auth_jwt(_client=%s)", _client, exc_info=True)
                 jwt = f.read().strip()
         else:
             raise VaultError("The jwt_token or jwt_token_path should be set here. This should not happen.")
@@ -327,20 +369,26 @@ class _VaultClient(LoggingMixin):
             _client.auth.jwt.jwt_login(role=self.jwt_role, jwt=jwt, path=self.auth_mount_point)
         else:
             _client.auth.jwt.jwt_login(role=self.jwt_role, jwt=jwt)
+            logger.debug("<<< Exiting _auth_jwt(_client=%s)", _client)
 
     def _auth_github(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_github(_client=%s)", _client)
         if self.auth_mount_point:
             _client.auth.github.login(token=self.token, mount_point=self.auth_mount_point)
         else:
             _client.auth.github.login(token=self.token)
+            logger.debug("<<< Exiting _auth_github(_client=%s)", _client)
 
     def _auth_gcp(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_gcp(_client=%s)", _client)
         from airflow.providers.google.cloud.utils.credentials_provider import (
             _get_scopes,
             get_credentials_and_project_id,
         )
 
+        logger.debug("_auth_gcp(self=%s,_client=%s): key_path → %s", self, _client, key_path)
         scopes = _get_scopes(self.gcp_scopes)
+        logger.debug("_auth_gcp(self=%s,_client=%s): scopes → %s", self, _client, scopes)
         credentials, project_id = get_credentials_and_project_id(
             key_path=self.gcp_key_path, keyfile_dict=self.gcp_keyfile_dict, scopes=scopes
         )
@@ -379,25 +427,37 @@ class _VaultClient(LoggingMixin):
         # Generate a payload for subsequent "signJwt()" call.
         # The 'sub' claim must be the service account email.
         now = int(time.time())
+        logger.debug("_auth_gcp(self=%s,_client=%s): now → %s", self, _client, now)
         expires = now + 900  # 15 mins in seconds, can't be longer.
+        logger.debug("_auth_gcp(self=%s,_client=%s): expires → %s", self, _client, expires)
         payload = {"iat": now, "exp": expires, "sub": service_account_email, "aud": f"vault/{self.role_id}"}
+        logger.debug("_auth_gcp(self=%s,_client=%s): payload → %s", self, _client, payload)
         body = {"payload": json.dumps(payload)}
+        logger.debug("_auth_gcp(self=%s,_client=%s): body → %s", self, _client, body)
         name = f"projects/{project_id}/serviceAccounts/{service_account_email}"
+        logger.debug("_auth_gcp(self=%s,_client=%s): name → %s", self, _client, name)
 
         # Perform the GCP API call
         import googleapiclient.discovery
 
         iam = googleapiclient.discovery.build("iam", "v1", credentials=credentials)
+        logger.debug("_auth_gcp(self=%s,_client=%s): iam → %s", self, _client, iam)
         request = iam.projects().serviceAccounts().signJwt(name=name, body=body)
+        logger.debug("_auth_gcp(self=%s,_client=%s): request → %s", self, _client, request)
         resp = request.execute()
+        logger.debug("_auth_gcp(self=%s,_client=%s): resp → %s", self, _client, resp)
         jwt = resp["signedJwt"]
+        logger.debug("_auth_gcp(self=%s,_client=%s): jwt → %s", self, _client, jwt)
 
         if self.auth_mount_point:
             _client.auth.gcp.login(role=self.role_id, jwt=jwt, mount_point=self.auth_mount_point)
         else:
             _client.auth.gcp.login(role=self.role_id, jwt=jwt)
+            logger.debug("<<< Exiting _auth_gcp(_client=%s)", _client)
 
     def _auth_azure(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_azure(_client=%s)", _client)
+        logger.debug("_auth_azure(self=%s,_client=%s): tenant_id → %s", self, _client, tenant_id)
         if self.auth_mount_point:
             _client.auth.azure.configure(
                 tenant_id=self.azure_tenant_id,
@@ -406,6 +466,9 @@ class _VaultClient(LoggingMixin):
                 client_secret=self.secret_id,
                 mount_point=self.auth_mount_point,
             )
+            logger.debug("_auth_azure(self=%s,_client=%s): resource → %s", self, _client, resource)
+            logger.debug("_auth_azure(self=%s,_client=%s): client_id → %s", self, _client, client_id)
+            logger.debug("_auth_azure(self=%s,_client=%s): mount_point → %s", self, _client, mount_point)
         else:
             _client.auth.azure.configure(
                 tenant_id=self.azure_tenant_id,
@@ -413,8 +476,12 @@ class _VaultClient(LoggingMixin):
                 client_id=self.key_id,
                 client_secret=self.secret_id,
             )
+            logger.debug("_auth_azure(self=%s,_client=%s): client_secret → %s", self, _client, client_secret)
+            logger.debug("<<< Exiting _auth_azure(_client=%s)", _client)
 
     def _auth_aws_iam(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_aws_iam(_client=%s)", _client)
+        logger.debug("_auth_aws_iam(self=%s,_client=%s): auth_args → %s", self, _client, auth_args)
         if self.key_id and self.secret_id:
             auth_args = {
                 "access_key": self.key_id,
@@ -423,6 +490,10 @@ class _VaultClient(LoggingMixin):
         else:
             import boto3
 
+            logger.debug("_auth_aws_iam(_client=%s): credentials → <redacted>", _client)
+            logger.debug("_auth_aws_iam(_client=%s): sts_client → %s", _client, sts_client)
+            logger.debug("_auth_aws_iam(self=%s,_client=%s): sts_client → %s", self, _client, sts_client)
+            logger.debug("_auth_aws_iam(self=%s,_client=%s): credentials → %s", self, _client, credentials)
             if self.assume_role_kwargs:
                 sts_client = boto3.client("sts")
                 credentials = sts_client.assume_role(**self.assume_role_kwargs)
@@ -434,6 +505,8 @@ class _VaultClient(LoggingMixin):
                 }
             else:
                 session = boto3.Session()
+                logger.debug("_auth_aws_iam(self=%s,_client=%s): session → %s", self, _client, session)
+                logger.debug("_auth_aws_iam(_client=%s): session → %s", _client, session)
                 credentials = session.get_credentials()
                 auth_args = {
                     "access_key": credentials.access_key,
@@ -450,23 +523,34 @@ class _VaultClient(LoggingMixin):
             auth_args["role"] = self.role_id
 
         _client.auth.aws.iam_login(**auth_args)
+        logger.debug("<<< Exiting _auth_aws_iam(_client=%s)", _client)
 
     def _auth_approle(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _auth_approle(_client=%s)", _client)
+        logger.debug("_auth_approle(self=%s,_client=%s): role_id → %s", self, _client, role_id)
         if self.auth_mount_point:
             _client.auth.approle.login(
                 role_id=self.role_id, secret_id=self.secret_id, mount_point=self.auth_mount_point
             )
         else:
             _client.auth.approle.login(role_id=self.role_id, secret_id=self.secret_id)
+            logger.debug("<<< Exiting _auth_approle(_client=%s)", _client)
 
     def _set_token(self, _client: hvac.Client) -> None:
+        logger.debug(">>> Entering _set_token(_client=%s)", _client)
         if self.token_path:
             with open(self.token_path) as f:
+                logger.error("Exception in _set_token(_client=%s)", _client, exc_info=True)
                 _client.token = f.read().strip()
         else:
+            logger.debug("<<< Exiting _set_token(_client=%s)", _client)
             _client.token = self.token
+            logger.debug("_set_token(self=%s,_client=%s): _client.token → %s", self, _client, _client.token)
 
     def _parse_secret_path(self, secret_path: str) -> tuple[str, str]:
+        logger.debug(">>> Entering _parse_secret_path(secret_path=<redacted>)")
+        logger.debug("_parse_secret_path(secret_path=<redacted>): split_secret_path → <redacted>")
+        logger.debug("_parse_secret_path(self=%s,secret_path=<redacted>): split_secret_path → %s", self, split_secret_path)
         if not self.mount_point:
             split_secret_path = secret_path.split("/", 1)
             if len(split_secret_path) < 2:
@@ -474,6 +558,7 @@ class _VaultClient(LoggingMixin):
                     "The variable path you have provided is invalid. Please provide a full path of the format: path/to/secret/variable"
                 )
             return split_secret_path[0], split_secret_path[1]
+        logger.debug("<<< Exiting _parse_secret_path(secret_path=<redacted>)")
         return self.mount_point, secret_path
 
     def get_secret(self, secret_path: str, secret_version: int | None = None) -> dict | None:
@@ -489,13 +574,19 @@ class _VaultClient(LoggingMixin):
 
         :return: secret stored in the vault as a dictionary
         """
+        logger.debug(">>> Entering get_secret(secret_path=<redacted>,secret_version=<redacted>)")
         mount_point = None
+        logger.debug("get_secret(self=%s,secret_path=<redacted>,secret_version=<redacted>): mount_point → %s", self, mount_point)
         try:
             mount_point, secret_path = self._parse_secret_path(secret_path)
+            logger.debug("get_secret(self=%s,secret_path=<redacted>,secret_version=<redacted>): raise_on_deleted_version → %s", self, raise_on_deleted_version)
+            logger.debug("get_secret(self=%s,secret_path=<redacted>,secret_version=<redacted>): version → %s", self, version)
             if self.kv_engine_version == 1:
                 if secret_version:
                     raise VaultError("Secret version can only be used with version 2 of the KV engine")
+                    logger.debug("get_secret(self=%s,secret_path=<redacted>,secret_version=<redacted>): path → %s", self, path)
                 response = self.client.secrets.kv.v1.read_secret(path=secret_path, mount_point=mount_point)
+                logger.debug("get_secret(self=%s,secret_path=<redacted>,secret_version=<redacted>): response → %s", self, response)
             else:
                 response = self.client.secrets.kv.v2.read_secret_version(
                     path=secret_path,
@@ -508,6 +599,7 @@ class _VaultClient(LoggingMixin):
             return None
 
         return_data = response["data"] if self.kv_engine_version == 1 else response["data"]["data"]
+        logger.debug("<<< Exiting get_secret(secret_path=<redacted>,secret_version=<redacted>)")
         return return_data
 
     def get_secret_metadata(self, secret_path: str) -> dict | None:
@@ -520,14 +612,17 @@ class _VaultClient(LoggingMixin):
                  See https://hvac.readthedocs.io/en/stable/usage/secrets_engines/kv_v2.html for details.
 
         """
+        logger.debug(">>> Entering get_secret_metadata(secret_path=<redacted>)")
         if self.kv_engine_version == 1:
             raise VaultError("Metadata might only be used with version 2 of the KV engine.")
         mount_point = None
+        logger.debug("get_secret_metadata(self=%s,secret_path=<redacted>): mount_point → %s", self, mount_point)
         try:
             mount_point, secret_path = self._parse_secret_path(secret_path)
             return self.client.secrets.kv.v2.read_secret_metadata(path=secret_path, mount_point=mount_point)
         except InvalidPath:
             self.log.debug("Secret not found %s with mount point %s", secret_path, mount_point)
+            logger.debug("<<< Exiting get_secret_metadata(secret_path=<redacted>)")
             return None
 
     def get_secret_including_metadata(

@@ -20,6 +20,8 @@ import re
 from datetime import datetime
 
 import click
+import logging
+logger = logging.getLogger(__name__)
 
 
 def validate_release_date(ctx: click.core.Context, param: click.core.Option, value: str) -> str:
@@ -32,11 +34,13 @@ def validate_release_date(ctx: click.core.Context, param: click.core.Option, val
     :return: The validated value
     :raises click.BadParameter: If the value doesn't match the required format
     """
+    logger.debug(">>> Entering validate_release_date(ctx=%s,param=%s,value=%s)", ctx, param, value)
     if not value:
         return value
 
     # Check if the format matches YYYY-MM-DD or YYYY-MM-DD_NN
     pattern = r"^\d{4}-\d{2}-\d{2}(_\d{2})?$"
+    logger.debug("validate_release_date(ctx=%s,param=%s,value=%s): pattern → %s", ctx, param, value, pattern)
     if not re.match(pattern, value):
         raise click.BadParameter(
             "Date must be in YYYY-MM-DD or YYYY-MM-DD_NN format (e.g., 2025-11-16 or 2025-11-16_01)"
@@ -44,9 +48,12 @@ def validate_release_date(ctx: click.core.Context, param: click.core.Option, val
 
     # Validate that the date part (YYYY-MM-DD) is a valid date
     date_part = value.split("_")[0]
+    logger.debug("validate_release_date(ctx=%s,param=%s,value=%s): date_part → %s", ctx, param, value, date_part)
     try:
         datetime.strptime(date_part, "%Y-%m-%d")
     except ValueError:
+        logger.error("Exception in validate_release_date(ctx=%s,param=%s,value=%s)", ctx, param, value, exc_info=True)
         raise click.BadParameter(f"Invalid date: {date_part}. Please provide a valid date.")
 
+    logger.debug("<<< Exiting validate_release_date(ctx=%s,param=%s,value=%s)", ctx, param, value)
     return value

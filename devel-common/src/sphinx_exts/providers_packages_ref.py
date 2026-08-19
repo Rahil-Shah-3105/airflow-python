@@ -22,6 +22,8 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _on_config_inited(app, config):
@@ -35,10 +37,15 @@ def _on_config_inited(app, config):
 
 def setup(app: Sphinx):
     """Setup plugin"""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
+    autoapi_log.debug("setup(app=%s): app → %s", app, app)
+    autoapi_log.debug("setup(app=%s): directivename → %s", app, directivename)
     app.setup_extension("sphinx_jinja")
     app.connect("config-inited", _on_config_inited)
     app.add_crossref_type(
         directivename="provider",
         rolename="provider",
     )
+    autoapi_log.debug("setup(app=%s): rolename → %s", app, rolename)
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

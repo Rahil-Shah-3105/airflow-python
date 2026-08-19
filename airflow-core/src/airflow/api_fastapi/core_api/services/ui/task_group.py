@@ -26,19 +26,25 @@ from operator import methodcaller
 from airflow.configuration import conf
 from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
 from airflow.serialization.definitions.mappedoperator import SerializedMappedOperator, is_mapped
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cache
 def get_task_group_children_getter() -> Callable:
     """Get the Task Group Children Getter for the Dag."""
+    autoapi_log.debug(">>> Entering get_task_group_children_getter()")
     sort_order = conf.get("api", "grid_view_sorting_order")
+    autoapi_log.debug("get_task_group_children_getter(): sort_order → %s", sort_order)
     if sort_order == "topological":
         return methodcaller("topological_sort")
+    autoapi_log.debug("<<< Exiting get_task_group_children_getter()")
     return methodcaller("hierarchical_alphabetical_sort")
 
 
 def _ui_colors(node) -> dict[str, str]:
     """Return the node's ``ui_color``/``ui_fgcolor`` values (hex or Chakra token) for the graph."""
+    autoapi_log.debug(">>> Entering _ui_colors(node=%s)", node)
     return {
         key: value for key in ("ui_color", "ui_fgcolor") if (value := getattr(node, key, None)) is not None
     }
@@ -46,9 +52,11 @@ def _ui_colors(node) -> dict[str, str]:
 
 def task_group_to_dict(task_item_or_group, parent_group_is_mapped=False):
     """Create a nested dict representation of this TaskGroup and its children used to construct the Graph."""
+    autoapi_log.debug(">>> Entering task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s)", task_item_or_group, parent_group_is_mapped)
     if isinstance(task := task_item_or_group, (SerializedBaseOperator, SerializedMappedOperator)):
         # we explicitly want the short task ID here, not the full doted notation if in a group
         task_display_name = task.task_display_name if task.task_display_name != task.task_id else task.label
+        autoapi_log.debug("task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s): node_operator → %s", task_item_or_group, parent_group_is_mapped, node_operator)
         node_operator = {
             "id": task.task_id,
             "label": task_display_name,
@@ -62,6 +70,9 @@ def task_group_to_dict(task_item_or_group, parent_group_is_mapped=False):
             node_operator["setup_teardown_type"] = "teardown"
         if is_mapped(task) or parent_group_is_mapped:
             node_operator["is_mapped"] = True
+        autoapi_log.debug("task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s): children → %s", task_item_or_group, parent_group_is_mapped, children)
+        autoapi_log.debug("task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s): task_group → %s", task_item_or_group, parent_group_is_mapped, task_group)
+        autoapi_log.debug("task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s): mapped → %s", task_item_or_group, parent_group_is_mapped, mapped)
         return node_operator
 
     task_group = task_item_or_group
@@ -79,6 +90,7 @@ def task_group_to_dict(task_item_or_group, parent_group_is_mapped=False):
         # This is the join node used to reduce the number of edges between two TaskGroup.
         children.append({"id": task_group.downstream_join_id, "label": "", "type": "join"})
 
+        autoapi_log.debug("task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s): node → %s", task_item_or_group, parent_group_is_mapped, node)
     node = {
         "id": task_group.group_id,
         "label": task_group.group_display_name or task_group.label,
@@ -88,22 +100,27 @@ def task_group_to_dict(task_item_or_group, parent_group_is_mapped=False):
         "type": "task",
         **_ui_colors(task_group),
     }
+    autoapi_log.debug("<<< Exiting task_group_to_dict(task_item_or_group=%s,parent_group_is_mapped=%s)", task_item_or_group, parent_group_is_mapped)
     return node
 
 
 def task_group_to_dict_grid(task_item_or_group, parent_group_is_mapped=False):
     """Create a nested dict representation of this TaskGroup and its children used to construct the Grid."""
+    autoapi_log.debug(">>> Entering task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s)", task_item_or_group, parent_group_is_mapped)
     if isinstance(task := task_item_or_group, (SerializedMappedOperator, SerializedBaseOperator)):
         mapped = None
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): mapped → %s", task_item_or_group, parent_group_is_mapped, mapped)
         if parent_group_is_mapped or is_mapped(task):
             mapped = True
         setup_teardown_type = None
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): setup_teardown_type → %s", task_item_or_group, parent_group_is_mapped, setup_teardown_type)
         if task.is_setup is True:
             setup_teardown_type = "setup"
         elif task.is_teardown is True:
             setup_teardown_type = "teardown"
         # we explicitly want the short task ID here, not the full doted notation if in a group
         task_display_name = task.task_display_name if task.task_display_name != task.task_id else task.label
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): node → %s", task_item_or_group, parent_group_is_mapped, node)
         node = {
             "id": task.task_id,
             "label": task_display_name,
@@ -111,6 +128,9 @@ def task_group_to_dict_grid(task_item_or_group, parent_group_is_mapped=False):
             "children": None,
             "setup_teardown_type": setup_teardown_type,
         }
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): children → %s", task_item_or_group, parent_group_is_mapped, children)
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): task_group → %s", task_item_or_group, parent_group_is_mapped, task_group)
+        autoapi_log.debug("task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s): task_group_sort → %s", task_item_or_group, parent_group_is_mapped, task_group_sort)
         return node
 
     task_group = task_item_or_group
@@ -129,4 +149,5 @@ def task_group_to_dict_grid(task_item_or_group, parent_group_is_mapped=False):
     }
     if task_group.doc_md is not None:
         node["doc_md"] = task_group.doc_md
+    autoapi_log.debug("<<< Exiting task_group_to_dict_grid(task_item_or_group=%s,parent_group_is_mapped=%s)", task_item_or_group, parent_group_is_mapped)
     return node

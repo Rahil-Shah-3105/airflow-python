@@ -16,9 +16,12 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def action_event_from_permission(prefix: str, permission: str) -> str:
+    autoapi_log.debug(">>> Entering action_event_from_permission(prefix=%s,permission=%s)", prefix, permission)
     if permission.startswith("can_"):
         permission = permission[4:]
     if prefix:

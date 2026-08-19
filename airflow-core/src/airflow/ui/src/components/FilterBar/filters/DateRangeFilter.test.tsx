@@ -27,6 +27,7 @@ import { TimezoneContext } from "src/context/timezone";
 import { ChakraWrapper } from "src/utils/ChakraWrapper";
 
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { DateRangeFilter } from "./DateRangeFilter";
 
 dayjs.extend(timezone);
@@ -56,12 +57,14 @@ vi.mock("react-i18next", () => ({
 }));
 
 const TestWrapper = ({ children }: { readonly children: React.ReactNode }) => {
+logger.debug(`>>> Entering TestWrapper(children=${children})`);
   const timezoneContextValue = {
     availableTimezones: ["UTC", "America/New_York"],
     selectedTimezone: "UTC",
     setSelectedTimezone: vi.fn(),
   };
 
+logger.debug(`<<< Exiting TestWrapper(children=${children})`);
   return (
     <ChakraWrapper>
       <TimezoneContext.Provider value={timezoneContextValue}>{children}</TimezoneContext.Provider>
@@ -87,9 +90,11 @@ const defaultProps: FilterPluginProps = {
 };
 
 const getInputs = () => {
+logger.debug('>>> Entering getInputs()');
   const dateInputs = screen.getAllByPlaceholderText("YYYY/MM/DD");
   const timeInputs = screen.getAllByPlaceholderText("HH:mm");
 
+logger.debug('<<< Exiting getInputs()');
   return {
     endDateInput: dateInputs[1],
     endTimeInput: timeInputs[1],
@@ -102,30 +107,38 @@ const changeDateInput = (input: HTMLElement | undefined, value: string) => {
   if (input) {
     fireEvent.change(input, { target: { value } });
   }
+logger.debug(`<<< Exiting changeDateInput(input=${input},value=${value})`);
 };
 
 const changeTimeInput = (input: HTMLElement | undefined, value: string) => {
   if (input) {
     fireEvent.change(input, { target: { value } });
   }
+logger.debug(`<<< Exiting changeTimeInput(input=${input},value=${value})`);
 };
 
 const waitForError = async (errorText: string) => {
+logger.debug(`>>> Entering waitForError(errorText=${errorText})`);
   await waitFor(() => {
     expect(screen.getByText(errorText)).toBeInTheDocument();
   });
+logger.debug(`<<< Exiting waitForError(errorText=${errorText})`);
 };
 
 const waitForNoError = async (errorText: string) => {
+logger.debug(`>>> Entering waitForNoError(errorText=${errorText})`);
   await waitFor(() => {
     expect(screen.queryByText(errorText)).not.toBeInTheDocument();
   });
+logger.debug(`<<< Exiting waitForNoError(errorText=${errorText})`);
 };
 
 const waitForNoErrors = async (errorTexts: Array<string>) => {
+logger.debug(`>>> Entering waitForNoErrors(errorTexts=${errorTexts})`);
   await waitFor(() => {
     for (const errorText of errorTexts) {
       expect(screen.queryByText(errorText)).not.toBeInTheDocument();
+	logger.debug(`<<< Exiting waitForNoErrors(errorTexts=${errorTexts})`);
     }
   });
 };

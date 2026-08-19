@@ -27,6 +27,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { useLocalStorage } from "usehooks-ts";
 
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton, Popover, Tooltip } from "src/components/ui";
 import { presetFiltersDefaultKey, presetFiltersKey, tableSortKey } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
@@ -37,14 +38,17 @@ type PresetFilter = {
 };
 
 const normalizeSearch = (value: string) => {
+logger.debug(`>>> Entering normalizeSearch(value=${value})`);
   const params = new URLSearchParams(value);
 
   params.sort();
 
+logger.debug(`<<< Exiting normalizeSearch(value=${value})`);
   return params.toString();
 };
 
 export const PresetFiltersMenu = () => {
+logger.debug('>>> Entering PresetFiltersMenu()');
   const { t: translate } = useTranslation("common");
   const { pathname } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -62,6 +66,7 @@ export const PresetFiltersMenu = () => {
   const [presetToDelete, setPresetToDelete] = useState<string | undefined>(undefined);
 
   const presetParams = new URLSearchParams(searchParams);
+logger.debug(`PresetFiltersMenu(): presetParams → ${presetParams}`);
 
   presetParams.delete(SearchParamsKeys.OFFSET);
   presetParams.delete(SearchParamsKeys.CURSOR);
@@ -74,9 +79,12 @@ export const PresetFiltersMenu = () => {
     (preset) => normalizeSearch(preset.search) === normalizeSearch(search),
   );
 
+logger.debug(`PresetFiltersMenu(): search → ${search}`);
   const handleSave = () => {
+	logger.debug('>>> Entering handleSave()');
     const trimmedName = name.trim();
 
+	logger.debug(`handleSave(): trimmedName → ${trimmedName}`);
     if (trimmedName === "" || !hasPresetToSave || duplicatePreset !== undefined) {
       return;
     }
@@ -87,9 +95,11 @@ export const PresetFiltersMenu = () => {
         : [...prev, { name: trimmedName, search }],
     );
     setName("");
+	logger.debug('<<< Exiting handleSave()');
   };
 
   const applyPreset = (preset: PresetFilter) => {
+	logger.debug(`>>> Entering applyPreset(preset=${preset})`);
     const params = new URLSearchParams(preset.search);
 
     // Unlike filters, the table (useTableURLState) also caches the sort in localStorage and falls
@@ -102,15 +112,20 @@ export const PresetFiltersMenu = () => {
     );
     setSearchParams(params);
     setOpen(false);
+	logger.debug(`<<< Exiting applyPreset(preset=${preset})`);
   };
 
   const deletePreset = (presetName: string) => {
+	logger.debug(`>>> Entering deletePreset(presetName=${presetName})`);
     setPresetFilters((prev) => prev.filter((preset) => preset.name !== presetName));
     setDefaultPresetName((previous) => (previous === presetName ? null : previous));
+	logger.debug(`<<< Exiting deletePreset(presetName=${presetName})`);
   };
 
   const toggleDefault = (presetName: string) => {
+	logger.debug(`>>> Entering toggleDefault(presetName=${presetName})`);
     setDefaultPresetName((previous) => (previous === presetName ? null : presetName));
+	logger.debug(`<<< Exiting toggleDefault(presetName=${presetName})`);
   };
 
   // Restore the default preset on a filterless landing. Keyed on pathname so the user's later
@@ -132,6 +147,7 @@ export const PresetFiltersMenu = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+logger.debug(`PresetFiltersMenu(): name.id → ${name?.id}`);
   let saveHint: string | undefined;
 
   if (!hasPresetToSave) {
@@ -148,6 +164,7 @@ export const PresetFiltersMenu = () => {
     </VStack>
   );
 
+logger.debug('<<< Exiting PresetFiltersMenu()');
   return (
     <>
       <Popover.Root

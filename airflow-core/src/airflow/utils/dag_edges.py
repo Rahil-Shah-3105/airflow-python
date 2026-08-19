@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.serialization.definitions.mappedoperator import Operator
     from airflow.serialization.definitions.node import DAGNode
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def dag_edges(dag: SerializedDAG):
@@ -58,23 +60,31 @@ def dag_edges(dag: SerializedDAG):
         upstream_join_id >> task5
         upstream_join_id >> task6
     """
+    autoapi_log.debug(">>> Entering dag_edges(dag=%s)", dag)
+    autoapi_log.debug("dag_edges(dag=%s): edges_to_add → %s", dag, edges_to_add)
     # Edges to add between TaskGroup
+    autoapi_log.debug("<<< Exiting dag_edges(dag=%s)", dag)
     edges_to_add = set()
     # Edges to remove between individual tasks that are replaced by edges_to_add.
     edges_to_skip = set()
+    autoapi_log.debug("dag_edges(dag=%s): edges_to_skip → %s", dag, edges_to_skip)
 
     task_group_map = dag.task_group.get_task_group_dict()
+    autoapi_log.debug("dag_edges(dag=%s): task_group_map → %s", dag, task_group_map)
 
     def collect_edges(task_group: DAGNode) -> None:
         """Update edges_to_add and edges_to_skip according to TaskGroups."""
+        autoapi_log.debug(">>> Entering collect_edges(task_group=%s)", task_group)
         child: DAGNode
         if not isinstance(task_group, (TaskGroup, SerializedTaskGroup)):
+            autoapi_log.debug("<<< Exiting collect_edges(task_group=%s)", task_group)
             return
 
         for target_id in task_group.downstream_group_ids:
             # For every TaskGroup immediately downstream, add edges between downstream_join_id
             # and upstream_join_id. Skip edges between individual tasks of the TaskGroups.
             target_group = task_group_map[target_id]
+            autoapi_log.debug("collect_edges(task_group=%s): target_group → %s", task_group, target_group)
             edges_to_add.add((task_group.downstream_join_id, target_group.upstream_join_id))
 
             for child in task_group.get_leaves():

@@ -16,16 +16,25 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class FakeWebHDFSHook:
     """Fake WebHDFSHook for testing purposes."""
 
     def __init__(self, conn_id):
+        autoapi_log.debug(">>> Entering __init__(conn_id=%s)", conn_id)
+        autoapi_log.debug("__init__(self=%s,conn_id=%s): self.conn_id → %s", self, conn_id, self.conn_id)
         self.conn_id = conn_id
+        autoapi_log.debug("<<< Exiting __init__(conn_id=%s)", conn_id)
 
     def get_conn(self):
+        autoapi_log.debug(">>> Entering get_conn()")
+        autoapi_log.debug("<<< Exiting get_conn()")
         return self.conn_id
 
     def check_for_path(self, hdfs_path):
+        autoapi_log.debug(">>> Entering check_for_path(hdfs_path=%s)", hdfs_path)
+        autoapi_log.debug("<<< Exiting check_for_path(hdfs_path=%s)", hdfs_path)
         return hdfs_path

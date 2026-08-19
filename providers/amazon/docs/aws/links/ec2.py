@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.links.base_aws import BASE_AWS_CONSOLE_LINK, BaseAwsLink
+import logging
+log = logging.getLogger(__name__)
 
 
 class EC2InstanceLink(BaseAwsLink):
@@ -43,4 +45,6 @@ class EC2InstanceDashboardLink(BaseAwsLink):
 
     @staticmethod
     def format_instance_id_filter(instance_ids: list[str]) -> str:
+        log.debug(">>> Entering format_instance_id_filter(instance_ids=%s)", instance_ids)
+        log.debug("<<< Exiting format_instance_id_filter(instance_ids=%s)", instance_ids)
         return ",:".join(instance_ids)

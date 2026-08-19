@@ -44,9 +44,11 @@ class SubstitutionCodeBlock(OriginalCodeBlock):  # type: ignore
     def run(self) -> list:
         """Decorate code block so that SubstitutionCodeBlockTransform will notice it"""
         [node] = super().run()
+        LOGGER.debug(">>> Entering run()")
 
         if _SUBSTITUTION_OPTION_NAME in self.options:
             node.attributes["substitutions"] = True
+        LOGGER.debug("<<< Exiting run()")
         return [node]
 
 
@@ -58,6 +60,8 @@ class SubstitutionCodeBlockTransform(SphinxTransform):
 
     def apply(self, **kwargs: Any) -> None:
         def condition(node):
+            LOGGER.debug(">>> Entering condition(node=%s)", node)
+            LOGGER.debug("<<< Exiting condition(node=%s)", node)
             return isinstance(node, (nodes.literal_block, nodes.literal))
 
         for node in self.document.traverse(condition):
@@ -90,12 +94,21 @@ class SubstitutionCodeBlockTransform(SphinxTransform):
             # The highlighter checks this -- without this, it will refuse to apply highlighting
             node.rawsource = node.astext()
 
+            LOGGER.debug(">>> Entering apply()")
+            LOGGER.debug("apply(self=%s): substitution_defs → %s", self, substitution_defs)
+            LOGGER.debug("apply(self=%s): version → %s", self, version)
+            LOGGER.debug("apply(): version → %s", version)
+            LOGGER.debug("apply(self=%s): pad → %s", self, pad)
+            LOGGER.debug("<<< Exiting apply()")
+            LOGGER.debug("apply(): pad → %s", pad)
 
 def substitution_code_role(*args, **kwargs) -> tuple[list, list[Any]]:
     """Decorate an inline code so that SubstitutionCodeBlockTransform will notice it"""
+    LOGGER.debug(">>> Entering substitution_code_role()")
     [node], system_messages = code_role(*args, **kwargs)
     node[_SUBSTITUTION_OPTION_NAME] = True  # type: ignore[index]
 
+    LOGGER.debug("<<< Exiting substitution_code_role()")
     return [node], system_messages
 
 
@@ -118,18 +131,22 @@ class AddSpacepadSubstReference(SphinxTransform):
     default_priority = 1
 
     def apply(self, **kwargs: Any) -> None:
+        LOGGER.debug(">>> Entering apply()")
         substitution_defs = self.document.substitution_defs
         version = substitution_defs["version"].astext()
         pad = " " * len(version)
         substitution_defs["version-spacepad"] = nodes.substitution_definition(version, pad)
         ...
+        LOGGER.debug("<<< Exiting apply()")
 
 
 def setup(app: Sphinx) -> dict:
     """Setup plugin"""
+    LOGGER.debug(">>> Entering setup(app=%s)", app)
     app.add_config_value("substitutions", [], "html")
     directives.register_directive("code-block", SubstitutionCodeBlock)
     app.add_role("subst-code", substitution_code_role)
     app.add_post_transform(SubstitutionCodeBlockTransform)
     app.add_post_transform(AddSpacepadSubstReference)
+    LOGGER.debug("<<< Exiting setup(app=%s)", app)
     return {"parallel_write_safe": True, "parallel_read_safe": True}

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 MetaData = Sequence[tuple[str, str]]
@@ -111,10 +112,13 @@ class CloudTasksQueueCreateOperator(GoogleCloudBaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = CloudTasksHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         try:
             queue = hook.create_queue(
                 location=self.location,
@@ -125,6 +129,10 @@ class CloudTasksQueueCreateOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+            log.debug("execute(self=%s,context=%s): queue → %s", self, context, queue)
+            log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+            log.debug("execute(self=%s,context=%s): task_queue → %s", self, context, task_queue)
         except AlreadyExists:
             if self.queue_name is None:
                 raise RuntimeError("The queue name should be set here!")
@@ -136,10 +144,16 @@ class CloudTasksQueueCreateOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
         CloudTasksQueueLink.persist(
             context=context,
             queue_name=queue.name,
         )
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): queue_name → %s", self, context, queue_name)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return Queue.to_dict(queue)
 
 

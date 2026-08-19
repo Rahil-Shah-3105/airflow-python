@@ -32,6 +32,7 @@ from airflow.providers.google.cloud.triggers.pubsub import PubsubPullTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageTransformException(Exception):
@@ -136,10 +137,13 @@ class PubSubPullSensor(BaseSensorOperator):
         self._return_value = None
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = PubSubHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
 
         pulled_messages = hook.pull(
             project_id=self.project_id,
@@ -147,8 +151,15 @@ class PubSubPullSensor(BaseSensorOperator):
             max_messages=self.max_messages,
             return_immediately=self.return_immediately,
         )
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("poke(self=%s,context=%s): pulled_messages → %s", self, context, pulled_messages)
+        log.debug("poke(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("poke(self=%s,context=%s): subscription → %s", self, context, subscription)
+        log.debug("poke(self=%s,context=%s): max_messages → %s", self, context, max_messages)
+        log.debug("poke(self=%s,context=%s): return_immediately → %s", self, context, return_immediately)
 
         handle_messages = self.messages_callback or self._default_message_callback
+        log.debug("poke(self=%s,context=%s): handle_messages → %s", self, context, handle_messages)
 
         self._return_value = handle_messages(pulled_messages, context)
 
@@ -158,11 +169,19 @@ class PubSubPullSensor(BaseSensorOperator):
                 subscription=self.subscription,
                 messages=pulled_messages,
             )
+            log.debug("poke(context=%s): self._return_value → %s", context, self._return_value)
+            log.debug("poke(self=%s,context=%s): messages → %s", self, context, messages)
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return bool(pulled_messages)
 
     def execute(self, context: Context) -> None:
         """Airflow runs this method on the worker and defers using the triggers if deferrable is True."""
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): max_messages → %s", self, context, max_messages)
         if not self.deferrable:
             super().execute(context)
             return self._return_value
@@ -182,22 +201,31 @@ class PubSubPullSensor(BaseSensorOperator):
 
     def execute_complete(self, context: Context, event: dict[str, str | list[str]]) -> Any:
         """If messages_callback is provided, execute it; otherwise, return immediately with trigger event message."""
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "success":
             self.log.info("Sensor pulls messages: %s", event["message"])
             if self.messages_callback:
                 received_messages = self._convert_to_received_messages(event["message"])
+                log.debug("execute_complete(self=%s,context=%s,event=%s): received_messages → %s", self, context, event, received_messages)
                 _return_value = self.messages_callback(received_messages, context)
+                log.debug("execute_complete(self=%s,context=%s,event=%s): _return_value → %s", self, context, event, _return_value)
                 return _return_value
 
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return event["message"]
         self.log.info("Sensor failed: %s", event["message"])
         raise AirflowException(event["message"])
 
     def _convert_to_received_messages(self, messages: Any) -> list[ReceivedMessage]:
+        log.debug(">>> Entering _convert_to_received_messages(messages=%s)", messages)
+        log.debug("_convert_to_received_messages(messages=%s): received_messages → %s", messages, received_messages)
+        log.debug("_convert_to_received_messages(self=%s,messages=%s): received_messages → %s", self, messages, received_messages)
         try:
             received_messages = [pubsub_v1.types.ReceivedMessage(msg) for msg in messages]
+            log.debug("<<< Exiting _convert_to_received_messages(messages=%s)", messages)
             return received_messages
         except Exception as e:
+            log.error("Exception in _convert_to_received_messages(messages=%s): %s", messages, str(e), exc_info=True)
             raise PubSubMessageTransformException(
                 f"Error converting triggerer event message back to received message format: {e}"
             ) from e

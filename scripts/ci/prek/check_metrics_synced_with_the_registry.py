@@ -43,6 +43,8 @@ import yaml
 # make sure common_prek_utils is imported
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 STATS_METHOD_TO_TYPE: dict[str, str] = {
     "incr": "counter",
@@ -81,7 +83,10 @@ INDIRECTLY_EMITTED_METRICS = {
 
 def load_metrics_registry_yaml() -> dict[str, dict[str, Any]]:
     """Load the metrics registry YAML and return a dict keyed by metric name."""
+    logger.debug(">>> Entering load_metrics_registry_yaml()")
     raw_obj = yaml.safe_load(METRICS_REGISTRY_PATH.read_text(encoding="utf-8"))
+    logger.debug("load_metrics_registry_yaml(): raw_obj → %s", raw_obj)
+    logger.debug("<<< Exiting load_metrics_registry_yaml()")
     return {entry["name"]: entry for entry in raw_obj.get("metrics", []) if "name" in entry}
 
 
@@ -94,6 +99,8 @@ def normalize_metric_name(registry_metric_name: str) -> str:
         "{job_name}_start"             →  "*_start"
         "pool.open_slots"              →  "pool.open_slots"
     """
+    logger.debug(">>> Entering normalize_metric_name(registry_metric_name=%s)", registry_metric_name)
+    logger.debug("<<< Exiting normalize_metric_name(registry_metric_name=%s)", registry_metric_name)
     return re.sub(r"\{[^}]+\}", "*", registry_metric_name)
 
 
@@ -105,22 +112,28 @@ _PREFIX_MATCHED = "__prefix_matched__"
 
 def find_prefix_matched_registry_entries(metric_name: str, metrics_registry: dict[str, dict]) -> list[str]:
     """Return the registry entry names whose name matches the static prefix of a dynamic metric name."""
+    logger.debug(">>> Entering find_prefix_matched_registry_entries(metric_name=%s,metrics_registry=%s)", metric_name, metrics_registry)
     base = metric_name.split("{")[0].rstrip(".")
+    logger.debug("find_prefix_matched_registry_entries(metric_name=%s,metrics_registry=%s): base → %s", metric_name, metrics_registry, base)
+    logger.debug("<<< Exiting find_prefix_matched_registry_entries(metric_name=%s,metrics_registry=%s)", metric_name, metrics_registry)
     return [name for name in metrics_registry if name == base or name.startswith(base + ".")]
 
 
 def find_registry_match(metric_name: str, metrics_registry: dict[str, dict]) -> str | None:
     """Return the registry entry name that best matches the given metric name, or None."""
+    logger.debug(">>> Entering find_registry_match(metric_name=%s,metrics_registry=%s)", metric_name, metrics_registry)
     if metric_name in metrics_registry:
         # Exact match.
         return metric_name
 
     normalized_name = normalize_metric_name(metric_name)
+    logger.debug("find_registry_match(metric_name=%s,metrics_registry=%s): normalized_name → %s", metric_name, metrics_registry, normalized_name)
     for registry_metric_name, entry in metrics_registry.items():
         if normalize_metric_name(registry_metric_name) == normalized_name:
             # Format structure match.
             return registry_metric_name
         legacy_name = entry.get("legacy_name", "-")
+        logger.debug("find_registry_match(metric_name=%s,metrics_registry=%s): legacy_name → %s", metric_name, metrics_registry, legacy_name)
         if legacy_name and legacy_name != "-" and normalize_metric_name(legacy_name) == normalized_name:
             # Format structure match with the legacy name.
             return registry_metric_name
@@ -135,6 +148,7 @@ def find_registry_match(metric_name: str, metrics_registry: dict[str, dict]) -> 
         return _PREFIX_MATCHED
 
     # All checks for matching failed.
+    logger.debug("<<< Exiting find_registry_match(metric_name=%s,metrics_registry=%s)", metric_name, metrics_registry)
     return None
 
 
@@ -143,10 +157,12 @@ def get_stats_obj_name(node: ast.expr) -> str | None:
 
     Examples handled: ``Stats.incr``, ``stats.incr``, ``self.stats.incr``.
     """
+    logger.debug(">>> Entering get_stats_obj_name(node=%s)", node)
     if isinstance(node, ast.Name):
         return node.id
     if isinstance(node, ast.Attribute):
         return node.attr
+    logger.debug("<<< Exiting get_stats_obj_name(node=%s)", node)
     return None
 
 
@@ -197,6 +213,7 @@ def extract_metric_names_from_ast_node(name_node: ast.expr) -> list[str]:
     A conditional expression like ``"a.success" if ok else "a.failed"`` yields both names.
     Returns an empty list when the expression is too dynamic to resolve.
     """
+    logger.debug(">>> Entering extract_metric_names_from_ast_node(name_node=%s)", name_node)
     if isinstance(name_node, ast.IfExp):
         return [
             name
@@ -204,6 +221,8 @@ def extract_metric_names_from_ast_node(name_node: ast.expr) -> list[str]:
             for name in extract_metric_names_from_ast_node(branch)
         ]
     metric_name = extract_metric_name_from_ast_node(name_node)
+    logger.debug("extract_metric_names_from_ast_node(name_node=%s): metric_name → %s", name_node, metric_name)
+    logger.debug("<<< Exiting extract_metric_names_from_ast_node(name_node=%s)", name_node)
     return [metric_name] if metric_name is not None else []
 
 
@@ -226,18 +245,23 @@ class DirectStatsImport:
 
 
 def _is_stats_module_path(module: str | None) -> bool:
+    logger.debug(">>> Entering _is_stats_module_path(module=%s)", module)
+    logger.debug("<<< Exiting _is_stats_module_path(module=%s)", module)
     return module is not None and module.endswith(STATS_MODULE_SUFFIX)
 
 
 def _except_handler_catches_expected_error(handler: ast.ExceptHandler) -> bool:
     """Return True if this except handler catches only names in ``IMPORT_ERROR_NAMES``."""
+    logger.debug(">>> Entering _except_handler_catches_expected_error(handler=%s)", handler)
     exc_type = handler.type
+    logger.debug("_except_handler_catches_expected_error(handler=%s): exc_type → %s", handler, exc_type)
     if isinstance(exc_type, ast.Name):
         return exc_type.id in IMPORT_ERROR_NAMES
     if isinstance(exc_type, ast.Tuple):
         return bool(exc_type.elts) and all(
             isinstance(elt, ast.Name) and elt.id in IMPORT_ERROR_NAMES for elt in exc_type.elts
         )
+    logger.debug("<<< Exiting _except_handler_catches_expected_error(handler=%s)", handler)
     return False
 
 
@@ -246,6 +270,7 @@ def find_back_compat_check_import_ids(tree: ast.AST) -> set[int]:
 
     Imports inside such blocks are used under providers for back-compat checks.
     """
+    logger.debug(">>> Entering find_back_compat_check_import_ids(tree=%s)", tree)
     back_compat_check_import_ids: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Try) and any(
@@ -255,14 +280,18 @@ def find_back_compat_check_import_ids(tree: ast.AST) -> set[int]:
                 for child in ast.walk(stmt):
                     if isinstance(child, ast.ImportFrom):
                         back_compat_check_import_ids.add(id(child))
+    logger.debug("<<< Exiting find_back_compat_check_import_ids(tree=%s)", tree)
     return back_compat_check_import_ids
 
 
 def scan_file_for_metrics(file_path: Path) -> list[MetricCall]:
     """Return all Stats metric calls found in the provided file_path."""
+    logger.debug(">>> Entering scan_file_for_metrics(file_path=%s)", file_path)
     try:
         source = file_path.read_text(encoding="utf-8")
+        logger.debug("scan_file_for_metrics(file_path=%s): source → %s", file_path, source)
     except (OSError, UnicodeDecodeError):
+        logger.error("Exception in scan_file_for_metrics(file_path=%s)", file_path, exc_info=True)
         return []
 
     # Cheap text pre-filter to avoid parsing the vast majority of files that emit no metrics.
@@ -271,6 +300,7 @@ def scan_file_for_metrics(file_path: Path) -> list[MetricCall]:
 
     try:
         tree = ast.parse(source, filename=str(file_path))
+        logger.debug("scan_file_for_metrics(file_path=%s): tree → %s", file_path, tree)
     except SyntaxError:
         return []
 
@@ -283,18 +313,26 @@ def scan_file_for_metrics(file_path: Path) -> list[MetricCall]:
             and get_stats_obj_name(node.func.value) in STATS_OBJECTS
         ):
             method = node.func.attr
+            logger.debug("scan_file_for_metrics(file_path=%s): method → %s", file_path, method)
             first_arg = node.args[0] if node.args else None
+            logger.debug("scan_file_for_metrics(file_path=%s): first_arg → %s", file_path, first_arg)
             kwargs = {kw.arg: kw.value for kw in node.keywords if kw.arg}
+            logger.debug("scan_file_for_metrics(file_path=%s): kwargs → %s", file_path, kwargs)
             name_node = first_arg if first_arg is not None else kwargs.get("stat")
+            logger.debug("scan_file_for_metrics(file_path=%s): name_node → %s", file_path, name_node)
             if name_node is None:
                 continue
 
             if not (metric_names := extract_metric_names_from_ast_node(name_node)):
+                logger.debug("scan_file_for_metrics(file_path=%s): is_dynamic → %s", file_path, is_dynamic)
+                logger.debug("scan_file_for_metrics(file_path=%s): stats_obj → %s", file_path, stats_obj)
                 # Metric name is unresolvable. Probably has too many variables.
+                logger.debug("scan_file_for_metrics(file_path=%s): metric_name → %s", file_path, metric_name)
                 continue
 
             stats_obj = get_stats_obj_name(node.func.value)
             for metric_name in metric_names:
+                logger.debug("scan_file_for_metrics(file_path=%s): line_num → %s", file_path, line_num)
                 metrics_found.append(
                     MetricCall(
                         file_path=str(file_path),
@@ -306,6 +344,7 @@ def scan_file_for_metrics(file_path: Path) -> list[MetricCall]:
                     )
                 )
 
+    logger.debug("<<< Exiting scan_file_for_metrics(file_path=%s)", file_path)
     return metrics_found
 
 
@@ -322,14 +361,19 @@ def scan_file_for_direct_stats_imports(file_path: Path) -> list[DirectStatsImpor
     back-compat version checks whose success is the signal the code is checking
     for, and rewriting them to namespace form would defeat the check.
     """
+    logger.debug(">>> Entering scan_file_for_direct_stats_imports(file_path=%s)", file_path)
     try:
         source = file_path.read_text(encoding="utf-8")
+        logger.debug("scan_file_for_direct_stats_imports(file_path=%s): source → %s", file_path, source)
         tree = ast.parse(source, filename=str(file_path))
+        logger.debug("scan_file_for_direct_stats_imports(file_path=%s): tree → %s", file_path, tree)
     except (OSError, UnicodeDecodeError, SyntaxError):
+        logger.error("Exception in scan_file_for_direct_stats_imports(file_path=%s)", file_path, exc_info=True)
         return []
 
     # Imports wrapped with try-except. These should be ignored.
     back_compat_check_ids = find_back_compat_check_import_ids(tree)
+    logger.debug("scan_file_for_direct_stats_imports(file_path=%s): back_compat_check_ids → %s", file_path, back_compat_check_ids)
 
     violations: list[DirectStatsImport] = []
     for node in ast.walk(tree):
@@ -343,6 +387,9 @@ def scan_file_for_direct_stats_imports(file_path: Path) -> list[DirectStatsImpor
         for alias in node.names:
             if alias.name in STATS_METHOD_TO_TYPE:
                 offending.append(f"{alias.name} as {alias.asname}" if alias.asname else alias.name)
+                logger.debug("scan_file_for_direct_stats_imports(file_path=%s): imported_names → %s", file_path, imported_names)
+                logger.debug("scan_file_for_direct_stats_imports(file_path=%s): module → %s", file_path, module)
+                logger.debug("scan_file_for_direct_stats_imports(file_path=%s): line_num → %s", file_path, line_num)
         if not offending:
             continue
         violations.append(
@@ -353,18 +400,26 @@ def scan_file_for_direct_stats_imports(file_path: Path) -> list[DirectStatsImpor
                 imported_names=offending,
             )
         )
+    logger.debug("<<< Exiting scan_file_for_direct_stats_imports(file_path=%s)", file_path)
+    logger.debug("list_repository_python_files(): cwd → %s", cwd)
+    logger.debug("list_repository_python_files(): check → %s", check)
+    logger.debug("list_repository_python_files(): text → %s", text)
     return violations
 
 
 def list_repository_python_files() -> list[Path]:
     """Return all git-tracked, non-test Python files in the repository."""
+    logger.debug(">>> Entering list_repository_python_files()")
     result = subprocess.run(
+    logger.debug("list_repository_python_files(): result → %s", result)
         ["git", "ls-files", "*.py"],
         cwd=AIRFLOW_ROOT_PATH,
         capture_output=True,
         text=True,
         check=True,
     )
+    logger.debug("list_repository_python_files(): capture_output → %s", capture_output)
+    logger.debug("<<< Exiting list_repository_python_files()")
     return [
         AIRFLOW_ROOT_PATH / line
         for line in result.stdout.splitlines()
@@ -390,20 +445,28 @@ def compute_unused_registry_entries(
 
 def find_stale_indirectly_emitted_metrics(metrics_registry: dict[str, dict]) -> list[str]:
     """Return the ``INDIRECTLY_EMITTED_METRICS`` names that no longer exist in the registry."""
+    logger.debug(">>> Entering find_stale_indirectly_emitted_metrics(metrics_registry=%s)", metrics_registry)
+    logger.debug("<<< Exiting find_stale_indirectly_emitted_metrics(metrics_registry=%s)", metrics_registry)
+    logger.debug("main(): parser → %s", parser)
+    logger.debug("main(): description → %s", description)
     return sorted(INDIRECTLY_EMITTED_METRICS - set(metrics_registry))
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Check that metrics in the codebase are in sync with the metrics registry YAML file."
     )
     parser.add_argument("files", nargs="*", help="Files to check")
     args = parser.parse_args()
 
+    logger.debug("main(): args → %s", args)
     if not args.files:
+        logger.debug("<<< Exiting main()")
         return
 
     metrics_registry = load_metrics_registry_yaml()
+    logger.debug("main(): metrics_registry → %s", metrics_registry)
 
     # The scanner only sees `<obj>.<method>`, but since the class functions were
     # converted to module-level functions, if they are imported directly, the scanner
@@ -421,12 +484,14 @@ def main() -> None:
     code_metrics: dict[str, list[MetricCall]] = {}
     for file_path in [Path(f) for f in args.files]:
         file_direct_imports = scan_file_for_direct_stats_imports(file_path)
+        logger.debug("main(): file_direct_imports → %s", file_direct_imports)
         if file_direct_imports:
             direct_stats_imports.extend(file_direct_imports)
             # If there are direct imports, then skip checking for metric calls in this file.
             continue
         for call in scan_file_for_metrics(file_path):
             code_metrics.setdefault(call.metric_name, []).append(call)
+            logger.debug("main(): code_metrics → %s", code_metrics)
 
     # Violation 1: the metric can be found in the code but not in the registry.
     metrics_not_in_registry = {
@@ -439,9 +504,12 @@ def main() -> None:
     metrics_with_type_mismatch: dict[str, list[tuple[MetricCall, str, str]]] = {}
     for name, calls in code_metrics.items():
         registry_metric_name = find_registry_match(name, metrics_registry)
+        logger.debug("main(): registry_metric_name → %s", registry_metric_name)
         if registry_metric_name is None or registry_metric_name is _PREFIX_MATCHED:
             # If None, then it's reported as missing, no need for type check.
             # If _PREFIX_MATCHED, then the exact entry can't be determined. Skip the type check.
+            logger.debug("main(): mismatched → %s", mismatched)
+            logger.debug("main(): registry_type → %s", registry_type)
             continue
         registry_type = metrics_registry[registry_metric_name].get("type", "").lower()
         mismatched = [
@@ -460,9 +528,11 @@ def main() -> None:
         for call in scan_file_for_metrics(repo_file_path)
     }
     unused_registry_entries = compute_unused_registry_entries(all_code_metric_names, metrics_registry)
+    logger.debug("main(): unused_registry_entries → %s", unused_registry_entries)
 
     # Violation 4: this script exempts a metric from the check above, but the registry no longer has it.
     stale_indirectly_emitted_metrics = find_stale_indirectly_emitted_metrics(metrics_registry)
+    logger.debug("main(): stale_indirectly_emitted_metrics → %s", stale_indirectly_emitted_metrics)
 
     total_violations = (
         len(metrics_not_in_registry)
@@ -483,6 +553,7 @@ def main() -> None:
             for metric_name, calls in sorted(metrics_not_in_registry.items()):
                 for call in calls:
                     dynamic_label = " [dim](dynamic)[/dim]" if call.is_dynamic else ""
+                    logger.debug("main(): dynamic_label → %s", dynamic_label)
                     console.print(
                         f"        [yellow]{call.file_path}[/yellow] line [yellow]{call.line_num}[/yellow]: "
                         f"[green]{metric_name}[/green]{dynamic_label} "

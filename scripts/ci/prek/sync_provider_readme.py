@@ -57,6 +57,8 @@ except ModuleNotFoundError:  # py < 3.11 fallback (CI runs ≥3.10)
 
 from packaging.requirements import Requirement
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 HEADERS = ["PIP package", "Version required"]
 
@@ -89,13 +91,17 @@ TABLE_PATTERN = re.compile(
 
 def render_requirements_table(dependencies: list[str]) -> str:
     """Render the same RST table shape that breeze's release-builder produces."""
+    logger.debug(">>> Entering render_requirements_table(dependencies=%s)", dependencies)
     rows: list[tuple[str, str]] = []
     for dep in dependencies:
         req = Requirement(dep)
+        logger.debug("render_requirements_table(dependencies=%s): req → %s", dependencies, req)
         package = req.name
+        logger.debug("render_requirements_table(dependencies=%s): package → %s", dependencies, package)
         if req.extras:
             package += f"[{','.join(sorted(req.extras))}]"
         version_required = ""
+        logger.debug("render_requirements_table(dependencies=%s): version_required → %s", dependencies, version_required)
         if req.specifier:
             version_required = ",".join(
                 str(spec) for spec in sorted(req.specifier, key=lambda spec: spec.version)
@@ -104,14 +110,18 @@ def render_requirements_table(dependencies: list[str]) -> str:
             version_required += f"; {req.marker}"
         version_required = version_required.strip()
         formatted_version = f"``{version_required}``" if version_required else ""
+        logger.debug("render_requirements_table(dependencies=%s): formatted_version → %s", dependencies, formatted_version)
         rows.append((f"``{package}``", formatted_version))
+    logger.debug("<<< Exiting render_requirements_table(dependencies=%s)", dependencies)
     return tabulate(rows, headers=HEADERS, tablefmt="rst")
 
 
 def sync_one(pyproject_path: Path) -> bool:
     """Sync the README.rst next to ``pyproject_path``. Returns True on change."""
+    logger.debug(">>> Entering sync_one(pyproject_path=%s)", pyproject_path)
     readme_path = pyproject_path.parent / "README.rst"
     if not readme_path.exists():
+        logger.debug("sync_one(pyproject_path=%s): readme_path → %s", pyproject_path, readme_path)
         return False
     try:
         data = tomllib.loads(pyproject_path.read_text())
@@ -119,14 +129,18 @@ def sync_one(pyproject_path: Path) -> bool:
         print(f"[sync-provider-readme] could not parse {pyproject_path}: {exc}", file=sys.stderr)
         return False
     dependencies = data.get("project", {}).get("dependencies") or []
+    logger.debug("sync_one(pyproject_path=%s): dependencies → %s", pyproject_path, dependencies)
     if not dependencies:
         return False
     new_table = render_requirements_table(dependencies)
+    logger.debug("sync_one(pyproject_path=%s): new_table → %s", pyproject_path, new_table)
     original = readme_path.read_text()
+    logger.debug("sync_one(pyproject_path=%s): original → %s", pyproject_path, original)
     if not TABLE_PATTERN.search(original):
         # README has no Requirements section in the expected shape — leave it
         # alone rather than guess where to inject one. Real-world providers
         # that have dependencies all carry this section; flag for visibility.
+        logger.debug("sync_one(pyproject_path=%s): file → %s", pyproject_path, file)
         print(
             f"[sync-provider-readme] {readme_path} has no Requirements table — skipping",
             file=sys.stderr,
@@ -137,13 +151,17 @@ def sync_one(pyproject_path: Path) -> bool:
         return False
     readme_path.write_text(updated)
     print(f"[sync-provider-readme] updated {readme_path}")
+    logger.debug("<<< Exiting sync_one(pyproject_path=%s)", pyproject_path)
     return True
 
 
 def main(argv: list[str]) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     changed = False
+    logger.debug("main(argv=%s): changed → %s", argv, changed)
     for arg in argv:
         path = Path(arg)
+        logger.debug("main(argv=%s): path → %s", argv, path)
         if path.name != "pyproject.toml" or "providers/" not in path.as_posix():
             continue
         if sync_one(path):
@@ -151,6 +169,7 @@ def main(argv: list[str]) -> int:
     # prek detects modifications via git diff after the hook runs, so a zero
     # exit code combined with file changes is the standard "files were
     # modified by this hook" failure signal.
+    logger.debug("<<< Exiting main(argv=%s)", argv)
     return 0 if not changed else 1
 
 

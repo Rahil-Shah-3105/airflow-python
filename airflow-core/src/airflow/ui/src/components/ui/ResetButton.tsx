@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,9 +27,11 @@ type Props = {
 };
 
 export const ResetButton = ({ filterCount, onClearFilters }: Props) => {
+logger.debug(`>>> Entering ResetButton(filterCount=${filterCount},onClearFilters=${onClearFilters})`);
   const { t: translate } = useTranslation("common");
 
   if (filterCount === 0) {
+logger.debug(`<<< Exiting ResetButton(filterCount=${filterCount},onClearFilters=${onClearFilters})`);
     return undefined;
   }
 

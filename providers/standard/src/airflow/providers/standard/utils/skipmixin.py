@@ -27,6 +27,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.sdk.definitions._internal.node import DAGNode
     from airflow.sdk.types import Operator, RuntimeTaskInstanceProtocol
+    import logging
+log = logging.getLogger(__name__)
 
 # The key used by SkipMixin to store XCom data.
 XCOM_SKIPMIXIN_KEY = "skipmixin_key"
@@ -39,8 +41,10 @@ XCOM_SKIPMIXIN_FOLLOWED = "followed"
 
 
 def _ensure_tasks(nodes: Iterable[DAGNode]) -> Sequence[Operator]:
+    log.debug(">>> Entering _ensure_tasks(nodes=%s)", nodes)
     from airflow.providers.common.compat.sdk import BaseOperator, MappedOperator
 
+    log.debug("<<< Exiting _ensure_tasks(nodes=%s)", nodes)
     return [n for n in nodes if isinstance(n, (BaseOperator, MappedOperator))]
 
 

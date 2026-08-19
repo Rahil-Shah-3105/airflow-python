@@ -31,6 +31,8 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToPrestoOperator(BaseOperator):
@@ -88,12 +90,19 @@ class GCSToPrestoOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        logger.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        logger.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        logger.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        logger.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
+        logger.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
 
         presto_hook = PrestoHook(presto_conn_id=self.presto_conn_id)
+        logger.debug("execute(self=%s,context=%s): presto_hook → %s", self, context, presto_hook)
 
         with NamedTemporaryFile("w+") as temp_file:
             self.log.info("Downloading data from %s", self.source_object)
@@ -102,9 +111,11 @@ class GCSToPrestoOperator(BaseOperator):
                 object_name=self.source_object,
                 filename=temp_file.name,
             )
+            logger.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
 
             data = csv.reader(temp_file)
             rows = (tuple(row) for row in data)
+            logger.debug("execute(self=%s,context=%s): rows → %s", self, context, rows)
             self.log.info("Inserting data into %s", self.presto_table)
 
             if self.schema_fields:
@@ -115,6 +126,8 @@ class GCSToPrestoOperator(BaseOperator):
                     object_name=self.schema_object,
                 )
                 schema_fields = json.loads(blob.decode("utf-8"))
+                logger.debug("execute(self=%s,context=%s): schema_fields → %s", self, context, schema_fields)
                 presto_hook.insert_rows(table=self.presto_table, rows=rows, target_fields=schema_fields)
             else:
+                logger.debug("<<< Exiting execute(context=%s)", context)
                 presto_hook.insert_rows(table=self.presto_table, rows=rows)

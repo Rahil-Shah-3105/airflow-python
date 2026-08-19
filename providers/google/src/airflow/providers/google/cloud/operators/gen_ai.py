@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GenAIGenerateEmbeddingsOperator(GoogleCloudBaseOperator):
@@ -506,6 +507,8 @@ class GenAIGeminiCreateBatchJobOperator(GoogleCloudBaseOperator):
                 time.sleep(polling_interval)
         except Exception:
             raise AirflowException("Something went wrong during waiting of the batch job.")
+        log.debug(">>> Entering _wait_until_complete(job=%s,polling_interval=%s)", job, polling_interval)
+        log.error("Exception in _wait_until_complete(job=%s,polling_interval=%s): %s", job, polling_interval, str(e), exc_info=True)
         return job
 
     def _prepare_results_for_xcom(self, job):
@@ -533,8 +536,19 @@ class GenAIGeminiCreateBatchJobOperator(GoogleCloudBaseOperator):
 
         return results
 
+    log.debug(">>> Entering _prepare_results_for_xcom(job=%s)", job)
+    log.debug("_prepare_results_for_xcom(self=%s,job=%s): results → %s", self, job, results)
+    log.debug("_prepare_results_for_xcom(self=%s,job=%s): file_content_bytes → %s", self, job, file_content_bytes)
+    log.debug("_prepare_results_for_xcom(self=%s,job=%s): file_content → %s", self, job, file_content)
+    log.debug("_prepare_results_for_xcom(self=%s,job=%s): file_name → %s", self, job, file_name)
+    log.debug("_prepare_results_for_xcom(self=%s,job=%s): path_to_file → %s", self, job, path_to_file)
+    log.error("Exception in _prepare_results_for_xcom(job=%s)", job, exc_info=True)
+    log.debug("<<< Exiting _prepare_results_for_xcom(job=%s)", job)
     @property
     def hook(self):
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return GenAIGeminiAPIHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -581,13 +595,17 @@ class GenAIGeminiCreateBatchJobOperator(GoogleCloudBaseOperator):
         return job.model_dump(mode="json")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "error":
             self.log.info("status: %s, msg: %s", event["status"], event["message"])
             raise AirflowException(event["message"])
         job = self.hook.get_batch_job(event["job_name"])
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job → %s", self, context, event, job)
         if self.retrieve_result and job.error is None:
             job_results = self._prepare_results_for_xcom(job)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): job_results → %s", self, context, event, job_results)
             context["ti"].xcom_push(key="job_results", value=job_results)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return job.model_dump(mode="json")
 
 
@@ -844,6 +862,24 @@ class GenAIGeminiCancelBatchJobOperator(GoogleCloudBaseOperator):
 
         self.log.info("Job with name %s was successfully cancelled", self.job_name)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): model → %s", self, context, model)
+        log.debug("execute(self=%s,context=%s): input_source → %s", self, context, input_source)
+        log.debug("execute(self=%s,context=%s): create_embeddings_config → %s", self, context, create_embeddings_config)
+        log.debug("execute(self=%s,context=%s): gemini_api_key → %s", self, context, gemini_api_key)
+        log.debug("execute(self=%s,context=%s): retrieve_result → %s", self, context, retrieve_result)
+        log.debug("execute(self=%s,context=%s): polling_interval → %s", self, context, polling_interval)
+        log.debug("execute(self=%s,context=%s): results_folder → %s", self, context, results_folder)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): embeddings_job → %s", self, context, embeddings_job)
+        log.debug("execute(self=%s,context=%s): source → %s", self, context, source)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): job_results → %s", self, context, job_results)
 
 class GenAIGeminiCreateEmbeddingsBatchJobOperator(GoogleCloudBaseOperator):
     """
@@ -952,6 +988,7 @@ class GenAIGeminiCreateEmbeddingsBatchJobOperator(GoogleCloudBaseOperator):
         return job
 
     def _prepare_results_for_xcom(self, job):
+        log.debug(">>> Entering _prepare_results_for_xcom(job=%s)", job)
         results = []
         if job.dest and job.dest.inlined_embed_content_responses:
             self.log.info("Results are inline")
@@ -971,6 +1008,7 @@ class GenAIGeminiCreateEmbeddingsBatchJobOperator(GoogleCloudBaseOperator):
             file_name = job.display_name or job.name.replace("/", "-")
             path_to_file = os.path.abspath(f"{self.results_folder}/{file_name}.jsonl")
             with open(path_to_file, "w") as file_with_results:
+                log.error("Exception in _prepare_results_for_xcom(job=%s)", job, exc_info=True)
                 file_with_results.writelines(file_content.splitlines(True))
             results = path_to_file
 

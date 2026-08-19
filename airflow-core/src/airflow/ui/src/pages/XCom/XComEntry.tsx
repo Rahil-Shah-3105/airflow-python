@@ -21,6 +21,7 @@ import { Skeleton, HStack, Text, Link } from "@chakra-ui/react";
 import { useXcomServiceGetXcomEntry } from "openapi/queries";
 import type { XComResponseNative } from "openapi/requests/types.gen";
 import RenderedJsonField from "src/components/RenderedJsonField";
+const logger = console;
 import { ClipboardIconButton, ClipboardRoot } from "src/components/ui";
 import { urlRegex } from "src/constants/urlRegex";
 
@@ -34,9 +35,13 @@ type XComEntryProps = {
 };
 
 const renderTextWithLinks = (text: string) => {
+logger.debug(`>>> Entering renderTextWithLinks(text=${text})`);
   const urls = text.match(urlRegex);
   const parts = text.split(/\s+/u);
+logger.debug(`renderTextWithLinks(text=${text}): urls → ${urls}`);
+logger.debug(`renderTextWithLinks(text=${text}): parts → ${parts}`);
 
+logger.debug(`<<< Exiting renderTextWithLinks(text=${text})`);
   return (
     <>
       {parts.map((part, index) => {

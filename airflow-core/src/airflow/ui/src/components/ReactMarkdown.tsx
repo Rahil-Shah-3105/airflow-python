@@ -33,6 +33,7 @@ import type { ComponentProps, PropsWithChildren, ReactNode } from "react";
 import ReactMD from "react-markdown";
 import type { Components, Options } from "react-markdown";
 import remarkGfm from "remark-gfm";
+const logger = console;
 
 import { useColorMode } from "src/context/colorMode";
 import { oneDark, oneLight, type SyntaxTheme } from "src/utils/syntaxHighlighter";
@@ -71,7 +72,9 @@ const MarkdownLink = ({ children, href, title }: MarkdownLinkProps) => (
 );
 
 const LinkComponent = ({ children, href, title }: ComponentProps<"a">) => {
+logger.debug(`>>> Entering LinkComponent(children=${children},href=${href},title=${title})`);
   if (href === undefined || children === undefined) {
+logger.debug(`<<< Exiting LinkComponent(children=${children},href=${href},title=${title})`);
     return children;
   }
 
@@ -195,10 +198,14 @@ const createMarkdownComponents = (style: SyntaxTheme): Components => ({
 });
 
 const ReactMarkdown = ({ children, components: componentOverrides, ...restProps }: Options) => {
+logger.debug(`>>> Entering ReactMarkdown(children=${children},componentOverrides=${componentOverrides},restProps=${restProps})`);
   const { colorMode } = useColorMode();
   const style = colorMode === "dark" ? oneDark : oneLight;
+logger.debug(`ReactMarkdown(children=${children},componentOverrides=${componentOverrides},restProps=${restProps}): style → ${style}`);
   const components = createMarkdownComponents(style);
 
+logger.debug(`ReactMarkdown(children=${children},componentOverrides=${componentOverrides},restProps=${restProps}): components → ${components}`);
+logger.debug(`<<< Exiting ReactMarkdown(children=${children},componentOverrides=${componentOverrides},restProps=${restProps})`);
   return (
     <Box alignSelf="stretch" css={markdownContentStyles} maxWidth="100%" minWidth={0} width="100%">
       <ReactMD
