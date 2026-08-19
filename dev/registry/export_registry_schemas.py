@@ -27,16 +27,21 @@ import json
 from pathlib import Path
 
 from registry_contract_models import build_openapi_document
+import logging
+log = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).resolve().parents[2]
 OPENAPI_PATH = AIRFLOW_ROOT / "registry" / "schemas" / "openapi.json"
 
 
 def main() -> int:
+    log.debug(">>> Entering main()")
     content = json.dumps(build_openapi_document(), indent=2, sort_keys=True) + "\n"
     OPENAPI_PATH.parent.mkdir(parents=True, exist_ok=True)
+    log.debug("main(): content → %s", content)
     OPENAPI_PATH.write_text(content)
     print(f"  wrote {OPENAPI_PATH}")
+    log.debug("<<< Exiting main()")
     return 0
 
 

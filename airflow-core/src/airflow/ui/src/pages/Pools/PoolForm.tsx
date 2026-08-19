@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ type PoolFormProps = {
 const POOL_SLOTS_MIN = -1;
 
 const PoolForm = ({ error, initialPool, isPending, manageMutate, setError }: PoolFormProps) => {
+logger.debug(`>>> Entering PoolForm(error=${error},initialPool=${initialPool},isPending=${isPending},manageMutate=${manageMutate},setError=${setError})`);
   const { t: translate } = useTranslation(["admin", "common"]);
   const {
     control,
@@ -56,16 +58,22 @@ const PoolForm = ({ error, initialPool, isPending, manageMutate, setError }: Poo
     mode: "onChange",
   });
   const multiTeamEnabled = Boolean(useConfig("multi_team"));
+logger.debug(`PoolForm(error=${error},initialPool=${initialPool},isPending=${isPending},manageMutate=${manageMutate},setError=${setError}): multiTeamEnabled → ${multiTeamEnabled}`);
 
   const onSubmit = (data: PoolBody) => {
+	logger.debug(`>>> Entering onSubmit(data=${data})`);
     manageMutate(data);
+	logger.debug(`<<< Exiting onSubmit(data=${data})`);
   };
 
   const handleReset = () => {
+	logger.debug('>>> Entering handleReset()');
     setError(undefined);
     reset();
+	logger.debug('<<< Exiting handleReset()');
   };
 
+logger.debug(`<<< Exiting PoolForm(error=${error},initialPool=${initialPool},isPending=${isPending},manageMutate=${manageMutate},setError=${setError})`);
   return (
     <>
       <Controller

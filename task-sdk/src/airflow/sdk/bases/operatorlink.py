@@ -25,6 +25,7 @@ import attrs
 if TYPE_CHECKING:
     from airflow.sdk import BaseOperator
     from airflow.sdk.types import TaskInstanceKey
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define()
@@ -43,7 +44,9 @@ class BaseOperatorLink(metaclass=ABCMeta):
     @abstractmethod
     def name(self) -> str:
         """Name of the link. This will be the button name on the task UI."""
+        log.debug(">>> Entering name()")
 
+        log.debug("<<< Exiting name()")
     @property
     def xcom_key(self) -> str:
         """
@@ -53,6 +56,8 @@ class BaseOperatorLink(metaclass=ABCMeta):
 
         Defaults to `_link_<class name>` if not provided.
         """
+        log.debug(">>> Entering xcom_key()")
+        log.debug("<<< Exiting xcom_key()")
         return f"_link_{self.__class__.__name__}"
 
     @abstractmethod
@@ -63,4 +68,5 @@ class BaseOperatorLink(metaclass=ABCMeta):
         :param operator: The Airflow operator object this link is associated to.
         :param ti_key: TaskInstance ID to return link for.
         :return: link to external system
+        log.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         """

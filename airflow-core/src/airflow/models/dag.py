@@ -112,8 +112,11 @@ _team_name_cache_lock = Lock()
 
 def clear_team_name_cache() -> None:
     """Drop all cached Dag team names (test isolation; the cache is keyed by dag_id)."""
+    log.debug(">>> Entering clear_team_name_cache()")
     with _team_name_cache_lock:
+        log.error("Exception in clear_team_name_cache()", exc_info=True)
         _team_name_cache.clear()
+        log.debug("<<< Exiting clear_team_name_cache()")
 
 
 def infer_automated_data_interval(timetable: Timetable, logical_date: datetime) -> DataInterval:
@@ -129,12 +132,16 @@ def infer_automated_data_interval(timetable: Timetable, logical_date: datetime) 
 
     :meta private:
     """
+    log.debug(">>> Entering infer_automated_data_interval(timetable=%s,logical_date=%s)", timetable, logical_date)
     timetable_type = type(timetable)
+    log.debug("infer_automated_data_interval(timetable=%s,logical_date=%s): timetable_type → %s", timetable, logical_date, timetable_type)
     if issubclass(timetable_type, (NullTimetable, OnceTimetable, AssetTriggeredTimetable)):
         return DataInterval.exact(timezone.coerce_datetime(logical_date))
     start = timezone.coerce_datetime(logical_date)
+    log.debug("infer_automated_data_interval(timetable=%s,logical_date=%s): start → %s", timetable, logical_date, start)
     if issubclass(timetable_type, CronDataIntervalTimetable):
         end = cast("CronDataIntervalTimetable", timetable)._get_next(start)
+        log.debug("infer_automated_data_interval(timetable=%s,logical_date=%s): end → %s", timetable, logical_date, end)
     elif issubclass(timetable_type, DeltaDataIntervalTimetable):
         end = cast("DeltaDataIntervalTimetable", timetable)._get_next(start)
     # Contributors: When the exception below is raised, you might want to
@@ -145,6 +152,7 @@ def infer_automated_data_interval(timetable: Timetable, logical_date: datetime) 
     # * Correct fix: GH-32118 (modifies the DAG run creation code).
     else:
         raise ValueError(f"Not a valid timetable: {timetable!r}")
+    log.debug("<<< Exiting infer_automated_data_interval(timetable=%s,logical_date=%s)", timetable, logical_date)
     return DataInterval(start, end)
 
 
@@ -161,6 +169,7 @@ def get_run_data_interval(timetable: Timetable, run: DagRun | None) -> DataInter
 
     :meta private:
     """
+    log.debug(">>> Entering get_run_data_interval(timetable=%s,run=%s)", timetable, run)
     if not run:
         return run
 
@@ -181,6 +190,7 @@ def get_run_data_interval(timetable: Timetable, run: DagRun | None) -> DataInter
     # explicit data interval. Try to infer from the logical date.
     if TYPE_CHECKING:
         assert run.logical_date is not None
+    log.debug("<<< Exiting get_run_data_interval(timetable=%s,run=%s)", timetable, run)
     return infer_automated_data_interval(timetable, run.logical_date)
 
 
@@ -197,15 +207,18 @@ def get_next_data_interval(timetable: Timetable, dag_model: DagModel) -> DataInt
 
     :meta private:
     """
+    log.debug(">>> Entering get_next_data_interval(timetable=%s,dag_model=%s)", timetable, dag_model)
     if dag_model.next_dagrun is None:  # Next run not scheduled.
         return None
     data_interval = dag_model.next_dagrun_data_interval
+    log.debug("get_next_data_interval(timetable=%s,dag_model=%s): data_interval → %s", timetable, dag_model, data_interval)
     if data_interval is not None:
         return data_interval
 
     # Compatibility: A run was scheduled without an explicit data interval.
     # This means the run was scheduled before AIP-39 implementation. Try to
     # infer from the logical date.
+    log.debug("<<< Exiting get_next_data_interval(timetable=%s,dag_model=%s)", timetable, dag_model)
     return infer_automated_data_interval(timetable, dag_model.next_dagrun)
 
 
@@ -224,11 +237,18 @@ class InconsistentDataInterval(AirflowException):
     )
 
     def __init__(self, instance: Any, start_field_name: str, end_field_name: str) -> None:
+        log.debug(">>> Entering __init__(instance=%s,start_field_name=%s,end_field_name=%s)", instance, start_field_name, end_field_name)
         self._class_name = type(instance).__name__
+        log.debug("__init__(instance=%s,start_field_name=%s,end_field_name=%s): self._class_name → <redacted>", instance, start_field_name, end_field_name)
         self._start_field = (start_field_name, getattr(instance, start_field_name))
+        log.debug("__init__(instance=%s,start_field_name=%s,end_field_name=%s): self._start_field → %s", instance, start_field_name, end_field_name, self._start_field)
         self._end_field = (end_field_name, getattr(instance, end_field_name))
+        log.debug("__init__(instance=%s,start_field_name=%s,end_field_name=%s): self._end_field → %s", instance, start_field_name, end_field_name, self._end_field)
+        log.debug("<<< Exiting __init__(instance=%s,start_field_name=%s,end_field_name=%s)", instance, start_field_name, end_field_name)
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return self._template.format(cls=self._class_name, start=self._start_field, end=self._end_field)
 
 
@@ -255,11 +275,14 @@ def get_last_dagrun(dag_id: str, session: Session, include_manually_triggered: b
     Last dag run can be any type of run e.g. scheduled or backfilled.
     Overridden DagRuns are ignored.
     """
+    log.debug(">>> Entering get_last_dagrun(dag_id=%s,session=%s,include_manually_triggered=%s)", dag_id, session, include_manually_triggered)
     DR = DagRun
+    log.debug("<<< Exiting get_last_dagrun(dag_id=%s,session=%s,include_manually_triggered=%s)", dag_id, session, include_manually_triggered)
     query = select(DR).where(DR.dag_id == dag_id, DR.logical_date.is_not(None))
     if not include_manually_triggered:
         query = query.where(DR.run_type != DagRunType.MANUAL)
     query = query.order_by(DR.logical_date.desc())
+    log.debug("get_last_dagrun(dag_id=%s,session=%s,include_manually_triggered=%s): query → %s", dag_id, session, include_manually_triggered, query)
     return session.scalar(query.limit(1))
 
 
@@ -318,6 +341,8 @@ class DagTag(Base):
     __table_args__ = (Index("idx_dag_tag_dag_id", dag_id),)
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return self.name
 
 
@@ -344,8 +369,10 @@ class DagOwnerAttributes(Base):
     @classmethod
     def get_all(cls, session: Session) -> dict[str, dict[str, str]]:
         dag_links: dict = defaultdict(dict)
+        log.debug("get_all(session=%s): dag_links → %s", session, dag_links)
         for obj in session.scalars(select(cls)):
             dag_links[obj.dag_id].update({obj.owner: obj.link})
+        log.debug("<<< Exiting get_all(session=%s)", session)
         return dag_links
 
 

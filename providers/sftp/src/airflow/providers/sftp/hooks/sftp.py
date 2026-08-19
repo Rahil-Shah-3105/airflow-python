@@ -47,13 +47,17 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
     from paramiko.sftp_attr import SFTPAttributes
     from paramiko.sftp_client import SFTPClient
+    import logging
+logger = logging.getLogger(__name__)
 
 CHUNK_SIZE = 64 * 1024  # 64KB
 
 
 def handle_connection_management(func: Callable) -> Callable:
+    logger.debug(">>> Entering handle_connection_management(func=%s)", func)
     @functools.wraps(func)
     def handle_connection_management_wrapper(self, *args: Any, **kwargs: dict[str, Any]) -> Any:
+        logger.debug(">>> Entering handle_connection_management_wrapper()")
         if not self.use_managed_conn:
             if self.conn is None:
                 raise ConnectionNotOpenedException(
@@ -63,8 +67,11 @@ def handle_connection_management(func: Callable) -> Callable:
             return func(self, *args, **kwargs)
 
         with self.get_managed_conn() as conn:
+            logger.error("Exception in handle_connection_management_wrapper()", exc_info=True)
             self.conn = conn
+            logger.debug("handle_connection_management_wrapper(self=%s): self.conn → %s", self, self.conn)
             result = func(self, *args, **kwargs)
+            logger.debug("<<< Exiting handle_connection_management_wrapper()")
             return result
 
     return handle_connection_management_wrapper
@@ -99,12 +106,14 @@ class SFTPHook(SSHHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema"],
             "relabeling": {
                 "login": "Username",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self,
@@ -146,22 +155,29 @@ class SFTPHook(SSHHook):
 
     def get_conn(self) -> SFTPClient:  # type: ignore[override]
         """Open an SFTP connection to the remote host."""
+        logger.debug(">>> Entering get_conn()")
         if self.conn is None:
             self.conn = super().get_conn().open_sftp()
+        logger.debug("<<< Exiting get_conn()")
         return self.conn
 
     def close_conn(self) -> None:
         """Close the SFTP connection."""
+        logger.debug(">>> Entering close_conn()")
         if self.conn is not None:
             self.conn.close()
+            logger.debug("<<< Exiting close_conn()")
             self.conn = None
+            logger.debug("close_conn(self=%s): self.conn → %s", self, self.conn)
 
     @contextmanager
     def get_managed_conn(self) -> Generator[SFTPClient, None, None]:
         """Context manager that closes the connection after use."""
+        logger.debug(">>> Entering get_managed_conn()")
         if self._sftp_conn is None:
             ssh_conn: SSHClient = super().get_conn()
             self._ssh_conn = ssh_conn
+            logger.debug("get_managed_conn(self=%s): self._ssh_conn → %s", self, self._ssh_conn)
             self._sftp_conn = ssh_conn.open_sftp()
         self._conn_count += 1
 
@@ -172,13 +188,17 @@ class SFTPHook(SSHHook):
             if self._conn_count == 0 and self._ssh_conn is not None and self._sftp_conn is not None:
                 self._sftp_conn.close()
                 self._sftp_conn = None
+                logger.debug("get_managed_conn(self=%s): self._sftp_conn → %s", self, self._sftp_conn)
                 self._ssh_conn.close()
                 self._ssh_conn = None
                 if hasattr(self, "host_proxy"):
                     del self.host_proxy
+                    logger.debug("<<< Exiting get_managed_conn()")
 
     def get_conn_count(self) -> int:
         """Get the number of open connections."""
+        logger.debug(">>> Entering get_conn_count()")
+        logger.debug("<<< Exiting get_conn_count()")
         return self._conn_count
 
     @handle_connection_management
@@ -218,6 +238,8 @@ class SFTPHook(SSHHook):
 
             def append_relative(item: str) -> None:
                 files.append(os.path.relpath(item, path))
+                logger.debug(">>> Entering append_relative(item=%s)", item)
+                logger.debug("<<< Exiting append_relative(item=%s)", item)
 
             try:
                 self.walktree(
@@ -235,6 +257,9 @@ class SFTPHook(SSHHook):
         except OSError:
             return None
 
+    logger.debug(">>> Entering list_directory(path=%s,recursive=%s)", path, recursive)
+    logger.error("Exception in list_directory(path=%s,recursive=%s)", path, recursive, exc_info=True)
+    logger.debug("<<< Exiting list_directory(path=%s,recursive=%s)", path, recursive)
     @handle_connection_management
     def list_directory_with_attr(self, path: str) -> list[SFTPAttributes]:
         """
@@ -242,6 +267,8 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote directory to list
         """
+        logger.debug(">>> Entering list_directory_with_attr(path=%s)", path)
+        logger.debug("<<< Exiting list_directory_with_attr(path=%s)", path)
         return [file for file in self.conn.listdir_attr(path)]  # type: ignore[union-attr]
 
     @handle_connection_management
@@ -255,8 +282,12 @@ class SFTPHook(SSHHook):
         :param path: full path to the remote directory to create
         :param mode: int permissions of octal mode for directory
         """
+        logger.debug(">>> Entering mkdir(path=%s,mode=%s)", path, mode)
+        logger.debug("<<< Exiting mkdir(path=%s,mode=%s)", path, mode)
         return self.conn.mkdir(path, mode)  # type: ignore[union-attr,return-value]
 
+    logger.debug(">>> Entering mkdir(path=%s)", path)
+    logger.debug("<<< Exiting mkdir(path=%s)", path)
     @handle_connection_management
     def isdir(self, path: str) -> bool:
         """
@@ -264,9 +295,12 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote directory to check
         """
+        logger.debug(">>> Entering isdir(path=%s)", path)
         try:
             return stat.S_ISDIR(self.conn.stat(path).st_mode)  # type: ignore[union-attr,arg-type]
         except OSError:
+            logger.error("Exception in isdir(path=%s)", path, exc_info=True)
+            logger.debug("<<< Exiting isdir(path=%s)", path)
             return False
 
     @handle_connection_management
@@ -276,9 +310,12 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote file to check
         """
+        logger.debug(">>> Entering isfile(path=%s)", path)
         try:
             return stat.S_ISREG(self.conn.stat(path).st_mode)  # type: ignore[arg-type,union-attr]
         except OSError:
+            logger.error("Exception in isfile(path=%s)", path, exc_info=True)
+            logger.debug("<<< Exiting isfile(path=%s)", path)
             return False
 
     @handle_connection_management
@@ -294,8 +331,10 @@ class SFTPHook(SSHHook):
         :param path: full path to the remote directory to create
         :param mode: int permissions of octal mode for directory
         """
+        logger.debug(">>> Entering create_directory(path=%s,mode=%s)", path, mode)
         if self.isdir(path):
             self.log.info("%s already exists", path)
+            logger.debug("<<< Exiting create_directory(path=%s,mode=%s)", path, mode)
             return
         if self.isfile(path):
             raise AirflowException(f"{path} already exists and is a file")
@@ -313,18 +352,21 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote directory to delete
         """
+        logger.debug(">>> Entering delete_directory(path=%s,include_files=%s)", path, include_files)
         files: list[str] = []
         dirs: list[str] = []
 
         if include_files is True:
             files, dirs, _ = self.get_tree_map(path)
             dirs = dirs[::-1]  # reverse the order for deleting deepest directories first
+            logger.debug("delete_directory(self=%s,path=%s,include_files=%s): dirs → %s", self, path, include_files, dirs)
 
         for file_path in files:
             self.conn.remove(file_path)  # type: ignore
         for dir_path in dirs:
             self.conn.rmdir(dir_path)  # type: ignore
         self.conn.rmdir(path)  # type: ignore
+        logger.debug("<<< Exiting delete_directory(path=%s,include_files=%s)", path, include_files)
 
     @handle_connection_management
     def retrieve_file(self, remote_full_path: str, local_full_path: str, prefetch: bool = True) -> None:
@@ -338,6 +380,7 @@ class SFTPHook(SSHHook):
         :param local_full_path: full path to the local file or a file-like buffer
         :param prefetch: controls whether prefetch is performed (default: True)
         """
+        logger.debug(">>> Entering retrieve_file(remote_full_path=%s,local_full_path=%s,prefetch=%s)", remote_full_path, local_full_path, prefetch)
         if isinstance(local_full_path, BytesIO):
             # It's a file-like object ( BytesIO), so use getfo().
             self.log.info("Using streaming download for %s", remote_full_path)
@@ -347,6 +390,7 @@ class SFTPHook(SSHHook):
             self.log.info("Using streaming download for %s", remote_full_path)
             # We need to cast to pass prek hook checks
             stream_full_path = cast("IO[bytes]", local_full_path)
+            logger.debug("retrieve_file(self=%s,remote_full_path=%s,local_full_path=%s,prefetch=%s): stream_full_path → %s", self, remote_full_path, local_full_path, prefetch, stream_full_path)
             self.conn.getfo(remote_full_path, stream_full_path, prefetch=prefetch)  # type: ignore[union-attr]
         elif isinstance(local_full_path, (str, bytes, os.PathLike)):
             # It's a string path, so use get().
@@ -358,6 +402,7 @@ class SFTPHook(SSHHook):
                 f"Unsupported type for local_full_path: {type(local_full_path)}. "
                 "Expected a stream-like object or a path-like object."
             )
+            logger.debug("<<< Exiting retrieve_file(remote_full_path=%s,local_full_path=%s,prefetch=%s)", remote_full_path, local_full_path, prefetch)
 
     @handle_connection_management
     def store_file(self, remote_full_path: str, local_full_path: str, confirm: bool = True) -> None:
@@ -370,10 +415,12 @@ class SFTPHook(SSHHook):
         :param remote_full_path: full path to the remote file
         :param local_full_path: full path to the local file or a file-like buffer
         """
+        logger.debug(">>> Entering store_file(remote_full_path=%s,local_full_path=%s,confirm=%s)", remote_full_path, local_full_path, confirm)
         if isinstance(local_full_path, BytesIO):
             self.conn.putfo(local_full_path, remote_full_path, confirm=confirm)  # type: ignore
         else:
             self.conn.put(local_full_path, remote_full_path, confirm=confirm)  # type: ignore
+            logger.debug("<<< Exiting store_file(remote_full_path=%s,local_full_path=%s,confirm=%s)", remote_full_path, local_full_path, confirm)
 
     @handle_connection_management
     def delete_file(self, path: str) -> None:
@@ -382,7 +429,9 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote file
         """
+        logger.debug(">>> Entering delete_file(path=%s)", path)
         self.conn.remove(path)  # type: ignore[arg-type, union-attr]
+        logger.debug("<<< Exiting delete_file(path=%s)", path)
 
     @staticmethod
     def _validate_within_directory(base_dir: str, candidate: str) -> str:
@@ -394,13 +443,17 @@ class SFTPHook(SSHHook):
         could otherwise write outside it. Containment is verified before any
         local write or ``mkdir``.
         """
+        logger.debug(">>> Entering _validate_within_directory(base_dir=%s,candidate=%s)", base_dir, candidate)
         base_real = os.path.realpath(base_dir)
+        logger.debug("_validate_within_directory(base_dir=%s,candidate=%s): base_real → %s", base_dir, candidate, base_real)
         candidate_real = os.path.realpath(candidate)
+        logger.debug("_validate_within_directory(base_dir=%s,candidate=%s): candidate_real → %s", base_dir, candidate, candidate_real)
         if candidate_real != base_real and os.path.commonpath([base_real, candidate_real]) != base_real:
             raise ValueError(
                 f"Refusing to write outside the destination directory: "
                 f"{candidate!r} resolves outside {base_dir!r}"
             )
+        logger.debug("<<< Exiting _validate_within_directory(base_dir=%s,candidate=%s)", base_dir, candidate)
         return candidate
 
     def retrieve_directory(self, remote_full_path: str, local_full_path: str, prefetch: bool = True) -> None:
@@ -414,6 +467,7 @@ class SFTPHook(SSHHook):
         :param local_full_path: full path to the local directory
         :param prefetch: controls whether prefetch is performed (default: True)
         """
+        logger.debug(">>> Entering retrieve_directory(remote_full_path=%s,local_full_path=%s,prefetch=%s)", remote_full_path, local_full_path, prefetch)
         if Path(local_full_path).exists():
             raise AirflowException(f"{local_full_path} already exists")
         Path(local_full_path).mkdir(parents=True)
@@ -428,6 +482,7 @@ class SFTPHook(SSHHook):
                 local_full_path, os.path.join(local_full_path, os.path.relpath(file_path, remote_full_path))
             )
             self.retrieve_file(file_path, new_local_path, prefetch)
+            logger.debug("<<< Exiting retrieve_directory(remote_full_path=%s,local_full_path=%s,prefetch=%s)", remote_full_path, local_full_path, prefetch)
 
     def retrieve_directory_concurrently(
         self,
@@ -508,18 +563,26 @@ class SFTPHook(SSHHook):
         :param remote_full_path: full path to the remote directory
         :param local_full_path: full path to the local directory
         """
+        logger.debug(">>> Entering store_directory(remote_full_path=%s,local_full_path=%s,confirm=%s)", remote_full_path, local_full_path, confirm)
         if self.path_exists(remote_full_path):
             raise AirflowException(f"{remote_full_path} already exists")
         self.create_directory(remote_full_path)
         for root, dirs, files in os.walk(local_full_path):
+            logger.debug("store_directory(remote_full_path=%s,local_full_path=%s,confirm=%s): new_remote_path → %s", remote_full_path, local_full_path, confirm, new_remote_path)
+            logger.debug("store_directory(remote_full_path=%s,local_full_path=%s,confirm=%s): dir_path → %s", remote_full_path, local_full_path, confirm, dir_path)
+            logger.debug("store_directory(self=%s,remote_full_path=%s,local_full_path=%s,confirm=%s): dir_path → %s", self, remote_full_path, local_full_path, confirm, dir_path)
+            logger.debug("store_directory(self=%s,remote_full_path=%s,local_full_path=%s,confirm=%s): new_remote_path → %s", self, remote_full_path, local_full_path, confirm, new_remote_path)
             for dir_name in dirs:
                 dir_path = os.path.join(root, dir_name)
                 new_remote_path = os.path.join(remote_full_path, os.path.relpath(dir_path, local_full_path))
                 self.create_directory(new_remote_path)
             for file_name in files:
                 file_path = os.path.join(root, file_name)
+                logger.debug("store_directory(self=%s,remote_full_path=%s,local_full_path=%s,confirm=%s): file_path → %s", self, remote_full_path, local_full_path, confirm, file_path)
+                logger.debug("store_directory(remote_full_path=%s,local_full_path=%s,confirm=%s): file_path → %s", remote_full_path, local_full_path, confirm, file_path)
                 new_remote_path = os.path.join(remote_full_path, os.path.relpath(file_path, local_full_path))
                 self.store_file(new_remote_path, file_path, confirm)
+                logger.debug("<<< Exiting store_directory(remote_full_path=%s,local_full_path=%s,confirm=%s)", remote_full_path, local_full_path, confirm)
 
     def store_directory_concurrently(
         self,
@@ -596,6 +659,12 @@ class SFTPHook(SSHHook):
         ftp_mdtm = self.conn.stat(path).st_mtime  # type: ignore[union-attr]
         return datetime.datetime.fromtimestamp(ftp_mdtm).strftime("%Y%m%d%H%M%S")  # type: ignore
 
+    logger.debug(">>> Entering get_mod_time(path=%s)", path)
+    logger.debug("get_mod_time(self=%s,path=%s): ftp_mdtm → %s", self, path, ftp_mdtm)
+    logger.debug("get_mod_time(self=%s,path=%s): modified_time → %s", self, path, modified_time)
+    logger.debug("get_mod_time(self=%s,path=%s): mod_time → %s", self, path, mod_time)
+    logger.debug("<<< Exiting get_mod_time(path=%s)", path)
+    logger.error("Exception in get_mod_time(path=%s)", path, exc_info=True)
     @handle_connection_management
     def path_exists(self, path: str) -> bool:
         """
@@ -603,10 +672,13 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote file or directory
         """
+        logger.debug(">>> Entering path_exists(path=%s)", path)
         try:
             self.conn.stat(path)  # type: ignore[union-attr]
         except OSError:
+            logger.error("Exception in path_exists(path=%s)", path, exc_info=True)
             return False
+        logger.debug("<<< Exiting path_exists(path=%s)", path)
         return True
 
     @staticmethod
@@ -619,10 +691,12 @@ class SFTPHook(SSHHook):
         :param delimiter: if set path will be checked is ending with suffix
         :return: bool
         """
+        logger.debug(">>> Entering _is_path_match(path=%s,prefix=%s,delimiter=%s)", path, prefix, delimiter)
         if prefix is not None and not path.startswith(prefix):
             return False
         if delimiter is not None and not path.endswith(delimiter):
             return False
+        logger.debug("<<< Exiting _is_path_match(path=%s,prefix=%s,delimiter=%s)", path, prefix, delimiter)
         return True
 
     def walktree(
@@ -686,6 +760,8 @@ class SFTPHook(SSHHook):
         unknowns: list[str] = []
 
         def append_matching_path_callback(list_: list[str]) -> Callable:
+            logger.debug(">>> Entering append_matching_path_callback(list_=%s)", list_)
+            logger.debug("<<< Exiting append_matching_path_callback(list_=%s)", list_)
             return lambda item: list_.append(item) if self._is_path_match(item, prefix, delimiter) else None
 
         self.walktree(
@@ -700,11 +776,14 @@ class SFTPHook(SSHHook):
 
     def test_connection(self) -> tuple[bool, str]:
         """Test the SFTP connection by calling path with directory."""
+        logger.debug(">>> Entering test_connection()")
         try:
             with self.get_managed_conn() as conn:
+                logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
                 conn.normalize(".")
                 return True, "Connection successfully tested"
         except Exception as e:
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)
 
     def get_file_by_pattern(self, path, fnmatch_pattern) -> str:
@@ -715,9 +794,11 @@ class SFTPHook(SSHHook):
         :param fnmatch_pattern: The pattern that will be matched with `fnmatch`
         :return: string containing the first found file, or an empty string if none matched
         """
+        logger.debug(">>> Entering get_file_by_pattern(path=%s,fnmatch_pattern=%s)", path, fnmatch_pattern)
         for file in self.list_directory(path):
             if fnmatch(file, fnmatch_pattern):
                 return file
+        logger.debug("<<< Exiting get_file_by_pattern(path=%s,fnmatch_pattern=%s)", path, fnmatch_pattern)
         return ""
 
     def get_files_by_pattern(self, path, fnmatch_pattern) -> list[str]:
@@ -728,11 +809,14 @@ class SFTPHook(SSHHook):
         :param fnmatch_pattern: The pattern that will be matched with `fnmatch`
         :return: list of string containing the found files, or an empty list if none matched
         """
+        logger.debug(">>> Entering get_files_by_pattern(path=%s,fnmatch_pattern=%s)", path, fnmatch_pattern)
         matched_files = []
+        logger.debug("get_files_by_pattern(self=%s,path=%s,fnmatch_pattern=%s): matched_files → %s", self, path, fnmatch_pattern, matched_files)
         for file in self.list_directory_with_attr(path):
             if fnmatch(file.filename, fnmatch_pattern):
                 matched_files.append(file.filename)
 
+        logger.debug("<<< Exiting get_files_by_pattern(path=%s,fnmatch_pattern=%s)", path, fnmatch_pattern)
         return matched_files
 
 
@@ -781,18 +865,26 @@ class SFTPHookAsync(BaseHook):
 
     def _parse_extras(self, conn: Connection) -> None:
         """Parse extra fields from the connection into instance fields."""
+        logger.debug(">>> Entering _parse_extras(conn=%s)", conn)
         extra_options = conn.extra_dejson
+        logger.debug("_parse_extras(self=%s,conn=%s): extra_options → %s", self, conn, extra_options)
         if "key_file" in extra_options and self.key_file == "":
             self.key_file = extra_options["key_file"]
+            logger.debug("_parse_extras(self=%s,conn=%s): self.key_file → %s", self, conn, self.key_file)
         if "known_hosts" in extra_options and self.known_hosts != self.default_known_hosts:
             self.known_hosts = extra_options["known_hosts"]
+            logger.debug("_parse_extras(self=%s,conn=%s): self.known_hosts → %s", self, conn, self.known_hosts)
         if ("passphrase" or "private_key_passphrase") in extra_options:
             self.passphrase = extra_options["passphrase"]
+            logger.debug("_parse_extras(self=%s,conn=%s): self.passphrase → %s", self, conn, self.passphrase)
         if "private_key" in extra_options:
             self.private_key = extra_options["private_key"]
+            logger.debug("_parse_extras(self=%s,conn=%s): self.private_key → %s", self, conn, self.private_key)
 
         host_key = extra_options.get("host_key")
+        logger.debug("_parse_extras(self=%s,conn=%s): host_key → %s", self, conn, host_key)
         nhkc_raw = extra_options.get("no_host_key_check")
+        logger.debug("_parse_extras(self=%s,conn=%s): nhkc_raw → %s", self, conn, nhkc_raw)
         no_host_key_check = True if nhkc_raw is None else (str(nhkc_raw).lower() == "true")
 
         if host_key is not None and no_host_key_check:
@@ -804,6 +896,7 @@ class SFTPHookAsync(BaseHook):
         elif host_key is not None:
             host_key = host_key.strip()
             host_key_parts = host_key.split()
+            logger.debug("_parse_extras(self=%s,conn=%s): host_key_parts → %s", self, conn, host_key_parts)
             if host_key_parts and host_key_parts[0] == "ssh-dss":
                 raise ValueError(
                     "DSA/DSS host keys are not supported. Paramiko 4.0 removed DSS support; "
@@ -812,6 +905,7 @@ class SFTPHookAsync(BaseHook):
             if len(host_key_parts) >= 2:
                 host_key = " ".join(host_key_parts[:2])
             self.known_hosts = f"{conn.host} {host_key}".encode()
+            logger.debug("<<< Exiting _parse_extras(conn=%s)", conn)
 
     async def _get_conn(self) -> asyncssh.SSHClientConnection:
         """
@@ -824,16 +918,22 @@ class SFTPHookAsync(BaseHook):
         - known_hosts
         - passphrase
         """
+        logger.debug(">>> Entering _get_conn()")
         conn = await get_async_connection(self.sftp_conn_id)
+        logger.debug("_get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("_get_conn(): conn → %s", conn)
         if conn.extra is not None:
             self._parse_extras(conn)  # type: ignore[arg-type]
+            logger.debug("<<< Exiting _get_conn()")
 
         def _get_value(self_val, conn_val, default=None):
             """Return the first non-None value among self, conn, default."""
+            logger.debug(">>> Entering _get_value(self_val=%s,conn_val=%s,default=%s)", self_val, conn_val, default)
             if self_val is not None:
                 return self_val
             if conn_val is not None:
                 return conn_val
+            logger.debug("<<< Exiting _get_value(self_val=%s,conn_val=%s,default=%s)", self_val, conn_val, default)
             return default
 
         conn_config = {
@@ -955,8 +1055,11 @@ class SFTPHookAsync(BaseHook):
         :param recursive: Whether to recursively list descendants.
         :return: List of entry names found under the directory, or None if the directory does not exist.
         """
+        logger.debug(">>> Entering list_directory(path=%s,recursive=%s)", path, recursive)
         if recursive:
+            logger.error("Exception in list_directory(path=%s,recursive=%s)", path, recursive, exc_info=True)
             files: list[str] = []
+            logger.debug("<<< Exiting list_directory(path=%s,recursive=%s)", path, recursive)
 
             def append_relative(item: str) -> None:
                 files.append(posixpath.relpath(item, path))
@@ -1001,29 +1104,40 @@ class SFTPHookAsync(BaseHook):
                 visited_dirs: set[str] = set()
 
                 async def _canonical_dir(dir_path: str) -> str:
+                    logger.debug(">>> Entering _canonical_dir(dir_path=%s)", dir_path)
                     with suppress(asyncssh.SFTPError):
+                        logger.error("Exception in _canonical_dir(dir_path=%s)", dir_path, exc_info=True)
                         return os.fsdecode(await sftp.realpath(dir_path))
+                    logger.debug("<<< Exiting _canonical_dir(dir_path=%s)", dir_path)
                     return posixpath.normpath(dir_path)
 
                 async def _walk(dir_path: str) -> None:
+                    logger.debug(">>> Entering _walk(dir_path=%s)", dir_path)
                     canonical_dir = await _canonical_dir(dir_path)
+                    logger.debug("_walk(dir_path=%s): canonical_dir → %s", dir_path, canonical_dir)
                     if canonical_dir in visited_dirs:
                         return
                     visited_dirs.add(canonical_dir)
 
                     try:
                         entries = await sftp.readdir(dir_path)
+                        logger.debug("_walk(dir_path=%s): entries → %s", dir_path, entries)
                     except asyncssh.SFTPNoSuchFile:
+                        logger.error("Exception in _walk(dir_path=%s)", dir_path, exc_info=True)
                         # Directory may disappear mid-walk on busy drops; skip and continue.
+                        logger.debug("<<< Exiting _walk(dir_path=%s)", dir_path)
                         return
 
                     for entry in sorted(entries, key=lambda file: os.fsdecode(file.filename)):
                         filename = os.fsdecode(entry.filename)
+                        logger.debug("_walk(dir_path=%s): filename → %s", dir_path, filename)
                         if filename in {".", ".."}:
                             continue
 
                         pathname = posixpath.join(dir_path, filename)
+                        logger.debug("_walk(dir_path=%s): pathname → %s", dir_path, pathname)
                         permissions = entry.attrs.permissions
+                        logger.debug("_walk(dir_path=%s): permissions → %s", dir_path, permissions)
 
                         if permissions is not None and stat.S_ISDIR(permissions):
                             dcallback(pathname)
@@ -1038,11 +1152,14 @@ class SFTPHookAsync(BaseHook):
 
     async def read_directory(self, path: str = "") -> Sequence[asyncssh.sftp.SFTPName] | None:  # type: ignore[return]
         """Return a list of files along with their attributes on the SFTP server at the provided path."""
+        logger.debug(">>> Entering read_directory(path=%s)", path)
         async with await self._get_conn() as ssh_conn:
             async with ssh_conn.start_sftp_client() as sftp:
                 try:
                     return await sftp.readdir(path)
                 except asyncssh.SFTPNoSuchFile:
+                    logger.error("Exception in read_directory(path=%s)", path, exc_info=True)
+                    logger.debug("<<< Exiting read_directory(path=%s)", path)
                     return None
 
     async def get_files_and_attrs_by_pattern(
@@ -1068,6 +1185,7 @@ class SFTPHookAsync(BaseHook):
 
         :param path: full path to the remote file
         """
+        logger.debug(">>> Entering get_mod_time(path=%s)", path)
         async with await self._get_conn() as ssh_conn:
             async with ssh_conn.start_sftp_client() as sftp:
                 try:
@@ -1077,4 +1195,5 @@ class SFTPHookAsync(BaseHook):
                     self.log.info("Found File %s last modified: %s", str(path), str(mod_time))
                     return mod_time
                 except asyncssh.SFTPNoSuchFile:
+                    logger.error("Exception in get_mod_time(path=%s)", path, exc_info=True)
                     raise AirflowException("No files matching")

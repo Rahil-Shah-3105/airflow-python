@@ -36,16 +36,22 @@ import argcomplete
 from airflow import configuration
 from airflow.cli import cli_parser
 from airflow.cli.utils import redirect_stdout_log_handlers_to_stderr
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def main():
+    autoapi_log.debug(">>> Entering main()")
+    autoapi_log.debug("main(): conf → %s", conf)
     conf = configuration.conf
     if conf.get("core", "security") == "kerberos":
         os.environ["KRB5CCNAME"] = conf.get("kerberos", "ccache")
         os.environ["KRB5_KTNAME"] = conf.get("kerberos", "keytab")
     parser = cli_parser.get_parser()
+    autoapi_log.debug("main(): parser → %s", parser)
     argcomplete.autocomplete(parser)
     args = parser.parse_args()
+    autoapi_log.debug("main(): args → %s", args)
     # Commands that accept ``-o`` produce structured output on stdout; route any
     # console log handler currently writing to stdout to stderr so log lines do
     # not corrupt that output (e.g. ``airflow ... -o json | jq``).
@@ -59,6 +65,7 @@ def main():
 
         conf = write_default_airflow_configuration_if_needed()
     args.func(args)
+    autoapi_log.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

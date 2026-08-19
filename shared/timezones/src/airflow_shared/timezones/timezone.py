@@ -28,6 +28,8 @@ from pendulum.datetime import DateTime
 
 if TYPE_CHECKING:
     from pendulum.tz.timezone import FixedTimezone, Timezone
+    import logging
+logger = logging.getLogger(__name__)
 
 
 _PENDULUM3 = version.parse(metadata.version("pendulum")).major == 3
@@ -53,6 +55,8 @@ def is_localized(value: dt.datetime) -> bool:
 
     .. seealso:: http://docs.python.org/library/datetime.html#datetime.tzinfo
     """
+    logger.debug(">>> Entering is_localized(value=%s)", value)
+    logger.debug("<<< Exiting is_localized(value=%s)", value)
     return value.utcoffset() is not None
 
 
@@ -66,11 +70,15 @@ def is_naive(value):
 
     .. seealso:: http://docs.python.org/library/datetime.html#datetime.tzinfo
     """
+    logger.debug(">>> Entering is_naive(value=%s)", value)
+    logger.debug("<<< Exiting is_naive(value=%s)", value)
     return value.utcoffset() is None
 
 
 def utcnow() -> dt.datetime:
     """Get the current date and time in UTC."""
+    logger.debug(">>> Entering utcnow()")
+    logger.debug("<<< Exiting utcnow()")
     return dt.datetime.now(tz=utc)
 
 
@@ -89,12 +97,14 @@ def convert_to_utc(value: dt.datetime | None) -> DateTime | None:
     :param value: datetime
     :return: datetime with tzinfo
     """
+    logger.debug(">>> Entering convert_to_utc(value=%s)", value)
     if value is None:
         return value
 
     if not is_localized(value):
         value = pendulum.instance(value, _Timezone.initialized_timezone)
 
+    logger.debug("<<< Exiting convert_to_utc(value=%s)", value)
     return pendulum.instance(value.astimezone(utc))
 
 
@@ -120,6 +130,7 @@ def make_aware(value: dt.datetime | None, timezone: dt.tzinfo | None = None) -> 
     :param timezone: timezone
     :return: localized datetime in settings.TIMEZONE or timezone
     """
+    logger.debug(">>> Entering make_aware(value=%s,timezone=%s)", value, timezone)
     if timezone is None:
         timezone = _Timezone.initialized_timezone
 
@@ -134,14 +145,17 @@ def make_aware(value: dt.datetime | None, timezone: dt.tzinfo | None = None) -> 
     # Fold parameter has no impact in other cases, so we can safely set it to 1 here
     value = value.replace(fold=1)
     localized = getattr(timezone, "localize", None)
+    logger.debug("make_aware(value=%s,timezone=%s): localized → %s", value, timezone, localized)
     if localized is not None:
         # This method is available for pytz time zones
         return localized(value)
     convert = getattr(timezone, "convert", None)
+    logger.debug("make_aware(value=%s,timezone=%s): convert → %s", value, timezone, convert)
     if convert is not None:
         # For pendulum
         return convert(value)
     # This may be wrong around DST changes!
+    logger.debug("<<< Exiting make_aware(value=%s,timezone=%s)", value, timezone)
     return value.replace(tzinfo=timezone)
 
 
@@ -153,6 +167,7 @@ def make_naive(value, timezone=None):
     :param timezone: timezone
     :return: naive datetime
     """
+    logger.debug(">>> Entering make_naive(value=%s,timezone=%s)", value, timezone)
     if timezone is None:
         timezone = _Timezone.initialized_timezone
 
@@ -161,12 +176,14 @@ def make_naive(value, timezone=None):
         raise ValueError("make_naive() cannot be applied to a naive datetime")
 
     date = value.astimezone(timezone)
+    logger.debug("make_naive(value=%s,timezone=%s): date → %s", value, timezone, date)
 
     # cross library compatibility
     naive = dt.datetime(
         date.year, date.month, date.day, date.hour, date.minute, date.second, date.microsecond
     )
 
+    logger.debug("<<< Exiting make_naive(value=%s,timezone=%s)", value, timezone)
     return naive
 
 
@@ -176,9 +193,11 @@ def datetime(*args, **kwargs):
 
     :return: datetime.datetime
     """
+    logger.debug(">>> Entering datetime()")
     if "tzinfo" not in kwargs:
         kwargs["tzinfo"] = _Timezone.initialized_timezone
 
+    logger.debug("<<< Exiting datetime()")
     return dt.datetime(*args, **kwargs)
 
 
@@ -190,6 +209,8 @@ def parse(string: str, timezone=None, *, strict=False) -> DateTime:
     :param timezone: the timezone
     :param strict: if False, it will fall back on the dateutil parser if unable to parse with pendulum
     """
+    logger.debug(">>> Entering parse(string=%s,timezone=%s,strict=%s)", string, timezone, strict)
+    logger.debug("<<< Exiting parse(string=%s,timezone=%s,strict=%s)", string, timezone, strict)
     return pendulum.parse(string, tz=timezone or _Timezone.initialized_timezone, strict=strict)  # type: ignore
 
 
@@ -217,11 +238,13 @@ def coerce_datetime(v: dt.datetime | None, tz: dt.tzinfo | None = None) -> DateT
       Note that ``tz`` is **not** taken into account in this case; the datetime
       will maintain its original tzinfo!
     """
+    logger.debug(">>> Entering coerce_datetime(v=%s,tz=%s)", v, tz)
     if v is None:
         return None
     if isinstance(v, DateTime):
         return v if v.tzinfo else make_aware(v, tz)
     # Only dt.datetime is left here.
+    logger.debug("<<< Exiting coerce_datetime(v=%s,tz=%s)", v, tz)
     return pendulum.instance(v if v.tzinfo else make_aware(v, tz))
 
 
@@ -232,10 +255,13 @@ def td_format(td_object: None | dt.timedelta | float | int) -> str | None:
     For example timedelta(seconds=3752) would become `1h:2M:32s`.
     If the time is less than a second, the return will be `<1s`.
     """
+    logger.debug(">>> Entering td_format(td_object=%s)", td_object)
     if td_object is None:
+        logger.debug("<<< Exiting td_format(td_object=%s)", td_object)
         return None
     if isinstance(td_object, dt.timedelta):
         delta = relativedelta() + td_object
+        logger.debug("td_format(td_object=%s): delta → %s", td_object, delta)
     else:
         delta = relativedelta(seconds=int(td_object))
     # relativedelta for timedelta cannot convert days to months
@@ -244,7 +270,9 @@ def td_format(td_object: None | dt.timedelta | float | int) -> str | None:
     delta = delta.normalized() + relativedelta(months=months)
 
     def _format_part(key: str) -> str:
+        logger.debug(">>> Entering _format_part(key=%s)", key)
         value = int(getattr(delta, key))
+        logger.debug("_format_part(key=%s): value → %s", key, value)
         if value < 1:
             return ""
         # distinguish between month/minute following strftime format
@@ -252,6 +280,7 @@ def td_format(td_object: None | dt.timedelta | float | int) -> str | None:
         if key == "minutes":
             key = key.upper()
         key = key[0]
+        logger.debug("<<< Exiting _format_part(key=%s)", key)
         return f"{value}{key}"
 
     parts = map(_format_part, ("years", "months", "days", "hours", "minutes", "seconds"))
@@ -271,10 +300,12 @@ def parse_timezone(name: str | int) -> FixedTimezone | Timezone:
 
     :meta private:
     """
+    logger.debug(">>> Entering parse_timezone(name=%s)", name)
     if _PENDULUM3:
         # This only presented in pendulum 3 and code do not reached into the pendulum 2
         return pendulum.timezone(name)  # type: ignore[operator]
     # In pendulum 2 this refers to the function, in pendulum 3 refers to the module
+    logger.debug("<<< Exiting parse_timezone(name=%s)", name)
     return pendulum.tz.timezone(name)  # type: ignore[operator]
 
 
@@ -286,6 +317,8 @@ def local_timezone() -> FixedTimezone | Timezone:
 
     :meta private:
     """
+    logger.debug(">>> Entering local_timezone()")
+    logger.debug("<<< Exiting local_timezone()")
     return pendulum.tz.local_timezone()
 
 
@@ -295,10 +328,12 @@ def initialize(default_timezone: str) -> None:
 
     Automatically called by airflow-core and task-sdk during their initialization.
     """
+    logger.debug(">>> Entering initialize(default_timezone=%s)", default_timezone)
     if default_timezone == "system":
         _Timezone.initialized_timezone = local_timezone()
     else:
         _Timezone.initialized_timezone = parse_timezone(default_timezone)
+        logger.debug("<<< Exiting initialize(default_timezone=%s)", default_timezone)
 
 
 def from_timestamp(timestamp: int | float, tz: str | FixedTimezone | Timezone = utc) -> DateTime:
@@ -311,9 +346,13 @@ def from_timestamp(timestamp: int | float, tz: str | FixedTimezone | Timezone = 
 
     :meta private:
     """
+    logger.debug(">>> Entering from_timestamp(timestamp=%s,tz=%s)", timestamp, tz)
     result = coerce_datetime(dt.datetime.fromtimestamp(timestamp, tz=utc))
+    logger.debug("from_timestamp(timestamp=%s,tz=%s): result → %s", timestamp, tz, result)
     if tz != utc or tz != "UTC":
         if isinstance(tz, str) and tz.lower() == "local":
             tz = local_timezone()
+            logger.debug("from_timestamp(timestamp=%s,tz=%s): tz → %s", timestamp, tz, tz)
         result = result.in_timezone(tz)
+    logger.debug("<<< Exiting from_timestamp(timestamp=%s,tz=%s)", timestamp, tz)
     return result

@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { Dialog } from "src/components/ui";
 
 import LanguageSelector from "./LanguageSelector";
+const logger = console;
 
 type LanguageModalProps = {
   readonly isOpen: boolean;
@@ -29,8 +30,10 @@ type LanguageModalProps = {
 };
 
 const LanguageModal: React.FC<LanguageModalProps> = ({ isOpen, onClose }) => {
+logger.debug(`>>> Entering LanguageModal(isOpen=${isOpen},onClose=${onClose})`);
   const { t: translate } = useTranslation();
 
+logger.debug(`<<< Exiting LanguageModal(isOpen=${isOpen},onClose=${onClose})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={isOpen}>
       <Dialog.Content backdrop>

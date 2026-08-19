@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -134,6 +135,7 @@ const MarkdownPlainCodeBlock = ({
 };
 
 const MarkdownMathBlock = ({ style, value }: { readonly style: SyntaxTheme; readonly value: string }) => {
+logger.debug(`>>> Entering MarkdownMathBlock(style=${style},value=${value})`);
   const { t: translate } = useTranslation("components");
 
   useEffect(() => {
@@ -142,6 +144,7 @@ const MarkdownMathBlock = ({ style, value }: { readonly style: SyntaxTheme; read
 
   try {
     const markup = renderKatexToString(value, { displayMode: true, throwOnError: true });
+	logger.debug(`MarkdownMathBlock(style=${style},value=${value}): markup → ${markup}`);
 
     return (
       <MarkdownBlockFrame
@@ -164,6 +167,7 @@ const MarkdownMathBlock = ({ style, value }: { readonly style: SyntaxTheme; read
       </MarkdownBlockFrame>
     );
   } catch {
+	logger.debug(`<<< Exiting MarkdownMathBlock(style=${style},value=${value})`);
     return <MarkdownPlainCodeBlock language="math" style={style} value={value} />;
   }
 };
@@ -175,17 +179,21 @@ export const MarkdownMermaid = ({
   readonly chart: string;
   readonly fallbackStyle: SyntaxTheme;
 }) => {
+logger.debug(`>>> Entering MarkdownMermaid(chart=${chart},fallbackStyle=${fallbackStyle})`);
   const { t: translate } = useTranslation("components");
   const { colorMode } = useColorMode();
   const diagramId = useId().replaceAll(":", "");
+logger.debug(`MarkdownMermaid(chart=${chart},fallbackStyle=${fallbackStyle}): diagramId → ${diagramId}`);
   const [error, setError] = useState(false);
   const [svg, setSvg] = useState<string>();
   const theme = colorMode === "dark" ? "dark" : "default";
+logger.debug(`MarkdownMermaid(chart=${chart},fallbackStyle=${fallbackStyle}): theme → ${theme}`);
 
   useEffect(() => {
     let cancelled = false;
 
     const renderMermaid = async () => {
+	logger.debug('>>> Entering renderMermaid()');
       try {
         const renderedSvg = await renderMermaidDiagram({
           chart,
@@ -201,6 +209,7 @@ export const MarkdownMermaid = ({
         if (!cancelled) {
           setError(true);
           setSvg(undefined);
+		logger.debug('<<< Exiting renderMermaid()');
         }
       }
     };
@@ -212,7 +221,9 @@ export const MarkdownMermaid = ({
     };
   }, [chart, diagramId, theme]);
 
+logger.error(`Exception in MarkdownMermaid(chart=${chart},fallbackStyle=${fallbackStyle}): (no error binding)`);
   if (error) {
+logger.debug(`<<< Exiting MarkdownMermaid(chart=${chart},fallbackStyle=${fallbackStyle})`);
     return <MarkdownPlainCodeBlock language="mermaid" style={fallbackStyle} value={chart} />;
   }
 
@@ -269,11 +280,13 @@ export const MarkdownCodeBlock = ({
   readonly style: SyntaxTheme;
   readonly value: string;
 }) => {
+logger.debug(`>>> Entering MarkdownCodeBlock(language=${language},style=${style},value=${value})`);
   if (language === "math") {
     return <MarkdownMathBlock style={style} value={value} />;
   }
 
   if (language === "mermaid") {
+logger.debug(`<<< Exiting MarkdownCodeBlock(language=${language},style=${style},value=${value})`);
     return <MarkdownMermaid chart={value} fallbackStyle={style} />;
   }
 

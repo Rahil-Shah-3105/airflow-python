@@ -20,12 +20,15 @@ import { useTranslation } from "react-i18next";
 
 import type { DAGRunResponse } from "openapi/requests/types.gen";
 import EditableMarkdownButton from "src/components/EditableMarkdownButton";
+const logger = console;
 import { useDagRunNote } from "src/queries/useDagRunNote";
 
 const RunNoteButton = ({ dagRun }: { readonly dagRun: DAGRunResponse }) => {
+logger.debug(`>>> Entering RunNoteButton(dagRun=${dagRun})`);
   const { t: translate } = useTranslation();
   const { isPending, note, onOpen, onSave, setNote } = useDagRunNote(dagRun);
 
+logger.debug(`<<< Exiting RunNoteButton(dagRun=${dagRun})`);
   return (
     <EditableMarkdownButton
       header={translate("note.dagRun")}

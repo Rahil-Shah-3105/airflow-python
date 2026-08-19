@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaFunctionStateSensor(AwsBaseSensor[LambdaHook]):
@@ -72,15 +74,20 @@ class LambdaFunctionStateSensor(AwsBaseSensor[LambdaHook]):
         self.target_states = target_states or ["Active"]
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         get_function_args = {
             "FunctionName": self.function_name,
             "Qualifier": self.qualifier,
         }
+        log.debug("poke(self=%s,context=%s): get_function_args → %s", self, context, get_function_args)
         state = self.hook.conn.get_function(**trim_none_values(get_function_args))["Configuration"]["State"]
+        log.debug("poke(context=%s): state → %s", context, state)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
 
         if state in self.FAILURE_STATES:
             raise AirflowException(
                 "Lambda function state sensor failed because the Lambda is in a failed state"
             )
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return state in self.target_states

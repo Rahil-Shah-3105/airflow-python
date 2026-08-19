@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from requests.models import PreparedRequest, Response
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 DBT_CAUSE_MAX_LENGTH = 255
 
@@ -53,29 +55,40 @@ def fallback_to_default_account(func: Callable) -> Callable:
     If the ``account_id`` is None or not passed to the decorated function,
     the value will be taken from the configured dbt Cloud Airflow Connection.
     """
+    log.debug(">>> Entering fallback_to_default_account(func=%s)", func)
     sig = signature(func)
+    log.debug("fallback_to_default_account(func=%s): sig → %s", func, sig)
 
     @wraps(func)
     def wrapper(*args, **kwargs) -> Callable:
+        log.debug(">>> Entering wrapper()")
         bound_args = sig.bind(*args, **kwargs)
+        log.debug("wrapper(): bound_args → %s", bound_args)
 
         # Check if ``account_id`` was not included in the function signature or, if it is, the value is not
         # provided.
         if bound_args.arguments.get("account_id") is None:
             self = args[0]
+            log.debug("wrapper(): self → %s", self)
             bound_args.arguments["account_id"] = self._resolve_account_id()
+        log.debug("<<< Exiting wrapper()")
         return func(*bound_args.args, **bound_args.kwargs)
 
     return wrapper
 
 
 def _get_provider_info() -> tuple[str, str]:
+    log.debug(">>> Entering _get_provider_info()")
     from airflow.providers_manager import ProvidersManager
 
     manager = ProvidersManager()
+    log.debug("_get_provider_info(): manager → %s", manager)
     package_name = manager.hooks[DbtCloudHook.conn_type].package_name  # type: ignore[union-attr]
+    log.debug("_get_provider_info(): package_name → %s", package_name)
     provider = manager.providers[package_name]
+    log.debug("_get_provider_info(): provider → %s", provider)
 
+    log.debug("<<< Exiting _get_provider_info()")
     return package_name, provider.version
 
 
@@ -83,14 +96,20 @@ class TokenAuth(AuthBase):
     """Helper class for Auth when executing requests."""
 
     def __init__(self, token: str) -> None:
+        log.debug(">>> Entering __init__(token=<redacted>)")
         self.token = token
+        log.debug("__init__(self=%s,token=<redacted>): self.token → %s", self, self.token)
+        log.debug("__init__(token=<redacted>): self.token → <redacted>")
+        log.debug("<<< Exiting __init__(token=<redacted>)")
 
     def __call__(self, request: PreparedRequest) -> PreparedRequest:
         package_name, provider_version = _get_provider_info()
+        log.debug(">>> Entering __call__(request=%s)", request)
         request.headers["User-Agent"] = f"{package_name}-v{provider_version}"
         request.headers["Content-Type"] = "application/json"
         request.headers["Authorization"] = f"Token {self.token}"
 
+        log.debug("<<< Exiting __call__(request=%s)", request)
         return request
 
 
@@ -116,17 +135,21 @@ class DbtCloudJobRunStatus(Enum):
     @classmethod
     def check_is_valid(cls, statuses: int | Sequence[int] | set[int]):
         """Validate input statuses are a known value."""
+        log.debug(">>> Entering check_is_valid(statuses=%s)", statuses)
         if isinstance(statuses, (Sequence, set)):
             for status in statuses:
                 cls(status)
         else:
             cls(statuses)
+            log.debug("<<< Exiting check_is_valid(statuses=%s)", statuses)
 
     @classmethod
     def is_terminal(cls, status: int) -> bool:
         """Check if the input status is that of a terminal type."""
+        log.debug(">>> Entering is_terminal(status=%s)", status)
         cls.check_is_valid(statuses=status)
 
+        log.debug("<<< Exiting is_terminal(status=%s)", status)
         return status in cls.TERMINAL_STATUSES.value
 
 
@@ -148,7 +171,9 @@ def provide_account_id(func: T) -> T:
     If the ``account_id`` is None or not passed to the decorated function,
     the value will be taken from the configured dbt Cloud Airflow Connection.
     """
+    log.debug(">>> Entering provide_account_id(func=%s)", func)
     function_signature = signature(func)
+    log.debug("provide_account_id(func=%s): function_signature → %s", func, function_signature)
 
     @wraps(func)
     async def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -183,6 +208,7 @@ class DbtCloudHook(HttpHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Build custom field behavior for the dbt Cloud connection form in the Airflow UI."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {"login": "Account ID", "password": "API Token", "host": "Tenant"},
@@ -191,6 +217,7 @@ class DbtCloudHook(HttpHook):
                 "extra": "Optional JSON-formatted extra.",
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self,
@@ -209,8 +236,11 @@ class DbtCloudHook(HttpHook):
         self.retry_delay = retry_delay
 
         def retry_after_func(retry_state: RetryCallState) -> None:
+            log.debug(">>> Entering retry_after_func(retry_state=%s)", retry_state)
             error_msg = str(retry_state.outcome.exception()) if retry_state.outcome else "Unknown error"
+            log.debug("retry_after_func(retry_state=%s): error_msg → %s", retry_state, error_msg)
             self._log_request_error(retry_state.attempt_number, error_msg)
+            log.debug("<<< Exiting retry_after_func(retry_state=%s)", retry_state)
 
         if retry_args:
             self.retry_args = copy.copy(retry_args)
@@ -228,10 +258,14 @@ class DbtCloudHook(HttpHook):
 
     @staticmethod
     def _get_tenant_domain(conn: Connection) -> str:
+        log.debug(">>> Entering _get_tenant_domain(conn=%s)", conn)
+        log.debug("<<< Exiting _get_tenant_domain(conn=%s)", conn)
         return conn.host or "cloud.getdbt.com"
 
     @staticmethod
     def _get_proxies(conn: Connection) -> dict[str, str] | None:
+        log.debug(">>> Entering _get_proxies(conn=%s)", conn)
+        log.debug("<<< Exiting _get_proxies(conn=%s)", conn)
         return conn.extra_dejson.get("proxies", None)
 
     @staticmethod
@@ -254,19 +288,26 @@ class DbtCloudHook(HttpHook):
 
     async def get_headers_tenants_from_connection(self) -> tuple[dict[str, Any], str]:
         """Get Headers, tenants from the connection details."""
+        log.debug(">>> Entering get_headers_tenants_from_connection()")
+        log.debug("get_headers_tenants_from_connection(): tenant → %s", tenant)
+        log.debug("get_headers_tenants_from_connection(self=%s): tenant → %s", self, tenant)
         headers: dict[str, Any] = {}
         tenant = self._get_tenant_domain(self.connection)
         package_name, provider_version = _get_provider_info()
         headers["User-Agent"] = f"{package_name}-v{provider_version}"
         headers["Content-Type"] = "application/json"
         headers["Authorization"] = f"Token {self.connection.password}"
+        log.debug("<<< Exiting get_headers_tenants_from_connection()")
         return headers, tenant
 
     def _log_request_error(self, attempt_num: int, error: str) -> None:
+        log.debug(">>> Entering _log_request_error(attempt_num=%s,error=%s)", attempt_num, error)
         self.log.error("Attempt %s API Request to DBT failed with reason: %s", attempt_num, error)
+        log.debug("<<< Exiting _log_request_error(attempt_num=%s,error=%s)", attempt_num, error)
 
     @staticmethod
     def _retryable_error(exception: BaseException) -> bool:
+        log.debug(">>> Entering _retryable_error(exception=%s)", exception)
         if isinstance(exception, requests_exceptions.RequestException):
             if isinstance(exception, (requests_exceptions.ConnectionError, requests_exceptions.Timeout)) or (
                 exception.response is not None
@@ -281,6 +322,7 @@ class DbtCloudHook(HttpHook):
         if isinstance(exception, (aiohttp.ClientConnectorError, TimeoutError)):
             return True
 
+        log.debug("<<< Exiting _retryable_error(exception=%s)", exception)
         return False
 
     def _a_get_retry_object(self) -> AsyncRetrying:
@@ -289,7 +331,9 @@ class DbtCloudHook(HttpHook):
 
         :return: instance of AsyncRetrying class
         """
+        log.debug(">>> Entering _a_get_retry_object()")
         # for compatibility we use reraise to avoid handling request error
+        log.debug("<<< Exiting _a_get_retry_object()")
         return AsyncRetrying(**self.retry_args)
 
     @provide_account_id
@@ -343,19 +387,31 @@ class DbtCloudHook(HttpHook):
 
     @cached_property
     def connection(self) -> Connection:
+        log.debug(">>> Entering connection()")
         _connection = self.get_connection(self.dbt_cloud_conn_id)
+        log.debug("connection(): _connection → %s", _connection)
+        log.debug("connection(self=%s): _connection → %s", self, _connection)
         if not _connection.password:
             raise AirflowException("An API token is required to connect to dbt Cloud.")
 
+        log.debug("<<< Exiting connection()")
         return _connection  # type: ignore[return-value]
 
     def get_conn(self, *args, **kwargs) -> Session:
+        log.debug(">>> Entering get_conn()")
         tenant = self._get_tenant_domain(self.connection)
+        log.debug("get_conn(): tenant → %s", tenant)
+        log.debug("get_conn(self=%s): tenant → %s", self, tenant)
         self.base_url = f"https://{tenant}/"
+        log.debug("get_conn(): self.base_url → %s", self.base_url)
+        log.debug("get_conn(self=%s): self.base_url → %s", self, self.base_url)
 
         session = Session()
+        log.debug("get_conn(): session → %s", session)
+        log.debug("get_conn(self=%s): session → %s", self, session)
         session.auth = self.auth_type(self.connection.password)
 
+        log.debug("<<< Exiting get_conn()")
         return session
 
     def _paginate(
@@ -427,28 +483,38 @@ class DbtCloudHook(HttpHook):
 
     def _resolve_account_id(self) -> int:
         """Resolve and cache the dbt Cloud account ID (sync)."""
+        log.debug(">>> Entering _resolve_account_id()")
         # Lazily initialized; absence means "not resolved yet".
         if not hasattr(self, "_cached_account_id"):
             conn = self.get_connection(self.dbt_cloud_conn_id)
+            log.debug("_resolve_account_id(self=%s): conn → %s", self, conn)
+            log.debug("_resolve_account_id(): conn → %s", conn)
             if not conn.login:
                 raise AirflowException("Could not determine the dbt Cloud account.")
 
             # Cache is shared between sync and async resolution to avoid duplicate
             # metadata DB lookups on the same hook instance.
             self._cached_account_id = int(conn.login)
+            log.debug("_resolve_account_id(): self._cached_account_id → %s", self._cached_account_id)
+        log.debug("<<< Exiting _resolve_account_id()")
         return self._cached_account_id
 
     async def _resolve_account_id_async(self) -> int:
         """Resolve and cache the dbt Cloud account ID (async)."""
+        log.debug(">>> Entering _resolve_account_id_async()")
         # Lazily initialized; absence means "not resolved yet".
         if not hasattr(self, "_cached_account_id"):
             conn = await get_async_connection(self.dbt_cloud_conn_id)
+            log.debug("_resolve_account_id_async(self=%s): conn → %s", self, conn)
+            log.debug("_resolve_account_id_async(): conn → %s", conn)
             if not conn.login:
                 raise AirflowException("Could not determine the dbt Cloud account.")
 
             # Cache is shared between sync and async resolution to avoid duplicate
             # metadata DB lookups on the same hook instance.
             self._cached_account_id = int(conn.login)
+            log.debug("_resolve_account_id_async(): self._cached_account_id → %s", self._cached_account_id)
+        log.debug("<<< Exiting _resolve_account_id_async()")
         return self._cached_account_id
 
     def list_accounts(self) -> list[Response]:
@@ -457,6 +523,8 @@ class DbtCloudHook(HttpHook):
 
         :return: List of request responses.
         """
+        log.debug(">>> Entering list_accounts()")
+        log.debug("<<< Exiting list_accounts()")
         return self._run_and_get_response()
 
     @fallback_to_default_account
@@ -467,6 +535,8 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.debug(">>> Entering get_account(account_id=%s)", account_id)
+        log.debug("<<< Exiting get_account(account_id=%s)", account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/")
 
     @fallback_to_default_account
@@ -497,6 +567,8 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.debug(">>> Entering get_project(project_id=%s,account_id=%s)", project_id, account_id)
+        log.debug("<<< Exiting get_project(project_id=%s,account_id=%s)", project_id, account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/projects/{project_id}/", api_version="v3")
 
     @fallback_to_default_account
@@ -578,6 +650,8 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.debug(">>> Entering get_job(job_id=%s,account_id=%s)", job_id, account_id)
+        log.debug("<<< Exiting get_job(job_id=%s,account_id=%s)", job_id, account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/jobs/{job_id}")
 
     @fallback_to_default_account
@@ -756,6 +830,9 @@ class DbtCloudHook(HttpHook):
         :param paylod: Optional. Query Parameters
         :return: The request response.
         """
+        log.debug(">>> Entering get_job_runs(account_id=%s,payload=%s)", account_id, payload)
+        log.info("get_job_runs(self=%s,account_id=%s,payload=%s): endpoint → %s", self, account_id, payload, endpoint)
+        log.debug("<<< Exiting get_job_runs(account_id=%s,payload=%s)", account_id, payload)
         return self._run_and_get_response(
             endpoint=f"{account_id}/runs/",
             payload=payload,
@@ -787,13 +864,17 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The status of a dbt Cloud job run.
         """
+        log.debug(">>> Entering get_job_run_status(run_id=%s,account_id=%s)", run_id, account_id)
         self.log.info("Getting the status of job run %s.", run_id)
 
         job_run = self.get_job_run(account_id=account_id, run_id=run_id)
+        log.debug("get_job_run_status(self=%s,run_id=%s,account_id=%s): job_run → %s", self, run_id, account_id, job_run)
         job_run_status = job_run.json()["data"]["status"]
+        log.debug("get_job_run_status(self=%s,run_id=%s,account_id=%s): job_run_status → %s", self, run_id, account_id, job_run_status)
 
         self.log.info("Current status of job run %s: %s", run_id, DbtCloudJobRunStatus(job_run_status).name)
 
+        log.debug("<<< Exiting get_job_run_status(run_id=%s,account_id=%s)", run_id, account_id)
         return job_run_status
 
     def wait_for_job_run_status(
@@ -857,7 +938,9 @@ class DbtCloudHook(HttpHook):
         :param run_id: The ID of a dbt Cloud job run.
         :param account_id: Optional. The ID of a dbt Cloud account.
         """
+        log.debug(">>> Entering cancel_job_run(run_id=%s,account_id=%s)", run_id, account_id)
         self._run_and_get_response(method="POST", endpoint=f"{account_id}/runs/{run_id}/cancel/")
+        log.debug("<<< Exiting cancel_job_run(run_id=%s,account_id=%s)", run_id, account_id)
 
     @fallback_to_default_account
     def list_job_run_artifacts(
@@ -950,12 +1033,17 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.debug(">>> Entering retry_failed_job_run(job_id=%s,account_id=%s)", job_id, account_id)
+        log.debug("<<< Exiting retry_failed_job_run(job_id=%s,account_id=%s)", job_id, account_id)
         return self._run_and_get_response(method="POST", endpoint=f"{account_id}/jobs/{job_id}/rerun/")
 
     def test_connection(self) -> tuple[bool, str]:
         """Test dbt Cloud connection."""
+        log.debug(">>> Entering test_connection()")
         try:
             self._run_and_get_response()
             return True, "Successfully connected to dbt Cloud."
         except Exception as e:
+            log.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            log.debug("<<< Exiting test_connection()")
             return False, str(e)

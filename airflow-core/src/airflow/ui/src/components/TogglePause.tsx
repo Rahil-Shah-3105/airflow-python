@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,6 +33,7 @@ type Props = {
 } & SwitchProps;
 
 export const TogglePause = ({ dagDisplayName, dagId, isPaused, skipConfirm, ...rest }: Props) => {
+logger.debug(`>>> Entering TogglePause(dagDisplayName=${dagDisplayName},dagId=${dagId},isPaused=${isPaused},skipConfirm=${skipConfirm},rest=${rest})`);
   const { onClose, onOpen, open } = useDisclosure();
 
   const { mutate: togglePause } = useTogglePause({ dagId });
@@ -45,8 +47,10 @@ export const TogglePause = ({ dagDisplayName, dagId, isPaused, skipConfirm, ...r
       },
     });
 
+logger.debug(`TogglePause(dagDisplayName=${dagDisplayName},dagId=${dagId},isPaused=${isPaused},skipConfirm=${skipConfirm},rest=${rest}): showConfirmation → ${showConfirmation}`);
   const onChange = () => (showConfirmation && skipConfirm !== true ? onOpen() : onToggle());
 
+logger.debug(`<<< Exiting TogglePause(dagDisplayName=${dagDisplayName},dagId=${dagId},isPaused=${isPaused},skipConfirm=${skipConfirm},rest=${rest})`);
   return (
     <>
       <Switch

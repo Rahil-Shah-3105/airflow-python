@@ -24,6 +24,8 @@ try:
     from airflow.sdk.definitions._internal.types import NOTSET
 except ImportError:
     from airflow.utils.types import NOTSET  # type: ignore[attr-defined,no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ConnectionExtraConfig:
@@ -48,7 +50,11 @@ class ConnectionExtraConfig:
         :param field: Connection extra field name.
         :param default: If specified then use as default value if field not present in Connection Extra.
         """
+        logger.debug(">>> Entering get(field=%s,default=%s)", field, default)
+        logger.debug("get(self=%s,field=%s,default=%s): stacklevel → %s", self, field, default, stacklevel)
         backcompat_key = f"extra__{self.conn_type}__{field}"
+        logger.debug("get(self=%s,field=%s,default=%s): backcompat_key → %s", self, field, default, backcompat_key)
+        logger.debug("get(field=%s,default=%s): backcompat_key → %s", field, default, backcompat_key)
         if self.extra.get(field) not in (None, ""):
             if self.extra.get(backcompat_key) not in (None, ""):
                 warnings.warn(
@@ -72,6 +78,7 @@ class ConnectionExtraConfig:
                 f"Couldn't find {backcompat_key!r} or {field!r} "
                 f"in Connection ({self.conn_id!r}) Extra and no default value specified."
             )
+        logger.debug("<<< Exiting get(field=%s,default=%s)", field, default)
         return default
 
     def getint(self, field, default: Any = NOTSET) -> Any:
@@ -81,9 +88,13 @@ class ConnectionExtraConfig:
         :param field: Connection extra field name.
         :param default: If specified then use as default value if field not present in Connection Extra.
         """
+        logger.debug(">>> Entering getint(field=%s,default=%s)", field, default)
         value = self.get(field=field, default=default)
+        logger.debug("getint(self=%s,field=%s,default=%s): value → %s", self, field, default, value)
+        logger.debug("getint(field=%s,default=%s): value → %s", field, default, value)
         if value != default:
             value = int(value)
+        logger.debug("<<< Exiting getint(field=%s,default=%s)", field, default)
         return value
 
 

@@ -23,12 +23,16 @@ import { useTranslation } from "react-i18next";
 import { useVariableServiceGetVariablesKey, useVariableServicePostVariable } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { VariableBody } from "src/pages/Variables/ManageVariable/VariableForm";
+const logger = console;
 
 export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useAddVariable(onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useAddVariable(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useVariableServiceGetVariablesKey],
     });
@@ -44,10 +48,13 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useVariableServicePostVariable({
@@ -56,8 +63,10 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
   });
 
   const addVariable = (variableRequestBody: VariableBody) => {
+	logger.debug(`>>> Entering addVariable(variableRequestBody=${variableRequestBody})`);
     const parsedDescription =
       variableRequestBody.description === "" ? undefined : variableRequestBody.description;
+	logger.debug(`<<< Exiting addVariable(variableRequestBody=${variableRequestBody})`);
     const teamName = variableRequestBody.team_name === "" ? undefined : variableRequestBody.team_name;
 
     mutate({
@@ -70,5 +79,6 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
     });
   };
 
+logger.debug(`<<< Exiting useAddVariable(onSuccessConfirm=${onSuccessConfirm})`);
   return { addVariable, error, isPending, setError };
 };

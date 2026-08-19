@@ -78,6 +78,8 @@ from airflow.models import DagModel
 from airflow.models.dag_favorite import DagFavorite
 from airflow.models.dagrun import DagRun
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dags_router = AirflowRouter(tags=["DAG"], prefix="/dags")
 
@@ -403,12 +405,18 @@ def patch_dags(
 )
 def favorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
     """Mark the Dag as favorite."""
+    autoapi_log.debug(">>> Entering favorite_dag(dag_id=%s,session=%s,user=%s)", dag_id, session, user)
+    import time; __log_start = time.time()
     dag = session.get(DagModel, dag_id)
+    autoapi_log.debug("favorite_dag(dag_id=%s,session=%s,user=%s): dag → %s", dag_id, session, user, dag)
+    autoapi_log.info("favorite_dag(dag_id,session,user)=%s,%s,%s: find operation took %s ms", dag_id, session, user, int((time.time() - __log_start) * 1000))
     if not dag:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Dag with id '{dag_id}' not found")
 
     user_id = str(user.get_id())
+    autoapi_log.debug("favorite_dag(dag_id=%s,session=%s,user=%s): user_id → %s", dag_id, session, user, user_id)
     session.execute(insert(DagFavorite).values(dag_id=dag_id, user_id=user_id))
+    autoapi_log.debug("<<< Exiting favorite_dag(dag_id=%s,session=%s,user=%s)", dag_id, session, user)
 
 
 @dags_router.post(
@@ -419,11 +427,17 @@ def favorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
 )
 def unfavorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
     """Unmark the Dag as favorite."""
+    autoapi_log.debug(">>> Entering unfavorite_dag(dag_id=%s,session=%s,user=%s)", dag_id, session, user)
+    import time; __log_start = time.time()
     dag = session.get(DagModel, dag_id)
+    autoapi_log.debug("unfavorite_dag(dag_id=%s,session=%s,user=%s): dag → %s", dag_id, session, user, dag)
+    autoapi_log.info("unfavorite_dag(dag_id,session,user)=%s,%s,%s: find operation took %s ms", dag_id, session, user, int((time.time() - __log_start) * 1000))
     if not dag:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail=f"Dag with id '{dag_id}' not found")
 
     user_id = str(user.get_id())
+    autoapi_log.debug("unfavorite_dag(dag_id=%s,session=%s,user=%s): user_id → %s", dag_id, session, user, user_id)
+    autoapi_log.debug("unfavorite_dag(dag_id=%s,session=%s,user=%s): favorite_exists → %s", dag_id, session, user, favorite_exists)
 
     favorite_exists = session.execute(
         select(DagFavorite).where(
@@ -441,6 +455,7 @@ def unfavorite_dag(dag_id: str, session: SessionDep, user: GetUserDep):
             DagFavorite.user_id == user_id,
         )
     )
+    autoapi_log.debug("<<< Exiting unfavorite_dag(dag_id=%s,session=%s,user=%s)", dag_id, session, user)
 
 
 @dags_router.delete(

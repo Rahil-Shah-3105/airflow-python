@@ -32,6 +32,7 @@ import { NumberFilter } from "./filters/NumberFilter";
 import { SelectFilter } from "./filters/SelectFilter";
 import { TextSearchFilter } from "./filters/TextSearchFilter";
 import type { FilterBarProps, FilterConfig, FilterState, FilterValue } from "./types";
+const logger = console;
 import { getDefaultFilterValue, isValidFilterValue } from "./utils";
 
 const defaultInitialValues: Record<string, FilterValue> = {};
@@ -114,18 +115,22 @@ export const FilterBar = ({
   }, 100);
 
   const updateFiltersRecord = (updatedFilters: Array<FilterState>) => {
+	logger.debug(`>>> Entering updateFiltersRecord(updatedFilters=${updatedFilters})`);
     const filtersRecord = updatedFilters.reduce<Record<string, FilterValue>>((accumulator, filter) => {
       if (isValidFilterValue(filter.config.type, filter.value)) {
         accumulator[filter.config.key] = filter.value;
       }
 
+	logger.debug(`updateFiltersRecord(updatedFilters=${updatedFilters}): filtersRecord → ${filtersRecord}`);
       return accumulator;
     }, {});
 
     debouncedOnFiltersChange(filtersRecord);
+	logger.debug(`<<< Exiting updateFiltersRecord(updatedFilters=${updatedFilters})`);
   };
 
   const addFilter = (config: FilterConfig) => {
+	logger.debug(`>>> Entering addFilter(config=${config})`);
     const newFilter: FilterState = {
       config,
       id: `${config.key}-${Date.now()}`,
@@ -136,25 +141,34 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.debug(`<<< Exiting addFilter(config=${config})`);
   };
 
   const updateFilter = (id: string, value: FilterValue) => {
+	logger.debug(`>>> Entering updateFilter(id=${id},value=${value})`);
     const updatedFilters = filters.map((filter) => (filter.id === id ? { ...filter, value } : filter));
 
+	logger.debug(`updateFilter(id=${id},value=${value}): updatedFilters → ${updatedFilters}`);
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.debug(`<<< Exiting updateFilter(id=${id},value=${value})`);
   };
 
   const removeFilter = (id: string) => {
+	logger.debug(`>>> Entering removeFilter(id=${id})`);
     const updatedFilters = filters.filter((filter) => filter.id !== id);
 
+	logger.debug(`removeFilter(id=${id}): updatedFilters → ${updatedFilters}`);
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.debug(`<<< Exiting removeFilter(id=${id})`);
   };
 
   const resetFilters = () => {
+	logger.debug('>>> Entering resetFilters()');
     setFilters([]);
     onFiltersChange({});
+	logger.debug('<<< Exiting resetFilters()');
   };
 
   const availableConfigs = configs.filter(
@@ -162,6 +176,7 @@ export const FilterBar = ({
   );
 
   const renderFilter = (filter: FilterState) => {
+	logger.debug(`>>> Entering renderFilter(filter=${filter})`);
     const props = {
       filter,
       onChange: (value: FilterValue) => updateFilter(filter.id, value),
@@ -180,6 +195,7 @@ export const FilterBar = ({
       case "text":
         return <TextSearchFilter key={filter.id} {...props} />;
       default:
+		logger.debug(`<<< Exiting renderFilter(filter=${filter})`);
         return undefined;
     }
   };

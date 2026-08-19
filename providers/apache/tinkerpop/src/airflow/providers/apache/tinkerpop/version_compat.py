@@ -15,14 +15,19 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
+    logger.debug(">>> Entering get_base_airflow_version_tuple()")
     from packaging.version import Version
 
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    logger.debug("get_base_airflow_version_tuple(): airflow_version → %s", airflow_version)
+    logger.debug("<<< Exiting get_base_airflow_version_tuple()")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 

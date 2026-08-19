@@ -26,6 +26,7 @@ declare -a packages
 : "${INSTALL_POSTGRES_CLIENT:?Should be true or false}"
 
 install_postgres_client() {
+	echo ">>> Entering install_postgres_client()" >&2
     echo
     echo "${COLOR_BLUE}Installing postgres client${COLOR_RESET}"
     echo
@@ -33,6 +34,7 @@ install_postgres_client() {
     if [[ "${1}" == "dev" ]]; then
         packages=("libpq-dev" "postgresql-client")
     elif [[ "${1}" == "prod" ]]; then
+		echo "install_postgres_client(): packages → $packages" >&2
         packages=("postgresql-client")
     else
         echo

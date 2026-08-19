@@ -23,9 +23,12 @@ import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _get_message_attribute(o):
+    log.debug(">>> Entering _get_message_attribute(o=%s)", o)
     if isinstance(o, bytes):
         return {"DataType": "Binary", "BinaryValue": o}
     if isinstance(o, str):
@@ -33,6 +36,7 @@ def _get_message_attribute(o):
     if isinstance(o, (int, float)):
         return {"DataType": "Number", "StringValue": str(o)}
     if hasattr(o, "__iter__"):
+        log.debug("<<< Exiting _get_message_attribute(o=%s)", o)
         return {"DataType": "String.Array", "StringValue": json.dumps(o)}
     raise TypeError(
         f"Values in MessageAttributes must be one of bytes, str, int, float, or iterable; got {type(o)}"
@@ -81,6 +85,8 @@ class SnsHook(AwsBaseHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(client_type="sns", *args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def publish_to_target(
         self,

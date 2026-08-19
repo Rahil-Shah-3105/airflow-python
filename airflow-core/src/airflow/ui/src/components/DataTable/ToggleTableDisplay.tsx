@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,8 +30,10 @@ type Props = {
 };
 
 export const ToggleTableDisplay = ({ display, setDisplay }: Props) => {
+logger.debug(`>>> Entering ToggleTableDisplay(display=${display},setDisplay=${setDisplay})`);
   const { t: translate } = useTranslation("components");
 
+logger.debug(`<<< Exiting ToggleTableDisplay(display=${display},setDisplay=${setDisplay})`);
   return (
     <ButtonGroupToggle
       isIcon

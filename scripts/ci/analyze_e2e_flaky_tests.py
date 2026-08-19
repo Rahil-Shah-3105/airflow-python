@@ -50,6 +50,8 @@ import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 BROWSERS = ["chromium", "firefox", "webkit"]
 # A test failing in >= this fraction of runs is considered a flaky candidate
@@ -58,9 +60,11 @@ FLAKY_THRESHOLD = 0.3
 
 def escape_slack_mrkdwn(text: str) -> str:
     """Escape special characters for Slack mrkdwn format."""
+    logger.debug(">>> Entering escape_slack_mrkdwn(text=%s)", text)
     text = text.replace("&", "&amp;")
     text = text.replace("<", "&lt;")
     text = text.replace(">", "&gt;")
+    logger.debug("<<< Exiting escape_slack_mrkdwn(text=%s)", text)
     return text
 
 
@@ -71,18 +75,24 @@ def gh_api(endpoint: str, **kwargs: str) -> str | None:
     parameters are present, which makes read-only endpoints (such as the
     workflow runs list) return 404.
     """
+    logger.debug(">>> Entering gh_api(endpoint=%s)", endpoint)
     cmd = ["gh", "api", "--method", "GET", endpoint]
+    logger.debug("gh_api(endpoint=%s): cmd → %s", endpoint, cmd)
     for key, value in kwargs.items():
         cmd.extend(["-f", f"{key}={value}"])
     result = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    logger.debug("gh_api(endpoint=%s): result → %s", endpoint, result)
     if result.returncode != 0:
         print(f"gh api error for {endpoint}: {result.stderr}", file=sys.stderr)
         return None
+    logger.debug("<<< Exiting gh_api(endpoint=%s)", endpoint)
+    logger.debug("get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s): per_page → %s", repo, workflow, branch, max_runs, per_page)
     return result.stdout.strip()
 
 
 def get_recent_run_ids(repo: str, workflow: str, branch: str, max_runs: int) -> list[dict]:
     """Get recent workflow run IDs and metadata."""
+    logger.debug(">>> Entering get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s)", repo, workflow, branch, max_runs)
     output = gh_api(
         f"repos/{repo}/actions/workflows/{workflow}/runs",
         branch=branch,
@@ -90,13 +100,16 @@ def get_recent_run_ids(repo: str, workflow: str, branch: str, max_runs: int) -> 
         status="completed",
     )
     if not output:
+        logger.debug("get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s): status → %s", repo, workflow, branch, max_runs, status)
         return []
     try:
         data = json.loads(output)
     except json.JSONDecodeError:
+        logger.error("Exception in get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s)", repo, workflow, branch, max_runs, exc_info=True)
         return []
 
     runs = []
+    logger.debug("get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s): runs → %s", repo, workflow, branch, max_runs, runs)
     for run in data.get("workflow_runs", []):
         runs.append(
             {
@@ -107,12 +120,15 @@ def get_recent_run_ids(repo: str, workflow: str, branch: str, max_runs: int) -> 
                 "html_url": run.get("html_url", ""),
             }
         )
+    logger.debug("<<< Exiting get_recent_run_ids(repo=%s,workflow=%s,branch=%s,max_runs=%s)", repo, workflow, branch, max_runs)
     return runs[:max_runs]
 
 
 def download_artifact(repo: str, run_id: int, artifact_name: str, dest_dir: Path) -> bool:
     """Download a specific artifact from a workflow run."""
+    logger.debug(">>> Entering download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s)", repo, run_id, artifact_name, dest_dir)
     result = subprocess.run(
+    logger.debug("download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s): result → %s", repo, run_id, artifact_name, dest_dir, result)
         [
             "gh",
             "run",
@@ -129,19 +145,26 @@ def download_artifact(repo: str, run_id: int, artifact_name: str, dest_dir: Path
         text=True,
         check=False,
     )
+    logger.debug("download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s): capture_output → %s", repo, run_id, artifact_name, dest_dir, capture_output)
+    logger.debug("download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s): text → %s", repo, run_id, artifact_name, dest_dir, text)
+    logger.debug("download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s): check → %s", repo, run_id, artifact_name, dest_dir, check)
     if result.returncode != 0:
         # Artifact may not exist for this run (e.g. tests were skipped)
         return False
+    logger.debug("<<< Exiting download_artifact(repo=%s,run_id=%s,artifact_name=%s,dest_dir=%s)", repo, run_id, artifact_name, dest_dir)
     return True
 
 
 def load_json_safe(path: Path) -> dict | None:
     """Load JSON file, returning None on failure."""
+    logger.debug(">>> Entering load_json_safe(path=%s)", path)
     if not path.exists():
         return None
     try:
         return json.loads(path.read_text())
     except json.JSONDecodeError:
+        logger.error("Exception in load_json_safe(path=%s)", path, exc_info=True)
+        logger.debug("<<< Exiting load_json_safe(path=%s)", path)
         return None
 
 
@@ -153,20 +176,27 @@ def analyze_runs(repo: str, runs: list[dict]) -> tuple[dict[str, dict], dict[str
         - fixme_tests: {test_name: {spec_file, annotations}}
         - runs_with_data: number of runs that had downloadable data
     """
+    logger.debug(">>> Entering analyze_runs(repo=%s,runs=%s)", repo, runs)
     failures_by_test: dict[str, dict] = defaultdict(
         lambda: {"count": 0, "browsers": set(), "errors": [], "run_ids": []}
     )
     fixme_tests: dict[str, dict] = {}
     runs_with_data = 0
+    logger.debug("analyze_runs(repo=%s,runs=%s): runs_with_data → %s", repo, runs, runs_with_data)
 
     with tempfile.TemporaryDirectory() as tmpdir:
+        logger.error("Exception in analyze_runs(repo=%s,runs=%s)", repo, runs, exc_info=True)
         for run in runs:
             run_id = run["id"]
+            logger.debug("analyze_runs(repo=%s,runs=%s): run_id → %s", repo, runs, run_id)
             run_has_data = False
+            logger.debug("analyze_runs(repo=%s,runs=%s): run_has_data → %s", repo, runs, run_has_data)
 
             for browser in BROWSERS:
                 artifact_name = f"e2e-test-report-{browser}"
+                logger.debug("analyze_runs(repo=%s,runs=%s): artifact_name → %s", repo, runs, artifact_name)
                 dest = Path(tmpdir) / str(run_id) / browser
+                logger.debug("analyze_runs(repo=%s,runs=%s): dest → %s", repo, runs, dest)
                 dest.mkdir(parents=True, exist_ok=True)
 
                 if not download_artifact(repo, run_id, artifact_name, dest):
@@ -176,10 +206,13 @@ def analyze_runs(repo: str, runs: list[dict]) -> tuple[dict[str, dict], dict[str
 
                 # Process failures
                 failures_data = load_json_safe(dest / "failures.json")
+                logger.debug("analyze_runs(repo=%s,runs=%s): failures_data → %s", repo, runs, failures_data)
                 if failures_data:
                     for failure in failures_data.get("failures", []):
                         test_name = failure.get("test", "unknown")
+                        logger.debug("analyze_runs(repo=%s,runs=%s): test_name → %s", repo, runs, test_name)
                         entry = failures_by_test[test_name]
+                        logger.debug("analyze_runs(repo=%s,runs=%s): entry → %s", repo, runs, entry)
                         entry["count"] += 1
                         entry["browsers"].add(browser)
                         if failure.get("error") and len(entry["errors"]) < 3:
@@ -195,6 +228,7 @@ def analyze_runs(repo: str, runs: list[dict]) -> tuple[dict[str, dict], dict[str
 
                 # Process fixme tests (same across browsers, but collect once)
                 fixme_data = load_json_safe(dest / "fixme_tests.json")
+                logger.debug("analyze_runs(repo=%s,runs=%s): fixme_data → %s", repo, runs, fixme_data)
                 if fixme_data:
                     for fixme in fixme_data.get("fixme_tests", []):
                         test_name = fixme.get("test", "unknown")
@@ -211,20 +245,25 @@ def analyze_runs(repo: str, runs: list[dict]) -> tuple[dict[str, dict], dict[str
     for entry in failures_by_test.values():
         entry["browsers"] = sorted(entry["browsers"])
 
+    logger.debug("<<< Exiting analyze_runs(repo=%s,runs=%s)", repo, runs)
     return dict(failures_by_test), fixme_tests, runs_with_data
 
 
 def identify_flaky_candidates(failures_by_test: dict[str, dict], runs_with_data: int) -> list[dict]:
     """Identify tests that are good candidates for marking as fixme."""
+    logger.debug(">>> Entering identify_flaky_candidates(failures_by_test=%s,runs_with_data=%s)", failures_by_test, runs_with_data)
     if runs_with_data == 0:
         return []
 
     candidates = []
+    logger.debug("identify_flaky_candidates(failures_by_test=%s,runs_with_data=%s): candidates → %s", failures_by_test, runs_with_data, candidates)
     for test_name, data in failures_by_test.items():
         # Use runs where this test appeared rather than total runs * browsers,
         # since not every test runs in every browser or every run.
         runs_seen = len(data["run_ids"]) if data["run_ids"] else 1
+        logger.debug("identify_flaky_candidates(failures_by_test=%s,runs_with_data=%s): runs_seen → %s", failures_by_test, runs_with_data, runs_seen)
         failure_rate = data["count"] / (runs_seen * len(data["browsers"])) if data["browsers"] else 0
+        logger.debug("identify_flaky_candidates(failures_by_test=%s,runs_with_data=%s): failure_rate → %s", failures_by_test, runs_with_data, failure_rate)
         if failure_rate >= FLAKY_THRESHOLD:
             candidates.append(
                 {
@@ -237,6 +276,7 @@ def identify_flaky_candidates(failures_by_test: dict[str, dict], runs_with_data:
             )
     # Sort by failure rate descending
     candidates.sort(key=lambda c: c["failure_rate"], reverse=True)
+    logger.debug("<<< Exiting identify_flaky_candidates(failures_by_test=%s,runs_with_data=%s)", failures_by_test, runs_with_data)
     return candidates
 
 
@@ -523,17 +563,24 @@ def write_step_summary(
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     repo = os.environ.get("GITHUB_REPOSITORY", "apache/airflow")
+    logger.debug("main(): repo → %s", repo)
     max_runs = int(os.environ.get("MAX_RUNS", "10"))
     workflow = os.environ.get("WORKFLOW_NAME", "ci-amd.yml")
+    logger.debug("main(): max_runs → %s", max_runs)
     branch = os.environ.get("BRANCH", "main")
     output_file = Path(os.environ.get("OUTPUT_FILE", "slack-message.json"))
+    logger.debug("main(): workflow → %s", workflow)
 
     print(f"Analyzing E2E test results for {repo} ({workflow} on {branch})")
+    logger.debug("main(): branch → %s", branch)
     print(f"Looking at up to {max_runs} recent runs...")
 
+    logger.debug("main(): output_file → %s", output_file)
     # Get recent runs
     runs = get_recent_run_ids(repo, workflow, branch, max_runs)
+    logger.debug("main(): runs → %s", runs)
     if not runs:
         print("No workflow runs found.")
         sys.exit(0)
@@ -549,6 +596,7 @@ def main() -> None:
 
     # Identify flaky candidates
     flaky_candidates = identify_flaky_candidates(failures_by_test, runs_with_data)
+    logger.debug("main(): flaky_candidates → %s", flaky_candidates)
     print(f"Flaky candidates: {len(flaky_candidates)}")
 
     # Format Slack message
@@ -563,16 +611,21 @@ def main() -> None:
 
     # Set outputs for GitHub Actions
     github_output = os.environ.get("GITHUB_OUTPUT")
+    logger.debug("main(): github_output → %s", github_output)
     if github_output:
         has_failures = len(failures_by_test) > 0
+        logger.debug("main(): has_failures → %s", has_failures)
         has_flaky = len(flaky_candidates) > 0
+        logger.debug("main(): has_flaky → %s", has_flaky)
         with open(github_output, "a") as f:
+            logger.error("Exception in main()", exc_info=True)
             f.write(f"has-failures={str(has_failures).lower()}\n")
             f.write(f"has-flaky-candidates={str(has_flaky).lower()}\n")
             f.write(f"unique-failures={len(failures_by_test)}\n")
             f.write(f"flaky-candidates={len(flaky_candidates)}\n")
             f.write(f"fixme-tests={len(fixme_tests)}\n")
             f.write(f"runs-analyzed={runs_with_data}\n")
+            logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

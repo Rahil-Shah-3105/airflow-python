@@ -18,6 +18,7 @@
  */
 import { Box, Flex, VStack } from "@chakra-ui/react";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 
 import { toaster } from "src/components/ui";
 
@@ -36,12 +37,15 @@ interface WorkerOperationsProps {
 }
 
 export const WorkerOperations = ({ onOperations, worker }: WorkerOperationsProps) => {
+logger.debug(`>>> Entering WorkerOperations(onOperations=${onOperations},worker=${worker})`);
   const workerName = worker.worker_name;
   const state = worker.state;
 
   const onWorkerChange = (toast: Record<string, string>) => {
+	logger.debug(`>>> Entering onWorkerChange(toast=${toast})`);
     toaster.create(toast);
     onOperations();
+	logger.debug(`<<< Exiting onWorkerChange(toast=${toast})`);
   };
 
   if (state === "idle" || state === "running") {
@@ -77,6 +81,7 @@ export const WorkerOperations = ({ onOperations, worker }: WorkerOperationsProps
       </VStack>
     );
   } else if (state === "offline" || state === "unknown") {
+logger.debug(`<<< Exiting WorkerOperations(onOperations=${onOperations},worker=${worker})`);
     return (
       <Flex justifyContent="end">
         <WorkerDeleteButton onDelete={onWorkerChange} workerName={workerName} />

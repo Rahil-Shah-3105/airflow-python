@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,15 +23,19 @@ import { registerTask, startCoordinator, type TaskHandlerArgs } from "@apache-ai
 const DAG_ID = "typescript_example";
 
 export async function buildMessage({ client }: TaskHandlerArgs) {
+logger.debug(`>>> Entering buildMessage(client=${client})`);
   const upstream = await client.getXCom<string>({
     key: "return_value",
     taskId: "python_start",
   });
   const greeting = await client.getVariable("typescript_example_greeting");
+logger.debug(`buildMessage(client=${client}): greeting → ${greeting}`);
   const message = `${greeting ?? "hello from TypeScript"}; upstream=${upstream ?? "missing"}`;
+logger.debug(`buildMessage(client=${client}): message → ${message}`);
 
   await client.setXCom({ key: "typescript_message", value: message });
 
+logger.debug(`<<< Exiting buildMessage(client=${client})`);
   return {
     message,
     upstream,
@@ -38,8 +43,10 @@ export async function buildMessage({ client }: TaskHandlerArgs) {
 }
 
 export async function readConnection({ client }: TaskHandlerArgs) {
+logger.debug(`>>> Entering readConnection(client=${client})`);
   const connection = await client.getConnection("typescript_example_http");
 
+logger.debug(`<<< Exiting readConnection(client=${client})`);
   return {
     id: connection?.id ?? null,
     type: connection?.type ?? null,

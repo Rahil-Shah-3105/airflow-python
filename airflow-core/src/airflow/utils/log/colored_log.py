@@ -30,6 +30,8 @@ from airflow.utils.log.timezone_aware import TimezoneAware
 
 if TYPE_CHECKING:
     from logging import LogRecord
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DEFAULT_COLORS = {
     "DEBUG": "green",
@@ -52,23 +54,31 @@ class CustomTTYColoredFormatter(ColoredFormatter, TimezoneAware):
     """
 
     def __init__(self, *args, **kwargs):
+        autoapi_log.debug(">>> Entering __init__()")
         kwargs["stream"] = sys.stdout or kwargs.get("stream")
         kwargs["log_colors"] = DEFAULT_COLORS
+        autoapi_log.debug("<<< Exiting __init__()")
         super().__init__(*args, **kwargs)
 
     @staticmethod
     def _color_arg(arg: Any) -> str | float | int:
+        autoapi_log.debug(">>> Entering _color_arg(arg=%s)", arg)
         if isinstance(arg, (int, float)):
             # In case of %d or %f formatting
             return arg
+        autoapi_log.debug("<<< Exiting _color_arg(arg=%s)", arg)
         return BOLD_ON + str(arg) + BOLD_OFF
 
     @staticmethod
     def _count_number_of_arguments_in_message(record: LogRecord) -> int:
+        autoapi_log.debug(">>> Entering _count_number_of_arguments_in_message(record=%s)", record)
+        autoapi_log.debug("_count_number_of_arguments_in_message(record=%s): matches → %s", record, matches)
         matches = re.findall(r"%.", record.msg)
+        autoapi_log.debug("<<< Exiting _count_number_of_arguments_in_message(record=%s)", record)
         return len(matches) if matches else 0
 
     def _color_record_args(self, record: LogRecord) -> LogRecord:
+        autoapi_log.debug(">>> Entering _color_record_args(record=%s)", record)
         if isinstance(record.args, (tuple, list)):
             record.args = tuple(self._color_arg(arg) for arg in record.args)
         elif isinstance(record.args, dict):
@@ -80,9 +90,11 @@ class CustomTTYColoredFormatter(ColoredFormatter, TimezoneAware):
                 record.args = self._color_arg(record.args)  # type: ignore
         elif isinstance(record.args, str):
             record.args = self._color_arg(record.args)
+        autoapi_log.debug("<<< Exiting _color_record_args(record=%s)", record)
         return record
 
     def _color_record_traceback(self, record: LogRecord) -> LogRecord:
+        autoapi_log.debug(">>> Entering _color_record_traceback(record=%s)", record)
         if record.exc_info:
             # Cache the traceback text to avoid converting it multiple times
             # (it's constant anyway)
@@ -96,15 +108,20 @@ class CustomTTYColoredFormatter(ColoredFormatter, TimezoneAware):
                     + escape_codes["reset"]
                 )
 
+        autoapi_log.debug("<<< Exiting _color_record_traceback(record=%s)", record)
         return record
 
     def format(self, record: LogRecord) -> str:
+        autoapi_log.debug(">>> Entering format(record=%s)", record)
         try:
             if self.stream is not None and self.stream.isatty():
                 record = self._color_record_args(record)
+                autoapi_log.debug("format(record=%s): record → %s", record, record)
                 record = self._color_record_traceback(record)
             return super().format(record)
         except ValueError:  # I/O operation on closed file
+            autoapi_log.error("Exception in format(record=%s)", record, exc_info=True)
             from logging import Formatter
 
+            autoapi_log.debug("<<< Exiting format(record=%s)", record)
             return Formatter().format(record)

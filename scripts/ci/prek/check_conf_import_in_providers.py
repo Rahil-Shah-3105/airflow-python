@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Fully-qualified import names that are forbidden (as returned by get_imports_from_file)
 FORBIDDEN_CONF_IMPORTS = {
@@ -55,39 +57,54 @@ ALLOWED_IMPORT = "from airflow.providers.common.compat.sdk import conf"
 
 def is_excluded(path: Path) -> bool:
     """Check if a file is the compat SDK module itself (which must define the re-export)."""
+    logger.debug(">>> Entering is_excluded(path=%s)", path)
+    logger.debug("<<< Exiting is_excluded(path=%s)", path)
     return path.as_posix().endswith("airflow/providers/common/compat/sdk.py")
 
 
 def is_executor_file(path: Path) -> bool:
     """Check if a file is an executor module (lives under an ``executors/`` directory)."""
+    logger.debug(">>> Entering is_executor_file(path=%s)", path)
+    logger.debug("<<< Exiting is_executor_file(path=%s)", path)
     return "executors" in path.parts
 
 
 def find_forbidden_conf_imports(path: Path) -> list[str]:
     """Return forbidden conf imports found in *path*."""
+    logger.debug(">>> Entering find_forbidden_conf_imports(path=%s)", path)
     imports = get_imports_from_file(path, only_top_level=False)
+    logger.debug("find_forbidden_conf_imports(path=%s): imports → %s", path, imports)
     forbidden = FORBIDDEN_CONF_IMPORTS
+    logger.debug("find_forbidden_conf_imports(path=%s): forbidden → %s", path, forbidden)
     if is_executor_file(path):
         forbidden = forbidden - EXECUTOR_ALLOWED_CONF_IMPORTS
+    logger.debug("<<< Exiting find_forbidden_conf_imports(path=%s)", path)
+    logger.debug("parse_args(): parser → %s", parser)
+    logger.debug("parse_args(): description → %s", description)
     return [imp for imp in imports if imp in forbidden]
 
 
 def parse_args():
+    logger.debug(">>> Entering parse_args()")
     parser = argparse.ArgumentParser(
         description="Check that provider files import conf only from the compat SDK."
     )
     parser.add_argument("files", nargs="*", type=Path, help="Python source files to check.")
+    logger.debug("<<< Exiting parse_args()")
     return parser.parse_args()
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     args = parse_args()
+    logger.debug("main(): args → %s", args)
 
     if not args.files:
         console.print("[yellow]No files provided.[/]")
         return 0
 
     provider_files = [path for path in args.files if not is_excluded(path)]
+    logger.debug("main(): provider_files → %s", provider_files)
 
     if not provider_files:
         return 0
@@ -97,6 +114,7 @@ def main() -> int:
     for path in provider_files:
         try:
             forbidden = find_forbidden_conf_imports(path)
+            logger.debug("main(): forbidden → %s", forbidden)
         except Exception as e:
             console.print(f"[red]Failed to parse {path}: {e}[/]")
             return 2
@@ -121,6 +139,7 @@ def main() -> int:
         return 1
 
     console.print("[green]All provider files import conf from the correct module![/]")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

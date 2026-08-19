@@ -18,6 +18,7 @@
  */
 import { Text } from "@chakra-ui/react";
 import React from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { ConfirmationModal } from "src/components/ConfirmationModal";
@@ -29,12 +30,14 @@ type LogoutModalProps = {
 };
 
 const LogoutModal: React.FC<LogoutModalProps> = ({ isOpen, onClose }) => {
+logger.debug(`>>> Entering LogoutModal(isOpen=${isOpen},onClose=${onClose})`);
   const { t: translate } = useTranslation("common");
 
   return (
     <ConfirmationModal
       header={translate("logout")}
       onConfirm={() => {
+		logger.debug(`<<< Exiting LogoutModal(isOpen=${isOpen},onClose=${onClose})`);
         const logoutPath = getRedirectPath("api/v2/auth/logout");
 
         globalThis.location.replace(logoutPath);

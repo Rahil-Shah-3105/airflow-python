@@ -49,18 +49,28 @@ def enable_memray_trace(component: MemrayTraceComponents) -> Callable[[Callable[
     Args:
         component: Enum value of the component for configuration lookup
     """
+    log.debug(">>> Entering enable_memray_trace(component=%s)", component)
 
+    log.debug("<<< Exiting enable_memray_trace(component=%s)", component)
     def decorator(func: Callable[PS, RT]) -> Callable[PS, RT]:
+        log.debug(">>> Entering decorator(func=%s)", func)
         @wraps(func)
         def wrapper(*args: PS.args, **kwargs: PS.kwargs) -> RT:  # type: ignore[return]
+            log.debug(">>> Entering wrapper()")
             _memray_trace_components = conf.getenumlist(
                 "profiling", "memray_trace_components", MemrayTraceComponents
             )
+            log.debug("wrapper(): _memray_trace_components → %s", _memray_trace_components)
             is_detailed_tracing = conf.getboolean("profiling", "memray_detailed_tracing")
+            log.debug("wrapper(): is_detailed_tracing → %s", is_detailed_tracing)
             if component not in _memray_trace_components:
                 return func(*args, **kwargs)
 
             try:
+                log.debug("wrapper(): trace_python_allocators → %s", trace_python_allocators)
+                log.debug("wrapper(): native_traces → %s", native_traces)
+                log.debug("wrapper(): file_name → %s", file_name)
+                log.debug("wrapper(): profile_path → %s", profile_path)
                 import memray
 
                 profile_path = f"{AIRFLOW_HOME}/{component.value}_memory.bin"
@@ -79,6 +89,7 @@ def enable_memray_trace(component: MemrayTraceComponents) -> Callable[[Callable[
                         error.msg,
                         component.value,
                     )
+                    log.debug("<<< Exiting wrapper()")
                     return func(*args, **kwargs)
                 raise error
 

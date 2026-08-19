@@ -32,6 +32,8 @@ import re
 import sys
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, parse_operations
+import logging
+logger = logging.getLogger(__name__)
 
 OPERATIONS_FILE = AIRFLOW_ROOT_PATH / "airflow-ctl" / "src" / "airflowctl" / "api" / "operations.py"
 CTL_TESTS_FILE = (
@@ -74,23 +76,35 @@ EXCLUDED_COMMANDS = {
 
 
 def parse_tested_commands() -> set[str]:
+    logger.debug(">>> Entering parse_tested_commands()")
     tested: set[str] = set()
 
     with open(CTL_TESTS_FILE) as f:
+        logger.error("Exception in parse_tested_commands()", exc_info=True)
         content = f.read()
+        logger.debug("parse_tested_commands(): content → %s", content)
 
     # Match command patterns like "assets list", "dags list-import-errors", etc.
     # Also handles f-strings like f"dagrun get..." or f'dagrun get...'
     pattern = r'f?["\']([a-z]+(?:-[a-z]+)*\s+[a-z]+(?:-[a-z]+)*)'
+    logger.debug("parse_tested_commands(): pattern → %s", pattern)
     for match in re.findall(pattern, content):
         parts = match.split()
+        logger.debug("parse_tested_commands(): parts → %s", parts)
         if len(parts) >= 2:
             tested.add(f"{parts[0]} {parts[1]}")
 
+    logger.debug("<<< Exiting parse_tested_commands()")
+    logger.debug("main(): available → %s", available)
+    logger.debug("main(): operations_file → %s", operations_file)
+    logger.debug("main(): exclude_operation_classes → %s", exclude_operation_classes)
+    logger.debug("main(): exclude_methods → %s", exclude_methods)
+    logger.debug("main(): tested → %s", tested)
     return tested
 
 
 def main():
+    logger.debug(">>> Entering main()")
     available = parse_operations(
         operations_file=OPERATIONS_FILE,
         exclude_operation_classes=EXCLUDED_OPERATION_CLASSES,
@@ -102,6 +116,8 @@ def main():
     for group, subcommands in sorted(available.items()):
         for subcommand in sorted(subcommands):
             cmd = f"{group} {subcommand}"
+            logger.debug("main(): missing → %s", missing)
+            logger.debug("main(): cmd → %s", cmd)
             if cmd not in tested and cmd not in EXCLUDED_COMMANDS:
                 missing.append(cmd)
 
@@ -116,10 +132,12 @@ def main():
         sys.exit(1)
 
     total = sum(len(cmds) for cmds in available.values())
+    logger.debug("main(): total → %s", total)
     console.print(
         f"[green]All {total} CLI commands covered ({len(tested)} tested, {len(EXCLUDED_COMMANDS)} excluded)[/]"
     )
     sys.exit(0)
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+log = structlog.get_logger(__name__)
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -22,6 +23,7 @@
 
 
 def get_provider_info():
+    log.debug(">>> Entering get_provider_info()")
     return {
         "package-name": "apache-airflow-providers-git",
         "name": "GIT",

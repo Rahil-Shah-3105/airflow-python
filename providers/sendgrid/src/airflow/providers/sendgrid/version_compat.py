@@ -16,14 +16,19 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
+    log.debug(">>> Entering get_base_airflow_version_tuple()")
     from packaging.version import Version
 
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    log.debug("get_base_airflow_version_tuple(): airflow_version → %s", airflow_version)
+    log.debug("<<< Exiting get_base_airflow_version_tuple()")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 

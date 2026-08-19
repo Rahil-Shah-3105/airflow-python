@@ -25,6 +25,8 @@ from airflow.utils.operator_helpers import determine_kwargs
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class PythonSensor(BaseSensorOperator):
@@ -69,11 +71,13 @@ class PythonSensor(BaseSensorOperator):
         self.templates_dict = templates_dict
 
     def poke(self, context: Context) -> PokeReturnValue | bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         context_merge(context, self.op_kwargs, templates_dict=self.templates_dict)
         self.op_kwargs = determine_kwargs(self.python_callable, self.op_args, context)
 
         self.log.info("Poking callable: %s", str(self.python_callable))
         return_value = self.python_callable(*self.op_args, **self.op_kwargs)
+        log.debug("poke(self=%s,context=%s): return_value → %s", self, context, return_value)
         if isinstance(return_value, PokeReturnValue):
             return return_value
         return PokeReturnValue(bool(return_value))

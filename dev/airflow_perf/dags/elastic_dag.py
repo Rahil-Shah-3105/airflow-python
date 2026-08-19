@@ -24,6 +24,8 @@ from enum import Enum
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, chain
+import logging
+logger = logging.getLogger(__name__)
 
 # DAG File used in performance tests. Its shape can be configured by environment variables.
 RE_TIME_DELTA = re.compile(
@@ -38,6 +40,8 @@ def parse_time_delta(time_str: str):
     :param time_str: A string identifying a duration.  (eg. 2h13m)
     :return datetime.timedelta: A datetime.timedelta object or "@once"
     """
+    logger.debug(">>> Entering parse_time_delta(time_str=%s)", time_str)
+    logger.debug("parse_time_delta(time_str=%s): msg → %s", time_str, msg)
     if (parts := RE_TIME_DELTA.match(time_str)) is None:
         msg = (
             f"Could not parse any time information from '{time_str}'. "
@@ -46,6 +50,8 @@ def parse_time_delta(time_str: str):
         raise ValueError(msg)
 
     time_params = {name: float(param) for name, param in parts.groupdict().items() if param}
+    logger.debug("parse_time_delta(time_str=%s): time_params → %s", time_str, time_params)
+    logger.debug("<<< Exiting parse_time_delta(time_str=%s)", time_str)
     return timedelta(**time_params)
 
 
@@ -56,12 +62,14 @@ def parse_schedule_interval(time_str: str):
     :param time_str: A string identifying a schedule interval.  (eg. 2h13m, None, @once)
     :return datetime.timedelta: A datetime.timedelta object or "@once" or None
     """
+    logger.debug(">>> Entering parse_schedule_interval(time_str=%s)", time_str)
     if time_str == "None":
         return None
 
     if time_str == "@once":
         return "@once"
 
+    logger.debug("<<< Exiting parse_schedule_interval(time_str=%s)", time_str)
     return parse_time_delta(time_str)
 
 
@@ -69,6 +77,8 @@ def safe_dag_id(s: str) -> str:
     """
     Remove invalid characters for dag_id
     """
+    logger.debug(">>> Entering safe_dag_id(s=%s)", s)
+    logger.debug("<<< Exiting safe_dag_id(s=%s)", s)
     return re.sub("[^0-9a-zA-Z_]+", "_", s)
 
 
@@ -84,6 +94,7 @@ def chain_as_binary_tree(*tasks: BashOperator):
                \
                  -> t6
     """
+    logger.debug(">>> Entering chain_as_binary_tree()")
     for i in range(1, len(tasks)):
         tasks[i].set_downstream(tasks[(i - 1) // 2])
 

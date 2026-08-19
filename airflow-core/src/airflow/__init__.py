@@ -95,14 +95,18 @@ if TYPE_CHECKING:
     # have no idea about typing of these objects.
     # Add it under TYPE_CHECKING block should help with it.
     from airflow.sdk import DAG, Asset, XComArg
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def __getattr__(name: str):
+    autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
     # PEP-562: Lazy loaded attributes on python modules
     module_path, attr_name, deprecated = __lazy_imports.get(name, ("", "", False))
     if not module_path:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
     if deprecated:
+        autoapi_log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
         warnings.warn(
             f"Import {name!r} directly from the airflow module is deprecated and "
             f"will be removed in the future. Please import it from 'airflow{module_path}.{attr_name}'.",
@@ -113,13 +117,16 @@ def __getattr__(name: str):
     import importlib
 
     mod = importlib.import_module(module_path, __name__)
+    autoapi_log.debug("__getattr__(name=%s): mod → %s", name, mod)
     if attr_name:
         val = getattr(mod, attr_name)
+        autoapi_log.debug("__getattr__(name=%s): val → %s", name, val)
     else:
         val = mod
 
     # Store for next time
     globals()[name] = val
+    autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
     return val
 
 

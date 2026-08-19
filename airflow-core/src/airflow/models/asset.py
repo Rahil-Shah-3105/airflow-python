@@ -51,9 +51,12 @@ if TYPE_CHECKING:
     from airflow.models.dag import DagModel
     from airflow.models.trigger import Trigger
     from airflow.serialization.definitions.assets import SerializedAsset, SerializedAssetAlias
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def fetch_active_assets_by_name(names: Iterable[str], session: Session) -> dict[str, SerializedAsset]:
+    autoapi_log.debug("<<< Exiting fetch_active_assets_by_name(names=%s,session=%s)", names, session)
     return {
         asset_model.name: asset_model.to_serialized()
         for asset_model in session.scalars(
@@ -65,6 +68,7 @@ def fetch_active_assets_by_name(names: Iterable[str], session: Session) -> dict[
 
 
 def fetch_active_assets_by_uri(uris: Iterable[str], session: Session) -> dict[str, SerializedAsset]:
+    autoapi_log.debug("<<< Exiting fetch_active_assets_by_uri(uris=%s,session=%s)", uris, session)
     return {
         asset_model.uri: asset_model.to_serialized()
         for asset_model in session.scalars(
@@ -77,11 +81,13 @@ def fetch_active_assets_by_uri(uris: Iterable[str], session: Session) -> dict[st
 
 def expand_alias_to_assets(alias_name: str, *, session: Session) -> Iterable[AssetModel]:
     """Expand asset alias to resolved assets."""
+    autoapi_log.debug("expand_alias_to_assets(alias_name=%s,session=%s): asset_alias_obj → %s", alias_name, session, asset_alias_obj)
     asset_alias_obj = session.scalar(
         select(AssetAliasModel).where(AssetAliasModel.name == alias_name).limit(1)
     )
     if asset_alias_obj:
         return iter(asset_alias_obj.assets)
+    autoapi_log.debug("<<< Exiting expand_alias_to_assets(alias_name=%s,session=%s)", alias_name, session)
     return iter(())
 
 
@@ -102,6 +108,7 @@ def resolve_ref_to_asset(
 
 
 def remove_references_to_deleted_dags(session: Session):
+    autoapi_log.debug(">>> Entering remove_references_to_deleted_dags(session=%s)", session)
     from airflow.models.dag import DagModel
 
     models_to_check: list[Any] = [
@@ -122,6 +129,7 @@ def remove_references_to_deleted_dags(session: Session):
                 .where(model.dag_id.in_(stale_dag_ids))
                 .execution_options(synchronize_session="fetch")
             )
+            autoapi_log.debug("<<< Exiting remove_references_to_deleted_dags(session=%s)", session)
 
 
 alias_association_table = Table(
@@ -243,6 +251,9 @@ class AssetAliasModel(Base):
 
     @classmethod
     def from_serialized(cls, obj: SerializedAssetAlias) -> AssetAliasModel:
+        autoapi_log.debug(">>> Entering from_serialized(obj=%s)", obj)
+        autoapi_log.debug("from_serialized(cls=%s,obj=%s): name → %s", cls, obj, name)
+        autoapi_log.debug("<<< Exiting from_serialized(obj=%s)", obj)
         return cls(name=obj.name, group=obj.group)
 
     def __repr__(self):
@@ -252,20 +263,28 @@ class AssetAliasModel(Base):
         return hash(self.name)
 
     def __eq__(self, other: object) -> bool:
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
         from airflow.serialization.definitions.assets import SerializedAssetAlias
 
         try:
             from airflow.sdk import AssetAlias
         except ModuleNotFoundError:
+            autoapi_log.error("Exception in __eq__(other=%s)", other, exc_info=True)
             AssetAlias: TypeAlias = SerializedAssetAlias  # type: ignore[no-redef]
 
         if isinstance(other, (self.__class__, AssetAlias, SerializedAssetAlias)):
             return self.name == other.name
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return NotImplemented
 
     def to_serialized(self) -> SerializedAssetAlias:
         from airflow.serialization.definitions.assets import SerializedAssetAlias
 
+        autoapi_log.debug(">>> Entering to_serialized()")
+        autoapi_log.debug("to_serialized(self=%s): name → %s", self, name)
+        autoapi_log.debug("to_serialized(self=%s): group → %s", self, group)
+        autoapi_log.debug("<<< Exiting to_serialized()")
+        autoapi_log.debug("to_serialized(self=%s): uri → %s", self, uri)
         return SerializedAssetAlias(name=self.name, group=self.group)
 
 
@@ -347,20 +366,26 @@ class AssetModel(Base):
         )
 
     def __init__(self, name: str = "", uri: str = "", **kwargs):
+        autoapi_log.debug(">>> Entering __init__(name=%s,uri=%s)", name, uri)
         if not name and not uri:
             raise TypeError("must provide either 'name' or 'uri'")
         if not name:
             name = uri
+            autoapi_log.debug("__init__(name=%s,uri=%s): name → %s", name, uri, name)
         elif not uri:
             uri = name
         try:
             uri.encode("ascii")
         except UnicodeEncodeError:
+            autoapi_log.error("Exception in __init__(name=%s,uri=%s)", name, uri, exc_info=True)
+            autoapi_log.debug("__init__(name=%s,uri=%s): parsed → %s", name, uri, parsed)
+            autoapi_log.debug("__init__(self=%s,name=%s,uri=%s): parsed → %s", self, name, uri, parsed)
             raise ValueError("URI must be ascii") from None
         parsed = urlsplit(uri)
         if parsed.scheme and parsed.scheme.lower() == "airflow":
             raise ValueError("Scheme 'airflow' is reserved.")
         super().__init__(name=name, uri=uri, **kwargs)
+        autoapi_log.debug("<<< Exiting __init__(name=%s,uri=%s)", name, uri)
 
     def __eq__(self, other: object) -> bool:
         from airflow.serialization.definitions.assets import SerializedAsset
@@ -375,6 +400,8 @@ class AssetModel(Base):
         return NotImplemented
 
     def __hash__(self):
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash((self.name, self.uri))
 
     def __repr__(self):
@@ -392,7 +419,9 @@ class AssetModel(Base):
         )
 
     def add_trigger(self, trigger: Trigger, watcher_name: str):
+        autoapi_log.debug(">>> Entering add_trigger(trigger=%s,watcher_name=%s)", trigger, watcher_name)
         self.watchers.append(AssetWatcherModel(name=watcher_name, trigger_id=trigger.id))
+        autoapi_log.debug("<<< Exiting add_trigger(trigger=%s,watcher_name=%s)", trigger, watcher_name)
 
 
 class AssetActive(Base):
@@ -449,6 +478,8 @@ class AssetActive(Base):
 
     @classmethod
     def for_asset(cls, asset: AssetModel) -> AssetActive:
+        autoapi_log.debug(">>> Entering for_asset(asset=%s)", asset)
+        autoapi_log.debug("<<< Exiting for_asset(asset=%s)", asset)
         return cls(name=asset.name, uri=asset.uri)
 
 
@@ -785,6 +816,9 @@ class AssetDagRunQueue(Base):
         args = []
         for attr in [x.name for x in self.__mapper__.primary_key]:
             args.append(f"{attr}={getattr(self, attr)!r}")
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("__repr__(self=%s): args → %s", self, args)
+        autoapi_log.debug("<<< Exiting __repr__()")
         return f"{self.__class__.__name__}({', '.join(args)})"
 
 
@@ -876,14 +910,20 @@ class AssetEvent(Base):
 
     @property
     def name(self) -> str:
+        autoapi_log.debug(">>> Entering name()")
+        autoapi_log.debug("<<< Exiting name()")
         return self.asset.name
 
     @property
     def uri(self) -> str:
+        autoapi_log.debug(">>> Entering uri()")
+        autoapi_log.debug("<<< Exiting uri()")
         return self.asset.uri
 
     @property
     def group(self) -> str:
+        autoapi_log.debug(">>> Entering group()")
+        autoapi_log.debug("<<< Exiting group()")
         return self.asset.group
 
     def __repr__(self) -> str:

@@ -34,6 +34,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "d2f4e1b3c5a7"
 down_revision = "9ff64e1c35d3"
@@ -44,11 +46,17 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add partition_date column to asset_partition_dag_run."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("partition_date", UtcDateTime, nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove partition_date column from asset_partition_dag_run."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("partition_date")

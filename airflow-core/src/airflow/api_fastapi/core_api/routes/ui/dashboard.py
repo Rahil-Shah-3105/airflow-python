@@ -37,6 +37,8 @@ from airflow.models.dag import DagModel
 from airflow.models.dagrun import DagRun
 from airflow.models.taskinstance import TaskInstance
 from airflow.utils.state import DagRunState, TaskInstanceState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dashboard_router = AirflowRouter(tags=["Dashboard"], prefix="/dashboard")
 
@@ -77,9 +79,12 @@ def historical_metrics(
     # Each branch is wrapped in a subquery so LIMIT works on all backends
     # (SQLite rejects LIMIT inside bare UNION ALL arms).
     def _capped_state_counts(model, states, label_fn, join=None):
+        autoapi_log.debug(">>> Entering _capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s)", model, states, label_fn, join)
+        autoapi_log.debug("_capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s): branches → %s", model, states, label_fn, join, branches)
         branches = []
         for state in states:
             stmt = select(literal(label_fn(state)).label("state")).select_from(model)
+            autoapi_log.debug("_capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s): stmt → %s", model, states, label_fn, join, stmt)
             if join is not None:
                 stmt = stmt.join(join)
             branch = (
@@ -88,8 +93,11 @@ def historical_metrics(
                 .limit(STATE_COUNT_CAP)
                 .subquery()
             )
+            autoapi_log.debug("_capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s): branch → %s", model, states, label_fn, join, branch)
             branches.append(select(branch.c.state))
         capped = union_all(*branches).subquery()
+        autoapi_log.debug("_capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s): capped → %s", model, states, label_fn, join, capped)
+        autoapi_log.debug("<<< Exiting _capped_state_counts(model=%s,states=%s,label_fn=%s,join=%s)", model, states, label_fn, join)
         return session.execute(
             select(capped.c.state, func.count().label("cnt")).group_by(capped.c.state)
         ).all()

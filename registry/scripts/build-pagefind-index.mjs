@@ -19,12 +19,16 @@
 
 import fs from 'fs';
 import * as pagefind from "pagefind";
+const logger = console;
 
 async function buildPagefindIndex() {
+logger.debug('>>> Entering buildPagefindIndex()');
   console.log('Building PageFind index with custom records...');
 
   const providers = JSON.parse(fs.readFileSync('src/_data/providers.json', 'utf-8'));
+logger.debug(`buildPagefindIndex(): providers → ${providers}`);
   const modules = JSON.parse(fs.readFileSync('src/_data/modules.json', 'utf-8'));
+logger.debug(`buildPagefindIndex(): modules → ${modules}`);
 
   // URLs are stored WITHOUT the path prefix. Pagefind derives its basePath
   // from its own import URL (e.g. /registry/pagefind/pagefind.js → /registry/)
@@ -60,6 +64,7 @@ async function buildPagefindIndex() {
 
   for (const module of modules.modules) {
     const version = providerVersionMap[module.provider_id] || '';
+	logger.debug(`buildPagefindIndex(): version → ${version}`);
     const url = version
       ? `/providers/${module.provider_id}/${version}/#${module.id}`
       : `/providers/${module.provider_id}/#${module.id}`;
@@ -102,6 +107,7 @@ async function buildPagefindIndex() {
   console.log(`✓ Built PageFind index with ${providersAdded + modulesAdded} custom records`);
   console.log(`  - ${providersAdded} providers`);
   console.log(`  - ${modulesAdded} modules`);
+logger.debug('<<< Exiting buildPagefindIndex()');
 }
 
 buildPagefindIndex().catch(err => { console.error(err); process.exit(1); });

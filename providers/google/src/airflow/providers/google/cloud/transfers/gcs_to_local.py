@@ -25,6 +25,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 # MAX XCOM Size is 48KB, check discussion: https://github.com/apache/airflow/pull/1618#discussion_r68249677
 MAX_XCOM_SIZE = 49344
@@ -100,26 +101,37 @@ class GCSToLocalFilesystemOperator(BaseOperator):
         self.file_encoding = file_encoding
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Executing download: %s, %s, %s", self.bucket, self.object_name, self.filename)
         hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
 
         if self.store_to_xcom_key:
             file_size = hook.get_size(bucket_name=self.bucket, object_name=self.object_name)
+            log.debug("execute(self=%s,context=%s): file_size → %s", self, context, file_size)
             if file_size < MAX_XCOM_SIZE:
                 file_bytes = hook.download(bucket_name=self.bucket, object_name=self.object_name)
+                log.debug("execute(self=%s,context=%s): file_bytes → %s", self, context, file_bytes)
                 context["ti"].xcom_push(key=self.store_to_xcom_key, value=str(file_bytes, self.file_encoding))
             else:
                 raise AirflowException("The size of the downloaded file is too large to push to XCom!")
         else:
             hook.download(bucket_name=self.bucket, object_name=self.object_name, filename=self.filename)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def get_openlineage_facets_on_start(self):
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(self=%s): outputs → %s", self, outputs)
+        log.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=[Dataset(namespace=f"gs://{self.bucket}", name=self.object_name)],
             outputs=[Dataset(namespace="file", name=self.filename)] if self.filename else [],

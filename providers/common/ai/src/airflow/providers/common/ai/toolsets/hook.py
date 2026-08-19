@@ -36,6 +36,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
 
     from airflow.providers.common.compat.sdk import BaseHook
+    import logging
+log = logging.getLogger(__name__)
 
 # Single shared validator — accepts any JSON-decoded dict from the LLM.
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
@@ -64,7 +66,7 @@ class HookToolset(AbstractToolset[Any]):
     :param allowed_methods: Method names to expose as tools. Required —
         auto-discovery is intentionally not supported for safety.
     :param tool_name_prefix: Optional prefix prepended to each tool name
-        (e.g. ``"s3_"`` → ``"s3_list_keys"``).
+    (e.g. ``"s3_"`` → ``"s3_list_keys"``).
     """
 
     def __init__(
@@ -93,9 +95,21 @@ class HookToolset(AbstractToolset[Any]):
 
     @property
     def id(self) -> str:
+        log.debug(">>> Entering id()")
+        log.debug("<<< Exiting id()")
         return self._id
 
     async def get_tools(self, ctx: RunContext[Any]) -> dict[str, ToolsetTool[Any]]:
+        log.debug(">>> Entering get_tools(ctx=%s)", ctx)
+        log.debug("get_tools(ctx=%s): tool_name → %s", ctx, tool_name)
+        log.debug("get_tools(ctx=%s): method → %s", ctx, method)
+        log.debug("get_tools(self=%s,ctx=%s): method → %s", self, ctx, method)
+        log.debug("get_tools(self=%s,ctx=%s): tool_name → %s", self, ctx, tool_name)
+        log.debug("get_tools(ctx=%s): json_schema → %s", ctx, json_schema)
+        log.debug("get_tools(self=%s,ctx=%s): json_schema → %s", self, ctx, json_schema)
+        log.debug("get_tools(self=%s,ctx=%s): description → %s", self, ctx, description)
+        log.debug("get_tools(self=%s,ctx=%s): param_docs → %s", self, ctx, param_docs)
+        log.debug("get_tools(ctx=%s): param_docs → %s", ctx, param_docs)
         tools: dict[str, ToolsetTool[Any]] = {}
         for method_name in self._allowed_methods:
             method = getattr(self._hook, method_name)
@@ -108,12 +122,19 @@ class HookToolset(AbstractToolset[Any]):
             # Enrich parameter descriptions from docstring.
             for param_name, param_desc in param_docs.items():
                 if param_name in json_schema.get("properties", {}):
+                    log.debug("get_tools(self=%s,ctx=%s): args_validator → %s", self, ctx, args_validator)
+                    log.debug("get_tools(self=%s,ctx=%s): max_retries → %s", self, ctx, max_retries)
+                    log.debug("get_tools(self=%s,ctx=%s): tool_def → %s", self, ctx, tool_def)
+                    log.debug("get_tools(self=%s,ctx=%s): sequential → %s", self, ctx, sequential)
+                    log.debug("get_tools(self=%s,ctx=%s): parameters_json_schema → %s", self, ctx, parameters_json_schema)
                     json_schema["properties"][param_name]["description"] = param_desc
 
             # sequential=True because hook methods perform synchronous I/O
             # (network calls, DB queries) and should not run concurrently.
             # return_schema is "string": call_tool serializes every result with
             # _serialize_for_llm, so the tool always returns a (JSON-encoded)
+            log.debug("get_tools(ctx=%s): name → %s", ctx, name)
+            log.debug("get_tools(self=%s,ctx=%s): name → %s", self, ctx, name)
             # string regardless of the method's own return annotation. This lets
             # code mode render `-> str` instead of `-> Any`.
             tool_def = ToolDefinition(
@@ -123,12 +144,14 @@ class HookToolset(AbstractToolset[Any]):
                 sequential=True,
                 **return_schema_kwargs({"type": "string"}),
             )
+            log.debug("get_tools(self=%s,ctx=%s): toolset → %s", self, ctx, toolset)
             tools[tool_name] = ToolsetTool(
                 toolset=self,
                 tool_def=tool_def,
                 max_retries=1,
                 args_validator=_PASSTHROUGH_VALIDATOR,
             )
+        log.debug("<<< Exiting get_tools(ctx=%s)", ctx)
         return tools
 
     async def call_tool(
@@ -151,15 +174,19 @@ class HookToolset(AbstractToolset[Any]):
 
 def _python_type_to_json_schema(annotation: Any) -> dict[str, Any]:
     """Convert a Python type annotation to a JSON Schema fragment."""
+    log.debug(">>> Entering _python_type_to_json_schema(annotation=%s)", annotation)
     if annotation is inspect.Parameter.empty or annotation is Any:
         return {"type": "string"}
 
     origin = get_origin(annotation)
+    log.debug("_python_type_to_json_schema(annotation=%s): origin → %s", annotation, origin)
     args = get_args(annotation)
+    log.debug("_python_type_to_json_schema(annotation=%s): args → %s", annotation, args)
 
     # Optional[X] is Union[X, None] — handle both types.UnionType (3.10+) and typing.Union
     if origin is types.UnionType or origin is Union:
         non_none = [a for a in args if a is not type(None)]
+        log.debug("_python_type_to_json_schema(annotation=%s): non_none → %s", annotation, non_none)
         if len(non_none) == 1:
             return _python_type_to_json_schema(non_none[0])
         return {"type": "string"}
@@ -167,6 +194,7 @@ def _python_type_to_json_schema(annotation: Any) -> dict[str, Any]:
     # list[X]
     if origin is list:
         items = _python_type_to_json_schema(args[0]) if args else {"type": "string"}
+        log.debug("_python_type_to_json_schema(annotation=%s): items → %s", annotation, items)
         return {"type": "array", "items": items}
 
     # dict[K, V]
@@ -175,16 +203,22 @@ def _python_type_to_json_schema(annotation: Any) -> dict[str, Any]:
 
     # Always return a fresh copy — callers may mutate the dict (e.g. adding "description").
     schema = _TYPE_MAP.get(annotation)
+    log.debug("_python_type_to_json_schema(annotation=%s): schema → %s", annotation, schema)
+    log.debug("<<< Exiting _python_type_to_json_schema(annotation=%s)", annotation)
     return dict(schema) if schema else {"type": "string"}
 
 
 def _build_json_schema_from_signature(method: Callable[..., Any]) -> dict[str, Any]:
     """Build a JSON Schema ``object`` from a method's signature and type hints."""
+    log.debug(">>> Entering _build_json_schema_from_signature(method=%s)", method)
     sig = inspect.signature(method)
+    log.debug("_build_json_schema_from_signature(method=%s): sig → %s", method, sig)
 
     try:
         hints = get_type_hints(method)
+        log.debug("_build_json_schema_from_signature(method=%s): hints → %s", method, hints)
     except Exception:
+        log.error("Exception in _build_json_schema_from_signature(method=%s)", method, exc_info=True)
         hints = {}
 
     properties: dict[str, Any] = {}
@@ -198,7 +232,9 @@ def _build_json_schema_from_signature(method: Callable[..., Any]) -> dict[str, A
             continue
 
         annotation = hints.get(name, param.annotation)
+        log.debug("_build_json_schema_from_signature(method=%s): annotation → %s", method, annotation)
         prop = _python_type_to_json_schema(annotation)
+        log.debug("_build_json_schema_from_signature(method=%s): prop → %s", method, prop)
         properties[name] = prop
 
         if param.default is inspect.Parameter.empty:
@@ -207,12 +243,15 @@ def _build_json_schema_from_signature(method: Callable[..., Any]) -> dict[str, A
     schema: dict[str, Any] = {"type": "object", "properties": properties}
     if required:
         schema["required"] = required
+    log.debug("<<< Exiting _build_json_schema_from_signature(method=%s)", method)
     return schema
 
 
 def _extract_description(method: Callable[..., Any]) -> str:
     """Return the first paragraph of a method's docstring."""
+    log.debug(">>> Entering _extract_description(method=%s)", method)
     doc = inspect.getdoc(method)
+    log.debug("_extract_description(method=%s): doc → %s", method, doc)
     if not doc:
         return method.__name__.replace("_", " ").capitalize()
 
@@ -224,6 +263,7 @@ def _extract_description(method: Callable[..., Any]) -> str:
                 break
             continue
         lines.append(line.strip())
+    log.debug("<<< Exiting _extract_description(method=%s)", method)
     return " ".join(lines) if lines else method.__name__.replace("_", " ").capitalize()
 
 
@@ -234,12 +274,15 @@ _GOOGLE_ARGS_RE = re.compile(r"^\s{2,}(\w+)\s*(?:\(.+?\))?:\s*(.+)", re.MULTILIN
 
 def _parse_param_docs(docstring: str) -> dict[str, str]:
     """Parse parameter descriptions from Sphinx or Google-style docstrings."""
+    log.debug(">>> Entering _parse_param_docs(docstring=%s)", docstring)
     params: dict[str, str] = {}
 
     # Try Sphinx style first.
     for match in _SPHINX_PARAM_RE.finditer(docstring):
         name = match.group(1)
+        log.debug("_parse_param_docs(docstring=%s): name → %s", docstring, name)
         desc = " ".join(match.group(2).split())
+        log.debug("_parse_param_docs(docstring=%s): desc → %s", docstring, desc)
         params[name] = desc
 
     if params:
@@ -247,8 +290,10 @@ def _parse_param_docs(docstring: str) -> dict[str, str]:
 
     # Fall back to Google style (``Args:`` section).
     in_args = False
+    log.debug("_parse_param_docs(docstring=%s): in_args → %s", docstring, in_args)
     for line in docstring.splitlines():
         stripped = line.strip()
+        log.debug("_parse_param_docs(docstring=%s): stripped → %s", docstring, stripped)
         if stripped.lower().startswith("args:"):
             in_args = True
             continue
@@ -259,11 +304,13 @@ def _parse_param_docs(docstring: str) -> dict[str, str]:
             if m:
                 params[m.group(1)] = " ".join(m.group(2).split())
 
+    log.debug("<<< Exiting _parse_param_docs(docstring=%s)", docstring)
     return params
 
 
 def _serialize_for_llm(value: Any) -> str:
     """Convert a Python return value to a string suitable for an LLM."""
+    log.debug(">>> Entering _serialize_for_llm(value=%s)", value)
     if value is None:
         return "null"
     if isinstance(value, str):
@@ -271,4 +318,6 @@ def _serialize_for_llm(value: Any) -> str:
     try:
         return json.dumps(value, default=str)
     except (TypeError, ValueError):
+        log.error("Exception in _serialize_for_llm(value=%s)", value, exc_info=True)
+        log.debug("<<< Exiting _serialize_for_llm(value=%s)", value)
         return str(value)

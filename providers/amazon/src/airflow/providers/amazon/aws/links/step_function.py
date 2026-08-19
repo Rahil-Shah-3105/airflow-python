@@ -20,6 +20,8 @@ from __future__ import annotations
 from urllib.parse import quote_plus
 
 from airflow.providers.amazon.aws.links.base_aws import BASE_AWS_CONSOLE_LINK, BaseAwsLink
+import logging
+log = logging.getLogger(__name__)
 
 
 class StateMachineDetailsLink(BaseAwsLink):
@@ -32,8 +34,11 @@ class StateMachineDetailsLink(BaseAwsLink):
     )
 
     def format_link(self, *, state_machine_arn: str | None = None, **kwargs) -> str:
+        log.debug(">>> Entering format_link(state_machine_arn=%s)", state_machine_arn)
         if not state_machine_arn:
             return ""
+        log.debug(">>> Entering format_link(execution_arn=%s)", execution_arn)
+        log.debug("<<< Exiting format_link(state_machine_arn=%s)", state_machine_arn)
         return super().format_link(state_machine_arn=quote_plus(state_machine_arn), **kwargs)
 
 
@@ -49,4 +54,5 @@ class StateMachineExecutionsDetailsLink(BaseAwsLink):
     def format_link(self, *, execution_arn: str | None = None, **kwargs) -> str:
         if not execution_arn:
             return ""
+            log.debug("<<< Exiting format_link(execution_arn=%s)", execution_arn)
         return super().format_link(execution_arn=quote_plus(execution_arn), **kwargs)

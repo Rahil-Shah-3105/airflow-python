@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import AsyncRetry, Retry
     from google.cloud.aiplatform_v1.services.job_service.pagers import ListHyperparameterTuningJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class HyperparameterTuningJobHook(GoogleBaseHook, OperationHelper):
@@ -77,6 +78,14 @@ class HyperparameterTuningJobHook(GoogleBaseHook, OperationHelper):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.debug(">>> Entering get_job_service_client(region=%s)", region)
+        log.debug("get_job_service_client(region=%s): sync_hook → %s", region, sync_hook)
+        log.debug("get_job_service_client(self=%s,region=%s): credentials → %s", self, region, credentials)
+        log.debug("get_job_service_client(self=%s,region=%s): client_options → %s", self, region, client_options)
+        log.debug("get_job_service_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+        log.debug("<<< Exiting get_job_service_client(region=%s)", region)
+        log.debug("get_job_service_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+        log.debug("get_job_service_client(self=%s,region=%s): api_endpoint_override → %s", self, region, api_endpoint_override)
 
     def get_hyperparameter_tuning_job_object(
         self,
@@ -139,12 +148,16 @@ class HyperparameterTuningJobHook(GoogleBaseHook, OperationHelper):
     @staticmethod
     def extract_hyperparameter_tuning_job_id(obj: dict) -> str:
         """Return unique id of the hyperparameter_tuning_job."""
+        log.debug(">>> Entering extract_hyperparameter_tuning_job_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_hyperparameter_tuning_job_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
     def cancel_hyperparameter_tuning_job(self) -> None:
         """Cancel HyperparameterTuningJob."""
+        log.debug(">>> Entering cancel_hyperparameter_tuning_job()")
         if self._hyperparameter_tuning_job:
             self._hyperparameter_tuning_job.cancel()
+            log.debug("<<< Exiting cancel_hyperparameter_tuning_job()")
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_hyperparameter_tuning_job(

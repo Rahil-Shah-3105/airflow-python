@@ -20,17 +20,23 @@ import os
 from logging import FileHandler
 from logging.handlers import RotatingFileHandler
 from typing import IO
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def make_file_io_non_caching(io: IO[str]) -> IO[str]:
+    autoapi_log.debug(">>> Entering make_file_io_non_caching(io=%s)", io)
     try:
         fd = io.fileno()
+        autoapi_log.debug("make_file_io_non_caching(io=%s): fd → %s", io, fd)
         os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)  # type: ignore[attr-defined]
     except Exception:
+        autoapi_log.error("Exception in make_file_io_non_caching(io=%s)", io, exc_info=True)
         # in case either file descriptor cannot be retrieved or fadvise is not available
         # we should simply return the wrapper retrieved by FileHandler's open method
         # the advice to the kernel is just an advice and if we cannot give it, we won't
         pass
+    autoapi_log.debug("<<< Exiting make_file_io_non_caching(io=%s)", io)
     return io
 
 
@@ -50,6 +56,8 @@ class NonCachingFileHandler(FileHandler):
     """
 
     def _open(self):
+        autoapi_log.debug(">>> Entering _open()")
+        autoapi_log.debug("<<< Exiting _open()")
         return make_file_io_non_caching(super()._open())
 
 

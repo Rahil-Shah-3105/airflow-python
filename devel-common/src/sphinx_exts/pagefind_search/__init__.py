@@ -26,29 +26,41 @@ if TYPE_CHECKING:
     from sphinx.application import Sphinx
 
 from sphinx_exts.pagefind_search.builder import build_index_finished, copy_static_files
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def register_templates(app: Sphinx, config) -> None:
     """Register template directory for searchbox override."""
+    autoapi_log.debug(">>> Entering register_templates(app=%s,config=%s)", app, config)
+    autoapi_log.debug("register_templates(app=%s,config=%s): template_dir → %s", app, config, template_dir)
     template_dir = str(Path(__file__).parent / "templates")
     # Prepend so our template overrides Sphinx's default searchbox
     if template_dir not in config.templates_path:
         config.templates_path.insert(0, template_dir)
+        autoapi_log.debug("<<< Exiting register_templates(app=%s,config=%s)", app, config)
 
 
 def inject_search_html(app: Sphinx, pagename: str, templatename: str, context: dict, doctree) -> None:
     """Inject Pagefind search modal HTML into page context."""
+    autoapi_log.debug(">>> Entering inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s)", app, pagename, templatename, context, doctree)
     template_dir = Path(__file__).parent / "templates"
     modal_file = template_dir / "search-modal.html"
+    autoapi_log.debug("inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s): template_dir → %s", app, pagename, templatename, context, doctree, template_dir)
+    autoapi_log.debug("inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s): modal_file → %s", app, pagename, templatename, context, doctree, modal_file)
 
     if not modal_file.exists():
+        autoapi_log.debug("<<< Exiting inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s)", app, pagename, templatename, context, doctree)
         return
 
     modal_content = modal_file.read_text()
+    autoapi_log.debug("inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s): modal_content → %s", app, pagename, templatename, context, doctree, modal_content)
 
     from jinja2 import Template
 
     modal_template = Template(modal_content)
+    autoapi_log.debug("inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s): modal_template → %s", app, pagename, templatename, context, doctree, modal_template)
+    autoapi_log.debug("inject_search_html(app=%s,pagename=%s,templatename=%s,context=%s,doctree=%s): search_modal_html → %s", app, pagename, templatename, context, doctree, search_modal_html)
     search_modal_html = modal_template.render(pathto=context.get("pathto"))
 
     context["pagefind_search_modal"] = search_modal_html
@@ -59,6 +71,7 @@ def inject_search_html(app: Sphinx, pagename: str, templatename: str, context: d
 
 def setup(app: Sphinx) -> dict[str, Any]:
     """Setup the Pagefind search extension."""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     app.add_config_value("pagefind_enabled", True, "html", [bool])
     app.add_config_value("pagefind_verbose", False, "html", [bool])
     app.add_config_value("pagefind_root_selector", "main", "html", [str])
@@ -96,6 +109,7 @@ def setup(app: Sphinx) -> dict[str, Any]:
     app.connect("build-finished", copy_static_files, priority=100)
     app.connect("build-finished", build_index_finished, priority=900)
 
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {
         "version": "1.0.0",
         "parallel_read_safe": True,

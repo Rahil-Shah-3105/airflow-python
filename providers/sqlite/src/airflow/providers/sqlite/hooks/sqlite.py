@@ -21,6 +21,8 @@ import sqlite3
 from urllib.parse import unquote
 
 from airflow.providers.common.sql.hooks.sql import DbApiHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SqliteHook(DbApiHook):
@@ -33,24 +35,43 @@ class SqliteHook(DbApiHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
         self._placeholder: str = "?"
+        logger.debug("<<< Exiting __init__()")
 
     def get_conn(self) -> sqlite3.dbapi2.Connection:
         """Return SQLite connection object."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(): sqlite_uri → %s", sqlite_uri)
+        logger.debug("get_conn(self=%s): sqlite_uri → %s", self, sqlite_uri)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         sqlalchemy_uri = self.get_uri()
+        logger.debug("get_conn(self=%s): sqlalchemy_uri → %s", self, sqlalchemy_uri)
+        logger.debug("get_conn(): sqlalchemy_uri → %s", sqlalchemy_uri)
         # The sqlite3 connection does not use the sqlite scheme.
         # See https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#uri-connections for details.
         sqlite_uri = sqlalchemy_uri.replace("sqlite:///", "file:")
         conn = sqlite3.connect(sqlite_uri, uri=True)
+        logger.debug("<<< Exiting get_conn()")
         return conn
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
+        logger.debug(">>> Entering get_uri()")
+        logger.debug("get_uri(self=%s): airflow_sqlite_uri → %s", self, airflow_sqlite_uri)
+        logger.debug("get_uri(): airflow_sqlite_uri → %s", airflow_sqlite_uri)
+        logger.debug("get_uri(): sqlalchemy_uri → %s", sqlalchemy_uri)
         airflow_conn = self.get_connection(self.get_conn_id())
+        logger.debug("get_uri(self=%s): airflow_conn → %s", self, airflow_conn)
+        logger.debug("get_uri(): airflow_conn → %s", airflow_conn)
         airflow_uri = unquote(airflow_conn.get_uri())
+        logger.debug("get_uri(): airflow_uri → %s", airflow_uri)
+        logger.debug("get_uri(self=%s): airflow_uri → %s", self, airflow_uri)
         # For sqlite, there is no schema in the connection URI. So we need to drop the trailing slash.
         airflow_sqlite_uri = airflow_uri.replace("/?", "?")
         # The sqlite connection has one more slash for path specification.
         # See https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#connect-strings for details.
         sqlalchemy_uri = airflow_sqlite_uri.replace("sqlite://", "sqlite:///")
+        logger.debug("<<< Exiting get_uri()")
         return sqlalchemy_uri

@@ -19,6 +19,7 @@
 import { Stack } from "@chakra-ui/react";
 
 import type { BulkActionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { Alert } from "src/components/ui";
 
@@ -28,8 +29,11 @@ type Props = {
 };
 
 export const ActionErrors = ({ actionResponse, error }: Props) => {
+logger.debug(`>>> Entering ActionErrors(actionResponse=${actionResponse},error=${error})`);
   const actionErrors = (actionResponse?.errors ?? []) as Array<{ error: string; status_code?: number }>;
 
+logger.debug(`ActionErrors(actionResponse=${actionResponse},error=${error}): actionErrors → ${actionErrors}`);
+logger.debug(`<<< Exiting ActionErrors(actionResponse=${actionResponse},error=${error})`);
   return (
     <>
       <ErrorAlert error={error} />

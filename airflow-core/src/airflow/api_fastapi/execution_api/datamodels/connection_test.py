@@ -21,6 +21,8 @@ from pydantic import Field, field_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
 from airflow.models.connection_test import TERMINAL_STATES, ConnectionTestState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ConnectionTestResultBody(StrictBaseModel):
@@ -32,8 +34,10 @@ class ConnectionTestResultBody(StrictBaseModel):
     @field_validator("state", mode="after")
     @classmethod
     def _only_terminal_states(cls, v: ConnectionTestState) -> ConnectionTestState:
+        autoapi_log.debug(">>> Entering _only_terminal_states(v=%s)", v)
         if v not in TERMINAL_STATES:
             raise ValueError(f"Workers may only report terminal states (success/failed); got {v.value!r}")
+        autoapi_log.debug("<<< Exiting _only_terminal_states(v=%s)", v)
         return v
 
 

@@ -28,6 +28,8 @@ from airflow.providers.tableau.hooks.tableau import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class TableauJobStatusSensor(BaseSensorOperator):
@@ -72,6 +74,7 @@ class TableauJobStatusSensor(BaseSensorOperator):
         :param context: The task context during execution.
         :return: True if it succeeded and False if not.
         """
+        logger.debug(">>> Entering poke(context=%s)", context)
         with TableauHook(self.site_id, self.tableau_conn_id) as tableau_hook:
             finish_code = tableau_hook.get_job_status(job_id=self.job_id)
             self.log.info("Current finishCode is %s (%s)", finish_code.name, finish_code.value)
@@ -82,6 +85,8 @@ class TableauJobStatusSensor(BaseSensorOperator):
                     self._retry_attempts += 1
                     return False
                 message = "The Tableau Refresh Workbook Job failed!"
+                logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
                 raise TableauJobFailedException(message)
 
+            logger.debug("<<< Exiting poke(context=%s)", context)
             return finish_code == TableauJobFinishCode.SUCCESS

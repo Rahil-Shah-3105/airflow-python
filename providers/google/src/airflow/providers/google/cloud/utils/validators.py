@@ -21,6 +21,7 @@ import json
 from json import JSONDecodeError
 
 from wtforms.validators import ValidationError
+log = structlog.get_logger(__name__)
 
 
 class ValidJson:
@@ -32,12 +33,20 @@ class ValidJson:
     """
 
     def __init__(self, message=None):
+        log.debug(">>> Entering __init__(message=%s)", message)
         self.message = message
+        log.debug("__init__(self=%s,message=%s): self.message → %s", self, message, self.message)
+        log.debug("<<< Exiting __init__(message=%s)", message)
 
     def __call__(self, form, field):
+        log.debug(">>> Entering __call__(form=%s,field=%s)", form, field)
         if field.data:
             try:
                 json.loads(field.data)
+                log.debug("__call__(form=%s,field=%s): message → %s", form, field, message)
+                log.debug("__call__(self=%s,form=%s,field=%s): message → %s", self, form, field, message)
             except JSONDecodeError as ex:
+                log.error("Exception in __call__(form=%s,field=%s): %s", form, field, str(ex), exc_info=True)
                 message = self.message or f"JSON Validation Error: {ex}"
+                log.debug("<<< Exiting __call__(form=%s,field=%s)", form, field)
                 raise ValidationError(message=field.gettext(message.format(field.data)))

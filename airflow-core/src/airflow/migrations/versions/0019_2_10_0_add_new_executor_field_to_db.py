@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "677fdbb7fc54"
@@ -40,9 +42,13 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Apply add executor field to task instance."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.add_column("task_instance", sa.Column("executor", sa.String(length=1000), default=None))
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add executor field to task instance."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_column("task_instance", "executor")

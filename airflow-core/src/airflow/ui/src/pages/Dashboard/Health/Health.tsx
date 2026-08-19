@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ import { useAutoRefresh } from "src/utils";
 import { HealthBadge } from "./HealthBadge";
 
 export const Health = () => {
+logger.debug('>>> Entering Health()');
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true });
 
   const { data, error, isLoading } = useMonitorServiceGetHealth(undefined, {
@@ -34,6 +36,7 @@ export const Health = () => {
   });
   const { t: translate } = useTranslation("dashboard");
 
+logger.debug('<<< Exiting Health()');
   return (
     <Box>
       <Flex color="fg.muted" mb={2}>

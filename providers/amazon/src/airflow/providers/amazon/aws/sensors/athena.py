@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaSensor(AwsBaseSensor[AthenaHook]):
@@ -85,7 +87,10 @@ class AthenaSensor(AwsBaseSensor[AthenaHook]):
         self.max_retries = max_retries
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         state = self.hook.poll_query_status(self.query_execution_id, self.max_retries, self.sleep_time)
+        log.debug("poke(context=%s): state → %s", context, state)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
 
         if state in self.FAILURE_STATES:
             raise AirflowException("Athena sensor failed")

@@ -130,15 +130,19 @@ AsyncSession: Callable[..., SAAsyncSession] | None = None
 
 def get_engine():
     """Get the configured engine, raising an error if not configured."""
+    log.debug(">>> Entering get_engine()")
     if engine is None:
         raise RuntimeError("Engine not configured. Call configure_orm() first.")
+    log.debug("<<< Exiting get_engine()")
     return engine
 
 
 def get_session():
     """Get the configured Session, raising an error if not configured."""
+    log.debug(">>> Entering get_session()")
     if Session is None:
         raise RuntimeError("Session not configured. Call configure_orm() first.")
+    log.debug("<<< Exiting get_session()")
     return Session
 
 
@@ -161,24 +165,31 @@ DASHBOARD_UIALERTS: list[UIAlert] = []
 
 @cache
 def _get_rich_console(file):
+    log.debug(">>> Entering _get_rich_console(file=%s)", file)
     # Delay imports until we need it
     import rich.console
 
+    log.debug("<<< Exiting _get_rich_console(file=%s)", file)
     return rich.console.Console(file=file)
 
 
 def custom_show_warning(message, category, filename, lineno, file=None, line=None):
     """Print rich and visible warnings."""
+    log.debug(">>> Entering custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s)", message, category, filename, lineno, file, line)
     # Delay imports until we need it
     import re
 
     from rich.markup import escape
 
     re_escape_regex = re.compile(r"(\\*)(\[[a-z#/@][^[]*?])").sub
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): re_escape_regex → %s", message, category, filename, lineno, file, line, re_escape_regex)
     msg = f"[bold]{line}" if line else f"[bold][yellow]{filename}:{lineno}"
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): msg → %s", message, category, filename, lineno, file, line, msg)
     msg += f" {category.__name__}[/bold]: {escape(str(message), _escape=re_escape_regex)}[/yellow]"
     write_console = _get_rich_console(file or sys.stderr)
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): write_console → %s", message, category, filename, lineno, file, line, write_console)
     write_console.print(msg, soft_wrap=True)
+    log.debug("<<< Exiting custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s)", message, category, filename, lineno, file, line)
 
 
 def replace_showwarning(replacement):
@@ -189,8 +200,12 @@ def replace_showwarning(replacement):
     avoid lazy-loading issues. If a warning is emitted after Python cleaned up
     the import system, we would no longer be able to import ``rich``.
     """
+    log.debug(">>> Entering replace_showwarning(replacement=%s)", replacement)
     original = warnings.showwarning
+    log.debug("replace_showwarning(replacement=%s): original → %s", replacement, original)
     warnings.showwarning = replacement
+    log.debug("replace_showwarning(replacement=%s): warnings.showwarning → %s", replacement, warnings.showwarning)
+    log.debug("<<< Exiting replace_showwarning(replacement=%s)", replacement)
     return original
 
 
@@ -199,14 +214,20 @@ atexit.register(partial(replace_showwarning, original_show_warning))
 
 
 def task_policy(task):
+    log.debug(">>> Entering task_policy(task=%s)", task)
+    log.debug("<<< Exiting task_policy(task=%s)", task)
     return get_policy_plugin_manager().hook.task_policy(task=task)
 
 
 def dag_policy(dag):
+    log.debug(">>> Entering dag_policy(dag=%s)", dag)
+    log.debug("<<< Exiting dag_policy(dag=%s)", dag)
     return get_policy_plugin_manager().hook.dag_policy(dag=dag)
 
 
 def task_instance_mutation_hook(task_instance: TaskInstance, dag_run: DagRun | None = None):
+    log.debug(">>> Entering task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
+    log.debug("<<< Exiting task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
     return get_policy_plugin_manager().hook.task_instance_mutation_hook(
         task_instance=task_instance, dag_run=dag_run
     )
@@ -216,31 +237,44 @@ task_instance_mutation_hook.is_noop = True  # type: ignore
 
 
 def pod_mutation_hook(pod):
+    log.debug(">>> Entering pod_mutation_hook(pod=%s)", pod)
+    log.debug("<<< Exiting pod_mutation_hook(pod=%s)", pod)
     return get_policy_plugin_manager().hook.pod_mutation_hook(pod=pod)
 
 
 def get_airflow_context_vars(context):
+    log.debug(">>> Entering get_airflow_context_vars(context=%s)", context)
+    log.debug("<<< Exiting get_airflow_context_vars(context=%s)", context)
     return get_policy_plugin_manager().hook.get_airflow_context_vars(context=context)
 
 
 def get_dagbag_import_timeout(dag_file_path: str):
+    log.debug(">>> Entering get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
+    log.debug("<<< Exiting get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
     return get_policy_plugin_manager().hook.get_dagbag_import_timeout(dag_file_path=dag_file_path)
 
 
 @cache
 def get_policy_plugin_manager() -> pluggy.PluginManager:
+    log.debug(">>> Entering get_policy_plugin_manager()")
     plugin_mgr = pluggy.PluginManager(policies.local_settings_hookspec.project_name)
+    log.debug("get_policy_plugin_manager(): plugin_mgr → %s", plugin_mgr)
     plugin_mgr.add_hookspecs(policies)
     plugin_mgr.register(policies.DefaultPolicy)
+    log.debug("<<< Exiting get_policy_plugin_manager()")
     return plugin_mgr
 
 
 def load_policy_plugins(pm: pluggy.PluginManager):
+    log.debug(">>> Entering load_policy_plugins(pm=%s)", pm)
     # We can't log duration etc  here, as logging hasn't yet been configured!
     pm.load_setuptools_entrypoints("airflow.policy")
+    log.debug("<<< Exiting load_policy_plugins(pm=%s)", pm)
 
 
 def _get_async_conn_uri_from_sync(sync_uri):
+    log.debug(">>> Entering _get_async_conn_uri_from_sync(sync_uri=%s)", sync_uri)
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): AIO_LIBS_MAPPING → %s", sync_uri, AIO_LIBS_MAPPING)
     # Mapping of backend to async driver:
     AIO_LIBS_MAPPING = {
         "sqlite": "aiosqlite",
@@ -250,28 +284,37 @@ def _get_async_conn_uri_from_sync(sync_uri):
 
     scheme, rest = sync_uri.split(":", maxsplit=1)
     scheme = scheme.split("+", maxsplit=1)[0]
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): scheme → %s", sync_uri, scheme)
     aiolib = AIO_LIBS_MAPPING.get(scheme)
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): aiolib → %s", sync_uri, aiolib)
     if aiolib:
         return f"{scheme}+{aiolib}:{rest}"
+    log.debug("<<< Exiting _get_async_conn_uri_from_sync(sync_uri=%s)", sync_uri)
     return sync_uri
 
 
 def configure_vars():
     """Configure Global Variables from airflow.cfg."""
+    log.debug(">>> Entering configure_vars()")
     global SQL_ALCHEMY_CONN
     global SQL_ALCHEMY_CONN_ASYNC
     global DAGS_FOLDER
     global PLUGINS_FOLDER
+    log.debug("<<< Exiting configure_vars()")
 
     SQL_ALCHEMY_CONN = conf.get("database", "sql_alchemy_conn")
+    log.debug("configure_vars(): SQL_ALCHEMY_CONN → %s", SQL_ALCHEMY_CONN)
     if conf.has_option("database", "sql_alchemy_conn_async"):
         SQL_ALCHEMY_CONN_ASYNC = conf.get("database", "sql_alchemy_conn_async")
+        log.debug("configure_vars(): SQL_ALCHEMY_CONN_ASYNC → %s", SQL_ALCHEMY_CONN_ASYNC)
     else:
         SQL_ALCHEMY_CONN_ASYNC = _get_async_conn_uri_from_sync(sync_uri=SQL_ALCHEMY_CONN)
 
     DAGS_FOLDER = os.path.expanduser(conf.get("core", "DAGS_FOLDER"))
+    log.debug("configure_vars(): DAGS_FOLDER → %s", DAGS_FOLDER)
 
     PLUGINS_FOLDER = conf.get("core", "plugins_folder", fallback=os.path.join(AIRFLOW_HOME, "plugins"))
+    log.debug("configure_vars(): PLUGINS_FOLDER → %s", PLUGINS_FOLDER)
 
 
 def _run_openlineage_runtime_check():
@@ -281,10 +324,14 @@ def _run_openlineage_runtime_check():
     Airflow 2.10.0 introduced some core changes (#39336) that made versions <= 1.8.0 of OpenLineage
     provider incompatible with future Airflow versions (>= 2.10.0).
     """
+    log.debug(">>> Entering _run_openlineage_runtime_check()")
+    log.debug("_run_openlineage_runtime_check(): ol_version → %s", ol_version)
     ol_package = "apache-airflow-providers-openlineage"
+    log.debug("_run_openlineage_runtime_check(): ol_package → %s", ol_package)
     try:
         ol_version = metadata.version(ol_package)
     except metadata.PackageNotFoundError:
+        log.debug("<<< Exiting _run_openlineage_runtime_check()")
         return
 
     if ol_version and Version(ol_version) < Version("1.8.0.dev0"):
@@ -296,7 +343,9 @@ def _run_openlineage_runtime_check():
 
 
 def run_providers_custom_runtime_checks():
+    log.debug(">>> Entering run_providers_custom_runtime_checks()")
     _run_openlineage_runtime_check()
+    log.debug("<<< Exiting run_providers_custom_runtime_checks()")
 
 
 class SkipDBTestsSession:
@@ -307,6 +356,7 @@ class SkipDBTestsSession:
     """
 
     def __init__(self):
+        log.debug(">>> Entering __init__()")
         raise AirflowInternalRuntimeError(
             "Your test accessed the DB but `_AIRFLOW_SKIP_DB_TESTS` is set.\n"
             "Either make sure your test does not use database or mark the test with `@pytest.mark.db_test`\n"
@@ -314,9 +364,12 @@ class SkipDBTestsSession:
             "best-practices-for-db-tests on how "
             "to deal with it and consult examples."
         )
+        log.debug("<<< Exiting __init__()")
 
     def remove(*args, **kwargs):
+        log.debug(">>> Entering remove()")
         pass
+        log.debug("<<< Exiting remove()")
 
     def get_bind(
         self,
@@ -331,6 +384,7 @@ class SkipDBTestsSession:
 
 def _is_sqlite_db_path_relative(sqla_conn_str: str) -> bool:
     """Determine whether the database connection URI specifies a relative path."""
+    log.debug(">>> Entering _is_sqlite_db_path_relative(sqla_conn_str=%s)", sqla_conn_str)
     # Check for non-empty connection string:
     if not sqla_conn_str:
         return False
@@ -345,16 +399,21 @@ def _is_sqlite_db_path_relative(sqla_conn_str: str) -> bool:
         sqla_conn_str[len(abs_prefix) :]
     ):
         return False
+    log.debug("<<< Exiting _is_sqlite_db_path_relative(sqla_conn_str=%s)", sqla_conn_str)
     return True
 
 
 def _get_connect_args(mode: Literal["sync", "async"]) -> Any:
+    log.debug(">>> Entering _get_connect_args(mode=%s)", mode)
     key = {
         "sync": "sql_alchemy_connect_args",
         "async": "sql_alchemy_connect_args_async",
     }[mode]
+    log.warning("_get_connect_args(mode=%s): key → %s", mode, key)
+    log.debug("_get_connect_args(mode=%s): key → %s", mode, key)
     if conf.has_option("database", key):
         return conf.getimport("database", key)
+    log.debug("<<< Exiting _get_connect_args(mode=%s)", mode)
     return {}
 
 
@@ -408,11 +467,15 @@ def _configure_async_session() -> None:
     this does not work well with Pytest and you can end up with issues when the
     session and runs in a different event loop from the test itself.
     """
+    log.debug(">>> Entering _configure_async_session()")
     global AsyncSession, async_engine
 
     if not SQL_ALCHEMY_CONN_ASYNC:
         async_engine = None
+        log.debug("_configure_async_session(): async_engine → %s", async_engine)
         AsyncSession = None
+        log.debug("_configure_async_session(): AsyncSession → %s", AsyncSession)
+        log.debug("<<< Exiting _configure_async_session()")
         return
 
     # Apply the same pool health settings used by the sync engine.
@@ -422,6 +485,12 @@ def _configure_async_session() -> None:
     engine_args: dict[str, Any] = {}
     if not conf.getboolean("database", "SQL_ALCHEMY_POOL_ENABLED"):
         engine_args["poolclass"] = NullPool
+        log.debug("_configure_async_session(): expire_on_commit → %s", expire_on_commit)
+        log.debug("_configure_async_session(): autoflush → %s", autoflush)
+        log.debug("_configure_async_session(): class_ → %s", class_)
+        log.debug("_configure_async_session(): bind → %s", bind)
+        log.debug("_configure_async_session(): engine_args → %s", engine_args)
+        log.debug("_configure_async_session(): connect_args → %s", connect_args)
     elif not SQL_ALCHEMY_CONN_ASYNC.startswith("sqlite"):
         engine_args["pool_size"] = conf.getint("database", "SQL_ALCHEMY_POOL_SIZE", fallback=5)
         engine_args["pool_recycle"] = conf.getint("database", "SQL_ALCHEMY_POOL_RECYCLE", fallback=1800)
@@ -443,6 +512,7 @@ def _configure_async_session() -> None:
 
 def configure_orm(disable_connection_pool=False, pool_class=None):
     """Configure ORM using SQLAlchemy."""
+    log.debug(">>> Entering configure_orm(disable_connection_pool=%s,pool_class=%s)", disable_connection_pool, pool_class)
     from airflow._shared.secrets_masker import mask_secret
 
     if _is_sqlite_db_path_relative(SQL_ALCHEMY_CONN):
@@ -460,12 +530,17 @@ def configure_orm(disable_connection_pool=False, pool_class=None):
     if os.environ.get("_AIRFLOW_SKIP_DB_TESTS") == "true":
         # Skip DB initialization in unit tests, if DB tests are skipped
         Session = SkipDBTestsSession
+        log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): Session → %s", disable_connection_pool, pool_class, Session)
         engine = None
+        log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): engine → %s", disable_connection_pool, pool_class, engine)
+        log.debug("<<< Exiting configure_orm(disable_connection_pool=%s,pool_class=%s)", disable_connection_pool, pool_class)
         return
     log.debug("Setting up DB connection pool (PID %s)", os.getpid())
     engine_args = prepare_engine_args(disable_connection_pool, pool_class)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): engine_args → %s", disable_connection_pool, pool_class, engine_args)
 
     connect_args = _get_connect_args("sync")
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): connect_args → %s", disable_connection_pool, pool_class, connect_args)
     if SQL_ALCHEMY_CONN.startswith("sqlite"):
         # FastAPI runs sync endpoints in a separate thread. SQLite does not allow
         # to use objects created in another threads by default. Allowing that in test
@@ -480,6 +555,10 @@ def configure_orm(disable_connection_pool=False, pool_class=None):
     _configure_async_session()
     mask_secret(engine.url.password)
     setup_event_handlers(engine)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): expire_on_commit → %s", disable_connection_pool, pool_class, expire_on_commit)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): autoflush → %s", disable_connection_pool, pool_class, autoflush)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): autocommit → %s", disable_connection_pool, pool_class, autocommit)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): _session_maker → %s", disable_connection_pool, pool_class, _session_maker)
 
     if conf.has_option("database", "sql_alchemy_session_maker"):
         _session_maker = conf.getimport("database", "sql_alchemy_session_maker")
@@ -493,16 +572,20 @@ def configure_orm(disable_connection_pool=False, pool_class=None):
     if engine is None:
         raise RuntimeError("Engine must be initialized before creating a session")
     NonScopedSession = _session_maker(engine)
+    log.debug("configure_orm(disable_connection_pool=%s,pool_class=%s): NonScopedSession → %s", disable_connection_pool, pool_class, NonScopedSession)
     Session = scoped_session(NonScopedSession)
 
     if register_at_fork := getattr(os, "register_at_fork", None):
         # https://docs.sqlalchemy.org/en/20/core/pooling.html#using-connection-pools-with-multiprocessing-or-os-fork
         def clean_in_fork():
+            log.debug(">>> Entering clean_in_fork()")
             _globals = globals()
+            log.debug("clean_in_fork(): _globals → %s", _globals)
             if engine := _globals.get("engine"):
                 engine.dispose(close=False)
             if async_engine := _globals.get("async_engine"):
                 async_engine.sync_engine.dispose(close=False)
+                log.debug("<<< Exiting clean_in_fork()")
 
         # Won't work on Windows
         register_at_fork(after_in_child=clean_in_fork)

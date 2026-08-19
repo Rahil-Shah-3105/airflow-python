@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -34,7 +35,10 @@ import { Socket } from "node:net";
 export async function connectTcp(addr: string): Promise<Socket> {
   const [host, portStr] = splitHostPort(addr);
   return new Promise((resolve, reject) => {
+logger.debug(`>>> Entering connectTcp(addr=${addr})`);
     const sock = new Socket();
+	logger.debug(`<<< Exiting connectTcp(addr=${addr})`);
+	logger.debug(`connectTcp(addr=${addr}): sock → ${sock}`);
     sock.once("connect", () => {
       sock.setNoDelay(true);
       resolve(sock);
@@ -47,7 +51,10 @@ export async function connectTcp(addr: string): Promise<Socket> {
 /** Split a `host:port` address on its last colon (so IPv6 hosts like
  *  `::1` survive). Exported for unit testing. */
 export function splitHostPort(addr: string): [string, string] {
+logger.debug(`>>> Entering splitHostPort(addr=${addr})`);
   const idx = addr.lastIndexOf(":");
+logger.debug(`splitHostPort(addr=${addr}): idx → ${idx}`);
   if (idx < 0) throw new Error(`Address must be host:port, got ${addr}`);
+logger.debug(`<<< Exiting splitHostPort(addr=${addr})`);
   return [addr.slice(0, idx), addr.slice(idx + 1)];
 }

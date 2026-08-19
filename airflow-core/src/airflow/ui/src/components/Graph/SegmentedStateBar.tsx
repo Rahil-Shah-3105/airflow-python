@@ -19,6 +19,7 @@
 import { Box, Flex } from "@chakra-ui/react";
 
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { sortStateEntries } from "src/utils";
 
 type Props = {
@@ -28,13 +29,16 @@ type Props = {
 };
 
 export const SegmentedStateBar = ({ childStates, fallbackState, height = "6px" }: Props) => {
+logger.debug(`>>> Entering SegmentedStateBar(childStates=${childStates},fallbackState=${fallbackState},height=${height})`);
   const entries = sortStateEntries(childStates);
 
+logger.debug(`SegmentedStateBar(childStates=${childStates},fallbackState=${fallbackState},height=${height}): entries → ${entries}`);
   if (entries.length === 0) {
     if (!fallbackState) {
       return undefined;
     }
 
+logger.debug(`<<< Exiting SegmentedStateBar(childStates=${childStates},fallbackState=${fallbackState},height=${height})`);
     return <Box bg={`${fallbackState}.solid`} borderRadius="2px" height={height} mt="auto" />;
   }
 

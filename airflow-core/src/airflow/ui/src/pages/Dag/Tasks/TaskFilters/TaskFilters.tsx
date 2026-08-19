@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 
 import type { TaskCollectionResponse } from "openapi/requests";
+const logger = console;
 import { AttrSelectFilterMulti } from "src/components/AttrSelectFilterMulti";
 import { SearchBar } from "src/components/SearchBar.tsx";
 import { ResetButton } from "src/components/ui";
@@ -28,40 +29,55 @@ import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searc
 import { AttrSelectFilter } from "src/pages/Dag/Tasks/TaskFilters/AttrSelectFilter.tsx";
 
 export const TaskFilters = ({ tasksData }: { readonly tasksData: TaskCollectionResponse | undefined }) => {
+logger.debug(`>>> Entering TaskFilters(tasksData=${tasksData})`);
   const { MAPPED, NAME_PATTERN, OFFSET, OPERATOR, RETRIES, TRIGGER_RULE }: SearchParamsKeysType =
     SearchParamsKeys;
   const { t: translate } = useTranslation("tasks");
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedOperators = searchParams.getAll(OPERATOR);
+logger.debug(`TaskFilters(tasksData=${tasksData}): selectedOperators → ${selectedOperators}`);
   const selectedTriggerRules = searchParams.getAll(TRIGGER_RULE);
+logger.debug(`TaskFilters(tasksData=${tasksData}): selectedTriggerRules → ${selectedTriggerRules}`);
   const selectedRetries = searchParams.getAll(RETRIES);
+logger.debug(`TaskFilters(tasksData=${tasksData}): selectedRetries → ${selectedRetries}`);
   const selectedMapped = searchParams.get(MAPPED) ?? undefined;
+logger.debug(`TaskFilters(tasksData=${tasksData}): selectedMapped → ${selectedMapped}`);
 
   const handleSelectedOperators = (value: Array<string> | undefined) => {
+	logger.debug(`>>> Entering handleSelectedOperators(value=${value})`);
     searchParams.delete(OPERATOR);
     value?.forEach((x) => searchParams.append(OPERATOR, x));
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSelectedOperators(value=${value})`);
   };
   const handleSelectedRetries = (value: Array<string> | undefined) => {
+	logger.debug(`>>> Entering handleSelectedRetries(value=${value})`);
     searchParams.delete(RETRIES);
     value?.forEach((x) => searchParams.append(RETRIES, x));
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSelectedRetries(value=${value})`);
   };
   const handleSelectedTriggerRules = (value: Array<string> | undefined) => {
+	logger.debug(`>>> Entering handleSelectedTriggerRules(value=${value})`);
     searchParams.delete(TRIGGER_RULE);
     value?.forEach((x) => searchParams.append(TRIGGER_RULE, x));
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSelectedTriggerRules(value=${value})`);
   };
   const handleSelectedMapped = (value: string | undefined) => {
+	logger.debug(`>>> Entering handleSelectedMapped(value=${value})`);
     searchParams.delete(MAPPED);
     if (value !== undefined) {
       searchParams.set(MAPPED, value);
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSelectedMapped(value=${value})`);
   };
 
   const onClearFilters = () => {
+	logger.debug('>>> Entering onClearFilters()');
     setSearchParams();
+	logger.debug('<<< Exiting onClearFilters()');
   };
 
   const allOperatorNames: Array<string> = [
@@ -80,7 +96,9 @@ export const TaskFilters = ({ tasksData }: { readonly tasksData: TaskCollectionR
     { key: "false", label: translate("notMapped") },
   ];
   const taskNamePattern = searchParams.get(NAME_PATTERN) ?? "";
+logger.debug(`TaskFilters(tasksData=${tasksData}): taskNamePattern → ${taskNamePattern}`);
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     if (value) {
       searchParams.set(NAME_PATTERN, value);
     } else {
@@ -88,8 +106,10 @@ export const TaskFilters = ({ tasksData }: { readonly tasksData: TaskCollectionR
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
+logger.debug(`<<< Exiting TaskFilters(tasksData=${tasksData})`);
   return (
     <>
       <HStack justifyContent="space-between" style={{ marginBottom: "5px" }}>

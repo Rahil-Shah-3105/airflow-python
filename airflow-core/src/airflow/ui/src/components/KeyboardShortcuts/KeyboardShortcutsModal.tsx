@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -52,10 +53,12 @@ const buildGroups = (shortcuts: ReadonlyArray<ShortcutEntry>) =>
   }).filter((group) => group.items.length > 0);
 
 export const KeyboardShortcutsModal = () => {
+logger.debug('>>> Entering KeyboardShortcutsModal()');
   const { t: translate } = useTranslation("common");
   const { shortcuts } = useShortcutRegistry();
   const [open, setOpen] = useState(false);
   const metaKey = getMetaKey();
+logger.debug(`KeyboardShortcutsModal(): metaKey → ${metaKey}`);
 
   const toggle = () => setOpen((prev) => !prev);
 
@@ -65,7 +68,9 @@ export const KeyboardShortcutsModal = () => {
   });
 
   const groups = buildGroups(shortcuts);
+logger.debug(`KeyboardShortcutsModal(): groups → ${groups}`);
 
+logger.debug('<<< Exiting KeyboardShortcutsModal()');
   return (
     <Dialog.Root lazyMount onOpenChange={(event) => setOpen(event.open)} open={open} size="md">
       <Dialog.Content backdrop>

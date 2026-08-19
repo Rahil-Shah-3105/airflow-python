@@ -38,6 +38,7 @@ log = logging.getLogger(__name__)
 
 def fix_account_name(name: str) -> str:
     """Fix account name to have the following format: <account_id>.<region>.<cloud>."""
+    log.debug(">>> Entering fix_account_name(name=%s)", name)
     if not any(word in name for word in ["-", "_"]):
         # If there is neither '-' nor '_' in the name, we append `.us-west-1.aws`
         return f"{name}.us-west-1.aws"
@@ -45,17 +46,21 @@ def fix_account_name(name: str) -> str:
     if "." in name:
         # Logic for account locator with dots remains unchanged
         spl = name.split(".")
+        log.debug("fix_account_name(name=%s): spl → %s", name, spl)
         if len(spl) == 1:
             account = spl[0]
+            log.debug("fix_account_name(name=%s): account → %s", name, account)
             region, cloud = "us-west-1", "aws"
         elif len(spl) == 2:
             account, region = spl
             cloud = "aws"
+            log.debug("fix_account_name(name=%s): cloud → %s", name, cloud)
         else:
             # region can easily get duplicated without crashing snowflake, so we need to handle that as well
             # eg. account_locator.europe-west3.gcp.europe-west3.gcp will be ok for snowflake
             account, region, cloud, *rest = spl
             rest = [x for x in rest if x not in (region, cloud)]
+            log.debug("fix_account_name(name=%s): rest → %s", name, rest)
             if rest:  # Not sure what could be left here, but leaving this just in case
                 log.warning(
                     "Unexpected parts found in Snowflake uri hostname and will be ignored by OpenLineage: %s",
@@ -66,6 +71,7 @@ def fix_account_name(name: str) -> str:
     # Check for existing accounts with cloud names
     if cloud := next((c for c in ["aws", "gcp", "azure"] if c in name), ""):
         parts = name.split(cloud)
+        log.debug("fix_account_name(name=%s): parts → %s", name, parts)
         account = parts[0].strip("-_.")
 
         if not (region := parts[1].strip("-_.").replace("_", "-")):
@@ -73,6 +79,7 @@ def fix_account_name(name: str) -> str:
         return f"{account}.{region}.{cloud}"
 
     # Default case, return the original name
+    log.debug("<<< Exiting fix_account_name(name=%s)", name)
     return name
 
 
@@ -91,20 +98,25 @@ def fix_snowflake_sqlalchemy_uri(uri: str) -> str:
     Current doc on Snowflake account identifiers:
     https://docs.snowflake.com/en/user-guide/admin-account-identifier
     """
+    log.debug(">>> Entering fix_snowflake_sqlalchemy_uri(uri=%s)", uri)
     try:
         parts = urlparse(uri)
+        log.debug("fix_snowflake_sqlalchemy_uri(uri=%s): parts → %s", uri, parts)
     except ValueError:
+        log.error("Exception in fix_snowflake_sqlalchemy_uri(uri=%s)", uri, exc_info=True)
         # snowflake.sqlalchemy.URL does not quote `[` and `]`
         # that's a rare case so we can run more debugging code here
         # to make sure we replace only password
         parts = urlparse(uri.replace("[", quote("[")).replace("]", quote("]")))
 
     hostname = parts.hostname
+    log.debug("fix_snowflake_sqlalchemy_uri(uri=%s): hostname → %s", uri, hostname)
     if not hostname:
         return uri
 
     hostname = fix_account_name(hostname)
     # else - its new hostname, just return it
+    log.debug("<<< Exiting fix_snowflake_sqlalchemy_uri(uri=%s)", uri)
     return urlunparse((parts.scheme, hostname, parts.path, parts.params, parts.query, parts.fragment))
 
 
@@ -116,6 +128,13 @@ def _get_parent_run_facet(task_instance):
     external systems (e.g., Snowflake) by the Airflow task - to the original Airflow task execution.
     Establishing this connection enables better lineage tracking and observability.
     """
+    log.debug(">>> Entering _get_parent_run_facet(task_instance=%s)", task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): job → %s", task_instance, job)
+    log.debug("_get_parent_run_facet(task_instance=%s): name → %s", task_instance, name)
+    log.debug("_get_parent_run_facet(task_instance=%s): namespace → %s", task_instance, namespace)
+    log.warning("_get_parent_run_facet(task_instance=%s): root → %s", task_instance, root)
+    log.debug("_get_parent_run_facet(task_instance=%s): run → %s", task_instance, run)
+    log.debug("_get_parent_run_facet(task_instance=%s): rot_parent_job_name → <redacted>", task_instance)
     from openlineage.client.facet_v2 import parent_run
 
     from airflow.providers.openlineage.plugins.macros import (
@@ -127,19 +146,29 @@ def _get_parent_run_facet(task_instance):
     )
 
     parent_run_id = lineage_run_id(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_run_id → %s", task_instance, parent_run_id)
     parent_job_name = lineage_job_name(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_job_name → %s", task_instance, parent_job_name)
     parent_job_namespace = lineage_job_namespace()
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_job_namespace → %s", task_instance, parent_job_namespace)
 
     root_parent_run_id = lineage_root_run_id(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): root_parent_run_id → %s", task_instance, root_parent_run_id)
+    log.debug("_get_parent_run_facet(task_instance=%s): root_parent_run_id → <redacted>", task_instance)
     rot_parent_job_name = lineage_root_job_name(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): rot_parent_job_name → %s", task_instance, rot_parent_job_name)
 
     try:  # Added in OL provider 2.9.0, try to use it if possible
         from airflow.providers.openlineage.plugins.macros import lineage_root_job_namespace
 
         root_parent_job_namespace = lineage_root_job_namespace(task_instance)
+        log.debug("_get_parent_run_facet(task_instance=%s): root_parent_job_namespace → <redacted>", task_instance)
+        log.debug("_get_parent_run_facet(task_instance=%s): root_parent_job_namespace → %s", task_instance, root_parent_job_namespace)
     except ImportError:
+        log.error("Exception in _get_parent_run_facet(task_instance=%s)", task_instance, exc_info=True)
         root_parent_job_namespace = lineage_job_namespace()
 
+        log.debug("<<< Exiting _get_parent_run_facet(task_instance=%s)", task_instance)
     return parent_run.ParentRunFacet(
         run=parent_run.Run(runId=parent_run_id),
         job=parent_run.Job(
@@ -158,33 +187,45 @@ def _get_parent_run_facet(task_instance):
 
 def _run_single_query_with_hook(hook: SnowflakeHook, sql: str) -> list[dict]:
     """Execute a query against Snowflake without adding extra logging or instrumentation."""
+    log.debug(">>> Entering _run_single_query_with_hook(hook=%s,sql=%s)", hook, sql)
+    log.debug("_run_single_query_with_hook(hook=%s,sql=%s): hook → %s", hook, sql, hook)
     with closing(hook.get_conn()) as conn:
         hook.set_autocommit(conn, False)
+        log.error("Exception in _run_single_query_with_hook(hook=%s,sql=%s)", hook, sql, exc_info=True)
         with hook._get_cursor(conn, return_dictionaries=True) as cur:
             cur.execute("ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 3;")  # only for this session
             cur.execute(sql)
             result = cur.fetchall()
+            log.debug("_run_single_query_with_hook(hook=%s,sql=%s): result → %s", hook, sql, result)
         conn.commit()
+    log.debug("<<< Exiting _run_single_query_with_hook(hook=%s,sql=%s)", hook, sql)
     return result
 
 
 def _run_single_query_with_api_hook(hook: SnowflakeSqlApiHook, sql: str) -> list[dict[str, Any]]:
     """Execute a query against Snowflake API without adding extra logging or instrumentation."""
+    log.debug(">>> Entering _run_single_query_with_api_hook(hook=%s,sql=%s)", hook, sql)
     # `hook.execute_query` resets the query_ids, so we need to save them and re-assign after we're done
     query_ids_before_execution = list(hook.query_ids)
+    log.debug("_run_single_query_with_api_hook(hook=%s,sql=%s): query_ids_before_execution → %s", hook, sql, query_ids_before_execution)
     try:
         _query_ids = hook.execute_query(sql=sql, statement_count=0)
+        log.debug("_run_single_query_with_api_hook(hook=%s,sql=%s): _query_ids → %s", hook, sql, _query_ids)
         hook.wait_for_query(query_id=_query_ids[0], raise_error=True, poll_interval=1, timeout=3)
+        log.debug("<<< Exiting _run_single_query_with_api_hook(hook=%s,sql=%s)", hook, sql)
         return hook.get_result_from_successful_sql_api_query(query_id=_query_ids[0])
     finally:
         hook.query_ids = query_ids_before_execution
+        log.debug("_run_single_query_with_api_hook(hook=%s,sql=%s): hook.query_ids → %s", hook, sql, hook.query_ids)
 
 
 def _process_data_from_api(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Convert 'START_TIME' and 'END_TIME' fields to UTC datetime objects."""
+    log.debug(">>> Entering _process_data_from_api(data=%s)", data)
     for row in data:
         for key in ("START_TIME", "END_TIME"):
             row[key] = datetime.datetime.fromtimestamp(float(row[key]), timezone.utc)
+    log.debug("<<< Exiting _process_data_from_api(data=%s)", data)
     return data
 
 

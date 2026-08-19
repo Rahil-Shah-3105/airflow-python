@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
@@ -69,6 +71,7 @@ class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
         self.deferrable = deferrable
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         current_status = self.hook.cluster_status(self.cluster_identifier)
         self.log.info(
             "Poked cluster %s for status '%s', found status '%s'",
@@ -76,9 +79,15 @@ class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
             self.target_status,
             current_status,
         )
+        log.debug("<<< Exiting poke(context=%s)", context)
         return current_status == self.target_status
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(context=%s): timeout → %s", context, timeout)
+        log.debug("execute(self=%s,context=%s): cluster_identifier → %s", self, context, cluster_identifier)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         elif not self.poke(context):
@@ -95,9 +104,13 @@ class RedshiftClusterSensor(AwsBaseSensor[RedshiftHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         status = validated_event["status"]
         if status == "error":

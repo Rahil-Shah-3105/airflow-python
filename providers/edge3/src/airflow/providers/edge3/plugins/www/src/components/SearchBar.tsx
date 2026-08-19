@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -50,8 +51,10 @@ export const SearchBar = ({
   const [value, setValue] = useState(defaultValue);
 
   const onSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering onSearchChange(event=${event})`);
     setValue(event.target.value);
     handleSearchChange(event.target.value);
+	logger.debug(`<<< Exiting onSearchChange(event=${event})`);
   };
 
   useHotkeys(

@@ -26,6 +26,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaServerlessWorkflowRunSensor(AwsBaseSensor[AwsBaseHook]):
@@ -63,15 +65,22 @@ class MwaaServerlessWorkflowRunSensor(AwsBaseSensor[AwsBaseHook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "client_type": "mwaa-serverless"}
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.hook.conn.get_workflow_run(WorkflowArn=self.workflow_arn, RunId=self.run_id)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         state = response["RunDetail"]["RunState"]
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
         self.log.info("Workflow run %s state: %s", self.run_id, state)
 
         if state in self.failure_states:
             error_msg = response["RunDetail"].get("ErrorMessage", "")
+            log.debug("poke(self=%s,context=%s): error_msg → %s", self, context, error_msg)
             raise RuntimeError(f"Workflow run {self.run_id} failed with state {state}: {error_msg}")
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return state in self.success_states

@@ -144,22 +144,32 @@ def _run_api_server_with_uvicorn(
 @enable_memray_trace(component=MemrayTraceComponents.api)
 def _run_api_server(args, apps: str, num_workers: int, worker_timeout: int, proxy_headers: bool):
     """Run the API server using the configured server type."""
+    log.debug(">>> Entering _run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s)", args, apps, num_workers, worker_timeout, proxy_headers)
     server_type = conf.get("api", "server_type", fallback="uvicorn").lower()
+    log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): server_type → %s", args, apps, num_workers, worker_timeout, proxy_headers, server_type)
 
     run = _run_api_server_with_uvicorn
+    log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): run → %s", args, apps, num_workers, worker_timeout, proxy_headers, run)
     if server_type == "gunicorn":
         try:
             import gunicorn  # noqa: F401
+            log.info("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): timeout → %s", args, apps, num_workers, worker_timeout, proxy_headers, timeout)
+            log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): host → %s", args, apps, num_workers, worker_timeout, proxy_headers, host)
 
             run = _run_api_server_with_gunicorn
         except ImportError:
+            log.info("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): host → %s", args, apps, num_workers, worker_timeout, proxy_headers, host)
             raise AirflowConfigException(
                 "Gunicorn is not installed. Install it with: pip install 'apache-airflow-core[gunicorn]'"
             )
+            log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): workers → %s", args, apps, num_workers, worker_timeout, proxy_headers, workers)
+            log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): server → %s", args, apps, num_workers, worker_timeout, proxy_headers, server)
 
     log_file = args.log_file or None
+    log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): log_file → %s", args, apps, num_workers, worker_timeout, proxy_headers, log_file)
     if conf.getboolean("logging", "json_logs", fallback=False):
         extra = {"logfile": log_file} if log_file else {}
+        log.debug("_run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s): extra → %s", args, apps, num_workers, worker_timeout, proxy_headers, extra)
         log.info(
             "Running the API server",
             server=server_type,
@@ -190,18 +200,23 @@ def _run_api_server(args, apps: str, num_workers: int, worker_timeout: int, prox
         worker_timeout=worker_timeout,
         proxy_headers=proxy_headers,
     )
+    log.debug("<<< Exiting _run_api_server(args=%s,apps=%s,num_workers=%s,worker_timeout=%s,proxy_headers=%s)", args, apps, num_workers, worker_timeout, proxy_headers)
 
 
 def with_api_apps_env(func: Callable[[Namespace], RT]) -> Callable[[Namespace], RT]:
     """We use AIRFLOW_API_APPS to specify which apps are initialized in the API server."""
+    log.debug(">>> Entering with_api_apps_env(func=%s)", func)
 
     @wraps(func)
     def wrapper(args: Namespace) -> RT:
+        log.debug(">>> Entering wrapper(args=%s)", args)
         apps: str = args.apps
         original_value = os.environ.get("AIRFLOW_API_APPS")
+        log.debug("wrapper(args=%s): original_value → %s", args, original_value)
         try:
             log.debug("Setting AIRFLOW_API_APPS to: %s", apps)
             os.environ["AIRFLOW_API_APPS"] = apps
+            log.debug("<<< Exiting wrapper(args=%s)", args)
             return func(args)
         finally:
             if original_value is not None:
@@ -219,20 +234,30 @@ def with_api_apps_env(func: Callable[[Namespace], RT]) -> Callable[[Namespace], 
 @with_api_apps_env
 def api_server(args: Namespace):
     """Start Airflow API server."""
+    log.debug(">>> Entering api_server(args=%s)", args)
     cli_utils.print_banner()
 
     apps = args.apps
+    log.debug("api_server(args=%s): apps → %s", args, apps)
     num_workers = args.workers
+    log.debug("api_server(args=%s): num_workers → %s", args, num_workers)
     worker_timeout = args.worker_timeout
+    log.debug("api_server(args=%s): worker_timeout → %s", args, worker_timeout)
     proxy_headers = args.proxy_headers
+    log.debug("api_server(args=%s): proxy_headers → %s", args, proxy_headers)
 
     # Ensure we set this now, so that each subprocess gets the same value
     from airflow.api_fastapi.auth.tokens import get_signing_args
 
     get_signing_args()
 
+    log.debug("api_server(args=%s): command → %s", args, command)
     if cli_utils.should_enable_hot_reload(args):
         print(f"Starting the API server on port {args.port} and host {args.host} in development mode.")
+        log.debug("api_server(args=%s): reload → %s", args, reload)
+        log.info("api_server(args=%s): host → %s", args, host)
+        log.info("api_server(args=%s): port → %s", args, port)
+        log.debug("api_server(args=%s): entrypoint → %s", args, entrypoint)
         log.warning("Running in dev mode, ignoring uvicorn args")
         from fastapi_cli.cli import _run
 
@@ -244,6 +269,9 @@ def api_server(args: Namespace):
             proxy_headers=args.proxy_headers,
             command="dev",
         )
+        log.debug("api_server(args=%s): callback → %s", args, callback)
+        log.debug("api_server(args=%s): process_name → %s", args, process_name)
+        log.debug("<<< Exiting api_server(args=%s)", args)
         return
 
     run_command_with_daemon_option(
@@ -260,9 +288,12 @@ def api_server(args: Namespace):
 
 
 def _get_ssl_filepaths(cli_arguments) -> tuple[str | None, str | None, str | None]:
+    log.debug(">>> Entering _get_ssl_filepaths(cli_arguments=%s)", cli_arguments)
     error_template_1 = "Need both, have provided {} but not {}"
+    log.debug("_get_ssl_filepaths(cli_arguments=%s): error_template_1 → %s", cli_arguments, error_template_1)
     error_template_2 = "SSL related file does not exist {}"
 
+    log.debug("_get_ssl_filepaths(cli_arguments=%s): error_template_2 → %s", cli_arguments, error_template_2)
     ssl_cert, ssl_key, ssl_ca_file = cli_arguments.ssl_cert, cli_arguments.ssl_key, cli_arguments.ssl_ca_file
     if ssl_cert and ssl_key:
         if not os.path.isfile(ssl_cert):
@@ -278,15 +309,18 @@ def _get_ssl_filepaths(cli_arguments) -> tuple[str | None, str | None, str | Non
     if ssl_key:
         raise AirflowConfigException(error_template_1.format("SSL key", "SSL certificate"))
 
+    log.debug("<<< Exiting _get_ssl_filepaths(cli_arguments=%s)", cli_arguments)
     return (None, None, None)
 
 
 def _ssl_cert_reqs(cli_arguments):
+    log.debug(">>> Entering _ssl_cert_reqs(cli_arguments=%s)", cli_arguments)
     cert_reqs = cli_arguments.ssl_cert_reqs
     if cert_reqs is None or cert_reqs == "none":
         return ssl.CERT_NONE
     if cert_reqs == "required":
         return ssl.CERT_REQUIRED
     if cert_reqs == "optional":
+        log.debug("<<< Exiting _ssl_cert_reqs(cli_arguments=%s)", cli_arguments)
         return ssl.CERT_OPTIONAL
     raise ValueError(f"Invalid ssl_cert_reqs option: {cert_reqs}")

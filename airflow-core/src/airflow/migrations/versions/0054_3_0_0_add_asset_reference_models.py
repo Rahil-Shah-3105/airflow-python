@@ -31,6 +31,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "38770795785f"
@@ -46,6 +48,8 @@ ASSET_STR_FIELD = sa.String(length=1500).with_variant(
 
 def upgrade():
     """Add asset reference models."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): columns → %s", columns)
     op.create_table(
         "dag_schedule_asset_name_reference",
         sa.Column("name", ASSET_STR_FIELD, primary_key=True, nullable=False),
@@ -65,6 +69,7 @@ def upgrade():
         ["dag_id"],
         unique=False,
     )
+    autoapi_log.debug("upgrade(): refcolumns → %s", refcolumns)
 
     op.create_table(
         "dag_schedule_asset_uri_reference",
@@ -79,15 +84,20 @@ def upgrade():
             ondelete="CASCADE",
         ),
     )
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
+    autoapi_log.debug("upgrade(): name → %s", name)
     op.create_index(
         "idx_dag_schedule_asset_uri_reference_dag_id",
         "dag_schedule_asset_uri_reference",
         ["dag_id"],
         unique=False,
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unadd asset reference models."""
+    autoapi_log.debug(">>> Entering downgrade()")
     op.drop_table("dag_schedule_asset_name_reference")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_schedule_asset_uri_reference")

@@ -20,12 +20,16 @@
 
 import svcs
 from fastapi import Depends, Request
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # See https://github.com/fastapi/fastapi/issues/13056
 async def _container(request: Request):
+    autoapi_log.debug(">>> Entering _container(request=%s)", request)
     async with svcs.Container(request.app.state.svcs_registry) as cont:
         yield cont
+        autoapi_log.debug("<<< Exiting _container(request=%s)", request)
 
 
 DepContainer: svcs.Container = Depends(_container)

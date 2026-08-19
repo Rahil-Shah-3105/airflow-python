@@ -22,16 +22,22 @@ from airflow.partition_mappers.base import PartitionMapper
 
 if TYPE_CHECKING:
     from datetime import datetime
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class IdentityMapper(PartitionMapper):
     """Partition mapper that does not change the key."""
 
     def to_downstream(self, key: str) -> str:
+        autoapi_log.debug(">>> Entering to_downstream(key=%s)", key)
+        autoapi_log.debug("<<< Exiting to_downstream(key=%s)", key)
         return key
 
     def carry_partition_date(self, source_partition_date: datetime | None) -> datetime | None:
+        autoapi_log.debug(">>> Entering carry_partition_date(source_partition_date=%s)", source_partition_date)
         # Identity passthrough: the consumer's key equals the producer's, so the
         # producer's partition_date is the consumer's. to_partition_date cannot
         # recover it (the key carries no temporal meaning), so it is carried here.
+        autoapi_log.debug("<<< Exiting carry_partition_date(source_partition_date=%s)", source_partition_date)
         return source_partition_date

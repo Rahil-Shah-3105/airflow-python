@@ -24,6 +24,8 @@ from airflow.providers.microsoft.azure.hooks.data_lake import AzureDataLakeHook,
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 DEFAULT_AZURE_DATA_LAKE_CONN_ID = "azure_data_lake_default"
 
@@ -112,6 +114,9 @@ class ADLSDeleteOperator(BaseOperator):
 
     def execute(self, context: Context) -> Any:
         hook = AzureDataLakeHook(azure_data_lake_conn_id=self.azure_data_lake_conn_id)
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return hook.remove(path=self.path, recursive=self.recursive, ignore_not_found=self.ignore_not_found)
 
 

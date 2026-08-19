@@ -50,7 +50,9 @@ private object SparkEtl {
 
   // Loopback driver + no UI so Spark binds no ports and skips hostname lookup.
   def newSession(appName: String): SparkSession =
+    Logger.debug(">>> Entering newSession(appName={})", appName)
     SparkSession
+    Logger.debug("<<< Exiting newSession(appName={})", appName)
       .builder()
       .appName(appName)
       .master("local[1]")
@@ -63,9 +65,13 @@ private object SparkEtl {
   // 3-arg getXCom(key, dagId, taskId) reads the upstream return value; wire
   // integers arrive boxed.
   def readUpstreamLong(client: Client, context: Context, taskId: String): Long =
+    Logger.debug(">>> Entering readUpstreamLong(client={},context={},taskId={})", client, context, taskId)
+    Logger.debug("<<< Exiting readUpstreamLong(client={},context={},taskId={})", client, context, taskId)
     client.getXCom("return_value", context.dagRun.dagId, taskId).asInstanceOf[Number].longValue()
 
   def pushLong(client: Client, value: Long): Unit =
+    Logger.debug("pushLong(client={},value={}): client → {}", client, value, client)
+    Logger.debug("<<< Exiting pushLong(client={},value={})", client, value)
     client.setXCom("return_value", java.lang.Long.valueOf(value))
 }
 
@@ -84,6 +90,8 @@ class SparkExtract extends Task {
       SparkEtl.pushLong(client, count)
     } finally {
       spark.stop()
+    Logger.debug(">>> Entering execute(context={},client={})", context, client)
+    Logger.debug("<<< Exiting execute(context={},client={})", context, client)
     }
   }
 }
@@ -93,19 +101,25 @@ class SparkTransform extends Task {
   private val log: Logger = LogManager.getLogger(classOf[SparkTransform])
 
   override def execute(context: Context, client: Client): Unit = {
+    Logger.debug(">>> Entering execute(context={},client={})", context, client)
     // Read the upstream count only to demonstrate XCom passing between JVM
     // tasks; the aggregation below recomputes from the source dataset.
     val extractedCount = SparkEtl.readUpstreamLong(client, context, SparkEtl.ExtractTaskId)
     log.info("Transform received {} records from extract", java.lang.Long.valueOf(extractedCount))
 
+    Logger.debug("execute(context={},client={}): extractedCount → {}", context, client, extractedCount)
     val spark = SparkEtl.newSession("scala-spark-etl-transform")
     try {
+     Logger.debug("<<< Exiting execute(context={},client={})", context, client)
+     Logger.debug("execute(context={},client={}): spark → {}", context, client, spark)
       import spark.implicits._
       val raw = SalesData.rows.toDF("id", "category", "amount")
       val total = raw.agg(sum($"amount")).first().getLong(0)
       log.info("Computed total revenue {} with Spark", java.lang.Long.valueOf(total))
       SparkEtl.pushLong(client, total)
     } finally {
+      Logger.debug("execute(context={},client={}): raw → {}", context, client, raw)
+      Logger.debug("execute(context={},client={}): total → {}", context, client, total)
       spark.stop()
     }
   }
@@ -134,9 +148,11 @@ class SparkLoad extends Task {
 
 object ScalaSparkExample {
   def build(): Dag =
+    Logger.debug(">>> Entering build()")
     new Dag(SparkEtl.DagId)
       .addTask(SparkEtl.ExtractTaskId, classOf[SparkExtract])
       .addTask(SparkEtl.TransformTaskId, classOf[SparkTransform])
+      Logger.debug("<<< Exiting build()")
       .addTask(SparkEtl.LoadTaskId, classOf[SparkLoad])
 }
 
@@ -144,6 +160,9 @@ object ScalaSparkExample {
 object ScalaSparkBundleBuilder extends BundleBuilder {
   override def getDags(): java.lang.Iterable[Dag] = java.util.List.of(ScalaSparkExample.build())
 
+  Logger.debug(">>> Entering getDags()")
   def main(args: Array[String]): Unit =
+    Logger.debug(">>> Entering main(args={})", args)
+    Logger.debug("<<< Exiting main(args={})", args)
     Server.create(args).serve(new Bundle(getDags()))
 }

@@ -26,6 +26,8 @@ from airflow.providers.redis.hooks.redis import RedisHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class RedisPubSubSensor(BaseSensorOperator):
@@ -41,13 +43,21 @@ class RedisPubSubSensor(BaseSensorOperator):
 
     def __init__(self, *, channels: list[str] | str, redis_conn_id: str, **kwargs) -> None:
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(channels=%s,redis_conn_id=%s)", channels, redis_conn_id)
         self.channels = channels
+        logger.debug("__init__(self=%s,channels=%s,redis_conn_id=%s): self.channels → %s", self, channels, redis_conn_id, self.channels)
+        logger.debug("<<< Exiting __init__(channels=%s,redis_conn_id=%s)", channels, redis_conn_id)
         self.redis_conn_id = redis_conn_id
+        logger.debug("__init__(self=%s,channels=%s,redis_conn_id=%s): self.redis_conn_id → %s", self, channels, redis_conn_id, self.redis_conn_id)
 
     @cached_property
     def pubsub(self):
+        logger.debug(">>> Entering pubsub()")
         hook = RedisHook(redis_conn_id=self.redis_conn_id).get_conn().pubsub()
+        logger.debug("pubsub(): hook → %s", hook)
+        logger.debug("pubsub(self=%s): hook → %s", self, hook)
         hook.subscribe(self.channels)
+        logger.debug("<<< Exiting pubsub()")
         return hook
 
     def poke(self, context: Context) -> bool:

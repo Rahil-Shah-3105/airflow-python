@@ -27,20 +27,27 @@ from azure.core.pipeline.transport import HttpRequest
 from azure.identity import DefaultAzureCredential
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 from msrest.authentication import BasicTokenAuthentication
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
     """Get field from extra, first checking short name, then for backcompat we check for prefixed name."""
+    logger.debug(">>> Entering get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s)", conn_id, conn_type, extras, field_name)
     backcompat_prefix = f"extra__{conn_type}__"
+    logger.debug("get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s): backcompat_prefix → %s", conn_id, conn_type, extras, field_name, backcompat_prefix)
     backcompat_key = f"{backcompat_prefix}{field_name}"
+    logger.debug("get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s): backcompat_key → %s", conn_id, conn_type, extras, field_name, backcompat_key)
     ret = None
     if field_name.startswith("extra__"):
+        logger.debug("get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s): ret → %s", conn_id, conn_type, extras, field_name, ret)
         raise ValueError(
             f"Got prefixed name {field_name}; please remove the '{backcompat_prefix}' prefix "
             "when using this method."
         )
     if field_name in extras:
         if backcompat_key in extras:
+            logger.debug("get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s): stacklevel → %s", conn_id, conn_type, extras, field_name, stacklevel)
             warnings.warn(
                 f"Conflicting params `{field_name}` and `{backcompat_key}` found in extras for conn "
                 f"{conn_id}. Using value for `{field_name}`.  Please ensure this is the correct "
@@ -53,6 +60,7 @@ def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
         ret = extras.get(backcompat_key)
     if ret == "":
         return None
+    logger.debug("<<< Exiting get_field(conn_id=%s,conn_type=%s,extras=%s,field_name=%s)", conn_id, conn_type, extras, field_name)
     return ret
 
 
@@ -106,13 +114,16 @@ get_async_default_azure_credential: partial[AsyncDefaultAzureCredential] = parti
 
 
 def add_managed_identity_connection_widgets(func):
+    logger.debug(">>> Entering add_managed_identity_connection_widgets(func=%s)", func)
     @wraps(func)
     def wrapper(*args, **kwargs):
+        logger.debug(">>> Entering wrapper()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
         widgets = func(*args, **kwargs)
+        logger.debug("wrapper(): widgets → %s", widgets)
         widgets.update(
             {
                 "managed_identity_client_id": StringField(
@@ -123,6 +134,7 @@ def add_managed_identity_connection_widgets(func):
                 ),
             }
         )
+        logger.debug("<<< Exiting wrapper()")
         return widgets
 
     return wrapper
@@ -167,6 +179,8 @@ class AzureIdentityCredentialAdapter(BasicTokenAuthentication):
         self._policy = BearerTokenCredentialPolicy(credential, resource_id, **kwargs)
 
     def _make_request(self):
+        logger.debug(">>> Entering _make_request()")
+        logger.debug("<<< Exiting _make_request()")
         return PipelineRequest(
             HttpRequest("AzureIdentityCredentialAdapter", "https://fakeurl"), PipelineContext(None)
         )
@@ -180,21 +194,33 @@ class AzureIdentityCredentialAdapter(BasicTokenAuthentication):
         I can't assure they will be there forever, so mocking a fake call to the policy
         to extract the token, using 100% public API.
         """
+        logger.debug(">>> Entering set_token()")
+        logger.debug("set_token(): token → <redacted>")
+        logger.warning("set_token(self=%s): token → %s", self, token)
+        logger.debug("set_token(self=%s): self.token → %s", self, self.token)
         request = self._make_request()
+        logger.debug("set_token(self=%s): request → %s", self, request)
+        logger.debug("set_token(): request → %s", request)
         self._policy.on_request(request)
+        logger.debug("<<< Exiting set_token()")
         # Read Authorization, and get the second part after Bearer
         token = request.http_request.headers["Authorization"].split(" ", 1)[1]
         self.token = {"access_token": token}
 
     def signed_session(self, azure_session=None):
+        logger.debug(">>> Entering signed_session(azure_session=%s)", azure_session)
         self.set_token()
+        logger.debug("<<< Exiting signed_session(azure_session=%s)", azure_session)
         return super().signed_session(azure_session)
 
 
 def parse_blob_account_url(host: str | None, login: str | None) -> str:
+    logger.debug(">>> Entering parse_blob_account_url(host=%s,login=%s)", host, login)
     account_url = host if host else f"https://{login}.blob.core.windows.net/"
+    logger.debug("parse_blob_account_url(host=%s,login=%s): account_url → %s", host, login, account_url)
 
     parsed_url = urlparse(account_url)
+    logger.debug("parse_blob_account_url(host=%s,login=%s): parsed_url → %s", host, login, parsed_url)
 
     # if there's no netloc then user provided the DNS name without the https:// prefix.
     if parsed_url.scheme == "":
@@ -202,6 +228,7 @@ def parse_blob_account_url(host: str | None, login: str | None) -> str:
         parsed_url = urlparse(account_url)
 
     netloc = parsed_url.netloc
+    logger.debug("parse_blob_account_url(host=%s,login=%s): netloc → %s", host, login, netloc)
     if "." not in netloc:
         # if there's no netloc and no dots in the path, then user only
         # provided the Active Directory ID, not the full URL or DNS name
@@ -210,6 +237,7 @@ def parse_blob_account_url(host: str | None, login: str | None) -> str:
     # Now enforce 3 to 23 character limit on account name
     # https://learn.microsoft.com/en-us/azure/storage/common/storage-account-overview#storage-account-name
     host_components = netloc.split(".")
+    logger.debug("parse_blob_account_url(host=%s,login=%s): host_components → %s", host, login, host_components)
     host_components[0] = host_components[0][:24]
     netloc = ".".join(host_components)
 
@@ -221,4 +249,5 @@ def parse_blob_account_url(host: str | None, login: str | None) -> str:
         parsed_url.query,
         parsed_url.fragment,
     ]
+    logger.debug("<<< Exiting parse_blob_account_url(host=%s,login=%s)", host, login)
     return urlunparse(url_components)

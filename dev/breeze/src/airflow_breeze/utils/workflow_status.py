@@ -29,11 +29,15 @@ import subprocess
 import sys
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
 
 def format_failed_jobs_lookup_error(run_id: int) -> str:
+    logger.debug(">>> Entering format_failed_jobs_lookup_error(run_id=%s)", run_id)
+    logger.debug("<<< Exiting format_failed_jobs_lookup_error(run_id=%s)", run_id)
     return (
         "ERROR: failed to fetch failed jobs for workflow run "
         f"{run_id}; inspect it directly with: gh run view {run_id} --json jobs --repo apache/airflow"
@@ -80,6 +84,7 @@ def workflow_status(
 
 def get_failed_jobs(run_id: int) -> list[str]:
     """Get list of failed job names from a workflow run."""
+    logger.debug(">>> Entering get_failed_jobs(run_id=%s)", run_id)
     cmd = [
         "gh",
         "run",
@@ -98,10 +103,14 @@ def get_failed_jobs(run_id: int) -> list[str]:
         text=True,
         check=False,
     )
+    logger.debug("get_failed_jobs(run_id=%s): capture_output → %s", run_id, capture_output)
+    logger.debug("get_failed_jobs(run_id=%s): text → %s", run_id, text)
+    logger.debug("get_failed_jobs(run_id=%s): check → %s", run_id, check)
     if result.returncode != 0:
         console.print(f"[red]Error fetching failed jobs: {result.stderr}[/red]")
         return [format_failed_jobs_lookup_error(run_id)]
 
+    logger.debug("<<< Exiting get_failed_jobs(run_id=%s)", run_id)
     return [line.strip() for line in result.stdout.strip().splitlines() if line.strip()]
 
 

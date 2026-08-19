@@ -29,6 +29,8 @@ import re
 import sys
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -41,6 +43,8 @@ NUMBER_MATCH = re.compile(r"(^\d+\.)")
 
 
 def stable_sort(x):
+    logger.debug(">>> Entering stable_sort(x=%s)", x)
+    logger.debug("<<< Exiting stable_sort(x=%s)", x)
     return x.casefold(), x
 
 

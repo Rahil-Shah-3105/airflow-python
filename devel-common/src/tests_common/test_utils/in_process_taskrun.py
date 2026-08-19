@@ -48,6 +48,8 @@ if TYPE_CHECKING:
     from airflow.sdk.api.client import Client
     from airflow.sdk.execution_time.supervisor import TaskRunResult
     from airflow.sdk.types import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # XCom is the only resource that must round-trip; the run-context is fed back from the
 # (valid) ti_context the test built, and everything else (heartbeat, state updates) is the
@@ -57,18 +59,24 @@ _XCOM_PATH_PARTS = 5  # /xcoms/{dag_id}/{run_id}/{task_id}/{key}
 
 def _remembering_handler(store: dict, run_context_json: bytes) -> Callable:
     """A dry-run transport handler: valid run-context + XCom round-trip from ``store``, else no-op."""
+    autoapi_log.debug(">>> Entering _remembering_handler(store=%s,run_context_json=%s)", store, run_context_json)
     import httpx
 
     from airflow.sdk.api.client import noop_handler
+    autoapi_log.debug("<<< Exiting _remembering_handler(store=%s,run_context_json=%s)", store, run_context_json)
 
     def handler(request: httpx.Request) -> httpx.Response:
+        autoapi_log.debug(">>> Entering handler(request=%s)", request)
+        autoapi_log.debug("handler(request=%s): path → %s", request, path)
         path = request.url.path
         if path.startswith("/task-instances/") and path.endswith("/run"):
             return httpx.Response(200, content=run_context_json)
         parts = path.strip("/").split("/")
+        autoapi_log.debug("handler(request=%s): parts → %s", request, parts)
         if len(parts) == _XCOM_PATH_PARTS and parts[0] == "xcoms":
             dag_id, run_id, task_id, key = parts[1:]
             sig = (dag_id, run_id, task_id, key)
+            autoapi_log.debug("handler(request=%s): sig → %s", request, sig)
             if request.method == "POST":
                 store[sig] = json.loads(request.content)
                 return httpx.Response(201, json={"ok": True})
@@ -76,6 +84,7 @@ def _remembering_handler(store: dict, run_context_json: bytes) -> Callable:
                 if sig in store:
                     return httpx.Response(200, json={"key": key, "value": store[sig]})
                 return httpx.Response(404, json={"detail": "XCom not found"})
+        autoapi_log.debug("<<< Exiting handler(request=%s)", request)
         return noop_handler(request)
 
     return handler
@@ -87,6 +96,13 @@ def build_in_memory_client(ti_context) -> Client:
     ``ti_context`` (a ``TIRunContext``) is replayed for the task-start request. Pushed XCom
     values are exposed as ``client.pushed_xcoms`` keyed by ``(dag_id, run_id, task_id, key)``.
     """
+    autoapi_log.debug(">>> Entering build_in_memory_client(ti_context=%s)", ti_context)
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): transport → %s", ti_context, transport)
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): token → <redacted>", ti_context)
+    autoapi_log.warning("build_in_memory_client(ti_context=%s): token → %s", ti_context, token)
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): dry_run → %s", ti_context, dry_run)
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): base_url → %s", ti_context, base_url)
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): client → %s", ti_context, client)
     import httpx
 
     from airflow.sdk.api.client import Client
@@ -99,11 +115,15 @@ def build_in_memory_client(ti_context) -> Client:
         transport=httpx.MockTransport(_remembering_handler(store, ti_context.model_dump_json().encode())),
     )
     client.pushed_xcoms = store  # type: ignore[attr-defined]
+    autoapi_log.debug("build_in_memory_client(ti_context=%s): client.pushed_xcoms → %s", ti_context, client.pushed_xcoms)
+    autoapi_log.debug("<<< Exiting build_in_memory_client(ti_context=%s)", ti_context)
     return client
 
 
 def pushed_xcom(xcoms: dict, ti, key: str = "return_value") -> Any:
     """Read an XCom a task pushed during :func:`run_task_no_db` (``None`` if absent)."""
+    autoapi_log.debug(">>> Entering pushed_xcom(xcoms=%s,ti=%s,key=%s)", xcoms, ti, key)
+    autoapi_log.debug("<<< Exiting pushed_xcom(xcoms=%s,ti=%s,key=%s)", xcoms, ti, key)
     return xcoms.get((ti.dag_id, ti.run_id, ti.task_id, key))
 
 

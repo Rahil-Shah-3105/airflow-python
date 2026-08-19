@@ -33,6 +33,7 @@ from airflow.version import version
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    log = structlog.get_logger(__name__)
 
 
 class LookerHook(BaseHook):
@@ -192,10 +193,17 @@ class LookerHook(BaseHook):
 
     def get_looker_sdk(self):
         """Return Looker SDK client for Looker API 4.0."""
+        log.debug(">>> Entering get_looker_sdk()")
         conn = self.get_connection(self.looker_conn_id)
+        log.debug("get_looker_sdk(self=%s): conn → %s", self, conn)
+        log.debug("get_looker_sdk(): conn → %s", conn)
         settings = LookerApiSettings(conn)
+        log.debug("get_looker_sdk(): settings → %s", settings)
+        log.debug("get_looker_sdk(self=%s): settings → %s", self, settings)
 
         transport = requests_transport.RequestsTransport.configure(settings)
+        log.debug("get_looker_sdk(self=%s): transport → %s", self, transport)
+        log.debug("<<< Exiting get_looker_sdk()")
         return methods40.Looker40SDK(
             auth_session.AuthSession(settings, transport, serialize.deserialize40, "4.0"),
             serialize.deserialize40,
@@ -221,7 +229,10 @@ class LookerApiSettings(api_settings.ApiSettings):
 
         Overrides the default logic of getting connection settings.
         """
+        log.debug(">>> Entering read_config()")
         config = {}
+        log.info("read_config(self=%s): config → %s", self, config)
+        log.debug("read_config(): config → %s", config)
 
         if self.conn.host is None:
             raise AirflowException(f"No `host` was supplied in connection: {self.conn.id}.")
@@ -249,6 +260,7 @@ class LookerApiSettings(api_settings.ApiSettings):
         if "timeout" in extras:
             config["timeout"] = extras["timeout"]  # optional
 
+        log.debug("<<< Exiting read_config()")
         return config
 
 

@@ -26,6 +26,8 @@ from rich.console import Console
 
 from airflow.utils.code_utils import prepare_code_snippet
 from sphinx_exts.docs_build.code_utils import CONSOLE_WIDTH
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CURRENT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 DOCS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, os.pardir, os.pardir))
@@ -45,6 +47,7 @@ class SpellingError(NamedTuple):
     message: str
 
     def __eq__(self, other):
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
         left = (
             self.file_path,
             self.line_no,
@@ -52,6 +55,7 @@ class SpellingError(NamedTuple):
             self.context_line,
             self.message,
         )
+        autoapi_log.debug("__eq__(self=%s,other=%s): right → %s", self, other, right)
         right = (
             other.file_path,
             other.line_no,
@@ -59,20 +63,30 @@ class SpellingError(NamedTuple):
             other.context_line,
             other.message,
         )
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return left == right
 
     def __hash__(self):
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash((self.file_path, self.line_no, self.spelling, self.context_line, self.message))
 
     def __ne__(self, other):
+        autoapi_log.debug(">>> Entering __ne__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __ne__(other=%s)", other)
         return not self == other
 
     def __lt__(self, other):
+        autoapi_log.debug(">>> Entering __lt__(other=%s)", other)
+        autoapi_log.debug("__lt__(other=%s): file_path_a → %s", other, file_path_a)
+        autoapi_log.debug("__lt__(other=%s): file_path_b → %s", other, file_path_b)
         file_path_a: Path = self.file_path or Path("/")
         file_path_b: Path = other.file_path or Path("/")
         line_no_a: int = self.line_no or 0
         line_no_b: int = other.line_no or 0
         context_line_a: str = self.context_line or ""
+        autoapi_log.debug("__lt__(other=%s): context_line_a → %s", other, context_line_a)
+        autoapi_log.debug("__lt__(other=%s): context_line_b → %s", other, context_line_b)
         context_line_b: str = other.context_line or ""
         left: tuple[Path, int, str, str, str] = (
             file_path_a,
@@ -88,6 +102,7 @@ class SpellingError(NamedTuple):
             other.spelling or "",
             other.message or "",
         )
+        autoapi_log.debug("<<< Exiting __lt__(other=%s)", other)
         return left < right
 
 
@@ -99,6 +114,14 @@ def parse_spelling_warnings(warning_text: str, docs_dir: Path) -> list[SpellingE
     :param docs_dir: documentation directory
     :return: list of SpellingError.
     """
+    autoapi_log.debug(">>> Entering parse_spelling_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): message → %s", warning_text, docs_dir, message)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): spelling → %s", warning_text, docs_dir, spelling)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): suggestion → %s", warning_text, docs_dir, suggestion)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): context_line → %s", warning_text, docs_dir, context_line)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): sphinx_spelling_errors → %s", warning_text, docs_dir, sphinx_spelling_errors)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): warning_parts → %s", warning_text, docs_dir, warning_parts)
+    autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): match → %s", warning_text, docs_dir, match)
     sphinx_spelling_errors = []
     for sphinx_warning in warning_text.splitlines():
         if not sphinx_warning:
@@ -108,6 +131,8 @@ def parse_spelling_warnings(warning_text: str, docs_dir: Path) -> list[SpellingE
         if match:
             warning_parts = match.groups()
         if warning_parts and len(warning_parts) == 5:
+            autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): line_no → %s", warning_text, docs_dir, line_no)
+            autoapi_log.debug("parse_spelling_warnings(warning_text=%s,docs_dir=%s): file_path → %s", warning_text, docs_dir, file_path)
             try:
                 sphinx_spelling_errors.append(
                     SpellingError(
@@ -120,6 +145,7 @@ def parse_spelling_warnings(warning_text: str, docs_dir: Path) -> list[SpellingE
                     )
                 )
             except Exception:
+                autoapi_log.error("Exception in parse_spelling_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir, exc_info=True)
                 # If an exception occurred while parsing the warning message, display the raw warning message.
                 sphinx_spelling_errors.append(
                     SpellingError(
@@ -142,11 +168,13 @@ def parse_spelling_warnings(warning_text: str, docs_dir: Path) -> list[SpellingE
                     message=sphinx_warning,
                 )
             )
+    autoapi_log.debug("<<< Exiting parse_spelling_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir)
     return sphinx_spelling_errors
 
 
 def display_spelling_error_summary(spelling_errors: dict[str, list[SpellingError]]) -> None:
     """Displays summary of Spelling errors"""
+    autoapi_log.debug(">>> Entering display_spelling_error_summary(spelling_errors=%s)", spelling_errors)
     console.print()
     console.print("[red]" + "#" * 30 + " Start spelling errors summary " + "#" * 30 + "[/]")
     console.print()
@@ -163,6 +191,8 @@ def display_spelling_error_summary(spelling_errors: dict[str, list[SpellingError
             _display_error(error)
 
     console.print("=" * 100)
+    autoapi_log.debug("<<< Exiting display_spelling_error_summary(spelling_errors=%s)", spelling_errors)
+    autoapi_log.debug("display_spelling_error_summary(spelling_errors=%s): msg → %s", spelling_errors, msg)
     console.print()
     msg = """[green]
 If there are spelling errors related to class or function name, make sure

@@ -45,8 +45,13 @@ class BaseHook(LoggingMixin):
 
     def __init__(self, logger_name: str | None = None):
         super().__init__()
+        log.debug(">>> Entering __init__(logger_name=%s)", logger_name)
         self._log_config_logger_name = "airflow.task.hooks"
+        log.debug("__init__(self=%s,logger_name=%s): self._log_config_logger_name → %s", self, logger_name, self._log_config_logger_name)
+        log.debug("__init__(logger_name=%s): self._log_config_logger_name → %s", logger_name, self._log_config_logger_name)
         self._logger_name = logger_name
+        log.debug("__init__(self=%s,logger_name=%s): self._logger_name → %s", self, logger_name, self._logger_name)
+        log.debug("<<< Exiting __init__(logger_name=%s)", logger_name)
 
     @classmethod
     def get_connection(cls, conn_id: str) -> Connection:
@@ -56,10 +61,15 @@ class BaseHook(LoggingMixin):
         :param conn_id: connection id
         :return: connection
         """
+        log.debug(">>> Entering get_connection(conn_id=%s)", conn_id)
+        import time; __log_start = time.time()
         from airflow.sdk.definitions.connection import Connection
 
+        log.info("get_connection(conn_id)=%s: find operation took %s ms", conn_id, int((time.time() - __log_start) * 1000))
         conn = Connection.get(conn_id)
+        log.debug("get_connection(cls=%s,conn_id=%s): conn → %s", cls, conn_id, conn)
         log.debug("Connection Retrieved '%s' (via task-sdk)", conn.conn_id)
+        log.debug("<<< Exiting get_connection(conn_id=%s)", conn_id)
         return conn
 
     @classmethod
@@ -70,10 +80,13 @@ class BaseHook(LoggingMixin):
         :param conn_id: connection id
         :return: connection
         """
+        log.debug(">>> Entering aget_connection(conn_id=%s)", conn_id)
         from airflow.sdk.definitions.connection import Connection
 
         conn = await Connection.async_get(conn_id)
+        log.debug("aget_connection(cls=%s,conn_id=%s): conn → %s", cls, conn_id, conn)
         log.debug("Connection Retrieved '%s' (via task-sdk)", conn.conn_id)
+        log.debug("<<< Exiting aget_connection(conn_id=%s)", conn_id)
         return conn
 
     @classmethod
@@ -85,7 +98,11 @@ class BaseHook(LoggingMixin):
         :param hook_params: hook parameters
         :return: default hook for this connection
         """
+        log.debug(">>> Entering get_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         connection = cls.get_connection(conn_id)
+        log.debug("get_hook(cls=%s,conn_id=%s,hook_params=%s): connection → %s", cls, conn_id, hook_params, connection)
+        log.debug("get_hook(conn_id=%s,hook_params=%s): connection → %s", conn_id, hook_params, connection)
+        log.debug("<<< Exiting get_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         return connection.get_hook(hook_params=hook_params)
 
     @classmethod
@@ -102,17 +119,27 @@ class BaseHook(LoggingMixin):
         :param hook_params: hook parameters
         :return: default hook for this connection
         """
+        log.debug(">>> Entering aget_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         connection = await cls.aget_connection(conn_id)
+        log.debug("aget_hook(cls=%s,conn_id=%s,hook_params=%s): connection → %s", cls, conn_id, hook_params, connection)
+        log.debug("aget_hook(conn_id=%s,hook_params=%s): connection → %s", conn_id, hook_params, connection)
+        log.debug("<<< Exiting aget_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         return connection.get_hook(hook_params=hook_params)
 
     def get_conn(self) -> Any:
         """Return connection for the hook."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("<<< Exiting get_conn()")
         raise NotImplementedError()
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
+        log.debug(">>> Entering get_connection_form_widgets()")
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {}
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        log.debug(">>> Entering get_ui_field_behaviour()")
+        log.debug("<<< Exiting get_ui_field_behaviour()")
         return {}

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,11 +26,13 @@ import { useDagServiceGetDagsUi } from "openapi/queries";
 import { FavoriteDagCard } from "./FavoriteDagCard";
 
 export const FavoriteDags = () => {
+logger.debug('>>> Entering FavoriteDags()');
   const { t: translate } = useTranslation("dashboard");
   const LIMIT = 10;
   const { data: favorites } = useDagServiceGetDagsUi({ isFavorite: true, limit: LIMIT });
 
   if (!favorites) {
+logger.debug('<<< Exiting FavoriteDags()');
     return undefined;
   }
 

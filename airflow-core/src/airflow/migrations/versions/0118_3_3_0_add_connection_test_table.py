@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a7e6d4c3b2f1"
@@ -42,6 +44,8 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Create connection_test_request table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     op.create_table(
         "connection_test_request",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -72,14 +76,20 @@ def upgrade():
             name=op.f("uq_connection_test_request_active_conn"),
         ),
     )
+    autoapi_log.info("upgrade()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
     op.create_index(
         op.f("idx_connection_test_request_state_created_at"),
         "connection_test_request",
         ["state", "created_at"],
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop connection_test_request table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
     op.drop_index(op.f("idx_connection_test_request_state_created_at"), table_name="connection_test_request")
+    autoapi_log.info("downgrade()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("connection_test_request")

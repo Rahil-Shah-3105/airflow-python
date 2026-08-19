@@ -26,14 +26,19 @@ from typing import Any
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers_manager import ProvidersManager
 from airflow.triggers.base import BaseEventTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 providers_manager = ProvidersManager()
 providers_manager.initialize_providers_queues()
 
 
 def create_class_by_name(name: str):
+    logger.debug(">>> Entering create_class_by_name(name=%s)", name)
     module_name, class_name = name.rsplit(".", 1)
     module = importlib.import_module(module_name)
+    logger.debug("create_class_by_name(name=%s): module → %s", name, module)
+    logger.debug("<<< Exiting create_class_by_name(name=%s)", name)
     return getattr(module, class_name)
 
 
@@ -62,11 +67,13 @@ class MessageQueueTrigger(BaseEventTrigger):
     scheme: str | None = None
 
     def __init__(self, *, queue: str | None = None, scheme: str | None = None, **kwargs: Any) -> None:
+        logger.debug(">>> Entering __init__(queue=%s,scheme=%s)", queue, scheme)
         if queue is None and scheme is None:
             raise ValueError("Either `queue` or `scheme` parameter must be provided.")
 
         # For backward compatibility, queue takes precedence
         if queue is not None:
+            logger.debug("__init__(self=%s,queue=%s,scheme=%s): stacklevel → %s", self, queue, scheme, stacklevel)
             warnings.warn(
                 "The `queue` parameter is deprecated and will be removed in future versions. "
                 "Use the `scheme` parameter instead and pass configuration as keyword arguments to `MessageQueueTrigger`.",
@@ -74,15 +81,20 @@ class MessageQueueTrigger(BaseEventTrigger):
                 stacklevel=2,
             )
             self.queue = queue
+            logger.debug("__init__(self=%s,queue=%s,scheme=%s): self.queue → %s", self, queue, scheme, self.queue)
             self.scheme = None
+            logger.debug("__init__(self=%s,queue=%s,scheme=%s): self.scheme → %s", self, queue, scheme, self.scheme)
         else:
             self.queue = None
             self.scheme = scheme
 
+            logger.debug("<<< Exiting __init__(queue=%s,scheme=%s)", queue, scheme)
         self.kwargs = kwargs
+        logger.debug("__init__(self=%s,queue=%s,scheme=%s): self.kwargs → %s", self, queue, scheme, self.kwargs)
 
     @cached_property
     def trigger(self) -> BaseEventTrigger:
+        logger.debug(">>> Entering trigger()")
         if len(MESSAGE_QUEUE_PROVIDERS) == 0:
             self.log.error(
                 "No message queue providers are available. "
@@ -97,7 +109,9 @@ class MessageQueueTrigger(BaseEventTrigger):
                 provider for provider in MESSAGE_QUEUE_PROVIDERS if provider.queue_matches(self.queue)
             ]
             identifier = self.queue
+            logger.debug("trigger(self=%s): identifier → %s", self, identifier)
             match_by = "queue"
+            logger.debug("trigger(self=%s): match_by → %s", self, match_by)
         elif self.scheme is not None:
             # Use new scheme-based matching
             providers = [
@@ -131,16 +145,23 @@ class MessageQueueTrigger(BaseEventTrigger):
 
         # Create trigger instance
         selected_provider = providers[0]
+        logger.debug("trigger(self=%s): selected_provider → %s", self, selected_provider)
         if self.queue is not None:
             # Pass queue to trigger_kwargs for backward compatibility
             trigger_kwargs = selected_provider.trigger_kwargs(self.queue, **self.kwargs)
+            logger.debug("trigger(self=%s): trigger_kwargs → %s", self, trigger_kwargs)
             return selected_provider.trigger_class()(**trigger_kwargs, **self.kwargs)
         # For scheme-based matching, we need to pass all current kwargs to the trigger
+        logger.debug("<<< Exiting trigger()")
         return selected_provider.trigger_class()(**self.kwargs)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
         return self.trigger.serialize()
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        logger.debug(">>> Entering run()")
         async for event in self.trigger.run():
+            logger.debug("<<< Exiting run()")
             yield event

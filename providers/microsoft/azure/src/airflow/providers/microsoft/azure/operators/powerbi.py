@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class PowerBILink(BaseOperatorLink):
@@ -46,12 +48,15 @@ class PowerBILink(BaseOperatorLink):
     name = "Monitor PowerBI Dataset"
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey):
+        logger.debug(">>> Entering get_link(operator=%s,ti_key=%s)", operator, ti_key)
         url = (
             "https://app.powerbi.com"
             f"/groups/{operator.group_id}/datasets/{operator.dataset_id}"  # type: ignore[attr-defined]
             "/details?experience=power-bi"
         )
+        logger.info("get_link(self=%s,operator=%s,ti_key=%s): url → %s", self, operator, ti_key, url)
 
+        logger.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         return url
 
 
@@ -112,14 +117,21 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
 
     @property
     def proxies(self) -> dict | None:
+        logger.debug(">>> Entering proxies()")
+        logger.debug("<<< Exiting proxies()")
         return self.hook.proxies
 
     @property
     def api_version(self) -> str | None:
+        logger.debug(">>> Entering api_version()")
+        logger.debug("<<< Exiting api_version()")
         return self.hook.api_version
 
     def execute(self, context: Context):
         """Refresh the Power BI Dataset."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("execute(self=%s,context=%s): group_id → %s", self, context, group_id)
         self.defer(
             trigger=PowerBITrigger(
                 conn_id=self.conn_id,
@@ -134,6 +146,8 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
             ),
             method_name=self.handle_refresh.__name__,
         )
+        logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def handle_refresh(self, context: Context, event: dict[str, str] | None) -> None:
         """
@@ -142,6 +156,13 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
         :param context: Airflow context dictionary
         :param event: Event dict from trigger with status and dataset_refresh_id
         """
+        logger.debug(">>> Entering handle_refresh(context=%s,event=%s)", context, event)
+        logger.debug("handle_refresh(self=%s,context=%s,event=%s): method_name → %s", self, context, event, method_name)
+        logger.debug("handle_refresh(self=%s,context=%s,event=%s): wait_for_termination → %s", self, context, event, wait_for_termination)
+        logger.debug("handle_refresh(self=%s,context=%s,event=%s): check_interval → %s", self, context, event, check_interval)
+        logger.debug("handle_refresh(self=%s,context=%s,event=%s): value → %s", self, context, event, value)
+        logger.debug("handle_refresh(self=%s,context=%s,event=%s): dataset_refresh_id → %s", self, context, event, dataset_refresh_id)
+        logger.warning("handle_refresh(self=%s,context=%s,event=%s): key → %s", self, context, event, key)
         if not event:
             return
 
@@ -151,12 +172,20 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
                 key=f"{self.task_id}.powerbi_dataset_refresh_id",
                 value=dataset_refresh_id,
             )
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): api_version → %s", self, context, event, api_version)
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): proxies → %s", self, context, event, proxies)
+            logger.info("handle_refresh(self=%s,context=%s,event=%s): timeout → %s", self, context, event, timeout)
 
         if event["status"] == "error":
             raise AirflowException(event["message"])
 
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): dataset_id → %s", self, context, event, dataset_id)
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): group_id → %s", self, context, event, group_id)
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): conn_id → %s", self, context, event, conn_id)
+            logger.debug("handle_refresh(self=%s,context=%s,event=%s): trigger → %s", self, context, event, trigger)
         if not self.wait_for_completion:
             self.log.info("Triggered dataset refresh %s (fire-and-forget)", dataset_refresh_id)
+            logger.debug("<<< Exiting handle_refresh(context=%s,event=%s)", context, event)
             return
 
         self.defer(
@@ -181,12 +210,18 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
         :param context: Airflow context dictionary
         :param event: Event dict from trigger with status and dataset_refresh_id
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if not event:
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return
 
         # Success - push both ID and status to XCom
         dataset_refresh_id = event.get("dataset_refresh_id")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): dataset_refresh_id → %s", self, context, event, dataset_refresh_id)
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): value → %s", self, context, event, value)
+        logger.warning("execute_complete(self=%s,context=%s,event=%s): key → %s", self, context, event, key)
         dataset_refresh_status = event.get("dataset_refresh_status")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): dataset_refresh_status → %s", self, context, event, dataset_refresh_status)
 
         if dataset_refresh_id:
             context["ti"].xcom_push(

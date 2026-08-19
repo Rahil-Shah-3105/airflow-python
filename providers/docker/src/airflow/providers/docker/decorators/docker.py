@@ -50,19 +50,24 @@ except ImportError:
     log = logging.getLogger(__name__)
 
     def _load_pickle():
+        log.debug(">>> Entering _load_pickle()")
         import pickle
 
+        log.debug("<<< Exiting _load_pickle()")
         return pickle
 
     def _load_dill():
+        log.debug(">>> Entering _load_dill()")
         try:
             import dill
         except ModuleNotFoundError:
             log.error("Unable to import `dill` module. Please please make sure that it installed.")
             raise
+        log.debug("<<< Exiting _load_dill()")
         return dill
 
     def _load_cloudpickle():
+        log.debug(">>> Entering _load_cloudpickle()")
         try:
             import cloudpickle
         except ModuleNotFoundError:
@@ -71,6 +76,7 @@ except ImportError:
                 "Please install it with: pip install 'apache-airflow[cloudpickle]'"
             )
             raise
+        log.debug("<<< Exiting _load_cloudpickle()")
         return cloudpickle
 
     _SERIALIZERS: dict[Serializer, Any] = {  # type: ignore[no-redef]
@@ -81,7 +87,9 @@ except ImportError:
 
 
 def _generate_decode_command(env_var, file, python_command):
+    log.debug(">>> Entering _generate_decode_command(env_var=%s,file=%s,python_command=%s)", env_var, file, python_command)
     # We don't need `f.close()` as the interpreter is about to exit anyway
+    log.debug("<<< Exiting _generate_decode_command(env_var=%s,file=%s,python_command=%s)", env_var, file, python_command)
     return (
         f'{python_command} -c "import base64, os;'
         rf"x = base64.b64decode(os.environ[\"{env_var}\"]);"
@@ -90,7 +98,10 @@ def _generate_decode_command(env_var, file, python_command):
 
 
 def _b64_encode_file(filename):
+    log.debug(">>> Entering _b64_encode_file(filename=%s)", filename)
     with open(filename, "rb") as file_to_encode:
+        log.error("Exception in _b64_encode_file(filename=%s)", filename, exc_info=True)
+        log.debug("<<< Exiting _b64_encode_file(filename=%s)", filename)
         return base64.b64encode(file_to_encode.read())
 
 
@@ -146,6 +157,7 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
         )
 
     def generate_command(self):
+        log.debug(">>> Entering generate_command()")
         return (
             f"""bash -cx  '{
                 _generate_decode_command("__PYTHON_SCRIPT", "/tmp/script.py", self.python_command)
@@ -153,9 +165,16 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
             f"{_generate_decode_command('__PYTHON_INPUT', '/tmp/script.in', self.python_command)} &&"
             f"{self.python_command} /tmp/script.py /tmp/script.in /tmp/script.out none /tmp/script.out'"
         )
+        log.debug("<<< Exiting generate_command()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): input_filename → %s", self, context, input_filename)
+        log.debug("execute(context=%s): input_filename → %s", context, input_filename)
+        log.debug("execute(self=%s,context=%s): script_filename → %s", self, context, script_filename)
+        log.debug("execute(context=%s): script_filename → %s", context, script_filename)
         with TemporaryDirectory(prefix="venv") as tmp_dir:
+            log.error("Exception in execute(context=%s)", context, exc_info=True)
             input_filename = os.path.join(tmp_dir, "script.in")
             script_filename = os.path.join(tmp_dir, "script.py")
 
@@ -163,6 +182,8 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
                 if self.op_args or self.op_kwargs:
                     self.pickling_library.dump({"args": self.op_args, "kwargs": self.op_kwargs}, file)
             py_source = self.get_python_source()
+            log.debug("execute(self=%s,context=%s): py_source → %s", self, context, py_source)
+            log.debug("execute(context=%s): py_source → %s", context, py_source)
             write_python_script(
                 jinja_context={
                     "op_args": self.op_args,
@@ -175,6 +196,8 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
                 },
                 filename=script_filename,
             )
+            log.debug("execute(self=%s,context=%s): jinja_context → %s", self, context, jinja_context)
+            log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
 
             # Pass the python script to be executed, and the input args, via environment variables. This is
             # more than slightly hacky, but it means it can work when Airflow itself is in the same Docker
@@ -186,10 +209,13 @@ class _DockerDecoratedOperator(DecoratedOperator, DockerOperator):
                 self.environment["__PYTHON_INPUT"] = ""
 
             self.command = self.generate_command()
+            log.debug("execute(context=%s): self.command → %s", context, self.command)
             return super().execute(context)
 
     @property
     def pickling_library(self):
+        log.debug(">>> Entering pickling_library()")
+        log.debug("<<< Exiting pickling_library()")
         return _SERIALIZERS[self.serializer]
 
 

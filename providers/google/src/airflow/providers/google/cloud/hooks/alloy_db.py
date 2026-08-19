@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class AlloyDbHook(GoogleBaseHook):
@@ -43,25 +44,38 @@ class AlloyDbHook(GoogleBaseHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        log.debug(">>> Entering __init__()")
         self._client: alloydb_v1.AlloyDBAdminClient | None = None
+        log.debug("<<< Exiting __init__()")
 
     def get_alloy_db_admin_client(self) -> alloydb_v1.AlloyDBAdminClient:
         """Retrieve AlloyDB client."""
+        log.debug(">>> Entering get_alloy_db_admin_client()")
+        log.debug("get_alloy_db_admin_client(): credentials → <redacted>")
+        log.debug("get_alloy_db_admin_client(self=%s): credentials → %s", self, credentials)
         if not self._client:
             self._client = alloydb_v1.AlloyDBAdminClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+            log.debug("get_alloy_db_admin_client(): client_options → %s", client_options)
+            log.debug("get_alloy_db_admin_client(self=%s): client_info → %s", self, client_info)
+            log.debug("get_alloy_db_admin_client(self=%s): client_options → %s", self, client_options)
+        log.debug("<<< Exiting get_alloy_db_admin_client()")
         return self._client
 
     def wait_for_operation(self, timeout: float | None, operation: Operation) -> proto.Message:
         """Wait for long-lasting operation to complete."""
+        log.debug(">>> Entering wait_for_operation(timeout=%s,operation=%s)", timeout, operation)
         self.log.info("Waiting for operation to complete...")
         _timeout: int | None = int(timeout) if timeout else None
         try:
+            log.debug("<<< Exiting wait_for_operation(timeout=%s,operation=%s)", timeout, operation)
+            log.debug("wait_for_operation(self=%s,timeout=%s,operation=%s): error → %s", self, timeout, operation, error)
             return operation.result(timeout=_timeout)
         except Exception:
+            log.error("Exception in wait_for_operation(timeout=%s,operation=%s)", timeout, operation, exc_info=True)
             error = operation.exception(timeout=_timeout)
             raise AirflowException(error)
 

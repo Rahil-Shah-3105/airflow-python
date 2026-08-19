@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,9 +31,11 @@ type Props = {
 };
 
 export const AssetPanelButtons = ({ dependencyType, setDependencyType }: Props) => {
+logger.debug(`>>> Entering AssetPanelButtons(dependencyType=${dependencyType},setDependencyType=${setDependencyType})`);
   const { t: translate } = useTranslation(["assets"]);
   const { assetId } = useParams();
 
+logger.debug(`<<< Exiting AssetPanelButtons(dependencyType=${dependencyType},setDependencyType=${setDependencyType})`);
   return (
     <Box borderRadius="md" position="absolute" px={2} py={1} right={2} top={1} zIndex={1}>
       <Flex justifyContent="space-between">

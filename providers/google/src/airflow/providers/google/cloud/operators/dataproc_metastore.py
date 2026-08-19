@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 METASTORE_BASE_LINK = BASE_LINK + "/dataproc/metastore/services/{region}/{service_id}"
 METASTORE_BACKUP_LINK = METASTORE_BASE_LINK + "/backups/{resource}?project={project_id}"
@@ -175,16 +176,23 @@ class DataprocMetastoreCreateBackupOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "service_id": self.service_id,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context) -> dict:
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = DataprocMetastoreHook(
             gcp_conn_id=self.gcp_conn_id, impersonation_chain=self.impersonation_chain
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
         self.log.info("Creating Dataproc Metastore backup: %s", self.backup_id)
 
         try:
@@ -199,7 +207,12 @@ class DataprocMetastoreCreateBackupOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+            log.debug("execute(self=%s,context=%s): service_id → %s", self, context, service_id)
+            log.debug("execute(self=%s,context=%s): backup_id → %s", self, context, backup_id)
+            log.debug("execute(self=%s,context=%s): request_id → %s", self, context, request_id)
             backup = hook.wait_for_operation(self.timeout, operation)
+            log.debug("execute(self=%s,context=%s): backup → %s", self, context, backup)
             self.log.info("Backup %s created successfully", self.backup_id)
         except AlreadyExists:
             self.log.info("Backup %s already exists", self.backup_id)
@@ -212,9 +225,13 @@ class DataprocMetastoreCreateBackupOperator(GoogleCloudBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
         DataprocMetastoreDetailedLink.persist(
             context=context, url=METASTORE_BACKUP_LINK, resource=self.backup_id
         )
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return Backup.to_dict(backup)
 
 
@@ -688,6 +705,8 @@ class DataprocMetastoreExportMetadataOperator(GoogleCloudBaseOperator):
         return MetadataExport.to_dict(metadata_export)
 
     def _get_uri_from_destination(self, destination_uri: str):
+        log.debug(">>> Entering _get_uri_from_destination(destination_uri=%s)", destination_uri)
+        log.debug("<<< Exiting _get_uri_from_destination(destination_uri=%s)", destination_uri)
         return destination_uri[5:] if destination_uri.startswith("gs://") else destination_uri
 
     def _wait_for_export_metadata(self, hook: DataprocMetastoreHook):
@@ -697,6 +716,15 @@ class DataprocMetastoreExportMetadataOperator(GoogleCloudBaseOperator):
         This is a workaround to an issue parsing result to MetadataExport inside
         the SDK.
         """
+        log.debug(">>> Entering _wait_for_export_metadata(hook=%s)", hook)
+        log.debug("_wait_for_export_metadata(hook=%s): metadata → %s", hook, metadata)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): metadata → %s", self, hook, metadata)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): service_id → %s", self, hook, service_id)
+        log.info("_wait_for_export_metadata(self=%s,hook=%s): timeout → %s", self, hook, timeout)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): project_id → %s", self, hook, project_id)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): retry → %s", self, hook, retry)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): region → %s", self, hook, region)
+        log.debug("_wait_for_export_metadata(self=%s,hook=%s): service → %s", self, hook, service)
         for time_to_wait in exponential_sleep_generator(initial=10, maximum=120):
             time.sleep(time_to_wait)
             service = hook.get_service(
@@ -709,7 +737,9 @@ class DataprocMetastoreExportMetadataOperator(GoogleCloudBaseOperator):
             )
             activities: MetadataManagementActivity = service.metadata_management_activity
             metadata_export: MetadataExport = activities.metadata_exports[0]
+            log.debug("_wait_for_export_metadata(hook=%s): metadata_export → %s", hook, metadata_export)
             if metadata_export.state == MetadataExport.State.SUCCEEDED:
+                log.debug("<<< Exiting _wait_for_export_metadata(hook=%s)", hook)
                 return metadata_export
             if metadata_export.state == MetadataExport.State.FAILED:
                 raise AirflowException(
@@ -1011,6 +1041,15 @@ class DataprocMetastoreRestoreServiceOperator(GoogleCloudBaseOperator):
         This is a workaround to an issue parsing result to MetadataExport inside
         the SDK.
         """
+        log.debug(">>> Entering _wait_for_restore_service(hook=%s)", hook)
+        log.debug("_wait_for_restore_service(hook=%s): metadata → %s", hook, metadata)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): metadata → %s", self, hook, metadata)
+        log.info("_wait_for_restore_service(self=%s,hook=%s): timeout → %s", self, hook, timeout)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): retry → %s", self, hook, retry)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): service_id → %s", self, hook, service_id)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): project_id → %s", self, hook, project_id)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): region → %s", self, hook, region)
+        log.debug("_wait_for_restore_service(self=%s,hook=%s): service → %s", self, hook, service)
         for time_to_wait in exponential_sleep_generator(initial=10, maximum=120):
             time.sleep(time_to_wait)
             service = hook.get_service(
@@ -1024,6 +1063,7 @@ class DataprocMetastoreRestoreServiceOperator(GoogleCloudBaseOperator):
             activities: MetadataManagementActivity = service.metadata_management_activity
             restore_service: Restore = activities.restores[0]
             if restore_service.state == Restore.State.SUCCEEDED:
+                log.debug("<<< Exiting _wait_for_restore_service(hook=%s)", hook)
                 return restore_service
             if restore_service.state == Restore.State.FAILED:
                 raise AirflowException("Restoring service FAILED")

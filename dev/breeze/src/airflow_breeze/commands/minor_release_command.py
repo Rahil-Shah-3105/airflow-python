@@ -27,16 +27,21 @@ from airflow_breeze.utils.confirm import confirm_action
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def create_branch(version_branch):
+    logger.debug(">>> Entering create_branch(version_branch=%s)", version_branch)
     if confirm_action(f"Create version branch: {version_branch}?"):
         run_command(["git", "checkout", "main"], check=True)
         run_command(["git", "checkout", "-b", f"v{version_branch}-test"], check=True)
         console_print(f"Created branch: v{version_branch}-test")
+        logger.debug("<<< Exiting create_branch(version_branch=%s)", version_branch)
 
 
 def update_default_branch(version_branch):
+    logger.debug(">>> Entering update_default_branch(version_branch=%s)", version_branch)
     if confirm_action("Update default branches?"):
         console_print()
         console_print("You need to update the default branch at:")
@@ -49,26 +54,34 @@ def update_default_branch(version_branch):
         console_print()
         console_print(f"AIRFLOW_BRANCH = 'v{version_branch}-test'")
         console_print(f"DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH = 'constraints-{version_branch}'")
+        logger.debug("<<< Exiting update_default_branch(version_branch=%s)", version_branch)
 
 
 def commit_changes(version_branch):
+    logger.debug(">>> Entering commit_changes(version_branch=%s)", version_branch)
     if confirm_action("Commit the above changes?"):
         run_command(["git", "add", "-p", "."], check=True)
+        logger.debug("commit_changes(version_branch=%s): check → %s", version_branch, check)
         run_command(
             ["git", "commit", "-m", f"Update default branches for {version_branch}", "--no-verify"],
             check=True,
         )
+        logger.debug("<<< Exiting commit_changes(version_branch=%s)", version_branch)
 
 
 def create_stable_branch(version_branch):
+    logger.debug(">>> Entering create_stable_branch(version_branch=%s)", version_branch)
     if confirm_action(f"Create stable branch: v{version_branch}-stable?"):
         run_command(["git", "checkout", "-b", f"v{version_branch}-stable"], check=True)
         console_print(f"Created branch: v{version_branch}-stable")
     else:
         run_command(["git", "checkout", f"v{version_branch}-stable"], check=True)
+        logger.debug("<<< Exiting create_stable_branch(version_branch=%s)", version_branch)
 
 
 def push_test_and_stable_branch(version_branch):
+    logger.debug(">>> Entering push_test_and_stable_branch(version_branch=%s)", version_branch)
+    logger.debug("push_test_and_stable_branch(version_branch=%s): check → %s", version_branch, check)
     if confirm_action("Push test and stable branches?"):
         run_command(
             ["git", "checkout", f"v{version_branch}-test"],
@@ -80,11 +93,14 @@ def push_test_and_stable_branch(version_branch):
             ["git", "push", "--set-upstream", "origin", f"v{version_branch}-stable"],
             check=True,
         )
+        logger.debug("<<< Exiting push_test_and_stable_branch(version_branch=%s)", version_branch)
 
 
 def checkout_main():
+    logger.debug(">>> Entering checkout_main()")
     if confirm_action("We now need to checkout main. Continue?"):
         result = run_command(["git", "checkout", "main"], check=False, capture_output=True)
+        logger.debug("checkout_main(): result → %s", result)
         if result.returncode != 0:
             console_print("[error]Failed to checkout main.[/]")
             console_print(result.stdout)
@@ -96,9 +112,11 @@ def checkout_main():
             console_print(result.stdout)
             console_print(result.stderr)
             sys.exit(1)
+            logger.debug("<<< Exiting checkout_main()")
 
 
 def instruction_update_version_branch(version_branch):
+    logger.debug(">>> Entering instruction_update_version_branch(version_branch=%s)", version_branch)
     if confirm_action("Now, we need to manually update the version branches in main. Continue?"):
         console_print()
         console_print(
@@ -140,18 +158,24 @@ def instruction_update_version_branch(version_branch):
         console_print()
         console_print("Once you finish with the above. Commit the changes and make a PR against main")
         confirm_action("I'm done with the changes. Continue?", abort=True)
+        logger.debug("<<< Exiting instruction_update_version_branch(version_branch=%s)", version_branch)
 
 
 def create_constraints(version_branch):
+    logger.debug(">>> Entering create_constraints(version_branch=%s)", version_branch)
+    import time; __log_start = time.time()
     if confirm_action("Do you want to create branches from the constraints main?"):
+        logger.info("create_constraints(version_branch)=%s: database operation took %s ms", version_branch, int((time.time() - __log_start) * 1000))
         run_command(["git", "checkout", "constraints-main"], check=True)
         run_command(["git", "pull", "origin", "constraints-main"], check=True)
         run_command(["git", "checkout", "-b", f"constraints-{version_branch}"], check=True)
         if confirm_action("Push the new branch?"):
+            logger.debug("create_constraints(version_branch=%s): check → %s", version_branch, check)
             run_command(
                 ["git", "push", "--set-upstream", "origin", f"constraints-{version_branch}"],
                 check=True,
             )
+            logger.debug("<<< Exiting create_constraints(version_branch=%s)", version_branch)
 
 
 @release_management_group.command(
@@ -163,6 +187,7 @@ def create_constraints(version_branch):
 @option_verbose
 @option_dry_run
 def create_minor_version_branch(version_branch):
+    logger.debug(">>> Entering create_minor_version_branch(version_branch=%s)", version_branch)
     for obj in version_branch.split("-"):
         if not obj.isdigit():
             console_print(f"[error]Failed `version_branch` part {obj!r} not a digit.")
@@ -178,6 +203,7 @@ def create_minor_version_branch(version_branch):
 
     os.chdir(AIRFLOW_ROOT_PATH)
     repo_root = os.getcwd()
+    logger.debug("create_minor_version_branch(version_branch=%s): repo_root → %s", version_branch, repo_root)
     console_print()
     console_print(f"Repo root: {repo_root}")
     console_print(f"Version branch: {version_branch}")
@@ -206,4 +232,5 @@ def create_minor_version_branch(version_branch):
     instruction_update_version_branch(version_branch)
     # Create constraints branch
     create_constraints(version_branch)
+    logger.debug("<<< Exiting create_minor_version_branch(version_branch=%s)", version_branch)
     console_print("Done!")

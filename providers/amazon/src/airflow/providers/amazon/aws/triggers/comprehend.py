@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 
 from airflow.providers.amazon.aws.hooks.comprehend import ComprehendHook
 from airflow.providers.amazon.aws.triggers.base import AwsBaseWaiterTrigger
+import logging
+log = logging.getLogger(__name__)
 
 
 class ComprehendPiiEntitiesDetectionJobCompletedTrigger(AwsBaseWaiterTrigger):
@@ -58,6 +60,8 @@ class ComprehendPiiEntitiesDetectionJobCompletedTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return ComprehendHook(aws_conn_id=self.aws_conn_id)
 
 

@@ -18,11 +18,13 @@
  */
 import { Box } from "@chakra-ui/react";
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { NavTabs } from "./Details/NavTabs";
 
 export const DagsLayout = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering DagsLayout(children=${children})`);
   const { t: translate } = useTranslation("common");
 
   const tabs = [
@@ -31,6 +33,7 @@ export const DagsLayout = ({ children }: PropsWithChildren) => {
     { label: translate("taskInstance_other"), value: "/task_instances" },
   ];
 
+logger.debug(`<<< Exiting DagsLayout(children=${children})`);
   return (
     <Box>
       <NavTabs tabs={tabs} />

@@ -219,6 +219,7 @@ if TYPE_CHECKING:
     from airflow.sdk.execution_time.context import NEVER_EXPIRE
     from airflow.sdk.io.path import ObjectStoragePath
     from airflow.sdk.types import TaskInstance
+    log = structlog.get_logger(logger_name=__name__)
 
     conf: AirflowSDKConfigParser
 
@@ -323,13 +324,17 @@ __lazy_imports: dict[str, str] = {
 
 
 def __getattr__(name: str):
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     if module_path := __lazy_imports.get(name):
         import importlib
 
         mod = importlib.import_module(module_path, __name__)
+        log.debug("__getattr__(name=%s): mod → %s", name, mod)
         val = getattr(mod, name)
+        log.debug("__getattr__(name=%s): val → %s", name, val)
 
         # Store for next time
         globals()[name] = val
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return val
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

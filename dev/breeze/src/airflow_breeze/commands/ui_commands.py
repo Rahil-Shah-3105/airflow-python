@@ -31,6 +31,8 @@ from airflow_breeze.utils.console import console_print, get_console
 from airflow_breeze.utils.docker_command_utils import perform_environment_checks
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import assert_prek_installed, run_compile_ui_assets
+import logging
+logger = logging.getLogger(__name__)
 
 LOCALES_DIR = AIRFLOW_ROOT_PATH / "airflow-core" / "src" / "airflow" / "ui" / "public" / "i18n" / "locales"
 
@@ -47,10 +49,14 @@ def natural_sort_key(text: str) -> tuple:
     For each character position, we create a tuple: (lowercase_char, original_char)
     This ensures case-insensitive primary sort with case-sensitive tiebreaker.
     """
+    logger.debug(">>> Entering natural_sort_key(text=%s)", text)
 
+    logger.debug("<<< Exiting natural_sort_key(text=%s)", text)
     def char_key(c: str) -> tuple:
+        logger.debug(">>> Entering char_key(c=%s)", c)
         if c.isdigit():
             return 0, int(c), c  # Numbers sort before letters
+        logger.debug("<<< Exiting char_key(c=%s)", c)
         return 1, c.lower(), c  # Lowercase for primary, original for tiebreaker
 
     # Split on numbers to handle natural number ordering
@@ -137,9 +143,11 @@ class LocaleKeySet(NamedTuple):
 
 
 def get_plural_base(key: str, suffixes: list[str]) -> str | None:
+    logger.debug(">>> Entering get_plural_base(key=%s,suffixes=%s)", key, suffixes)
     for suffix in suffixes:
         if key.endswith(suffix):
             return key[: -len(suffix)]
+    logger.debug("<<< Exiting get_plural_base(key=%s,suffixes=%s)", key, suffixes)
     return None
 
 
@@ -186,6 +194,8 @@ def expand_plural_keys(keys: set[str], lang: str, en_key_to_value: dict[str, str
 
 
 def get_locale_files() -> list[LocaleFiles]:
+    logger.debug(">>> Entering get_locale_files()")
+    logger.debug("<<< Exiting get_locale_files()")
     return [
         LocaleFiles(
             locale=locale_dir.name, files=[f.name for f in locale_dir.iterdir() if f.suffix == ".json"]
@@ -196,29 +206,37 @@ def get_locale_files() -> list[LocaleFiles]:
 
 
 def load_json(filepath: Path) -> Any:
+    logger.debug(">>> Entering load_json(filepath=%s)", filepath)
+    logger.debug("<<< Exiting load_json(filepath=%s)", filepath)
     return json.loads(filepath.read_text(encoding="utf-8"))
 
 
 def flatten_keys(d: dict, prefix: str = "") -> list[str]:
+    logger.debug(">>> Entering flatten_keys(d=%s,prefix=%s)", d, prefix)
     keys: list[str] = []
     for k, v in d.items():
         full_key = f"{prefix}.{k}" if prefix else k
+        logger.debug("flatten_keys(d=%s,prefix=%s): full_key → %s", d, prefix, full_key)
         if isinstance(v, dict):
             keys.extend(flatten_keys(v, full_key))
         else:
             keys.append(full_key)
+    logger.debug("<<< Exiting flatten_keys(d=%s,prefix=%s)", d, prefix)
     return keys
 
 
 def flatten_keys_to_values(d: dict, prefix: str = "") -> dict[str, str]:
     """Build a flat key -> value map for leaf string values (for i18n JSON)."""
+    logger.debug(">>> Entering flatten_keys_to_values(d=%s,prefix=%s)", d, prefix)
     result: dict[str, str] = {}
     for k, v in d.items():
         full_key = f"{prefix}.{k}" if prefix else k
+        logger.debug("flatten_keys_to_values(d=%s,prefix=%s): full_key → %s", d, prefix, full_key)
         if isinstance(v, dict):
             result.update(flatten_keys_to_values(v, full_key))
         elif isinstance(v, str):
             result[full_key] = v
+    logger.debug("<<< Exiting flatten_keys_to_values(d=%s,prefix=%s)", d, prefix)
     return result
 
 
@@ -281,13 +299,17 @@ def compare_keys(
 
 
 def print_locale_file_table(locale_files: list[LocaleFiles], language: str | None = None) -> None:
+    logger.debug(">>> Entering print_locale_file_table(locale_files=%s,language=%s)", locale_files, language)
     if language and language == "en":
+        logger.debug("<<< Exiting print_locale_file_table(locale_files=%s,language=%s)", locale_files, language)
+        logger.debug("print_locale_file_table(locale_files=%s,language=%s): console → %s", locale_files, language, console)
         return
     console = get_console()
     console.print("[bold underline]Locales and their files:[/bold underline]", style="cyan")
     from rich.table import Table
 
     table = Table(show_header=True, header_style="bold magenta")
+    logger.debug("print_locale_file_table(locale_files=%s,language=%s): table → %s", locale_files, language, table)
     table.add_column("Locale")
     table.add_column("Files")
     filtered = sorted(
@@ -299,35 +321,48 @@ def print_locale_file_table(locale_files: list[LocaleFiles], language: str | Non
 
 
 def print_file_set_differences(locale_files: list[LocaleFiles], language: str | None = None) -> bool:
+    logger.debug(">>> Entering print_file_set_differences(locale_files=%s,language=%s)", locale_files, language)
     if language and language == "en":
+        logger.debug("print_file_set_differences(locale_files=%s,language=%s): filtered → %s", locale_files, language, filtered)
+        logger.debug("print_file_set_differences(locale_files=%s,language=%s): console → %s", locale_files, language, console)
         return False
     console = get_console()
     filtered = (
         locale_files if language is None else [lf for lf in locale_files if lf.locale in (language, "en")]
     )
     all_file_sets = {lf.locale: set(lf.files) for lf in filtered}
+    logger.debug("print_file_set_differences(locale_files=%s,language=%s): all_file_sets → %s", locale_files, language, all_file_sets)
     file_sets: list[set[str]] = list(all_file_sets.values())
     found_difference = False
+    logger.debug("print_file_set_differences(locale_files=%s,language=%s): found_difference → %s", locale_files, language, found_difference)
     en_files = set(all_file_sets["en"])
+    logger.debug("print_file_set_differences(locale_files=%s,language=%s): en_files → %s", locale_files, language, en_files)
     if len(file_sets) > 1 and any(file_sets[0] != fs for fs in file_sets[1:]):
         found_difference = True
         console.print("[bold red]Error: Locales have different set of translation files![/bold red]")
         all_locales_sorted = sorted(all_file_sets.keys())
+        logger.debug("print_file_set_differences(locale_files=%s,language=%s): all_locales_sorted → %s", locale_files, language, all_locales_sorted)
         for locale in all_locales_sorted:
             files_missing = sorted(en_files - all_file_sets[locale])
+            logger.debug("print_file_set_differences(locale_files=%s,language=%s): files_missing → %s", locale_files, language, files_missing)
             if files_missing:
                 console.print(
                     f"[yellow]{locale:<6}[/yellow] Missing {len(files_missing):>2}: {files_missing} "
                 )
             files_extra = sorted(all_file_sets[locale] - en_files)
+            logger.debug("print_file_set_differences(locale_files=%s,language=%s): files_extra → %s", locale_files, language, files_extra)
             if files_extra:
                 console.print(f"[red]{locale:<6}[/red] Extra   {len(files_extra):>2}: {files_extra} ")
+    logger.debug("<<< Exiting print_file_set_differences(locale_files=%s,language=%s)", locale_files, language)
     return found_difference
 
 
 def print_language_summary(locale_files: list[LocaleFiles], summary: dict[str, LocaleSummary]) -> bool:
+    logger.debug(">>> Entering print_language_summary(locale_files=%s,summary=%s)", locale_files, summary)
     found_difference = False
+    logger.debug("print_language_summary(locale_files=%s,summary=%s): found_difference → %s", locale_files, summary, found_difference)
     console = get_console()
+    logger.debug("print_language_summary(locale_files=%s,summary=%s): console → %s", locale_files, summary, console)
     from rich.panel import Panel
 
     for lf in sorted(locale_files):
@@ -336,7 +371,9 @@ def print_language_summary(locale_files: list[LocaleFiles], summary: dict[str, L
         file_unused: dict[str, list[str]] = {}
         for filename, diff in sorted(summary.items()):
             missing_keys = diff.missing_keys.get(locale, [])
+            logger.debug("print_language_summary(locale_files=%s,summary=%s): missing_keys → %s", locale_files, summary, missing_keys)
             unused_keys = diff.unused_keys.get(locale, [])
+            logger.debug("print_language_summary(locale_files=%s,summary=%s): unused_keys → %s", locale_files, summary, unused_keys)
             if missing_keys:
                 file_missing[filename] = missing_keys
             if unused_keys:
@@ -358,43 +395,57 @@ def print_language_summary(locale_files: list[LocaleFiles], summary: dict[str, L
                     console.print(f"    [magenta]{filename}[/magenta]:")
                     for k in keys:
                         console.print(f"      [dim]{k}[/dim]")
+    logger.debug("<<< Exiting print_language_summary(locale_files=%s,summary=%s)", locale_files, summary)
     return found_difference
 
 
 def is_todo_value(s: str) -> bool:
     """Return True if the string is a TODO placeholder (e.g. 'TODO: translate: ...')."""
+    logger.debug(">>> Entering is_todo_value(s=%s)", s)
+    logger.debug("<<< Exiting is_todo_value(s=%s)", s)
     return isinstance(s, str) and s.strip().startswith("TODO: translate")
 
 
 def count_todos(obj) -> int:
     """Count TODO: translate entries in a dict or list."""
+    logger.debug(">>> Entering count_todos(obj=%s)", obj)
     if isinstance(obj, dict):
         return sum(count_todos(v) for v in obj.values())
     if isinstance(obj, list):
         return sum(count_todos(v) for v in obj)
     if is_todo_value(obj):
         return 1
+    logger.debug("<<< Exiting count_todos(obj=%s)", obj)
     return 0
 
 
 def print_translation_progress(locale_files, summary):
+    logger.debug(">>> Entering print_translation_progress(locale_files=%s,summary=%s)", locale_files, summary)
     console = get_console()
+    logger.debug("print_translation_progress(locale_files=%s,summary=%s): console → %s", locale_files, summary, console)
     from rich.table import Table
 
     tables = defaultdict(lambda: Table(show_lines=True))
+    logger.debug("print_translation_progress(locale_files=%s,summary=%s): tables → %s", locale_files, summary, tables)
     all_files = set()
+    logger.debug("print_translation_progress(locale_files=%s,summary=%s): all_files → %s", locale_files, summary, all_files)
     coverage_per_language = {}
     for lf in locale_files:
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): coverage_per_language → %s", locale_files, summary, coverage_per_language)
         all_files.update(lf.files)
 
     has_todos = False
+    logger.debug("print_translation_progress(locale_files=%s,summary=%s): has_todos → %s", locale_files, summary, has_todos)
 
     for lf in sorted(locale_files):
         lang = lf.locale
         if lang == "en":
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): file_translated → %s", locale_files, summary, file_translated)
             continue
         table = tables[lang]
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): table → %s", locale_files, summary, table)
         table.title = f"Translation Progress: {lang}"
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): table.title → %s", locale_files, summary, table.title)
         table.add_column("File", style="bold cyan")
         table.add_column("Required (base EN)", style="dim")
         table.add_column("Required (plural)", style="dim")
@@ -405,21 +456,41 @@ def print_translation_progress(locale_files, summary):
         table.add_column("TODOs", style="magenta")
         table.add_column("Unused", style="yellow")
         total_required_base = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_required_base → %s", locale_files, summary, total_required_base)
         total_required_plural = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_required_plural → %s", locale_files, summary, total_required_plural)
         total_required = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_required → %s", locale_files, summary, total_required)
         total_translated = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_translated → %s", locale_files, summary, total_translated)
         total_missing = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_missing → %s", locale_files, summary, total_missing)
         total_todos = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_todos → %s", locale_files, summary, total_todos)
         total_unused = 0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_unused → %s", locale_files, summary, total_unused)
         for filename in sorted(all_files):
             en_path = Path(LOCALES_DIR / "en" / filename)
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): en_path → %s", locale_files, summary, en_path)
             file_path = Path(LOCALES_DIR / lang / filename)
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): file_path → %s", locale_files, summary, file_path)
             diff = summary.get(filename, LocaleSummary({}, {}))
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): diff → %s", locale_files, summary, diff)
             if not en_path.exists():
                 continue
             with open(en_path) as f:
+                logger.error("Exception in print_translation_progress(locale_files=%s,summary=%s)", locale_files, summary, exc_info=True)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): en_key_to_value → %s", locale_files, summary, en_key_to_value)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): required_keys → %s", locale_files, summary, required_keys)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): required_base_en → %s", locale_files, summary, required_base_en)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): required_plural → %s", locale_files, summary, required_plural)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_req → %s", locale_files, summary, total_req)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): file_missing → %s", locale_files, summary, file_missing)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): file_unused → %s", locale_files, summary, file_unused)
                 en_data = json.load(f)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): en_data → %s", locale_files, summary, en_data)
             en_keys = set(flatten_keys(en_data))
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): en_keys → %s", locale_files, summary, en_keys)
             en_key_to_value = flatten_keys_to_values(en_data)
             required_keys = expand_plural_keys(en_keys, lang, en_key_to_value)
             required_base_en = len(en_keys)
@@ -430,7 +501,9 @@ def print_translation_progress(locale_files, summary):
             if file_path.exists():
                 with open(file_path) as f:
                     lang_data = json.load(f)
+                    logger.debug("print_translation_progress(locale_files=%s,summary=%s): lang_data → %s", locale_files, summary, lang_data)
                 lang_key_to_value = flatten_keys_to_values(lang_data)
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): lang_key_to_value → %s", locale_files, summary, lang_key_to_value)
                 file_translated = sum(
                     1
                     for k in required_keys
@@ -442,9 +515,11 @@ def print_translation_progress(locale_files, summary):
                 if file_todos > 0:
                     has_todos = True
             else:
+                logger.debug("print_translation_progress(locale_files=%s,summary=%s): style → %s", locale_files, summary, style)
                 file_translated = 0
                 file_todos = 0
             file_coverage = 100 * file_translated / total_req if total_req else 100.0
+            logger.debug("print_translation_progress(locale_files=%s,summary=%s): file_coverage → %s", locale_files, summary, file_coverage)
             if file_missing > 0:
                 style = "red"
             elif file_todos > 0 or file_unused > 0:
@@ -472,6 +547,7 @@ def print_translation_progress(locale_files, summary):
             total_unused += file_unused
 
         total_coverage = 100 * total_translated / total_required if total_required else 100.0
+        logger.debug("print_translation_progress(locale_files=%s,summary=%s): total_coverage → %s", locale_files, summary, total_coverage)
         coverage_per_language[lang] = total_coverage
         table.add_row(
             "All files",
@@ -489,6 +565,7 @@ def print_translation_progress(locale_files, summary):
     for _lang, table in tables.items():
         console.print(table)
 
+    logger.debug("<<< Exiting print_translation_progress(locale_files=%s,summary=%s)", locale_files, summary)
     return has_todos, coverage_per_language
 
 
@@ -499,33 +576,48 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
     It does it by copying them from English and prefixing with 'TODO: translate:'.
     Ensures all required plural forms for the language are added.
     """
+    logger.debug(">>> Entering add_missing_translations(language=%s,summary=%s)", language, summary)
     console = get_console()
+    logger.debug("add_missing_translations(language=%s,summary=%s): console → %s", language, summary, console)
     suffixes = PLURAL_SUFFIXES.get(language, ["_one", "_other"])
+    logger.debug("add_missing_translations(language=%s,summary=%s): suffixes → %s", language, summary, suffixes)
     for filename, diff in summary.items():
         missing_keys = set(diff.missing_keys.get(language, []))
+        logger.debug("add_missing_translations(language=%s,summary=%s): missing_keys → %s", language, summary, missing_keys)
         if not missing_keys:
             continue
         en_path = LOCALES_DIR / "en" / filename
+        logger.debug("add_missing_translations(language=%s,summary=%s): en_path → %s", language, summary, en_path)
         lang_path = LOCALES_DIR / language / filename
+        logger.debug("add_missing_translations(language=%s,summary=%s): lang_path → %s", language, summary, lang_path)
         try:
             en_data = load_json(en_path)
+            logger.debug("add_missing_translations(language=%s,summary=%s): en_data → %s", language, summary, en_data)
         except Exception as e:
             console.print(f"[red]Failed to load English file {en_path}: {e}[/red]")
+            logger.debug("<<< Exiting add_missing_translations(language=%s,summary=%s)", language, summary)
             continue
         try:
             lang_data = load_json(lang_path)
+            logger.debug("add_missing_translations(language=%s,summary=%s): lang_data → %s", language, summary, lang_data)
         except Exception:
+            logger.error("Exception in add_missing_translations(language=%s,summary=%s): %s", language, summary, str(e), exc_info=True)
             lang_data = {}  # Start with an empty dict if the file doesn't exist
 
         # Helper to recursively add missing keys, including plural forms
         def add_keys(src, dst, prefix=""):
+            logger.debug(">>> Entering add_keys(src=%s,dst=%s,prefix=%s)", src, dst, prefix)
             for k, v in src.items():
                 full_key = f"{prefix}.{k}" if prefix else k
+                logger.debug("add_keys(src=%s,dst=%s,prefix=%s): full_key → %s", src, dst, prefix, full_key)
                 base = get_plural_base(full_key, suffixes)
+                logger.debug("add_keys(src=%s,dst=%s,prefix=%s): base → %s", src, dst, prefix, base)
                 if base and any(full_key == base + s for s in suffixes):
                     for suffix in suffixes:
                         plural_key = base + suffix
+                        logger.debug("add_keys(src=%s,dst=%s,prefix=%s): plural_key → %s", src, dst, prefix, plural_key)
                         key_name = plural_key.split(".")[-1]
+                        logger.debug("add_keys(src=%s,dst=%s,prefix=%s): key_name → %s", src, dst, prefix, key_name)
                         if plural_key in missing_keys:
                             dst[key_name] = f"TODO: translate: {v}"
                     continue
@@ -540,12 +632,15 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
                         if k not in dst or not isinstance(dst[k], dict):
                             dst[k] = {}
                         add_keys(v, dst[k], full_key)
+                        logger.debug("<<< Exiting add_keys(src=%s,dst=%s,prefix=%s)", src, dst, prefix)
 
         add_keys(en_data, lang_data)
 
         def sort_dict_keys(obj):
+            logger.debug(">>> Entering sort_dict_keys(obj=%s)", obj)
             if isinstance(obj, dict):
                 return {k: sort_dict_keys(obj[k]) for k in sorted(obj.keys(), key=natural_sort_key)}
+            logger.debug("<<< Exiting sort_dict_keys(obj=%s)", obj)
             return obj
 
         lang_data = sort_dict_keys(lang_data)
@@ -562,23 +657,32 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
 
     Removes keys that are present in the language file but are not required.
     """
+    logger.debug(">>> Entering remove_unused_translations(language=%s,summary=%s)", language, summary)
     console = get_console()
+    logger.debug("remove_unused_translations(language=%s,summary=%s): console → %s", language, summary, console)
     for filename, diff in summary.items():
         unused_keys = set(diff.unused_keys.get(language, []))
+        logger.debug("remove_unused_translations(language=%s,summary=%s): unused_keys → %s", language, summary, unused_keys)
         if not unused_keys:
             continue
         lang_path = LOCALES_DIR / language / filename
+        logger.debug("remove_unused_translations(language=%s,summary=%s): lang_path → %s", language, summary, lang_path)
         try:
             lang_data = load_json(lang_path)
+            logger.debug("remove_unused_translations(language=%s,summary=%s): lang_data → %s", language, summary, lang_data)
         except Exception as e:
             console.print(f"[yellow]Failed to load {language} file {lang_path}: {e}[/yellow]")
+            logger.debug("<<< Exiting remove_unused_translations(language=%s,summary=%s)", language, summary)
             continue
 
         # Helper to recursively remove unused keys
         def remove_keys(dst, prefix=""):
+            logger.debug(">>> Entering remove_keys(dst=%s,prefix=%s)", dst, prefix)
             keys_to_remove = []
+            logger.debug("remove_keys(dst=%s,prefix=%s): keys_to_remove → %s", dst, prefix, keys_to_remove)
             for k, v in list(dst.items()):
                 full_key = f"{prefix}.{k}" if prefix else k
+                logger.debug("remove_keys(dst=%s,prefix=%s): full_key → %s", dst, prefix, full_key)
                 if full_key in unused_keys:
                     keys_to_remove.append(k)
                 elif isinstance(v, dict):
@@ -588,6 +692,7 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
                         keys_to_remove.append(k)
             for k in keys_to_remove:
                 del dst[k]
+                logger.debug("<<< Exiting remove_keys(dst=%s,prefix=%s)", dst, prefix)
 
         remove_keys(lang_data)
 
@@ -605,7 +710,9 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
 
 @click.group(cls=BreezeGroup, name="ui", help="Tools for UI development and maintenance")
 def ui_group():
+    logger.debug(">>> Entering ui_group()")
     pass
+    logger.debug("<<< Exiting ui_group()")
 
 
 @ui_group.command(
@@ -708,10 +815,12 @@ def check_translation_completeness(
             from rich.table import Table
 
             def get_coverage_str(coverage: float) -> str:
+                logger.debug(">>> Entering get_coverage_str(coverage=%s)", coverage)
                 if coverage >= 95:
                     return f"[bold green]{coverage:.1f}%[/bold green]"
                 if coverage > 90:
                     return f"[bold yellow]{coverage:.1f}%[/bold yellow]"
+                logger.debug("<<< Exiting get_coverage_str(coverage=%s)", coverage)
                 return f"[red]{coverage:.1f}%[/red]"
 
             summary_table = Table(show_header=True, header_style="bold magenta")

@@ -71,9 +71,12 @@ _TRANSPORT_ONLY_SETTINGS = frozenset({"timeout"})
 
 def _content_settings(model_settings: ModelSettings | None) -> dict[str, Any] | None:
     """Return the content-affecting settings, or ``None`` if there are none."""
+    log.debug(">>> Entering _content_settings(model_settings=%s)", model_settings)
     if not model_settings:
         return None
     content = {k: v for k, v in model_settings.items() if k not in _TRANSPORT_ONLY_SETTINGS}
+    log.debug("_content_settings(model_settings=%s): content → %s", model_settings, content)
+    log.debug("<<< Exiting _content_settings(model_settings=%s)", model_settings)
     return content or None
 
 
@@ -86,23 +89,30 @@ def _strip_volatile(messages_dump: list[dict[str, Any]]) -> list[dict[str, Any]]
     never recursed into, so an argument legitimately named ``run_id`` still
     affects the fingerprint.
     """
+    log.debug(">>> Entering _strip_volatile(messages_dump=%s)", messages_dump)
     stripped = []
+    log.debug("_strip_volatile(messages_dump=%s): stripped → %s", messages_dump, stripped)
     for message in messages_dump:
         cleaned = {k: v for k, v in message.items() if k not in _VOLATILE_MESSAGE_KEYS}
+        log.debug("_strip_volatile(messages_dump=%s): cleaned → %s", messages_dump, cleaned)
         if isinstance(cleaned.get("parts"), list):
             cleaned["parts"] = [
                 {k: v for k, v in part.items() if k != "timestamp"} if isinstance(part, dict) else part
                 for part in cleaned["parts"]
             ]
         stripped.append(cleaned)
+    log.debug("<<< Exiting _strip_volatile(messages_dump=%s)", messages_dump)
     return stripped
 
 
 def _digest(payload: Any) -> str:
+    log.debug(">>> Entering _digest(payload=%s)", payload)
     # No ``default=`` fallback: a non-JSON-serializable value must raise so the
     # callers degrade to an unverifiable (None) fingerprint instead of hashing
     # process-local reprs like ``<object at 0x...>`` that never match on retry.
     canonical = json.dumps(payload, sort_keys=True)
+    log.debug("_digest(payload=%s): canonical → %s", payload, canonical)
+    log.debug("<<< Exiting _digest(payload=%s)", payload)
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
@@ -151,9 +161,12 @@ def fingerprint_tool_call(name: str, tool_args: dict[str, Any], tool_call_id: st
     stable under faithful replay but regenerated whenever a live model call
     replaces a cached response -- chaining invalidation to downstream tool steps.
     """
+    log.debug(">>> Entering fingerprint_tool_call(name=%s,tool_args=%s,tool_call_id=%s)", name, tool_args, tool_call_id)
     try:
+        log.debug("<<< Exiting fingerprint_tool_call(name=%s,tool_args=%s,tool_call_id=%s)", name, tool_args, tool_call_id)
         return _digest({"name": name, "args": tool_args, "tool_call_id": tool_call_id})
     except (TypeError, ValueError):
+        log.debug("fingerprint_tool_call(name=%s,tool_args=%s,tool_call_id=%s): tool → %s", name, tool_args, tool_call_id, tool)
         log.warning(
             "Durable: could not fingerprint tool call; cached results for this "
             "step replay without verification",

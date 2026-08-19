@@ -31,6 +31,8 @@ from airflow.providers.microsoft.azure.triggers.data_factory import ADFPipelineR
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
@@ -74,9 +76,17 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
     @cached_property
     def hook(self):
         """Create and return an AzureDataFactoryHook (cached)."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
+        logger.debug("poke(self=%s,context=%s): run_id → %s", self, context, run_id)
+        logger.debug("poke(self=%s,context=%s): resource_group_name → %s", self, context, resource_group_name)
+        logger.debug("poke(self=%s,context=%s): factory_name → %s", self, context, factory_name)
+        logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
+        logger.debug("poke(context=%s): message → %s", context, message)
         return AzureDataFactoryHook(azure_data_factory_conn_id=self.azure_data_factory_conn_id)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         pipeline_run_status = self.hook.get_pipeline_run_status(
             run_id=self.run_id,
             resource_group_name=self.resource_group_name,
@@ -91,6 +101,7 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
             message = f"Pipeline run {self.run_id} has been cancelled."
             raise AzureDataFactoryPipelineRunException(message)
 
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return pipeline_run_status == AzureDataFactoryPipelineRunStatus.SUCCEEDED
 
     def execute(self, context: Context) -> None:
@@ -100,6 +111,17 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
         In deferrable mode, the polling is deferred to the triggerer. Otherwise
         the sensor waits synchronously.
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(context=%s): azure_data_factory_conn_id → %s", context, azure_data_factory_conn_id)
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): resource_group_name → %s", self, context, resource_group_name)
+        logger.debug("execute(self=%s,context=%s): azure_data_factory_conn_id → %s", self, context, azure_data_factory_conn_id)
+        logger.debug("execute(self=%s,context=%s): factory_name → %s", self, context, factory_name)
+        logger.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+        logger.debug("execute(self=%s,context=%s): run_id → %s", self, context, run_id)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("execute(context=%s): timeout → %s", context, timeout)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         else:
@@ -115,6 +137,7 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -122,8 +145,10 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event:
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
+        logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return None

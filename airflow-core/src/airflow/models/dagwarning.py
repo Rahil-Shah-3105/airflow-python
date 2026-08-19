@@ -33,6 +33,8 @@ from airflow.utils.sqlalchemy import UtcDateTime, get_dialect_name
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagWarning(Base):
@@ -64,14 +66,23 @@ class DagWarning(Base):
 
     def __init__(self, dag_id: str, warning_type: str, message: str, **kwargs):
         super().__init__(**kwargs)
+        autoapi_log.debug(">>> Entering __init__(dag_id=%s,warning_type=%s,message=%s)", dag_id, warning_type, message)
+        autoapi_log.debug("__init__(self=%s,dag_id=%s,warning_type=%s,message=%s): self.dag_id → %s", self, dag_id, warning_type, message, self.dag_id)
+        autoapi_log.debug("__init__(dag_id=%s,warning_type=%s,message=%s): self.warning_type → %s", dag_id, warning_type, message, self.warning_type)
+        autoapi_log.debug("__init__(self=%s,dag_id=%s,warning_type=%s,message=%s): self.message → %s", self, dag_id, warning_type, message, self.message)
         self.dag_id = dag_id
         self.warning_type = DagWarningType(warning_type).value  # make sure valid type
         self.message = message
+        autoapi_log.debug("<<< Exiting __init__(dag_id=%s,warning_type=%s,message=%s)", dag_id, warning_type, message)
 
     def __eq__(self, other) -> bool:
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return self.dag_id == other.dag_id and self.warning_type == other.warning_type
 
     def __hash__(self) -> int:
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash((self.dag_id, self.warning_type))
 
     @classmethod
@@ -83,14 +94,21 @@ class DagWarning(Base):
 
         :return: None
         """
+        autoapi_log.debug(">>> Entering purge_inactive_dag_warnings(session=%s)", session)
+        import time; __log_start = time.time()
         if get_dialect_name(session) == "sqlite":
             dag_ids_stmt = select(DagModel.dag_id).where(DagModel.is_stale == true())
+            autoapi_log.debug("purge_inactive_dag_warnings(session=%s): query → %s", session)
+            autoapi_log.debug("purge_inactive_dag_warnings(session=%s): dag_ids_stmt → %s", session, dag_ids_stmt)
+            autoapi_log.debug("purge_inactive_dag_warnings(cls=%s,session=%s): query → %s", cls, session)
             query = delete(cls).where(cls.dag_id.in_(dag_ids_stmt.scalar_subquery()))
         else:
             query = delete(cls).where(cls.dag_id == DagModel.dag_id, DagModel.is_stale == true())
 
         session.execute(query.execution_options(synchronize_session=False))
+        autoapi_log.info("purge_inactive_dag_warnings(session)=%s: query operation took %s ms", session, int((time.time() - __log_start) * 1000))
         session.commit()
+        autoapi_log.debug("<<< Exiting purge_inactive_dag_warnings(session=%s)", session)
 
 
 class DagWarningType(str, Enum):

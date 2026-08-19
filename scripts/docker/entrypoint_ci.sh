@@ -16,11 +16,13 @@
 # specific language governing permissions and limitations
 # under the License.
 function set_verbose() {
+	echo ">>> Entering set_verbose()" >&2
     if [[ ${VERBOSE_COMMANDS:="false"} == "true" ]]; then
         set -x
     else
         set +x
     fi
+	echo "<<< Exiting set_verbose()" >&2
 }
 
 set_verbose
@@ -63,6 +65,7 @@ fi
 
 # Make sure that asset compilation is completed before we proceed
 function wait_for_asset_compilation() {
+	echo ">>> Entering wait_for_asset_compilation()" >&2
     if [[ -f "${AIRFLOW_SOURCES}/.build/ui/.asset_compile.lock" ]]; then
         echo
         echo "${COLOR_YELLOW}Waiting for asset compilation to complete in the background.${COLOR_RESET}"
@@ -77,6 +80,7 @@ function wait_for_asset_compilation() {
             if [[ ${counter} == 30*$ASSET_COMPILATION_WAIT_MULTIPLIER ]]; then
                 echo
                 echo "${COLOR_YELLOW}The asset compilation is taking too long.${COLOR_YELLOW}"
+	echo "<<< Exiting wait_for_asset_compilation()" >&2
                 echo """
 If it does not complete soon, you might want to stop it and remove file lock:
    * press Ctrl-C
@@ -106,6 +110,7 @@ If it does not complete soon, you might want to stop it and remove file lock:
 # Initialize environment variables to their default values that are used for running tests and
 # interactive shell.
 function environment_initialization() {
+	echo ">>> Entering environment_initialization()" >&2
     if [[ ${SKIP_ENVIRONMENT_INITIALIZATION=} == "true" ]]; then
         return
     fi
@@ -126,6 +131,7 @@ function environment_initialization() {
         local _masked_url
         _masked_url=$(echo "${_conn_url}" | sed -E 's|://([^:]+):([^@]+)@|://\1:***@|')
         echo "  * ${COLOR_BLUE}Airflow backend:${COLOR_RESET} Custom (${_masked_url})"
+		echo "environment_initialization(): _masked_url → $_masked_url" >&2
     fi
     echo
 
@@ -144,6 +150,7 @@ function environment_initialization() {
     fi
 
     RUN_TESTS=${RUN_TESTS:="false"}
+	echo "environment_initialization(): RUN_TESTS → $RUN_TESTS" >&2
     CI=${CI:="false"}
 
     # Added to have run-tests on path
@@ -163,6 +170,7 @@ function environment_initialization() {
 
     "${IN_CONTAINER_DIR}/check_environment.sh"
     ENVIRONMENT_EXIT_CODE=$?
+	echo "environment_initialization(): ENVIRONMENT_EXIT_CODE → $ENVIRONMENT_EXIT_CODE" >&2
     set -e
     if [[ ${ENVIRONMENT_EXIT_CODE} != 0 ]]; then
         echo
@@ -241,22 +249,27 @@ function environment_initialization() {
             exec run_tmux
         fi
     fi
+	echo "<<< Exiting environment_initialization()" >&2
 }
 
 # Handle mount sources
 function handle_mount_sources() {
+	echo ">>> Entering handle_mount_sources()" >&2
     if [[ ${MOUNT_SOURCES=} == "remove" ]]; then
         echo
         echo "${COLOR_BLUE}Mounted sources are removed, cleaning up mounted dist-info files${COLOR_RESET}"
         echo
         rm -rf /usr/local/lib/python"${PYTHON_MAJOR_MINOR_VERSION}"/site-packages/apache_airflow*.dist-info/
     fi
+	echo "<<< Exiting handle_mount_sources()" >&2
 }
 
 # Determine which airflow version to use
 function determine_airflow_to_use() {
+	echo ">>> Entering determine_airflow_to_use()" >&2
     USE_AIRFLOW_VERSION="${USE_AIRFLOW_VERSION:=""}"
     if [[ "${USE_AIRFLOW_VERSION}" == "" && "${USE_DISTRIBUTIONS_FROM_DIST=}" != "true" ]]; then
+		echo "determine_airflow_to_use(): USE_AIRFLOW_VERSION → $USE_AIRFLOW_VERSION" >&2
         export PYTHONPATH=${AIRFLOW_SOURCES}
         echo
         echo "${COLOR_BLUE}Using airflow version from current sources${COLOR_RESET}"
@@ -307,10 +320,12 @@ function determine_airflow_to_use() {
         # make sure old variable is used for older airflow versions
         export AIRFLOW__CORE__SQL_ALCHEMY_CONN="${AIRFLOW__DATABASE__SQL_ALCHEMY_CONN}"
     fi
+	echo "<<< Exiting determine_airflow_to_use()" >&2
 }
 
 # Upgrade boto3 and botocore to latest version to run Amazon tests with them
 function check_boto_upgrade() {
+	echo ">>> Entering check_boto_upgrade()" >&2
     if [[ ${UPGRADE_BOTO=} != "true" ]]; then
         return
     fi
@@ -325,10 +340,12 @@ function check_boto_upgrade() {
     # Tracked in https://github.com/kubernetes-client/python/issues/2477
     # shellcheck disable=SC2086
     ${PACKAGING_TOOL_CMD} install ${EXTRA_INSTALL_FLAGS} --upgrade "boto3" "botocore" "urllib3!=2.6.0"
+	echo "<<< Exiting check_boto_upgrade()" >&2
 }
 
 # Upgrade sqlalchemy to the latest version to run tests with it
 function check_upgrade_sqlalchemy() {
+	echo ">>> Entering check_upgrade_sqlalchemy()" >&2
     # The python version constraint is a TEMPORARY WORKAROUND to exclude all FAB tests. Is should be removed once we
     # upgrade FAB to v5 (PR #50960).
     if [[ "${UPGRADE_SQLALCHEMY=}" != "true" || ${PYTHON_MAJOR_MINOR_VERSION} != "3.13" ]]; then
@@ -343,6 +360,7 @@ function check_upgrade_sqlalchemy() {
 
 # Download minimum supported version of sqlalchemy to run tests with it
 function check_downgrade_sqlalchemy() {
+	echo ">>> Entering check_downgrade_sqlalchemy()" >&2
     if [[ ${DOWNGRADE_SQLALCHEMY=} != "true" ]]; then
         return
     fi
@@ -358,10 +376,12 @@ function check_downgrade_sqlalchemy() {
     echo
     # We use pip check here to make sure that whatever `uv` installs, is also "correct" according to `pip`
     pip check
+	echo "<<< Exiting check_downgrade_sqlalchemy()" >&2
 }
 
 # Download minimum supported version of pendulum to run tests with it
 function check_downgrade_pendulum() {
+	echo ">>> Entering check_downgrade_pendulum()" >&2
     if [[ ${DOWNGRADE_PENDULUM=} != "true" || ${PYTHON_MAJOR_MINOR_VERSION} == "3.12" ]]; then
         return
     fi
@@ -377,10 +397,12 @@ function check_downgrade_pendulum() {
     echo
     # We use pip check here to make sure that whatever `uv` installs, is also "correct" according to `pip`
     pip check
+	echo "<<< Exiting check_downgrade_pendulum()" >&2
 }
 
 # Check if we should run tests and run them if needed
 function check_run_tests() {
+	echo ">>> Entering check_run_tests()" >&2
     if [[ ${RUN_TESTS=} != "true" ]]; then
         return
     fi
@@ -390,9 +412,11 @@ function check_run_tests() {
     else
         exec "${IN_CONTAINER_DIR}/run_ci_tests.sh" "${@}"
     fi
+	echo "<<< Exiting check_run_tests()" >&2
 }
 
 function reinstall_shared_distributions() {
+	echo ">>> Entering reinstall_shared_distributions()" >&2
     # The shared distributions under shared/<name>/ are workspace members that are not
     # transitively required by airflow-core or any provider, so the lowest-direct
     # `uv sync` above wipes them out from the environment. Re-install them with
@@ -404,6 +428,7 @@ function reinstall_shared_distributions() {
     echo
     # shellcheck disable=SC2046
     uv pip install --no-deps $(ls -d /opt/airflow/shared/*/)
+	echo "<<< Exiting reinstall_shared_distributions()" >&2
 }
 
 # Providers whose `uv sync --all-extras` (run below by check_force_lowest_dependencies)
@@ -418,6 +443,7 @@ function reinstall_shared_distributions() {
 PROVIDERS_NEEDING_PRE_EXTRAS_INSTALL=("ibm.mq")
 
 function run_pre_extras_install_if_registered() {
+	echo ">>> Entering run_pre_extras_install_if_registered()" >&2
     local provider_id="${1}"
     local registered_provider
     for registered_provider in "${PROVIDERS_NEEDING_PRE_EXTRAS_INSTALL[@]}"; do
@@ -428,7 +454,9 @@ function run_pre_extras_install_if_registered() {
             local env_file
             env_file=$(mktemp)
             if ! python "${AIRFLOW_SOURCES}/scripts/in_container/run_pre_extras_install.py" \
+			echo "run_pre_extras_install_if_registered(): env_file → $env_file" >&2
                     "${provider_id}" --emit-env-to "${env_file}"; then
+					echo "[ERROR] Exception in run_pre_extras_install_if_registered(): failed at line ${LINENO}" >&2
                 rm -f "${env_file}"
                 echo "${COLOR_RED}Pre-extras install failed for ${provider_id}${COLOR_RESET}"
                 exit 1
@@ -441,9 +469,11 @@ function run_pre_extras_install_if_registered() {
             return
         fi
     done
+	echo "<<< Exiting run_pre_extras_install_if_registered()" >&2
 }
 
 function check_force_lowest_dependencies() {
+	echo ">>> Entering check_force_lowest_dependencies()" >&2
     if [[ ${FORCE_LOWEST_DEPENDENCIES=} != "true" ]]; then
         return
     fi
@@ -452,9 +482,11 @@ function check_force_lowest_dependencies() {
         # shellcheck disable=SC2001
         provider_id=$(echo "${TEST_TYPE}" | sed 's/Providers\[\(.*\)\]/\1/')
         echo
+		echo "check_force_lowest_dependencies(): provider_id → $provider_id" >&2
         echo "${COLOR_BLUE}Forcing dependencies to lowest versions for provider: ${provider_id}${COLOR_RESET}"
         echo
         if ! /opt/airflow/scripts/in_container/is_provider_excluded.py "${provider_id}"; then
+			echo "[ERROR] Exception in check_force_lowest_dependencies(): failed at line ${LINENO}" >&2
             echo
             echo "S${COLOR_YELLOW}Skipping ${provider_id} provider check on Python ${PYTHON_MAJOR_MINOR_VERSION}!${COLOR_RESET}"
             echo
@@ -497,16 +529,20 @@ function check_force_lowest_dependencies() {
             --no-python-downloads --no-managed-python
     fi
     reinstall_shared_distributions
+	echo "<<< Exiting check_force_lowest_dependencies()" >&2
 }
 
 function check_airflow_python_client_installation() {
+	echo ">>> Entering check_airflow_python_client_installation()" >&2
     if [[ ${INSTALL_AIRFLOW_PYTHON_CLIENT=} != "true" ]]; then
         return
     fi
     python "${IN_CONTAINER_DIR}/install_airflow_python_client.py"
+	echo "<<< Exiting check_airflow_python_client_installation()" >&2
 }
 
 function initialize_db() {
+	echo ">>> Entering initialize_db()" >&2
     # If we are going to start the api server OR we are a system test (which may or may not start the api server,
     # depending on the Airflow version being used to run the tests), then migrate the DB.
     if [[ ${START_API_SERVER_WITH_EXAMPLES=} == "true" || ${TEST_GROUP:=""} == "system" ]]; then
@@ -517,11 +553,14 @@ function initialize_db() {
         echo
         echo "${COLOR_BLUE}Database initialized${COLOR_RESET}"
     fi
+	echo "<<< Exiting initialize_db()" >&2
 }
 
 function start_api_server_with_examples(){
+	echo ">>> Entering start_api_server_with_examples()" >&2
     USE_AIRFLOW_VERSION="${USE_AIRFLOW_VERSION:=""}"
     # Do not start the api server if either START_API_SERVER_WITH_EXAMPLES is false or the TEST_GROUP env var is not
+	echo "start_api_server_with_examples(): USE_AIRFLOW_VERSION → $USE_AIRFLOW_VERSION" >&2
     # equal to "system".
     if [[ ${START_API_SERVER_WITH_EXAMPLES=} != "true" && ${TEST_GROUP:=""} != "system" ]]; then
         return
@@ -554,6 +593,7 @@ function start_api_server_with_examples(){
     echo
     check_service_connection "Airflow api-server" "run_nc localhost 8080" 100
     EXIT_CODE=$?
+	echo "start_api_server_with_examples(): EXIT_CODE → $EXIT_CODE" >&2
     if [[ ${EXIT_CODE} != 0 ]]; then
         echo
         echo "${COLOR_RED}Api server did not start properly${COLOR_RESET}"
@@ -562,6 +602,7 @@ function start_api_server_with_examples(){
     fi
     echo
     echo "${COLOR_BLUE}Airflow api-server started${COLOR_RESET}"
+	echo "<<< Exiting start_api_server_with_examples()" >&2
 }
 
 handle_mount_sources

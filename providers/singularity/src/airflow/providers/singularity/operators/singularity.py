@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SingularityOperator(BaseOperator):
@@ -96,8 +98,10 @@ class SingularityOperator(BaseOperator):
         self.container = None
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Preparing Singularity container %s", self.image)
         self.cli = Client
+        logger.debug("execute(self=%s,context=%s): self.cli → %s", self, context, self.cli)
 
         if not self.command:
             raise AirflowException("You must define a command.")
@@ -112,12 +116,14 @@ class SingularityOperator(BaseOperator):
             # If we need to stream result for the user, returns lines
             if isinstance(image, list):
                 lines = image.pop()
+                logger.debug("execute(self=%s,context=%s): lines → %s", self, context, lines)
                 image = image[0]
                 for line in lines:
                     self.log.info(line)
 
             # Update the image to be a filepath on the system
             self.image = image
+            logger.debug("execute(self=%s,context=%s): self.image → %s", self, context, self.image)
 
         # Prepare list of binds
         for bind in self.volumes:
@@ -159,22 +165,29 @@ class SingularityOperator(BaseOperator):
         # If the container failed, raise the exception
         if result["return_code"] != 0:
             message = result["message"]
+            logger.debug("execute(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(f"Singularity failed: {message}")
 
         self.log.info("Output from command %s", result["message"])
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def _get_command(self) -> Any | None:
+        logger.debug(">>> Entering _get_command()")
         if self.command is not None and self.command.strip().startswith("["):  # type: ignore
             commands = ast.literal_eval(self.command)
+            logger.debug("_get_command(self=%s): commands → %s", self, commands)
         else:
             commands = self.command
+        logger.debug("<<< Exiting _get_command()")
         return commands
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         if self.instance is not None:
             self.log.info("Stopping Singularity instance")
             self.instance.stop()
 
             # If an image exists, clean it up
             if self.auto_remove and os.path.exists(self.image):
+                logger.debug("<<< Exiting on_kill()")
                 shutil.rmtree(self.image)

@@ -65,30 +65,38 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 PaginationCallable = Callable[..., tuple[str, dict[str, Any] | None]]
 
 
 def execute_callable(func: Callable, *args: Any, **kwargs: Any) -> Any:
     """Dynamically call a function by matching its signature to provided args/kwargs."""
+    logger.debug(">>> Entering execute_callable(func=%s)", func)
     sig = inspect.signature(func)
+    logger.debug("execute_callable(func=%s): sig → %s", func, sig)
     accepts_kwargs = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+    logger.debug("execute_callable(func=%s): accepts_kwargs → %s", func, accepts_kwargs)
 
     if not accepts_kwargs:
         # Only pass arguments the function explicitly declares
         filtered_kwargs = {k: v for k, v in kwargs.items() if k in sig.parameters}
+        logger.debug("execute_callable(func=%s): filtered_kwargs → %s", func, filtered_kwargs)
     else:
         filtered_kwargs = kwargs
 
     try:
         sig.bind(*args, **filtered_kwargs)
     except TypeError as err:
+        logger.error("Exception in execute_callable(func=%s): %s", func, str(err), exc_info=True)
         raise TypeError(
             f"Failed to bind arguments to function {func.__name__}: {err}\n"
             f"Expected parameters: {list(sig.parameters.keys())}\n"
             f"Provided kwargs: {list(kwargs.keys())}"
         ) from err
 
+    logger.debug("<<< Exiting execute_callable(func=%s)", func)
     return func(*args, **filtered_kwargs)
 
 
@@ -104,14 +112,20 @@ class CachedAsyncTokenCredential(AsyncTokenCredential):  # type: ignore[misc]
     """
 
     def __init__(self, credential: ClientSecretCredential | CertificateCredential):
+        logger.debug(">>> Entering __init__(credential=<redacted>)")
         self._credential = credential
+        logger.debug("__init__(self=%s,credential=<redacted>): self._credential → %s", self, self._credential)
+        logger.debug("<<< Exiting __init__(credential=<redacted>)")
 
     @property
     def _transport(self) -> RequestsTransport:
+        logger.debug(">>> Entering _transport()")
+        logger.debug("<<< Exiting _transport()")
         return self._credential._client._pipeline._transport
 
     @property
     def closed(self) -> bool:
+        logger.debug(">>> Entering closed()")
         # _closed is set to True by AioHttpTransport.close(); check it first as it
         # is authoritative even when _has_been_opened is still False.
         if getattr(self._transport, "_closed", False):
@@ -120,9 +134,12 @@ class CachedAsyncTokenCredential(AsyncTokenCredential):  # type: ignore[misc]
             return False
         if self._transport.session is not None:
             return self._transport.session.closed
+        logger.debug("<<< Exiting closed()")
         return True
 
     async def __aenter__(self) -> AsyncTokenCredential:
+        logger.debug(">>> Entering __aenter__()")
+        logger.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(
@@ -134,25 +151,35 @@ class CachedAsyncTokenCredential(AsyncTokenCredential):  # type: ignore[misc]
         await self.close()
 
     async def get_token(self, *args: Any, **kwargs: Any) -> Any:
+        logger.debug(">>> Entering get_token()")
+        logger.debug("<<< Exiting get_token()")
         return await self._credential.get_token(*args, **kwargs)
 
     async def get_token_info(self, *args: Any, **kwargs: Any) -> Any:
+        logger.debug(">>> Entering get_token_info()")
+        logger.debug("<<< Exiting get_token_info()")
         return await self._credential.get_token_info(*args, **kwargs)  # type: ignore[union-attr]
 
     async def close(self) -> None:
         """Intentionally a no-op — the credential session is closed when the adapter is evicted."""
+        logger.debug(">>> Entering close()")
 
+        logger.debug("<<< Exiting close()")
 
 class DefaultResponseHandler(ResponseHandler):
     """DefaultResponseHandler returns JSON payload or content in bytes or response headers."""
 
     @staticmethod
     def get_value(response: Response) -> Any:
+        logger.debug(">>> Entering get_value(response=%s)", response)
         with suppress(JSONDecodeError, UnicodeDecodeError):
+            logger.error("Exception in get_value(response=%s)", response, exc_info=True)
             return response.json()
         content = response.content
+        logger.debug("get_value(response=%s): content → %s", response, content)
         if not content:
             return {key: value for key, value in response.headers.items()}
+        logger.debug("<<< Exiting get_value(response=%s)", response)
         return content
 
     async def handle_response_async(
@@ -225,6 +252,7 @@ class KiotaRequestAdapterHook(BaseHook):
 
     def _ensure_protocol(self, host: str | None, schema: str = "https") -> str | None:
         """Ensure URL has http:// or https:// protocol prefix."""
+        logger.debug(">>> Entering _ensure_protocol(host=%s,schema=%s)", host, schema)
         if not host:
             return None
 
@@ -237,6 +265,7 @@ class KiotaRequestAdapterHook(BaseHook):
             host,
             schema,
         )
+        logger.debug("<<< Exiting _ensure_protocol(host=%s,schema=%s)", host, schema)
         return f"{schema}://{host}"
 
     @classmethod
@@ -273,6 +302,7 @@ class KiotaRequestAdapterHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["extra"],
             "relabeling": {
@@ -285,6 +315,7 @@ class KiotaRequestAdapterHook(BaseHook):
                 "port": 443,
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     @staticmethod
     def resolve_api_version_from_value(
@@ -295,36 +326,49 @@ class KiotaRequestAdapterHook(BaseHook):
         return api_version or default
 
     def get_api_version(self, config: dict) -> str:
+        logger.debug(">>> Entering get_api_version(config=%s)", config)
+        logger.debug("<<< Exiting get_api_version(config=%s)", config)
         return self.api_version or self.resolve_api_version_from_value(
             config.get("api_version"), APIVersion.v1.value
         )  # type: ignore
 
     def get_host(self, connection: Connection) -> str:
+        logger.debug(">>> Entering get_host(connection=%s)", connection)
         if not self.host:
             if connection.schema and connection.host:
                 return f"{connection.schema}://{connection.host}"
             return NationalClouds.Global.value
 
         schema = connection.schema or "https"
+        logger.debug("get_host(self=%s,connection=%s): schema → %s", self, connection, schema)
+        logger.debug("<<< Exiting get_host(connection=%s)", connection)
         return cast("str", self._ensure_protocol(self.host, schema))
 
     def get_base_url(self, host: str, api_version: str, config: dict) -> str:
+        logger.debug(">>> Entering get_base_url(host=%s,api_version=%s,config=%s)", host, api_version, config)
         base_url = config.get("base_url", urljoin(host, api_version)).strip()
+        logger.debug("get_base_url(host=%s,api_version=%s,config=%s): base_url → %s", host, api_version, config, base_url)
+        logger.debug("get_base_url(self=%s,host=%s,api_version=%s,config=%s): base_url → %s", self, host, api_version, config, base_url)
 
         if not base_url.endswith("/"):
             return f"{base_url}/"
+        logger.debug("<<< Exiting get_base_url(host=%s,api_version=%s,config=%s)", host, api_version, config)
         return base_url
 
     @staticmethod
     def format_no_proxy_url(url: str) -> str:
+        logger.debug(">>> Entering format_no_proxy_url(url=%s)", url)
         if "://" not in url:
             return f"all://{url}"
+        logger.debug("<<< Exiting format_no_proxy_url(url=%s)", url)
         return url
 
     @classmethod
     def to_httpx_proxies(cls, proxies: dict | None) -> dict | None:
+        logger.debug(">>> Entering to_httpx_proxies(proxies=%s)", proxies)
         if proxies:
             proxies = proxies.copy()
+            logger.debug("to_httpx_proxies(proxies=%s): proxies → %s", proxies, proxies)
             if proxies.get("http"):
                 proxies["http://"] = AsyncHTTPTransport(proxy=proxies.pop("http"))
             if proxies.get("https"):
@@ -333,30 +377,38 @@ class KiotaRequestAdapterHook(BaseHook):
                 for url in proxies.pop("no", "").split(","):
                     proxies[cls.format_no_proxy_url(url.strip())] = None
             return proxies
+        logger.debug("<<< Exiting to_httpx_proxies(proxies=%s)", proxies)
         return None
 
     def to_msal_proxies(self, authority: str | None, proxies: dict | None) -> dict | None:
+        logger.debug(">>> Entering to_msal_proxies(authority=%s,proxies=%s)", authority, proxies)
         self.log.debug("authority: %s", authority)
         if authority and proxies:
             no_proxies = proxies.get("no")
+            logger.debug("to_msal_proxies(self=%s,authority=%s,proxies=%s): no_proxies → %s", self, authority, proxies, no_proxies)
             self.log.debug("no_proxies: %s", no_proxies)
             if no_proxies:
                 for url in no_proxies.split(","):
                     self.log.info("url: %s", url)
                     domain_name = urlparse(url).path.replace("*", "")
+                    logger.debug("to_msal_proxies(self=%s,authority=%s,proxies=%s): domain_name → %s", self, authority, proxies, domain_name)
                     self.log.debug("domain_name: %s", domain_name)
                     if authority.endswith(domain_name):
                         return None
             return proxies
         if proxies:
             return proxies
+        logger.debug("<<< Exiting to_msal_proxies(authority=%s,proxies=%s)", authority, proxies)
         return None
 
     @staticmethod
     def get_allowed_hosts(authority: str | None, config: dict) -> list[str]:
+        logger.debug(">>> Entering get_allowed_hosts(authority=%s,config=%s)", authority, config)
         allowed_hosts = config.get("allowed_hosts", authority)
+        logger.debug("get_allowed_hosts(authority=%s,config=%s): allowed_hosts → %s", authority, config, allowed_hosts)
         if not allowed_hosts:
             return []
+        logger.debug("<<< Exiting get_allowed_hosts(authority=%s,config=%s)", authority, config)
         return [host for host in allowed_hosts.split(",") if host]
 
     def _build_request_adapter(self, connection) -> tuple[str, RequestAdapter]:
@@ -438,8 +490,11 @@ class KiotaRequestAdapterHook(BaseHook):
         .. warning::
            This method is deprecated. Use :meth:`get_async_conn` instead.
         """
+        logger.debug(">>> Entering get_conn()")
         if not self.conn_id:
             raise AirflowException("Failed to create the KiotaRequestAdapterHook. No conn_id provided!")
+            logger.debug("get_conn(self=%s): stacklevel → %s", self, stacklevel)
+            logger.debug("get_conn(self=%s): category → %s", self, category)
 
         warnings.warn(
             "get_conn is deprecated, please use the async get_async_conn method!",
@@ -451,27 +506,38 @@ class KiotaRequestAdapterHook(BaseHook):
 
         if not request_adapter:
             connection = self.get_connection(conn_id=self.conn_id)
+            logger.debug("get_conn(self=%s): connection → %s", self, connection)
+            logger.debug("get_conn(): connection → %s", connection)
             api_version, request_adapter = self._build_request_adapter(connection)
             self.cached_request_adapters[self.conn_id] = (api_version, request_adapter)
         self.api_version = api_version
+        logger.debug("get_conn(self=%s): self.api_version → %s", self, self.api_version)
+        logger.debug("<<< Exiting get_conn()")
         return request_adapter
 
     @staticmethod
     def _is_http_client_closed(request_adapter: RequestAdapter) -> bool:
         """Return True when the underlying httpx AsyncClient has been closed."""
+        logger.debug(">>> Entering _is_http_client_closed(request_adapter=%s)", request_adapter)
         adapter = cast("HttpxRequestAdapter", request_adapter)
+        logger.debug("_is_http_client_closed(request_adapter=%s): adapter → %s", request_adapter, adapter)
 
         if adapter._http_client.is_closed:
             return True
 
         provider = cast("BaseBearerTokenAuthenticationProvider", adapter._authentication_provider)
+        logger.debug("_is_http_client_closed(request_adapter=%s): provider → %s", request_adapter, provider)
         access_token_provider = cast("AzureIdentityAccessTokenProvider", provider.access_token_provider)
+        logger.debug("_is_http_client_closed(request_adapter=%s): access_token_provider → %s", request_adapter, access_token_provider)
         credential = cast("CachedAsyncTokenCredential", access_token_provider._credentials)
+        logger.debug("_is_http_client_closed(request_adapter=%s): credential → %s", request_adapter, credential)
 
+        logger.debug("<<< Exiting _is_http_client_closed(request_adapter=%s)", request_adapter)
         return credential.closed
 
     async def get_async_conn(self) -> RequestAdapter:
         """Initiate a new RequestAdapter connection asynchronously."""
+        logger.debug(">>> Entering get_async_conn()")
         if not self.conn_id:
             raise AirflowException("Failed to create the KiotaRequestAdapterHook. No conn_id provided!")
 
@@ -484,23 +550,30 @@ class KiotaRequestAdapterHook(BaseHook):
             )
             self.cached_request_adapters.pop(self.conn_id, None)
             request_adapter = None
+            logger.debug("get_async_conn(self=%s): request_adapter → %s", self, request_adapter)
 
         if not request_adapter:
             connection = await get_async_connection(conn_id=self.conn_id)
+            logger.debug("get_async_conn(self=%s): connection → %s", self, connection)
             api_version, request_adapter = self._build_request_adapter(connection)
             self.cached_request_adapters[self.conn_id] = (api_version, request_adapter)
 
         self.api_version = api_version
+        logger.debug("get_async_conn(self=%s): self.api_version → %s", self, self.api_version)
         # The pagination link (e.g. ``@odata.nextLink``) is echoed from the API response and is
         # re-fetched with the connection's bearer token attached. Kiota only scopes that token to
         # ``allowed_hosts``, which defaults to empty (any host) unless configured, so a tampered
         # response could redirect the token off-host. Pin follow-up requests to the configured
         # endpoint's host (CWE-918).
         self.allowed_netloc = urlparse(request_adapter.base_url).netloc
+        logger.debug("<<< Exiting get_async_conn()")
         return request_adapter
 
     def get_proxies(self, config: dict) -> dict | None:
+        logger.debug(">>> Entering get_proxies(config=%s)", config)
         proxies = self.proxies if self.proxies is not None else config.get("proxies", {})
+        logger.debug("get_proxies(config=%s): proxies → %s", config, proxies)
+        logger.debug("get_proxies(self=%s,config=%s): proxies → %s", self, config, proxies)
         if proxies:
             if isinstance(proxies, str):
                 # TODO: Once provider depends on Airflow 2.10 or higher code below won't be needed anymore as
@@ -508,6 +581,7 @@ class KiotaRequestAdapterHook(BaseHook):
                 #       nested json. Make sure to use connection.get_extra_dejson(nested=True) instead of
                 #       connection.extra_dejson.
                 with suppress(JSONDecodeError):
+                    logger.error("Exception in get_proxies(config=%s)", config, exc_info=True)
                     proxies = json.loads(proxies)
                 with suppress(Exception):
                     proxies = literal_eval(proxies)
@@ -516,6 +590,7 @@ class KiotaRequestAdapterHook(BaseHook):
                     f"Proxies must be of type dict, got {type(proxies).__name__} instead!"
                 )
             return proxies
+        logger.debug("<<< Exiting get_proxies(config=%s)", config)
         return None
 
     def get_credentials(
@@ -566,10 +641,13 @@ class KiotaRequestAdapterHook(BaseHook):
 
     def test_connection(self):
         """Test HTTP Connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             asyncio.run(self.run())
             return True, "Connection successfully tested"
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)
 
     @staticmethod
@@ -685,12 +763,16 @@ class KiotaRequestAdapterHook(BaseHook):
         return responses
 
     async def send_request(self, request_info: RequestInformation, response_type: str | None = None):
+        logger.debug(">>> Entering send_request(request_info=%s,response_type=%s)", request_info, response_type)
         conn = await self.get_async_conn()
+        logger.debug("send_request(self=%s,request_info=%s,response_type=%s): conn → %s", self, request_info, response_type, conn)
 
         try:
             self.log.info("Executing url '%s' as '%s'", request_info.url, request_info.http_method)
 
+            logger.debug("send_request(self=%s,request_info=%s,response_type=%s): error_map → %s", self, request_info, response_type, error_map)
             if response_type:
+                logger.debug("<<< Exiting send_request(request_info=%s,response_type=%s)", request_info, response_type)
                 return await conn.send_primitive_async(
                     request_info=request_info,
                     response_type=response_type,
@@ -753,18 +835,23 @@ class KiotaRequestAdapterHook(BaseHook):
 
     @staticmethod
     def normalize_url(url: str) -> str | None:
+        logger.debug(">>> Entering normalize_url(url=%s)", url)
         if url.startswith("/"):
             return url.replace("/", "", 1)
+        logger.debug("<<< Exiting normalize_url(url=%s)", url)
         return url
 
     @staticmethod
     def encoded_query_parameters(query_parameters) -> dict:
+        logger.debug(">>> Entering encoded_query_parameters(query_parameters=%s)", query_parameters)
         if query_parameters:
             return {quote(key): value for key, value in query_parameters.items()}
+        logger.debug("<<< Exiting encoded_query_parameters(query_parameters=%s)", query_parameters)
         return {}
 
     @staticmethod
     def error_mapping() -> dict[str, type[ParsableFactory]]:
+        logger.debug(">>> Entering error_mapping()")
         return {
             "4XX": APIError,  # type: ignore
             "5XX": APIError,  # type: ignore

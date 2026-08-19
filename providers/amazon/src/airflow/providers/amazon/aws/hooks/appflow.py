@@ -23,6 +23,8 @@ from airflow.providers.amazon.aws.utils.waiter_with_logging import wait
 
 if TYPE_CHECKING:
     from mypy_boto3_appflow.client import AppflowClient  # noqa: F401
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AppflowHook(AwsGenericHook["AppflowClient"]):
@@ -40,8 +42,10 @@ class AppflowHook(AwsGenericHook["AppflowClient"]):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "appflow"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def run_flow(
         self,
@@ -81,10 +85,15 @@ class AppflowHook(AwsGenericHook["AppflowClient"]):
         return execution_id
 
     def _log_execution_description(self, flow_name: str, execution_id: str):
+        log.debug(">>> Entering _log_execution_description(flow_name=%s,execution_id=%s)", flow_name, execution_id)
         response_desc = self.conn.describe_flow_execution_records(flowName=flow_name)
+        log.debug("_log_execution_description(self=%s,flow_name=%s,execution_id=%s): response_desc → %s", self, flow_name, execution_id, response_desc)
         last_execs = {fe["executionId"]: fe for fe in response_desc["flowExecutions"]}
+        log.debug("_log_execution_description(self=%s,flow_name=%s,execution_id=%s): last_execs → %s", self, flow_name, execution_id, last_execs)
         exec_details = last_execs[execution_id]
+        log.debug("_log_execution_description(self=%s,flow_name=%s,execution_id=%s): exec_details → %s", self, flow_name, execution_id, exec_details)
         self.log.info("Run complete, execution details: %s", exec_details)
+        log.debug("<<< Exiting _log_execution_description(flow_name=%s,execution_id=%s)", flow_name, execution_id)
 
     def update_flow_filter(self, flow_name: str, filter_tasks, set_trigger_ondemand: bool = False) -> None:
         """
@@ -95,9 +104,13 @@ class AppflowHook(AwsGenericHook["AppflowClient"]):
         :param set_trigger_ondemand: If True, set the trigger to on-demand; otherwise, keep the trigger as is
         :return: None
         """
+        log.debug(">>> Entering update_flow_filter(flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s)", flow_name, filter_tasks, set_trigger_ondemand)
         response = self.conn.describe_flow(flowName=flow_name)
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): response → %s", self, flow_name, filter_tasks, set_trigger_ondemand, response)
         connector_type = response["sourceFlowConfig"]["connectorType"]
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): connector_type → %s", self, flow_name, filter_tasks, set_trigger_ondemand, connector_type)
         tasks = []
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): tasks → %s", self, flow_name, filter_tasks, set_trigger_ondemand, tasks)
 
         # cleanup old filter tasks
         for task in response["tasks"]:
@@ -111,6 +124,11 @@ class AppflowHook(AwsGenericHook["AppflowClient"]):
 
         tasks += filter_tasks  # Add the new filter tasks
 
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): description → %s", self, flow_name, filter_tasks, set_trigger_ondemand, description)
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): triggerConfig → %s", self, flow_name, filter_tasks, set_trigger_ondemand, triggerConfig)
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): sourceFlowConfig → %s", self, flow_name, filter_tasks, set_trigger_ondemand, sourceFlowConfig)
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): destinationFlowConfigList → %s", self, flow_name, filter_tasks, set_trigger_ondemand, destinationFlowConfigList)
+        log.debug("update_flow_filter(self=%s,flow_name=%s,filter_tasks=%s,set_trigger_ondemand=%s): flowName → %s", self, flow_name, filter_tasks, set_trigger_ondemand, flowName)
         if set_trigger_ondemand:
             # Clean up attribute to force on-demand trigger
             del response["triggerConfig"]["triggerProperties"]

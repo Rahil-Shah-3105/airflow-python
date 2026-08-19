@@ -42,6 +42,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.utils.task_log_fetcher import AwsTaskLogFetcher
+    import logging
+log = logging.getLogger(__name__)
 
 
 @runtime_checkable
@@ -66,7 +68,9 @@ class BatchProtocol(Protocol):
 
         :return: an API response to describe jobs
         """
+        log.debug(">>> Entering describe_jobs(jobs=%s)", jobs)
         ...
+        log.debug("<<< Exiting describe_jobs(jobs=%s)", jobs)
 
     def get_waiter(self, waiterName: str) -> botocore.waiter.Waiter:
         """
@@ -92,7 +96,9 @@ class BatchProtocol(Protocol):
             - https://boto3.amazonaws.com/v1/documentation/api/latest/guide/clients.html#waiters
             - https://github.com/boto/botocore/pull/1307
         """
+        log.debug(">>> Entering get_waiter(waiterName=%s)", waiterName)
         ...
+        log.debug("<<< Exiting get_waiter(waiterName=%s)", waiterName)
 
     def submit_job(
         self,
@@ -141,7 +147,9 @@ class BatchProtocol(Protocol):
 
         :return: an API response
         """
+        log.debug(">>> Entering terminate_job(jobId=%s,reason=%s)", jobId, reason)
         ...
+        log.debug("<<< Exiting terminate_job(jobId=%s,reason=%s)", jobId, reason)
 
     def create_compute_environment(self, **kwargs) -> dict:
         """
@@ -152,7 +160,9 @@ class BatchProtocol(Protocol):
         .. seealso::
             - https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/batch/client/create_compute_environment.html
         """
+        log.debug(">>> Entering create_compute_environment()")
         ...
+        log.debug("<<< Exiting create_compute_environment()")
 
 
 # Note that the use of invalid-name parameters should be restricted to the boto3 mappings only;

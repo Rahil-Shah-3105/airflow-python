@@ -35,6 +35,7 @@ abstract class GenerateConstants : DefaultTask() {
     @TaskAction
     fun generate() =
         outputDir.get().file("org/apache/airflow/sdk/slf4j/Constants.kt").asFile.apply {
+			loggers.debug(">>> Entering generate()")
             parentFile.mkdirs()
             writeText(
                 """
@@ -44,6 +45,7 @@ abstract class GenerateConstants : DefaultTask() {
                 internal const val REQUESTED_SLF4J_API_VERSION = "${requestedSlf4jApiVersion.get()}"
                 """.trimIndent() + "\n",
             )
+			loggers.debug("<<< Exiting generate()")
         }
 }
 

@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class CreateAzureAIAgentOperator(BaseOperator):
@@ -117,6 +119,9 @@ class CreateAzureAIAgentOperator(BaseOperator):
     @cached_property
     def hook(self) -> AzureAIAgentsHook:
         """Create and return an AzureAIAgentsHook."""
+        logger.debug(">>> Entering hook()")
+        logger.info("hook(self=%s): endpoint → %s", self, endpoint)
+        logger.debug("<<< Exiting hook()")
         return AzureAIAgentsHook(
             azure_ai_agents_conn_id=self.azure_ai_agents_conn_id,
             endpoint=self.endpoint,
@@ -125,6 +130,9 @@ class CreateAzureAIAgentOperator(BaseOperator):
 
     def execute(self, context: Context) -> dict[str, JsonValue]:
         """Create an Azure AI Hosted agent version and optionally wait for it to become active."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): agent_name → %s", self, context, agent_name)
+        logger.debug("execute(self=%s,context=%s): version → %s", self, context, version)
         self.log.info("Creating Azure AI Hosted agent %s version.", self.agent_name)
         version = self.hook.create_agent_version(
             agent_name=self.agent_name,
@@ -133,7 +141,15 @@ class CreateAzureAIAgentOperator(BaseOperator):
             description=self.description,
             blueprint_reference=self.blueprint_reference,
         )
+        logger.debug("execute(self=%s,context=%s): definition → %s", self, context, definition)
+        logger.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        logger.debug("execute(self=%s,context=%s): description → %s", self, context, description)
+        logger.debug("execute(self=%s,context=%s): blueprint_reference → %s", self, context, blueprint_reference)
+        logger.debug("execute(self=%s,context=%s): agent_version → %s", self, context, agent_version)
         if not self.wait_for_completion:
+            logger.debug("execute(self=%s,context=%s): azure_ai_agents_conn_id → %s", self, context, azure_ai_agents_conn_id)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             return cast("dict[str, JsonValue]", _serialize_resource(version))
         agent_version = _get_agent_version(version)
         if self.deferrable:
@@ -150,17 +166,24 @@ class CreateAzureAIAgentOperator(BaseOperator):
                 ),
                 method_name="execute_complete",
             )
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self._wait_for_version(agent_version=agent_version)
 
     def _wait_for_version(self, *, agent_version: str) -> dict[str, JsonValue]:
         end_time = time.monotonic() + self.timeout
+        logger.debug(">>> Entering _wait_for_version(agent_version=%s)", agent_version)
+        logger.debug("_wait_for_version(self=%s,agent_version=%s): end_time → %s", self, agent_version, end_time)
+        logger.debug("_wait_for_version(self=%s,agent_version=%s): version → %s", self, agent_version, version)
         while True:
             version = self.hook.get_agent_version(agent_name=self.agent_name, agent_version=agent_version)
             status = _get_version_status(version)
+            logger.debug("_wait_for_version(self=%s,agent_version=%s): status → %s", self, agent_version, status)
             if status in VERSION_SUCCESS_STATUSES:
+                logger.debug("<<< Exiting _wait_for_version(agent_version=%s)", agent_version)
                 return cast("dict[str, JsonValue]", _serialize_resource(version))
             if status in VERSION_FAILURE_STATUSES:
                 error = _get_resource_attr(version, "error") or "No error details were returned"
+                logger.debug("_wait_for_version(self=%s,agent_version=%s): error → %s", self, agent_version, error)
                 raise RuntimeError(
                     f"Azure AI Hosted agent {self.agent_name} version {agent_version} failed: {error}."
                 )
@@ -185,15 +208,18 @@ class CreateAzureAIAgentOperator(BaseOperator):
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None) -> dict[str, JsonValue]:
         """Resume after the version trigger completes."""
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise RuntimeError("Trigger returned no event.")
 
         status = event.get("status")
         message = event.get("message", "No message returned from trigger.")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
         if status == "success":
             if "version" not in event:
                 raise RuntimeError("Trigger success event did not include version payload.")
             self.log.info(message)
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return event["version"]
         if status == "timeout":
             raise TimeoutError(message)
@@ -373,19 +399,25 @@ class DeleteAzureAIAgentOperator(BaseOperator):
         return cast("dict[str, JsonValue]", _serialize_resource(delete_response))
 
     def _wait_for_deletion(self) -> None:
+        logger.debug(">>> Entering _wait_for_deletion()")
         end_time = time.monotonic() + self.timeout
+        logger.debug("_wait_for_deletion(self=%s): end_time → %s", self, end_time)
         resource_description = f"agent {self.agent_name}"
+        logger.debug("_wait_for_deletion(self=%s): resource_description → %s", self, resource_description)
         if self.agent_version is not None:
             resource_description += f" version {self.agent_version}"
         while True:
             if self.agent_version is None:
+                logger.debug("_wait_for_deletion(self=%s): agent_name → %s", self, agent_name)
                 is_deleted = self.hook.is_agent_deleted(agent_name=self.agent_name)
+                logger.debug("_wait_for_deletion(self=%s): is_deleted → %s", self, is_deleted)
             else:
                 is_deleted = self.hook.is_agent_version_deleted(
                     agent_name=self.agent_name, agent_version=self.agent_version
                 )
             if is_deleted:
                 self.log.info("Azure AI Hosted %s was deleted.", resource_description)
+                logger.debug("<<< Exiting _wait_for_deletion()")
                 return
             if time.monotonic() >= end_time:
                 raise TimeoutError(f"Timeout waiting for Azure AI Hosted {resource_description} deletion.")

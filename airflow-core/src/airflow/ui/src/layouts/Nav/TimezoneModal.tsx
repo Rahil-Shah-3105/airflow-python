@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { Dialog } from "src/components/ui";
 
 import TimezoneSelector from "./TimezoneSelector";
+const logger = console;
 
 type TimezoneModalProps = {
   readonly isOpen: boolean;
@@ -29,8 +30,10 @@ type TimezoneModalProps = {
 };
 
 const TimezoneModal: React.FC<TimezoneModalProps> = ({ isOpen, onClose }) => {
+logger.debug(`>>> Entering TimezoneModal(isOpen=${isOpen},onClose=${onClose})`);
   const { t: translate } = useTranslation("common");
 
+logger.debug(`<<< Exiting TimezoneModal(isOpen=${isOpen},onClose=${onClose})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={isOpen}>
       <Dialog.Content backdrop>

@@ -56,12 +56,18 @@ log = logging.getLogger(__name__)
 @contextlib.contextmanager
 def _timeout(seconds: float = 1, error_message: str = "Timeout"):
     """Context manager for timing out operations."""
+    log.debug(">>> Entering _timeout(seconds=%s,error_message=%s)", seconds, error_message)
     error_message = error_message + ", PID: " + str(os.getpid())
+    log.debug("_timeout(seconds=%s,error_message=%s): error_message → %s", seconds, error_message, error_message)
+    log.debug("<<< Exiting _timeout(seconds=%s,error_message=%s)", seconds, error_message)
 
     def handle_timeout(signum, frame):
+        log.error("Exception in _timeout(seconds=%s,error_message=%s)", seconds, error_message, exc_info=True)
         log.error("Process timed out, PID: %s", str(os.getpid()))
+        log.debug(">>> Entering handle_timeout(signum=%s,frame=%s)", signum, frame)
         from airflow.sdk.exceptions import AirflowTaskTimeout
 
+        log.debug("<<< Exiting handle_timeout(signum=%s,frame=%s)", signum, frame)
         raise AirflowTaskTimeout(error_message)
 
     try:
@@ -93,6 +99,8 @@ class PythonDagImporter(AbstractDagImporter):
     @classmethod
     def supported_extensions(cls) -> list[str]:
         """Return file extensions handled by this importer (.py and .zip)."""
+        log.debug(">>> Entering supported_extensions()")
+        log.debug("<<< Exiting supported_extensions()")
         return [".py", ".zip"]
 
     def list_dag_files(
@@ -201,7 +209,10 @@ class PythonDagImporter(AbstractDagImporter):
         from airflow.sdk.definitions._internal.contextmanager import DagContext
 
         def sigsegv_handler(signum, frame):
+            log.debug(">>> Entering sigsegv_handler(signum=%s,frame=%s)", signum, frame)
+            log.debug("sigsegv_handler(signum=%s,frame=%s): message → %s", signum, frame, message)
             msg = f"Received SIGSEGV signal while processing {filepath}."
+            log.debug("sigsegv_handler(signum=%s,frame=%s): msg → %s", signum, frame, msg)
             log.error(msg)
             result.errors.append(
                 DagImportError(
@@ -210,6 +221,8 @@ class PythonDagImporter(AbstractDagImporter):
                     error_type="segfault",
                 )
             )
+            log.debug("sigsegv_handler(signum=%s,frame=%s): file_path → %s", signum, frame, file_path)
+            log.debug("<<< Exiting sigsegv_handler(signum=%s,frame=%s)", signum, frame)
 
         try:
             signal.signal(signal.SIGSEGV, sigsegv_handler)
@@ -230,16 +243,25 @@ class PythonDagImporter(AbstractDagImporter):
         DagContext.current_autoregister_module_name = mod_name
 
         def parse(mod_name: str, filepath: str) -> list[ModuleType]:
+            log.debug(">>> Entering parse(mod_name=%s,filepath=%s)", mod_name, filepath)
             try:
                 loader = importlib.machinery.SourceFileLoader(mod_name, filepath)
+                log.debug("parse(mod_name=%s,filepath=%s): loader → %s", mod_name, filepath, loader)
                 spec = importlib.util.spec_from_loader(mod_name, loader)
+                log.debug("parse(mod_name=%s,filepath=%s): spec → %s", mod_name, filepath, spec)
                 new_module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
                 sys.modules[spec.name] = new_module  # type: ignore[union-attr]
+                log.debug("parse(mod_name=%s,filepath=%s): new_module → %s", mod_name, filepath, new_module)
                 loader.exec_module(new_module)
+                log.debug("parse(mod_name=%s,filepath=%s): message → %s", mod_name, filepath, message)
+                log.debug("parse(mod_name=%s,filepath=%s): file_path → %s", mod_name, filepath, file_path)
                 return [new_module]
             except KeyboardInterrupt:
                 raise
             except BaseException as e:
+                log.debug("parse(mod_name=%s,filepath=%s): stacktrace → %s", mod_name, filepath, stacktrace)
+                log.debug("parse(mod_name=%s,filepath=%s): error_type → %s", mod_name, filepath, error_type)
+                log.info("parse(mod_name=%s,filepath=%s): limit → %s", mod_name, filepath, limit)
                 DagContext.autoregistered_dags.clear()
                 log.exception("Failed to import: %s", filepath)
                 if conf.getboolean("core", "dagbag_import_error_tracebacks"):
@@ -256,6 +278,7 @@ class PythonDagImporter(AbstractDagImporter):
                         stacktrace=stacktrace,
                     )
                 )
+                log.debug("<<< Exiting parse(mod_name=%s,filepath=%s)", mod_name, filepath)
                 return []
 
         dagbag_import_timeout = settings.get_dagbag_import_timeout(filepath)

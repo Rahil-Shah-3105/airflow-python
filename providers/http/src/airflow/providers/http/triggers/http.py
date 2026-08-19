@@ -43,20 +43,26 @@ else:
 
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def serialize_auth_type(auth: str | type | None) -> str | None:
+    logger.debug(">>> Entering serialize_auth_type(auth=%s)", auth)
     if auth is None:
         return None
     if isinstance(auth, str):
         return auth
+    logger.debug("<<< Exiting serialize_auth_type(auth=%s)", auth)
     return f"{auth.__module__}.{auth.__qualname__}"
 
 
 def deserialize_auth_type(path: str | None) -> type | None:
+    logger.debug(">>> Entering deserialize_auth_type(path=%s)", path)
     if path is None:
         return None
     module_path, cls_name = path.rsplit(".", 1)
+    logger.debug("<<< Exiting deserialize_auth_type(path=%s)", path)
     return getattr(import_module(module_path), cls_name)
 
 
@@ -66,6 +72,7 @@ class HttpResponseSerializer:
     @staticmethod
     def serialize(response: requests.Response) -> dict[str, Any]:
         """Convert a requests.Response object to a JSON serializable dictionary."""
+        logger.debug(">>> Entering serialize(response=%s)", response)
         return {
             "status_code": response.status_code,
             "headers": dict(response.headers),
@@ -76,10 +83,12 @@ class HttpResponseSerializer:
             "cookies": {k: v for k, v in response.cookies.items()},
             "history": [HttpResponseSerializer.serialize(h) for h in response.history],
         }
+        logger.debug("<<< Exiting serialize(response=%s)", response)
 
     @staticmethod
     def deserialize(data: dict[str, Any] | str) -> requests.Response:
         """Reconstruct a requests.Response object from serialized data."""
+        logger.debug(">>> Entering deserialize(data=%s)", data)
         if isinstance(data, str):
             raise TypeError("Response data must be a dict, got str")
 
@@ -87,21 +96,28 @@ class HttpResponseSerializer:
             raise TypeError(f"Expected dict, got {type(data).__name__}")
 
         response = requests.Response()
+        logger.debug("deserialize(data=%s): response → %s", data, response)
         response.status_code = data["status_code"]
+        logger.debug("deserialize(data=%s): response.status_code → %s", data, response.status_code)
         response.headers = CaseInsensitiveDict(data["headers"])
         response._content = base64.standard_b64decode(data["content"])
         response.url = data["url"]
+        logger.debug("deserialize(data=%s): response.url → %s", data, response.url)
         response.reason = data.get("reason", "")
         response.encoding = data.get("encoding")
 
         cookies = RequestsCookieJar()
+        logger.debug("deserialize(data=%s): cookies → %s", data, cookies)
+        logger.debug("deserialize(data=%s): cookies → <redacted>", data)
         for name, value in data.get("cookies", {}).items():
             cookies.set(name, str(value))
         response.cookies = cookies
+        logger.debug("deserialize(data=%s): response.cookies → %s", data, response.cookies)
 
         if data.get("history"):
             response.history = [HttpResponseSerializer.deserialize(hist) for hist in data["history"]]
 
+        logger.debug("<<< Exiting deserialize(data=%s)", data)
         return response
 
 
@@ -170,8 +186,21 @@ class HttpTrigger(BaseTrigger):
             )
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
+            logger.debug(">>> Entering run()")
+            logger.debug("run(): hook → %s", hook)
+            logger.debug("run(self=%s): hook → %s", self, hook)
+            logger.debug("run(self=%s): session → %s", self, session)
+            logger.info("run(self=%s): endpoint → %s", self, endpoint)
+            logger.debug("run(): data → %s", data)
+            logger.debug("run(self=%s): headers → %s", self, headers)
+            logger.debug("run(self=%s): extra_options → %s", self, extra_options)
+            logger.debug("<<< Exiting run()")
+            logger.error("Exception in run(): %s", str(exc), exc_info=True)
 
     def _get_async_hook(self) -> HttpAsyncHook:
+        logger.debug(">>> Entering _get_async_hook()")
+        logger.debug("_get_async_hook(self=%s): method → %s", self, method)
+        logger.debug("<<< Exiting _get_async_hook()")
         return HttpAsyncHook(
             method=self.method,
             http_conn_id=self.http_conn_id,
@@ -179,6 +208,7 @@ class HttpTrigger(BaseTrigger):
         )
 
     async def _get_response(self, hook):
+        logger.debug(">>> Entering _get_response(hook=%s)", hook)
         async with aiohttp.ClientSession() as session:
             client_response = await hook.run(
                 session=session,
@@ -188,23 +218,32 @@ class HttpTrigger(BaseTrigger):
                 extra_options=self.extra_options,
             )
             response = await self._convert_response(client_response)
+            logger.debug("_get_response(self=%s,hook=%s): session → %s", self, hook, session)
+            logger.debug("_get_response(self=%s,hook=%s): client_response → %s", self, hook, client_response)
             return response
 
     @staticmethod
     async def _convert_response(client_response: ClientResponse) -> requests.Response:
         """Convert aiohttp.client_reqrep.ClientResponse to requests.Response."""
+        logger.debug(">>> Entering _convert_response(client_response=%s)", client_response)
         response = requests.Response()
+        logger.debug("_convert_response(client_response=%s): response → %s", client_response, response)
         response._content = await client_response.read()
         response.status_code = client_response.status
+        logger.debug("_convert_response(client_response=%s): response.status_code → %s", client_response, response.status_code)
         response.headers = CaseInsensitiveDict(client_response.headers)
         response.url = str(client_response.url)
         response.history = [await HttpTrigger._convert_response(h) for h in client_response.history]
         response.encoding = client_response.get_encoding()
         response.reason = str(client_response.reason)
         cookies = RequestsCookieJar()
+        logger.debug("_convert_response(client_response=%s): cookies → %s", client_response, cookies)
+        logger.debug("_convert_response(client_response=%s): cookies → <redacted>", client_response)
         for k, v in client_response.cookies.items():
             cookies.set(k, str(v))  # Convert Morsel to string
         response.cookies = cookies
+        logger.debug("_convert_response(client_response=%s): response.cookies → %s", client_response, response.cookies)
+        logger.debug("<<< Exiting _convert_response(client_response=%s)", client_response)
         return response
 
 
@@ -255,9 +294,12 @@ class HttpSensorTrigger(BaseTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make a series of asynchronous http calls via an http hook."""
+        logger.debug(">>> Entering run()")
         hook = self._get_async_hook()
         while True:
             try:
@@ -273,7 +315,9 @@ class HttpSensorTrigger(BaseTrigger):
                 return
             except AirflowException as exc:
                 if str(exc).startswith("404"):
+                    logger.debug("<<< Exiting run()")
                     await asyncio.sleep(self.poke_interval)
+                    logger.error("Exception in run(): %s", str(exc), exc_info=True)
 
     def _get_async_hook(self) -> HttpAsyncHook:
         return HttpAsyncHook(
@@ -353,16 +397,26 @@ class HttpEventTrigger(HttpTrigger, BaseEventTrigger):
 
     async def _import_from_response_check_path(self):
         """Import the response check callable from the path provided by the user."""
+        logger.debug(">>> Entering _import_from_response_check_path()")
+        logger.debug("_import_from_response_check_path(): module → %s", module)
         module_path, func_name = self.response_check_path.rsplit(".", 1)
         if module_path in sys.modules:
             module = await sync_to_async(importlib.reload)(sys.modules[module_path])
         module = await sync_to_async(importlib.import_module)(module_path)
+        logger.debug("_import_from_response_check_path(self=%s): module → %s", self, module)
+        logger.debug("<<< Exiting _import_from_response_check_path()")
         return getattr(module, func_name)
 
     async def _run_response_check(self, response) -> bool:
         """Run the response_check callable provided by the user."""
+        logger.debug(">>> Entering _run_response_check(response=%s)", response)
+        logger.debug("_run_response_check(response=%s): check → %s", response, check)
+        logger.debug("_run_response_check(self=%s,response=%s): check → %s", self, response, check)
         response_check = await self._import_from_response_check_path()
+        logger.debug("_run_response_check(self=%s,response=%s): response_check → %s", self, response, response_check)
+        logger.debug("_run_response_check(response=%s): response_check → %s", response, response_check)
         if not inspect.iscoroutinefunction(response_check):
             raise AirflowException("The response_check callable is not asynchronous.")
         check = await response_check(response)
+        logger.debug("<<< Exiting _run_response_check(response=%s)", response)
         return check

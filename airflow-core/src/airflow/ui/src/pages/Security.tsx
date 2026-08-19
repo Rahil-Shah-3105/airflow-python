@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -34,6 +35,7 @@ import { ErrorPage } from "./Error";
 const SANDBOX = "allow-scripts allow-same-origin allow-forms";
 
 export const Security = () => {
+logger.debug('>>> Entering Security()');
   const { page } = useParams();
   const { t: translate } = useTranslation("common");
 
@@ -42,13 +44,16 @@ export const Security = () => {
   const { data: authLinks, isLoading } = useAuthLinksServiceGetAuthMenus();
 
   const link = authLinks?.extra_menu_items.find((mi) => mi.text.toLowerCase().replace(" ", "-") === page);
+logger.debug(`Security(): link → ${link}`);
 
   const navigate = useNavigate();
   // Track when we are already redirecting so that setting iframe.src = "about:blank"
   // (which fires another onLoad event) does not trigger a second navigate call.
   const isRedirecting = useRef(false);
+logger.debug(`Security: isRedirecting → ${isRedirecting}`);
 
   const onLoad = () => {
+	logger.debug('>>> Entering onLoad()');
     if (isRedirecting.current) {
       return;
     }
@@ -57,19 +62,24 @@ export const Security = () => {
 
     if (iframe?.contentWindow) {
       const base = new URL(document.baseURI).pathname.replace(/\/$/u, ""); // Remove trailing slash if exists
+	logger.debug(`onLoad(): base → ${base}`);
 
       if (!iframe.contentWindow.location.pathname.startsWith(`${base}/auth/`)) {
         // Clear the iframe immediately so that the React app does not render its own
         // navigation sidebar inside the iframe, which would produce a duplicate nav bar.
         isRedirecting.current = true;
         iframe.src = "about:blank";
+		logger.debug(`onLoad(): iframe.src → ${iframe.src}`);
         void navigate("/");
       }
     }
+	logger.debug('<<< Exiting onLoad()');
   };
 
+logger.debug(`Security(): isRedirecting.current → ${isRedirecting.current}`);
   if (!link) {
     if (isLoading) {
+	logger.debug(`Security(): iframe.src → ${iframe.src}`);
       return (
         <Box flexGrow={1}>
           <ProgressBar />
@@ -77,6 +87,7 @@ export const Security = () => {
       );
     }
 
+logger.debug('<<< Exiting Security()');
     return <ErrorPage />;
   }
 

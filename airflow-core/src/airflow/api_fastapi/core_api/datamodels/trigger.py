@@ -22,6 +22,8 @@ from typing import Annotated
 from pydantic import BeforeValidator, ConfigDict, Field
 
 from airflow.api_fastapi.core_api.base import BaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _remove_kwargs(_: object) -> str:
@@ -36,6 +38,8 @@ def _remove_kwargs(_: object) -> str:
     always used). The triggerer still decrypts and uses the real kwargs at runtime; only the
     API representation is emptied.
     """
+    autoapi_log.debug(">>> Entering _remove_kwargs(_=%s)", _)
+    autoapi_log.debug("<<< Exiting _remove_kwargs(_=%s)", _)
     return "{}"
 
 

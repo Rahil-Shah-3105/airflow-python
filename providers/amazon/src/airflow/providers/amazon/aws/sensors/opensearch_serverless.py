@@ -30,6 +30,8 @@ from airflow.utils.helpers import exactly_one
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCollectionActiveSensor(AwsBaseSensor[OpenSearchServerlessHook]):
@@ -108,9 +110,13 @@ class OpenSearchServerlessCollectionActiveSensor(AwsBaseSensor[OpenSearchServerl
 
         if state in self.INTERMEDIATE_STATES:
             return False
+            log.debug("execute(self=%s,context=%s): collection_id → %s", self, context, collection_id)
+            log.debug("execute(self=%s,context=%s): collection_name → %s", self, context, collection_name)
         return True
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=OpenSearchServerlessCollectionActiveTrigger(
@@ -124,3 +130,5 @@ class OpenSearchServerlessCollectionActiveSensor(AwsBaseSensor[OpenSearchServerl
             )
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
+            log.debug("execute(context=%s): waiter_delay → %s", context, waiter_delay)

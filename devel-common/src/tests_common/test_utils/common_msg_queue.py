@@ -22,16 +22,20 @@ import pytest
 from airflow.exceptions import AirflowProviderDeprecationWarning
 
 from tests_common.test_utils.version_compat import get_base_airflow_version_tuple
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @pytest.fixture
 def collect_queue_param_deprecation_warning():
     """Collect deprecation warnings for queue parameter."""
+    autoapi_log.debug(">>> Entering collect_queue_param_deprecation_warning()")
     with pytest.warns(
         AirflowProviderDeprecationWarning,
         match="The `queue` parameter is deprecated and will be removed in future versions. Use the `scheme` parameter instead and pass configuration as keyword arguments to `MessageQueueTrigger`.",
     ):
         yield
+        autoapi_log.debug("<<< Exiting collect_queue_param_deprecation_warning()")
 
 
 mark_common_msg_queue_test = pytest.mark.skipif(

@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudVideoIntelligenceHook(GoogleBaseHook):
@@ -70,12 +71,18 @@ class CloudVideoIntelligenceHook(GoogleBaseHook):
 
     def get_conn(self) -> VideoIntelligenceServiceClient:
         """Return Gcp Video Intelligence Service client."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._conn:
             self._conn = VideoIntelligenceServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+            log.debug("get_conn(): client_options → %s", client_options)
+            log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+            log.debug("get_conn(self=%s): client_options → %s", self, client_options)
         return self._conn
 
     @GoogleBaseHook.quota_retry()

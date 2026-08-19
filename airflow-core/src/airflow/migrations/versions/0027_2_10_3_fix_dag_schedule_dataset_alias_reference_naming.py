@@ -33,6 +33,8 @@ from alembic import op
 from airflow.migrations.utils import mysql_drop_foreignkey_if_exists
 from airflow.models import ID_LEN
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5f2621c13b39"

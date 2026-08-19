@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.models.dagrun import DagRun
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -53,9 +54,14 @@ def deprecated_for_airflowctl(replacement: str) -> Callable[[F], F]:
 
     :param replacement: The equivalent ``airflowctl`` command, e.g. ``airflowctl dags trigger``.
     """
+    autoapi_log.debug(">>> Entering deprecated_for_airflowctl(replacement=%s)", replacement)
 
+    autoapi_log.debug("<<< Exiting deprecated_for_airflowctl(replacement=%s)", replacement)
     def decorator(func: F) -> F:
+        autoapi_log.debug(">>> Entering decorator(func=%s)", func)
+        autoapi_log.debug("decorator(func=%s): func._migrated_to_airflowctl → %s", func, func._migrated_to_airflowctl)
         func._migrated_to_airflowctl = replacement  # type: ignore[attr-defined]
+        autoapi_log.debug("<<< Exiting decorator(func=%s)", func)
         return func
 
     return decorator
@@ -76,6 +82,9 @@ def is_stdout(fileio: IOBase) -> bool:
     is why there is no equivalent for stderr; argparse does not allow using it.
 
     """
+    autoapi_log.debug(">>> Entering is_stdout(fileio=%s)", fileio)
+    autoapi_log.error("Exception in is_stdout(fileio=%s)", fileio, exc_info=True)
+    autoapi_log.debug("<<< Exiting is_stdout(fileio=%s)", fileio)
     return fileio is sys.stdout
 
 
@@ -88,16 +97,21 @@ def redirect_stdout_log_handlers_to_stderr() -> None:
     output. ``FileHandler`` is a ``StreamHandler`` subclass; the identity check
     against ``sys.stdout`` correctly skips it.
     """
+    autoapi_log.debug(">>> Entering redirect_stdout_log_handlers_to_stderr()")
     for handler in logging.getLogger().handlers:
         if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stdout:
+            autoapi_log.debug("<<< Exiting redirect_stdout_log_handlers_to_stderr()")
+            autoapi_log.debug("redirect_stdout_log_handlers_to_stderr(): handler → %s", handler)
             handler.setStream(sys.stderr)
 
 
 def print_export_output(command_type: str, exported_items: Collection, file: TextIOWrapper):
+    autoapi_log.debug(">>> Entering print_export_output(command_type=%s,exported_items=%s,file=%s)", command_type, exported_items, file)
     if is_stdout(file):
         print(f"\n{len(exported_items)} {command_type} successfully exported.", file=sys.stderr)
     else:
         print(f"{len(exported_items)} {command_type} successfully exported to {file.name}.")
+        autoapi_log.debug("<<< Exiting print_export_output(command_type=%s,exported_items=%s,file=%s)", command_type, exported_items, file)
 
 
 def fetch_dag_run_from_run_id_or_logical_date_string(

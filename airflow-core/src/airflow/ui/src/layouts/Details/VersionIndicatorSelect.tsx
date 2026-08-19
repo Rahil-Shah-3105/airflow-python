@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,6 +33,7 @@ type VersionIndicatorSelectProps = {
 };
 
 export const VersionIndicatorSelect = ({ onChange, value }: VersionIndicatorSelectProps) => {
+logger.debug(`>>> Entering VersionIndicatorSelect(onChange=${onChange},value=${value})`);
   const { t: translate } = useTranslation(["components", "dag"]);
 
   const handleChange = (event: SelectValueChangeDetails<{ label: string; value: Array<string> }>) => {
@@ -42,6 +44,7 @@ export const VersionIndicatorSelect = ({ onChange, value }: VersionIndicatorSele
     }
   };
 
+logger.debug(`<<< Exiting VersionIndicatorSelect(onChange=${onChange},value=${value})`);
   return (
     <Select.Root
       // @ts-expect-error option type

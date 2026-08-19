@@ -39,6 +39,7 @@ export const useBulkClearDagRunsDryRun = (
   selectedDagRuns: Array<DAGRunResponse>,
   options: Options,
 ) => {
+logger.debug(`>>> Entering useBulkClearDagRunsDryRun(enabled=${enabled},selectedDagRuns=${selectedDagRuns},options=${options})`);
   const { data: response, isFetching } = useQuery({
     enabled: enabled && selectedDagRuns.length > 0,
     queryFn: () =>
@@ -73,5 +74,6 @@ export const useBulkClearDagRunsDryRun = (
         }
       : EMPTY;
 
+logger.debug(`<<< Exiting useBulkClearDagRunsDryRun(enabled=${enabled},selectedDagRuns=${selectedDagRuns},options=${options})`);
   return { data, isFetching };
 };

@@ -25,17 +25,23 @@ from airflow.utils.cli import suppress_logs_and_warning
 
 if TYPE_CHECKING:
     from airflow.cli.cli_parser import ActionCommand
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @suppress_logs_and_warning
 def cheat_sheet(args):
     """Display cheat-sheet."""
+    autoapi_log.debug(">>> Entering cheat_sheet(args=%s)", args)
     display_commands_index()
+    autoapi_log.debug("<<< Exiting cheat_sheet(args=%s)", args)
 
 
 def display_commands_index():
     """Display list of all commands."""
+    autoapi_log.debug(">>> Entering display_commands_index()")
 
+    autoapi_log.debug("<<< Exiting display_commands_index()")
     def display_recursive(
         prefix: list[str],
         commands: Iterable[GroupCommand | ActionCommand],

@@ -20,6 +20,8 @@ from contextlib import ExitStack, contextmanager
 from unittest import mock
 
 from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS, AIRFLOW_V_3_2_PLUS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PLUGINS_MANAGER_NULLABLE_ATTRIBUTES_V3_0 = [
     "plugins",
@@ -75,6 +77,8 @@ def mock_plugin_manager(plugins=None, **kwargs):
     Use this context if you want your test to not have side effects in airflow.plugins_manager, and
     other tests do not affect the results of this test.
     """
+    autoapi_log.debug(">>> Entering mock_plugin_manager(plugins=%s)", plugins)
+    autoapi_log.debug("mock_plugin_manager(plugins=%s): illegal_arguments → %s", plugins, illegal_arguments)
     illegal_arguments = set(kwargs.keys()) - set(PLUGINS_MANAGER_NULLABLE_ATTRIBUTES_V3_0) - {"import_errors"}
     if illegal_arguments:
         raise TypeError(
@@ -82,6 +86,7 @@ def mock_plugin_manager(plugins=None, **kwargs):
         )
     # Handle plugins specially
     with ExitStack() as exit_stack:
+        autoapi_log.error("Exception in mock_plugin_manager(plugins=%s)", plugins, exc_info=True)
         if AIRFLOW_V_3_2_PLUS:
             # Always start the block with an non-initialized plugins, so ensure_plugins_loaded runs.
             from airflow import plugins_manager
@@ -100,6 +105,7 @@ def mock_plugin_manager(plugins=None, **kwargs):
             sdk_plugins_manager.get_hook_lineage_readers_plugins.cache_clear()
 
             if plugins is not None or "import_errors" in kwargs:
+                autoapi_log.debug("mock_plugin_manager(plugins=%s): return_value → %s", plugins, return_value)
                 exit_stack.enter_context(
                     mock.patch(
                         "airflow.plugins_manager._get_plugins",
@@ -123,9 +129,12 @@ def mock_plugin_manager(plugins=None, **kwargs):
                     "mock_plugin_manager does not support patching other attributes in Airflow 3.2+"
                 )
         else:
+            autoapi_log.debug("<<< Exiting mock_plugin_manager(plugins=%s)", plugins)
 
             def mock_loaded_plugins():
+                autoapi_log.debug(">>> Entering mock_loaded_plugins()")
                 exit_stack.enter_context(mock.patch("airflow.plugins_manager.plugins", plugins or []))
+                autoapi_log.debug("<<< Exiting mock_loaded_plugins()")
 
             exit_stack.enter_context(
                 mock.patch(

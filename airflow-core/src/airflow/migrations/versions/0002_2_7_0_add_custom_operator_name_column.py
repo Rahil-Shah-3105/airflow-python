@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "788397e78828"
@@ -42,11 +44,17 @@ TABLE_NAME = "task_instance"
 
 def upgrade():
     """Apply Add custom_operator_name column."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("custom_operator_name", sa.VARCHAR(length=1000), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add custom_operator_name column."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("custom_operator_name")

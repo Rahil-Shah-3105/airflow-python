@@ -23,6 +23,8 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SalesforceApexRestOperator(BaseOperator):
@@ -61,6 +63,14 @@ class SalesforceApexRestOperator(BaseOperator):
         :param context: The task context during execution.
         :return: Apex response
         """
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): sf_hook → %s", context, sf_hook)
+        log.debug("execute(context=%s): execution_result → %s", context, execution_result)
+        log.debug("execute(context=%s): conn → %s", context, conn)
+        log.debug("execute(context=%s): result → %s", context, result)
+        log.debug("execute(self=%s,context=%s): sf_hook → %s", self, context, sf_hook)
+        log.debug("execute(self=%s,context=%s): conn → %s", self, context, conn)
+        log.debug("execute(self=%s,context=%s): execution_result → %s", self, context, execution_result)
         result: dict = {}
         sf_hook = SalesforceHook(salesforce_conn_id=self.salesforce_conn_id)
         conn = sf_hook.get_conn()
@@ -68,4 +78,5 @@ class SalesforceApexRestOperator(BaseOperator):
         if self.do_xcom_push:
             result = execution_result
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result

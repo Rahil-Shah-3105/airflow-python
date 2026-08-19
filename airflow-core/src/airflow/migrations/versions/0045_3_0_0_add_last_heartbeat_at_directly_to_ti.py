@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d8cd3297971e"
@@ -41,20 +43,26 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("last_heartbeat_at", TIMESTAMP(timezone=True), nullable=True))
         batch_op.drop_index("ti_job_id")
         batch_op.create_index("ti_heartbeat", ["last_heartbeat_at"], unique=False)
         batch_op.drop_column("job_id")
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
         batch_op.drop_column("job_id")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("job_id", sa.INTEGER(), autoincrement=False, nullable=True))
         batch_op.drop_index("ti_heartbeat")
         batch_op.create_index("ti_job_id", ["job_id"], unique=False)
         batch_op.drop_column("last_heartbeat_at")
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.add_column(sa.Column("job_id", sa.INTEGER(), autoincrement=False, nullable=True))

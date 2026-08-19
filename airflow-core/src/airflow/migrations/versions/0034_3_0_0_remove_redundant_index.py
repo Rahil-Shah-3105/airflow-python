@@ -28,6 +28,8 @@ Create Date: 2024-09-20 09:32:48.707545
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "16cbcb1c8c36"
@@ -39,11 +41,17 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Remove redundant index."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("log", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_index("idx_log_dag")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Remove redundant index."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("log", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.create_index("idx_log_dag", ["dag_id"], unique=False)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -18,13 +19,17 @@
  */
 
 export const median = (values: Array<number>): number => {
+logger.debug(`>>> Entering median(values=${values})`);
   if (values.length === 0) {
     return 0;
   }
 
   const sorted = [...values].sort((first, second) => first - second);
+logger.debug(`median(values=${values}): sorted → ${sorted}`);
   const middle = Math.floor(sorted.length / 2);
+logger.debug(`median(values=${values}): middle → ${middle}`);
 
+logger.debug(`<<< Exiting median(values=${values})`);
   return sorted.length % 2 === 0
     ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
     : (sorted[middle] ?? 0);

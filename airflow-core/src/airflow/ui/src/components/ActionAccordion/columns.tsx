@@ -21,6 +21,7 @@ import type { TFunction } from "i18next";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
 import type { MetaColumn } from "src/components/DataTable/types";
+const logger = console;
 import { StateBadge } from "src/components/StateBadge";
 import { Checkbox } from "src/components/ui/Checkbox";
 
@@ -38,11 +39,15 @@ export type RowSelection = {
 
 // Header "select all" checkbox that toggles every task instance in its table at once.
 const renderSelectAllHeader = (selection: RowSelection, table: Table<TaskInstanceResponse>) => {
+logger.debug(`>>> Entering renderSelectAllHeader(selection=${selection},table=${table})`);
   const keys = table.getRowModel().rows.map((row) => taskInstanceKey(row.original));
   const excludedCount = keys.filter((key) => selection.excludedKeys.has(key)).length;
+logger.debug(`renderSelectAllHeader(selection=${selection},table=${table}): keys → ${keys}`);
   const allExcluded = keys.length > 0 && excludedCount === keys.length;
+logger.debug(`renderSelectAllHeader(selection=${selection},table=${table}): excludedCount → ${excludedCount}`);
   const someExcluded = excludedCount > 0 && excludedCount < keys.length;
 
+logger.debug(`<<< Exiting renderSelectAllHeader(selection=${selection},table=${table})`);
   return (
     <Checkbox
       borderWidth={1}

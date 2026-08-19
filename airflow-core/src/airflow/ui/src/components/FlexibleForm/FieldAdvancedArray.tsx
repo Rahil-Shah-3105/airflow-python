@@ -21,14 +21,17 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { JsonEditor } from "../JsonEditor";
 
 export const FieldAdvancedArray = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldAdvancedArray(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
   // Determine the expected type based on schema
   const expectedType = param.schema.items?.type ?? "object";
+logger.debug(`FieldAdvancedArray(name=${name},namespace=${namespace},onUpdate=${onUpdate}): expectedType → ${expectedType}`);
 
   const handleChange = (value: string) => {
     if (value === "") {
@@ -74,6 +77,8 @@ export const FieldAdvancedArray = ({ name, namespace = "default", onUpdate }: Fl
     }
   };
 
+logger.error(`Exception in FieldAdvancedArray(name=${name},namespace=${namespace},onUpdate=${onUpdate}): ${(_error as Error).message}`, _error);
+logger.debug(`<<< Exiting FieldAdvancedArray(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <JsonEditor
       editable={!Boolean(disabled)}

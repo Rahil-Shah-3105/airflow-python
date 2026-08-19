@@ -34,6 +34,8 @@ from sqlalchemy.dialects import postgresql
 
 from airflow._shared.timezones import timezone
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "40f7c30a228b"
@@ -77,4 +79,6 @@ def upgrade():
 
 def downgrade():
     """Response Human In the Loop Detail table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("hitl_detail")

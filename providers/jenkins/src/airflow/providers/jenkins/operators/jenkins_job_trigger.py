@@ -31,6 +31,8 @@ from requests import Request
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 from airflow.providers.jenkins.hooks.jenkins import JenkinsHook
+import logging
+logger = logging.getLogger(__name__)
 
 JenkinsRequest = Mapping[str, Any]
 ParamType = str | dict | list | None
@@ -49,16 +51,22 @@ def jenkins_request_with_headers(jenkins_server: Jenkins, req: Request) -> Jenki
     :return: Dict containing the response body (key body)
         and the headers coming along (headers)
     """
+    logger.debug(">>> Entering jenkins_request_with_headers(jenkins_server=%s,req=%s)", jenkins_server, req)
     try:
         response = jenkins_server.jenkins_request(req)
+        logger.debug("jenkins_request_with_headers(jenkins_server=%s,req=%s): response → %s", jenkins_server, req, response)
         response_body = response.content
+        logger.debug("jenkins_request_with_headers(jenkins_server=%s,req=%s): response_body → %s", jenkins_server, req, response_body)
         response_headers = response.headers
+        logger.debug("jenkins_request_with_headers(jenkins_server=%s,req=%s): response_headers → %s", jenkins_server, req, response_headers)
         if response_body is None:
             raise jenkins.EmptyResponseException(
                 f"Error communicating with server[{jenkins_server.server}]: empty response"
             )
+        logger.debug("<<< Exiting jenkins_request_with_headers(jenkins_server=%s,req=%s)", jenkins_server, req)
         return {"body": response_body.decode("utf-8"), "headers": response_headers}
     except HTTPError as e:
+        logger.error("Exception in jenkins_request_with_headers(jenkins_server=%s,req=%s): %s", jenkins_server, req, str(e), exc_info=True)
         # Jenkins's funky authentication means its nigh impossible to distinguish errors.
         if e.code in [401, 403, 500]:
             raise JenkinsException(f"Error in request. Possibly authentication failed [{e.code}]: {e.reason}")
@@ -126,12 +134,17 @@ class JenkinsJobTriggerOperator(BaseOperator):
         :return: Dict containing the response body (key body)
             and the headers coming along (headers)
         """
+        logger.debug(">>> Entering build_job(jenkins_server=%s,params=%s)", jenkins_server, params)
         # Since params can be either JSON string, dictionary, or list,
         # check type and pass to build_job_url
         if params and isinstance(params, str):
             params = ast.literal_eval(params)
+            logger.debug("build_job(jenkins_server=%s,params=%s): params → %s", jenkins_server, params, params)
 
         request = Request(method="POST", url=jenkins_server.build_job_url(self.job_name, params, None))
+        logger.debug("build_job(self=%s,jenkins_server=%s,params=%s): request → %s", self, jenkins_server, params, request)
+        logger.debug("build_job(jenkins_server=%s,params=%s): request → %s", jenkins_server, params, request)
+        logger.debug("<<< Exiting build_job(jenkins_server=%s,params=%s)", jenkins_server, params)
         return jenkins_request_with_headers(jenkins_server, request)
 
     def poll_job_in_queue(self, location: str, jenkins_server: Jenkins) -> int:
@@ -155,11 +168,13 @@ class JenkinsJobTriggerOperator(BaseOperator):
             raise ValueError(f"Invalid queue location format: {location}")
 
         queue_id = int(match.group(1))
+        logger.debug("poll_job_in_queue(self=%s,location=%s,jenkins_server=%s): queue_id → %s", self, location, jenkins_server, queue_id)
 
         self.log.info("Polling Jenkins queue item with ID %s", queue_id)
         for attempt in range(self.max_try_before_job_appears):
             # Initialize it to prevent UnboundLocalError in case of exception raised
             json_response = None
+            logger.debug("poll_job_in_queue(self=%s,location=%s,jenkins_server=%s): json_response → %s", self, location, jenkins_server, json_response)
             if attempt:
                 time.sleep(self.sleep_time)
             try:
@@ -175,7 +190,9 @@ class JenkinsJobTriggerOperator(BaseOperator):
                     and "number" in json_response["executable"]
                 ):
                     build_number = json_response["executable"]["number"]
+                    logger.debug("poll_job_in_queue(self=%s,location=%s,jenkins_server=%s): build_number → %s", self, location, jenkins_server, build_number)
                     self.log.info("Job executed on Jenkins side with the build number %s", build_number)
+                    logger.debug("<<< Exiting poll_job_in_queue(location=%s,jenkins_server=%s)", location, jenkins_server)
                     return build_number
                 self.log.debug("Job not yet started. Queue item: %s", json_response)
 
@@ -186,9 +203,12 @@ class JenkinsJobTriggerOperator(BaseOperator):
     @cached_property
     def hook(self) -> JenkinsHook:
         """Instantiate the Jenkins hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return JenkinsHook(self.jenkins_connection_id)
 
     def execute(self, context: Mapping[Any, Any]) -> str | None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info(
             "Triggering the job %s on the jenkins : %s with the parameters : %s",
             self.job_name,
@@ -196,12 +216,17 @@ class JenkinsJobTriggerOperator(BaseOperator):
             self.parameters,
         )
         jenkins_server = self.hook.get_jenkins_server()
+        logger.debug("execute(self=%s,context=%s): jenkins_server → %s", self, context, jenkins_server)
         jenkins_response = self.build_job(jenkins_server, self.parameters)
+        logger.debug("execute(self=%s,context=%s): jenkins_response → %s", self, context, jenkins_response)
         build_number = self.poll_job_in_queue(jenkins_response["headers"]["Location"], jenkins_server)
+        logger.debug("execute(self=%s,context=%s): build_number → %s", self, context, build_number)
 
         time.sleep(self.sleep_time)
         keep_polling_job = True
+        logger.debug("execute(self=%s,context=%s): keep_polling_job → %s", self, context, keep_polling_job)
         build_info = None
+        logger.debug("execute(self=%s,context=%s): build_info → %s", self, context, build_info)
         try:
             while keep_polling_job:
                 build_info = jenkins_server.get_build_info(name=self.job_name, number=build_number)
@@ -217,6 +242,7 @@ class JenkinsJobTriggerOperator(BaseOperator):
                     self.log.info("Waiting for job to complete : %s , build %s", self.job_name, build_number)
                     time.sleep(self.sleep_time)
         except jenkins.NotFoundException as err:
+            logger.error("Exception in execute(context=%s): %s", context, str(err), exc_info=True)
             raise AirflowException(f"Jenkins job status check failed. Final error was: {err.resp.status}")
         except jenkins.JenkinsException as err:
             raise AirflowException(

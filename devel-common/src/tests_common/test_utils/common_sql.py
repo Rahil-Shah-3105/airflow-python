@@ -24,6 +24,8 @@ from airflow.models import Connection
 
 if TYPE_CHECKING:
     from airflow.sdk import BaseHook
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def mock_db_hook(hook_class: type[BaseHook], hook_params=None, conn_params=None):
@@ -48,10 +50,14 @@ def mock_db_hook(hook_class: type[BaseHook], hook_params=None, conn_params=None)
 
         @classmethod
         def get_connection(cls, conn_id: str):
+            autoapi_log.debug(">>> Entering get_connection(conn_id=%s)", conn_id)
             cls.connection_invocations += 1
+            autoapi_log.debug("<<< Exiting get_connection(conn_id=%s)", conn_id)
             return connection
 
         def get_conn(self):
+            autoapi_log.debug(">>> Entering get_conn()")
+            autoapi_log.debug("<<< Exiting get_conn()")
             return conn
 
     return MockedHook(**hook_params)

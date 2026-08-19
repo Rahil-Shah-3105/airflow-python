@@ -187,6 +187,8 @@ def _compute_total_required(resolutions: dict[AssetNameUri, _RollupResolution]) 
     asset still contributes to the totals (received side credits 0, keeping the
     progress short of "ready" as the scheduler intends).
     """
+    log.debug(">>> Entering _compute_total_required(resolutions=%s)", resolutions)
+    log.debug("<<< Exiting _compute_total_required(resolutions=%s)", resolutions)
     return sum(len(res.keys) if res.keys is not None else 1 for res in resolutions.values())
 
 
@@ -228,6 +230,10 @@ partitioned_dag_runs_router = AirflowRouter(tags=["PartitionedDagRun"])
 
 
 def _build_response(row, required_count: int, received_count: int) -> PartitionedDagRunResponse:
+    log.debug(">>> Entering _build_response(row=%s,required_count=%s,received_count=%s)", row, required_count, received_count)
+    log.debug("_build_response(row=%s,required_count=%s,received_count=%s): dag_id → %s", row, required_count, received_count, dag_id)
+    log.debug("_build_response(row=%s,required_count=%s,received_count=%s): partition_key → %s", row, required_count, received_count, partition_key)
+    log.debug("<<< Exiting _build_response(row=%s,required_count=%s,received_count=%s)", row, required_count, received_count)
     return PartitionedDagRunResponse(
         id=row.id,
         dag_id=row.target_dag_id,

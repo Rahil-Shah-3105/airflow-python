@@ -24,6 +24,7 @@ import { FiUploadCloud } from "react-icons/fi";
 import { LuFileUp } from "react-icons/lu";
 
 import type { BulkBody_VariableBody_ } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { RadioCardItem, RadioCardLabel, RadioCardRoot } from "src/components/ui/RadioCard";
 import { useImportVariables } from "src/queries/useImportVariables";
@@ -51,6 +52,7 @@ const actionIfExistsOptions = (translate: TFunction) => [
 ];
 
 const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
+logger.debug(`>>> Entering ImportVariablesForm(onClose=${onClose})`);
   const { t: translate } = useTranslation("admin");
   const { error, isPending, mutate, setError } = useImportVariables({
     onSuccessConfirm: onClose,
@@ -61,8 +63,10 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
   const [fileContent, setFileContent] = useState<Record<string, unknown> | undefined>(undefined);
 
   const onFileChange = (file: File) => {
+	logger.debug(`>>> Entering onFileChange(file=${file})`);
     setIsParsing(true);
     const reader = new FileReader();
+	logger.debug(`onFileChange(file=${file}): reader → ${reader}`);
 
     reader.addEventListener("load", (event) => {
       const text = event.target?.result as string;
@@ -83,10 +87,13 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
       setIsParsing(false);
     });
 
+	logger.error(`Exception in ImportVariablesForm(onClose=${onClose}): (no error binding)`);
     reader.readAsText(file);
+	logger.debug(`<<< Exiting onFileChange(file=${file})`);
   };
 
   const onSubmit = () => {
+	logger.debug('>>> Entering onSubmit()');
     setError(undefined);
     if (fileContent) {
       const formattedPayload: BulkBody_VariableBody_ = {
@@ -103,9 +110,11 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
       };
 
       mutate({ requestBody: formattedPayload });
+	logger.debug('<<< Exiting onSubmit()');
     }
   };
 
+logger.debug(`<<< Exiting ImportVariablesForm(onClose=${onClose})`);
   return (
     <>
       <FileUpload.Root

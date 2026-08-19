@@ -27,6 +27,7 @@ import attrs
 import yaml
 
 from airflow.sdk.execution_time.schema import get_schema_version_migrator
+log = structlog.get_logger(logger_name=__name__)
 
 
 def convert_roots(
@@ -42,6 +43,8 @@ def convert_roots(
 
 def validate_schema_version(instance, _, value) -> str:
     """Attrs validator resolving a bundle's supervisor schema version to a known one."""
+    log.debug(">>> Entering validate_schema_version(instance=%s,_=%s,value=%s)", instance, _, value)
+    log.debug("<<< Exiting validate_schema_version(instance=%s,_=%s,value=%s)", instance, _, value)
     return get_schema_version_migrator().resolve_version(str(value))
 
 
@@ -60,23 +63,31 @@ def parse_metadata_mapping(content: str | bytes, *, source: str) -> dict[str, An
     Raises ``ValueError`` on undecodable, unparsable, or non-mapping content;
     *source* names the metadata's origin in the error message.
     """
+    log.debug(">>> Entering parse_metadata_mapping(content=%s,source=%s)", content, source)
     try:
         data = yaml.safe_load(content.decode("utf-8") if isinstance(content, bytes) else content)
+        log.debug("parse_metadata_mapping(content=%s,source=%s): data → %s", content, source, data)
     except (UnicodeDecodeError, yaml.YAMLError) as exc:
+        log.error("Exception in parse_metadata_mapping(content=%s,source=%s): %s", content, source, str(exc), exc_info=True)
         raise ValueError(f"cannot parse {source}: {exc}") from exc
 
     if not isinstance(data, dict):
         raise ValueError(f"{source} must contain a mapping")
+    log.debug("<<< Exiting parse_metadata_mapping(content=%s,source=%s)", content, source)
     return data
 
 
 def extract_supervisor_schema_version(metadata: dict[str, Any]) -> str:
     """Return ``sdk.supervisor_schema_version`` from bundle metadata, raising ``ValueError`` if absent."""
+    log.debug(">>> Entering extract_supervisor_schema_version(metadata=%s)", metadata)
     sdk = metadata.get("sdk")
+    log.debug("extract_supervisor_schema_version(metadata=%s): sdk → %s", metadata, sdk)
     if not isinstance(sdk, dict):
         raise ValueError("missing sdk metadata mapping")
 
     value = sdk.get("supervisor_schema_version")
+    log.debug("extract_supervisor_schema_version(metadata=%s): value → %s", metadata, value)
     if not isinstance(value, str) or not value:
         raise ValueError("missing or invalid sdk.supervisor_schema_version")
+    log.debug("<<< Exiting extract_supervisor_schema_version(metadata=%s)", metadata)
     return value

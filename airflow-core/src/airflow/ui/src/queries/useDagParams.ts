@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -48,6 +49,7 @@ export type ParamSchema = {
 };
 
 export const useDagParams = (dagId: string, open: boolean) => {
+logger.debug(`>>> Entering useDagParams(dagId=${dagId},open=${open})`);
   const { t: translate } = useTranslation("dag");
   const { data, error } = useDagServiceGetDagDetails({ dagId }, undefined, {
     enabled: open,
@@ -67,6 +69,8 @@ export const useDagParams = (dagId: string, open: boolean) => {
   }
 
   const paramsDict = (data?.params ?? {}) as ParamsSpec;
+logger.debug(`useDagParams(dagId=${dagId},open=${open}): paramsDict → ${paramsDict}`);
 
+logger.debug(`<<< Exiting useDagParams(dagId=${dagId},open=${open})`);
   return { paramsDict };
 };

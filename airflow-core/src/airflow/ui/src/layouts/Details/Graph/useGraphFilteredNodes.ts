@@ -20,6 +20,7 @@ import type { Node as ReactFlowNode } from "@xyflow/react";
 import { useMemo } from "react";
 
 import type { CustomNodeProps } from "src/components/Graph/reactflowUtils";
+const logger = console;
 
 type GraphFilterValues = {
   durationThreshold?: number;
@@ -40,6 +41,7 @@ const getTaskDurationSeconds = (
   minStartDate: string | null | undefined,
   maxEndDate: string | null | undefined,
 ): number | undefined => {
+logger.debug(`>>> Entering getTaskDurationSeconds(minStartDate=${minStartDate},maxEndDate=${maxEndDate})`);
   if (
     minStartDate === null ||
     minStartDate === undefined ||
@@ -50,15 +52,18 @@ const getTaskDurationSeconds = (
   }
   const start = new Date(minStartDate).getTime();
   const end = new Date(maxEndDate).getTime();
+logger.debug(`getTaskDurationSeconds(minStartDate=${minStartDate},maxEndDate=${maxEndDate}): end → ${end}`);
 
   if (Number.isNaN(start) || Number.isNaN(end)) {
     return undefined;
   }
 
+logger.debug(`<<< Exiting getTaskDurationSeconds(minStartDate=${minStartDate},maxEndDate=${maxEndDate})`);
   return (end - start) / 1000;
 };
 
 const isNodeFiltered = (node: ReactFlowNode<CustomNodeProps>, filters: GraphFilterValues): boolean => {
+logger.debug(`>>> Entering isNodeFiltered(node=${node},filters=${filters})`);
   if (node.type !== "task") {
     return false;
   }
@@ -99,6 +104,7 @@ const isNodeFiltered = (node: ReactFlowNode<CustomNodeProps>, filters: GraphFilt
         .filter(([, count]) => count > 0)
         .map(([state]) => state);
 
+	logger.debug(`isNodeFiltered(node=${node},filters=${filters}): containedStates → ${containedStates}`);
       if (!containedStates.some((state) => filters.selectedStates.includes(state))) {
         return true;
       }
@@ -121,6 +127,7 @@ const isNodeFiltered = (node: ReactFlowNode<CustomNodeProps>, filters: GraphFilt
       0,
     );
 
+	logger.debug(`isNodeFiltered(node=${node},filters=${filters}): total → ${total}`);
     if (filters.mapIndex >= total) {
       return true;
     }
@@ -128,12 +135,14 @@ const isNodeFiltered = (node: ReactFlowNode<CustomNodeProps>, filters: GraphFilt
 
   if (filters.durationThreshold !== undefined) {
     const duration = getTaskDurationSeconds(taskInstance?.min_start_date, taskInstance?.max_end_date);
+	logger.debug(`isNodeFiltered(node=${node},filters=${filters}): duration → ${duration}`);
 
     if (duration === undefined || duration < filters.durationThreshold) {
       return true;
     }
   }
 
+logger.debug(`<<< Exiting isNodeFiltered(node=${node},filters=${filters})`);
   return false;
 };
 

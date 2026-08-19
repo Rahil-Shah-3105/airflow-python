@@ -37,6 +37,7 @@ import ConfigForm from "../ConfigForm";
 import { DateTimeInput } from "../DateTimeInput";
 import { ErrorAlert, type ExpandedApiError } from "../ErrorAlert";
 import type { DagRunTriggerParams } from "../TriggerDag/types";
+const logger = console;
 import { Alert } from "../ui";
 import { Checkbox } from "../ui/Checkbox";
 import { getInlineMessage } from "./inlineMessage";
@@ -49,12 +50,14 @@ type BackfillFormProps = DagRunTriggerParams & Omit<BackfillPostBody, "dag_run_c
 const today = new Date().toISOString().slice(0, 16);
 
 const RunBackfillForm = ({ dag, onClose }: RunBackfillFormProps) => {
+logger.debug(`>>> Entering RunBackfillForm(dag=${dag},onClose=${onClose})`);
   const { t: translate } = useTranslation(["components", "common"]);
   const [errors, setErrors] = useState<{ conf?: string; date?: unknown }>({});
   const [unpause, setUnpause] = useState(true);
   const [overrideParams, setOverrideParams] = useState(false);
   const [formError, setFormError] = useState(false);
   const initialParamsDict = useDagParams(dag.dag_id, true);
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): initialParamsDict → ${initialParamsDict}`);
   const { conf } = useParamStore();
   const { data: dagDetails } = useDagServiceGetDagDetails({ dagId: dag.dag_id });
   const { value: resolvedRunOnLatest } = useRerunWithLatestVersion({
@@ -112,11 +115,16 @@ const RunBackfillForm = ({ dag, onClose }: RunBackfillFormProps) => {
     }
   }, [conf, reset]);
   const dataIntervalStart = watch("from_date");
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): dataIntervalStart → ${dataIntervalStart}`);
   const dataIntervalEnd = watch("to_date");
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): dataIntervalEnd → ${dataIntervalEnd}`);
   const noDataInterval = !Boolean(dataIntervalStart) || !Boolean(dataIntervalEnd);
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): noDataInterval → ${noDataInterval}`);
   const dataIntervalInvalid = dayjs(dataIntervalStart).isAfter(dayjs(dataIntervalEnd));
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): dataIntervalInvalid → ${dataIntervalInvalid}`);
 
   const onSubmit = (fdata: BackfillFormProps) => {
+	logger.debug(`>>> Entering onSubmit(fdata=${fdata})`);
     if (unpause && dag.is_paused) {
       togglePause({
         dagId: dag.dag_id,
@@ -131,11 +139,14 @@ const RunBackfillForm = ({ dag, onClose }: RunBackfillFormProps) => {
         dag_run_conf: overrideParams ? (JSON.parse(fdata.conf) as Record<string, unknown>) : null,
       },
     });
+	logger.debug(`<<< Exiting onSubmit(fdata=${fdata})`);
   };
 
   const onCancel = (fdata: BackfillFormProps) => {
+	logger.debug(`>>> Entering onCancel(fdata=${fdata})`);
     reset(fdata);
     onClose();
+	logger.debug(`<<< Exiting onCancel(fdata=${fdata})`);
   };
 
   const resetDateError = () => setErrors((prev) => ({ ...prev, date: undefined }));
@@ -146,7 +157,9 @@ const RunBackfillForm = ({ dag, onClose }: RunBackfillFormProps) => {
     dryRunError !== undefined && dryRunError !== null && (dryRunError as ExpandedApiError).status === 403;
 
   const inlineMessage = getInlineMessage(isPendingDryRun, affectedTasks.total_entries, translate);
+logger.debug(`RunBackfillForm(dag=${dag},onClose=${onClose}): inlineMessage → ${inlineMessage}`);
 
+logger.debug(`<<< Exiting RunBackfillForm(dag=${dag},onClose=${onClose})`);
   return (
     <>
       {isPermissionError ? (

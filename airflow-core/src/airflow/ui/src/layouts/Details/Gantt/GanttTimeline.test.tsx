@@ -27,6 +27,7 @@ import { Wrapper } from "src/utils/Wrapper";
 
 import { GanttTimeline } from "./GanttTimeline";
 import type { GanttDataItem } from "./utils";
+const logger = console;
 
 // Mock the virtualizer so all items render regardless of scroll-container dimensions
 // (happy-dom does not perform layout, so getScrollElement always has height 0).
@@ -260,19 +261,27 @@ describe("GanttTimeline segment bars", () => {
       "ResizeObserver",
       class MockResizeObserver {
         public constructor(cb: ResizeObserverCallback) {
+		logger.debug(`>>> Entering constructor(cb=${cb})`);
           observerCallback = cb;
+		logger.debug(`<<< Exiting constructor(cb=${cb})`);
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this
         public disconnect() {
+		logger.debug('>>> Entering disconnect()');
           /* empty */
+		logger.debug('<<< Exiting disconnect()');
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this
         public observe() {
+		logger.debug('>>> Entering observe()');
           /* empty */
+		logger.debug('<<< Exiting observe()');
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this
         public unobserve() {
+		logger.debug('>>> Entering unobserve()');
           /* empty */
+		logger.debug('<<< Exiting unobserve()');
         }
       },
     );

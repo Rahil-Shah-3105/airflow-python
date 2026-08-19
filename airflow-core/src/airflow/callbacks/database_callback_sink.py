@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.callbacks.callback_requests import CallbackRequest
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DatabaseCallbackSink(BaseCallbackSink):
@@ -35,5 +37,9 @@ class DatabaseCallbackSink(BaseCallbackSink):
     @provide_session
     def send(self, callback: CallbackRequest, *, session: Session = NEW_SESSION) -> None:
         """Send callback for execution."""
+        autoapi_log.debug(">>> Entering send(callback=%s,session=%s)", callback, session)
+        import time; __log_start = time.time()
         db_callback = DbCallbackRequest(callback=callback, priority_weight=1)
+        autoapi_log.debug("<<< Exiting send(callback=%s,session=%s)", callback, session)
         session.add(db_callback)
+        autoapi_log.info("send(callback,session)=%s,%s: save operation took %s ms", callback, session, int((time.time() - __log_start) * 1000))

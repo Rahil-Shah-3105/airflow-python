@@ -22,6 +22,8 @@ from __future__ import annotations
 from typing import Any, ClassVar
 
 import attr
+import logging
+log = logging.getLogger(__name__)
 
 
 @attr.s(auto_attribs=True)
@@ -73,6 +75,8 @@ class Column:
 
 def default_if_none(arg: bool | None) -> bool:
     """Get default value when None."""
+    log.debug(">>> Entering default_if_none(arg=%s)", arg)
+    log.debug("<<< Exiting default_if_none(arg=%s)", arg)
     return arg or False
 
 

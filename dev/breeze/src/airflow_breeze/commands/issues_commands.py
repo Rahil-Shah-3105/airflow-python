@@ -33,35 +33,52 @@ from airflow_breeze.utils.confirm import Answer, user_confirm
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.github import format_github_token_scope_guidance, retrieve_github_token
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="issues", help="Tools for managing GitHub issues.")
 def issues_group():
+    logger.debug(">>> Entering issues_group()")
     pass
+    logger.debug("<<< Exiting issues_group()")
 
 
 def _resolve_github_token(github_token: str | None) -> str | None:
     """Resolve GitHub token from option, environment, or gh CLI."""
+    logger.debug(">>> Entering _resolve_github_token(github_token=<redacted>)")
+    logger.debug("<<< Exiting _resolve_github_token(github_token=<redacted>)")
     return retrieve_github_token(github_token, description="airflow-issues-unassign", scopes="public_repo")
 
 
 def _get_collaborator_logins(repo) -> set[str]:
     """Fetch all collaborator logins for the repository."""
+    logger.debug(">>> Entering _get_collaborator_logins(repo=%s)", repo)
     console_print("[info]Fetching repository collaborators...[/]")
     collaborators = {c.login for c in repo.get_collaborators()}
+    logger.debug("_get_collaborator_logins(repo=%s): collaborators → %s", repo, collaborators)
     console_print(f"[info]Found {len(collaborators)} collaborators.[/]")
+    logger.debug("<<< Exiting _get_collaborator_logins(repo=%s)", repo)
     return collaborators
 
 
 def _issue_link(github_repository: str, number: int) -> str:
     """Return a Rich-formatted clickable link for a GitHub issue."""
+    logger.debug(">>> Entering _issue_link(github_repository=%s,number=%s)", github_repository, number)
     url = f"https://github.com/{github_repository}/issues/{number}"
+    logger.info("_issue_link(github_repository=%s,number=%s): url → %s", github_repository, number, url)
+    logger.debug("_issue_link(github_repository=%s,number=%s): url → %s", github_repository, number, url)
+    logger.debug("<<< Exiting _issue_link(github_repository=%s,number=%s)", github_repository, number)
     return f"[link={url}]#{number}[/link]"
 
 
 def _user_link(login: str) -> str:
     """Return a Rich-formatted clickable link for a GitHub user."""
+    logger.debug(">>> Entering _user_link(login=%s)", login)
     url = f"https://github.com/{login}"
+    logger.info("_user_link(login=%s): url → %s", login, url)
+    logger.debug("_user_link(login=%s): url → %s", login, url)
+    logger.debug("<<< Exiting _user_link(login=%s)", login)
     return f"[link={url}]@{login}[/link]"
 
 

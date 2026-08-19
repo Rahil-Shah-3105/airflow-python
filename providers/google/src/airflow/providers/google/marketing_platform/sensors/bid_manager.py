@@ -26,6 +26,7 @@ from airflow.providers.google.marketing_platform.hooks.bid_manager import Google
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleBidManagerRunQuerySensor(BaseSensorOperator):
@@ -74,14 +75,21 @@ class GoogleBidManagerRunQuerySensor(BaseSensorOperator):
         self.impersonation_chain = impersonation_chain
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = GoogleBidManagerHook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
 
         response = hook.get_report(query_id=self.query_id, report_id=self.report_id)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         status = response.get("metadata", {}).get("status", {}).get("state")
+        log.debug("poke(self=%s,context=%s): status → %s", self, context, status)
         self.log.info("STATUS OF THE REPORT %s FOR QUERY %s: %s", self.report_id, self.query_id, status)
         if response and status in ["DONE", "FAILED"]:
             return True

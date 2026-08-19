@@ -25,9 +25,12 @@ from tests_common.test_utils.taskinstance import create_task_instance
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def mock_context(task) -> Context:
+    autoapi_log.debug(">>> Entering mock_context(task=%s)", task)
     from airflow.models import TaskInstance
     from airflow.utils.session import NEW_SESSION
 
@@ -36,9 +39,12 @@ def mock_context(task) -> Context:
     values: dict[str, Any] = {}
 
     class MockedTaskInstance(TaskInstance):
+        autoapi_log.debug("<<< Exiting mock_context(task=%s)", task)
         def __init__(self, *args, **kwargs):
             super().__init__(*args, **kwargs)
+            autoapi_log.debug(">>> Entering __init__()")
             self.values: dict[str, Any] = {}
+            autoapi_log.debug("<<< Exiting __init__()")
 
         def xcom_pull(
             self,
@@ -58,10 +64,13 @@ def mock_context(task) -> Context:
             return values.get(key, default)
 
         def xcom_push(self, key: str, value: Any, session: Session = NEW_SESSION, **kwargs) -> None:
+            autoapi_log.debug(">>> Entering xcom_push(key=%s,value=%s,session=%s)", key, value, session)
+            autoapi_log.debug("xcom_push(key=%s,value=%s,session=%s): key → %s", key, value, session, key)
             key = f"{self.task_id}_{self.dag_id}_{key}"
             if self.map_index is not None and self.map_index >= 0:
                 key += f"_{self.map_index}"
             values[key] = value
+            autoapi_log.debug("<<< Exiting xcom_push(key=%s,value=%s,session=%s)", key, value, session)
 
     values["ti"] = create_task_instance(task, dag_version_id=mock.MagicMock(), ti_type=MockedTaskInstance)
 

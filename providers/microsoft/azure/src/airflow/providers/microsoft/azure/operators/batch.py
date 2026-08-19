@@ -30,6 +30,8 @@ from airflow.providers.microsoft.azure.triggers.batch import AzureBatchTrigger
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchOperator(BaseOperator):
@@ -190,9 +192,12 @@ class AzureBatchOperator(BaseOperator):
     @cached_property
     def hook(self) -> AzureBatchHook:
         """Create and return an AzureBatchHook (cached)."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AzureBatchHook(self.azure_batch_conn_id)
 
     def _check_inputs(self) -> Any:
+        logger.debug(">>> Entering _check_inputs()")
         if not self.os_family and not self.vm_publisher:
             raise AirflowException("You must specify either vm_publisher or os_family")
         if self.os_family and self.vm_publisher:
@@ -250,8 +255,13 @@ class AzureBatchOperator(BaseOperator):
             raise AirflowException(
                 "Some required parameters are missing.Please you must set all the required parameters. "
             )
+            logger.debug("<<< Exiting _check_inputs()")
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): vm_size → %s", self, context, vm_size)
+        logger.debug("execute(self=%s,context=%s): pool_id → %s", self, context, pool_id)
+        logger.debug("execute(self=%s,context=%s): pool → %s", self, context, pool)
         self._check_inputs()
         self.hook.connection.config.retry_policy = self.batch_max_retries
 
@@ -274,6 +284,10 @@ class AzureBatchOperator(BaseOperator):
             auto_scale_formula=self.auto_scale_formula,
             start_task=self.batch_start_task,
         )
+        logger.debug("execute(self=%s,context=%s): display_name → %s", self, context, display_name)
+        logger.debug("execute(self=%s,context=%s): target_dedicated_nodes → %s", self, context, target_dedicated_nodes)
+        logger.debug("execute(self=%s,context=%s): use_latest_image_and_sku → %s", self, context, use_latest_image_and_sku)
+        logger.debug("execute(self=%s,context=%s): vm_publisher → %s", self, context, vm_publisher)
         self.hook.create_pool(pool)
 
         # Wait for nodes to reach complete state
@@ -285,6 +299,8 @@ class AzureBatchOperator(BaseOperator):
                 batch_models.ComputeNodeState.idle,
             },
         )
+        logger.debug("execute(self=%s,context=%s): vm_offer → %s", self, context, vm_offer)
+        logger.debug("execute(self=%s,context=%s): sku_starts_with → %s", self, context, sku_starts_with)
         # Create job if not already exist
         job = self.hook.configure_job(
             job_id=self.batch_job_id,
@@ -294,6 +310,9 @@ class AzureBatchOperator(BaseOperator):
             job_preparation_task=self.batch_job_preparation_task,
             job_release_task=self.batch_job_release_task,
         )
+        logger.debug("execute(self=%s,context=%s): vm_sku → %s", self, context, vm_sku)
+        logger.debug("execute(self=%s,context=%s): vm_version → %s", self, context, vm_version)
+        logger.debug("execute(self=%s,context=%s): vm_node_agent_sku_id → %s", self, context, vm_node_agent_sku_id)
         self.hook.create_job(job)
         # Create task
         task = self.hook.configure_task(
@@ -305,6 +324,14 @@ class AzureBatchOperator(BaseOperator):
             output_files=self.batch_task_output_files,
             user_identity=self.batch_task_user_identity,
         )
+        logger.debug("execute(self=%s,context=%s): os_family → %s", self, context, os_family)
+        logger.debug("execute(self=%s,context=%s): os_version → %s", self, context, os_version)
+        logger.debug("execute(self=%s,context=%s): target_low_priority_nodes → %s", self, context, target_low_priority_nodes)
+        logger.debug("execute(self=%s,context=%s): enable_auto_scale → %s", self, context, enable_auto_scale)
+        logger.debug("execute(self=%s,context=%s): auto_scale_formula → %s", self, context, auto_scale_formula)
+        logger.debug("execute(self=%s,context=%s): start_task → %s", self, context, start_task)
+        logger.debug("execute(self=%s,context=%s): job → %s", self, context, job)
+        logger.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
         # Add task to job
         self.hook.add_single_task_to_job(job_id=self.batch_job_id, task=task)
 
@@ -315,6 +342,10 @@ class AzureBatchOperator(BaseOperator):
                 raise RuntimeError(f"Pool resize errors: {pool.resize_errors}")
 
             nodes = list(self.hook.connection.compute_node.list(self.batch_pool_id))
+            logger.debug("execute(self=%s,context=%s): job_manager_task → %s", self, context, job_manager_task)
+            logger.debug("execute(self=%s,context=%s): job_preparation_task → %s", self, context, job_preparation_task)
+            logger.debug("execute(self=%s,context=%s): job_release_task → %s", self, context, job_release_task)
+            logger.debug("execute(self=%s,context=%s): task → %s", self, context, task)
             self.log.debug("Deferral pre-check: %d nodes present in pool %s", len(nodes), self.batch_pool_id)
             end_time = time.time() + (self.timeout * 60)
 
@@ -328,6 +359,13 @@ class AzureBatchOperator(BaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            logger.debug("execute(self=%s,context=%s): task_id → %s", self, context, task_id)
+            logger.debug("execute(self=%s,context=%s): command_line → %s", self, context, command_line)
+            logger.debug("execute(self=%s,context=%s): container_settings → %s", self, context, container_settings)
+            logger.debug("execute(self=%s,context=%s): resource_files → %s", self, context, resource_files)
+            logger.debug("execute(self=%s,context=%s): output_files → %s", self, context, output_files)
+            logger.debug("execute(self=%s,context=%s): user_identity → %s", self, context, user_identity)
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return
 
         # Wait for tasks to complete
@@ -336,11 +374,16 @@ class AzureBatchOperator(BaseOperator):
         if self.should_delete_job:
             # delete job first
             self.clean_up(job_id=self.batch_job_id)
+            logger.debug("execute(self=%s,context=%s): nodes → %s", self, context, nodes)
+            logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.should_delete_pool:
             self.clean_up(self.batch_pool_id)
         # raise exception if any task fail
         if fail_tasks:
             raise RuntimeError(f"Job fail. The failed task are: {fail_tasks}")
+            logger.debug("execute(self=%s,context=%s): azure_batch_conn_id → %s", self, context, azure_batch_conn_id)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None) -> None:
         """
@@ -349,16 +392,20 @@ class AzureBatchOperator(BaseOperator):
         The trigger communicates the terminal Azure Batch job state
         through the event payload.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise RuntimeError("Trigger returned no event.")
 
         status = event.get("status")
         message = event.get("message", "No message returned from trigger.")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
         failed_tasks = event.get("failed_tasks")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): failed_tasks → %s", self, context, event, failed_tasks)
 
         try:
             if status == "success":
                 self.log.info(message)
+                logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
                 return
 
             if status == "timeout":
@@ -380,10 +427,14 @@ class AzureBatchOperator(BaseOperator):
                 self.clean_up(pool_id=self.batch_pool_id)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         response = self.hook.connection.job.terminate(
             job_id=self.batch_job_id, terminate_reason="Job killed by user"
         )
+        logger.debug("on_kill(self=%s): response → %s", self, response)
+        logger.debug("on_kill(self=%s): job_id → %s", self, job_id)
         self.log.info("Azure Batch job (%s) terminated: %s", self.batch_job_id, response)
+        logger.debug("<<< Exiting on_kill()")
 
     def clean_up(self, pool_id: str | None = None, job_id: str | None = None) -> None:
         """
@@ -393,9 +444,11 @@ class AzureBatchOperator(BaseOperator):
         :param job_id: The id of the job to delete
 
         """
+        logger.debug(">>> Entering clean_up(pool_id=%s,job_id=%s)", pool_id, job_id)
         if job_id:
             self.log.info("Deleting job: %s", job_id)
             self.hook.connection.job.delete(job_id)
         if pool_id:
             self.log.info("Deleting pool: %s", pool_id)
+            logger.debug("<<< Exiting clean_up(pool_id=%s,job_id=%s)", pool_id, job_id)
             self.hook.connection.pool.delete(pool_id)

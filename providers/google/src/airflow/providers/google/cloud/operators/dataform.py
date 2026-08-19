@@ -44,6 +44,7 @@ from google.cloud.dataform_v1beta1.types import (
 
 from airflow.providers.google.cloud.hooks.dataform import DataformHook
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+log = structlog.get_logger(__name__)
 
 
 class DataformCreateCompilationResultOperator(GoogleCloudBaseOperator):
@@ -516,6 +517,16 @@ class DataformCancelWorkflowInvocationOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): repository → %s", self, context, repository)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
 
 class DataformCreateRepositoryOperator(GoogleCloudBaseOperator):
     """
@@ -593,6 +604,7 @@ class DataformCreateRepositoryOperator(GoogleCloudBaseOperator):
             region=self.region,
             repository_id=self.repository_id,
         )
+        log.debug("execute(self=%s,context=%s): repository_id → %s", self, context, repository_id)
 
         return Repository.to_dict(repository)
 

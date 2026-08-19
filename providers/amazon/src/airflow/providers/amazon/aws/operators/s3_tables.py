@@ -32,6 +32,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3TablesCreateTableOperator(AwsBaseOperator[AwsBaseHook]):
@@ -85,6 +87,8 @@ class S3TablesCreateTableOperator(AwsBaseOperator[AwsBaseHook]):
 
     @property
     def _hook_parameters(self):
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "client_type": "s3tables"}
 
     def execute(self, context: Context) -> str:
@@ -196,6 +200,10 @@ class S3TablesDeleteNamespaceOperator(AwsBaseOperator[S3TablesHook]):
         self.hook.conn.delete_namespace(tableBucketARN=self.table_bucket_arn, namespace=self.namespace)
         self.log.info("Deleted namespace %s", self.namespace)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): bucket_arn → %s", self, context, bucket_arn)
 
 class S3TablesCreateTableBucketOperator(AwsBaseOperator[S3TablesHook]):
     """

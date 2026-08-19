@@ -29,6 +29,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { ClearDagRunsResponse, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -47,12 +48,17 @@ export type BulkClearDagRunsOptions = {
 };
 
 export const useBulkClearDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) => {
+logger.debug(`>>> Entering useBulkClearDagRuns(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation(["common", "dags"]);
+logger.debug(`useBulkClearDagRuns(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onSuccess = async (responseData: ClearDagRunsResponse) => {
+	logger.debug(`>>> Entering onSuccess(responseData=${responseData})`);
     const clearedRuns = "dag_runs" in responseData ? [...responseData.dag_runs] : [];
     const dagIds = new Set(clearedRuns.map((dagRun) => dagRun.dag_id));
+	logger.debug(`onSuccess(responseData=${responseData}): clearedRuns → ${clearedRuns}`);
+	logger.debug(`onSuccess(responseData=${responseData}): dagIds → ${dagIds}`);
 
     const keys = [
       [useDagRunServiceGetDagRunsKey],
@@ -83,11 +89,14 @@ export const useBulkClearDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) =
     });
     deselectKeys(clearedRuns.map((dagRun) => `${dagRun.dag_id}.${dagRun.dag_run_id}`));
     onSuccessConfirm();
+	logger.debug(`<<< Exiting onSuccess(responseData=${responseData})`);
   };
 
   const clearDagRuns = useDagRunServiceClearDagRuns({ onSuccess });
+logger.debug(`useBulkClearDagRuns(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): clearDagRuns → ${clearDagRuns}`);
 
   const bulkClear = (dagRuns: Array<DAGRunResponse>, options: BulkClearDagRunsOptions) => {
+	logger.debug(`>>> Entering bulkClear(dagRuns=${dagRuns},options=${options})`);
     clearDagRuns.reset();
     clearDagRuns.mutate({
       dagId: "~",
@@ -99,8 +108,10 @@ export const useBulkClearDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) =
         only_new: options.onlyNew,
       },
     });
+	logger.debug(`<<< Exiting bulkClear(dagRuns=${dagRuns},options=${options})`);
   };
 
+logger.debug(`<<< Exiting useBulkClearDagRuns(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   return {
     bulkClear,
     error: clearDagRuns.error,

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,6 +23,7 @@ const modulesData = require('./modules.json');
 const typesData = require('./types.json');
 
 module.exports = function() {
+logger.debug('>>> Entering moduleExport()');
   const providers = providersData.providers;
 
   // Build module counts from modules.json (single source of truth)
@@ -48,18 +50,22 @@ module.exports = function() {
     percentage: (count / totalProviders * 100).toFixed(1)
   }));
 
+logger.debug(`moduleExport(): lifecycleCounts → ${lifecycleCounts}`);
   // Aggregate module counts across all providers
   const aggregateModuleCounts = providers.reduce((acc, p) => {
+	logger.debug(`moduleExport(): lifecycleStats → ${lifecycleStats}`);
     const mc = countsByProvider[p.id];
     if (mc) {
       Object.entries(mc).forEach(([type, count]) => {
         acc[type] = (acc[type] || 0) + count;
       });
     }
+logger.debug(`moduleExport(): aggregateModuleCounts → ${aggregateModuleCounts}`);
     return acc;
   }, {});
 
   const totalModules = Object.values(aggregateModuleCounts).reduce((a, b) => a + b, 0);
+logger.debug(`moduleExport(): totalModules → ${totalModules}`);
 
   // Module type metadata (from types.json)
   const moduleTypeInfo = {};
@@ -79,13 +85,16 @@ module.exports = function() {
     };
   });
 
+logger.debug(`moduleExport(): moduleTypeStats → ${moduleTypeStats}`);
   // Total monthly downloads across all providers
   const totalDownloads = providers.reduce((sum, p) => {
+logger.debug(`moduleExport(): totalDownloads → ${totalDownloads}`);
     return sum + ((p.pypi_downloads && p.pypi_downloads.monthly) || 0);
   }, 0);
 
   // Total unique connection types across all providers
   const allConnectionTypes = new Set();
+logger.debug(`moduleExport(): allConnectionTypes → ${allConnectionTypes}`);
   providers.forEach(p => {
     if (p.connection_types) {
       p.connection_types.forEach(ct => {
@@ -108,6 +117,7 @@ module.exports = function() {
 
   // Exclude zero-module providers from rankings
   const withModules = enrichedProviders.filter(p => p.totalModules > 0);
+logger.debug(`moduleExport(): withModules → ${withModules}`);
 
   // Top 10 providers by module count
   const topProviders = [...withModules]
@@ -130,4 +140,5 @@ module.exports = function() {
     topProviders,
     topByDownloads
   };
+logger.debug('<<< Exiting moduleExport()');
 };

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,6 +25,7 @@ interface ScrollToAnchorProps {
 }
 
 export const ScrollToAnchor = ({ block = "start", inline = "nearest" }: ScrollToAnchorProps): null => {
+logger.debug(`>>> Entering ScrollToAnchor(block=${block},inline=${inline})`);
   const [hash, setHash] = useState(() => window.location.hash);
 
   useEffect(() => {
@@ -45,5 +47,6 @@ export const ScrollToAnchor = ({ block = "start", inline = "nearest" }: ScrollTo
     }
   }, [hash, block, inline]);
 
+logger.debug(`<<< Exiting ScrollToAnchor(block=${block},inline=${inline})`);
   return null;
 };

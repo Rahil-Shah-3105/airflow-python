@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _StubOperator(DecoratedOperator):
@@ -78,10 +80,12 @@ class _StubOperator(DecoratedOperator):
         ...
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
         raise RuntimeError(
             "@task.stub should not be executed directly -- we expected this to go to a remote worker. "
             "Check your pool and worker configs"
         )
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 
 def stub(

@@ -31,6 +31,8 @@ from airflow.utils.helpers import exactly_one
 if TYPE_CHECKING:
     from tableauserverclient import Pager
     from tableauserverclient.server import Auth
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_boolean(val: str) -> str | bool:
@@ -39,11 +41,14 @@ def parse_boolean(val: str) -> str | bool:
 
     The string is returned as-is if it does not look like a boolean value.
     """
+    logger.debug(">>> Entering parse_boolean(val=%s)", val)
     val = val.lower()
+    logger.debug("parse_boolean(val=%s): val → %s", val, val)
     if val in ("y", "yes", "t", "true", "on", "1"):
         return True
     if val in ("n", "no", "f", "false", "off", "0"):
         return False
+    logger.debug("<<< Exiting parse_boolean(val=%s)", val)
     return val
 
 
@@ -86,29 +91,47 @@ class TableauHook(BaseHook):
 
     def __init__(self, site_id: str | None = None, tableau_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(site_id=%s,tableau_conn_id=%s)", site_id, tableau_conn_id)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): site_id → %s", site_id, tableau_conn_id, site_id)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): options_dict → %s", site_id, tableau_conn_id, options_dict)
+        logger.debug("__init__(self=%s,site_id=%s,tableau_conn_id=%s): options_dict → %s", self, site_id, tableau_conn_id, options_dict)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): self.server → %s", site_id, tableau_conn_id, self.server)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): verify → %s", site_id, tableau_conn_id, verify)
         self.tableau_conn_id = tableau_conn_id
+        logger.debug("__init__(self=%s,site_id=%s,tableau_conn_id=%s): self.tableau_conn_id → %s", self, site_id, tableau_conn_id, self.tableau_conn_id)
         self.conn = self.get_connection(self.tableau_conn_id)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): self.conn → %s", site_id, tableau_conn_id, self.conn)
         self.site_id = site_id or self.conn.extra_dejson.get("site_id", "")
         server_address = f"{self.conn.schema}://{self.conn.host}" if self.conn.schema else self.conn.host
+        logger.debug("__init__(self=%s,site_id=%s,tableau_conn_id=%s): server_address → %s", self, site_id, tableau_conn_id, server_address)
+        logger.debug("__init__(site_id=%s,tableau_conn_id=%s): server_address → %s", site_id, tableau_conn_id, server_address)
         from tableauserverclient import Server
 
         self.server = Server(server_address)
         verify: Any = self.conn.extra_dejson.get("verify", True)
         if isinstance(verify, str):
             verify = parse_boolean(verify)
+            logger.debug("__init__(self=%s,site_id=%s,tableau_conn_id=%s): verify → %s", self, site_id, tableau_conn_id, verify)
         self.server.add_http_options(
             options_dict={"verify": verify, "cert": self.conn.extra_dejson.get("cert", None)}
         )
         self.server.use_server_version()
+        logger.debug("<<< Exiting __init__(site_id=%s,tableau_conn_id=%s)", site_id, tableau_conn_id)
         self.tableau_conn = None
+        logger.debug("__init__(self=%s,site_id=%s,tableau_conn_id=%s): self.tableau_conn → %s", self, site_id, tableau_conn_id, self.tableau_conn)
 
     def __enter__(self):
+        logger.debug(">>> Entering __enter__()")
         if not self.tableau_conn:
             self.tableau_conn = self.get_conn()
+            logger.debug("__enter__(): self.tableau_conn → %s", self.tableau_conn)
+        logger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         self.server.auth.sign_out()
+        logger.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     def get_conn(self) -> Auth.contextmgr:
         """
@@ -116,9 +139,13 @@ class TableauHook(BaseHook):
 
         :return: an authorized Tableau Server Context Manager object.
         """
+        logger.debug(">>> Entering get_conn()")
         extra = self.conn.extra_dejson
+        logger.debug("get_conn(self=%s): extra → %s", self, extra)
         password_auth_set = self.conn.login and self.conn.password
+        logger.debug("get_conn(self=%s): password_auth_set → %s", self, password_auth_set)
         jwt_auth_set = extra.get("auth") == "jwt"
+        logger.debug("get_conn(): jwt_auth_set → %s", jwt_auth_set)
 
         if password_auth_set and jwt_auth_set:
             raise AirflowException(
@@ -142,10 +169,15 @@ class TableauHook(BaseHook):
                 self.jwt_token = Path(extra["jwt_file"]).read_text()
             else:
                 self.jwt_token = extra["jwt_token"]
+                logger.debug("get_conn(self=%s): self.jwt_token → %s", self, self.jwt_token)
+            logger.debug("<<< Exiting get_conn()")
             return self._auth_via_jwt()
         raise NotImplementedError("No Authentication method found for given Credentials!")
 
     def _auth_via_password(self) -> Auth.contextmgr:
+        logger.debug(">>> Entering _auth_via_password()")
+        logger.debug("_auth_via_password(self=%s): username → %s", self, username)
+        logger.debug("_auth_via_password(self=%s): tableau_auth → %s", self, tableau_auth)
         from tableauserverclient import TableauAuth
 
         tableau_auth = TableauAuth(
@@ -153,12 +185,17 @@ class TableauHook(BaseHook):
             password=cast("str", self.conn.password),
             site_id=self.site_id,
         )
+        logger.debug("<<< Exiting _auth_via_password()")
         return self.server.auth.sign_in(tableau_auth)
 
     def _auth_via_jwt(self) -> Auth.contextmgr:
         from tableauserverclient import JWTAuth
+        logger.debug(">>> Entering _auth_via_jwt()")
 
         jwt_auth = JWTAuth(jwt=self.jwt_token, site_id=self.site_id)
+        logger.debug("_auth_via_jwt(self=%s): jwt_auth → %s", self, jwt_auth)
+        logger.debug("_auth_via_jwt(): jwt_auth → %s", jwt_auth)
+        logger.debug("<<< Exiting _auth_via_jwt()")
         return self.server.auth.sign_in(jwt_auth)
 
     def get_all(self, resource_name: str) -> Pager:
@@ -171,12 +208,17 @@ class TableauHook(BaseHook):
             For example: jobs or workbooks.
         :return: all items by returning a Pager.
         """
+        logger.debug(">>> Entering get_all(resource_name=%s)", resource_name)
         from tableauserverclient import Pager
 
         try:
             resource = getattr(self.server, resource_name)
+            logger.debug("get_all(self=%s,resource_name=%s): resource → %s", self, resource_name, resource)
+            logger.debug("get_all(resource_name=%s): resource → %s", resource_name, resource)
         except AttributeError:
+            logger.error("Exception in get_all(resource_name=%s)", resource_name, exc_info=True)
             raise ValueError(f"Resource name {resource_name} is not found.")
+        logger.debug("<<< Exiting get_all(resource_name=%s)", resource_name)
         return Pager(resource.get)
 
     def get_job_status(self, job_id: str) -> TableauJobFinishCode:
@@ -188,6 +230,8 @@ class TableauHook(BaseHook):
         :param job_id: The id of the job to check.
         :return: An Enum that describe the Tableau job's return code
         """
+        logger.debug(">>> Entering get_job_status(job_id=%s)", job_id)
+        logger.debug("<<< Exiting get_job_status(job_id=%s)", job_id)
         return TableauJobFinishCode(int(self.server.jobs.get_by_id(job_id).finish_code))
 
     def wait_for_state(

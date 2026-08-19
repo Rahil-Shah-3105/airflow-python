@@ -99,7 +99,10 @@ class JWTGenerator:
 
         :param raw_account: The specified account identifier.
         """
+        logger.debug(">>> Entering prepare_account_name_for_jwt(raw_account=%s)", raw_account)
         account = raw_account
+        logger.debug("prepare_account_name_for_jwt(self=%s,raw_account=%s): account → %s", self, raw_account, account)
+        logger.debug("prepare_account_name_for_jwt(raw_account=%s): account → %s", raw_account, account)
         if ".global" not in account:
             # Handle the general case.
             account = account.partition(".")[0]
@@ -107,6 +110,7 @@ class JWTGenerator:
             # Handle the replication case.
             account = account.partition("-")[0]
         # Use uppercase for the account identifier.
+        logger.debug("<<< Exiting prepare_account_name_for_jwt(raw_account=%s)", raw_account)
         return account.upper()
 
     def get_token(self) -> str | None:
@@ -116,7 +120,10 @@ class JWTGenerator:
         If a JWT has been already been generated earlier, return the previously
         generated token unless the specified renewal time has passed.
         """
+        logger.debug(">>> Entering get_token()")
         now = datetime.now(timezone.utc)  # Fetch the current time
+        logger.debug("get_token(self=%s): now → %s", self, now)
+        logger.debug("get_token(): now → %s", now)
 
         # If the token has expired or doesn't exist, regenerate the token.
         if self.token is None or self.renew_time <= now:
@@ -127,10 +134,13 @@ class JWTGenerator:
             )
             # Calculate the next time we need to renew the token.
             self.renew_time = now + self.renewal_delay
+            logger.debug("get_token(self=%s): self.renew_time → %s", self, self.renew_time)
 
             # Prepare the fields for the payload.
             # Generate the public key fingerprint for the issuer in the payload.
             public_key_fp = self.calculate_public_key_fingerprint(self.private_key)
+            logger.debug("get_token(self=%s): public_key_fp → %s", self, public_key_fp)
+            logger.debug("get_token(): public_key_fp → %s", public_key_fp)
 
             # Create our payload
             payload = {
@@ -145,12 +155,17 @@ class JWTGenerator:
             }
 
             # Regenerate the actual token
+            logger.warning("get_token(self=%s): token → %s", self, token)
             token = jwt.encode(payload, key=self.private_key, algorithm=JWTGenerator.ALGORITHM)
+            logger.debug("get_token(): token → <redacted>")
 
             if isinstance(token, bytes):
                 token = token.decode("utf-8")
             self.token = token
+            logger.debug("get_token(self=%s): self.token → %s", self, self.token)
 
+        logger.debug("<<< Exiting get_token()")
+        logger.debug("calculate_public_key_fingerprint(private_key=<redacted>): sha256hash → %s", sha256hash)
         return self.token
 
     def calculate_public_key_fingerprint(self, private_key: Any) -> str:
@@ -159,6 +174,9 @@ class JWTGenerator:
 
         :param private_key: private key
         """
+        logger.debug(">>> Entering calculate_public_key_fingerprint(private_key=<redacted>)")
+        logger.debug("calculate_public_key_fingerprint(private_key=<redacted>): public_key_raw → %s", public_key_raw)
+        logger.debug("calculate_public_key_fingerprint(self=%s,private_key=<redacted>): public_key_raw → %s", self, public_key_raw)
         # Get the raw bytes of public key.
         public_key_raw = private_key.public_key().public_bytes(
             Encoding.DER, PublicFormat.SubjectPublicKeyInfo
@@ -166,9 +184,13 @@ class JWTGenerator:
 
         # Get the sha256 hash of the raw bytes.
         sha256hash = hashlib.sha256()
+        logger.debug("calculate_public_key_fingerprint(self=%s,private_key=<redacted>): sha256hash → %s", self, sha256hash)
         sha256hash.update(public_key_raw)
 
         # Base64-encode the value and prepend the prefix 'SHA256:'.
         public_key_fp = "SHA256:" + base64.b64encode(sha256hash.digest()).decode("utf-8")
+        logger.debug("calculate_public_key_fingerprint(self=%s,private_key=<redacted>): public_key_fp → %s", self, public_key_fp)
+        logger.debug("calculate_public_key_fingerprint(private_key=<redacted>): public_key_fp → %s", public_key_fp)
 
+        logger.debug("<<< Exiting calculate_public_key_fingerprint(private_key=<redacted>)")
         return public_key_fp

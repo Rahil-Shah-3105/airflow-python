@@ -26,6 +26,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { ActionErrors } from "src/components/ActionErrors";
 import { Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useBulkClearDagRuns } from "src/queries/useBulkClearDagRuns";
 import { useBulkClearDagRunsDryRun } from "src/queries/useBulkClearDagRunsDryRun";
 
@@ -35,6 +36,7 @@ type Props = {
 };
 
 const BulkClearDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
+logger.debug(`>>> Entering BulkClearDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   const { t: translate } = useTranslation(["common", "dags"]);
   const { onClose, onOpen, open } = useDisclosure();
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(["existingTasks"]);
@@ -45,11 +47,14 @@ const BulkClearDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
   });
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(null);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
   const onlyFailed = selectedOptions.includes("onlyFailed");
+logger.debug(`BulkClearDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns}): onlyFailed → ${onlyFailed}`);
   const onlyNew = selectedOptions.includes("newTasks");
 
   const { data: affectedTasks, isFetching } = useBulkClearDagRunsDryRun(open, selectedDagRuns, {
@@ -57,6 +62,8 @@ const BulkClearDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
     onlyNew,
   });
 
+logger.debug(`BulkClearDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns}): onlyNew → ${onlyNew}`);
+logger.debug(`<<< Exiting BulkClearDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   return (
     <>
       <Button onClick={onOpen} size="sm" variant="outline">

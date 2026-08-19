@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,10 +28,13 @@ import {
 import { SearchParamsKeys } from "src/constants/searchParams";
 
 const useSelectedVersion = (): number | undefined => {
+logger.debug('>>> Entering useSelectedVersion()');
   const [searchParams] = useSearchParams();
 
   const selectedVersionUrlStr = searchParams.get(SearchParamsKeys.VERSION_NUMBER);
+logger.debug(`useSelectedVersion(): selectedVersionUrlStr → ${selectedVersionUrlStr}`);
   const selectedVersionUrl = selectedVersionUrlStr === null ? undefined : parseInt(selectedVersionUrlStr, 10);
+logger.debug(`useSelectedVersion(): selectedVersionUrl → ${selectedVersionUrl}`);
 
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
 
@@ -64,6 +68,7 @@ const useSelectedVersion = (): number | undefined => {
   );
 
   const taskNode = structureData?.nodes.find((node) => node.id === taskId);
+logger.debug(`useSelectedVersion(): taskNode → ${taskNode}`);
   const isMapped = taskNode?.is_mapped;
   const parsedMapIndex = parseInt(mapIndex, 10);
 
@@ -88,6 +93,7 @@ const useSelectedVersion = (): number | undefined => {
     (runData?.dag_versions ?? []).at(-1)?.version_number ??
     dagData?.latest_dag_version?.version_number;
 
+logger.debug('<<< Exiting useSelectedVersion()');
   return selectedVersionNumber;
 };
 

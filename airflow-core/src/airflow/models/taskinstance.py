@@ -169,9 +169,11 @@ def _stop_remaining_tasks(*, task_instance: TaskInstance, task_teardown_map=None
 
     :meta private:
     """
+    log.debug(">>> Entering _stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s)", task_instance, task_teardown_map, session)
     if not task_instance.dag_run:
         raise ValueError("``task_instance`` must have ``dag_run`` set")
     tis = task_instance.dag_run.get_task_instances(session=session)
+    log.debug("_stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s): tis → %s", task_instance, task_teardown_map, session, tis)
     if TYPE_CHECKING:
         assert task_instance.task
         assert task_instance.task.dag
@@ -184,12 +186,14 @@ def _stop_remaining_tasks(*, task_instance: TaskInstance, task_teardown_map=None
             continue
         if task_teardown_map:
             teardown = task_teardown_map[ti.task_id]
+            log.debug("_stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s): teardown → %s", task_instance, task_teardown_map, session, teardown)
         else:
             teardown = task_instance.task.dag.task_dict[ti.task_id].is_teardown
         if not teardown:
             if ti.state == TaskInstanceState.RUNNING:
                 log.info("Forcing task %s to fail due to dag's `fail_fast` setting", ti.task_id)
                 msg = "Forcing task to fail due to dag's `fail_fast` setting."
+                log.debug("_stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s): msg → %s", task_instance, task_teardown_map, session, msg)
                 session.add(Log(event="fail task", extra=msg, task_instance=ti.key))
                 ti.error(session=session)
             else:
@@ -197,8 +201,10 @@ def _stop_remaining_tasks(*, task_instance: TaskInstance, task_teardown_map=None
                 msg = "Skipping task due to dag's `fail_fast` setting."
                 session.add(Log(event="skip task", extra=msg, task_instance=ti.key))
                 ti.set_state(state=TaskInstanceState.SKIPPED, session=session)
+                log.debug("_stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s): ti → %s", task_instance, task_teardown_map, session, ti)
         else:
             log.info("Not skipping teardown task '%s'", ti.task_id)
+            log.debug("<<< Exiting _stop_remaining_tasks(task_instance=%s,task_teardown_map=%s,session=%s)", task_instance, task_teardown_map, session)
 
 
 def _add_and_prime_mapped_ti(
@@ -506,10 +512,12 @@ def clear_task_instances(
 
 def _creator_note(val):
     """Creator for the ``note`` association proxy."""
+    log.debug(">>> Entering _creator_note(val=%s)", val)
     if isinstance(val, str):
         return TaskInstanceNote(content=val)
     if isinstance(val, dict):
         return TaskInstanceNote(**val)
+    log.debug("<<< Exiting _creator_note(val=%s)", val)
     return TaskInstanceNote(*val)
 
 
@@ -522,6 +530,7 @@ def _log_state(*, task_instance: TaskInstance, lead_msg: str = "") -> None:
 
     :meta private:
     """
+    log.debug(">>> Entering _log_state(task_instance=%s,lead_msg=%s)", task_instance, lead_msg)
     params: list[str | int] = [
         lead_msg,
         str(task_instance.state).upper(),
@@ -530,10 +539,12 @@ def _log_state(*, task_instance: TaskInstance, lead_msg: str = "") -> None:
         task_instance.run_id,
     ]
     message = "%sMarking task as %s. dag_id=%s, task_id=%s, run_id=%s, "
+    log.debug("_log_state(task_instance=%s,lead_msg=%s): message → %s", task_instance, lead_msg, message)
     if task_instance.map_index >= 0:
         params.append(task_instance.map_index)
         message += "map_index=%d, "
     message += "logical_date=%s, start_date=%s, end_date=%s"
+    log.debug("_log_state(task_instance=%s,lead_msg=%s): stacklevel → %s", task_instance, lead_msg, stacklevel)
     log.info(
         message,
         *params,
@@ -542,6 +553,7 @@ def _log_state(*, task_instance: TaskInstance, lead_msg: str = "") -> None:
         _date_or_empty(task_instance=task_instance, attr="end_date"),
         stacklevel=2,
     )
+    log.debug("<<< Exiting _log_state(task_instance=%s,lead_msg=%s)", task_instance, lead_msg)
 
 
 def _date_or_empty(*, task_instance: TaskInstance, attr: str) -> str:
@@ -553,12 +565,16 @@ def _date_or_empty(*, task_instance: TaskInstance, attr: str) -> str:
 
     :meta private:
     """
+    log.debug(">>> Entering _date_or_empty(task_instance=%s,attr=%s)", task_instance, attr)
     result: datetime | None = getattr(task_instance, attr, None)
+    log.debug("<<< Exiting _date_or_empty(task_instance=%s,attr=%s)", task_instance, attr)
     return result.strftime("%Y%m%dT%H%M%S") if result else ""
 
 
 def uuid7() -> UUID:
     """Generate a new UUID7."""
+    log.debug(">>> Entering uuid7()")
+    log.debug("<<< Exiting uuid7()")
     return uuid6.uuid7()
 
 

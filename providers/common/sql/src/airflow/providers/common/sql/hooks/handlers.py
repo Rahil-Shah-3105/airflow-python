@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+import logging
+log = logging.getLogger(__name__)
 
 
 def return_single_query_results(
@@ -52,16 +54,20 @@ def return_single_query_results(
 
 
 def get_row_count(cursor) -> int | None:
+    log.debug(">>> Entering get_row_count(cursor=%s)", cursor)
     # According to PEP 249, this is -1 or None when query result is not applicable.
     # We standardize so it's either None (when not applicable) or positive integer / 0 (when applicable)
     row_count = getattr(cursor, "rowcount", None)
+    log.debug("get_row_count(cursor=%s): row_count → %s", cursor, row_count)
     if isinstance(row_count, int) and row_count >= 0:
         return row_count
+    log.debug("<<< Exiting get_row_count(cursor=%s)", cursor)
     return None
 
 
 def fetch_all_handler(cursor) -> list[tuple] | None:
     """Return results for DbApiHook.run()."""
+    log.debug(">>> Entering fetch_all_handler(cursor=%s)", cursor)
     if not hasattr(cursor, "description"):
         raise RuntimeError(
             "The database we interact with does not support DBAPI 2.0. Use operator and "
@@ -69,11 +75,13 @@ def fetch_all_handler(cursor) -> list[tuple] | None:
         )
     if cursor.description is not None:
         return cursor.fetchall()
+    log.debug("<<< Exiting fetch_all_handler(cursor=%s)", cursor)
     return None
 
 
 def fetch_one_handler(cursor) -> tuple | None:
     """Return first result for DbApiHook.run()."""
+    log.debug(">>> Entering fetch_one_handler(cursor=%s)", cursor)
     if not hasattr(cursor, "description"):
         raise RuntimeError(
             "The database we interact with does not support DBAPI 2.0. Use operator and "

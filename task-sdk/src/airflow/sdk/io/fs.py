@@ -38,6 +38,8 @@ log = logging.getLogger(__name__)
 
 
 def _file(_: str | None, storage_options: Properties) -> LocalFileSystem:
+    log.debug(">>> Entering _file(_=%s,storage_options=%s)", _, storage_options)
+    log.debug("<<< Exiting _file(_=%s,storage_options=%s)", _, storage_options)
     return LocalFileSystem(**storage_options)
 
 
@@ -112,4 +114,6 @@ def has_fs(scheme: str) -> bool:
     :param scheme: the scheme to check
     :return: True if a filesystem is available for the scheme
     """
+    log.debug(">>> Entering has_fs(scheme=%s)", scheme)
+    log.debug("<<< Exiting has_fs(scheme=%s)", scheme)
     return scheme in _register_filesystems()

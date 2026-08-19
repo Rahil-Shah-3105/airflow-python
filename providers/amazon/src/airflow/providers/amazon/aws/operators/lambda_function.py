@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
@@ -141,15 +143,31 @@ class LambdaCreateFunctionOperator(AwsBaseOperator[LambdaHook]):
                 FunctionName=self.function_name,
             )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): client_context → %s", self, context, client_context)
+        log.debug("execute(self=%s,context=%s): payload → %s", self, context, payload)
+        log.debug("execute(self=%s,context=%s): function_name → %s", self, context, function_name)
+        log.debug("execute(self=%s,context=%s): log_type → %s", self, context, log_type)
+        log.debug("execute(self=%s,context=%s): invocation_type → %s", self, context, invocation_type)
+        log.debug("execute(self=%s,context=%s): success_status_codes → %s", self, context, success_status_codes)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): qualifier → %s", self, context, qualifier)
+        log.debug("execute(self=%s,context=%s): keep_empty_lines → %s", self, context, keep_empty_lines)
+        log.debug("execute(self=%s,context=%s): log_records → %s", self, context, log_records)
+        log.debug("execute(self=%s,context=%s): payload_stream → %s", self, context, payload_stream)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response.get("FunctionArn")
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if not validated_event or validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
 
         self.log.info("Lambda function created successfully")
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return validated_event["function_arn"]
 
 

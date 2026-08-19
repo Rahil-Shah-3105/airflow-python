@@ -69,11 +69,14 @@ class TaskStateStoreDurableStorage:
     """
 
     def __init__(self, accessor: TaskStateStoreAccessor) -> None:
+        log.debug(">>> Entering __init__(accessor=%s)", accessor)
         self._store = accessor
+        log.debug("__init__(self=%s,accessor=%s): self._store → %s", self, accessor, self._store)
         # Keys written or replayed this run, deleted on cleanup. A divergent
         # retry that takes fewer steps may orphan keys from a longer earlier
         # attempt; those are reclaimed by the DAG-run cascade, not here.
         self._keys: set[str] = set()
+        log.debug("<<< Exiting __init__(accessor=%s)", accessor)
 
     def save_model_response(self, key: str, response: ModelResponse, *, fingerprint: str | None) -> None:
         """

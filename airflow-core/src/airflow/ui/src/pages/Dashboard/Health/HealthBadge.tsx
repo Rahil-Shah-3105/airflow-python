@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { Tooltip } from "src/components/ui";
 
 export const HealthBadge = ({
@@ -34,6 +35,7 @@ export const HealthBadge = ({
   readonly status?: string | null;
   readonly title: string;
 }) => {
+logger.debug(`>>> Entering HealthBadge(isLoading=${isLoading},latestHeartbeat=${latestHeartbeat},status=${status},title=${title})`);
   const { t: translate } = useTranslation("dashboard");
 
   if (isLoading) {
@@ -42,6 +44,7 @@ export const HealthBadge = ({
 
   const state = status === "healthy" ? "success" : "failed";
 
+logger.debug(`<<< Exiting HealthBadge(isLoading=${isLoading},latestHeartbeat=${latestHeartbeat},status=${status},title=${title})`);
   return (
     <Tooltip
       content={

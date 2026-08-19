@@ -21,6 +21,7 @@ import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
 import tz from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
+const logger = console;
 
 import { useTimezone } from "src/context/timezone";
 import { DEFAULT_DATETIME_FORMAT, DEFAULT_DATETIME_FORMAT_WITH_TZ } from "src/utils/datetimeUtils";
@@ -36,16 +37,21 @@ type Props = {
 } & SpanProps;
 
 const Time = ({ datetime, format = DEFAULT_DATETIME_FORMAT, showTooltip = true, ...rest }: Props) => {
+logger.debug(`>>> Entering Time(datetime=${datetime},format=${format},showTooltip=${showTooltip},rest=${rest})`);
   const { selectedTimezone } = useTimezone();
   const time = dayjs(datetime);
+logger.debug(`Time(datetime=${datetime},format=${format},showTooltip=${showTooltip},rest=${rest}): time → ${time}`);
 
   if (datetime === null || datetime === undefined || !time.isValid()) {
     return undefined;
   }
 
   const formattedTime = time.tz(selectedTimezone).format(format);
+logger.debug(`Time(datetime=${datetime},format=${format},showTooltip=${showTooltip},rest=${rest}): formattedTime → ${formattedTime}`);
   const utcTime = time.tz("UTC").format(DEFAULT_DATETIME_FORMAT_WITH_TZ);
+logger.debug(`Time(datetime=${datetime},format=${format},showTooltip=${showTooltip},rest=${rest}): utcTime → ${utcTime}`);
 
+logger.debug(`<<< Exiting Time(datetime=${datetime},format=${format},showTooltip=${showTooltip},rest=${rest})`);
   return (
     <chakra.span dir="ltr" {...rest}>
       <time

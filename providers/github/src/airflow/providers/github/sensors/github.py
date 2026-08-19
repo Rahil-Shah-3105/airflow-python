@@ -27,6 +27,8 @@ from airflow.providers.github.hooks.github import GithubHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubSensor(BaseSensorOperator):
@@ -57,12 +59,18 @@ class GithubSensor(BaseSensorOperator):
         self.method_params = method_params or {}
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         hook = GithubHook(github_conn_id=self.github_conn_id)
+        logger.debug("poke(context=%s): hook → %s", context, hook)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         github_result = getattr(hook.client, self.method_name)(**self.method_params)
+        logger.debug("poke(context=%s): github_result → %s", context, github_result)
+        logger.debug("poke(self=%s,context=%s): github_result → %s", self, context, github_result)
 
         if self.result_processor:
             return self.result_processor(github_result)
 
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return github_result
 
 
@@ -129,10 +137,12 @@ class GithubTagSensor(BaseGithubRepositorySensor):
 
     def tag_checker(self, repo: Any) -> bool | None:
         """Check existence of Tag in a Repository."""
+        logger.debug(">>> Entering tag_checker(repo=%s)", repo)
         result = None
         try:
             if repo is not None and self.tag_name is not None:
                 all_tags = [x.name for x in repo.get_tags()]
+                logger.debug("tag_checker(self=%s,repo=%s): all_tags → %s", self, repo, all_tags)
                 result = self.tag_name in all_tags
 
         except GithubException as github_error:
@@ -144,4 +154,5 @@ class GithubTagSensor(BaseGithubRepositorySensor):
             self.log.info("Tag %s exists in %s repository, Success.", self.tag_name, self.repository_name)
         else:
             self.log.info("Tag %s doesn't exists in %s repository yet.", self.tag_name, self.repository_name)
+        logger.debug("<<< Exiting tag_checker(repo=%s)", repo)
         return result

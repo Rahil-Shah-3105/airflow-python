@@ -25,6 +25,8 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import PokeReturnValue, dag, task
+import logging
+log = logging.getLogger(__name__)
 
 # [END import_module]
 
@@ -37,12 +39,15 @@ from airflow.sdk import PokeReturnValue, dag, task
     tags=["example"],
 )
 def example_sensor_decorator():
+    log.debug(">>> Entering example_sensor_decorator()")
     # [END instantiate_dag]
 
     # [START wait_function]
     # Using a sensor operator to wait for the upstream data to be ready.
     @task.sensor(poke_interval=60, timeout=3600, mode="reschedule")
     def wait_for_upstream() -> PokeReturnValue:
+        log.debug(">>> Entering wait_for_upstream()")
+        log.debug("<<< Exiting wait_for_upstream()")
         return PokeReturnValue(is_done=True, xcom_value="xcom_value")
 
     # [END wait_function]
@@ -50,7 +55,9 @@ def example_sensor_decorator():
     # [START dummy_function]
     @task
     def dummy_operator() -> None:
+        log.debug(">>> Entering dummy_operator()")
         pass
+        log.debug("<<< Exiting dummy_operator()")
 
     # [END dummy_function]
 

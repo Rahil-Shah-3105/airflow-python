@@ -28,6 +28,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.types import RuntimeTaskInstanceProtocol
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BranchMixIn(SkipMixin):
@@ -98,7 +100,11 @@ class BaseBranchOperator(BaseOperator, BranchMixIn):
 
         :param context: Context dictionary as passed to execute()
         """
+        log.debug(">>> Entering choose_branch(context=%s)", context)
+        log.debug("<<< Exiting choose_branch(context=%s)", context)
         raise NotImplementedError
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return self.do_branch(context, self.choose_branch(context))

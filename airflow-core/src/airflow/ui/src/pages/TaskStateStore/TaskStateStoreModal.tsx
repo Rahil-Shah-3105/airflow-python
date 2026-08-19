@@ -19,6 +19,7 @@
 import { Box, Button, Flex, Heading, Input, RadioCard, Text, VStack } from "@chakra-ui/react";
 import dayjs from "dayjs";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -48,6 +49,7 @@ type Props = {
 };
 
 const isJsonValid = (val: string) => {
+logger.debug(`>>> Entering isJsonValid(val=${val})`);
   if (!val.trim()) {
     return false;
   }
@@ -57,6 +59,7 @@ const isJsonValid = (val: string) => {
 
     return true;
   } catch {
+	logger.debug(`<<< Exiting isJsonValid(val=${val})`);
     return false;
   }
 };
@@ -118,10 +121,12 @@ export const TaskStateStoreModal = ({
   );
 
   const getExpiresAt = () => {
+	logger.debug('>>> Entering getExpiresAt()');
     if (expiresAt === "never") {
       return null;
     }
     if (expiresAt === "custom") {
+	logger.debug('<<< Exiting getExpiresAt()');
       return dayjs.tz(customExpiresAt, selectedTimezone).toISOString();
     }
 
@@ -129,6 +134,7 @@ export const TaskStateStoreModal = ({
   };
 
   const onSave = () => {
+	logger.debug('>>> Entering onSave()');
     setTaskStore({
       dagId,
       dagRunId: runId,
@@ -140,6 +146,7 @@ export const TaskStateStoreModal = ({
       },
       taskId,
     });
+	logger.debug('<<< Exiting onSave()');
   };
 
   return (

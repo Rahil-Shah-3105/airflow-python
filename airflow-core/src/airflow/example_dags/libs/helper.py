@@ -16,7 +16,11 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def print_stuff():
+    autoapi_log.debug(">>> Entering print_stuff()")
+    autoapi_log.debug("<<< Exiting print_stuff()")
     print("annotated!")

@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from kubernetes.client import CoreV1Api
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FlinkKubernetesOperator(BaseOperator):
@@ -87,19 +89,29 @@ class FlinkKubernetesOperator(BaseOperator):
 
     @cached_property
     def hook(self) -> KubernetesHook:
+        logger.debug(">>> Entering hook()")
         hook = KubernetesHook(
             conn_id=self.kubernetes_conn_id,
             in_cluster=self.in_cluster,
             config_file=self.config_file,
             cluster_context=self.cluster_context,
         )
+        logger.debug("hook(self=%s): in_cluster → %s", self, in_cluster)
+        logger.debug("hook(self=%s): hook → %s", self, hook)
+        logger.debug("<<< Exiting hook()")
+        logger.debug("hook(self=%s): conn_id → %s", self, conn_id)
         return hook
 
     @cached_property
     def client(self) -> CoreV1Api:
+        logger.debug(">>> Entering client()")
+        logger.debug("<<< Exiting client()")
+        logger.debug("execute(self=%s,context=%s): version → %s", self, context, version)
+        logger.debug("execute(self=%s,context=%s): group → %s", self, context, group)
         return self.hook.core_v1_client
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info(
             "Creating flinkApplication with Context: %s and op_context: %s", self.cluster_context, context
         )
@@ -115,4 +127,7 @@ class FlinkKubernetesOperator(BaseOperator):
             body=self.application_file,
             namespace=self.namespace,
         )
+        logger.debug("execute(self=%s,context=%s): plural → %s", self, context, plural)
+        logger.debug("<<< Exiting execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): namespace → %s", self, context, namespace)
         return response

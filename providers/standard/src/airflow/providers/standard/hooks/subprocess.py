@@ -25,6 +25,8 @@ from subprocess import PIPE, STDOUT, Popen
 from tempfile import TemporaryDirectory, gettempdir
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 SubprocessResult = namedtuple("SubprocessResult", ["exit_code", "output"])
 
@@ -37,18 +39,24 @@ def working_directory(cwd: str | None = None) -> Iterator[str]:
     Use the given cwd as working directory, if provided.
     Otherwise, create a temporary directory.
     """
+    log.debug(">>> Entering working_directory(cwd=%s)", cwd)
     with contextlib.ExitStack() as stack:
+        log.error("Exception in working_directory(cwd=%s)", cwd, exc_info=True)
         if cwd is None:
             cwd = stack.enter_context(TemporaryDirectory(prefix="airflowtmp"))
+            log.debug("working_directory(cwd=%s): cwd → %s", cwd, cwd)
         yield cwd
+        log.debug("<<< Exiting working_directory(cwd=%s)", cwd)
 
 
 class SubprocessHook(BaseHook):
     """Hook for running processes with the ``subprocess`` module."""
 
     def __init__(self, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         self.sub_process: Popen[bytes] | None = None
         super().__init__(**kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def run_command(
         self,
@@ -107,6 +115,8 @@ class SubprocessHook(BaseHook):
 
     def send_sigterm(self):
         """Send SIGTERM signal to ``self.sub_process`` if one exists."""
+        log.debug(">>> Entering send_sigterm()")
         self.log.info("Sending SIGTERM signal to process group")
         if self.sub_process and hasattr(self.sub_process, "pid"):
+            log.debug("<<< Exiting send_sigterm()")
             os.killpg(os.getpgid(self.sub_process.pid), signal.SIGTERM)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,8 +30,10 @@ type Props = {
 };
 
 export const LegendIcon = ({ color, cursor }: Props) => {
+logger.debug(`>>> Entering LegendIcon(color=${color},cursor=${cursor})`);
   const isMixedState = typeof color === "object" && "primary" in color && "secondary" in color;
 
+logger.debug(`LegendIcon(color=${color},cursor=${cursor}): isMixedState → ${isMixedState}`);
   if (isMixedState) {
     return (
       <Box
@@ -60,5 +63,6 @@ export const LegendIcon = ({ color, cursor }: Props) => {
     );
   }
 
+logger.debug(`<<< Exiting LegendIcon(color=${color},cursor=${cursor})`);
   return <Box bg={color} borderRadius="2px" boxShadow="sm" cursor={cursor} height="14px" width="14px" />;
 };

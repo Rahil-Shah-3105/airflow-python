@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf, poke_mod
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3KeySensor(AwsBaseSensor[S3Hook]):
@@ -107,6 +109,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         self.metadata_keys = metadata_keys if metadata_keys else ["Size", "Key"]
 
     def _check_key(self, key, context: Context):
+        log.debug(">>> Entering _check_key(key=%s,context=%s)", key, context)
         bucket_name, key = self.hook.get_s3_bucket_key(self.bucket_name, key, "bucket_name", "bucket_key")
         self.log.info("Poking for key : s3://%s/%s", bucket_name, key)
 
@@ -119,6 +122,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         """
         if self.wildcard_match:
             prefix = re.split(r"[\[*?]", key, 1)[0]
+            log.debug("_check_key(self=%s,key=%s,context=%s): prefix → %s", self, key, context, prefix)
 
             key_matches: list[str] = []
 
@@ -137,8 +141,10 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
 
             # Reduce the set of metadata to requested attributes
             files = []
+            log.debug("_check_key(self=%s,key=%s,context=%s): files → %s", self, key, context, files)
             for f in key_matches:
                 metadata = {}
+                log.debug("_check_key(self=%s,key=%s,context=%s): metadata → %s", self, key, context, metadata)
                 if "*" in self.metadata_keys:
                     metadata = self.hook.head_object(f["Key"], bucket_name)  # type: ignore[index]
                 else:
@@ -159,6 +165,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
 
         else:
             obj = self.hook.head_object(key, bucket_name)
+            log.debug("_check_key(self=%s,key=%s,context=%s): obj → %s", self, key, context, obj)
             if obj is None:
                 return False
             metadata = {}
@@ -177,16 +184,20 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         if self.check_fn is not None:
             # For backwards compatibility, check if the function takes a context argument
             signature = inspect.signature(self.check_fn)
+            log.debug("_check_key(self=%s,key=%s,context=%s): signature → %s", self, key, context, signature)
             if any(param.kind == inspect.Parameter.VAR_KEYWORD for param in signature.parameters.values()):
                 return self.check_fn(files, **context)
             # Otherwise, just pass the files
             return self.check_fn(files)
 
+        log.debug("<<< Exiting _check_key(key=%s,context=%s)", key, context)
         return True
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         if isinstance(self.bucket_key, str):
             return self._check_key(self.bucket_key, context=context)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return all(self._check_key(key, context=context) for key in self.bucket_key)
 
     def execute(self, context: Context) -> None:
@@ -196,9 +207,21 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         else:
             if not self.poke(context=context):
                 self._defer()
+                log.debug(">>> Entering execute(context=%s)", context)
+                log.debug("execute(self=%s,context=%s): prefix → %s", self, context, prefix)
+                log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+                log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+                log.debug("execute(context=%s): timeout → %s", context, timeout)
+                log.debug("execute(self=%s,context=%s): min_objects → %s", self, context, min_objects)
+                log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+                log.debug("execute(self=%s,context=%s): inactivity_period → %s", self, context, inactivity_period)
+                log.debug("<<< Exiting execute(context=%s)", context)
 
     def _defer(self) -> None:
         """Check for a keys in s3 and defers using the triggerer."""
+        log.debug(">>> Entering _defer()")
+        log.debug("_defer(self=%s): trigger → %s", self, trigger)
+        log.info("_defer(self=%s): timeout → %s", self, timeout)
         self.defer(
             timeout=timedelta(seconds=self.timeout),
             trigger=S3KeyTrigger(
@@ -216,6 +239,8 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
             ),
             method_name="execute_complete",
         )
+        log.debug("_defer(): timeout → %s", timeout)
+        log.debug("<<< Exiting _defer()")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -223,12 +248,16 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(context=%s,event=%s): found_keys → %s", context, event, found_keys)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): found_keys → %s", self, context, event, found_keys)
         if event["status"] == "running":
             found_keys = self.check_fn(event["files"], **context)  # type: ignore[misc]
             if not found_keys:
                 self._defer()
         elif event["status"] == "error":
             raise AirflowException(event["message"])
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
 
 @poke_mode_only
@@ -304,7 +333,9 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
 
         :param current_objects: set of object ids in bucket during last poke.
         """
+        log.debug(">>> Entering is_keys_unchanged(current_objects=%s)", current_objects)
         current_num_objects = len(current_objects)
+        log.debug("is_keys_unchanged(self=%s,current_objects=%s): current_num_objects → %s", self, current_objects, current_num_objects)
         if current_objects > self.previous_objects:
             # When new objects arrived, reset the inactivity_seconds
             # and update previous_objects for the next poke.
@@ -315,13 +346,16 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
             self.log.debug("New objects: %s", current_objects - self.previous_objects)
             self.last_activity_time = datetime.now()
             self.inactivity_seconds = 0
+            log.debug("is_keys_unchanged(self=%s,current_objects=%s): self.inactivity_seconds → %s", self, current_objects, self.inactivity_seconds)
             self.previous_objects = current_objects
+            log.debug("is_keys_unchanged(self=%s,current_objects=%s): self.previous_objects → %s", self, current_objects, self.previous_objects)
             return False
 
         if self.previous_objects - current_objects:
             # During the last poke interval objects were deleted.
             if self.allow_delete:
                 deleted_objects = self.previous_objects - current_objects
+                log.debug("is_keys_unchanged(self=%s,current_objects=%s): deleted_objects → %s", self, current_objects, deleted_objects)
                 self.previous_objects = current_objects
                 self.last_activity_time = datetime.now()
                 self.log.info(
@@ -344,6 +378,7 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
 
         if self.inactivity_seconds >= self.inactivity_period:
             path = os.path.join(self.bucket_name, self.prefix)
+            log.debug("is_keys_unchanged(self=%s,current_objects=%s): path → %s", self, current_objects, path)
 
             if current_num_objects >= self.min_objects:
                 self.log.info(
@@ -358,6 +393,7 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
             self.log.error("FAILURE: Inactivity Period passed, not enough objects found in %s", path)
 
             return False
+        log.debug("<<< Exiting is_keys_unchanged(current_objects=%s)", current_objects)
         return False
 
     def poke(self, context: Context):
@@ -365,6 +401,7 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
 
     def execute(self, context: Context) -> None:
         """Airflow runs this method on the worker and defers using the trigger if deferrable is True."""
+        log.debug(">>> Entering execute(context=%s)", context)
         if not self.deferrable:
             super().execute(context)
         else:

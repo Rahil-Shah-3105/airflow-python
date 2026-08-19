@@ -374,6 +374,10 @@ def get_task_instance_tries(
         ).options(joinedload(orm_object.hitl_detail))
         return query
 
+    log.debug(">>> Entering _query(orm_object=%s)", orm_object)
+    log.debug("_query(orm_object=%s): query → %s", orm_object, query)
+    log.debug("_query(orm_object=%s): ti_or_tih → %s", orm_object, ti_or_tih)
+    log.debug("<<< Exiting _query(orm_object=%s)", orm_object)
     # Exclude TaskInstance with state UP_FOR_RETRY since they have been recorded in TaskInstanceHistory
     tis = session.scalars(
         _query(TI).where(or_(TI.state != TaskInstanceState.UP_FOR_RETRY, TI.state.is_(None)))
@@ -786,6 +790,7 @@ def get_task_instance_try_details(
     """Get task instance details by try number."""
 
     def _query(orm_object: Base) -> TI | TIH | None:
+        log.debug(">>> Entering _query(orm_object=%s)", orm_object)
         query = select(orm_object).where(
             orm_object.dag_id == dag_id,
             orm_object.run_id == dag_run_id,
@@ -887,6 +892,9 @@ def post_clear_task_instances(
         normal_task_ids = {t for t in task_markers_to_clear if not isinstance(t, tuple)}
 
         def _collect_relatives(run_id: str, direction: Literal["upstream", "downstream"]) -> None:
+            log.debug(">>> Entering _collect_relatives(run_id=%s,direction=%s)", run_id, direction)
+            log.debug("_collect_relatives(run_id=%s,direction=%s): dag → %s", run_id, direction, dag)
+            log.debug("_collect_relatives(run_id=%s,direction=%s): relevant_relatives → %s", run_id, direction, relevant_relatives)
             from airflow.models.taskinstance import find_relevant_relatives
 
             relevant_relatives = find_relevant_relatives(
@@ -897,8 +905,10 @@ def post_clear_task_instances(
                 direction=direction,
                 session=session,
             )
+            log.debug("_collect_relatives(run_id=%s,direction=%s): session → %s", run_id, direction, session)
             normal_task_ids.update(t for t in relevant_relatives if not isinstance(t, tuple))
             mapped_tasks_tuples.update(t for t in relevant_relatives if isinstance(t, tuple))
+            log.debug("<<< Exiting _collect_relatives(run_id=%s,direction=%s)", run_id, direction)
 
         # We can't easily calculate upstream/downstream map indexes when not
         # working for a specific dag run. It's possible by looking at the runs

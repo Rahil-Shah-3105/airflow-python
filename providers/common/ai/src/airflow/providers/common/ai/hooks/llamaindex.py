@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import (
 if TYPE_CHECKING:
     from llama_index.core.base.embeddings.base import BaseEmbedding
     from llama_index.core.llms.llm import LLM
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LlamaIndexHook(BaseHook):
@@ -104,6 +106,7 @@ class LlamaIndexHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour for the Airflow connection form."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -112,6 +115,7 @@ class LlamaIndexHook(BaseHook):
                 "extra": '{"embed_model": "text-embedding-3-small", "llm_model": "gpt-4o"}',
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     @staticmethod
     def _resolve_model(
@@ -134,11 +138,13 @@ class LlamaIndexHook(BaseHook):
     @staticmethod
     def _connection_kwargs(conn: Any) -> dict[str, Any]:
         """Return shared OpenAI-style kwargs (api_key, api_base) from the connection."""
+        log.debug(">>> Entering _connection_kwargs(conn=%s)", conn)
         kwargs: dict[str, Any] = {}
         if conn.password:
             kwargs["api_key"] = conn.password
         if conn.host:
             kwargs["api_base"] = conn.host
+        log.debug("<<< Exiting _connection_kwargs(conn=%s)", conn)
         return kwargs
 
     def get_embedding_model(self) -> BaseEmbedding:
@@ -150,11 +156,21 @@ class LlamaIndexHook(BaseHook):
         instantiate the LlamaIndex class directly and pass it to the
         operator's ``embed_model=`` parameter.
         """
+        log.debug(">>> Entering get_embedding_model()")
+        log.debug("get_embedding_model(): kind → %s", kind)
+        log.debug("get_embedding_model(self=%s): kind → %s", self, kind)
+        log.debug("get_embedding_model(): extra_key → %s", extra_key)
+        log.debug("get_embedding_model(self=%s): extra_key → %s", self, extra_key)
+        log.debug("get_embedding_model(self=%s): constructor_value → %s", self, constructor_value)
+        log.debug("get_embedding_model(self=%s): model_id → %s", self, model_id)
+        log.debug("get_embedding_model(): conn → %s", conn)
+        log.debug("get_embedding_model(self=%s): conn → %s", self, conn)
         # Lazy: llama-index is an optional extra; importing at module level
         # would break common.ai for users who haven't installed ``[llamaindex]``.
         try:
             from llama_index.embeddings.openai import OpenAIEmbedding
         except ImportError as e:
+            log.error("Exception in get_embedding_model(): %s", str(e), exc_info=True)
             raise AirflowOptionalProviderFeatureException(e)
 
         conn = self.get_connection(self.embed_conn_id)
@@ -164,6 +180,7 @@ class LlamaIndexHook(BaseHook):
             extra_key="embed_model",
             kind="embedding",
         )
+        log.debug("<<< Exiting get_embedding_model()")
         return OpenAIEmbedding(model=model_id, **self._connection_kwargs(conn))
 
     def get_llm(self) -> LLM:
@@ -174,16 +191,27 @@ class LlamaIndexHook(BaseHook):
         the LlamaIndex class directly and pass it to the operator's ``llm=``
         parameter.
         """
+        log.debug(">>> Entering get_llm()")
+        log.debug("get_llm(): extra_key → %s", extra_key)
+        log.debug("get_llm(): kind → %s", kind)
+        log.debug("get_llm(self=%s): kind → %s", self, kind)
+        log.debug("get_llm(self=%s): extra_key → %s", self, extra_key)
+        log.debug("get_llm(self=%s): constructor_value → %s", self, constructor_value)
+        log.debug("get_llm(self=%s): model_id → %s", self, model_id)
+        log.debug("get_llm(): conn → %s", conn)
+        log.debug("get_llm(self=%s): conn → %s", self, conn)
         try:
             from llama_index.llms.openai import OpenAI
         except ImportError as e:
             raise AirflowOptionalProviderFeatureException(e)
 
         conn = self.get_connection(self.llm_conn_id)
+        log.error("Exception in get_llm(): %s", str(e), exc_info=True)
         model_id = self._resolve_model(
             conn.extra_dejson,
             constructor_value=self.llm_model,
             extra_key="llm_model",
             kind="llm",
         )
+        log.debug("<<< Exiting get_llm()")
         return OpenAI(model=model_id, **self._connection_kwargs(conn))

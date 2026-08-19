@@ -114,6 +114,8 @@ from airflow.models.asset import AssetEvent
 from airflow.models.dag_version import DagVersion
 from airflow.utils.state import DagRunState
 from airflow.utils.types import DagRunTriggeredByType, DagRunType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_run_router = AirflowRouter(tags=["DagRun"], prefix="/dags/{dag_id}/dagRuns")
 dag_run_at_dag_router = AirflowRouter(tags=["DagRun"], prefix="/dags/{dag_id}")
@@ -132,11 +134,13 @@ def get_dag_run(dag_id: str, dag_run_id: str, session: SessionDep) -> DAGRunResp
     dag_run = session.scalar(
         select(DagRun).filter_by(dag_id=dag_id, run_id=dag_run_id).options(joinedload(DagRun.dag_model))
     )
+    autoapi_log.debug("get_dag_run(dag_id=%s,dag_run_id=%s,session=%s): dag_run → %s", dag_id, dag_run_id, session, dag_run)
     if dag_run is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             f"The DagRun with dag_id: `{dag_id}` and run_id: `{dag_run_id}` was not found",
         )
+    autoapi_log.debug("<<< Exiting get_dag_run(dag_id=%s,dag_run_id=%s,session=%s)", dag_id, dag_run_id, session)
     return dag_run
 
 
@@ -157,8 +161,10 @@ def get_dag_run(dag_id: str, dag_run_id: str, session: SessionDep) -> DAGRunResp
 def delete_dag_run(dag_id: str, dag_run_id: str, session: SessionDep):
     """Delete a Dag Run entry."""
     dag_run = session.scalar(select(DagRun).filter_by(dag_id=dag_id, run_id=dag_run_id))
+    autoapi_log.debug("delete_dag_run(dag_id=%s,dag_run_id=%s,session=%s): dag_run → %s", dag_id, dag_run_id, session, dag_run)
     deletable_states = {s.value for s in DagRunMutableStates}
 
+    autoapi_log.debug("delete_dag_run(dag_id=%s,dag_run_id=%s,session=%s): deletable_states → %s", dag_id, dag_run_id, session, deletable_states)
     if dag_run is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
@@ -173,6 +179,7 @@ def delete_dag_run(dag_id: str, dag_run_id: str, session: SessionDep):
             ),
         )
 
+        autoapi_log.debug("<<< Exiting delete_dag_run(dag_id=%s,dag_run_id=%s,session=%s)", dag_id, dag_run_id, session)
     session.delete(dag_run)
 
 

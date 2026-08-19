@@ -50,25 +50,33 @@ log = logging.getLogger(__name__)
 
 def get_session_lifetime_config():
     """Get session timeout configs and handle outdated configs gracefully."""
+    log.debug(">>> Entering get_session_lifetime_config()")
     session_lifetime_minutes = conf.get("fab", "session_lifetime_minutes", fallback=None)
+    log.debug("get_session_lifetime_config(): session_lifetime_minutes → %s", session_lifetime_minutes)
     minutes_per_day = 24 * 60
+    log.debug("get_session_lifetime_config(): minutes_per_day → %s", minutes_per_day)
     if not session_lifetime_minutes:
         session_lifetime_days = 30
+        log.debug("get_session_lifetime_config(): session_lifetime_days → %s", session_lifetime_days)
         session_lifetime_minutes = minutes_per_day * session_lifetime_days
 
     log.debug("User session lifetime is set to %s minutes.", session_lifetime_minutes)
 
+    log.debug("<<< Exiting get_session_lifetime_config()")
     return int(session_lifetime_minutes)
 
 
 def get_fab_auth_manager() -> FabAuthManager:
+    log.debug(">>> Entering get_fab_auth_manager()")
     from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
 
     auth_manager = get_auth_manager()
+    log.debug("get_fab_auth_manager(): auth_manager → %s", auth_manager)
     if not isinstance(auth_manager, FabAuthManager):
         raise RuntimeError(
             "This functionality is only available with if FabAuthManager is configured as auth manager in the environment."
         )
+    log.debug("<<< Exiting get_fab_auth_manager()")
     return auth_manager
 
 

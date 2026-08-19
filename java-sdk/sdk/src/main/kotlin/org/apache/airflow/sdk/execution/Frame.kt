@@ -29,6 +29,7 @@ import org.msgpack.core.MessagePack
 import java.io.ByteArrayOutputStream
 
 object Frame {
+private val logger = Logger(Frame::class)
   private val mapper =
     ObjectMapper().apply {
       configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
@@ -44,7 +45,9 @@ object Frame {
   ): ByteArray = encodeFrame(id, body)
 
   fun decode(bytes: ByteArray): IncomingFrame {
+	logger.debug(">>> Entering encodeRequest(id={},body={})", id, body)
     val unpacker = MessagePack.newDefaultUnpacker(bytes)
+	logger.debug(">>> Entering decode(bytes={})", bytes)
     val headerSize = unpacker.unpackArrayHeader()
     check(headerSize >= 1) { "Unexpected Task SDK frame arity $headerSize" }
 
@@ -54,6 +57,10 @@ object Frame {
     unpacker.close()
 
     val body = decodeMessage(rawError) ?: decodeMessage(rawBody)
+	logger.debug(">>> Entering encodeFrame(id={},body={})", id, body)
+	logger.debug("<<< Exiting encodeFrame(id={},body={})", id, body)
+	logger.debug("<<< Exiting decode(bytes={})", bytes)
+	logger.debug("<<< Exiting encodeRequest(id={},body={})", id, body)
     return IncomingFrame(id, body)
   }
 
@@ -63,10 +70,14 @@ object Frame {
       (length shr 16).toByte(),
       (length shr 8).toByte(),
       length.toByte(),
+	logger.debug(">>> Entering lengthPrefix(length={})", length)
+	logger.debug("<<< Exiting lengthPrefix(length={})", length)
     )
 
   fun parseLengthPrefix(prefix: ByteArray): Int {
+	logger.debug(">>> Entering parseLengthPrefix(prefix={})", prefix)
     check(prefix.size == 4) { "Need 4 prefix bytes" }
+	logger.debug("<<< Exiting parseLengthPrefix(prefix={})", prefix)
     return prefix.fold(0) { acc, byte -> (acc shl 8) or (byte.toInt() and 0xff) }
   }
 
@@ -84,19 +95,25 @@ object Frame {
   }
 
   private fun decodeMessage(raw: Any?): Any? {
+	logger.debug(">>> Entering decodeMessage(raw={})", raw)
     val body = raw as? Map<*, *> ?: return raw
+	logger.debug("<<< Exiting decodeMessage(raw={})", raw)
     return mapper.convertValue(body, Discriminator.discriminate(body) ?: return raw)
   }
 
   @Suppress("UNCHECKED_CAST")
   private fun toBody(value: Any): Map<String, Any?> =
     when (value) {
+	logger.debug(">>> Entering toBody(value={})", value)
       is Map<*, *> -> value as Map<String, Any?>
       else -> mapper.convertValue(value, MutableMap::class.java) as MutableMap<String, Any?>
+	logger.debug("<<< Exiting toBody(value={})", value)
     }
 }
 
 private fun Discriminator.discriminate(body: Map<*, *>): Class<*>? {
+logger.debug(">>> Entering discriminate(body={})", body)
   val name = body["type"] as? String ?: return null
+logger.debug("<<< Exiting discriminate(body={})", body)
   return types[name] ?: error("Unsupported supervisor message type: $name")
 }

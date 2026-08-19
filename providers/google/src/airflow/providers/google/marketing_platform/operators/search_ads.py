@@ -28,6 +28,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class _GoogleSearchAdsBaseOperator(BaseOperator):
@@ -56,6 +57,10 @@ class _GoogleSearchAdsBaseOperator(BaseOperator):
 
     @cached_property
     def hook(self):
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("hook(self=%s): api_version → %s", self, api_version)
+        log.debug("<<< Exiting hook()")
         return GoogleSearchAdsReportingHook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
@@ -120,6 +125,8 @@ class GoogleSearchAdsSearchOperator(_GoogleSearchAdsBaseOperator):
         self.validate_only = validate_only
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Querying Search Ads")
         response = self.hook.search(
             customer_id=self.customer_id,
@@ -130,7 +137,13 @@ class GoogleSearchAdsSearchOperator(_GoogleSearchAdsBaseOperator):
             summary_row_setting=self.summary_row_setting,
             validate_only=self.validate_only,
         )
+        log.debug("execute(self=%s,context=%s): customer_id → %s", self, context, customer_id)
+        log.debug("execute(self=%s,context=%s): return_total_results_count → %s", self, context, return_total_results_count)
+        log.debug("execute(self=%s,context=%s): query → %s", self, context, query)
+        log.debug("execute(self=%s,context=%s): page_token → %s", self, context, page_token)
+        log.debug("execute(self=%s,context=%s): page_size → %s", self, context, page_size)
         self.log.info("Query result: %s", response)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response
 
 

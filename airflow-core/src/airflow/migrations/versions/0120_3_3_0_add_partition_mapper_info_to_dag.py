@@ -37,6 +37,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "c20871fbf23a"
 down_revision = "c9d4e5f6a7b8"
@@ -58,16 +60,24 @@ def upgrade():
     disabled around the whole upgrade so dependent tables' references stay
     intact regardless of which step ends up rebuilding the table.
     """
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.add_column(sa.Column("partition_mapper_info", sa.JSON(), nullable=True))
         op.execute(sa.text("UPDATE dag SET partition_mapper_info = '[]' WHERE partition_mapper_info IS NULL"))
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.alter_column("partition_mapper_info", existing_type=sa.JSON(), nullable=False)
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove partition_mapper_info column from dag table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("partition_mapper_info")

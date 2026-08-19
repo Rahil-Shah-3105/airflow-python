@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,11 +29,13 @@ type FavoriteDagButtonProps = {
 };
 
 export const FavoriteDagButton = ({ dagId, isFavorite = false }: FavoriteDagButtonProps) => {
+logger.debug(`>>> Entering FavoriteDagButton(dagId=${dagId},isFavorite=${isFavorite})`);
   const { t: translate } = useTranslation("dags");
   const { isLoading, toggleFavorite } = useToggleFavoriteDag(dagId);
 
   const label = isFavorite ? translate("unfavoriteDag") : translate("favoriteDag");
 
+logger.debug(`<<< Exiting FavoriteDagButton(dagId=${dagId},isFavorite=${isFavorite})`);
   return (
     <IconButton label={label} loading={isLoading} onClick={() => toggleFavorite(isFavorite)}>
       {isFavorite ? <MdStar /> : <MdStarOutline />}

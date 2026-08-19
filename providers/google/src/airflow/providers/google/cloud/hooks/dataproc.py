@@ -58,6 +58,7 @@ if TYPE_CHECKING:
     from google.protobuf.duration_pb2 import Duration
     from google.protobuf.field_mask_pb2 import FieldMask
     from google.type.interval_pb2 import Interval
+    log = structlog.get_logger(__name__)
 
 
 class DataprocResourceIsNotReadyError(AirflowException):
@@ -94,7 +95,9 @@ class DataProcJobBuilder:
 
         :param labels: Labels for the job query.
         """
+        log.debug(">>> Entering add_labels(labels=%s)", labels)
         if labels:
+            log.debug("<<< Exiting add_labels(labels=%s)", labels)
             self.job["job"]["labels"].update(labels)
 
     def add_variables(self, variables: dict | None = None) -> None:
@@ -103,8 +106,10 @@ class DataProcJobBuilder:
 
         :param variables: Variables for the job query.
         """
+        log.debug(">>> Entering add_variables(variables=%s)", variables)
         if variables is not None:
             self.job["job"][self.job_type]["script_variables"] = variables
+            log.debug("<<< Exiting add_variables(variables=%s)", variables)
 
     def add_args(self, args: list[str] | None = None) -> None:
         """
@@ -112,8 +117,10 @@ class DataProcJobBuilder:
 
         :param args: Args for the job query.
         """
+        log.debug(">>> Entering add_args(args=%s)", args)
         if args is not None:
             self.job["job"][self.job_type]["args"] = args
+            log.debug("<<< Exiting add_args(args=%s)", args)
 
     def add_query(self, query: str | list[str]) -> None:
         """
@@ -121,11 +128,15 @@ class DataProcJobBuilder:
 
         :param query: query for the job.
         """
+        log.debug(">>> Entering add_query(query=%s)")
         queries = self.job["job"][self.job_type].setdefault("query_list", {"queries": []})["queries"]
+        log.debug("add_query(self=%s,query=%s): queries → %s", self, queries)
+        log.debug("add_query(query=%s): queries → %s", queries)
         if isinstance(query, str):
             queries.append(query)
         elif isinstance(query, list):
             queries.extend(query)
+            log.debug("<<< Exiting add_query(query=%s)")
 
     def add_query_uri(self, query_uri: str) -> None:
         """
@@ -133,7 +144,9 @@ class DataProcJobBuilder:
 
         :param query_uri: URI for the job query.
         """
+        log.debug(">>> Entering add_query_uri(query_uri=%s)", query_uri)
         self.job["job"][self.job_type]["query_file_uri"] = query_uri
+        log.debug("<<< Exiting add_query_uri(query_uri=%s)", query_uri)
 
     def add_jar_file_uris(self, jars: list[str] | None = None) -> None:
         """
@@ -141,8 +154,10 @@ class DataProcJobBuilder:
 
         :param jars: List of jars URIs
         """
+        log.debug(">>> Entering add_jar_file_uris(jars=%s)", jars)
         if jars is not None:
             self.job["job"][self.job_type]["jar_file_uris"] = jars
+            log.debug("<<< Exiting add_jar_file_uris(jars=%s)", jars)
 
     def add_archive_uris(self, archives: list[str] | None = None) -> None:
         """
@@ -150,8 +165,10 @@ class DataProcJobBuilder:
 
         :param archives: List of archives URIs
         """
+        log.debug(">>> Entering add_archive_uris(archives=%s)", archives)
         if archives is not None:
             self.job["job"][self.job_type]["archive_uris"] = archives
+            log.debug("<<< Exiting add_archive_uris(archives=%s)", archives)
 
     def add_file_uris(self, files: list[str] | None = None) -> None:
         """
@@ -159,8 +176,10 @@ class DataProcJobBuilder:
 
         :param files: List of files URIs
         """
+        log.debug(">>> Entering add_file_uris(files=%s)", files)
         if files is not None:
             self.job["job"][self.job_type]["file_uris"] = files
+            log.debug("<<< Exiting add_file_uris(files=%s)", files)
 
     def add_python_file_uris(self, pyfiles: list[str] | None = None) -> None:
         """
@@ -168,8 +187,10 @@ class DataProcJobBuilder:
 
         :param pyfiles: List of python files URIs
         """
+        log.debug(">>> Entering add_python_file_uris(pyfiles=%s)", pyfiles)
         if pyfiles is not None:
             self.job["job"][self.job_type]["python_file_uris"] = pyfiles
+            log.debug("<<< Exiting add_python_file_uris(pyfiles=%s)", pyfiles)
 
     def set_main(self, main_jar: str | None = None, main_class: str | None = None) -> None:
         """
@@ -179,12 +200,14 @@ class DataProcJobBuilder:
         :param main_class: Name of the main class.
         :raises: ValueError
         """
+        log.debug(">>> Entering set_main(main_jar=%s,main_class=%s)", main_jar, main_class)
         if main_class is not None and main_jar is not None:
             raise ValueError("Set either main_jar or main_class")
         if main_jar:
             self.job["job"][self.job_type]["main_jar_file_uri"] = main_jar
         else:
             self.job["job"][self.job_type]["main_class"] = main_class
+            log.debug("<<< Exiting set_main(main_jar=%s,main_class=%s)", main_jar, main_class)
 
     def set_python_main(self, main: str) -> None:
         """
@@ -192,7 +215,9 @@ class DataProcJobBuilder:
 
         :param main: URI for the python main file.
         """
+        log.debug(">>> Entering set_python_main(main=%s)", main)
         self.job["job"][self.job_type]["main_python_file_uri"] = main
+        log.debug("<<< Exiting set_python_main(main=%s)", main)
 
     def set_job_name(self, name: str) -> None:
         """
@@ -202,8 +227,12 @@ class DataProcJobBuilder:
 
         :param name: Job name.
         """
+        log.debug(">>> Entering set_job_name(name=%s)", name)
         sanitized_name = f"{name.replace('.', '_')}_{uuid.uuid4()!s:.8}"
+        log.debug("set_job_name(self=%s,name=%s): sanitized_name → %s", self, name, sanitized_name)
+        log.debug("set_job_name(name=%s): sanitized_name → %s", name, sanitized_name)
         self.job["job"]["reference"]["job_id"] = sanitized_name
+        log.debug("<<< Exiting set_job_name(name=%s)", name)
 
     def build(self) -> dict:
         """
@@ -211,6 +240,8 @@ class DataProcJobBuilder:
 
         :return: Dataproc job
         """
+        log.debug(">>> Entering build()")
+        log.debug("<<< Exiting build()")
         return self.job
 
 
@@ -239,6 +270,12 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.debug(">>> Entering get_cluster_client(region=%s)", region)
+        log.debug("get_cluster_client(region=%s): sync_hook → %s", region, sync_hook)
+        log.debug("get_cluster_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+        log.debug("get_cluster_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+        log.debug("<<< Exiting get_cluster_client(region=%s)", region)
+        log.debug("get_cluster_client(self=%s,region=%s): credentials → %s", self, region, credentials)
 
     def get_template_client(self, region: str | None = None) -> WorkflowTemplateServiceClient:
         """Create a WorkflowTemplateServiceClient."""
@@ -249,6 +286,12 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.debug(">>> Entering get_template_client(region=%s)", region)
+        log.debug("get_template_client(region=%s): sync_hook → %s", region, sync_hook)
+        log.debug("get_template_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+        log.debug("get_template_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+        log.debug("<<< Exiting get_template_client(region=%s)", region)
+        log.debug("get_template_client(self=%s,region=%s): credentials → %s", self, region, credentials)
 
     def get_job_client(self, region: str | None = None) -> JobControllerClient:
         """Create a JobControllerClient."""
@@ -259,6 +302,14 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.debug(">>> Entering get_job_client(region=%s)", region)
+        log.debug("get_job_client(region=%s): credentials → <redacted>", region)
+        log.debug("get_job_client(region=%s): sync_hook → %s", region, sync_hook)
+        log.debug("get_job_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+        log.debug("get_job_client(self=%s,region=%s): credentials → %s", self, region, credentials)
+        log.debug("get_job_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+        log.debug("get_job_client(self=%s,region=%s): api_endpoint_override → %s", self, region, api_endpoint_override)
+        log.debug("<<< Exiting get_job_client(region=%s)", region)
 
     def get_batch_client(self, region: str | None = None) -> BatchControllerClient:
         """Create a BatchControllerClient."""
@@ -269,9 +320,21 @@ class DataprocHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.debug(">>> Entering get_batch_client(region=%s)", region)
+        log.debug("get_batch_client(region=%s): credentials → <redacted>", region)
+        log.debug("get_batch_client(region=%s): sync_hook → %s", region, sync_hook)
+        log.debug("get_batch_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+        log.debug("get_batch_client(self=%s,region=%s): credentials → %s", self, region, credentials)
+        log.debug("get_batch_client(self=%s,region=%s): api_endpoint_override → %s", self, region, api_endpoint_override)
+        log.debug("get_batch_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+        log.debug("<<< Exiting get_batch_client(region=%s)", region)
 
     def get_operations_client(self, region: str | None):
         """Create a OperationsClient."""
+        log.debug(">>> Entering get_operations_client(region=%s)", region)
+        log.debug("get_operations_client(region=%s): template_client → %s", region, template_client)
+        log.debug("get_operations_client(self=%s,region=%s): template_client → %s", self, region, template_client)
+        log.debug("<<< Exiting get_operations_client(region=%s)", region)
         return self.get_batch_client(region=region).transport.operations_client
 
     def dataproc_options_to_args(self, options: dict) -> list[str]:
@@ -281,6 +344,7 @@ class DataprocHook(GoogleBaseHook):
         :param options: Dictionary with options
         :return: List of arguments
         """
+        log.debug(">>> Entering dataproc_options_to_args(options=%s)", options)
         if not options:
             return []
 
@@ -294,27 +358,37 @@ class DataprocHook(GoogleBaseHook):
                 args.extend([f"--{attr}={v}" for v in value])
             else:
                 args.append(f"--{attr}={value}")
+        log.debug("<<< Exiting dataproc_options_to_args(options=%s)", options)
         return args
 
     def _build_gcloud_command(self, command: list[str], parameters: dict[str, str]) -> list[str]:
+        log.debug(">>> Entering _build_gcloud_command(command=%s,parameters=%s)", command, parameters)
+        log.debug("<<< Exiting _build_gcloud_command(command=%s,parameters=%s)", command, parameters)
         return [*command, *(self.dataproc_options_to_args(parameters))]
 
     def _create_dataproc_cluster_with_gcloud(self, cmd: list[str]) -> str:
         """Create a Dataproc cluster with a gcloud command and return the job's ID."""
+        log.debug(">>> Entering _create_dataproc_cluster_with_gcloud(cmd=%s)", cmd)
         self.log.info("Executing command: %s", " ".join(shlex.quote(c) for c in cmd))
         success_code = 0
+        log.debug("_create_dataproc_cluster_with_gcloud(self=%s,cmd=%s): success_code → %s", self, cmd, success_code)
 
         with self.provide_authorized_gcloud():
+            log.error("Exception in _create_dataproc_cluster_with_gcloud(cmd=%s)", cmd, exc_info=True)
             proc = subprocess.run(cmd, check=False, capture_output=True)
+            log.debug("_create_dataproc_cluster_with_gcloud(self=%s,cmd=%s): proc → %s", self, cmd, proc)
 
         if proc.returncode != success_code:
             stderr_last_20_lines = "\n".join(proc.stderr.decode().strip().splitlines()[-20:])
+            log.debug("_create_dataproc_cluster_with_gcloud(self=%s,cmd=%s): stderr_last_20_lines → %s", self, cmd, stderr_last_20_lines)
             raise AirflowException(
                 f"Process exit with non-zero exit code. Exit code: {proc.returncode}. Error Details : "
                 f"{stderr_last_20_lines}"
             )
 
         response = proc.stdout.decode().strip()
+        log.debug("_create_dataproc_cluster_with_gcloud(self=%s,cmd=%s): response → %s", self, cmd, response)
+        log.debug("<<< Exiting _create_dataproc_cluster_with_gcloud(cmd=%s)", cmd)
         return response
 
     def wait_for_operation(
@@ -1275,7 +1349,11 @@ class DataprocHook(GoogleBaseHook):
 
     def check_error_for_resource_is_not_ready_msg(self, error_msg: str) -> bool:
         """Check that reason of error is resource is not ready."""
+        log.debug(">>> Entering check_error_for_resource_is_not_ready_msg(error_msg=%s)", error_msg)
         key_words = ["The resource", "is not ready"]
+        log.debug("check_error_for_resource_is_not_ready_msg(self=%s,error_msg=%s): key_words → %s", self, error_msg, key_words)
+        log.debug("check_error_for_resource_is_not_ready_msg(error_msg=%s): key_words → %s", error_msg, key_words)
+        log.debug("<<< Exiting check_error_for_resource_is_not_ready_msg(error_msg=%s)", error_msg)
         return all([word in error_msg for word in key_words])
 
 
@@ -1335,6 +1413,8 @@ class DataprocAsyncHook(GoogleBaseAsyncHook):
                     api_endpoint_override=sync_hook._get_api_endpoint(region=region)
                 ),
             )
+            log.debug("get_job_client(self=%s,region=%s): client_options → %s", self, region, client_options)
+            log.debug("get_batch_client(self=%s,region=%s): client_options → %s", self, region, client_options)
         return self._cached_client
 
     async def get_batch_client(self, region: str | None = None) -> BatchControllerAsyncClient:
@@ -1797,7 +1877,11 @@ class DataprocAsyncHook(GoogleBaseAsyncHook):
         return operation
 
     async def get_operation(self, region, operation_name):
+        log.debug(">>> Entering get_operation(region=%s,operation_name=%s)", region, operation_name)
         operations_client = await self.get_operations_client(region)
+        log.debug("get_operation(region=%s,operation_name=%s): operations_client → %s", region, operation_name, operations_client)
+        log.debug("get_operation(self=%s,region=%s,operation_name=%s): operations_client → %s", self, region, operation_name, operations_client)
+        log.debug("<<< Exiting get_operation(region=%s,operation_name=%s)", region, operation_name)
         return await operations_client.get_operation(name=operation_name)
 
     @GoogleBaseHook.fallback_to_default_project_id

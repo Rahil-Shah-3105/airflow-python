@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteTriggerSyncOperator(BaseOperator):
@@ -84,20 +86,28 @@ class AirbyteTriggerSyncOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Create Airbyte Job and wait to finish."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = AirbyteHook(airbyte_conn_id=self.airbyte_conn_id, api_version=self.api_version)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         job_object = hook.submit_sync_connection(connection_id=self.connection_id)
+        logger.debug("execute(self=%s,context=%s): job_object → %s", self, context, job_object)
         self.job_id = job_object.job_id
+        logger.debug("execute(self=%s,context=%s): self.job_id → %s", self, context, self.job_id)
         state = job_object.status
         trigger_poll_interval = 60
+        logger.debug("execute(self=%s,context=%s): trigger_poll_interval → %s", self, context, trigger_poll_interval)
 
         now = time.time()
+        logger.debug("execute(self=%s,context=%s): now → %s", self, context, now)
 
         # Derive absolute deadlines for deferrable execution.
         # execution_timeout is a hard task-level limit (cancels the job),
         # while timeout only limits how long we wait for the job to finish.
         # If both are set, the earliest deadline wins.
         end_time = now + self.timeout
+        logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
         execution_deadline = None
+        logger.debug("execute(self=%s,context=%s): execution_deadline → %s", self, context, execution_deadline)
 
         defer_timeout: datetime.timedelta | None = None
 
@@ -108,17 +118,25 @@ class AirbyteTriggerSyncOperator(BaseOperator):
             # processed and Airbyte job cancellation to be initiated before
             # the framework defer timeout expires.
             poll_buffer = 2 * trigger_poll_interval
+            logger.debug("execute(self=%s,context=%s): poll_buffer → %s", self, context, poll_buffer)
             defer_timeout = datetime.timedelta(seconds=self.execution_timeout.total_seconds() + poll_buffer)
+            logger.debug("execute(self=%s,context=%s): defer_timeout → %s", self, context, defer_timeout)
 
         self.log.info("Job %s was submitted to Airbyte Server", self.job_id)
 
         if self.asynchronous:
             self.log.info("Async Task returning job_id %s", self.job_id)
+            logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+            logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
             return self.job_id
 
         if not self.deferrable:
             self.log.debug("Running in non-deferrable mode...")
             hook.wait_for_job(job_id=self.job_id, wait_seconds=self.wait_seconds, timeout=self.timeout)
+            logger.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+            logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         else:
             self.log.debug("Running in deferrable mode in job state %s...", state)
             if state in (JobStatusEnum.RUNNING, JobStatusEnum.PENDING, JobStatusEnum.INCOMPLETE):
@@ -147,6 +165,7 @@ class AirbyteTriggerSyncOperator(BaseOperator):
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         Invoke this callback when the trigger fires; return immediately.
 
         Relies on trigger to throw an exception, otherwise it assumes execution was

@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
 
     from airflow.providers.common.sql.hooks.sql import DbApiHook
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class BaseSqlToSlackOperator(BaseOperator):
@@ -65,16 +67,23 @@ class BaseSqlToSlackOperator(BaseOperator):
         self.slack_retry_handlers = slack_retry_handlers
 
     def _get_hook(self) -> DbApiHook:
+        logger.debug(">>> Entering _get_hook()")
         self.log.debug("Get connection for %s", self.sql_conn_id)
         conn = BaseHook.get_connection(self.sql_conn_id)
+        logger.debug("_get_hook(self=%s): conn → %s", self, conn)
         hook = conn.get_hook(hook_params=self.sql_hook_params)
+        logger.debug("_get_hook(self=%s): hook → %s", self, hook)
         if not callable(getattr(hook, "get_df", None)):
             raise AirflowException("This hook is not supported. The hook class must have get_df method.")
+        logger.debug("<<< Exiting _get_hook()")
         return hook
 
     def _get_query_results(self) -> pd.DataFrame:
+        logger.debug(">>> Entering _get_query_results()")
         sql_hook = self._get_hook()
+        logger.debug("_get_query_results(self=%s): sql_hook → %s", self, sql_hook)
 
         self.log.info("Running SQL query: %s", self.sql)
         df = sql_hook.get_df(self.sql, parameters=self.parameters)
+        logger.debug("<<< Exiting _get_query_results()")
         return df

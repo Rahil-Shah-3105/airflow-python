@@ -23,44 +23,58 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, task, task_group
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Creating Tasks
 @task
 def task_start():
     """Empty Task which is First Task of Dag"""
+    autoapi_log.debug(">>> Entering task_start()")
+    autoapi_log.debug("<<< Exiting task_start()")
     return "[Task_start]"
 
 
 @task
 def task_1(value: int) -> str:
     """Empty Task1"""
+    autoapi_log.debug(">>> Entering task_1(value=%s)", value)
+    autoapi_log.debug("<<< Exiting task_1(value=%s)", value)
     return f"[ Task1 {value} ]"
 
 
 @task
 def task_2(value: str) -> str:
     """Empty Task2"""
+    autoapi_log.debug(">>> Entering task_2(value=%s)", value)
+    autoapi_log.debug("<<< Exiting task_2(value=%s)", value)
     return f"[ Task2 {value} ]"
 
 
 @task
 def task_3(value: str) -> None:
     """Empty Task3"""
+    autoapi_log.debug(">>> Entering task_3(value=%s)", value)
     print(f"[ Task3 {value} ]")
+    autoapi_log.debug("<<< Exiting task_3(value=%s)", value)
 
 
 @task
 def task_end() -> None:
     """Empty Task which is Last Task of Dag"""
+    autoapi_log.debug(">>> Entering task_end()")
     print("[ Task_End  ]")
+    autoapi_log.debug("<<< Exiting task_end()")
 
 
 # Creating TaskGroups
 @task_group
 def task_group_function(value: int) -> None:
     """TaskGroup for grouping related Tasks"""
+    autoapi_log.debug(">>> Entering task_group_function(value=%s)", value)
     task_3(task_2(task_1(value)))
+    autoapi_log.debug("<<< Exiting task_group_function(value=%s)", value)
 
 
 # Executing Tasks and TaskGroups

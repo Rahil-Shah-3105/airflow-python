@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk import DAG
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseNotifier(LoggingMixin, Templater):
@@ -66,12 +67,19 @@ class BaseNotifier(LoggingMixin, Templater):
 
         :param context: The airflow context
         """
+        log.debug(">>> Entering _update_context(context=%s)", context)
         additional_context = ((f, getattr(self, f)) for f in self.template_fields)
+        log.debug("_update_context(self=%s,context=%s): additional_context → %s", self, context, additional_context)
+        log.debug("_update_context(context=%s): additional_context → %s", context, additional_context)
         context_merge(context, additional_context)
+        log.debug("<<< Exiting _update_context(context=%s)", context)
         return context
 
     def _render(self, template, context, dag: DAG | None = None):
+        log.debug(">>> Entering _render(template=%s,context=%s,dag=%s)", template, context, dag)
         dag = dag or context.get("dag")
+        log.debug("_render(template=%s,context=%s,dag=%s): dag → %s", template, context, dag, dag)
+        log.debug("<<< Exiting _render(template=%s,context=%s,dag=%s)", template, context, dag)
         return super()._render(template, context, dag)
 
     def render_template_fields(
@@ -103,6 +111,8 @@ class BaseNotifier(LoggingMixin, Templater):
 
         Note: the context is not available in the current version.
         """
+        log.debug(">>> Entering async_notify(context=%s)", context)
+        log.debug("<<< Exiting async_notify(context=%s)", context)
         raise NotImplementedError
 
     def notify(self, context: Context) -> None:
@@ -114,6 +124,8 @@ class BaseNotifier(LoggingMixin, Templater):
 
         :param context: The airflow context
         """
+        log.debug(">>> Entering notify(context=%s)", context)
+        log.debug("<<< Exiting notify(context=%s)", context)
         raise NotImplementedError
 
     def __call__(self, *args) -> None:
@@ -122,8 +134,10 @@ class BaseNotifier(LoggingMixin, Templater):
 
         :param context: The airflow context
         """
+        log.debug(">>> Entering __call__()")
         if len(args) == 1:
             context = args[0]
+            log.debug("__call__(self=%s): context → %s", self, context)
         else:
             context = {
                 "dag": args[0],
@@ -138,6 +152,7 @@ class BaseNotifier(LoggingMixin, Templater):
             self.notify(context)
         except Exception as e:
             self.log.error("Failed to send notification (sync): %s", e)
+            log.debug("<<< Exiting __call__()")
             raise
 
     def __await__(self) -> Generator:
@@ -146,9 +161,11 @@ class BaseNotifier(LoggingMixin, Templater):
 
         Context must be provided as an attribute.
         """
+        log.debug(">>> Entering __await__()")
         self._update_context(self.context)
         self.render_template_fields(self.context)
         try:
+            log.debug("<<< Exiting __await__()")
             return self.async_notify(self.context).__await__()
         except Exception as e:
             self.log.error("Failed to send notification (async): %s", e)

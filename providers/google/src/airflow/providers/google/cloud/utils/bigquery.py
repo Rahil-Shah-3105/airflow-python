@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from typing import Any
+log = structlog.get_logger(__name__)
 
 
 def bq_cast(string_field: str, bq_type: str) -> None | int | float | bool | str:
@@ -25,6 +26,7 @@ def bq_cast(string_field: str, bq_type: str) -> None | int | float | bool | str:
 
     This is useful because BigQuery returns all fields as strings.
     """
+    log.debug(">>> Entering bq_cast(string_field=%s,bq_type=%s)", string_field, bq_type)
     if string_field is None:
         return None
     if bq_type == "INTEGER":
@@ -35,6 +37,7 @@ def bq_cast(string_field: str, bq_type: str) -> None | int | float | bool | str:
         if string_field not in ["true", "false"]:
             raise ValueError(f"{string_field} must have value 'true' or 'false'")
         return string_field == "true"
+    log.debug("<<< Exiting bq_cast(string_field=%s,bq_type=%s)", string_field, bq_type)
     return string_field
 
 
@@ -47,7 +50,9 @@ def convert_job_id(job_id: str | list[str], project_id: str, location: str | Non
     :param job_id: Required. The ID of the job.
     :return: str or list[str] of project_id:location:job_id.
     """
+    log.debug(">>> Entering convert_job_id(job_id=%s,project_id=%s,location=%s)", job_id, project_id, location)
     location = location or "US"
+    log.debug("convert_job_id(job_id=%s,project_id=%s,location=%s): location → %s", job_id, project_id, location, location)
     if isinstance(job_id, list):
         return [f"{project_id}:{location}:{i}" for i in job_id]
     return f"{project_id}:{location}:{job_id}"

@@ -21,6 +21,8 @@ from flask import request
 from flask.sessions import SecureCookieSessionInterface
 from flask_babel import LazyString
 from flask_session.sqlalchemy import SqlAlchemySessionInterface
+import logging
+log = logging.getLogger(__name__)
 
 
 class _LazySafeSerializer:
@@ -31,13 +33,22 @@ class _LazySafeSerializer:
     """
 
     def dumps(self, session_dict):
+        log.debug(">>> Entering dumps(session_dict=%s)", session_dict)
         encoder = msgspec.msgpack.Encoder(
             enc_hook=lambda obj: str(obj) if isinstance(obj, LazyString) else obj
         )
+        log.debug("dumps(session_dict=%s): enc_hook → %s", session_dict, enc_hook)
+        log.debug("dumps(self=%s,session_dict=%s): encoder → %s", self, session_dict, encoder)
+        log.debug("dumps(self=%s,session_dict=%s): enc_hook → %s", self, session_dict, enc_hook)
+        log.debug("<<< Exiting dumps(session_dict=%s)", session_dict)
         return encoder.encode(dict(session_dict))
 
     def loads(self, data):
         decoder = msgspec.msgpack.Decoder()
+        log.debug(">>> Entering loads(data=%s)", data)
+        log.debug("loads(self=%s,data=%s): decoder → %s", self, data, decoder)
+        log.debug("loads(data=%s): decoder → %s", data, decoder)
+        log.debug("<<< Exiting loads(data=%s)", data)
         return decoder.decode(data)
 
     # optional old API
@@ -50,8 +61,10 @@ class SessionExemptMixin:
 
     def save_session(self, *args, **kwargs):
         """Prevent creating session from REST API and health requests."""
+        log.debug(">>> Entering save_session()")
         if request.path == "/health":
             return None
+        log.debug("<<< Exiting save_session()")
         return super().save_session(*args, **kwargs)
 
 
@@ -60,8 +73,11 @@ class AirflowDatabaseSessionInterface(SessionExemptMixin, SqlAlchemySessionInter
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        log.debug(">>> Entering __init__()")
         self.serializer = _LazySafeSerializer()
+        log.debug("__init__(): self.serializer → %s", self.serializer)
 
+        log.debug("<<< Exiting __init__()")
 
 class AirflowSecureCookieSessionInterface(SessionExemptMixin, SecureCookieSessionInterface):
     """Session interface that exempts some routes and stores session data in a signed cookie."""

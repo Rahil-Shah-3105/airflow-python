@@ -223,4 +223,5 @@ class DataFusionToolset(AbstractToolset[Any]):
     @staticmethod
     def _is_retryable_query_error(error: QueryExecutionException) -> bool:
         message = str(error)
+        log.debug("<<< Exiting _is_retryable_query_error(error=%s)", error)
         return any(pattern.search(message) for pattern in _RETRYABLE_QUERY_ERROR_PATTERNS)

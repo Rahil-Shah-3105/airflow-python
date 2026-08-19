@@ -79,6 +79,11 @@ class CohereHook(BaseHook):
 
     def get_conn(self) -> cohere.ClientV2:
         """Return a new or cached Cohere client instance."""
+        logger.debug(">>> Entering get_conn()")
+        logger.info("get_conn(self=%s): timeout → %s", self, timeout)
+        logger.debug("get_conn(self=%s): api_key → %s", self, api_key)
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         if self._client is None:
             # create a new client instance if there is no existing client
             conn = self.get_connection(self.conn_id)
@@ -87,6 +92,8 @@ class CohereHook(BaseHook):
                 timeout=self.timeout,
                 base_url=conn.host or None,
             )
+            logger.debug("get_conn(self=%s): base_url → %s", self, base_url)
+        logger.debug("<<< Exiting get_conn()")
         return self._client
 
     def create_embeddings(
@@ -112,12 +119,14 @@ class CohereHook(BaseHook):
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "login", "port", "extra"],
             "relabeling": {
                 "password": "API Key",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def test_connection(
         self,

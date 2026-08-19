@@ -41,6 +41,7 @@ def _masked_value_check(data, sensitive_fields):
     :param data: JSON object (dict, list, or value)
     :param sensitive_fields: Set of sensitive field names
     """
+    logger.debug(">>> Entering _masked_value_check(data=%s,sensitive_fields=%s)", data, sensitive_fields)
     if isinstance(data, dict):
         for key, value in data.items():
             if key in sensitive_fields:
@@ -50,9 +51,12 @@ def _masked_value_check(data, sensitive_fields):
     elif isinstance(data, list):
         for item in data:
             _masked_value_check(item, sensitive_fields)
+            logger.debug("<<< Exiting _masked_value_check(data=%s,sensitive_fields=%s)", data, sensitive_fields)
 
 
 def check_last_log(session, dag_id, event, logical_date, expected_extra=None, check_masked=False):
+    logger.debug(">>> Entering check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s)", session, dag_id, event, logical_date, expected_extra, check_masked)
+    import time; __log_start = time.time()
     from sqlalchemy import delete, select
 
     logs = session.execute(
@@ -72,15 +76,18 @@ def check_last_log(session, dag_id, event, logical_date, expected_extra=None, ch
         .order_by(Log.dttm.desc())
         .limit(5)
     ).all()
+    logger.info("check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: query operation took %s ms", session, dag_id, event, logical_date, expected_extra, check_masked, int((time.time() - __log_start) * 1000))
     assert len(logs) >= 1
     assert logs[0].extra
     if expected_extra:
         assert json.loads(logs[0].extra) == expected_extra
     if check_masked:
         extra_json = json.loads(logs[0].extra)
+        logger.debug("check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s): extra_json → %s", session, dag_id, event, logical_date, expected_extra, check_masked, extra_json)
         _masked_value_check(extra_json, DEFAULT_SENSITIVE_FIELDS)
 
     session.execute(delete(Log))
+    logger.debug("<<< Exiting check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s)", session, dag_id, event, logical_date, expected_extra, check_masked)
 
 
 class StructlogCapture:
@@ -110,14 +117,18 @@ class StructlogCapture:
     """The logger we specifically want to capture log messages from"""
 
     def __init__(self):
+        logger.debug(">>> Entering __init__()")
         self.entries = []
+        logger.debug("__init__(self=%s): self.entries → %s", self, self.entries)
         self._initial_logger_levels: dict[str, int] = {}
 
         try:
             from airflow.sdk._shared.logging.structlog import NAME_TO_LEVEL, PER_LOGGER_LEVELS
 
             self.NAME_TO_LEVEL = NAME_TO_LEVEL
+            logger.debug("__init__(self=%s): self.NAME_TO_LEVEL → %s", self, self.NAME_TO_LEVEL)
             self.PER_LOGGER_LEVELS = PER_LOGGER_LEVELS
+            logger.debug("__init__(self=%s): self.PER_LOGGER_LEVELS → %s", self, self.PER_LOGGER_LEVELS)
 
             try:
                 import airflow._shared.logging.structlog
@@ -126,8 +137,10 @@ class StructlogCapture:
             else:
                 airflow._shared.logging.structlog.PER_LOGGER_LEVELS = PER_LOGGER_LEVELS
         except ModuleNotFoundError:
+            logger.error("Exception in __init__()", exc_info=True)
             from airflow._shared.logging.structlog import NAME_TO_LEVEL, PER_LOGGER_LEVELS
 
+            logger.debug("<<< Exiting __init__()")
             self.NAME_TO_LEVEL = NAME_TO_LEVEL
             self.PER_LOGGER_LEVELS = PER_LOGGER_LEVELS
 
@@ -137,6 +150,9 @@ class StructlogCapture:
 
         This restores the log levels and the disabled logging levels changed by :meth:`set_level`.
         """
+        logger.debug(">>> Entering _finalize()")
+        logger.debug("_finalize(): logger → %s", logger)
+        logger.debug("_finalize(self=%s): logger → %s", self, logger)
         for logger_name, level in self._initial_logger_levels.items():
             logger = logging.getLogger(logger_name)
             logger.setLevel(level)
@@ -144,13 +160,21 @@ class StructlogCapture:
                 del self.PER_LOGGER_LEVELS[logger_name]
             else:
                 self.PER_LOGGER_LEVELS[logger_name] = level
+                logger.debug("<<< Exiting _finalize()")
 
     def __contains__(self, target):
+        logger.debug(">>> Entering __contains__(target=%s)", target)
         import operator
 
         if isinstance(target, str):
+            logger.debug("<<< Exiting __contains__(target=%s)", target)
 
+            logger.error("Exception in __contains__(target=%s)", target, exc_info=True)
             def predicate(e):
+                logger.debug(">>> Entering predicate(e=%s)", e)
+                logger.debug("predicate(e=%s): got → %s", e, got)
+                logger.error("Exception in predicate(e=%s)", e, exc_info=True)
+                logger.debug("<<< Exiting predicate(e=%s)", e)
                 return e["event"] == target
         elif isinstance(target, dict):
             # Partial comparison -- only check keys passed in
@@ -172,15 +196,22 @@ class StructlogCapture:
         return any(predicate(e) for e in self.entries)
 
     def __getitem__(self, i):
+        logger.debug(">>> Entering __getitem__(i=%s)", i)
+        logger.debug("<<< Exiting __getitem__(i=%s)", i)
         return self.entries[i]
 
     def __iter__(self):
+        logger.debug(">>> Entering __iter__()")
+        logger.debug("<<< Exiting __iter__()")
         return iter(self.entries)
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return f"<StructlogCapture #entries={len(self.entries)}>"
 
     def __call__(self, logger: WrappedLogger, method_name: str, event_dict: EventDict) -> NoReturn:
+        logger.debug(">>> Entering __call__(logger=%s,method_name=%s,event_dict=%s)", logger, method_name, event_dict)
         from structlog import DropEvent
         from structlog._log_levels import map_method_name
 
@@ -195,15 +226,20 @@ class StructlogCapture:
             event_dict["exc_info"] = sys.exc_info()
         self.entries.append(event_dict)
 
+        logger.debug("<<< Exiting __call__(logger=%s,method_name=%s,event_dict=%s)", logger, method_name, event_dict)
         raise DropEvent
 
     @property
     def text(self):
         """All the event text as a single multi-line string."""
+        logger.debug(">>> Entering text()")
 
+        logger.debug("<<< Exiting text()")
         def exc_dict_to_string(exc):
+            logger.debug(">>> Entering exc_dict_to_string(exc=%s)", exc)
             if isinstance(exc, tuple):
                 yield from traceback.format_exception(*exc)
+                logger.debug("<<< Exiting exc_dict_to_string(exc=%s)", exc)
                 return
             for i, e in enumerate(exc):
                 if i != 0:
@@ -215,11 +251,13 @@ class StructlogCapture:
                 yield f"{e['exc_type']}: {e['exc_value']}\n"
 
         def format(e):
+            logger.debug(">>> Entering format(e=%s)", e)
             yield e["event"] + "\n"
             if exc_info := e.get("exc_info"):
                 yield from exc_dict_to_string(exc_info)
             elif exc := e.get("exception"):
                 yield from exc_dict_to_string(exc)
+                logger.debug("<<< Exiting format(e=%s)", e)
 
         return "".join(itertools.chain.from_iterable(map(format, self.entries)))
 
@@ -227,12 +265,16 @@ class StructlogCapture:
     @property
     def messages(self):
         """All the event messages as a list."""
+        logger.debug(">>> Entering messages()")
+        logger.debug("<<< Exiting messages()")
         return [e["event"] for e in self.entries]
 
     @contextmanager
     def at_level(self, level: str | int, logger: str | None = None):
+        logger.debug(">>> Entering at_level(level=%s,logger=%s)", level, logger)
         if isinstance(level, str):
             level = self.NAME_TO_LEVEL[level.lower()]
+            logger.debug("at_level(level=%s,logger=%s): level → %s", level, logger, level)
 
         # Since we explicitly set the level of the "airflow" logger in our config, we want to set that by
         # default if the test auithor didn't ask for this at a specific logger to be set (otherwise we only
@@ -240,15 +282,21 @@ class StructlogCapture:
         keys: tuple[str, ...] = (logger or "",)
         if not logger:
             keys += ("airflow",)
+            logger.debug("<<< Exiting at_level(level=%s,logger=%s)", level, logger)
 
+            logger.error("Exception in at_level(level=%s,logger=%s)", level, logger, exc_info=True)
         def _reset(logger, key, level, orig_hdlr_level):
+            logger.debug(">>> Entering _reset(logger=%s,key=%s,level=%s,orig_hdlr_level=%s)", logger, key, level, orig_hdlr_level)
+            logger.debug("_reset(logger=%s,key=%s,level=%s,orig_hdlr_level=%s): logger → %s", logger, key, level, orig_hdlr_level, logger)
             logger.setLevel(level)
             if level is logging.NOTSET:
                 del self.PER_LOGGER_LEVELS[key]
             else:
                 self.PER_LOGGER_LEVELS[key] = level
+                logger.debug("<<< Exiting _reset(logger=%s,key=%s,level=%s,orig_hdlr_level=%s)", logger, key, level, orig_hdlr_level)
             if logger.handlers:
                 hdlr = logger.handlers[0]
+                logger.debug("_reset(logger=%s,key=%s,level=%s,orig_hdlr_level=%s): hdlr → %s", logger, key, level, orig_hdlr_level, hdlr)
                 hdlr.setLevel(orig_hdlr_level)
 
         cm = ExitStack()
@@ -268,26 +316,39 @@ class StructlogCapture:
             yield self
 
     def set_level(self, level: str | int, logger: str | None = None):
+        logger.debug(">>> Entering set_level(level=%s,logger=%s)", level, logger)
         # Set the global level
         if isinstance(level, str):
             level = self.NAME_TO_LEVEL[level.lower()]
+            logger.debug("set_level(level=%s,logger=%s): level → %s", level, logger, level)
+            logger.warning("set_level(self=%s,level=%s,logger=%s): key → %s", self, level, logger, key)
+            logger.debug("set_level(level=%s,logger=%s): stdlogger → %s", level, logger, stdlogger)
+            logger.debug("set_level(self=%s,level=%s,logger=%s): stdlogger → %s", self, level, logger, stdlogger)
 
         key = logger or ""
+        logger.debug("set_level(level=%s,logger=%s): key → %s", level, logger, key)
 
         stdlogger = logging.getLogger(key)
         self._initial_logger_levels[key] = self.PER_LOGGER_LEVELS.get(key, logging.NOTSET)
 
         self.PER_LOGGER_LEVELS[key] = level
+        logger.debug("<<< Exiting set_level(level=%s,logger=%s)", level, logger)
         stdlogger.setLevel(level)
 
     def clear(self):
+        logger.debug(">>> Entering clear()")
         self.entries = []
+        logger.debug("clear(self=%s): self.entries → %s", self, self.entries)
+        logger.debug("<<< Exiting clear()")
 
     # pytest caplog support:
     # TODO: deprecate and remove all of this in tests
     @property
     def records(self):
+        logger.debug(">>> Entering records()")
+        logger.debug("records(self=%s): record → %s", self, record)
         records = []
+        logger.debug("records(self=%s): records → %s", self, records)
         for entry in self.entries:
             record = logging.LogRecord(
                 entry.get("logger", "") or entry.get("logger_name"),
@@ -301,11 +362,14 @@ class StructlogCapture:
                 None,
             )
             record.message = record.msg
+            logger.debug("records(self=%s): record.message → %s", self, record.message)
             records.append(record)
+        logger.debug("<<< Exiting records()")
         return records
 
     @property
     def record_tuples(self):
+        logger.debug(">>> Entering record_tuples()")
         return [
             (
                 entry.get("logger", "") or entry.get("logger_name"),

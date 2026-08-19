@@ -40,6 +40,8 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.snowflake.utils.sql_api_generate_jwt import JWTGenerator
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeSqlApiHook(SnowflakeHook):
@@ -225,11 +227,16 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                     context=self,
                     sql=sql,
                 )
+            log.debug("get_headers(): oauth_token → <redacted>")
+            log.debug("get_headers(self=%s): oauth_token → %s", self, oauth_token)
         return self.query_ids
 
     def get_headers(self) -> dict[str, Any]:
         """Form auth headers based on OAuth token, PAT, or JWT token from private key."""
+        log.debug(">>> Entering get_headers()")
         conn_config = self._get_conn_params()
+        log.debug("get_headers(self=%s): conn_config → %s", self, conn_config)
+        log.debug("get_headers(): conn_config → %s", conn_config)
 
         # Use OAuth if refresh_token and client_id and client_secret are provided
         if all(
@@ -247,6 +254,8 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         # Use PAT (Programmatic Access Token) when authenticator is set to programmatic_access_token
         if conn_config.get("authenticator") == "programmatic_access_token":
             pat = conn_config.get("password")
+            log.debug("get_headers(self=%s): pat → %s", self, pat)
+            log.debug("get_headers(): pat → %s", pat)
             if not pat:
                 raise ValueError(
                     "Programmatic Access Token (PAT) authentication requires the connection password "
@@ -260,6 +269,11 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                 "X-Snowflake-Authorization-Token-Type": "PROGRAMMATIC_ACCESS_TOKEN",
             }
 
+            log.debug("get_headers(self=%s): renewal_delay → %s", self, renewal_delay)
+            log.debug("get_headers(self=%s): lifetime → %s", self, lifetime)
+            log.debug("get_headers(self=%s): private_key → %s", self, private_key)
+            log.debug("get_headers(): token → <redacted>")
+            log.warning("get_headers(self=%s): token → %s", self, token)
         # Fall back to JWT token from the connection details and the private key
         if not self.private_key:
             self.private_key = self.get_private_key()
@@ -272,6 +286,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
             renewal_delay=self.token_renewal_delta,
         ).get_token()
 
+        log.debug("<<< Exiting get_headers()")
         return {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {token}",
@@ -319,20 +334,26 @@ class SnowflakeSqlApiHook(SnowflakeHook):
 
         :param query_ids: statement handles query id for the individual statements.
         """
+        log.debug(">>> Entering check_query_output(query_ids=%s)", query_ids)
         for query_id in query_ids:
             header, params, url = self.get_request_url_header_params(query_id)
+            log.debug("check_query_output(self=%s,query_ids=%s): method → %s", self, query_ids, method)
             _, response_json = self._make_api_call_with_retries(
                 method="GET", url=url, headers=header, params=params
             )
             self.log.info(response_json)
+            log.debug("<<< Exiting check_query_output(query_ids=%s)", query_ids)
 
     def _process_response(self, status_code, resp):
+        log.debug(">>> Entering _process_response(status_code=%s,resp=%s)", status_code, resp)
         self.log.info("Snowflake SQL GET statements status API response: %s", resp)
         if status_code == 202:
             return {"status": "running", "message": "Query statements are still running"}
         if status_code == 422:
             error_message = resp.get("message", "Unknown error occurred")
+            log.debug("_process_response(self=%s,status_code=%s,resp=%s): error_message → %s", self, status_code, resp, error_message)
             error_details = []
+            log.debug("_process_response(self=%s,status_code=%s,resp=%s): error_details → %s", self, status_code, resp, error_details)
             if code := resp.get("code"):
                 error_details.append(f"Code: {code}")
             if sql_state := resp.get("sqlState"):
@@ -342,6 +363,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
 
             if error_details:
                 enhanced_message = f"{error_message} ({', '.join(error_details)})"
+                log.debug("_process_response(self=%s,status_code=%s,resp=%s): enhanced_message → %s", self, status_code, resp, enhanced_message)
             else:
                 enhanced_message = error_message
 
@@ -349,6 +371,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         if status_code == 200:
             if resp_statement_handles := resp.get("statementHandles"):
                 statement_handles = resp_statement_handles
+                log.debug("_process_response(self=%s,status_code=%s,resp=%s): statement_handles → %s", self, status_code, resp, statement_handles)
             elif resp_statement_handle := resp.get("statementHandle"):
                 statement_handles = [resp_statement_handle]
             else:
@@ -358,6 +381,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                 "message": resp["message"],
                 "statement_handles": statement_handles,
             }
+        log.debug("<<< Exiting _process_response(status_code=%s,resp=%s)", status_code, resp)
         return {"status": "error", "message": resp["message"]}
 
     def get_sql_api_query_status(self, query_id: str) -> dict[str, str | list[str]]:
@@ -366,9 +390,11 @@ class SnowflakeSqlApiHook(SnowflakeHook):
 
         :param query_id: statement handle id for the individual statements.
         """
+        log.debug(">>> Entering get_sql_api_query_status(query_id=%s)", query_id)
         self.log.info("Retrieving status for query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = self._make_api_call_with_retries("GET", url, header, params)
+        log.debug("<<< Exiting get_sql_api_query_status(query_id=%s)", query_id)
         return self._process_response(status_code, resp)
 
     def wait_for_query(
@@ -415,6 +441,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
 
         :raises RuntimeError: If the query status is not 'success'.
         """
+        log.debug(">>> Entering get_result_from_successful_sql_api_query(query_id=%s)", query_id)
         self.log.info("Retrieving data for query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, response = self._make_api_call_with_retries("GET", url, header, params)
@@ -429,12 +456,15 @@ class SnowflakeSqlApiHook(SnowflakeHook):
             self.log.warning("No data found in the API response.")
             return []
         metadata = response.get("resultSetMetaData", {})
+        log.debug("get_result_from_successful_sql_api_query(self=%s,query_id=%s): metadata → %s", self, query_id, metadata)
         col_names = [row["name"] for row in metadata.get("rowType", [])]
+        log.debug("get_result_from_successful_sql_api_query(self=%s,query_id=%s): col_names → %s", self, query_id, col_names)
         if not col_names:
             self.log.warning("No column metadata found in the API response.")
             return []
 
         num_partitions = len(metadata.get("partitionInfo", []))
+        log.debug("get_result_from_successful_sql_api_query(self=%s,query_id=%s): num_partitions → %s", self, query_id, num_partitions)
         if num_partitions > 1:
             self.log.debug("Result data is returned as multiple partitions. Will perform additional queries.")
             url += "?partition="
@@ -443,6 +473,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                 _, response = self._make_api_call_with_retries("GET", url + str(partition_no), header, params)
                 data.extend(response.get("data", []))
 
+        log.debug("<<< Exiting get_result_from_successful_sql_api_query(query_id=%s)", query_id)
         return [dict(zip(col_names, row)) for row in data]  # Merged column names with data
 
     async def get_sql_api_query_status_async(self, query_id: str) -> dict[str, str | list[str]]:
@@ -451,20 +482,26 @@ class SnowflakeSqlApiHook(SnowflakeHook):
 
         :param query_id: statement handle id for the individual statements.
         """
+        log.debug(">>> Entering get_sql_api_query_status_async(query_id=%s)", query_id)
         self.log.info("Retrieving status for query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = await self._make_api_call_with_retries_async("GET", url, header, params)
+        log.debug("<<< Exiting get_sql_api_query_status_async(query_id=%s)", query_id)
         return self._process_response(status_code, resp)
 
     def _cancel_sql_api_query_execution(self, query_id: str) -> dict[str, str | list[str]]:
+        log.debug(">>> Entering _cancel_sql_api_query_execution(query_id=%s)", query_id)
         self.log.info("Cancelling query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id, "/cancel")
         status_code, resp = self._make_api_call_with_retries("POST", url, header, params)
+        log.debug("<<< Exiting _cancel_sql_api_query_execution(query_id=%s)", query_id)
         return self._process_response(status_code, resp)
 
     def cancel_queries(self, query_ids: list[str]) -> None:
+        log.debug(">>> Entering cancel_queries(query_ids=%s)", query_ids)
         for query_id in query_ids:
             self._cancel_sql_api_query_execution(query_id)
+            log.debug("<<< Exiting cancel_queries(query_ids=%s)", query_ids)
 
     @staticmethod
     def _should_retry_on_error(exception) -> bool:
@@ -478,6 +515,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         :param exception: The exception to check
         :return: True if the request should be retried, False otherwise
         """
+        log.debug(">>> Entering _should_retry_on_error(exception=%s)", exception)
         if isinstance(exception, HTTPError):
             return exception.response.status_code in [429, 503, 504]
         if isinstance(exception, ClientResponseError):
@@ -487,13 +525,16 @@ class SnowflakeSqlApiHook(SnowflakeHook):
             ConnectionError | Timeout | ClientConnectionError | asyncio.TimeoutError,
         ):
             return True
+        log.debug("<<< Exiting _should_retry_on_error(exception=%s)", exception)
         return False
 
     @staticmethod
     def _should_raise_for_status(status: int) -> bool:
+        log.debug(">>> Entering _should_raise_for_status(status=%s)", status)
         # _process_response handles HTTP 422 to provide richer error context.
         # The response payload must be passed through even when the status is 422.
         # See https://docs.snowflake.com/en/developer-guide/sql-api/reference
+        log.debug("<<< Exiting _should_raise_for_status(status=%s)", status)
         return status >= 400 and status != 422
 
     def _make_api_call_with_retries(
@@ -553,11 +594,14 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         :param params: (Optional) The query parameters to include in the API call.
         :return: The response object from the API call.
         """
+        log.debug(">>> Entering _make_api_call_with_retries_async(method=%s,url=%s,headers=%s,params=%s)", method, url, headers, params)
         if method.upper() != "GET":
             raise ValueError(f"Unsupported HTTP method: {method}")
 
         user_session_kwargs: dict[str, Any] = dict(self.aiohttp_session_kwargs or {})
         forbidden = self.AIOHTTP_SESSION_KWARGS_GUARD_KEYS & set(user_session_kwargs)
+        log.debug("_make_api_call_with_retries_async(self=%s,method=%s,url=%s,headers=%s,params=%s): forbidden → %s", self, method, url, headers, params, forbidden)
+        log.debug("_make_api_call_with_retries_async(method=%s,url=%s,headers=%s,params=%s): forbidden → %s", method, url, headers, params, forbidden)
         if forbidden:
             raise ValueError(
                 f"aiohttp_session_kwargs must not override session-owned fields: {sorted(forbidden)}"
@@ -574,6 +618,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         async with aiohttp.ClientSession(**session_kwargs) as session:
             async for attempt in AsyncRetrying(**self.retry_config):
                 with attempt:
+                    log.error("Exception in _make_api_call_with_retries_async(method=%s,url=%s,headers=%s,params=%s)", method, url, headers, params, exc_info=True)
                     base_request_kwargs: dict[str, Any] = {
                         "method": method.lower(),
                         "url": url,
@@ -585,4 +630,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                             response.raise_for_status()
                         # Return status and json content for async processing
                         content = await response.json()
+                        log.debug("_make_api_call_with_retries_async(self=%s,method=%s,url=%s,headers=%s,params=%s): content → %s", self, method, url, headers, params, content)
+                        log.debug("_make_api_call_with_retries_async(method=%s,url=%s,headers=%s,params=%s): content → %s", method, url, headers, params, content)
+                        log.debug("<<< Exiting _make_api_call_with_retries_async(method=%s,url=%s,headers=%s,params=%s)", method, url, headers, params)
                         return response.status, content

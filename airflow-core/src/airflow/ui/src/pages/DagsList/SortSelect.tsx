@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { SelectValueChangeDetails } from "@chakra-ui/react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { Select } from "src/components/ui";
@@ -28,9 +29,12 @@ type Props = {
 };
 
 export const SortSelect = ({ handleSortChange, orderBy }: Props) => {
+logger.debug(`>>> Entering SortSelect(handleSortChange=${handleSortChange},orderBy=${orderBy})`);
   const { t: translate } = useTranslation("dags");
   const dagSortOptions = createDagSortOptions(translate);
+logger.debug(`SortSelect(handleSortChange=${handleSortChange},orderBy=${orderBy}): dagSortOptions → ${dagSortOptions}`);
 
+logger.debug(`<<< Exiting SortSelect(handleSortChange=${handleSortChange},orderBy=${orderBy})`);
   return (
     <Select.Root
       collection={dagSortOptions}

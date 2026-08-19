@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,6 +22,7 @@ const providersData = require("./providers.json");
 const exploreCategories = require("./exploreCategories");
 
 module.exports = function () {
+logger.debug('>>> Entering moduleExport()');
   const map = {};
   for (const provider of providersData.providers) {
     const cats = [];
@@ -36,5 +38,6 @@ module.exports = function () {
       map[provider.id] = cats;
     }
   }
+logger.debug('<<< Exiting moduleExport()');
   return map;
 };

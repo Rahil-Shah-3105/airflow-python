@@ -31,6 +31,7 @@ package org.apache.airflow.sdk
 class Bundle(
   dags: Iterable<Dag>,
 ) {
+private val logger = Logger(Bundle::class)
   internal val dags: Map<String, Dag> = dags.associateByDagId()
 }
 
@@ -79,4 +80,6 @@ interface BundleBuilder {
    * @throws IllegalArgumentException if any two Dags share the same ID.
    */
   fun build(): Bundle = Bundle(getDags())
+logger.debug(">>> Entering build()")
+logger.debug("<<< Exiting build()")
 }

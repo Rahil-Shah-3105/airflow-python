@@ -35,6 +35,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from kiota_abstractions.request_adapter import RequestAdapter
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BasePowerBITrigger(BaseTrigger):
@@ -70,10 +72,16 @@ class BasePowerBITrigger(BaseTrigger):
         .. warning::
            This method is deprecated.
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.hook.get_conn()
 
     @cached_property
     def hook(self) -> PowerBIHook:
+        logger.debug(">>> Entering hook()")
+        logger.info("hook(self=%s): timeout → %s", self, timeout)
+        logger.debug("hook(self=%s): conn_id → %s", self, conn_id)
+        logger.debug("<<< Exiting hook()")
         return PowerBIHook(
             conn_id=self.conn_id,
             timeout=self.timeout,
@@ -126,6 +134,7 @@ class PowerBITrigger(BasePowerBITrigger):
 
     def serialize(self):
         """Serialize the trigger instance."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -141,9 +150,14 @@ class PowerBITrigger(BasePowerBITrigger):
                 "request_body": self.request_body,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to the PowerBI and polls for the dataset refresh status."""
+        logger.debug(">>> Entering run()")
+        logger.debug("run(self=%s): group_id → %s", self, group_id)
+        logger.debug("run(self=%s): dataset_id → %s", self, dataset_id)
+        logger.debug("run(self=%s): dataset_refresh_id → %s", self, dataset_refresh_id)
         if not self.dataset_refresh_id:
             # Trigger the dataset refresh
             dataset_refresh_id = await self.hook.trigger_dataset_refresh(
@@ -151,6 +165,7 @@ class PowerBITrigger(BasePowerBITrigger):
                 group_id=self.group_id,
                 request_body=self.request_body,
             )
+            logger.debug("run(self=%s): request_body → %s", self, request_body)
 
             if not dataset_refresh_id:
                 yield TriggerEvent(
@@ -166,9 +181,11 @@ class PowerBITrigger(BasePowerBITrigger):
             self.log.info("Triggered dataset refresh %s", dataset_refresh_id)
             # Set the dataset_refresh_id for polling
             self.dataset_refresh_id = dataset_refresh_id
+            logger.debug("run(self=%s): self.dataset_refresh_id → %s", self, self.dataset_refresh_id)
 
             # If wait_for_termination is False, return immediately after triggering
             if not self.wait_for_termination:
+                logger.debug("run(self=%s): retry → %s", self, retry)
                 yield TriggerEvent(
                     {
                         "status": "success",
@@ -177,6 +194,10 @@ class PowerBITrigger(BasePowerBITrigger):
                         "dataset_refresh_id": dataset_refresh_id,
                     }
                 )
+                logger.debug("run(self=%s): reraise → %s", self, reraise)
+                logger.debug("run(self=%s): wait → %s", self, wait)
+                logger.debug("run(self=%s): stop → %s", self, stop)
+                logger.debug("<<< Exiting run()")
                 return
 
         # The dataset refresh is already triggered. Poll for the dataset refresh status.
@@ -188,14 +209,20 @@ class PowerBITrigger(BasePowerBITrigger):
         )
         async def fetch_refresh_status_and_error() -> tuple[str, str]:
             """Fetch the current status and error of the dataset refresh."""
+            logger.debug(">>> Entering fetch_refresh_status_and_error()")
+            logger.debug("fetch_refresh_status_and_error(): dataset_id → %s", dataset_id)
+            logger.debug("fetch_refresh_status_and_error(): refresh_details → %s", refresh_details)
             if self.dataset_refresh_id:
                 refresh_details = await self.hook.get_refresh_details_by_refresh_id(
                     dataset_id=self.dataset_id,
                     group_id=self.group_id,
                     refresh_id=self.dataset_refresh_id,
                 )
+                logger.debug("fetch_refresh_status_and_error(): group_id → %s", group_id)
+                logger.debug("fetch_refresh_status_and_error(): refresh_id → %s", refresh_id)
                 return refresh_details["status"], refresh_details["error"]
 
+            logger.debug("<<< Exiting fetch_refresh_status_and_error()")
             raise PowerBIDatasetRefreshException("Dataset refresh Id is missing.")
 
         try:
@@ -273,6 +300,7 @@ class PowerBITrigger(BasePowerBITrigger):
                 }
             )
 
+            logger.error("Exception in run()", exc_info=True)
 
 class PowerBIWorkspaceListTrigger(BasePowerBITrigger):
     """

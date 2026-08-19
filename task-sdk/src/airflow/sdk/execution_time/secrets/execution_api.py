@@ -25,6 +25,7 @@ from airflow.sdk.exceptions import AirflowSecretsBackendAccessDenied
 
 if TYPE_CHECKING:
     from airflow.sdk import Connection
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExecutionAPISecretsBackend(BaseSecretsBackend):
@@ -42,6 +43,8 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
 
         Not used since we override get_connection directly.
         """
+        log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
+        log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         raise NotImplementedError("Use get_connection instead")
 
     def _raise_if_authz_denied(self, msg, *, resource: str, key: str) -> None:
@@ -56,6 +59,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         GENERIC_ERROR) keep the existing fallthrough behaviour so the
         not-found-here path remains usable.
         """
+        log.debug(">>> Entering _raise_if_authz_denied(msg=%s,resource=%s,key=%s)", msg, resource, key)
         from airflow.sdk.exceptions import ErrorType
         from airflow.sdk.execution_time.comms import ErrorResponse
 
@@ -64,6 +68,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
                 f"Access denied for {resource} {key!r} by Execution API; refusing to fall back "
                 "to a less-restrictive secrets backend."
             )
+            log.debug("<<< Exiting _raise_if_authz_denied(msg=%s,resource=%s,key=%s)", msg, resource, key)
 
     def get_connection(self, conn_id: str, team_name: str | None = None) -> Connection | None:  # type: ignore[override]
         """
@@ -77,12 +82,15 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             (401/403). Subclasses ``PermissionError``. The secrets-backend dispatcher must not fall
             through to an unauthenticated backend in that case.
         """
+        log.debug(">>> Entering get_connection(conn_id=%s,team_name=%s)", conn_id, team_name)
         from airflow.sdk.execution_time.comms import ErrorResponse, GetConnection
         from airflow.sdk.execution_time.context import _process_connection_result_conn
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         try:
             msg = SUPERVISOR_COMMS.send(GetConnection(conn_id=conn_id))
+            log.debug("get_connection(self=%s,conn_id=%s,team_name=%s): msg → %s", self, conn_id, team_name, msg)
+            log.debug("get_connection(conn_id=%s,team_name=%s): msg → %s", conn_id, team_name, msg)
 
             self._raise_if_authz_denied(msg, resource="connection", key=conn_id)
 
@@ -93,11 +101,13 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             # Convert ExecutionAPI response to SDK Connection
             return _process_connection_result_conn(msg)
         except AirflowSecretsBackendAccessDenied:
+            log.error("Exception in get_connection(conn_id=%s,team_name=%s)", conn_id, team_name, exc_info=True)
             # Re-raise so the dispatcher does NOT fall through.
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.debug("<<< Exiting get_connection(conn_id=%s,team_name=%s)", conn_id, team_name)
             return None
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -112,11 +122,14 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             (401/403). Subclasses ``PermissionError``. The secrets-backend dispatcher must not fall
             through to an unauthenticated backend in that case.
         """
+        log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         from airflow.sdk.execution_time.comms import ErrorResponse, GetVariable, VariableResult
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         try:
             msg = SUPERVISOR_COMMS.send(GetVariable(key=key))
+            log.debug("get_variable(self=%s,key=%s,team_name=%s): msg → %s", self, key, team_name, msg)
+            log.debug("get_variable(key=%s,team_name=%s): msg → %s", key, team_name, msg)
 
             self._raise_if_authz_denied(msg, resource="variable", key=key)
 
@@ -129,10 +142,12 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
                 return msg.value  # Already a string | None
             return None
         except AirflowSecretsBackendAccessDenied:
+            log.error("Exception in get_variable(key=%s,team_name=%s)", key, team_name, exc_info=True)
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
             return None
 
     async def aget_connection(self, conn_id: str) -> Connection | None:  # type: ignore[override]
@@ -143,12 +158,15 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         :return: Connection object or None if not found
         :raises AirflowSecretsBackendAccessDenied: see :meth:`get_connection`.
         """
+        log.debug(">>> Entering aget_connection(conn_id=%s)", conn_id)
         from airflow.sdk.execution_time.comms import ErrorResponse, GetConnection
         from airflow.sdk.execution_time.context import _process_connection_result_conn
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         try:
             msg = await SUPERVISOR_COMMS.asend(GetConnection(conn_id=conn_id))
+            log.debug("aget_connection(self=%s,conn_id=%s): msg → %s", self, conn_id, msg)
+            log.debug("aget_connection(conn_id=%s): msg → %s", conn_id, msg)
 
             self._raise_if_authz_denied(msg, resource="connection", key=conn_id)
 
@@ -159,10 +177,12 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
             # Convert ExecutionAPI response to SDK Connection
             return _process_connection_result_conn(msg)
         except AirflowSecretsBackendAccessDenied:
+            log.error("Exception in aget_connection(conn_id=%s)", conn_id, exc_info=True)
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.debug("<<< Exiting aget_connection(conn_id=%s)", conn_id)
             return None
 
     async def aget_variable(self, key: str) -> str | None:
@@ -173,11 +193,14 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         :return: Variable value or None if not found
         :raises AirflowSecretsBackendAccessDenied: see :meth:`get_variable`.
         """
+        log.debug(">>> Entering aget_variable(key=%s)", key)
         from airflow.sdk.execution_time.comms import ErrorResponse, GetVariable, VariableResult
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         try:
             msg = await SUPERVISOR_COMMS.asend(GetVariable(key=key))
+            log.debug("aget_variable(self=%s,key=%s): msg → %s", self, key, msg)
+            log.debug("aget_variable(key=%s): msg → %s", key, msg)
 
             self._raise_if_authz_denied(msg, resource="variable", key=key)
 
@@ -190,8 +213,10 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
                 return msg.value  # Already a string | None
             return None
         except AirflowSecretsBackendAccessDenied:
+            log.error("Exception in aget_variable(key=%s)", key, exc_info=True)
             raise
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.debug("<<< Exiting aget_variable(key=%s)", key)
             return None

@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from datetime import datetime
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCalendarHook(GoogleBaseHook):
@@ -68,6 +69,13 @@ class GoogleCalendarHook(GoogleBaseHook):
 
         :return: Google Calendar services object.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(self=%s): http → %s", self, http)
+        log.debug("get_conn(self=%s): cache_discovery → %s", self, cache_discovery)
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(): http_authorized → %s", http_authorized)
+        log.debug("get_conn(self=%s): http_authorized → %s", self, http_authorized)
         if not self._conn:
             http_authorized = self._authorize()
             self._conn = build(
@@ -78,6 +86,7 @@ class GoogleCalendarHook(GoogleBaseHook):
                 client_options=self.get_client_options(),
             )
 
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     def get_events(

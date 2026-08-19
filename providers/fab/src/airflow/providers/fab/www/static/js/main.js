@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -36,7 +37,9 @@ window.isoDateToTimeEl = isoDateToTimeEl;
 window.moment = Airflow.moment;
 
 function displayTime() {
+logger.debug('>>> Entering displayTime()');
   const now = moment();
+logger.debug('<<< Exiting displayTime()');
   $("#clock")
     .attr("datetime", now.format(dateTimeAttrFormat))
     .html(`${now.format("HH:mm")} <strong>${formatTimezone(now)}</strong>`);

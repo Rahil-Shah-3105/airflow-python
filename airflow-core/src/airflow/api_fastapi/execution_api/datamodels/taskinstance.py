@@ -44,6 +44,8 @@ from airflow.utils.state import (
     TerminalTIState,
 )
 from airflow.utils.types import DagRunType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AwareDatetimeAdapter = TypeAdapter(AwareDatetime)
 
@@ -230,8 +232,10 @@ def ti_state_discriminator(v: dict[str, str] | StrictBaseModel) -> str:
     It returns a key that directs FastAPI to the appropriate subclass (schema)
     based on the requested state.
     """
+    autoapi_log.debug(">>> Entering ti_state_discriminator(v=%s)", v)
     if isinstance(v, dict):
         state = v.get("state")
+        autoapi_log.debug("ti_state_discriminator(v=%s): state → %s", v, state)
     else:
         state = getattr(v, "state", None)
 
@@ -247,6 +251,7 @@ def ti_state_discriminator(v: dict[str, str] | StrictBaseModel) -> str:
         return "awaiting_input"
     if state == TIState.UP_FOR_RETRY:
         return "up_for_retry"
+    autoapi_log.debug("<<< Exiting ti_state_discriminator(v=%s)", v)
     return "_other_"
 
 
@@ -355,6 +360,7 @@ class DagRun(StrictBaseModel):
         Handles the 'note' association proxy and provides defaults for unloaded relationships
         to prevent DetachedInstanceError when the instance is not bound to a session.
         """
+        autoapi_log.debug(">>> Entering safe_extract_from_orm(data=%s)", data)
         from sqlalchemy import inspect as sa_inspect
         from sqlalchemy.exc import NoInspectionAvailable
         from sqlalchemy.orm.state import InstanceState
@@ -366,10 +372,12 @@ class DagRun(StrictBaseModel):
         try:
             insp: InstanceState = sa_inspect(data)
         except NoInspectionAvailable:
+            autoapi_log.error("Exception in safe_extract_from_orm(data=%s)", data, exc_info=True)
             # Not a SQLAlchemy object, return as-is for Pydantic to handle
             return data
 
         values = {}
+        autoapi_log.debug("safe_extract_from_orm(cls=%s,data=%s): values → %s", cls, data, values)
 
         for field_name in cls.model_fields:
             if field_name in insp.dict:
@@ -390,6 +398,7 @@ class DagRun(StrictBaseModel):
             else:
                 values["note"] = None
 
+        autoapi_log.debug("<<< Exiting safe_extract_from_orm(data=%s)", data)
         return values
 
 

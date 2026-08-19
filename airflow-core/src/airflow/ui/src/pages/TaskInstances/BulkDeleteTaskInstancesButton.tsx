@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { getColumns } from "src/components/ActionAccordion/columns";
 import { ActionErrors } from "src/components/ActionErrors";
 import { DataTable } from "src/components/DataTable";
@@ -33,6 +34,7 @@ type Props = {
 };
 
 const BulkDeleteTaskInstancesButton = ({ deselectKeys, selectedTaskInstances }: Props) => {
+logger.debug(`>>> Entering BulkDeleteTaskInstancesButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances})`);
   const { t: translate } = useTranslation();
   const { onClose, onOpen, open } = useDisclosure();
   const { bulkAction, data, error, isPending } = useBulkTaskInstances({
@@ -41,12 +43,15 @@ const BulkDeleteTaskInstancesButton = ({ deselectKeys, selectedTaskInstances }: 
   });
 
   const columns = getColumns(translate);
+logger.debug(`BulkDeleteTaskInstancesButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): columns → ${columns}`);
 
   // Group by dag_run_id for display
   const byRunId = new Map<string, Array<TaskInstanceResponse>>();
+logger.debug(`BulkDeleteTaskInstancesButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): byRunId → ${byRunId}`);
 
   for (const ti of selectedTaskInstances) {
     const group = byRunId.get(ti.dag_run_id) ?? [];
+	logger.debug(`BulkDeleteTaskInstancesButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): group → ${group}`);
 
     group.push(ti);
     byRunId.set(ti.dag_run_id, group);
@@ -54,6 +59,7 @@ const BulkDeleteTaskInstancesButton = ({ deselectKeys, selectedTaskInstances }: 
 
   const isGrouped = byRunId.size > 1;
 
+logger.debug(`<<< Exiting BulkDeleteTaskInstancesButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances})`);
   return (
     <>
       <Button colorPalette="danger" onClick={onOpen} variant="outline">

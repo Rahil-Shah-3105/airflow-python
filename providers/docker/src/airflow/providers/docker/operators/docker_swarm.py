@@ -34,11 +34,16 @@ from airflow.providers.docker.operators.docker import DockerOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _generate_service_name(prefix: str) -> str:
     """Generate a unique Docker Swarm service name."""
+    log.debug(">>> Entering _generate_service_name(prefix=%s)", prefix)
     suffix = "".join(random.choices(string.ascii_letters + string.digits, k=8))
+    log.debug("_generate_service_name(prefix=%s): suffix → %s", prefix, suffix)
+    log.debug("<<< Exiting _generate_service_name(prefix=%s)", prefix)
     return f"{prefix}-{suffix}"
 
 

@@ -27,6 +27,7 @@ from airflow.providers.google.marketing_platform.hooks.campaign_manager import G
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerReportSensor(BaseSensorOperator):
@@ -64,13 +65,20 @@ class GoogleCampaignManagerReportSensor(BaseSensorOperator):
     )
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = GoogleCampaignManagerHook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         response = hook.get_report(profile_id=self.profile_id, report_id=self.report_id, file_id=self.file_id)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Report status: %s", response["status"])
+        log.debug("<<< Exiting poke(context=%s)", context)
         return response["status"] not in ("PROCESSING", "QUEUED")
 
     def __init__(

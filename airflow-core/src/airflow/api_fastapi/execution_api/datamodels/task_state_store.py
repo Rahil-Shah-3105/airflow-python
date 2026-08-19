@@ -23,6 +23,8 @@ from datetime import datetime
 from pydantic import JsonValue, field_validator
 
 from airflow.api_fastapi.core_api.base import StrictBaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskStateStoreResponse(StrictBaseModel):
@@ -40,8 +42,10 @@ class TaskStateStorePutBody(StrictBaseModel):
     @field_validator("value")
     @classmethod
     def value_is_json_representable(cls, v: JsonValue) -> JsonValue:
+        autoapi_log.debug(">>> Entering value_is_json_representable(v=%s)", v)
         if v is None:
             raise ValueError("value cannot be null")
         if isinstance(v, float) and not math.isfinite(v):
             raise ValueError("value must be a finite number; NaN and Inf are not JSON representable")
+        autoapi_log.debug("<<< Exiting value_is_json_representable(v=%s)", v)
         return v

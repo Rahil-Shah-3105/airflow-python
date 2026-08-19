@@ -17,6 +17,8 @@
 """Shared step counter for durable execution caching."""
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 class DurableStepCounter:
@@ -30,19 +32,26 @@ class DurableStepCounter:
     """
 
     def __init__(self) -> None:
+        log.debug(">>> Entering __init__()")
         self._step: int = 0
         self.replayed_model: int = 0
         self.replayed_tool: int = 0
         self.cached_model: int = 0
         self.cached_tool: int = 0
+        log.debug("<<< Exiting __init__()")
 
     def next_step(self) -> int:
         """Return the current step and advance the counter."""
+        log.debug(">>> Entering next_step()")
         step = self._step
+        log.debug("next_step(self=%s): step → %s", self, step)
         self._step += 1
+        log.debug("<<< Exiting next_step()")
         return step
 
     @property
     def total_steps(self) -> int:
         """Total number of steps executed so far."""
+        log.debug(">>> Entering total_steps()")
+        log.debug("<<< Exiting total_steps()")
         return self._step

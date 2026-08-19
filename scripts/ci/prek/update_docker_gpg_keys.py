@@ -25,6 +25,8 @@ import sys
 import tempfile
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 KEYS_DIR = AIRFLOW_ROOT_PATH / "scripts" / "docker" / "keys"
 
@@ -48,6 +50,9 @@ KEYS: dict[str, str] = {
 
 def _recv_key(key_id: str, gpg_env: dict[str, str]) -> bool:
     """Try to receive a GPG key from keyservers, trying each in order."""
+    logger.debug(">>> Entering _recv_key(key_id=%s,gpg_env=%s)", key_id, gpg_env)
+    logger.debug("_recv_key(key_id=%s,gpg_env=%s): env → %s", key_id, gpg_env, env)
+    logger.debug("_recv_key(key_id=%s,gpg_env=%s): result → %s", key_id, gpg_env, result)
     for keyserver in KEYSERVERS:
         result = subprocess.run(
             ["gpg", "--batch", "--keyserver", keyserver, "--recv-keys", key_id],
@@ -56,23 +61,33 @@ def _recv_key(key_id: str, gpg_env: dict[str, str]) -> bool:
             text=True,
             check=False,
         )
+        logger.debug("_recv_key(key_id=%s,gpg_env=%s): capture_output → %s", key_id, gpg_env, capture_output)
+        logger.debug("_recv_key(key_id=%s,gpg_env=%s): text → %s", key_id, gpg_env, text)
+        logger.debug("_recv_key(key_id=%s,gpg_env=%s): check → %s", key_id, gpg_env, check)
         if result.returncode == 0:
             return True
         print(f"  Warning: {keyserver} failed for {key_id}: {result.stderr.strip()}", file=sys.stderr)
+    logger.debug("<<< Exiting _recv_key(key_id=%s,gpg_env=%s)", key_id, gpg_env)
     return False
 
 
 def fetch_and_export_keys() -> bool:
     """Fetch all keys from keyservers and export as ASCII-armored files. Returns True if any changed."""
+    logger.debug(">>> Entering fetch_and_export_keys()")
     changed = False
+    logger.debug("fetch_and_export_keys(): changed → %s", changed)
     KEYS_DIR.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory() as gnupghome:
         gpg_env = {**os.environ, "GNUPGHOME": gnupghome}
+        logger.debug("fetch_and_export_keys(): gpg_env → %s", gpg_env)
 
         for name, key_id in KEYS.items():
             if not _recv_key(key_id, gpg_env):
                 print(f"ERROR: All keyservers failed for {key_id} ({name})", file=sys.stderr)
+                logger.debug("fetch_and_export_keys(): check → %s", check)
+                logger.debug("fetch_and_export_keys(): capture_output → %s", capture_output)
+                logger.debug("fetch_and_export_keys(): env → %s", env)
                 return False
 
             result = subprocess.run(
@@ -86,7 +101,9 @@ def fetch_and_export_keys() -> bool:
                 return False
 
             key_file = KEYS_DIR / f"{name}.asc"
+            logger.debug("fetch_and_export_keys(): key_file → %s", key_file)
             new_content = result.stdout
+            logger.debug("fetch_and_export_keys(): new_content → %s", new_content)
             if key_file.exists() and key_file.read_bytes() == new_content:
                 continue
 
@@ -94,6 +111,7 @@ def fetch_and_export_keys() -> bool:
             print(f"Updated {key_file.relative_to(AIRFLOW_ROOT_PATH)}")
             changed = True
 
+    logger.debug("<<< Exiting fetch_and_export_keys()")
     return changed
 
 

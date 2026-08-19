@@ -22,6 +22,8 @@ from pydantic import computed_field
 
 from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DAGRunLightResponse(BaseModel):
@@ -38,8 +40,10 @@ class DAGRunLightResponse(BaseModel):
 
     @computed_field
     def duration(self) -> float | None:
+        autoapi_log.debug(">>> Entering duration()")
         if self.end_date and self.start_date:
             return (self.end_date - self.start_date).total_seconds()
+        autoapi_log.debug("<<< Exiting duration()")
         return None
 
 

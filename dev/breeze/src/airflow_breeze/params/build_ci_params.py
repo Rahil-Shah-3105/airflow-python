@@ -24,6 +24,8 @@ from airflow_breeze.branch_defaults import DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH
 from airflow_breeze.global_constants import ALL_PYTHON_VERSION_TO_PATCHLEVEL_VERSION
 from airflow_breeze.params.common_build_params import CommonBuildParams
 from airflow_breeze.utils.path_utils import BUILD_CACHE_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -45,17 +47,24 @@ class BuildCiParams(CommonBuildParams):
 
     @property
     def airflow_version(self):
+        logger.debug(">>> Entering airflow_version()")
+        logger.debug("<<< Exiting airflow_version()")
         return self._get_version_with_suffix()
 
     @property
     def image_type(self) -> str:
+        logger.debug(">>> Entering image_type()")
+        logger.debug("<<< Exiting image_type()")
         return "CI"
 
     @property
     def md5sum_cache_dir(self) -> Path:
+        logger.debug(">>> Entering md5sum_cache_dir()")
+        logger.debug("<<< Exiting md5sum_cache_dir()")
         return Path(BUILD_CACHE_PATH, self.airflow_branch, self.python, "CI")
 
     def prepare_arguments_for_docker_build_command(self) -> list[str]:
+        logger.debug(">>> Entering prepare_arguments_for_docker_build_command()")
         self.build_arg_values: list[str] = []
         # Required build args
         self._set_common_req_args()
@@ -75,8 +84,14 @@ class BuildCiParams(CommonBuildParams):
         self._opt_arg("INSTALL_MYSQL_CLIENT_TYPE", self.install_mysql_client_type)
         # Convert to build args
         build_args = self._to_build_args()
+        logger.debug("prepare_arguments_for_docker_build_command(self=%s): build_args → %s", self, build_args)
+        logger.debug("prepare_arguments_for_docker_build_command(): build_args → %s", build_args)
         # Add cache directive
+        logger.debug("<<< Exiting prepare_arguments_for_docker_build_command()")
         return build_args
 
     def __post_init__(self):
+        logger.debug(">>> Entering __post_init__()")
+        logger.debug("<<< Exiting __post_init__()")
         self.version_suffix = self.version_suffix or "dev0"
+        logger.debug("__post_init__(): self.version_suffix → %s", self.version_suffix)

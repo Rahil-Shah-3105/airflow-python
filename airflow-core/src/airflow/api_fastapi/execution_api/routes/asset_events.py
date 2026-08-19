@@ -36,6 +36,8 @@ from airflow.api_fastapi.execution_api.datamodels.asset_event import (
 )
 from airflow.models.asset import AssetAliasModel, AssetEvent, AssetModel
 from airflow.utils.sqlalchemy import JsonContains
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 router = APIRouter(
     responses={
@@ -91,8 +93,11 @@ def _get_asset_events_through_sql_clauses(
 
 def _parse_extra_params(extra: list[str] | None) -> dict[str, str]:
     """Parse repeated ``key=value`` query params into a dict."""
+    autoapi_log.debug(">>> Entering _parse_extra_params(extra=%s)", extra)
     result: dict[str, str] = {}
     for item in extra or []:
+        autoapi_log.debug("_parse_extra_params(extra=%s): detail → %s", extra, detail)
+        autoapi_log.debug("_parse_extra_params(extra=%s): status_code → %s", extra, status_code)
         if "=" not in item:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -103,6 +108,7 @@ def _parse_extra_params(extra: list[str] | None) -> dict[str, str]:
             )
         k, v = item.split("=", 1)
         result[k] = v
+    autoapi_log.debug("<<< Exiting _parse_extra_params(extra=%s)", extra)
     return result
 
 

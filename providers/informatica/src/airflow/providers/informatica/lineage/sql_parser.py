@@ -75,8 +75,10 @@ def parse_sql_tables(
 
 
 def _extract_tables(parsed: exp.Expression) -> tuple[list[TableRef], list[TableRef]]:
+    log.debug(">>> Entering _extract_tables(parsed=%s)", parsed)
     cte_names: set[str] = set()
     with_node = parsed.find(exp.With)
+    log.debug("_extract_tables(parsed=%s): with_node → %s", parsed, with_node)
     if with_node:
         for cte in with_node.find_all(exp.CTE):
             if cte.alias:
@@ -85,12 +87,18 @@ def _extract_tables(parsed: exp.Expression) -> tuple[list[TableRef], list[TableR
     target_node_id: int | None = None
     if isinstance(parsed, (exp.Insert, exp.Create, exp.Merge)):
         write_target = _get_write_target(parsed)
+        log.debug("_extract_tables(parsed=%s): write_target → %s", parsed, write_target)
         if write_target is not None:
             target_node_id = id(write_target)
+            log.debug("_extract_tables(parsed=%s): target_node_id → %s", parsed, target_node_id)
 
     sources: list[TableRef] = []
     targets: list[TableRef] = []
 
+    log.debug("_extract_tables(parsed=%s): database → %s", parsed, database)
+    log.debug("_extract_tables(parsed=%s): schema → %s", parsed, schema)
+    log.debug("_extract_tables(parsed=%s): table → %s", parsed, table)
+    log.debug("_extract_tables(parsed=%s): ref → %s", parsed, ref)
     for table in parsed.find_all(exp.Table):
         if table.name.lower() in cte_names:
             continue
@@ -104,12 +112,15 @@ def _extract_tables(parsed: exp.Expression) -> tuple[list[TableRef], list[TableR
         else:
             sources.append(ref)
 
+    log.debug("<<< Exiting _extract_tables(parsed=%s)", parsed)
     return sources, targets
 
 
 def _get_write_target(node: exp.Expression) -> exp.Table | None:
+    log.debug(">>> Entering _get_write_target(node=%s)", node)
     if isinstance(node, (exp.Insert, exp.Merge)):
         candidate = node.this
+        log.debug("_get_write_target(node=%s): candidate → %s", node, candidate)
     elif isinstance(node, exp.Create):
         candidate = node.this
     else:
@@ -119,15 +130,20 @@ def _get_write_target(node: exp.Expression) -> exp.Table | None:
     if isinstance(candidate, exp.Schema):
         candidate = candidate.this
 
+    log.debug("<<< Exiting _get_write_target(node=%s)", node)
     return candidate if isinstance(candidate, exp.Table) else None
 
 
 def _dedup(refs: list[TableRef]) -> list[TableRef]:
+    log.debug(">>> Entering _dedup(refs=%s)", refs)
     seen: set[tuple[str | None, str | None, str]] = set()
     result: list[TableRef] = []
     for ref in refs:
+        log.warning("_dedup(refs=%s): key → %s", refs, key)
         key = (ref.database, ref.schema, ref.table)
+        log.debug("_dedup(refs=%s): key → %s", refs, key)
         if key not in seen:
             seen.add(key)
             result.append(ref)
+    log.debug("<<< Exiting _dedup(refs=%s)", refs)
     return result

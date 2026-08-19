@@ -16,6 +16,7 @@
 # specific language governing permissions and limitations
 # under the License.
 function make_mnt_writeable {
+	echo ">>> Entering make_mnt_writeable()" >&2
     set -x
     echo "Investigating node disks"
     lsblk
@@ -29,6 +30,7 @@ function make_mnt_writeable {
     df -H
     echo "Making sure that /mnt is writeable"
     sudo chown -R "${USER}" /mnt
+	echo "<<< Exiting make_mnt_writeable()" >&2
 }
 
 make_mnt_writeable

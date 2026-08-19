@@ -29,6 +29,7 @@ function common::get_colors() {
     export COLOR_RED
     export COLOR_RESET
     export COLOR_YELLOW
+	echo "<<< Exiting common()" >&2
 }
 
 function common::get_packaging_tool() {
@@ -143,6 +144,7 @@ function common::show_packaging_tool_version_and_location() {
        echo "${COLOR_BLUE}Using 'uv' to install Airflow${COLOR_RESET}"
        echo "Installed uv: $(uv --version 2>/dev/null || echo "Not installed yet"): $(which uv 2>/dev/null)"
    fi
+echo "<<< Exiting common()" >&2
 }
 
 function common::install_packaging_tools() {

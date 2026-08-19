@@ -124,10 +124,13 @@ _DAG_HASH_ATTRS = frozenset(
 
 
 def _is_core_timetable(schedule: ScheduleArg) -> TypeIs[CoreTimetable]:
+    log.debug(">>> Entering _is_core_timetable(schedule=%s)", schedule)
     try:
         from airflow.timetables.base import Timetable
     except ImportError:
+        log.error("Exception in _is_core_timetable(schedule=%s)", schedule, exc_info=True)
         return False
+    log.debug("<<< Exiting _is_core_timetable(schedule=%s)", schedule)
     return isinstance(schedule, Timetable)
 
 
@@ -153,19 +156,24 @@ def _create_timetable(interval: ScheduleInterval, timezone: Timezone | FixedTime
     if isinstance(interval, str):
         if airflow_conf.getboolean("scheduler", "create_cron_data_intervals"):
             return CronDataIntervalTimetable(interval, timezone)
+        log.debug("<<< Exiting _create_timetable(interval=%s,timezone=%s)", interval, timezone)
         return CronTriggerTimetable(interval, timezone=timezone)
     raise ValueError(f"{interval!r} is not a valid schedule.")
 
 
 def _config_bool_factory(section: str, key: str) -> Callable[[], bool]:
+    log.debug(">>> Entering _config_bool_factory(section=%s,key=%s)", section, key)
     from airflow.sdk.configuration import conf
 
+    log.debug("<<< Exiting _config_bool_factory(section=%s,key=%s)", section, key)
     return functools.partial(conf.getboolean, section, key)
 
 
 def _config_int_factory(section: str, key: str) -> Callable[[], int]:
+    log.debug(">>> Entering _config_int_factory(section=%s,key=%s)", section, key)
     from airflow.sdk.configuration import conf
 
+    log.debug("<<< Exiting _config_int_factory(section=%s,key=%s)", section, key)
     return functools.partial(conf.getint, section, key)
 
 
@@ -189,19 +197,25 @@ def _convert_params(val: abc.MutableMapping | None, self_: DAG) -> ParamsDict:
 
 
 def _convert_str_to_tuple(val: str | Iterable[str] | None) -> Iterable[str] | None:
+    log.debug(">>> Entering _convert_str_to_tuple(val=%s)", val)
     if isinstance(val, str):
         return (val,)
+    log.debug("<<< Exiting _convert_str_to_tuple(val=%s)", val)
     return val
 
 
 def _convert_tags(tags: Collection[str] | None) -> MutableSet[str]:
+    log.debug(">>> Entering _convert_tags(tags=%s)", tags)
+    log.debug("<<< Exiting _convert_tags(tags=%s)", tags)
     return set(tags or [])
 
 
 def _convert_access_control(access_control):
+    log.debug(">>> Entering _convert_access_control(access_control=%s)", access_control)
     if access_control is None:
         return None
     updated_access_control = {}
+    log.debug("_convert_access_control(access_control=%s): updated_access_control → %s", access_control, updated_access_control)
     for role, perms in access_control.items():
         updated_access_control[role] = updated_access_control.get(role, {})
         if isinstance(perms, set | list):
@@ -209,6 +223,7 @@ def _convert_access_control(access_control):
             updated_access_control[role]["DAGs"] = set(perms)
         else:
             updated_access_control[role] = perms
+    log.debug("<<< Exiting _convert_access_control(access_control=%s)", access_control)
     return updated_access_control
 
 
@@ -227,36 +242,44 @@ def _convert_allowed_run_types(
 
 def _convert_deadline(deadline: list[DeadlineAlert] | DeadlineAlert | None) -> list[DeadlineAlert] | None:
     """Convert deadline parameter to a list of DeadlineAlert objects."""
+    log.debug(">>> Entering _convert_deadline(deadline=%s)", deadline)
     if deadline is None:
         return None
     if isinstance(deadline, DeadlineAlert):
         return [deadline]
+    log.debug("<<< Exiting _convert_deadline(deadline=%s)", deadline)
     return list(deadline)
 
 
 def _convert_doc_md(doc_md: str | None) -> str | None:
+    log.debug(">>> Entering _convert_doc_md(doc_md=%s)", doc_md)
     if doc_md is None:
         return doc_md
 
     if doc_md.endswith(".md"):
         try:
             with open(doc_md) as fh:
+                log.error("Exception in _convert_doc_md(doc_md=%s)", doc_md, exc_info=True)
                 return fh.read()
         except FileNotFoundError:
             return doc_md
 
+    log.debug("<<< Exiting _convert_doc_md(doc_md=%s)", doc_md)
     return doc_md
 
 
 def _all_after_dag_id_to_kw_only(cls, fields: list[attrs.Attribute]):
+    log.debug(">>> Entering _all_after_dag_id_to_kw_only(fields=%s)", fields)
     i = iter(fields)
     f = next(i)
+    log.debug("_all_after_dag_id_to_kw_only(fields=%s): f → %s", fields, f)
     if f.name != "dag_id":
         raise RuntimeError("dag_id was not the first field")
     yield f
 
     for f in i:
         yield f.evolve(kw_only=True)
+        log.debug("<<< Exiting _all_after_dag_id_to_kw_only(fields=%s)", fields)
 
 
 if TYPE_CHECKING:
@@ -274,40 +297,52 @@ else:
 
 
 def _default_start_date(instance: DAG):
+    log.debug(">>> Entering _default_start_date(instance=%s)", instance)
     # Find start date inside default_args for compat with Airflow 2.
     from airflow.sdk import timezone
 
     if date := instance.default_args.get("start_date"):
         if not isinstance(date, datetime):
             date = timezone.parse(date)
+            log.debug("_default_start_date(instance=%s): date → %s", instance, date)
             instance.default_args["start_date"] = date
         return date
+    log.debug("<<< Exiting _default_start_date(instance=%s)", instance)
     return None
 
 
 def _default_dag_display_name(instance: DAG) -> str:
+    log.debug(">>> Entering _default_dag_display_name(instance=%s)", instance)
+    log.debug("<<< Exiting _default_dag_display_name(instance=%s)", instance)
     return instance.dag_id
 
 
 def _default_fileloc() -> str:
+    log.debug(">>> Entering _default_fileloc()")
     # Skip over this frame, and the 'attrs generated init'
     back = sys._getframe().f_back
+    log.debug("_default_fileloc(): back → %s", back)
     if not back or not (back := back.f_back):
         # We expect two frames back, if not we don't know where we are
         return ""
+    log.debug("<<< Exiting _default_fileloc()")
     return back.f_code.co_filename if back else ""
 
 
 def _default_task_group(instance: DAG) -> TaskGroup:
+    log.debug(">>> Entering _default_task_group(instance=%s)", instance)
     from airflow.sdk.definitions.taskgroup import TaskGroup
 
+    log.debug("<<< Exiting _default_task_group(instance=%s)", instance)
     return TaskGroup.create_root(dag=instance)
 
 
 def _is_valid_dag_result(value: Any) -> TypeIs[PlainXComArg]:
+    log.debug(">>> Entering _is_valid_dag_result(value=%s)", value)
     from airflow.sdk.bases.xcom import BaseXCom
     from airflow.sdk.definitions.xcom_arg import PlainXComArg
 
+    log.debug("<<< Exiting _is_valid_dag_result(value=%s)", value)
     return isinstance(value, PlainXComArg) and value.key == BaseXCom.XCOM_RETURN_KEY
 
 
@@ -603,6 +638,7 @@ class DAG:
     @params.validator
     def _validate_params(self, _, params: ParamsDict):
         """
+        log.debug(">>> Entering _validate_params(_=%s,params=%s)", _, params)
         Validate Param values when the Dag has schedule defined.
 
         Raise exception if there are any Params which can not be resolved by their schema definition.
@@ -758,6 +794,7 @@ class DAG:
 
     def validate(self):
         """
+        log.debug(">>> Entering validate()")
         Validate the Dag has a coherent setup.
 
         This is called by the Dag bag before bagging the Dag.
@@ -771,6 +808,7 @@ class DAG:
 
     def validate_setup_teardown(self):
         """
+        log.debug(">>> Entering validate_setup_teardown()")
         Validate that setup and teardown tasks are configured properly.
 
         :meta private:
@@ -786,6 +824,7 @@ class DAG:
 
     def param(self, name: str, default: Any = NOTSET) -> DagParam:
         """
+        log.debug(">>> Entering param(name=%s,default=%s)", name, default)
         Return a DagParam object for current dag.
 
         :param name: dag parameter name.
@@ -823,6 +862,7 @@ class DAG:
     @property
     def owner(self) -> str:
         """
+        log.debug(">>> Entering owner()")
         Return list of all owners found in Dag tasks.
 
         :return: Comma separated list of owners in Dag tasks
@@ -870,6 +910,7 @@ class DAG:
 
     def topological_sort(self):
         """
+        log.debug(">>> Entering topological_sort()")
         Sorts tasks in topographical order, such that a task comes after any of its upstream dependencies.
 
         Deprecated in place of ``task_group.topological_sort``
@@ -1065,6 +1106,7 @@ class DAG:
 
     def add_task(self, task: Operator) -> None:
         """
+        log.debug(">>> Entering add_task(task=%s)", task)
         Add a task to the Dag.
 
         :param task: the task you want to add
@@ -1110,6 +1152,7 @@ class DAG:
 
     def add_tasks(self, tasks: Iterable[Operator]) -> None:
         """
+        log.debug(">>> Entering add_tasks(tasks=%s)", tasks)
         Add a list of tasks to the Dag.
 
         :param tasks: a lit of tasks you want to add
@@ -1133,6 +1176,7 @@ class DAG:
 
     def check_cycle(self) -> None:
         """
+        log.debug(">>> Entering check_cycle()")
         Check to see if there are any cycles in the Dag.
 
         :raises AirflowDagCycleException: If cycle is found in the Dag.
@@ -1196,6 +1240,7 @@ class DAG:
 
     def set_edge_info(self, upstream_task_id: str, downstream_task_id: str, info: EdgeInfoType):
         """
+        log.debug(">>> Entering set_edge_info(upstream_task_id=%s,downstream_task_id=%s,info=%s)", upstream_task_id, downstream_task_id, info)
         Set the given edge information on the Dag.
 
         Note that this will overwrite, rather than merge with, existing info.

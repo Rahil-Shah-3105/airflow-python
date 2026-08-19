@@ -28,6 +28,8 @@ from airflow.providers.dbt.cloud.utils.openlineage import generate_openlineage_e
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudJobRunSensor(BaseSensorOperator):
@@ -73,19 +75,26 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
     @cached_property
     def hook(self):
         """Returns DBT Cloud hook."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return DbtCloudHook(self.dbt_cloud_conn_id, **self.hook_params)
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         job_run_status = self.hook.get_job_run_status(run_id=self.run_id, account_id=self.account_id)
+        log.debug("poke(context=%s): job_run_status → %s", context, job_run_status)
 
         if job_run_status == DbtCloudJobRunStatus.ERROR.value:
             message = f"Job run {self.run_id} has failed."
+            log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
+            log.debug("poke(context=%s): message → %s", context, message)
             raise DbtCloudJobRunException(message)
 
         if job_run_status == DbtCloudJobRunStatus.CANCELLED.value:
             message = f"Job run {self.run_id} has been cancelled."
             raise DbtCloudJobRunException(message)
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return job_run_status == DbtCloudJobRunStatus.SUCCESS.value
 
     def execute(self, context: Context) -> None:
@@ -96,6 +105,17 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
         the triggerer or poll for states of the job run, until the job reaches a
         failure state or success state.
         """
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): method_name → %s", context, method_name)
+        log.debug("execute(self=%s,context=%s): hook_params → %s", self, context, hook_params)
+        log.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+        log.debug("execute(self=%s,context=%s): account_id → %s", self, context, account_id)
+        log.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+        log.debug("execute(self=%s,context=%s): run_id → %s", self, context, run_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context)
         else:
@@ -113,6 +133,7 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> int:
         """
@@ -121,11 +142,15 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
         This relies on trigger to throw an exception, otherwise it assumes
         execution was successful.
         """
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] in ["error", "cancelled"]:
             raise AirflowException()
         self.log.info(event["message"])
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return int(event["run_id"])
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage:
         """Implement _on_complete because job_run needs to be triggered first in execute method."""
+        log.debug(">>> Entering get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
+        log.debug("<<< Exiting get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         return generate_openlineage_events_from_dbt_cloud_run(operator=self, task_instance=task_instance)

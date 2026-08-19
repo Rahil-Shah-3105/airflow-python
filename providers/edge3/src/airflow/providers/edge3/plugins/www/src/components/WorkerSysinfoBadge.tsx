@@ -19,12 +19,14 @@
 import { Badge, type BadgeProps, HoverCard, List, Text } from "@chakra-ui/react";
 import * as React from "react";
 import TimeAgo from "react-timeago";
+const logger = console;
 
 import { LuCheck } from "react-icons/lu";
 import { MdErrorOutline } from "react-icons/md";
 import { PiQuestion, PiWarning } from "react-icons/pi";
 
 const status2Color = (status: number | undefined) => {
+logger.debug(`>>> Entering status2Color(status=${status})`);
   // logging.NOTSET == 0, keep 10 as boundary between NOTSET and INFO
   if (status === undefined || status <= 10) {
     return "gray";
@@ -35,6 +37,7 @@ const status2Color = (status: number | undefined) => {
   }
   // logging.WARNING == 30, keep 35 as boundary between WARNING and ERROR
   if (status <= 35) {
+logger.debug(`<<< Exiting status2Color(status=${status})`);
     return "yellow";
   }
   // all other assume is like logging.ERROR == 40 or higher
@@ -42,6 +45,7 @@ const status2Color = (status: number | undefined) => {
 };
 
 const status2Text = (status: number | undefined) => {
+logger.debug(`>>> Entering status2Text(status=${status})`);
   // same levels as above in status2Color
   if (status === undefined || status <= 10) {
     return "Unknown";
@@ -52,6 +56,7 @@ const status2Text = (status: number | undefined) => {
   }
   // logging.WARNING == 30, keep 35 as boundary between WARNING and ERROR
   if (status <= 35) {
+logger.debug(`<<< Exiting status2Text(status=${status})`);
     return "Warning";
   }
   // all other assume is like logging.ERROR == 40 or higher
@@ -61,6 +66,7 @@ const status2Text = (status: number | undefined) => {
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll("_", " ");
 
 const isDate = (value: string | number): boolean => {
+logger.debug(`>>> Entering isDate(value=${value})`);
   if (typeof value === "number") {
     return false; // numbers are not considered dates in this context
   }
@@ -70,6 +76,8 @@ const isDate = (value: string | number): boolean => {
   }
   // Check if the value is a string that can be parsed into a date
   const date = Date.parse(value);
+logger.debug(`isDate(value=${value}): date → ${date}`);
+logger.debug(`<<< Exiting isDate(value=${value})`);
   return !isNaN(date);
 };
 
@@ -86,6 +94,7 @@ const WorkerSysinfoIcon = ({ status, ...rest }: IconProps) => {
     return <LuCheck {...rest} />;
   }
   if (status <= 35) {
+logger.debug(`<<< Exiting WorkerSysinfoIcon(status=${status},rest=${rest})`);
     return <PiWarning {...rest} />;
   }
   return <MdErrorOutline {...rest} />;
