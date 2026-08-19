@@ -29,6 +29,7 @@ import { DataTable } from "src/components/DataTable";
 import type { TableState } from "src/components/DataTable/types";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { Dialog } from "src/components/ui";
 import { useConfig } from "src/queries/useConfig";
 
@@ -73,8 +74,10 @@ const getColumns = (
 ];
 
 export const PartitionScheduleModal = ({ dagId, onClose, open }: PartitionScheduleModalProps) => {
+logger.debug(`>>> Entering PartitionScheduleModal(dagId=${dagId},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation("common");
   const pageSize = (useConfig("fallback_page_limit") as number | undefined) ?? 100;
+logger.debug(`PartitionScheduleModal(dagId=${dagId},onClose=${onClose},open=${open}): pageSize → ${pageSize}`);
   const [pageIndex, setPageIndex] = useState(0);
   const tableState = {
     pagination: {
@@ -101,10 +104,13 @@ export const PartitionScheduleModal = ({ dagId, onClose, open }: PartitionSchedu
   const columns = getColumns(translate, dagId);
 
   const handleOpenChange = () => {
+	logger.debug('>>> Entering handleOpenChange()');
     setPageIndex(0);
     onClose();
+	logger.debug('<<< Exiting handleOpenChange()');
   };
 
+logger.debug(`<<< Exiting PartitionScheduleModal(dagId=${dagId},onClose=${onClose},open=${open})`);
   return (
     <Dialog.Root lazyMount onOpenChange={handleOpenChange} open={open} scrollBehavior="inside" unmountOnExit>
       <Dialog.Content backdrop>

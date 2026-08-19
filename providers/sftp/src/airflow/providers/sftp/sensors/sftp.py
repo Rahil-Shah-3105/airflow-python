@@ -38,6 +38,8 @@ from airflow.providers.sftp.triggers.sftp import SFTPTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPSensor(BaseSensorOperator):
@@ -93,11 +95,14 @@ class SFTPSensor(BaseSensorOperator):
         self.deferrable = deferrable
 
     def _get_files(self) -> list[str]:
+        logger.debug(">>> Entering _get_files()")
         files_from_pattern: list[str] = []
         files_found: list[str] = []
 
         if self.file_pattern:
             files_from_pattern = self.hook.get_files_by_pattern(self.path, self.file_pattern)  # type: ignore[union-attr]
+            logger.debug("_get_files(self=%s): files_from_pattern → %s", self, files_from_pattern)
+            logger.debug("_get_files(self=%s): actual_files_present → %s", self, actual_files_present)
             if files_from_pattern:
                 actual_files_present = [
                     os.path.join(self.path, file_from_pattern) for file_from_pattern in files_from_pattern
@@ -117,8 +122,10 @@ class SFTPSensor(BaseSensorOperator):
             for actual_file_present in actual_files_present:
                 try:
                     mod_time = self.hook.get_mod_time(actual_file_present)  # type: ignore[union-attr]
+                    logger.debug("_get_files(self=%s): mod_time → %s", self, mod_time)
                     self.log.info("Found File %s last modified: %s", actual_file_present, mod_time)
                 except OSError as e:
+                    logger.error("Exception in _get_files(): %s", str(e), exc_info=True)
                     if e.errno != SFTP_NO_SUCH_FILE:
                         raise AirflowException from e
                     continue
@@ -126,7 +133,9 @@ class SFTPSensor(BaseSensorOperator):
                 if isinstance(self.newer_than, str):
                     self.newer_than = timezone.parse(self.newer_than)
                 _mod_time = timezone.convert_to_utc(datetime.strptime(mod_time, "%Y%m%d%H%M%S"))
+                logger.debug("_get_files(self=%s): _mod_time → %s", self, _mod_time)
                 _newer_than = timezone.convert_to_utc(self.newer_than)
+                logger.debug("_get_files(self=%s): _newer_than → %s", self, _newer_than)
                 if _newer_than <= _mod_time:
                     files_found.append(actual_file_present)
                     self.log.info(
@@ -144,18 +153,23 @@ class SFTPSensor(BaseSensorOperator):
                     )
         else:
             files_found = actual_files_present
+            logger.debug("_get_files(self=%s): files_found → %s", self, files_found)
 
+        logger.debug("<<< Exiting _get_files()")
         return files_found
 
     def poke(self, context: Context) -> PokeReturnValue | bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.hook = SFTPHook(self.sftp_conn_id, use_managed_conn=self.use_managed_conn)
 
         self.log.info("Poking for %s, with pattern %s", self.path, self.file_pattern)
 
         if self.use_managed_conn:
             files_found = self._get_files()
+            logger.debug("poke(self=%s,context=%s): files_found → %s", self, context, files_found)
         else:
             with self.hook.get_managed_conn():
+                logger.error("Exception in poke(context=%s)", context, exc_info=True)
                 files_found = self._get_files()
 
         if not len(files_found):
@@ -163,19 +177,34 @@ class SFTPSensor(BaseSensorOperator):
 
         if self.python_callable is not None:
             if self.op_kwargs:
+                logger.debug("poke(self=%s,context=%s): xcom_value → %s", self, context, xcom_value)
+                logger.debug("poke(self=%s,context=%s): is_done → %s", self, context, is_done)
+                logger.debug("poke(self=%s,context=%s): callable_return → %s", self, context, callable_return)
                 self.op_kwargs["files_found"] = files_found
             callable_return = self.python_callable(*self.op_args, **self.op_kwargs)
             return PokeReturnValue(
                 is_done=True,
                 xcom_value={"files_found": files_found, "decorator_return_value": callable_return},
             )
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return True
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
         # Unlike other async sensors, we do not follow the pattern of calling the synchronous self.poke()
         # method before deferring here. This is due to the current limitations we have in the synchronous
         # SFTPHook methods. They are as follows:
         #
+        logger.debug("execute(context=%s): method_name → %s", context, method_name)
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): newer_than → %s", self, context, newer_than)
+        logger.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+        logger.debug("execute(self=%s,context=%s): sftp_conn_id → %s", self, context, sftp_conn_id)
+        logger.debug("execute(self=%s,context=%s): file_pattern → %s", self, context, file_pattern)
+        logger.debug("execute(self=%s,context=%s): path → %s", self, context, path)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("execute(context=%s): timeout → %s", context, timeout)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         # For file_pattern sensing, the hook implements list_directory() method which returns a list of
         # filenames only without the attributes like modified time which is required for the file_pattern
         # sensing when newer_than is supplied. This leads to intermittent failures potentially due to
@@ -197,6 +226,7 @@ class SFTPSensor(BaseSensorOperator):
                 method_name="execute_complete",
             )
         else:
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return super().execute(context=context)
 
     def execute_complete(self, context: dict[str, Any], event: Any = None) -> None:
@@ -206,6 +236,7 @@ class SFTPSensor(BaseSensorOperator):
         Relies on trigger to throw an exception, otherwise it assumes execution was
         successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is not None:
             if "status" in event and event["status"] == "error":
                 raise AirflowException(event["message"])

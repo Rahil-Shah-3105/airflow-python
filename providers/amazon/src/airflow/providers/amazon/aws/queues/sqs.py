@@ -31,6 +31,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+log = logging.getLogger(__name__)
 
 # [START queue_regexp]
 QUEUE_REGEXP = r"^https://sqs\.[^.]+\.amazonaws\.com(\.cn)?/[0-9]+/.+"
@@ -69,12 +71,17 @@ class SqsMessageQueueProvider(BaseMessageQueueProvider):
     scheme = "sqs"
 
     def queue_matches(self, queue: str) -> bool:
+        log.debug(">>> Entering queue_matches(queue=%s)", queue)
+        log.debug("<<< Exiting queue_matches(queue=%s)", queue)
         return bool(re.match(QUEUE_REGEXP, queue))
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        log.debug(">>> Entering trigger_class()")
+        log.debug("<<< Exiting trigger_class()")
         return SqsSensorTrigger
 
     def trigger_kwargs(self, queue: str, **kwargs) -> dict:
+        log.debug(">>> Entering trigger_kwargs(queue=%s)", queue)
         return {
             "sqs_queue": queue,
         }

@@ -26,6 +26,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EcrCreateRepositoryOperator(AwsBaseOperator[EcrHook]):
@@ -96,6 +98,8 @@ class EcrCreateRepositoryOperator(AwsBaseOperator[EcrHook]):
         self.encryption_configuration = encryption_configuration
 
     def execute(self, context: Context) -> dict[str, Any]:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Creating Amazon ECR repository %s", self.repository_name)
         response = self.hook.conn.create_repository(
             **prune_dict(
@@ -111,6 +115,7 @@ class EcrCreateRepositoryOperator(AwsBaseOperator[EcrHook]):
             )
         )
         self.log.info("Created Amazon ECR repository %s", self.repository_name)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response
 
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,6 +20,8 @@
 
 /** Terminal session states (no further human action expected). */
 export function isTerminalStatus(s: Pick<SessionResponse, "status" | "task_completed">): boolean {
+logger.debug(`>>> Entering isTerminalStatus(s=${s})`);
+logger.debug(`<<< Exiting isTerminalStatus(s=${s})`);
   return (
     s.status === "approved" ||
     s.status === "rejected" ||

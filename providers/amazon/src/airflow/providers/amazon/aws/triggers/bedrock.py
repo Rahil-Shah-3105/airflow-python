@@ -28,6 +28,8 @@ from airflow.providers.amazon.version_compat import NOTSET, ArgNotSet
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BedrockCustomizeModelCompletedTrigger(AwsBaseWaiterTrigger):
@@ -186,6 +188,8 @@ class BedrockIngestionJobTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return BedrockAgentHook(aws_conn_id=self.aws_conn_id)
 
 

@@ -39,6 +39,8 @@ from airflow.providers.microsoft.azure.utils import (
 if TYPE_CHECKING:
     from azure.synapse.artifacts.models import CreateRunResponse, PipelineRun
     from azure.synapse.spark.models import SparkBatchJobOptions
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | DefaultAzureCredential
 AsyncCredentials = AsyncClientSecretCredential | AsyncDefaultAzureCredential
@@ -90,6 +92,7 @@ class AzureSynapseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {
@@ -98,44 +101,69 @@ class AzureSynapseHook(BaseHook):
                 "host": "Synapse Workspace URL",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_synapse_conn_id: str = default_conn_name, spark_pool: str = ""):
+        logger.debug(">>> Entering __init__(azure_synapse_conn_id=%s,spark_pool=%s)", azure_synapse_conn_id, spark_pool)
         self.job_id: int | None = None
         self._conn: SparkClient | None = None
         self.conn_id = azure_synapse_conn_id
+        logger.debug("__init__(self=%s,azure_synapse_conn_id=%s,spark_pool=%s): self.conn_id → %s", self, azure_synapse_conn_id, spark_pool, self.conn_id)
         self.spark_pool = spark_pool
+        logger.debug("__init__(self=%s,azure_synapse_conn_id=%s,spark_pool=%s): self.spark_pool → %s", self, azure_synapse_conn_id, spark_pool, self.spark_pool)
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_synapse_conn_id=%s)", azure_synapse_conn_id)
+        logger.debug("<<< Exiting __init__(azure_synapse_conn_id=%s)", azure_synapse_conn_id)
+        logger.debug("__init__(self=%s,azure_synapse_conn_id=%s): self.conn_id → %s", self, azure_synapse_conn_id, self.conn_id)
 
     def _get_field(self, extras, name):
+        logger.debug(">>> Entering _get_field(extras=%s,name=%s)", extras, name)
+        logger.debug("_get_field(self=%s,extras=%s,name=%s): conn_id → %s", self, extras, name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,name=%s)", extras, name)
         return get_field(
             conn_id=self.conn_id,
             conn_type=self.conn_type,
             extras=extras,
             field_name=name,
         )
+        logger.debug(">>> Entering _get_field(extras=%s,field_name=%s)", extras, field_name)
+        logger.debug("_get_field(self=%s,extras=%s,field_name=%s): conn_type → %s", self, extras, field_name, conn_type)
+        logger.debug("_get_field(self=%s,extras=%s,field_name=%s): conn_id → %s", self, extras, field_name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,field_name=%s)", extras, field_name)
 
     def get_conn(self) -> SparkClient:
+        logger.debug(">>> Entering get_conn()")
         if self._conn is not None:
             return self._conn
 
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         extras = conn.extra_dejson
+        logger.debug("get_conn(self=%s): extras → %s", self, extras)
         tenant = self._get_field(extras, "tenantId")
+        logger.debug("get_conn(self=%s): tenant → %s", self, tenant)
         spark_pool = self.spark_pool
+        logger.debug("get_conn(self=%s): spark_pool → %s", self, spark_pool)
         livy_api_version = "2022-02-22-preview"
+        logger.debug("get_conn(self=%s): livy_api_version → %s", self, livy_api_version)
 
         subscription_id = self._get_field(extras, "subscriptionId")
+        logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
         if not subscription_id:
             raise ValueError("A Subscription ID is required to connect to Azure Synapse.")
 
         credential: Credentials
         if conn.login is not None and conn.password is not None:
             if not tenant:
+                logger.debug("get_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+                logger.debug("get_conn(self=%s): client_id → %s", self, client_id)
+                logger.debug("get_conn(self=%s): credential → %s", self, credential)
                 raise ValueError("A Tenant ID is required when authenticating with Client ID and Secret.")
 
             credential = ClientSecretCredential(
                 client_id=conn.login, client_secret=conn.password, tenant_id=tenant
             )
+            logger.debug("get_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
         else:
             managed_identity_client_id = self._get_field(extras, "managed_identity_client_id")
             workload_identity_tenant_id = self._get_field(extras, "workload_identity_tenant_id")
@@ -146,10 +174,14 @@ class AzureSynapseHook(BaseHook):
 
         self._conn = self._create_client(credential, conn.host, spark_pool, livy_api_version, subscription_id)
 
+        logger.debug("<<< Exiting get_conn()")
         return self._conn
 
     @staticmethod
     def _create_client(credential: Credentials, host, spark_pool, livy_api_version, subscription_id: str):
+        logger.debug(">>> Entering _create_client(credential=<redacted>,host=%s,spark_pool=%s,livy_api_version=%s,subscription_id=%s)", host, spark_pool, livy_api_version, subscription_id)
+        logger.info("_create_client(credential=<redacted>,host=%s,spark_pool=%s,livy_api_version=%s,subscription_id=%s): endpoint → %s", host, spark_pool, livy_api_version, subscription_id, endpoint)
+        logger.debug("<<< Exiting _create_client(credential=<redacted>,host=%s,spark_pool=%s,livy_api_version=%s,subscription_id=%s)", host, spark_pool, livy_api_version, subscription_id)
         return SparkClient(
             credential=credential,
             endpoint=host,
@@ -157,6 +189,8 @@ class AzureSynapseHook(BaseHook):
             livy_api_version=livy_api_version,
             subscription_id=subscription_id,
         )
+        logger.debug(">>> Entering _create_client(credential=<redacted>,endpoint=%s)", endpoint)
+        logger.debug("<<< Exiting _create_client(credential=<redacted>,endpoint=%s)", endpoint)
 
     def run_spark_job(
         self,
@@ -173,7 +207,11 @@ class AzureSynapseHook(BaseHook):
 
     def get_job_run_status(self):
         """Get the job run status."""
+        logger.debug(">>> Entering get_job_run_status()")
         job_run_status = self.get_conn().spark_batch.get_spark_batch_job(batch_id=self.job_id).state
+        logger.debug("get_job_run_status(self=%s): job_run_status → %s", self, job_run_status)
+        logger.debug("get_job_run_status(): job_run_status → %s", job_run_status)
+        logger.debug("<<< Exiting get_job_run_status()")
         return job_run_status
 
     def wait_for_job_run_status(
@@ -366,6 +404,8 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
         :param config: Extra parameters for the Synapse Artifact Client.
         :return: The pipeline run Id.
         """
+        logger.debug(">>> Entering run_pipeline(pipeline_name=%s)", pipeline_name)
+        logger.debug("<<< Exiting run_pipeline(pipeline_name=%s)", pipeline_name)
         return self.get_conn().pipeline.create_pipeline_run(pipeline_name, **config)
 
     def get_pipeline_run(self, run_id: str) -> PipelineRun:
@@ -375,6 +415,8 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
         :param run_id: The pipeline run identifier.
         :return: The pipeline run.
         """
+        logger.debug(">>> Entering get_pipeline_run(run_id=%s)", run_id)
+        logger.debug("<<< Exiting get_pipeline_run(run_id=%s)", run_id)
         return self.get_conn().pipeline_run.get_pipeline_run(run_id=run_id)
 
     def get_pipeline_run_status(self, run_id: str) -> str:
@@ -385,14 +427,18 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
 
         :return: The status of the pipeline run.
         """
+        logger.debug(">>> Entering get_pipeline_run_status(run_id=%s)", run_id)
         pipeline_run_status = self.get_pipeline_run(
             run_id=run_id,
         ).status
 
+        logger.debug("<<< Exiting get_pipeline_run_status(run_id=%s)", run_id)
         return str(pipeline_run_status)
 
     def refresh_conn(self) -> ArtifactsClient:
         self._conn = None
+        logger.debug(">>> Entering refresh_conn()")
+        logger.debug("<<< Exiting refresh_conn()")
         return self.get_conn()
 
     def wait_for_pipeline_run_status(
@@ -446,7 +492,9 @@ class AzureSynapsePipelineHook(BaseAzureSynapseHook):
 
         :param run_id: The pipeline run identifier.
         """
+        logger.debug(">>> Entering cancel_run_pipeline(run_id=%s)", run_id)
         self.get_conn().pipeline_run.cancel_pipeline_run(run_id)
+        logger.debug("<<< Exiting cancel_run_pipeline(run_id=%s)", run_id)
 
 
 class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
@@ -470,30 +518,44 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
         self._credential: AsyncCredentials | None = None
 
     async def __aenter__(self):
+        logger.debug(">>> Entering __aenter__()")
+        logger.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
+        logger.debug(">>> Entering __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         await self.close()
+        logger.debug("<<< Exiting __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     async def close(self) -> None:
         """Close async client and credential."""
+        logger.debug(">>> Entering close()")
         if self._async_conn:
             await self._async_conn.close()
             self._async_conn = None
+            logger.debug("close(self=%s): self._async_conn → %s", self, self._async_conn)
 
         if self._credential:
             await self._credential.close()
+            logger.debug("<<< Exiting close()")
             self._credential = None
+            logger.debug("close(self=%s): self._credential → %s", self, self._credential)
 
     async def get_async_conn(self) -> AsyncArtifactsClient:
+        logger.debug(">>> Entering get_async_conn()")
         if self._async_conn is not None:
             return self._async_conn
 
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_async_conn(self=%s): conn → %s", self, conn)
         extras = conn.extra_dejson
+        logger.debug("get_async_conn(self=%s): extras → %s", self, extras)
         tenant = self._get_field(extras, "tenantId")
+        logger.debug("get_async_conn(self=%s): tenant → %s", self, tenant)
 
         credential: AsyncCredentials
+        logger.debug("get_async_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+        logger.debug("get_async_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
         if not conn.login or not conn.password:
             managed_identity_client_id = self._get_field(extras, "managed_identity_client_id")
             workload_identity_tenant_id = self._get_field(extras, "workload_identity_tenant_id")
@@ -503,6 +565,9 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
         else:
+            logger.debug("get_async_conn(self=%s): tenant_id → %s", self, tenant_id)
+            logger.debug("get_async_conn(self=%s): client_secret → %s", self, client_secret)
+            logger.debug("get_async_conn(self=%s): client_id → %s", self, client_id)
             if not tenant:
                 raise ValueError("A Tenant ID is required when authenticating with Client ID and Secret.")
 
@@ -513,6 +578,7 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
             )
 
         self._credential = credential
+        logger.debug("get_async_conn(self=%s): self._credential → %s", self, self._credential)
 
         self._async_conn = AsyncArtifactsClient(
             endpoint=self.azure_synapse_workspace_dev_endpoint,
@@ -520,6 +586,7 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
         )
 
         if self._async_conn is not None:
+            logger.debug("<<< Exiting get_async_conn()")
             return self._async_conn
 
         raise ValueError("Failed to create AsyncArtifactsClient")
@@ -538,5 +605,9 @@ class AzureSynapsePipelineAsyncHook(AzureSynapsePipelineHook):
         return str(pipeline_run.status)
 
     async def cancel_pipeline_run(self, run_id: str) -> None:
+        logger.debug(">>> Entering cancel_pipeline_run(run_id=%s)", run_id)
         client = await self.get_async_conn()
+        logger.debug("cancel_pipeline_run(self=%s,run_id=%s): client → %s", self, run_id, client)
+        logger.debug("<<< Exiting cancel_pipeline_run(run_id=%s)", run_id)
         await client.pipeline_run.cancel_pipeline_run(run_id)
+        logger.debug("cancel_pipeline_run(run_id=%s): client → %s", run_id, client)

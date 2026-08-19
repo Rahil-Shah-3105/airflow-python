@@ -1,6 +1,7 @@
 #compdef breeze
 
 _breeze_completion() {
+	echo ">>> Entering _breeze_completion()" >&2
     local -a completions
     local -a completions_with_descriptions
     local -a response
@@ -8,6 +9,7 @@ _breeze_completion() {
 
     response=("${(@f)$(env COMP_WORDS="${words[*]}" COMP_CWORD=$((CURRENT-1)) _BREEZE_COMPLETE=zsh_complete breeze)}")
 
+	echo "_breeze_completion(): response → $response" >&2
     for type key descr in ${response}; do
         if [[ "$type" == "plain" ]]; then
             if [[ "$descr" == "_" ]]; then
@@ -29,6 +31,7 @@ _breeze_completion() {
     if [ -n "$completions" ]; then
         compadd -U -V unsorted -a completions
     fi
+	echo "<<< Exiting _breeze_completion()" >&2
 }
 
 compdef _breeze_completion breeze;

@@ -32,6 +32,8 @@ from airflow.api_fastapi.execution_api.datamodels.taskinstance import (
     TIRetryStatePayload,
     TIRunContext,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddVariableKeysEndpoint(VersionChange):
@@ -96,7 +98,9 @@ class AddTeamNameField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_team_name_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the ``team_name`` field from dag_run for older API versions."""
+        autoapi_log.debug(">>> Entering remove_team_name_field(response=%s)", response)
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.debug("<<< Exiting remove_team_name_field(response=%s)", response)
             response.body["dag_run"].pop("team_name", None)
 
 
@@ -139,5 +143,7 @@ class AddPartitionDateField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_partition_date_from_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Strip ``partition_date`` from the nested ``dag_run`` payload for older clients."""
+        autoapi_log.debug(">>> Entering remove_partition_date_from_dag_run(response=%s)", response)
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.debug("<<< Exiting remove_partition_date_from_dag_run(response=%s)", response)
             response.body["dag_run"].pop("partition_date", None)

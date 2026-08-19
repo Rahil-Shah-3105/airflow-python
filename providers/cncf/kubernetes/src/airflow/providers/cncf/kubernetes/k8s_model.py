@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from kubernetes.client import models as k8s
+    import logging
+log = logging.getLogger(__name__)
 
 
 class K8SModel(ABC):
@@ -47,7 +49,9 @@ class K8SModel(ABC):
         :param pod: A pod to attach this Kubernetes object to
         :return: The pod with the object attached
         """
+        log.debug(">>> Entering attach_to_pod(pod=%s)", pod)
 
+        log.debug("<<< Exiting attach_to_pod(pod=%s)", pod)
 
 def append_to_pod(pod: k8s.V1Pod, k8s_objects: list[K8SModel] | None):
     """
@@ -57,6 +61,7 @@ def append_to_pod(pod: k8s.V1Pod, k8s_objects: list[K8SModel] | None):
     :param k8s_objects: a potential None list of K8SModels
     :return: pod with the objects attached if they exist
     """
+    log.debug(">>> Entering append_to_pod(pod=%s,k8s_objects=%s)", pod, k8s_objects)
     if not k8s_objects:
         return pod
     return reduce(lambda p, o: o.attach_to_pod(p), k8s_objects, pod)

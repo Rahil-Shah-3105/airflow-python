@@ -42,6 +42,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).parents[3].resolve()
 SNAPSHOT_PATH = REPO_ROOT.joinpath(
@@ -58,7 +60,9 @@ DUMP_SCRIPT = Path(__file__).parent.joinpath("dump_supervisor_schemas.py")
 
 def dump_snapshot(cwd: Path) -> str:
     """Run ``dump_supervisor_schemas.py`` in *cwd* and return its stdout."""
+    logger.debug(">>> Entering dump_snapshot(cwd=%s)", cwd)
     result = subprocess.run(
+    logger.debug("dump_snapshot(cwd=%s): result → %s", cwd, result)
         [
             "uv",
             "run",
@@ -76,14 +80,20 @@ def dump_snapshot(cwd: Path) -> str:
         text=True,
         check=False,
     )
+    logger.debug("dump_snapshot(cwd=%s): capture_output → %s", cwd, capture_output)
+    logger.debug("dump_snapshot(cwd=%s): text → %s", cwd, text)
+    logger.debug("dump_snapshot(cwd=%s): check → %s", cwd, check)
     if result.returncode != 0:
         raise RuntimeError(f"Snapshot dump failed: {result.stderr}")
+    logger.debug("<<< Exiting dump_snapshot(cwd=%s)", cwd)
     return result.stdout
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     try:
         new_content = dump_snapshot(REPO_ROOT)
+        logger.debug("main(): new_content → %s", new_content)
     except Exception as e:
         console.print(f"[bold red]ERROR:[/] {e}")
         return 1
@@ -97,7 +107,9 @@ def main() -> int:
 
     SNAPSHOT_PATH.write_text(new_content)
     rel = SNAPSHOT_PATH.relative_to(REPO_ROOT)
+    logger.debug("main(): rel → %s", rel)
     console.print(f"[yellow]Regenerated[/] [cyan]{rel}[/]. Please review the diff and re-stage the file.")
+    logger.debug("<<< Exiting main()")
     return 1
 
 

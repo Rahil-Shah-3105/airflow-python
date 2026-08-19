@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,9 +27,12 @@ import {
 } from "openapi/queries";
 
 export const useToggleFavoriteDag = (dagId: string) => {
+logger.debug(`>>> Entering useToggleFavoriteDag(dagId=${dagId})`);
   const queryClient = useQueryClient();
 
+logger.debug(`useToggleFavoriteDag(dagId=${dagId}): queryClient → ${queryClient}`);
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     // Invalidate the DAGs list query
     await queryClient.invalidateQueries({
       queryKey: [useDagServiceGetDagsUiKey, UseDagServiceGetDagDetailsKeyFn({ dagId }, [{ dagId }])],
@@ -41,6 +45,7 @@ export const useToggleFavoriteDag = (dagId: string) => {
     ];
 
     await Promise.all(queryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const favoriteMutation = useDagServiceFavoriteDag({
@@ -52,11 +57,14 @@ export const useToggleFavoriteDag = (dagId: string) => {
   });
 
   const toggleFavorite = (isFavorite: boolean) => {
+	logger.debug(`>>> Entering toggleFavorite(isFavorite=${isFavorite})`);
     const mutation = isFavorite ? unfavoriteMutation : favoriteMutation;
 
     mutation.mutate({ dagId });
+	logger.debug(`<<< Exiting toggleFavorite(isFavorite=${isFavorite})`);
   };
 
+logger.debug(`<<< Exiting useToggleFavoriteDag(dagId=${dagId})`);
   return {
     error: favoriteMutation.error ?? unfavoriteMutation.error,
     isLoading: favoriteMutation.isPending || unfavoriteMutation.isPending,

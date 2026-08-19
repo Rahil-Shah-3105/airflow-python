@@ -50,19 +50,28 @@ if TYPE_CHECKING:
 
 def accepts_context(callback: Callable) -> bool:
     """Check if callback accepts a 'context' parameter or **kwargs."""
+    log.debug(">>> Entering accepts_context(callback=%s)", callback)
     try:
         sig = inspect.signature(callback)
+        log.debug("accepts_context(callback=%s): sig → %s", callback, sig)
     except (ValueError, TypeError):
+        log.error("Exception in accepts_context(callback=%s)", callback, exc_info=True)
         return True
     params = sig.parameters
+    log.debug("accepts_context(callback=%s): params → %s", callback, params)
+    log.debug("<<< Exiting accepts_context(callback=%s)", callback)
     return "context" in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
 
 
 def accepts_keyword_args(func: Callable) -> bool:
     """Check if a callable accepts any keyword arguments (named params or **kwargs)."""
+    log.debug(">>> Entering accepts_keyword_args(func=%s)", func)
     try:
         sig = inspect.signature(func)
+        log.debug("accepts_keyword_args(func=%s): sig → %s", func, sig)
     except (ValueError, TypeError):
+        log.error("Exception in accepts_keyword_args(func=%s)", func, exc_info=True)
+        log.debug("<<< Exiting accepts_keyword_args(func=%s)", func)
         return True
     return any(
         p.kind
@@ -81,15 +90,19 @@ def import_string(dotted_path: str):
 
     Raise ImportError if the import failed.
     """
+    log.debug(">>> Entering import_string(dotted_path=%s)", dotted_path)
     # TODO: Add support for nested classes. Currently, it only works for top-level classes.
     try:
         module_path, class_name = dotted_path.rsplit(".", 1)
     except ValueError:
+        log.error("Exception in import_string(dotted_path=%s)", dotted_path, exc_info=True)
         raise ImportError(f"{dotted_path} doesn't look like a module path")
 
     module = import_module(module_path)
+    log.debug("import_string(dotted_path=%s): module → %s", dotted_path, module)
 
     try:
+        log.debug("<<< Exiting import_string(dotted_path=%s)", dotted_path)
         return getattr(module, class_name)
     except AttributeError:
         raise ImportError(f'Module "{module_path}" does not define a "{class_name}" attribute/class')
@@ -103,7 +116,9 @@ def qualname(o: object | Callable, use_qualname: bool = False, exclude_module: b
     With exclude_module=True, returns only the qualified name without module prefix,
     useful for stable identification across deployments where module paths may vary.
     """
+    log.debug(">>> Entering qualname(o=%s,use_qualname=%s,exclude_module=%s)", o, use_qualname, exclude_module)
     if callable(o) and hasattr(o, "__module__"):
+        log.error("Exception in qualname(o=%s,use_qualname=%s,exclude_module=%s)", o, use_qualname, exclude_module, exc_info=True)
         if exclude_module:
             if hasattr(o, "__qualname__"):
                 return o.__qualname__
@@ -119,12 +134,15 @@ def qualname(o: object | Callable, use_qualname: bool = False, exclude_module: b
             return f"{o.__module__}.{o.__name__}"
 
     cls = o
+    log.debug("qualname(o=%s,use_qualname=%s,exclude_module=%s): cls → %s", o, use_qualname, exclude_module, cls)
 
     if not isinstance(cls, type):  # instance or class
         cls = type(cls)
 
     name = cls.__qualname__
+    log.debug("qualname(o=%s,use_qualname=%s,exclude_module=%s): name → %s", o, use_qualname, exclude_module, name)
     module = cls.__module__
+    log.debug("qualname(o=%s,use_qualname=%s,exclude_module=%s): module → %s", o, use_qualname, exclude_module, module)
 
     if exclude_module:
         return name
@@ -132,10 +150,13 @@ def qualname(o: object | Callable, use_qualname: bool = False, exclude_module: b
     if module and module != "__builtin__":
         return f"{module}.{name}"
 
+    log.debug("<<< Exiting qualname(o=%s,use_qualname=%s,exclude_module=%s)", o, use_qualname, exclude_module)
     return name
 
 
 def iter_namespace(ns: ModuleType):
+    log.debug(">>> Entering iter_namespace(ns=%s)", ns)
+    log.debug("<<< Exiting iter_namespace(ns=%s)", ns)
     return pkgutil.iter_modules(ns.__path__, ns.__name__ + ".")
 
 
@@ -145,6 +166,7 @@ def is_valid_dotpath(path: str) -> bool:
 
     :param path: String to check
     """
+    log.debug(">>> Entering is_valid_dotpath(path=%s)", path)
     import re
 
     if not isinstance(path, str):
@@ -157,12 +179,15 @@ def is_valid_dotpath(path: str) -> bool:
     # (\.[a-zA-Z_][a-zA-Z0-9_]*)*  - Can be followed by dots and valid identifiers
     # $            - End of string
     pattern = r"^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$"
+    log.debug("is_valid_dotpath(path=%s): pattern → %s", path, pattern)
 
+    log.debug("<<< Exiting is_valid_dotpath(path=%s)", path)
     return bool(re.match(pattern, path))
 
 
 @functools.cache
 def _get_grouped_entry_points() -> dict[str, list[EPnD]]:
+    log.debug(">>> Entering _get_grouped_entry_points()")
     mapping: dict[str, list[EPnD]] = defaultdict(list)
     for dist in metadata.distributions():
         try:
@@ -170,6 +195,7 @@ def _get_grouped_entry_points() -> dict[str, list[EPnD]]:
                 mapping[e.group].append((e, dist))
         except Exception as e:
             log.warning("Error when retrieving package metadata (skipping it): %s, %s", dist, e)
+    log.debug("<<< Exiting _get_grouped_entry_points()")
     return mapping
 
 
@@ -187,4 +213,6 @@ def entry_points_with_dist(group: str) -> Iterator[EPnD]:
     :param group: Filter results to only this entrypoint group
     :return: Generator of (EntryPoint, Distribution) objects for the specified groups
     """
+    log.debug(">>> Entering entry_points_with_dist(group=%s)", group)
+    log.debug("<<< Exiting entry_points_with_dist(group=%s)", group)
     return iter(_get_grouped_entry_points()[group])

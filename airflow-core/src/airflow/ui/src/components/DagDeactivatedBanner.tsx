@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,12 +26,15 @@ import { useDagServiceGetDag, useImportErrorServiceGetImportErrors } from "opena
 import { DagImportErrorModal } from "src/pages/Dag/DagImportErrorModal";
 
 export const DagDeactivatedBanner = () => {
+logger.debug('>>> Entering DagDeactivatedBanner()');
   const { t: translate } = useTranslation(["dag", "dashboard"]);
   const { dagId = "" } = useParams();
+logger.debug(`DagDeactivatedBanner(): dagId → ${dagId}`);
   const { onClose, onOpen, open } = useDisclosure();
 
   const { data: dag } = useDagServiceGetDag({ dagId }, undefined, { enabled: dagId !== "" });
   const relativeFileloc = dag?.relative_fileloc ?? "";
+logger.debug(`DagDeactivatedBanner(): relativeFileloc → ${relativeFileloc}`);
   const bundleName = dag?.bundle_name ?? undefined;
 
   const { data } = useImportErrorServiceGetImportErrors(
@@ -45,6 +49,7 @@ export const DagDeactivatedBanner = () => {
 
   const importError = data?.import_errors[0];
 
+logger.debug('<<< Exiting DagDeactivatedBanner()');
   return (
     <HStack bg="bg.warning" color="fg.warning" justifyContent="space-between" px={3} py={1}>
       <Text>{translate("header.status.deactivated")}</Text>

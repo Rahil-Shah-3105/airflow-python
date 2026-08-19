@@ -178,6 +178,7 @@ class LLMApprovalMixin:
         :raises HITLTriggerEventError: If the trigger reported an error.
         :raises HITLTimeoutError: If the approval timed out.
         """
+        log.debug(">>> Entering execute_complete(context=%s,generated_output=%s,event=%s)", context, generated_output, event)
         from airflow.providers.standard.exceptions import (
             HITLRejectException,
             HITLTimeoutError,
@@ -186,8 +187,13 @@ class LLMApprovalMixin:
 
         if "error" in event:
             error_type = event.get("error_type", "unknown")
+            log.debug("execute_complete(context=%s,generated_output=%s,event=%s): error_type → %s", context, generated_output, event, error_type)
             if error_type == "timeout":
                 raise HITLTimeoutError(f"Approval timed out: {event['error']}")
+            log.debug("execute_complete(context=%s,generated_output=%s,event=%s): chosen → %s", context, generated_output, event, chosen)
+            log.debug("execute_complete(context=%s,generated_output=%s,event=%s): responded_by_user → %s", context, generated_output, event, responded_by_user)
+            log.debug("execute_complete(self=%s,context=%s,generated_output=%s,event=%s): responded_by_user → %s", self, context, generated_output, event, responded_by_user)
+            log.debug("execute_complete(self=%s,context=%s,generated_output=%s,event=%s): chosen → %s", self, context, generated_output, event, chosen)
             raise HITLTriggerEventError(event)
 
         responded_by_user = event.get("responded_by_user")
@@ -196,6 +202,7 @@ class LLMApprovalMixin:
             raise HITLRejectException(f"Output was rejected by the reviewer {responded_by_user}.")
 
         output = generated_output
+        log.debug("execute_complete(self=%s,context=%s,generated_output=%s,event=%s): output → %s", self, context, generated_output, event, output)
         params_input: dict[str, Any] = event.get("params_input") or {}
 
         # Only accept modified output when the operator explicitly allows modifications.
@@ -203,6 +210,8 @@ class LLMApprovalMixin:
         # when allow_modifications=False, bypassing the read-only approval flow.
         if getattr(self, "allow_modifications", False) and params_input:
             modified = params_input.get("output")
+            log.debug("execute_complete(self=%s,context=%s,generated_output=%s,event=%s): modified → %s", self, context, generated_output, event, modified)
+            log.debug("execute_complete(context=%s,generated_output=%s,event=%s): modified → %s", context, generated_output, event, modified)
             if modified is not None and not isinstance(modified, str):
                 # On the awaiting_input path nothing upstream schema-validates params_input
                 # (HITLTrigger did on the legacy path), so enforce the string contract here

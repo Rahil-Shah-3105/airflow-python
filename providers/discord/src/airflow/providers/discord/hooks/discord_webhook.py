@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Connection
     from airflow.providers.discord.notifications.embed import Embed
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DiscordCommonHandler:
@@ -44,10 +46,14 @@ class DiscordCommonHandler:
         :param webhook_endpoint: The manually provided webhook endpoint
         :return: Webhook endpoint (str) to use
         """
+        logger.debug(">>> Entering get_webhook_endpoint(conn=%s,webhook_endpoint=%s)", conn, webhook_endpoint)
+        logger.debug("get_webhook_endpoint(conn=%s,webhook_endpoint=%s): endpoint → %s", conn, webhook_endpoint, endpoint)
+        logger.info("get_webhook_endpoint(self=%s,conn=%s,webhook_endpoint=%s): endpoint → %s", self, conn, webhook_endpoint, endpoint)
         if webhook_endpoint:
             endpoint = webhook_endpoint
         elif conn:
             extra = conn.extra_dejson
+            logger.debug("get_webhook_endpoint(self=%s,conn=%s,webhook_endpoint=%s): extra → %s", self, conn, webhook_endpoint, extra)
             endpoint = extra.get("webhook_endpoint", "")
         else:
             raise ValueError(
@@ -60,6 +66,7 @@ class DiscordCommonHandler:
                 'Expected Discord webhook endpoint in the form of "webhooks/{webhook.id}/{webhook.token}".'
             )
 
+        logger.debug("<<< Exiting get_webhook_endpoint(conn=%s,webhook_endpoint=%s)", conn, webhook_endpoint)
         return endpoint
 
     def validate_embed(

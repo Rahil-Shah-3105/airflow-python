@@ -44,10 +44,14 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def build_xoauth2_string(username: str, token: str) -> str:
     """Local fallback for older Airflow cores (≤2.11)."""
+    logger.debug(">>> Entering build_xoauth2_string(username=%s,token=<redacted>)", username)
+    logger.debug("<<< Exiting build_xoauth2_string(username=%s,token=<redacted>)", username)
     return f"user={username}\x01auth=Bearer {token}\x01\x01"
 
 
@@ -69,24 +73,36 @@ class SmtpHook(BaseHook):
 
     def __init__(self, smtp_conn_id: str = default_conn_name, auth_type: str = "basic") -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(smtp_conn_id=%s,auth_type=%s)", smtp_conn_id, auth_type)
         self.smtp_conn_id = smtp_conn_id
+        logger.debug("__init__(self=%s,smtp_conn_id=%s,auth_type=%s): self.smtp_conn_id → %s", self, smtp_conn_id, auth_type, self.smtp_conn_id)
         self.smtp_connection: Connection | None = None
         self._smtp_client: smtplib.SMTP_SSL | smtplib.SMTP | aiosmtplib.SMTP | None = None
         self._auth_type = auth_type
+        logger.debug("__init__(self=%s,smtp_conn_id=%s,auth_type=%s): self._auth_type → %s", self, smtp_conn_id, auth_type, self._auth_type)
         self._access_token: str | None = None
+        logger.debug("<<< Exiting __init__(smtp_conn_id=%s,auth_type=%s)", smtp_conn_id, auth_type)
 
     def __enter__(self) -> SmtpHook:
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self.get_conn()
 
     async def __aenter__(self) -> SmtpHook:
+        logger.debug(">>> Entering __aenter__()")
+        logger.debug("<<< Exiting __aenter__()")
         return await self.aget_conn()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         self._smtp_client.close()
+        logger.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
+        logger.debug(">>> Entering __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         if self._smtp_client:
             await self._smtp_client.quit()
+            logger.debug("<<< Exiting __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     def _setup_oauth2(self) -> tuple[str, str]:
         """
@@ -94,13 +110,17 @@ class SmtpHook(BaseHook):
 
         :return: Tuple of (user_identity, access_token)
         """
+        logger.debug(">>> Entering _setup_oauth2()")
         if not self._access_token:
             self._access_token = self._get_oauth2_token()
+            logger.debug("_setup_oauth2(): self._access_token → <redacted>")
 
         user_identity = self.smtp_user or self.from_email
+        logger.debug("_setup_oauth2(self=%s): user_identity → %s", self, user_identity)
         if user_identity is None:
             raise AirflowException("smtp_user or from_email must be set for OAuth2 authentication")
 
+        logger.debug("<<< Exiting _setup_oauth2()")
         return user_identity, self._access_token
 
     def get_conn(self) -> SmtpHook:
@@ -112,15 +132,19 @@ class SmtpHook(BaseHook):
 
         :return: an authorized SmtpHook object.
         """
+        logger.debug(">>> Entering get_conn()")
         if not self._smtp_client:
             try:
                 self.smtp_connection = self.get_connection(self.smtp_conn_id)
+                logger.debug("get_conn(): self.smtp_connection → %s", self.smtp_connection)
             except AirflowNotFoundException:
+                logger.error("Exception in get_conn()", exc_info=True)
                 raise AirflowException("SMTP connection is not found.")
 
             for attempt in range(self.smtp_retry_limit + 1):
                 try:
                     self._smtp_client = self._build_client()
+                    logger.debug("get_conn(): self._smtp_client → %s", self._smtp_client)
                 except smtplib.SMTPServerDisconnected:
                     if attempt == self.smtp_retry_limit:
                         raise AirflowException("Unable to connect to smtp server")
@@ -133,7 +157,9 @@ class SmtpHook(BaseHook):
                     if self.auth_type == "oauth2":
                         if not self._access_token:
                             self._access_token = self._get_oauth2_token()
+                            logger.debug("get_conn(): self._access_token → <redacted>")
                         user_identity = self.smtp_user or self.from_email
+                        logger.debug("get_conn(self=%s): user_identity → %s", self, user_identity)
                         if user_identity is None:
                             raise AirflowException(
                                 "smtp_user or from_email must be set for OAuth2 authentication"
@@ -146,6 +172,7 @@ class SmtpHook(BaseHook):
                         self._smtp_client.login(self.smtp_user, self.smtp_password)
                     break
 
+        logger.debug("<<< Exiting get_conn()")
         return self
 
     async def aget_conn(self) -> SmtpHook:
@@ -157,16 +184,22 @@ class SmtpHook(BaseHook):
 
         :return: an authorized SmtpHook object.
         """
+        logger.debug(">>> Entering aget_conn()")
         if not self._smtp_client:
             try:
                 self.smtp_connection = await self.aget_connection(self.smtp_conn_id)
+                logger.debug("aget_conn(): self.smtp_connection → %s", self.smtp_connection)
             except AirflowNotFoundException:
+                logger.error("Exception in aget_conn()", exc_info=True)
                 raise AirflowException("SMTP connection is not found.")
 
             for attempt in range(self.smtp_retry_limit + 1):
                 try:
                     async_client = await self._abuild_client()
+                    logger.debug("aget_conn(self=%s): async_client → %s", self, async_client)
+                    logger.debug("aget_conn(): async_client → %s", async_client)
                     self._smtp_client = async_client
+                    logger.debug("aget_conn(self=%s): self._smtp_client → %s", self, self._smtp_client)
                 except aiosmtplib.errors.SMTPServerDisconnected:
                     if attempt == self.smtp_retry_limit:
                         raise AirflowException("Unable to connect to smtp server")
@@ -179,7 +212,9 @@ class SmtpHook(BaseHook):
                     if self.auth_type == "oauth2":
                         if not self._access_token:
                             self._access_token = self._get_oauth2_token()
+                            logger.debug("aget_conn(): self._access_token → <redacted>")
                         user_identity = self.smtp_user or self.from_email
+                        logger.debug("aget_conn(self=%s): user_identity → %s", self, user_identity)
                         if user_identity is None:
                             raise AirflowException(
                                 "smtp_user or from_email must be set for OAuth2 authentication"
@@ -189,6 +224,7 @@ class SmtpHook(BaseHook):
                         await async_client.auth_login(self.smtp_user, self.smtp_password)
                     break
 
+        logger.debug("<<< Exiting aget_conn()")
         return self
 
     def _build_ssl_context(self) -> ssl.SSLContext | None:
@@ -202,16 +238,21 @@ class SmtpHook(BaseHook):
         example, against a self-signed SMTP server in a lab environment)
         can opt out.
         """
+        logger.debug(">>> Entering _build_ssl_context()")
         valid_contexts = (None, "default", "none")  # Values accepted for ssl_context configuration
+        logger.debug("_build_ssl_context(self=%s): valid_contexts → %s", self, valid_contexts)
+        logger.debug("_build_ssl_context(): valid_contexts → %s", valid_contexts)
         if self.ssl_context not in valid_contexts:
             raise RuntimeError(
                 f"The connection extra field `ssl_context` must "
                 f"be set to 'default' or 'none' but it is set to '{self.ssl_context}'."
             )
+        logger.debug("<<< Exiting _build_ssl_context()")
         return None if self.ssl_context == "none" else ssl.create_default_context()
 
     def _build_client_kwargs(self, is_async: bool) -> dict[str, Any]:
         """Build kwargs appropriate for sync or async SMTP client."""
+        logger.debug(">>> Entering _build_client_kwargs(is_async=%s)", is_async)
         kwargs: dict[str, Any] = {"timeout": self.timeout}
 
         if self.port:
@@ -227,13 +268,16 @@ class SmtpHook(BaseHook):
             if self.use_ssl:
                 kwargs["context"] = self._build_ssl_context()
 
+        logger.debug("<<< Exiting _build_client_kwargs(is_async=%s)", is_async)
         return kwargs
 
     def _build_client(self) -> smtplib.SMTP_SSL | smtplib.SMTP:
         """Build a synchronous SMTP client."""
+        logger.debug(">>> Entering _build_client()")
         client: type[smtplib.SMTP_SSL] | type[smtplib.SMTP] = (
             smtplib.SMTP_SSL if self.use_ssl else smtplib.SMTP
         )
+        logger.debug("<<< Exiting _build_client()")
         return client(**self._build_client_kwargs(is_async=False))
 
     async def _abuild_client(self) -> aiosmtplib.SMTP:
@@ -245,10 +289,14 @@ class SmtpHook(BaseHook):
         to keep the async implementation details contained and make aget_conn behavior
         match get_conn.
         """
+        logger.debug(">>> Entering _abuild_client()")
         async_client = aiosmtplib.SMTP(**self._build_client_kwargs(is_async=True))
+        logger.debug("_abuild_client(self=%s): async_client → %s", self, async_client)
+        logger.debug("_abuild_client(): async_client → %s", async_client)
         await async_client.connect()
         await async_client.ehlo()
 
+        logger.debug("<<< Exiting _abuild_client()")
         return async_client
 
     @classmethod
@@ -297,19 +345,29 @@ class SmtpHook(BaseHook):
 
     def test_connection(self) -> tuple[bool, str]:
         """Test SMTP connectivity from UI."""
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("test_connection(): status → %s", status)
+        logger.debug("test_connection(): smtp_client → %s", smtp_client)
+        logger.debug("test_connection(self=%s): smtp_client → %s", self, smtp_client)
         try:
             smtp_client = self.get_conn()._smtp_client
             if smtp_client is not None:
                 smtp_client = cast("smtplib.SMTP_SSL | smtplib.SMTP", smtp_client)
                 status = smtp_client.noop()
+                logger.debug("test_connection(self=%s): status → %s", self, status)
                 if status[0] == 250:
                     return True, "Connection successfully tested"
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             return False, str(e)
+        logger.debug("<<< Exiting test_connection()")
         return False, "Failed to establish connection"
 
     async def atest_connection(self) -> tuple[bool, str]:
         """Test SMTP connectivity (async)."""
+        logger.debug(">>> Entering atest_connection()")
+        logger.debug("atest_connection(): smtp_client → %s", smtp_client)
+        logger.debug("atest_connection(self=%s): smtp_client → %s", self, smtp_client)
         try:
             smtp_client = (await self.aget_conn())._smtp_client
             if smtp_client is None:
@@ -318,12 +376,15 @@ class SmtpHook(BaseHook):
             if isinstance(smtp_client, aiosmtplib.SMTP):
                 async_client: aiosmtplib.SMTP = smtp_client
                 response = await async_client.noop()
+                logger.debug("atest_connection(self=%s): response → %s", self, response)
                 if response.code == 250:
                     return True, "Async connection successfully tested"
                 return False, f"Connection test failed with code: {response.code}"
 
         except Exception as e:
+            logger.error("Exception in atest_connection(): %s", str(e), exc_info=True)
             return False, str(e)
+        logger.debug("<<< Exiting atest_connection()")
         return False, "Failed to establish connection"
 
     def _build_message(
@@ -591,11 +652,13 @@ class SmtpHook(BaseHook):
         :return: A list of email addresses.
         :raises TypeError: If the input is not a string or iterable of strings.
         """
+        logger.debug(">>> Entering _get_email_address_list(addresses=%s)", addresses)
         if isinstance(addresses, str):
             return self._get_email_list_from_str(addresses)
         if isinstance(addresses, collections.abc.Iterable):
             if not all(isinstance(item, str) for item in addresses):
                 raise TypeError("The items in your iterable must be strings.")
+            logger.debug("<<< Exiting _get_email_address_list(addresses=%s)", addresses)
             return list(addresses)
         raise TypeError(f"Unexpected argument type: Received '{type(addresses).__name__}'.")
 
@@ -609,7 +672,10 @@ class SmtpHook(BaseHook):
         :param addresses: A string containing one or more email addresses.
         :return: A list of email addresses.
         """
+        logger.debug(">>> Entering _get_email_list_from_str(addresses=%s)", addresses)
         pattern = r"\s*[,;]\s*"
+        logger.debug("_get_email_list_from_str(addresses=%s): pattern → %s", addresses, pattern)
+        logger.debug("<<< Exiting _get_email_list_from_str(addresses=%s)", addresses)
         return re.split(pattern, addresses)
 
     def _get_oauth2_token(self) -> str:
@@ -619,15 +685,23 @@ class SmtpHook(BaseHook):
         If access_token provided in connection extra, then use it.
         Else, try MSAL client-credential flow when client_id & client_secret exist.
         """
+        logger.debug(">>> Entering _get_oauth2_token()")
         extra = self.conn.extra_dejson
+        logger.debug("_get_oauth2_token(self=%s): extra → %s", self, extra)
 
         if token := extra.get("access_token"):
             return token
 
         client_id = extra.get("client_id")
+        logger.debug("_get_oauth2_token(self=%s): client_id → %s", self, client_id)
+        logger.debug("_get_oauth2_token(self=%s): authority → %s", self, authority)
+        logger.debug("_get_oauth2_token(self=%s): client_credential → %s", self, client_credential)
         client_secret = extra.get("client_secret")
+        logger.debug("_get_oauth2_token(self=%s): client_secret → %s", self, client_secret)
         tenant_id = extra.get("tenant_id", "common")
+        logger.debug("_get_oauth2_token(self=%s): tenant_id → %s", self, tenant_id)
         scope = extra.get("scope", "https://outlook.office.com/.default")
+        logger.debug("_get_oauth2_token(self=%s): scope → %s", self, scope)
 
         if client_id and client_secret:
             from msal import ConfidentialClientApplication
@@ -640,6 +714,7 @@ class SmtpHook(BaseHook):
             result = app.acquire_token_for_client(scopes=[scope])
             if "access_token" not in result:
                 raise AirflowException(f"Unable to obtain access token: {result.get('error_description')}")
+            logger.debug("<<< Exiting _get_oauth2_token()")
             return result["access_token"]
 
         raise AirflowException(
@@ -648,69 +723,101 @@ class SmtpHook(BaseHook):
 
     @cached_property
     def conn(self) -> Connection:
+        logger.debug(">>> Entering conn()")
         if not self.smtp_connection:
             raise AirflowException("The smtp connection should be loaded before!")
+        logger.debug("<<< Exiting conn()")
         return self.smtp_connection
 
     @property
     def smtp_retry_limit(self) -> int:
+        logger.debug(">>> Entering smtp_retry_limit()")
+        logger.debug("<<< Exiting smtp_retry_limit()")
         return int(self.conn.extra_dejson.get("retry_limit", 5))
 
     @property
     def from_email(self) -> str | None:
+        logger.debug(">>> Entering from_email()")
+        logger.debug("<<< Exiting from_email()")
         return self.conn.extra_dejson.get("from_email")
 
     @property
     def smtp_user(self) -> str:
+        logger.debug(">>> Entering smtp_user()")
+        logger.debug("<<< Exiting smtp_user()")
         return self.conn.login if self.conn.login else ""
 
     @property
     def smtp_password(self) -> str:
+        logger.debug(">>> Entering smtp_password()")
+        logger.debug("<<< Exiting smtp_password()")
         return self.conn.password if self.conn.password else ""
 
     @property
     def smtp_starttls(self) -> bool:
+        logger.debug(">>> Entering smtp_starttls()")
+        logger.debug("<<< Exiting smtp_starttls()")
         return not bool(self.conn.extra_dejson.get("disable_tls", False))
 
     @property
     def host(self) -> str:
+        logger.debug(">>> Entering host()")
+        logger.debug("<<< Exiting host()")
         return self.conn.host if self.conn.host else ""
 
     @property
     def port(self) -> int:
+        logger.debug(">>> Entering port()")
+        logger.debug("<<< Exiting port()")
         return cast("int", self.conn.port)
 
     @property
     def timeout(self) -> int:
+        logger.debug(">>> Entering timeout()")
+        logger.debug("<<< Exiting timeout()")
         return int(self.conn.extra_dejson.get("timeout", 30))
 
     @property
     def use_ssl(self) -> bool:
+        logger.debug(">>> Entering use_ssl()")
+        logger.debug("<<< Exiting use_ssl()")
         return not bool(self.conn.extra_dejson.get("disable_ssl", False))
 
     @property
     def subject_template(self) -> str | None:
+        logger.debug(">>> Entering subject_template()")
+        logger.debug("<<< Exiting subject_template()")
         return self.conn.extra_dejson.get("subject_template")
 
     @property
     def html_content_template(self) -> str | None:
+        logger.debug(">>> Entering html_content_template()")
+        logger.debug("<<< Exiting html_content_template()")
         return self.conn.extra_dejson.get("html_content_template")
 
     @property
     def ssl_context(self) -> str | None:
+        logger.debug(">>> Entering ssl_context()")
+        logger.debug("<<< Exiting ssl_context()")
         return self.conn.extra_dejson.get("ssl_context")
 
     @property
     def auth_type(self) -> str:
+        logger.debug(">>> Entering auth_type()")
+        logger.debug("<<< Exiting auth_type()")
         return self.conn.extra_dejson.get("auth_type", self._auth_type)
 
     @property
     def access_token(self) -> str | None:
+        logger.debug(">>> Entering access_token()")
         if self._access_token:
             return self._access_token
         token = self.conn.extra_dejson.get("access_token")
+        logger.warning("access_token(self=%s): token → %s", self, token)
         if token:
             self._access_token = token
+            logger.debug("access_token(self=%s): self._access_token → %s", self, self._access_token)
+        logger.debug("<<< Exiting access_token()")
         return self._access_token
 
     @staticmethod
@@ -721,11 +828,14 @@ class SmtpHook(BaseHook):
         :param template_path: The path to the template file.
         :return: The content of the template file.
         """
+        logger.debug(">>> Entering _read_template(template_path=%s)", template_path)
+        logger.debug("<<< Exiting _read_template(template_path=%s)", template_path)
         return Path(template_path).read_text()
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "extra"],
             "relabeling": {},

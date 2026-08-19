@@ -53,12 +53,16 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # DEFAULT_CONN_ID: str = "aws_default"
 CHECK_INTERVAL_SECOND: int = 30
 
 
 def serialize(result: dict) -> dict:
+    log.debug(">>> Entering serialize(result=%s)", result)
+    log.debug("<<< Exiting serialize(result=%s)", result)
     return json.loads(json.dumps(result, default=repr))
 
 
@@ -88,16 +92,22 @@ class SageMakerBaseOperator(AwsBaseOperator[SageMakerHook]):
 
     def __init__(self, *, config: dict, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(config=%s)", config)
         self.config = config
+        log.debug("__init__(self=%s,config=%s): self.config → %s", self, config, self.config)
+        log.debug("__init__(config=%s): self.config → %s", config, self.config)
+        log.debug("<<< Exiting __init__(config=%s)", config)
 
     def parse_integer(self, config: dict | list, field: list[str] | str) -> None:
         """Recursive method for parsing string fields holding integer values to integers."""
+        log.debug(">>> Entering parse_integer(config=%s,field=%s)", config, field)
         if len(field) == 1:
             if isinstance(config, list):
                 for sub_config in config:
                     self.parse_integer(sub_config, field)
                 return
             head = field[0]
+            log.debug("parse_integer(self=%s,config=%s,field=%s): head → %s", self, config, field, head)
             if head in config:
                 config[head] = int(config[head])
             return
@@ -108,18 +118,22 @@ class SageMakerBaseOperator(AwsBaseOperator[SageMakerHook]):
         (head, tail) = (field[0], field[1:])
         if head in config:
             self.parse_integer(config[head], tail)
+        log.debug("<<< Exiting parse_integer(config=%s,field=%s)", config, field)
         return
 
     def parse_config_integers(self) -> None:
         """Parse the integer fields to ints in case the config is rendered by Jinja and all fields are str."""
+        log.debug(">>> Entering parse_config_integers()")
         for field in self.integer_fields:
             self.parse_integer(self.config, field)
+            log.debug("<<< Exiting parse_config_integers()")
 
     def expand_role(self) -> None:
         """Call boto3's `expand_role`, which expands an IAM role name into an ARN."""
 
     def preprocess_config(self) -> None:
         """Process the config into a usable form."""
+        log.debug(">>> Entering preprocess_config()")
         self._create_integer_fields()
         self.log.info("Preprocessing the config and doing required s3_operations")
         self.hook.configure_s3_resources(self.config)
@@ -129,6 +143,7 @@ class SageMakerBaseOperator(AwsBaseOperator[SageMakerHook]):
             "After preprocessing the config is:\n %s",
             json.dumps(self.config, sort_keys=True, indent=4, separators=(",", ": ")),
         )
+        log.debug("<<< Exiting preprocess_config()")
 
     def _create_integer_fields(self) -> None:
         """

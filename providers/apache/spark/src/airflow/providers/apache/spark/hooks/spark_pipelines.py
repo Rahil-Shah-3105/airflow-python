@@ -24,6 +24,8 @@ from typing import Any
 
 from airflow.providers.apache.spark.hooks.spark_submit import DEFAULT_SPARK_BINARY, SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoundException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesException(AirflowException):
@@ -79,7 +81,11 @@ class SparkPipelinesHook(SparkSubmitHook):
         CLI doesn't consume them. For every other connection type, defer to the
         parent's resolver so spark-submit-style behaviour is unchanged.
         """
+        logger.debug(">>> Entering _resolve_connection()")
+        logger.debug("_resolve_connection(): conn → %s", conn)
+        logger.debug("_resolve_connection(self=%s): conn → %s", self, conn)
         try:
+            logger.error("Exception in _resolve_connection()", exc_info=True)
             conn = self.get_connection(self._conn_id)
         except AirflowNotFoundException:
             # No connection configured — fall through to spark-submit defaults.
@@ -93,6 +99,7 @@ class SparkPipelinesHook(SparkSubmitHook):
         # deployments that never touch Connect.
         from airflow.providers.apache.spark.hooks.spark_connect import SparkConnectHook
 
+        logger.debug("<<< Exiting _resolve_connection()")
         return {
             # ``master`` is consumed by the parent's ``__init__`` (substring
             # checks for ``yarn``/``k8s``/``spark://``); leave it empty so none
@@ -110,6 +117,7 @@ class SparkPipelinesHook(SparkSubmitHook):
         }
 
     def _get_spark_binary_path(self) -> list[str]:
+        logger.debug(">>> Entering _get_spark_binary_path()")
         if self._connection.get("spark_remote"):
             # The ``spark-pipelines`` bash launcher routes through
             # ``spark-class`` → ``SparkSubmit`` → JVM ``SparkContext``, which
@@ -118,6 +126,7 @@ class SparkPipelinesHook(SparkSubmitHook):
             # long-running daemon. Invoke the underlying Python module directly
             # so ``SparkSession.builder.getOrCreate()`` becomes a Connect client.
             return [sys.executable, "-m", "pyspark.pipelines.cli"]
+        logger.debug("<<< Exiting _get_spark_binary_path()")
         return ["spark-pipelines"]
 
     def _build_spark_pipelines_command(self) -> list[str]:
@@ -126,7 +135,9 @@ class SparkPipelinesHook(SparkSubmitHook):
 
         :return: full command to be executed
         """
+        logger.debug(">>> Entering _build_spark_pipelines_command()")
         connection_cmd = self._get_spark_binary_path()
+        logger.debug("_build_spark_pipelines_command(self=%s): connection_cmd → %s", self, connection_cmd)
         connection_cmd.append(self.pipeline_command)
 
         if self.pipeline_spec:
@@ -139,6 +150,7 @@ class SparkPipelinesHook(SparkSubmitHook):
             connection_cmd.extend(self._build_spark_common_args())
 
         self.log.info("Spark-Pipelines cmd: %s", self._mask_cmd(connection_cmd))
+        logger.debug("<<< Exiting _build_spark_pipelines_command()")
         return connection_cmd
 
     def submit_pipeline(self, **kwargs: Any) -> None:
@@ -147,22 +159,35 @@ class SparkPipelinesHook(SparkSubmitHook):
 
         :param kwargs: extra arguments to Popen (see subprocess.Popen)
         """
+        logger.debug(">>> Entering submit_pipeline()")
         pipelines_cmd = self._build_spark_pipelines_command()
+        logger.debug("submit_pipeline(self=%s): pipelines_cmd → %s", self, pipelines_cmd)
+        logger.debug("submit_pipeline(): pipelines_cmd → %s", pipelines_cmd)
         spark_remote = self._connection.get("spark_remote")
+        logger.debug("submit_pipeline(self=%s): spark_remote → %s", self, spark_remote)
+        logger.debug("submit_pipeline(): spark_remote → %s", spark_remote)
 
         # ``self._env`` is only populated by ``_build_spark_common_args`` —
         # which the Connect path skips — so fall back to ``self._env_vars``
         # (the operator-supplied env_vars kwarg) for that path.
         env_overrides: dict[str, str] = dict(self._env or self._env_vars or {})
+        logger.debug("submit_pipeline(): env_overrides → %s", env_overrides)
         if spark_remote:
             # Don't clobber a SPARK_REMOTE the operator caller already set via
+            logger.debug("submit_pipeline(self=%s): universal_newlines → %s", self, universal_newlines)
+            logger.debug("submit_pipeline(self=%s): bufsize → %s", self, bufsize)
+            logger.debug("submit_pipeline(self=%s): env_overrides → %s", self, env_overrides)
+            logger.debug("submit_pipeline(): env → %s", env)
             # env_vars; that takes precedence for failover routing.
             env_overrides.setdefault("SPARK_REMOTE", spark_remote)
 
         if env_overrides:
             env = os.environ.copy()
+            logger.debug("submit_pipeline(self=%s): env → %s", self, env)
             env.update(env_overrides)
             kwargs["env"] = env
+            logger.debug("submit_pipeline(self=%s): stderr → %s", self, stderr)
+            logger.debug("submit_pipeline(self=%s): stdout → %s", self, stdout)
 
         self._submit_sp = subprocess.Popen(
             pipelines_cmd,
@@ -176,12 +201,17 @@ class SparkPipelinesHook(SparkSubmitHook):
         if self._submit_sp.stdout:
             self._process_spark_submit_log(iter(self._submit_sp.stdout))
         returncode = self._submit_sp.wait()
+        logger.debug("submit_pipeline(self=%s): returncode → %s", self, returncode)
+        logger.debug("submit_pipeline(): returncode → %s", returncode)
 
         if returncode:
             raise SparkPipelinesException(
                 f"Cannot execute: {self._mask_cmd(pipelines_cmd)}. Error code is: {returncode}."
             )
+            logger.debug("<<< Exiting submit_pipeline()")
 
     def submit(self, application: str = "", **kwargs: Any) -> None:
         """Override submit to use pipeline-specific logic."""
+        logger.debug(">>> Entering submit(application=%s)", application)
         self.submit_pipeline(**kwargs)
+        logger.debug("<<< Exiting submit(application=%s)", application)

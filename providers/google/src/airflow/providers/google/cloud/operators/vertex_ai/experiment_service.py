@@ -31,6 +31,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateExperimentOperator(GoogleCloudBaseOperator):
@@ -168,6 +169,16 @@ class DeleteExperimentOperator(GoogleCloudBaseOperator):
 
         self.log.info("Deleted experiment: %s", self.experiment_name)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): experiment_name → %s", self, context, experiment_name)
+        log.debug("execute(self=%s,context=%s): experiment_run_name → %s", self, context, experiment_run_name)
+        log.debug("execute(self=%s,context=%s): experiment_run_tensorboard → %s", self, context, experiment_run_tensorboard)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): run_after_creation → %s", self, context, run_after_creation)
 
 class CreateExperimentRunOperator(GoogleCloudBaseOperator):
     """

@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.cloud.bigtable.column_family import GarbageCollectionRule
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigtableValidationMixin:
@@ -49,9 +50,11 @@ class BigtableValidationMixin:
     REQUIRED_ATTRIBUTES = []  # type: Iterable[str]
 
     def _validate_inputs(self):
+        log.debug(">>> Entering _validate_inputs()")
         for attr_name in self.REQUIRED_ATTRIBUTES:
             if not getattr(self, attr_name):
                 raise AirflowException(f"Empty parameter: {attr_name}")
+                log.debug("<<< Exiting _validate_inputs()")
 
 
 class BigtableCreateInstanceOperator(GoogleCloudBaseOperator, BigtableValidationMixin):
@@ -148,6 +151,7 @@ class BigtableCreateInstanceOperator(GoogleCloudBaseOperator, BigtableValidation
             "instance_id": self.instance_id,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context) -> None:
         hook = BigtableHook(
@@ -180,6 +184,7 @@ class BigtableCreateInstanceOperator(GoogleCloudBaseOperator, BigtableValidation
         )
         BigtableInstanceLink.persist(context=context)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 class BigtableUpdateInstanceOperator(GoogleCloudBaseOperator, BigtableValidationMixin):
     """
@@ -270,6 +275,9 @@ class BigtableUpdateInstanceOperator(GoogleCloudBaseOperator, BigtableValidation
         )
         BigtableInstanceLink.persist(context=context)
 
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
 
 class BigtableDeleteInstanceOperator(GoogleCloudBaseOperator, BigtableValidationMixin):
     """
@@ -391,7 +399,9 @@ class BigtableCreateTableOperator(GoogleCloudBaseOperator, BigtableValidationMix
         super().__init__(**kwargs)
 
     def _compare_column_families(self, hook, instance) -> bool:
+        log.debug(">>> Entering _compare_column_families(hook=%s,instance=%s)", hook, instance)
         table_column_families = hook.get_column_families_for_table(instance, self.table_id)
+        log.debug("_compare_column_families(self=%s,hook=%s,instance=%s): table_column_families → %s", self, hook, instance, table_column_families)
         if set(table_column_families.keys()) != set(self.column_families.keys()):
             self.log.error("Table '%s' has different set of Column Families", self.table_id)
             self.log.error("Expected: %s", self.column_families.keys())
@@ -409,6 +419,7 @@ class BigtableCreateTableOperator(GoogleCloudBaseOperator, BigtableValidationMix
             if table_column_families[key].gc_rule != self.column_families[key]:
                 self.log.error("Column Family '%s' differs for table '%s'.", key, self.table_id)
                 return False
+        log.debug("<<< Exiting _compare_column_families(hook=%s,instance=%s)", hook, instance)
         return True
 
     @property
@@ -417,6 +428,7 @@ class BigtableCreateTableOperator(GoogleCloudBaseOperator, BigtableValidationMix
             "instance_id": self.instance_id,
             "project_id": self.project_id,
         }
+        log.debug(">>> Entering extra_links_params()")
 
     def execute(self, context: Context) -> None:
         hook = BigtableHook(

@@ -42,6 +42,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 if TYPE_CHECKING:
     PartitionKeyType = str | list[str]
@@ -92,6 +94,7 @@ class AzureCosmosDBHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -107,17 +110,28 @@ class AzureCosmosDBHook(BaseHook):
                 "resource_group_name": "Resource Group Name (required for Azure AD authentication)",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_cosmos_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_cosmos_conn_id=%s)", azure_cosmos_conn_id)
         self.conn_id = azure_cosmos_conn_id
+        logger.debug("__init__(self=%s,azure_cosmos_conn_id=%s): self.conn_id → %s", self, azure_cosmos_conn_id, self.conn_id)
+        logger.debug("__init__(azure_cosmos_conn_id=%s): self.default_database_name → %s", azure_cosmos_conn_id, self.default_database_name)
+        logger.debug("__init__(self=%s,azure_cosmos_conn_id=%s): self.default_database_name → %s", self, azure_cosmos_conn_id, self.default_database_name)
+        logger.debug("__init__(self=%s,azure_cosmos_conn_id=%s): self.default_collection_name → %s", self, azure_cosmos_conn_id, self.default_collection_name)
+        logger.debug("__init__(self=%s,azure_cosmos_conn_id=%s): self.default_partition_key → %s", self, azure_cosmos_conn_id, self.default_partition_key)
         self._conn: CosmosClient | None = None
+        logger.debug("<<< Exiting __init__(azure_cosmos_conn_id=%s)", azure_cosmos_conn_id)
 
         self.default_database_name = None
         self.default_collection_name = None
         self.default_partition_key = None
 
     def _get_field(self, extras, name):
+        logger.debug(">>> Entering _get_field(extras=%s,name=%s)", extras, name)
+        logger.debug("_get_field(self=%s,extras=%s,name=%s): conn_id → %s", self, extras, name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,name=%s)", extras, name)
         return get_field(
             conn_id=self.conn_id,
             conn_type=self.conn_type,
@@ -127,6 +141,12 @@ class AzureCosmosDBHook(BaseHook):
 
     def get_conn(self) -> CosmosClient:
         """Return a cosmos db client."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(): endpoint_uri → %s", endpoint_uri)
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(self=%s): extras → %s", self, extras)
+        logger.debug("get_conn(self=%s): endpoint_uri → %s", self, endpoint_uri)
         if not self._conn:
             conn = self.get_connection(self.conn_id)
             extras = conn.extra_dejson
@@ -134,6 +154,13 @@ class AzureCosmosDBHook(BaseHook):
             endpoint_uri = cast("str", endpoint_uri)
             resource_group_name = self._get_field(extras, "resource_group_name")
 
+            logger.debug("get_conn(self=%s): resource_group_name → %s", self, resource_group_name)
+            logger.debug("get_conn(): resource_group_name → %s", resource_group_name)
+            logger.debug("get_conn(self=%s): master_key → %s", self, master_key)
+            logger.debug("get_conn(): master_key → %s", master_key)
+            logger.debug("get_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
+            logger.debug("get_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+            logger.debug("get_conn(self=%s): subscritption_id → %s", self, subscritption_id)
             if conn.password:
                 master_key = conn.password
             elif resource_group_name:
@@ -144,17 +171,25 @@ class AzureCosmosDBHook(BaseHook):
                     managed_identity_client_id=managed_identity_client_id,
                     workload_identity_tenant_id=workload_identity_tenant_id,
                 )
+                logger.debug("get_conn(): subscritption_id → %s", subscritption_id)
                 management_client = CosmosDBManagementClient(
                     credential=credential,
                     subscription_id=subscritption_id,
                 )
+                logger.debug("get_conn(self=%s): credential → %s", self, credential)
                 conn.login = cast("str", conn.login)
                 database_account = urlparse(conn.login).netloc.split(".")[0]
                 database_account_keys = management_client.database_accounts.list_keys(
                     resource_group_name, database_account
                 )
+                logger.debug("get_conn(self=%s): management_client → %s", self, management_client)
                 master_key = cast("str", database_account_keys.primary_master_key)
             else:
+                logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
+                logger.debug("get_conn(self=%s): database_account → %s", self, database_account)
+                logger.debug("get_conn(): database_account → %s", database_account)
+                logger.debug("get_conn(self=%s): database_account_keys → %s", self, database_account_keys)
+                logger.debug("get_conn(): database_account_keys → %s", database_account_keys)
                 raise AirflowException("Either password or resource_group_name is required")
 
             self.default_database_name = self._get_field(extras, "database_name")
@@ -162,45 +197,62 @@ class AzureCosmosDBHook(BaseHook):
             self.default_partition_key = self._get_field(extras, "partition_key")
 
             # Initialize the Python Azure Cosmos DB client
+            logger.debug("get_conn(): self.default_database_name → %s", self.default_database_name)
+            logger.debug("get_conn(): self.default_collection_name → %s", self.default_collection_name)
+            logger.debug("get_conn(): self.default_partition_key → %s", self.default_partition_key)
             self._conn = CosmosClient(endpoint_uri, {"masterKey": master_key})
+            logger.debug("get_conn(): self._conn → %s", self._conn)
+        logger.debug("<<< Exiting get_conn()")
         return self._conn
 
     def __get_database_name(self, database_name: str | None = None) -> str:
         self.get_conn()
+        logger.debug(">>> Entering __get_database_name(database_name=%s)", database_name)
         db_name = database_name
+        logger.debug("__get_database_name(self=%s,database_name=%s): db_name → %s", self, database_name, db_name)
         if db_name is None:
             db_name = self.default_database_name
 
         if db_name is None:
             raise AirflowBadRequest("Database name must be specified")
 
+        logger.debug("<<< Exiting __get_database_name(database_name=%s)", database_name)
         return db_name
 
     def __get_collection_name(self, collection_name: str | None = None) -> str:
+        logger.debug(">>> Entering __get_collection_name(collection_name=%s)", collection_name)
         self.get_conn()
         coll_name = collection_name
+        logger.debug("__get_collection_name(self=%s,collection_name=%s): coll_name → %s", self, collection_name, coll_name)
         if coll_name is None:
             coll_name = self.default_collection_name
 
         if coll_name is None:
             raise AirflowBadRequest("Collection name must be specified")
 
+        logger.debug("<<< Exiting __get_collection_name(collection_name=%s)", collection_name)
         return coll_name
 
     def __get_partition_key(self, partition_key: PartitionKeyType | None = None) -> PartitionKeyType:
+        logger.debug(">>> Entering __get_partition_key(partition_key=%s)", partition_key)
         self.get_conn()
         if partition_key is None:
             part_key = self.default_partition_key
+            logger.debug("__get_partition_key(self=%s,partition_key=%s): part_key → %s", self, partition_key, part_key)
         else:
             part_key = partition_key
 
         if part_key is None:
             raise AirflowBadRequest("Partition key must be specified")
 
+        logger.debug("<<< Exiting __get_partition_key(partition_key=%s)", partition_key)
         return part_key
 
     def does_collection_exist(self, collection_name: str, database_name: str) -> bool:
         """Check if a collection exists in CosmosDB."""
+        logger.debug(">>> Entering does_collection_exist(collection_name=%s,database_name=%s)", collection_name, database_name)
+        logger.debug("does_collection_exist(collection_name=%s,database_name=%s): parameters → %s", collection_name, database_name, parameters)
+        logger.debug("does_collection_exist(self=%s,collection_name=%s,database_name=%s): parameters → %s", self, collection_name, database_name, parameters)
         if collection_name is None:
             raise AirflowBadRequest("Collection name cannot be None.")
 
@@ -217,6 +269,7 @@ class AzureCosmosDBHook(BaseHook):
         if not existing_container:
             return False
 
+        logger.debug("<<< Exiting does_collection_exist(collection_name=%s,database_name=%s)", collection_name, database_name)
         return True
 
     def create_collection(
@@ -251,6 +304,11 @@ class AzureCosmosDBHook(BaseHook):
 
     def does_database_exist(self, database_name: str) -> bool:
         """Check if a database exists in CosmosDB."""
+        logger.debug(">>> Entering does_database_exist(database_name=%s)", database_name)
+        logger.debug("does_database_exist(database_name=%s): parameters → %s", database_name, parameters)
+        logger.debug("does_database_exist(self=%s,database_name=%s): parameters → %s", self, database_name, parameters)
+        logger.debug("does_database_exist(database_name=%s): existing_database → %s", database_name, existing_database)
+        logger.debug("does_database_exist(self=%s,database_name=%s): existing_database → %s", self, database_name, existing_database)
         if database_name is None:
             raise AirflowBadRequest("Database name cannot be None.")
 
@@ -265,15 +323,21 @@ class AzureCosmosDBHook(BaseHook):
         if not existing_database:
             return False
 
+        logger.debug("<<< Exiting does_database_exist(database_name=%s)", database_name)
         return True
 
     def create_database(self, database_name: str) -> None:
         """Create a new database in CosmosDB."""
+        logger.debug(">>> Entering create_database(database_name=%s)", database_name)
         if database_name is None:
             raise AirflowBadRequest("Database name cannot be None.")
+            logger.debug("create_database(database_name=%s): parameters → %s", database_name, parameters)
+            logger.debug("create_database(self=%s,database_name=%s): parameters → %s", self, database_name, parameters)
 
         # We need to check to see if this database already exists so we don't try
         # to create it twice
+        logger.debug("create_database(database_name=%s): existing_database → %s", database_name, existing_database)
+        logger.debug("create_database(self=%s,database_name=%s): existing_database → %s", self, database_name, existing_database)
         # The ignores below is due to typing bug in azure-cosmos 9.2.0
         # https://github.com/Azure/azure-sdk-for-python/issues/31811
         existing_database = list(
@@ -286,28 +350,34 @@ class AzureCosmosDBHook(BaseHook):
         # Only create if we did not find it already existing
         if not existing_database:
             self.get_conn().create_database(database_name)
+            logger.debug("<<< Exiting create_database(database_name=%s)", database_name)
 
     def delete_database(self, database_name: str) -> None:
         """Delete an existing database in CosmosDB."""
+        logger.debug(">>> Entering delete_database(database_name=%s)", database_name)
         if database_name is None:
             raise AirflowBadRequest("Database name cannot be None.")
 
         self.get_conn().delete_database(database_name)
+        logger.debug("<<< Exiting delete_database(database_name=%s)", database_name)
 
     def delete_collection(self, collection_name: str, database_name: str | None = None) -> None:
         """Delete an existing collection in the CosmosDB database."""
+        logger.debug(">>> Entering delete_collection(collection_name=%s,database_name=%s)", collection_name, database_name)
         if collection_name is None:
             raise AirflowBadRequest("Collection name cannot be None.")
 
         self.get_conn().get_database_client(self.__get_database_name(database_name)).delete_container(
             collection_name
         )
+        logger.debug("<<< Exiting delete_collection(collection_name=%s,database_name=%s)", collection_name, database_name)
 
     def upsert_document(self, document, database_name=None, collection_name=None, document_id=None):
         """Insert or update a document into an existing collection in the CosmosDB database."""
         # Assign unique ID if one isn't provided
         if document_id is None:
             document_id = str(uuid.uuid4())
+            logger.debug("upsert_document(document=%s,database_name=%s,collection_name=%s,document_id=%s): document_id → %s", document, database_name, collection_name, document_id, document_id)
 
         if document is None:
             raise AirflowBadRequest("You cannot insert a None document")
@@ -323,6 +393,7 @@ class AzureCosmosDBHook(BaseHook):
             .upsert_item(document)
         )
 
+        logger.debug("<<< Exiting upsert_document(document=%s,database_name=%s,collection_name=%s,document_id=%s)", document, database_name, collection_name, document_id)
         return created_document
 
     def insert_documents(
@@ -405,6 +476,7 @@ class AzureCosmosDBHook(BaseHook):
 
     def test_connection(self):
         """Test a configured Azure Cosmos connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             # Attempt to list existing databases under the configured subscription and retrieve the first in
             # the returned iterator. The Azure Cosmos API does allow for creation of a
@@ -413,20 +485,28 @@ class AzureCosmosDBHook(BaseHook):
             # connection.
             next(iter(self.get_conn().list_databases()), None)
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             return False, str(e)
+        logger.debug("<<< Exiting test_connection()")
         return True, "Successfully connected to Azure Cosmos."
 
 
 def get_database_link(database_id: str) -> str:
     """Get Azure CosmosDB database link."""
+    logger.debug(">>> Entering get_database_link(database_id=%s)", database_id)
+    logger.debug("<<< Exiting get_database_link(database_id=%s)", database_id)
     return "dbs/" + database_id
 
 
 def get_collection_link(database_id: str, collection_id: str) -> str:
     """Get Azure CosmosDB collection link."""
+    logger.debug(">>> Entering get_collection_link(database_id=%s,collection_id=%s)", database_id, collection_id)
+    logger.debug("<<< Exiting get_collection_link(database_id=%s,collection_id=%s)", database_id, collection_id)
     return get_database_link(database_id) + "/colls/" + collection_id
 
 
 def get_document_link(database_id: str, collection_id: str, document_id: str) -> str:
     """Get Azure CosmosDB document link."""
+    logger.debug(">>> Entering get_document_link(database_id=%s,collection_id=%s,document_id=%s)", database_id, collection_id, document_id)
+    logger.debug("<<< Exiting get_document_link(database_id=%s,collection_id=%s,document_id=%s)", database_id, collection_id, document_id)
     return get_collection_link(database_id, collection_id) + "/docs/" + document_id

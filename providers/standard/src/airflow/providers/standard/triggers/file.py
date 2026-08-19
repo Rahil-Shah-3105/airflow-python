@@ -73,20 +73,25 @@ class FileTrigger(BaseTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Loop until the relevant files are found."""
+        log.debug(">>> Entering run()")
         while True:
             for path in glob(self.filepath, recursive=self.recursive):
                 if await anyio.Path(path).is_file():
                     mod_time_f = (await anyio.Path(path).stat()).st_mtime
+                    log.debug("run(self=%s): mod_time_f → %s", self, mod_time_f)
                     mod_time = datetime.datetime.fromtimestamp(mod_time_f).strftime("%Y%m%d%H%M%S")
+                    log.debug("run(self=%s): mod_time → %s", self, mod_time)
                     self.log.info("Found File %s last modified: %s", path, mod_time)
                     yield TriggerEvent(True)
                     return
                 for _, _, files in await anyio.to_thread.run_sync(lambda: list(os.walk(path))):
                     if files:
                         yield TriggerEvent(True)
+                        log.debug("<<< Exiting run()")
                         return
             await asyncio.sleep(self.poke_interval)
 
@@ -111,6 +116,11 @@ class FileDeleteTrigger(BaseEventTrigger):
         super().__init__()
         self.filepath = filepath
         self.poke_interval = poke_interval
+        log.debug(">>> Entering __init__(directory=%s,filename=%s,poke_interval=%s)", directory, filename, poke_interval)
+        log.debug("__init__(self=%s,directory=%s,filename=%s,poke_interval=%s): self.directory → %s", self, directory, filename, poke_interval, self.directory)
+        log.debug("__init__(self=%s,directory=%s,filename=%s,poke_interval=%s): self.filename → %s", self, directory, filename, poke_interval, self.filename)
+        log.debug("<<< Exiting __init__(directory=%s,filename=%s,poke_interval=%s)", directory, filename, poke_interval)
+        log.debug("__init__(self=%s,directory=%s,filename=%s,poke_interval=%s): self.poke_interval → %s", self, directory, filename, poke_interval, self.poke_interval)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize FileDeleteTrigger arguments and classpath."""
@@ -121,6 +131,7 @@ class FileDeleteTrigger(BaseEventTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        log.debug(">>> Entering serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Loop until the relevant file is found."""
@@ -172,10 +183,12 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
 
     def shared_stream_key(self) -> Hashable | None:
         """All triggers on the same directory + cadence share one scan."""
+        log.debug(">>> Entering shared_stream_key()")
         # Use realpath so trivial path variants all resolve to the same canonical
         # path: trailing slashes (``/tmp/flags`` vs ``/tmp/flags/``), relative vs
         # absolute paths (``./flags`` vs ``/tmp/flags``), and symlinks vs their
         # targets all key to the same group instead of running N independent scans.
+        log.debug("<<< Exiting shared_stream_key()")
         return ("directory-scan", os.path.realpath(self.directory), self.poke_interval)
 
     @classmethod
@@ -195,7 +208,13 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
         hiccups, etc.) are logged at warning and the snapshot is skipped for
         this cadence, since those may self-heal.
         """
+        log.debug(">>> Entering open_shared_stream(kwargs=%s)", kwargs)
+        log.debug("open_shared_stream(kwargs=%s): poke_interval → %s", kwargs, poke_interval)
+        log.debug("open_shared_stream(kwargs=%s): names → %s", kwargs, names)
+        log.debug("open_shared_stream(cls=%s,kwargs=%s): names → %s", cls, kwargs, names)
         directory = anyio.Path(kwargs["directory"])
+        log.debug("open_shared_stream(cls=%s,kwargs=%s): directory → %s", cls, kwargs, directory)
+        log.debug("open_shared_stream(kwargs=%s): directory → %s", kwargs, directory)
         poke_interval: float = kwargs["poke_interval"]
         while True:
             try:
@@ -205,6 +224,7 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
             except (PermissionError, NotADirectoryError, IsADirectoryError):
                 raise
             except OSError:
+                log.debug("open_shared_stream(cls=%s,kwargs=%s): exc_info → %s", cls, kwargs, exc_info)
                 log.warning(
                     "Failed to list %s; retrying after %ss",
                     directory,
@@ -215,13 +235,16 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
                 continue
             yield {"directory": str(directory), "names": names}
             await asyncio.sleep(poke_interval)
+            log.debug("<<< Exiting open_shared_stream(kwargs=%s)", kwargs)
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:
         """Fire once for this instance's own filename and delete the file."""
+        log.debug(">>> Entering filter_shared_stream(shared_stream=%s)", shared_stream)
         async for snapshot in shared_stream:
             if self.filename not in snapshot["names"]:
                 continue
             filepath = anyio.Path(snapshot["directory"]) / self.filename
+            log.debug("filter_shared_stream(self=%s,shared_stream=%s): filepath → %s", self, shared_stream, filepath)
             try:
                 await filepath.unlink()
             except FileNotFoundError:
@@ -230,6 +253,7 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
                 continue
             self.log.info("File %s has been deleted", filepath)
             yield TriggerEvent({"filepath": str(filepath)})
+            log.debug("<<< Exiting filter_shared_stream(shared_stream=%s)", shared_stream)
             return
 
     async def run(self) -> AsyncIterator[TriggerEvent]:

@@ -104,6 +104,12 @@ class JWTBearer(HTTPBearer):
     def __init__(self, required_claims: dict[str, Any] | None = None):
         super().__init__(auto_error=False)
         self.required_claims = required_claims or {}
+        log.debug(">>> Entering __init__()")
+        log.debug("__init__(): token_scopes → <redacted>")
+        log.debug("__init__(self=%s): token_scopes → %s", self, token_scopes)
+        log.debug("__init__(self=%s): invalid → %s", self, invalid)
+        log.debug("<<< Exiting __init__()")
+        log.debug("__init__(): self.allowed_token_types → <redacted>")
 
     async def __call__(  # type: ignore[override]
         self,
@@ -235,6 +241,7 @@ class ExecutionAPIRoute(APIRoute):
 
 async def get_team_name_dep(token=CurrentTIToken) -> str | None:
     """Return the team name associated to the task (if any)."""
+    log.debug(">>> Entering get_team_name_dep(token=<redacted>)")
     from airflow.configuration import conf
 
     if not conf.getboolean("core", "multi_team"):
@@ -242,7 +249,10 @@ async def get_team_name_dep(token=CurrentTIToken) -> str | None:
 
     from airflow.utils.session import create_session_async
 
+    import time; __log_start = time.time()
     async with create_session_async() as session:
+        log.debug("<<< Exiting get_team_name_dep(token=<redacted>)")
+        log.info("get_team_name_dep(token)=<redacted>: database operation took %s ms", int((time.time() - __log_start) * 1000))
         return await session.scalar(_team_name_for_ti_stmt(token.id))
 
 
@@ -253,19 +263,23 @@ def get_team_name_for_ti(ti_id, session) -> str | None:
     Sync counterpart to :func:`get_team_name_dep` for callers that already hold a
     SQLAlchemy session (e.g., the ``ti_run`` endpoint). No-op when multi-team is disabled.
     """
+    log.debug(">>> Entering get_team_name_for_ti(ti_id=%s,session=%s)", ti_id, session)
     from airflow.configuration import conf
 
     if not conf.getboolean("core", "multi_team"):
+        log.debug("<<< Exiting get_team_name_for_ti(ti_id=%s,session=%s)", ti_id, session)
         return None
     return session.scalar(_team_name_for_ti_stmt(ti_id))
 
 
 def _team_name_for_ti_stmt(ti_id):
     """Build the select statement resolving ``TaskInstance.id -> Team.name``."""
+    log.debug(">>> Entering _team_name_for_ti_stmt(ti_id=%s)", ti_id)
     from airflow.models import DagModel, TaskInstance
     from airflow.models.dagbundle import DagBundleModel
     from airflow.models.team import Team
 
+    log.debug("<<< Exiting _team_name_for_ti_stmt(ti_id=%s)", ti_id)
     return (
         select(Team.name)
         .select_from(TaskInstance)
@@ -278,10 +292,12 @@ def _team_name_for_ti_stmt(ti_id):
 
 def _team_name_for_dag_stmt(dag_id):
     """Build the select statement resolving ``DagModel.dag_id -> Team.name``."""
+    log.debug(">>> Entering _team_name_for_dag_stmt(dag_id=%s)", dag_id)
     from airflow.models import DagModel
     from airflow.models.dagbundle import DagBundleModel
     from airflow.models.team import Team
 
+    log.debug("<<< Exiting _team_name_for_dag_stmt(dag_id=%s)", dag_id)
     return (
         select(Team.name)
         .select_from(DagModel)

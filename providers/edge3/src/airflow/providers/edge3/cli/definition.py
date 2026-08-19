@@ -23,6 +23,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 
 ARG_CONCURRENCY = Arg(
@@ -268,6 +270,10 @@ EDGE_COMMANDS: list[ActionCommand] = [
 
 
 def get_edge_cli_commands() -> list[GroupCommand]:
+    log.debug(">>> Entering get_edge_cli_commands()")
+    log.debug("get_edge_cli_commands(): name → %s", name)
+    log.debug("get_edge_cli_commands(): help → %s", help)
+    log.debug("<<< Exiting get_edge_cli_commands()")
     return [
         GroupCommand(
             name="edge",
@@ -287,10 +293,14 @@ def get_parser() -> argparse.ArgumentParser:
 
     :meta private:
     """
+    log.debug(">>> Entering get_parser()")
     from airflow.cli.cli_parser import AirflowHelpFormatter, DefaultHelpParser, _add_command
 
     parser = DefaultHelpParser(prog="airflow", formatter_class=AirflowHelpFormatter)
+    log.debug("get_parser(): parser → %s", parser)
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
+    log.debug("get_parser(): subparsers → %s", subparsers)
     for group_command in get_edge_cli_commands():
         _add_command(subparsers, group_command)
+    log.debug("<<< Exiting get_parser()")
     return parser

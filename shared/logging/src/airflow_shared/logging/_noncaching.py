@@ -18,7 +18,10 @@ from __future__ import annotations
 
 import os
 from typing import BinaryIO, TextIO, TypeVar
+import logging
+log = logging.getLogger(__name__)
 
+from airflow.logging.remote import RemoteLogIO
 __all__ = [
     "make_file_io_non_caching",
 ]
@@ -27,13 +30,17 @@ _IO = TypeVar("_IO", TextIO, BinaryIO)
 
 
 def make_file_io_non_caching(io: _IO) -> _IO:
+    log.debug(">>> Entering make_file_io_non_caching(io=%s)", io)
     try:
         fd = io.fileno()
+        log.debug("make_file_io_non_caching(io=%s): fd → %s", io, fd)
         # posix_fadvise / POSIX_FADV_DONTNEED are Linux-only; ignored on other platforms at runtime.
         os.posix_fadvise(fd, 0, 0, os.POSIX_FADV_DONTNEED)  # type: ignore[attr-defined,unused-ignore]
     except Exception:
+        log.error("Exception in make_file_io_non_caching(io=%s)", io, exc_info=True)
         # in case either file descriptor cannot be retrieved or fadvise is not available
         # we should simply return the wrapper retrieved by FileHandler's open method
         # the advice to the kernel is just an advice and if we cannot give it, we won't
         pass
+    log.debug("<<< Exiting make_file_io_non_caching(io=%s)", io)
     return io

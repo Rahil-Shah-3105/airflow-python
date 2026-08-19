@@ -23,13 +23,18 @@ import pendulum
 from airflow.providers.common.compat.sdk import TriggerRule
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import chain, dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 @dag(schedule=None, start_date=pendulum.datetime(2021, 1, 1, tz="UTC"), catchup=False, tags=["example"])
 def example_short_circuit_decorator():
+    log.debug(">>> Entering example_short_circuit_decorator()")
     # [START howto_operator_short_circuit]
     @task.short_circuit()
     def check_condition(condition):
+        log.debug(">>> Entering check_condition(condition=%s)", condition)
+        log.debug("<<< Exiting check_condition(condition=%s)", condition)
         return condition
 
     ds_true = [EmptyOperator(task_id=f"true_{i}") for i in [1, 2]]

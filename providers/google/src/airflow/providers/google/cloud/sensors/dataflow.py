@@ -39,6 +39,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataflowJobStatusSensor(BaseSensorOperator):
@@ -123,6 +124,12 @@ class DataflowJobStatusSensor(BaseSensorOperator):
 
     def execute(self, context: Context) -> None:
         """Airflow runs this method on the worker and defers using the trigger."""
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): expected_statuses → %s", self, context, expected_statuses)
+        log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
         if not self.deferrable:
             super().execute(context)
         elif not self.poke(context=context):
@@ -139,6 +146,8 @@ class DataflowJobStatusSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, str | list]) -> bool:
         """
@@ -152,8 +161,14 @@ class DataflowJobStatusSensor(BaseSensorOperator):
             return True
         raise AirflowException(f"Sensor failed with the following message: {event['message']}")
 
+    log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+    log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
     @cached_property
     def hook(self) -> DataflowHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("<<< Exiting hook()")
         return DataflowHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -266,6 +281,7 @@ class DataflowJobMetricsSensor(BaseSensorOperator):
 
         If the trigger returns an event with error status - raises an exception.
         """
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "success":
             self.log.info(event["message"])
             return event["result"] if self.callback is None else self.callback(event["result"])
@@ -367,6 +383,18 @@ class DataflowJobMessagesSensor(BaseSensorOperator):
                 is_done=True,
                 xcom_value=result,
             )
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): job → %s", self, context, job)
+        log.debug("poke(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.debug("poke(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("poke(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("poke(self=%s,context=%s): job_status → %s", self, context, job_status)
+        log.debug("poke(context=%s): job_status → %s", context, job_status)
+        log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
+        log.debug("poke(context=%s): message → %s", context, message)
+        log.debug("poke(context=%s): result → %s", context, result)
+        log.debug("poke(self=%s,context=%s): is_done → %s", self, context, is_done)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
     def execute(self, context: Context) -> Any:
@@ -493,6 +521,7 @@ class DataflowJobAutoScalingEventsSensor(BaseSensorOperator):
             return result
 
         if bool(result):
+            log.debug("poke(self=%s,context=%s): xcom_value → %s", self, context, xcom_value)
             return PokeReturnValue(
                 is_done=True,
                 xcom_value=result,

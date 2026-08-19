@@ -35,6 +35,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_async_default_azure_credential,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureComputeHook(AzureBaseHook):
@@ -52,10 +54,14 @@ class AzureComputeHook(AzureBaseHook):
 
     def __init__(self, azure_conn_id: str = default_conn_name) -> None:
         super().__init__(sdk_client=ComputeManagementClient, conn_id=azure_conn_id)
+        logger.debug(">>> Entering __init__(azure_conn_id=%s)", azure_conn_id)
         self._async_conn: AsyncComputeManagementClient | None = None
+        logger.debug("<<< Exiting __init__(azure_conn_id=%s)", azure_conn_id)
 
     @cached_property
     def connection(self) -> ComputeManagementClient:
+        logger.debug(">>> Entering connection()")
+        logger.debug("<<< Exiting connection()")
         return self.get_conn()
 
     def get_conn(self) -> ComputeManagementClient:
@@ -64,10 +70,14 @@ class AzureComputeHook(AzureBaseHook):
 
         :return: the authenticated ComputeManagementClient.
         """
+        logger.debug(">>> Entering get_conn()")
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         tenant = conn.extra_dejson.get("tenantId")
+        logger.debug("get_conn(self=%s): tenant → %s", self, tenant)
 
         key_path = conn.extra_dejson.get("key_path")
+        logger.debug("get_conn(self=%s): key_path → %s", self, key_path)
         if key_path:
             if not key_path.endswith(".json"):
                 raise ValueError("Unrecognised extension for key file.")
@@ -75,8 +85,16 @@ class AzureComputeHook(AzureBaseHook):
             return get_client_from_auth_file(client_class=self.sdk_client, auth_path=key_path)
 
         key_json = conn.extra_dejson.get("key_json")
+        logger.debug("get_conn(self=%s): key_json → %s", self, key_json)
         if key_json:
             self.log.info("Getting connection using a JSON config.")
+            logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
+            logger.debug("get_conn(self=%s): tenant_id → %s", self, tenant_id)
+            logger.debug("get_conn(self=%s): client_secret → %s", self, client_secret)
+            logger.debug("get_conn(self=%s): client_id → %s", self, client_id)
+            logger.debug("get_conn(self=%s): credential → %s", self, credential)
+            logger.debug("get_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+            logger.debug("get_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
             return get_client_from_json_dict(client_class=self.sdk_client, config_dict=key_json)
 
         credential: ClientSecretCredential | DefaultAzureCredential
@@ -96,6 +114,7 @@ class AzureComputeHook(AzureBaseHook):
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
 
+            logger.debug("<<< Exiting get_conn()")
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
         return ComputeManagementClient(
             credential=credential,
@@ -127,10 +146,13 @@ class AzureComputeHook(AzureBaseHook):
         :param vm_name: Name of the virtual machine.
         :param wait_for_completion: Wait for the operation to complete.
         """
+        logger.debug(">>> Entering stop_instance(resource_group_name=%s,vm_name=%s,wait_for_completion=%s)", resource_group_name, vm_name, wait_for_completion)
         self.log.info("Stopping (deallocating) VM %s in resource group %s", vm_name, resource_group_name)
         poller = self.connection.virtual_machines.begin_deallocate(resource_group_name, vm_name)
+        logger.debug("stop_instance(self=%s,resource_group_name=%s,vm_name=%s,wait_for_completion=%s): poller → %s", self, resource_group_name, vm_name, wait_for_completion, poller)
         if wait_for_completion:
             poller.result()
+            logger.debug("<<< Exiting stop_instance(resource_group_name=%s,vm_name=%s,wait_for_completion=%s)", resource_group_name, vm_name, wait_for_completion)
 
     def restart_instance(
         self, resource_group_name: str, vm_name: str, wait_for_completion: bool = True
@@ -155,18 +177,25 @@ class AzureComputeHook(AzureBaseHook):
         :param vm_name: Name of the virtual machine.
         :return: Power state string, e.g. ``running``, ``deallocated``, ``stopped``.
         """
+        logger.debug(">>> Entering get_power_state(resource_group_name=%s,vm_name=%s)", resource_group_name, vm_name)
         instance_view = self.connection.virtual_machines.instance_view(resource_group_name, vm_name)
+        logger.debug("get_power_state(self=%s,resource_group_name=%s,vm_name=%s): instance_view → %s", self, resource_group_name, vm_name, instance_view)
+        logger.debug("get_power_state(resource_group_name=%s,vm_name=%s): instance_view → %s", resource_group_name, vm_name, instance_view)
         for status in instance_view.statuses or []:
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
+        logger.debug("<<< Exiting get_power_state(resource_group_name=%s,vm_name=%s)", resource_group_name, vm_name)
         return "unknown"
 
     def test_connection(self) -> tuple[bool, str]:
         """Test the Azure Compute connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             next(self.connection.virtual_machines.list_all(), None)
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             return False, str(e)
+        logger.debug("<<< Exiting test_connection()")
         return True, "Successfully connected to Azure Compute."
 
     # ------------------------------------------------------------------
@@ -181,7 +210,17 @@ class AzureComputeHook(AzureBaseHook):
         DefaultAzureCredential auth.  Legacy ``key_path`` / ``key_json``
         auth files are not supported in the async path.
         """
+        logger.debug(">>> Entering get_async_conn()")
         if self._async_conn is not None:
+            logger.debug("get_async_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+            logger.debug("get_async_conn(self=%s): tenant_id → %s", self, tenant_id)
+            logger.debug("get_async_conn(self=%s): conn → %s", self, conn)
+            logger.debug("get_async_conn(self=%s): tenant → %s", self, tenant)
+            logger.debug("get_async_conn(self=%s): subscription_id → %s", self, subscription_id)
+            logger.debug("get_async_conn(self=%s): client_secret → %s", self, client_secret)
+            logger.debug("get_async_conn(self=%s): client_id → %s", self, client_id)
+            logger.debug("get_async_conn(self=%s): credential → %s", self, credential)
+            logger.debug("get_async_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
             return self._async_conn
 
         conn = await get_async_connection(self.conn_id)
@@ -207,6 +246,7 @@ class AzureComputeHook(AzureBaseHook):
             credential=credential,
             subscription_id=subscription_id,
         )
+        logger.debug("<<< Exiting get_async_conn()")
         return self._async_conn
 
     async def async_get_power_state(self, resource_group_name: str, vm_name: str) -> str:
@@ -217,21 +257,34 @@ class AzureComputeHook(AzureBaseHook):
         :param vm_name: Name of the virtual machine.
         :return: Power state string, e.g. ``running``, ``deallocated``, ``stopped``.
         """
+        logger.debug(">>> Entering async_get_power_state(resource_group_name=%s,vm_name=%s)", resource_group_name, vm_name)
         client = await self.get_async_conn()
+        logger.debug("async_get_power_state(self=%s,resource_group_name=%s,vm_name=%s): client → %s", self, resource_group_name, vm_name, client)
+        logger.debug("async_get_power_state(resource_group_name=%s,vm_name=%s): client → %s", resource_group_name, vm_name, client)
         instance_view = await client.virtual_machines.instance_view(resource_group_name, vm_name)
+        logger.debug("async_get_power_state(self=%s,resource_group_name=%s,vm_name=%s): instance_view → %s", self, resource_group_name, vm_name, instance_view)
+        logger.debug("async_get_power_state(resource_group_name=%s,vm_name=%s): instance_view → %s", resource_group_name, vm_name, instance_view)
         for status in instance_view.statuses or []:
             if status.code and status.code.startswith("PowerState/"):
                 return status.code.split("/", 1)[1]
+        logger.debug("<<< Exiting async_get_power_state(resource_group_name=%s,vm_name=%s)", resource_group_name, vm_name)
         return "unknown"
 
     async def close(self) -> None:
         """Close the async connection."""
+        logger.debug(">>> Entering close()")
         if self._async_conn is not None:
             await self._async_conn.close()
+            logger.debug("<<< Exiting close()")
             self._async_conn = None
+            logger.debug("close(self=%s): self._async_conn → %s", self, self._async_conn)
 
     async def __aenter__(self) -> AzureComputeHook:
+        logger.debug(">>> Entering __aenter__()")
+        logger.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        logger.debug(">>> Entering __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
+        logger.debug("<<< Exiting __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         await self.close()

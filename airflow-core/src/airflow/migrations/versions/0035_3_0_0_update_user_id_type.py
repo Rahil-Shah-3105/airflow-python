@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "44eabb1904b4"
@@ -40,19 +42,24 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag_run_note") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.alter_column("user_id", type_=sa.String(length=128))
     with op.batch_alter_table("task_instance_note") as batch_op:
         batch_op.alter_column("user_id", type_=sa.String(length=128))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Update dag_run_note.user_id and task_instance_note.user_id columns to String."""
+    autoapi_log.debug(">>> Entering downgrade()")
     # Handle the case where user_id contains string values that cannot be converted to integer
     # This is necessary because the migration from 2.11.0 -> 3.0.0 changed user_id from Integer to String
     # and when downgrading, we need to safely handle cases where string user_ids like "admin" exist
 
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("downgrade(): dialect_name → %s", dialect_name)
 
     # Clean up non-numeric user_id values before type conversion to prevent errors
     if dialect_name == "postgresql":

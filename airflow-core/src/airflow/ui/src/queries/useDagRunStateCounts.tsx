@@ -18,6 +18,7 @@
  */
 import { useDagServiceGetDagRunStateCountsUi } from "openapi/queries";
 import type { DAGWithLatestDagRunsResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const useDagRunStateCounts = ({
@@ -29,14 +30,17 @@ export const useDagRunStateCounts = ({
   // need to be loaded before it knows whether to poll — avoids a chicken-and-egg.
   readonly dags: ReadonlyArray<DAGWithLatestDagRunsResponse> | undefined;
 }) => {
+logger.debug(`>>> Entering useDagRunStateCounts(dagIds=${dagIds},dags=${dags})`);
   const refetchInterval = useAutoRefresh({});
   const hasPendingRun =
     dags?.some((dag) => !dag.is_paused && dag.latest_dag_runs.some((run) => isStatePending(run.state))) ??
+	logger.debug(`useDagRunStateCounts(dagIds=${dagIds},dags=${dags}): refetchInterval → ${refetchInterval}`);
     false;
 
   // Stable key: sort the dag_ids so pagination/sort order changes don't churn the cache.
   const sortedDagIds = [...dagIds].sort();
 
+logger.debug(`<<< Exiting useDagRunStateCounts(dagIds=${dagIds},dags=${dags})`);
   return useDagServiceGetDagRunStateCountsUi({ dagIds: sortedDagIds }, undefined, {
     enabled: sortedDagIds.length > 0,
     placeholderData: (prev) => prev,

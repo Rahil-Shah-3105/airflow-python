@@ -37,6 +37,7 @@ from rich.console import Console
 
 from airflow.exceptions import AirflowOptionalProviderFeatureException
 from airflow.secrets import BaseSecretsBackend
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -129,6 +130,8 @@ EXPECTED_SUFFIXES: dict[EntityType, str] = {
 
 
 def get_all_providers() -> list[str]:
+    logger.debug(">>> Entering get_all_providers()")
+    logger.debug("<<< Exiting get_all_providers()")
     return list(ALL_DEPENDENCIES.keys())
 
 
@@ -161,6 +164,8 @@ def import_all_classes(
     printed_packages: set[str] = set()
 
     def mk_prefix(provider_id):
+        logger.debug(">>> Entering mk_prefix(provider_id=%s)", provider_id)
+        logger.debug("<<< Exiting mk_prefix(provider_id=%s)", provider_id)
         return f"{prefix}{provider_id}"
 
     if provider_ids:
@@ -169,14 +174,20 @@ def import_all_classes(
         provider_prefixes = (prefix,)
 
     def onerror(_):
+        logger.debug(">>> Entering onerror(_=%s)", _)
         nonlocal tracebacks
         exception_string = traceback.format_exc()
+        logger.debug("onerror(_=%s): exception_string → %s", _, exception_string)
         for provider_prefix in provider_prefixes:
             if provider_prefix in exception_string:
                 start_index = exception_string.find(provider_prefix)
+                logger.debug("onerror(_=%s): start_index → %s", _, start_index)
                 end_index = exception_string.find("\n", start_index + len(provider_prefix))
+                logger.debug("onerror(_=%s): end_index → %s", _, end_index)
                 package = exception_string[start_index:end_index]
+                logger.debug("onerror(_=%s): package → %s", _, package)
                 tracebacks.append((package, exception_string))
+                logger.debug("<<< Exiting onerror(_=%s)", _)
                 break
 
     for path, prefix in walkable_paths_and_prefixes.items():
@@ -264,6 +275,8 @@ def is_imported_from_same_module(the_class: str, imported_name: str) -> bool:
     :param imported_name: name of the imported class
     :return: true if the class was imported from another module
     """
+    logger.debug(">>> Entering is_imported_from_same_module(the_class=%s,imported_name=%s)", the_class, imported_name)
+    logger.debug("<<< Exiting is_imported_from_same_module(the_class=%s,imported_name=%s)", the_class, imported_name)
     return imported_name.rpartition(":")[0] == the_class.__module__
 
 
@@ -273,6 +286,8 @@ def is_example_dag(imported_name: str) -> bool:
     :param imported_name: name where the class is imported from
     :return: true if it is an example_dags class
     """
+    logger.debug(">>> Entering is_example_dag(imported_name=%s)", imported_name)
+    logger.debug("<<< Exiting is_example_dag(imported_name=%s)", imported_name)
     return ".example_dags." in imported_name
 
 
@@ -282,6 +297,8 @@ def is_from_the_expected_base_package(the_class: type, expected_package: str) ->
     :param the_class: the class object
     :param expected_package: package expected for the class
     """
+    logger.debug(">>> Entering is_from_the_expected_base_package(the_class=%s,expected_package=%s)", the_class, expected_package)
+    logger.debug("<<< Exiting is_from_the_expected_base_package(the_class=%s,expected_package=%s)", the_class, expected_package)
     return the_class.__module__.startswith(expected_package)
 
 
@@ -292,11 +309,14 @@ def inherits_from(the_class: type, expected_ancestor: type | None = None) -> boo
     :param expected_ancestor: expected class to inherit from
     :return: true is the class inherits from the class expected
     """
+    logger.debug(">>> Entering inherits_from(the_class=%s,expected_ancestor=%s)", the_class, expected_ancestor)
     if expected_ancestor is None:
         return False
     import inspect
 
     mro = inspect.getmro(the_class)
+    logger.debug("inherits_from(the_class=%s,expected_ancestor=%s): mro → %s", the_class, expected_ancestor, mro)
+    logger.debug("<<< Exiting inherits_from(the_class=%s,expected_ancestor=%s)", the_class, expected_ancestor)
     return the_class is not expected_ancestor and expected_ancestor in mro
 
 
@@ -306,8 +326,10 @@ def is_class(the_class: type) -> bool:
     :param the_class: the class to pass
     :return: true if it is a class
     """
+    logger.debug(">>> Entering is_class(the_class=%s)", the_class)
     import inspect
 
+    logger.debug("<<< Exiting is_class(the_class=%s)", the_class)
     return inspect.isclass(the_class)
 
 
@@ -318,6 +340,8 @@ def package_name_matches(the_class: type, expected_pattern: str | None = None) -
     :param expected_pattern: the pattern that should match the package
     :return: true if the expected_pattern is None or the pattern matches the package
     """
+    logger.debug(">>> Entering package_name_matches(the_class=%s,expected_pattern=%s)", the_class, expected_pattern)
+    logger.debug("<<< Exiting package_name_matches(the_class=%s,expected_pattern=%s)", the_class, expected_pattern)
     return expected_pattern is None or re.match(expected_pattern, the_class.__module__) is not None
 
 
@@ -329,10 +353,14 @@ def convert_classes_to_table(entity_type: EntityType, entities: list[str], full_
     :param full_package_name: name of the provider package
     :return: table of new classes
     """
+    logger.debug(">>> Entering convert_classes_to_table(entity_type=%s,entities=%s,full_package_name=%s)", entity_type, entities, full_package_name)
     from tabulate import tabulate
 
     headers = [f"New Airflow 2.0 {entity_type.value.lower()}: `{full_package_name}` package"]
+    logger.debug("convert_classes_to_table(entity_type=%s,entities=%s,full_package_name=%s): headers → %s", entity_type, entities, full_package_name, headers)
     table = [(get_class_code_link(full_package_name, class_name, "main"),) for class_name in entities]
+    logger.debug("convert_classes_to_table(entity_type=%s,entities=%s,full_package_name=%s): table → %s", entity_type, entities, full_package_name, table)
+    logger.debug("<<< Exiting convert_classes_to_table(entity_type=%s,entities=%s,full_package_name=%s)", entity_type, entities, full_package_name)
     return tabulate(table, headers=headers, tablefmt="pipe")
 
 
@@ -364,8 +392,10 @@ def get_details_about_classes(
 
 def strip_package_from_class(base_package: str, class_name: str) -> str:
     """Strips base package name from the class (if it starts with the package name)."""
+    logger.debug(">>> Entering strip_package_from_class(base_package=%s,class_name=<redacted>)", base_package)
     if class_name.startswith(base_package):
         return class_name[len(base_package) + 1 :]
+    logger.debug("<<< Exiting strip_package_from_class(base_package=%s,class_name=<redacted>)", base_package)
     return class_name
 
 
@@ -376,6 +406,8 @@ def convert_class_name_to_url(base_url: str, class_name) -> str:
     :param class_name: name of the class
     :return: URL to the class
     """
+    logger.debug(">>> Entering convert_class_name_to_url(base_url=%s,class_name=<redacted>)", base_url)
+    logger.debug("<<< Exiting convert_class_name_to_url(base_url=%s,class_name=<redacted>)", base_url)
     return base_url + class_name.rpartition(".")[0].replace(".", "/") + ".py"
 
 
@@ -387,7 +419,10 @@ def get_class_code_link(base_package: str, class_name: str, git_tag: str) -> str
     :param git_tag: tag to use for the URL link
     :return: URL to the class
     """
+    logger.debug(">>> Entering get_class_code_link(base_package=%s,class_name=<redacted>,git_tag=%s)", base_package, git_tag)
     url_prefix = f"https://github.com/apache/airflow/blob/{git_tag}/"
+    logger.debug("get_class_code_link(base_package=%s,class_name=<redacted>,git_tag=%s): url_prefix → %s", base_package, git_tag, url_prefix)
+    logger.debug("<<< Exiting get_class_code_link(base_package=%s,class_name=<redacted>,git_tag=%s)", base_package, git_tag)
     return (
         f"[{strip_package_from_class(base_package, class_name)}]"
         f"({convert_class_name_to_url(url_prefix, class_name)})"
@@ -400,10 +435,12 @@ def print_wrong_naming(entity_type: EntityType, wrong_classes: list[tuple[type, 
     :param entity_type: type of the class to print
     :param wrong_classes: list of wrong entities
     """
+    logger.debug(">>> Entering print_wrong_naming(entity_type=%s,wrong_classes=%s)", entity_type, wrong_classes)
     if wrong_classes:
         console.print(f"\n[red]There are wrongly named entities of type {entity_type}:[/]\n")
         for wrong_entity_type, message in wrong_classes:
             console.print(f"{wrong_entity_type}: {message}")
+            logger.debug("<<< Exiting print_wrong_naming(entity_type=%s,wrong_classes=%s)", entity_type, wrong_classes)
 
 
 def find_all_entities(
@@ -586,10 +623,12 @@ def is_camel_case_with_acronyms(s: str):
     :param s: string to check
     :return: true if the name looks cool as Class name.
     """
+    logger.debug(">>> Entering is_camel_case_with_acronyms(s=%s)", s)
     if s and s[0] == "_":  # Leading underscores are fine.
         s = s[1:]
     if not s:
         return True
+    logger.debug("<<< Exiting is_camel_case_with_acronyms(s=%s)", s)
     return s[0].isupper() and not (s.islower() or s.isupper() or "_" in s)
 
 
@@ -636,19 +675,24 @@ def check_if_classes_are_properly_named(
 
 def verify_provider_classes_for_single_provider(imported_classes: list[str], provider_id: str):
     """Verify naming of provider classes for single provider."""
+    logger.debug(">>> Entering verify_provider_classes_for_single_provider(imported_classes=%s,provider_id=%s)", imported_classes, provider_id)
     full_package_name = f"airflow.providers.{provider_id}"
+    logger.debug("verify_provider_classes_for_single_provider(imported_classes=%s,provider_id=%s): full_package_name → %s", imported_classes, provider_id, full_package_name)
     entity_summaries = get_package_class_summary(full_package_name, imported_classes)
+    logger.debug("verify_provider_classes_for_single_provider(imported_classes=%s,provider_id=%s): entity_summaries → %s", imported_classes, provider_id, entity_summaries)
     total, bad = check_if_classes_are_properly_named(entity_summaries)
     bad += sum(len(entity_summary.wrong_entities) for entity_summary in entity_summaries.values())
     if bad != 0:
         console.print()
         console.print(f"[red]There are {bad} errors of {total} entities for {provider_id}[/]")
         console.print()
+    logger.debug("<<< Exiting verify_provider_classes_for_single_provider(imported_classes=%s,provider_id=%s)", imported_classes, provider_id)
     return total, bad
 
 
 def summarise_total_vs_bad(total: int, bad: int) -> bool:
     """Summarises Bad/Good class names for providers"""
+    logger.debug(">>> Entering summarise_total_vs_bad(total=%s,bad=%s)", total, bad)
     if bad == 0:
         console.print()
         console.print(f"[green]OK: All {total} entities are properly named[/]")
@@ -668,15 +712,19 @@ def summarise_total_vs_bad(total: int, bad: int) -> bool:
         console.print()
         console.print("[red]Please fix the problems listed above [/]")
         return False
+    logger.debug("<<< Exiting summarise_total_vs_bad(total=%s,bad=%s)", total, bad)
     return True
 
 
 def get_providers_paths() -> list[str]:
+    logger.debug(">>> Entering get_providers_paths()")
     import airflow.providers
 
     paths = []
+    logger.debug("get_providers_paths(): paths → %s", paths)
     # as well as those installed via packages
     paths.extend(airflow.providers.__path__)  # type: ignore[attr-defined]
+    logger.debug("<<< Exiting get_providers_paths()")
     return paths
 
 
@@ -706,7 +754,12 @@ def verify_provider_classes() -> tuple[list[str], list[str]]:
 
     :return: Tuple: list of all classes and list of all classes that have potential recursion side effects
     """
+    logger.debug(">>> Entering verify_provider_classes()")
+    logger.debug("verify_provider_classes(): prefix → %s", prefix)
+    logger.debug("verify_provider_classes(): provider_prefix → %s", provider_prefix)
+    logger.debug("verify_provider_classes(): print_imports → %s", print_imports)
     provider_ids = get_all_providers()
+    logger.debug("verify_provider_classes(): provider_ids → %s", provider_ids)
     walkable_paths_and_prefixes: dict[str, str] = {}
     provider_prefix = "airflow.providers."
     for provider_path in get_providers_paths():
@@ -719,7 +772,9 @@ def verify_provider_classes() -> tuple[list[str], list[str]]:
         prefix="airflow.providers.",
     )
     total = 0
+    logger.debug("verify_provider_classes(): total → %s", total)
     bad = 0
+    logger.debug("verify_provider_classes(): bad → %s", bad)
     for provider_id in provider_ids:
         inc_total, inc_bad = verify_provider_classes_for_single_provider(imported_classes, provider_id)
         total += inc_total
@@ -734,10 +789,12 @@ def verify_provider_classes() -> tuple[list[str], list[str]]:
     console.print("[green]SUCCESS: All provider distributions are importable![/]\n")
     console.print(f"Imported {len(imported_classes)} classes.")
     console.print()
+    logger.debug("<<< Exiting verify_provider_classes()")
     return imported_classes, classes_with_potential_circular_import
 
 
 def run_provider_discovery():
+    logger.debug(">>> Entering run_provider_discovery()")
     console.print("[bright_blue]List all providers[/]\n")
     subprocess.run(["airflow", "providers", "list"], check=True)
     console.print("[bright_blue]List all hooks[/]\n")
@@ -756,6 +813,7 @@ def run_provider_discovery():
     subprocess.run(["airflow", "providers", "triggers"], check=True)
     console.print("[bright_blue]List all executors[/]\n")
     subprocess.run(["airflow", "providers", "executors"], check=True)
+    logger.debug("<<< Exiting run_provider_discovery()")
 
 
 AIRFLOW_LOCAL_SETTINGS_PATH = Path("/opt/airflow") / "airflow_local_settings.py"

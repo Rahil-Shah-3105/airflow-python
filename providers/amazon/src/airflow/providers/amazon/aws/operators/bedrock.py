@@ -48,6 +48,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BedrockInvokeModelOperator(AwsBaseOperator[BedrockRuntimeHook]):
@@ -278,31 +280,40 @@ class BedrockInvokeAgentRuntimeOperator(AwsBaseOperator[BedrockAgentCoreHook]):
 
     @staticmethod
     def _serialize_payload(payload: dict[str, Any] | list[Any] | str | bytes) -> bytes:
+        log.debug(">>> Entering _serialize_payload(payload=%s)", payload)
         if isinstance(payload, bytes):
             return payload
         if isinstance(payload, str):
             return payload.encode()
+        log.debug("<<< Exiting _serialize_payload(payload=%s)", payload)
         return json.dumps(payload).encode()
 
     @staticmethod
     def _read_response_body(response_body: Any) -> bytes:
+        log.debug(">>> Entering _read_response_body(response_body=%s)", response_body)
         if hasattr(response_body, "read"):
             response_body = response_body.read()
+            log.debug("_read_response_body(response_body=%s): response_body → %s", response_body, response_body)
         if isinstance(response_body, bytes):
             return response_body
         if isinstance(response_body, str):
             return response_body.encode()
+        log.debug("<<< Exiting _read_response_body(response_body=%s)", response_body)
         return json.dumps(response_body).encode()
 
     @staticmethod
     def _deserialize_response_body(response_body: bytes, content_type: str | None) -> Any:
+        log.debug(">>> Entering _deserialize_response_body(response_body=%s,content_type=%s)", response_body, content_type)
         try:
             response_text = response_body.decode()
+            log.debug("_deserialize_response_body(response_body=%s,content_type=%s): response_text → %s", response_body, content_type, response_text)
         except UnicodeDecodeError:
+            log.error("Exception in _deserialize_response_body(response_body=%s,content_type=%s)", response_body, content_type, exc_info=True)
             return response_body
 
         if content_type and "json" in content_type.lower():
             return json.loads(response_text)
+        log.debug("<<< Exiting _deserialize_response_body(response_body=%s,content_type=%s)", response_body, content_type)
         return response_text
 
     def execute(self, context: Context) -> dict[str, Any]:
@@ -381,6 +392,9 @@ class BedrockDeleteAgentRuntimeOperator(AwsBaseOperator[BedrockAgentCoreControlH
             raise RuntimeError(f"Error while deleting AgentCore Runtime: {validated_event}")
 
         self.log.info("Bedrock AgentCore Runtime `%s` is deleted.", validated_event["agent_runtime_id"])
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
     def execute(self, context: Context) -> None:
         self.hook.conn.delete_agent_runtime(agentRuntimeId=self.agent_runtime_id)
@@ -405,6 +419,26 @@ class BedrockDeleteAgentRuntimeOperator(AwsBaseOperator[BedrockAgentCoreControlH
 
         self.log.info("Deleted Bedrock AgentCore Runtime %s.", self.agent_runtime_id)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("execute(self=%s,context=%s): hyperParameters → %s", self, context, hyperParameters)
+        log.debug("execute(self=%s,context=%s): outputDataConfig → %s", self, context, outputDataConfig)
+        log.debug("execute(self=%s,context=%s): trainingDataConfig → %s", self, context, trainingDataConfig)
+        log.debug("execute(self=%s,context=%s): baseModelIdentifier → %s", self, context, baseModelIdentifier)
+        log.debug("execute(self=%s,context=%s): roleArn → %s", self, context, roleArn)
+        log.debug("execute(self=%s,context=%s): customModelName → %s", self, context, customModelName)
+        log.debug("execute(self=%s,context=%s): jobName → %s", self, context, jobName)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+        log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+        log.debug("execute(self=%s,context=%s): task_description → %s", self, context, task_description)
+        log.debug("execute(self=%s,context=%s): job_name → %s", self, context, job_name)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): WaiterConfig → %s", self, context, WaiterConfig)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): jobIdentifier → %s", self, context, jobIdentifier)
 
 class BedrockCustomizeModelOperator(AwsBaseOperator[BedrockHook]):
     """
@@ -755,12 +789,19 @@ class BedrockCreateKnowledgeBaseOperator(AwsBaseOperator[BedrockAgentHook]):
 
     def execute(self, context: Context) -> str:
         def _create_kb():
+            log.debug(">>> Entering _create_kb()")
             # This API call will return the following if the index has not completed, but there is no apparent
             # way to check the state of the index beforehand, so retry on index failure if set to do so.
             #       botocore.errorfactory.ValidationException: An error occurred (ValidationException)
+            log.debug("_create_kb(): storageConfiguration → %s", storageConfiguration)
+            log.debug("_create_kb(): knowledgeBaseConfiguration → %s", knowledgeBaseConfiguration)
+            log.debug("_create_kb(): roleArn → %s", roleArn)
+            log.debug("_create_kb(): name → %s", name)
             #       when calling the CreateKnowledgeBase operation: The knowledge base storage configuration
             #       provided is invalid... no such index [bedrock-sample-rag-index-abc108]
             try:
+                log.debug("_create_kb(): is_known_retryable_message → %s", is_known_retryable_message)
+                log.debug("_create_kb(): error_message → %s", error_message)
                 return self.hook.conn.create_knowledge_base(
                     name=self.name,
                     roleArn=self.role_arn,
@@ -769,6 +810,7 @@ class BedrockCreateKnowledgeBaseOperator(AwsBaseOperator[BedrockAgentHook]):
                     **self.create_knowledge_base_kwargs,
                 )["knowledgeBase"]["knowledgeBaseId"]
             except ClientError as error:
+                log.error("Exception in _create_kb(): %s", str(error), exc_info=True)
                 error_message = error.response["Error"]["Message"].lower()
                 is_known_retryable_message = (
                     "no such index" in error_message
@@ -792,6 +834,7 @@ class BedrockCreateKnowledgeBaseOperator(AwsBaseOperator[BedrockAgentHook]):
                     )
                     self.log.info("%s retries remaining.", self.indexing_error_max_attempts)
                     sleep(self.indexing_error_retry_delay)
+                    log.debug("<<< Exiting _create_kb()")
                     return _create_kb()
                 raise
 
@@ -948,17 +991,23 @@ class BedrockIngestDataOperator(AwsBaseOperator[BedrockAgentHook]):
 
         self.log.info("Bedrock ingestion job `%s` complete.", validated_event["ingestion_job_id"])
 
+        log.debug("start_ingestion_job(): knowledgeBaseId → %s", knowledgeBaseId)
         return validated_event["ingestion_job_id"]
 
     def execute(self, context: Context) -> str:
         def start_ingestion_job():
+            log.debug(">>> Entering start_ingestion_job()")
+            log.debug("start_ingestion_job(): ingestion_job_id → %s", ingestion_job_id)
             try:
                 ingestion_job_id = self.hook.conn.start_ingestion_job(
                     knowledgeBaseId=self.knowledge_base_id, dataSourceId=self.data_source_id
                 )["ingestionJob"]["ingestionJobId"]
 
+                log.debug("start_ingestion_job(): is_known_retryable_message → %s", is_known_retryable_message)
+                log.debug("start_ingestion_job(): error_message → %s", error_message)
                 return ingestion_job_id
             except ClientError as error:
+                log.error("Exception in start_ingestion_job(): %s", str(error), exc_info=True)
                 error_message = error.response["Error"]["Message"].lower()
                 is_known_retryable_message = (
                     "dependency error document status code: 404" in error_message
@@ -978,6 +1027,7 @@ class BedrockIngestDataOperator(AwsBaseOperator[BedrockAgentHook]):
                     )
                     self.log.info("%s retries remaining.", self.indexing_error_max_attempts)
                     sleep(self.indexing_error_retry_delay)
+                    log.debug("<<< Exiting start_ingestion_job()")
                     return start_ingestion_job()
                 raise
 
@@ -1074,6 +1124,7 @@ class BedrockRaGOperator(AwsBaseOperator[BedrockAgentRuntimeHook]):
         self.rag_kwargs = rag_kwargs or {}
 
     def validate_inputs(self):
+        log.debug(">>> Entering validate_inputs()")
         if self.source_type == "KNOWLEDGE_BASE":
             if self.knowledge_base_id is None:
                 raise AttributeError(
@@ -1098,8 +1149,11 @@ class BedrockRaGOperator(AwsBaseOperator[BedrockAgentRuntimeHook]):
                 "`source_type` must be one of 'KNOWLEDGE_BASE' or 'EXTERNAL_SOURCES', "
                 "and the appropriate config values must also be provided."
             )
+            log.debug("<<< Exiting validate_inputs()")
 
     def build_rag_config(self) -> dict[str, Any]:
+        log.debug(">>> Entering build_rag_config()")
+        log.debug("build_rag_config(): result → %s", result)
         result: dict[str, Any] = {}
         base_config: dict[str, Any] = {
             "modelArn": self.model_arn,
@@ -1129,6 +1183,7 @@ class BedrockRaGOperator(AwsBaseOperator[BedrockAgentRuntimeHook]):
                 "type": self.source_type,
                 "externalSourcesConfiguration": {**base_config, "sources": self.sources},
             }
+        log.debug("<<< Exiting build_rag_config()")
         return result
 
     def execute(self, context: Context) -> Any:

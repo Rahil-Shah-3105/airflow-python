@@ -30,6 +30,8 @@ from airflow.utils.log.file_task_handler import FileTaskHandler
 
 if TYPE_CHECKING:
     from airflow.logging.remote import RemoteLogIO, RemoteLogStreamIO
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 LOG_LEVEL: str = conf.get_mandatory_value("logging", "LOGGING_LEVEL").upper()
 
@@ -126,6 +128,7 @@ DEFAULT_REMOTE_CONN_ID: str | None = None
 
 
 def _default_conn_name_from(mod_path, hook_name):
+    autoapi_log.debug(">>> Entering _default_conn_name_from(mod_path=%s,hook_name=%s)", mod_path, hook_name)
     # Try to set the default conn name from a hook, but don't error if something goes wrong at runtime
     from importlib import import_module
 
@@ -133,14 +136,19 @@ def _default_conn_name_from(mod_path, hook_name):
 
     try:
         mod = import_module(mod_path)
+        autoapi_log.debug("_default_conn_name_from(mod_path=%s,hook_name=%s): mod → %s", mod_path, hook_name, mod)
 
         hook = getattr(mod, hook_name)
+        autoapi_log.debug("_default_conn_name_from(mod_path=%s,hook_name=%s): hook → %s", mod_path, hook_name, hook)
 
         DEFAULT_REMOTE_CONN_ID = getattr(hook, "default_conn_name")
+        autoapi_log.debug("_default_conn_name_from(mod_path=%s,hook_name=%s): DEFAULT_REMOTE_CONN_ID → %s", mod_path, hook_name, DEFAULT_REMOTE_CONN_ID)
     except Exception:
+        autoapi_log.error("Exception in _default_conn_name_from(mod_path=%s,hook_name=%s)", mod_path, hook_name, exc_info=True)
         # Lets error in tests though!
         if "PYTEST_CURRENT_TEST" in os.environ:
             raise
+        autoapi_log.debug("<<< Exiting _default_conn_name_from(mod_path=%s,hook_name=%s)", mod_path, hook_name)
         return None
 
 

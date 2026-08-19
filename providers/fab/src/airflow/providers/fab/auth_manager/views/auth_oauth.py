@@ -57,6 +57,7 @@ class CustomAuthOAuthView(AuthOAuthView):
         Returns:
             Flask response object (redirect to original URL or home page)
         """
+        log.debug(">>> Entering oauth_authorized(provider=%s)", provider)
         log.debug("OAuth callback received for provider: %s", provider)
 
         # Call parent's OAuth callback handling
@@ -66,7 +67,9 @@ class CustomAuthOAuthView(AuthOAuthView):
         # Explicitly mark the Flask session as modified to ensure it's persisted
         # before the redirect response is sent to the client
         session.modified = True
+        log.debug("oauth_authorized(self=%s,provider=%s): session.modified → %s", self, provider, session.modified)
         session_backend = conf.get("fab", "SESSION_BACKEND", fallback="securecookie")
+        log.debug("oauth_authorized(self=%s,provider=%s): session_backend → %s", self, provider, session_backend)
         log.debug("Marked session as modified for %s backend", session_backend)
 
         log.debug("OAuth callback handling completed for provider: %s", provider)

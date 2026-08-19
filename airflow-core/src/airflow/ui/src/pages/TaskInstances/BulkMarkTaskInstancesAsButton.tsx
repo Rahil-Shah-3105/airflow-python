@@ -29,6 +29,7 @@ import { allowedStates } from "src/components/MarkAs/utils";
 import { StateBadge } from "src/components/StateBadge";
 import { Dialog, Menu } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useBulkMarkAsDryRun } from "src/queries/useBulkMarkAsDryRun";
 import { useBulkTaskInstances } from "src/queries/useBulkTaskInstances";
 
@@ -38,6 +39,7 @@ type Props = {
 };
 
 const BulkMarkTaskInstancesAsButton = ({ deselectKeys, selectedTaskInstances }: Props) => {
+logger.debug(`>>> Entering BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances})`);
   const { t: translate } = useTranslation();
   const { onClose, onOpen, open } = useDisclosure();
   const [state, setState] = useState<TaskInstanceState>("success");
@@ -49,9 +51,13 @@ const BulkMarkTaskInstancesAsButton = ({ deselectKeys, selectedTaskInstances }: 
   });
 
   const past = selectedOptions.includes("past");
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): downstream → ${downstream}`);
 
   const hasLogicalDate = selectedTaskInstances.some((ti) => ti.logical_date !== null);
 
@@ -69,16 +75,21 @@ const BulkMarkTaskInstancesAsButton = ({ deselectKeys, selectedTaskInstances }: 
     targetState: state,
   });
 
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): hasLogicalDate → ${hasLogicalDate}`);
   const handleOpen = (newState: TaskInstanceState) => {
+	logger.debug(`>>> Entering handleOpen(newState=${newState})`);
     setState(newState);
     setSelectedOptions([]);
     setNote(null);
     reset();
     onOpen();
+	logger.debug(`<<< Exiting handleOpen(newState=${newState})`);
   };
 
   const directlyAffected = selectedTaskInstances.filter((ti) => ti.state !== state);
+logger.debug(`BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances}): directlyAffected → ${directlyAffected}`);
 
+logger.debug(`<<< Exiting BulkMarkTaskInstancesAsButton(deselectKeys=${deselectKeys},selectedTaskInstances=${selectedTaskInstances})`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "top" }}>

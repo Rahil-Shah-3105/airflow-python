@@ -23,6 +23,8 @@ from airflow.providers.redis.triggers.redis_await_message import AwaitMessageTri
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+logger = logging.getLogger(__name__)
 
 # [START queue_regexp]
 QUEUE_REGEXP = r"^redis\+pubsub://"
@@ -58,4 +60,6 @@ class RedisPubSubMessageQueueProvider(BaseMessageQueueProvider):
     scheme = "redis+pubsub"
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        logger.debug(">>> Entering trigger_class()")
+        logger.debug("<<< Exiting trigger_class()")
         return AwaitMessageTrigger  # type: ignore[return-value]

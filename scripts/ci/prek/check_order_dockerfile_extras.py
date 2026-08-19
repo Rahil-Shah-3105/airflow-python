@@ -33,6 +33,8 @@ from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, check_list_sorted
 from rich import print
+import logging
+logger = logging.getLogger(__name__)
 
 errors: list[str] = []
 
@@ -80,13 +82,17 @@ def get_replaced_content(
 
 
 def check_dockerfile():
+    logger.debug(">>> Entering check_dockerfile()")
     lines = (AIRFLOW_ROOT_PATH / "Dockerfile").read_text().splitlines()
+    logger.debug("check_dockerfile(): lines → %s", lines)
     extras_list = None
     for line in lines:
+        logger.debug("check_dockerfile(): extras_list → %s", extras_list)
         if line.startswith("ARG AIRFLOW_EXTRAS="):
             extras_list = line.split("=")[1].replace('"', "").split(",")
             if check_list_sorted(extras_list, "Dockerfile's AIRFLOW_EXTRAS", errors):
                 builds_args_content = BUILD_ARGS_REF_PATH.read_text().splitlines(keepends=True)
+                logger.debug("check_dockerfile(): builds_args_content → %s", builds_args_content)
                 result = get_replaced_content(
                     builds_args_content,
                     extras_list,
@@ -97,6 +103,7 @@ def check_dockerfile():
                     add_empty_lines=True,
                 )
                 BUILD_ARGS_REF_PATH.write_text("".join(result))
+                logger.debug("check_dockerfile(): add_empty_lines → %s", add_empty_lines)
                 global_constants_path = GLOBAL_CONSTANTS_PATH.read_text().splitlines(keepends=True)
                 result = get_replaced_content(
                     global_constants_path,
@@ -107,10 +114,12 @@ def check_dockerfile():
                     '",',
                     add_empty_lines=False,
                 )
+                logger.debug("check_dockerfile(): global_constants_path → %s", global_constants_path)
                 GLOBAL_CONSTANTS_PATH.write_text("".join(result))
                 return
     if not extras_list:
         errors.append("Something is wrong. Dockerfile does not contain AIRFLOW_EXTRAS")
+        logger.debug("<<< Exiting check_dockerfile()")
 
 
 if __name__ == "__main__":

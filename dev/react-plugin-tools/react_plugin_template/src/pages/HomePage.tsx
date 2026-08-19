@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,8 +23,10 @@ import { Box, Button, Heading, Text, VStack } from "@chakra-ui/react";
 import { useColorMode } from "src/context/colorMode";
 
 export const HomePage = () => {
+logger.debug('>>> Entering HomePage()');
   const { colorMode, setColorMode } = useColorMode();
 
+logger.debug('<<< Exiting HomePage()');
   return (
     <Box p={8} bg="bg.subtle" flexGrow={1} height="100%">
       <VStack gap={8} align="center" justify="center" flexGrow={1} height="100%">

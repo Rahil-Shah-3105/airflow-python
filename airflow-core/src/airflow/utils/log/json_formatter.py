@@ -23,6 +23,7 @@ import json
 import logging
 
 from airflow.utils.helpers import merge_dicts
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JSONFormatter(logging.Formatter):
@@ -30,18 +31,29 @@ class JSONFormatter(logging.Formatter):
 
     def __init__(self, fmt=None, datefmt=None, style="%", json_fields=None, extras=None):
         super().__init__(fmt, datefmt, style)
+        autoapi_log.debug(">>> Entering __init__(fmt=%s,datefmt=%s,style=%s,json_fields=%s,extras=%s)", fmt, datefmt, style, json_fields, extras)
         if extras is None:
             extras = {}
         if json_fields is None:
             json_fields = []
+            autoapi_log.debug("<<< Exiting __init__(fmt=%s,datefmt=%s,style=%s,json_fields=%s,extras=%s)", fmt, datefmt, style, json_fields, extras)
+            autoapi_log.debug("__init__(self=%s,fmt=%s,datefmt=%s,style=%s,json_fields=%s,extras=%s): self.json_fields → %s", self, fmt, datefmt, style, json_fields, extras, self.json_fields)
+            autoapi_log.debug("__init__(self=%s,fmt=%s,datefmt=%s,style=%s,json_fields=%s,extras=%s): self.extras → %s", self, fmt, datefmt, style, json_fields, extras, self.extras)
         self.json_fields = json_fields
         self.extras = extras
 
     def usesTime(self):
+        autoapi_log.debug(">>> Entering usesTime()")
+        autoapi_log.debug("<<< Exiting usesTime()")
         return "asctime" in self.json_fields
 
     def format(self, record):
         super().format(record)
+        autoapi_log.debug(">>> Entering format(record=%s)", record)
+        autoapi_log.debug("format(record=%s): record_dict → %s", record, record_dict)
+        autoapi_log.debug("format(self=%s,record=%s): record_dict → %s", self, record, record_dict)
+        autoapi_log.debug("format(record=%s): msg → %s", record, msg)
+        autoapi_log.debug("format(self=%s,record=%s): msg → %s", self, record, msg)
         record_dict = {label: getattr(record, label, None) for label in self.json_fields}
         if "message" in self.json_fields:
             msg = record_dict["message"]
@@ -54,5 +66,8 @@ class JSONFormatter(logging.Formatter):
                     msg = msg + "\n"
                 msg = msg + self.formatStack(record.stack_info)
             record_dict["message"] = msg
+            autoapi_log.debug("format(record=%s): merged_record → %s", record, merged_record)
+            autoapi_log.debug("format(self=%s,record=%s): merged_record → %s", self, record, merged_record)
         merged_record = merge_dicts(record_dict, self.extras)
+        autoapi_log.debug("<<< Exiting format(record=%s)", record)
         return json.dumps(merged_record)

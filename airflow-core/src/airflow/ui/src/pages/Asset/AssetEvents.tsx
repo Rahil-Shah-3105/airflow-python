@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,13 +26,16 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
 export const AssetEvents = () => {
+logger.debug('>>> Entering AssetEvents()');
   const { assetId: assetIdParam } = useParams();
   const assetId = assetIdParam === undefined ? undefined : parseInt(assetIdParam, 10);
+logger.debug(`AssetEvents(): assetId → ${assetId}`);
 
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : ["-timestamp"];
+logger.debug(`AssetEvents(): orderBy → ${orderBy}`);
 
   const { DAG_ID, END_DATE, START_DATE, TASK_ID } = SearchParamsKeys;
   const [searchParams] = useSearchParams();
@@ -52,6 +56,7 @@ export const AssetEvents = () => {
   );
 
   const setOrderBy = (value: string) => {
+	logger.debug(`>>> Entering setOrderBy(value=${value})`);
     setTableURLState({
       pagination,
       sorting: [
@@ -61,8 +66,10 @@ export const AssetEvents = () => {
         },
       ],
     });
+	logger.debug(`<<< Exiting setOrderBy(value=${value})`);
   };
 
+logger.debug('<<< Exiting AssetEvents()');
   return (
     <Box h="100%" overflow="auto" pt={2}>
       <AssetEventsTable

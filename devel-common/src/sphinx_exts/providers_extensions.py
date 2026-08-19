@@ -32,6 +32,8 @@ from sphinx_exts.operators_and_hooks_ref import (
     BaseJinjaReferenceDirective,
     _render_template,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def find_class_methods_with_specific_calls(
@@ -115,10 +117,12 @@ def find_class_methods_with_specific_calls(
 
     # Second pass: Identify all methods that call the ones in `methods_with_calls`
     def find_calling_methods(method_name):
+        autoapi_log.debug(">>> Entering find_calling_methods(method_name=%s)", method_name)
         for caller, callees in method_call_map.items():
             if method_name in callees and caller not in methods_with_calls:
                 methods_with_calls.add(caller)
                 find_calling_methods(caller)
+                autoapi_log.debug("<<< Exiting find_calling_methods(method_name=%s)", method_name)
 
     for method in list(methods_with_calls):
         find_calling_methods(method)
@@ -138,19 +142,23 @@ def get_import_mappings(tree) -> dict[str, str]:
     Example:
         >>> import ast
         >>> code = '''
+        autoapi_log.debug(">>> Entering get_import_mappings(tree=%s)", tree)
         ... import os
         ... import numpy as np
         ... from collections import defaultdict
         ... from datetime import datetime as dt
         ... '''
         >>> get_import_mappings(ast.parse(code))
+        autoapi_log.debug("<<< Exiting get_import_mappings(tree=%s)", tree)
         {'os': 'os', 'np': 'numpy', 'defaultdict': 'collections.defaultdict', 'dt': 'datetime.datetime'}
     """
     imports = {}
+    autoapi_log.debug("get_import_mappings(tree=%s): imports → %s", tree, imports)
     for node in ast.walk(tree):
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
                 module_prefix = f"{node.module}." if hasattr(node, "module") and node.module else ""
+                autoapi_log.debug("get_import_mappings(tree=%s): module_prefix → %s", tree, module_prefix)
                 imports[alias.asname or alias.name] = f"{module_prefix}{alias.name}"
     return imports
 
@@ -301,14 +309,17 @@ def _inherits_from(
 
 def _find_calls_in_function(func_node: ast.FunctionDef, import_mappings: dict[str, str]) -> set[str]:
     """Return fully-qualified call targets found in a single function node."""
+    autoapi_log.debug(">>> Entering _find_calls_in_function(func_node=%s,import_mappings=<redacted>)", func_node)
     calls: set[str] = set()
     for sub_node in ast.walk(func_node):
         if not isinstance(sub_node, ast.Call):
             continue
         func = sub_node.func
+        autoapi_log.debug("_find_calls_in_function(func_node=%s,import_mappings=<redacted>): func → %s", func_node, func)
         # Direct call: some_function(...)
         if isinstance(func, ast.Name):
             fq = import_mappings.get(func.id)
+            autoapi_log.debug("_find_calls_in_function(func_node=%s,import_mappings=<redacted>): fq → %s", func_node, fq)
             if fq:
                 calls.add(fq)
         # Chained call: some_function().method(...)
@@ -320,6 +331,7 @@ def _find_calls_in_function(func_node: ast.FunctionDef, import_mappings: dict[st
             fq = import_mappings.get(func.value.func.id)
             if fq:
                 calls.add(f"{fq}.{func.attr}")
+    autoapi_log.debug("<<< Exiting _find_calls_in_function(func_node=%s,import_mappings=<redacted>)", func_node)
     return calls
 
 
@@ -332,6 +344,9 @@ def _compute_transitive_closure(function_calls: dict[str, set[str]], root_target
     :param root_targets: The seed set of call targets (e.g. ``get_hook_lineage_collector().add_extra``).
     :return: Expanded set that includes *root_targets* plus any discovered wrapper functions.
     """
+    autoapi_log.debug(">>> Entering _compute_transitive_closure(function_calls=%s,root_targets=%s)", function_calls, root_targets)
+    autoapi_log.debug("_compute_transitive_closure(function_calls=%s,root_targets=%s): targets → %s", function_calls, root_targets, targets)
+    autoapi_log.debug("_compute_transitive_closure(function_calls=%s,root_targets=%s): changed → %s", function_calls, root_targets, changed)
     targets = set(root_targets)
     changed = True
     while changed:
@@ -340,6 +355,7 @@ def _compute_transitive_closure(function_calls: dict[str, set[str]], root_target
             if fq_name not in targets and calls & targets:
                 targets.add(fq_name)
                 changed = True
+    autoapi_log.debug("<<< Exiting _compute_transitive_closure(function_calls=%s,root_targets=%s)", function_calls, root_targets)
     return targets
 
 
@@ -391,12 +407,15 @@ def _get_providers_class_registry(
 
 
 def _render_openlineage_supported_classes_content():
+    autoapi_log.debug(">>> Entering _render_openlineage_supported_classes_content()")
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): openlineage_operator_methods → %s", openlineage_operator_methods)
     openlineage_operator_methods = ("get_openlineage_facets_on_complete", "get_openlineage_facets_on_start")
     openlineage_db_hook_methods = (
         "get_openlineage_database_info",
         "get_openlineage_database_specific_lineage",
     )
     hook_lineage_collector_path = "airflow.providers.common.compat.lineage.hook.get_hook_lineage_collector"
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): openlineage_db_hook_methods → %s", openlineage_db_hook_methods)
     hook_level_lineage_root_calls = {
         f"{hook_lineage_collector_path}.add_input_asset",  # Airflow 3
         f"{hook_lineage_collector_path}.add_output_asset",  # Airflow 3
@@ -404,29 +423,40 @@ def _render_openlineage_supported_classes_content():
         f"{hook_lineage_collector_path}.add_output_dataset",  # Airflow 2
         f"{hook_lineage_collector_path}.add_extra",
     }
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): hook_lineage_collector_path → %s", hook_lineage_collector_path)
 
     class_registry, function_calls = _get_providers_class_registry()
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): hook_level_lineage_root_calls → %s", hook_level_lineage_root_calls)
 
     # Auto-discover module-level wrapper functions (e.g. send_sql_hook_lineage) that
     # transitively call the root targets, so they don't need to be listed manually.
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): hook_level_lineage_collector_calls → %s", hook_level_lineage_collector_calls)
     hook_level_lineage_collector_calls = _compute_transitive_closure(
         function_calls, hook_level_lineage_root_calls
     )
 
     base_sql_hook_class_path = "airflow.providers.common.sql.hooks.sql.DbApiHook"
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): base_sql_hook_class_path → %s", base_sql_hook_class_path)
+    autoapi_log.debug("_render_openlineage_supported_classes_content(): base_sql_op_class_path → %s", base_sql_op_class_path)
     base_sql_op_class_path = "airflow.providers.common.sql.operators.sql.BaseSQLOperator"
 
     providers: dict[str, dict[str, Any]] = {}
     db_hooks: list[tuple[str, str]] = []
     db_operators: list[str] = []
     for class_path, info in class_registry.items():
+        autoapi_log.debug("_render_openlineage_supported_classes_content(): class_name → <redacted>")
+        autoapi_log.debug("_render_openlineage_supported_classes_content(): class_name → %s", class_name)
         class_name = class_path.split(".")[-1]
         if class_name.startswith("_"):
             continue
+            autoapi_log.debug("_render_openlineage_supported_classes_content(): provider_entry → %s", provider_entry)
         provider_entry = providers.setdefault(
             info["provider_name"],
             {"operators": {}, "db_operators": {}, "hooks": {}, "version": info["provider_version"]},
         )
+        autoapi_log.debug("_render_openlineage_supported_classes_content(): ignored_classes → %s", ignored_classes)
+        autoapi_log.debug("_render_openlineage_supported_classes_content(): class_registry → %s", class_registry)
+        autoapi_log.debug("_render_openlineage_supported_classes_content(): method_names → %s", method_names)
 
         if class_name.lower().endswith("operator"):
             if _has_method(  # Operators that have OL methods NOT from BaseSQlOperator inheritance
@@ -459,6 +489,7 @@ def _render_openlineage_supported_classes_content():
                 class_registry=class_registry,
                 ignored_classes=[base_sql_hook_class_path],
             ) and _inherits_from(class_path, base_sql_hook_class_path, class_registry):
+                autoapi_log.debug("_render_openlineage_supported_classes_content(): db_type → %s", db_type)
                 db_type = (  # Extract db type from hook name
                     class_name.replace("RedshiftSQL", "Redshift")  # for RedshiftSQLHook
                     .replace("DatabricksSql", "Databricks")  # for DatabricksSqlHook
@@ -467,6 +498,7 @@ def _render_openlineage_supported_classes_content():
                 )
                 db_hooks.append((db_type, class_path))
 
+                autoapi_log.debug("_render_openlineage_supported_classes_content(): hll_methods → %s", hll_methods)
             hll_methods = _get_methods_with_hook_level_lineage(
                 class_path, class_registry, hook_level_lineage_collector_calls
             )
@@ -474,6 +506,8 @@ def _render_openlineage_supported_classes_content():
                 provider_entry["hooks"][class_path] = [
                     f"{class_path}.{method}" for method in hll_methods if not method.startswith("_")
                 ]
+                autoapi_log.debug("_render_openlineage_supported_classes_content(): db_hooks → %s", db_hooks)
+                autoapi_log.debug("_render_openlineage_supported_classes_content(): providers → %s", providers)
 
     providers = {
         provider: {
@@ -501,6 +535,7 @@ def _render_openlineage_supported_classes_content():
     }
     db_hooks = sorted({hook: db_type for db_type, hook in db_hooks}.items(), key=lambda x: x[1])
 
+    autoapi_log.debug("<<< Exiting _render_openlineage_supported_classes_content()")
     return _render_template(
         "openlineage.rst.jinja2",
         providers=providers,
@@ -512,11 +547,15 @@ class OpenLineageSupportedClassesDirective(BaseJinjaReferenceDirective):
     """Generate list of classes supporting OpenLineage"""
 
     def render_content(self, *, tags: set[str] | None, header_separator: str = DEFAULT_HEADER_SEPARATOR):
+        autoapi_log.debug(">>> Entering render_content(tags=%s,header_separator=%s)", tags, header_separator)
+        autoapi_log.debug("<<< Exiting render_content(tags=%s,header_separator=%s)", tags, header_separator)
         return _render_openlineage_supported_classes_content()
 
 
 def setup(app):
     """Setup plugin"""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     app.add_directive("airflow-providers-openlineage-supported-classes", OpenLineageSupportedClassesDirective)
 
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

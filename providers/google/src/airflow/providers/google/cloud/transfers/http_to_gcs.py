@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from requests.auth import AuthBase
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class HttpToGCSOperator(BaseOperator):
@@ -155,6 +156,9 @@ class HttpToGCSOperator(BaseOperator):
     @cached_property
     def http_hook(self) -> HttpHook:
         """Create and return an HttpHook."""
+        log.debug(">>> Entering http_hook()")
+        log.debug("http_hook(self=%s): auth_type → %s", self, auth_type)
+        log.debug("<<< Exiting http_hook()")
         return HttpHook(
             self.method,
             http_conn_id=self.http_conn_id,
@@ -168,10 +172,18 @@ class HttpToGCSOperator(BaseOperator):
     @cached_property
     def gcs_hook(self) -> GCSHook:
         """Create and return an GCSHook."""
+        log.debug(">>> Entering gcs_hook()")
+        log.debug("<<< Exiting gcs_hook()")
+        log.debug("execute(self=%s,context=%s): mime_type → %s", self, context, mime_type)
+        log.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
+        log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
         return GCSHook(gcp_conn_id=self.gcp_conn_id, impersonation_chain=self.impersonation_chain)
 
     def execute(self, context: Context) -> list[str]:
         """Return List of destination URIs (gs://bucket_name/object_name) for uploaded file."""
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.info("execute(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Calling HTTP method")
         response = self.http_hook.run(
             endpoint=self.endpoint, data=self.data, headers=self.headers, extra_options=self.extra_options
@@ -192,5 +204,9 @@ class HttpToGCSOperator(BaseOperator):
             cache_control=self.cache_control,
             user_project=self.user_project,
         )
+        log.debug("execute(self=%s,context=%s): gzip → %s", self, context, gzip)
+        log.debug("execute(self=%s,context=%s): encoding → %s", self, context, encoding)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         return [f"gs://{self.bucket_name}/{self.object_name}"]

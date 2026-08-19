@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.security import requires_access_dag
 from airflow.api_fastapi.core_api.services.ui.dag_run import compute_duration_stats
 from airflow.models.dagrun import DagRun
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_runs_router = AirflowRouter(prefix="/dags/{dag_id}/dagRuns", tags=["DagRun"])
 
@@ -40,12 +42,14 @@ dag_runs_router = AirflowRouter(prefix="/dags/{dag_id}/dagRuns", tags=["DagRun"]
 )
 def get_dag_run_stats(dag_id: str, dag_run_id: str, session: SessionDep) -> DagRunStatsResponse:
     """Get duration statistics for a DAG based on its historical completed runs."""
+    autoapi_log.debug(">>> Entering get_dag_run_stats(dag_id=%s,dag_run_id=%s,session=%s)", dag_id, dag_run_id, session)
     if not session.scalar(select(DagRun.id).filter_by(dag_id=dag_id, run_id=dag_run_id)):
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             f"The DagRun with dag_id: `{dag_id}` and run_id: `{dag_run_id}` was not found",
         )
 
+        autoapi_log.debug("get_dag_run_stats(dag_id=%s,dag_run_id=%s,session=%s): durations → %s", dag_id, dag_run_id, session, durations)
     durations = [
         d
         for d in session.scalars(
@@ -60,4 +64,5 @@ def get_dag_run_stats(dag_id: str, dag_run_id: str, session: SessionDep) -> DagR
         if d is not None
     ]
 
+    autoapi_log.debug("<<< Exiting get_dag_run_stats(dag_id=%s,dag_run_id=%s,session=%s)", dag_id, dag_run_id, session)
     return DagRunStatsResponse(duration=compute_duration_stats(durations))

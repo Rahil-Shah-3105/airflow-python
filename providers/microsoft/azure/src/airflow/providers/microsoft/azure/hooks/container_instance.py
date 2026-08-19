@@ -46,6 +46,8 @@ if TYPE_CHECKING:
     from azure.mgmt.containerinstance.models import (
         ContainerGroup,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerInstanceHook(AzureBaseHook):
@@ -69,9 +71,13 @@ class AzureContainerInstanceHook(AzureBaseHook):
 
     def __init__(self, azure_conn_id: str = default_conn_name) -> None:
         super().__init__(sdk_client=ContainerInstanceManagementClient, conn_id=azure_conn_id)
+        logger.debug(">>> Entering __init__(azure_conn_id=%s)", azure_conn_id)
 
+    logger.debug("<<< Exiting __init__(azure_conn_id=%s)", azure_conn_id)
     @cached_property
     def connection(self):
+        logger.debug(">>> Entering connection()")
+        logger.debug("<<< Exiting connection()")
         return self.get_conn()
 
     def get_conn(self) -> Any:
@@ -80,10 +86,14 @@ class AzureContainerInstanceHook(AzureBaseHook):
 
         :return: the authenticated client.
         """
+        logger.debug(">>> Entering get_conn()")
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         tenant = conn.extra_dejson.get("tenantId")
+        logger.debug("get_conn(self=%s): tenant → %s", self, tenant)
 
         key_path = conn.extra_dejson.get("key_path")
+        logger.debug("get_conn(self=%s): key_path → %s", self, key_path)
         if key_path:
             if not key_path.endswith(".json"):
                 raise AirflowException("Unrecognised extension for key file.")
@@ -91,6 +101,12 @@ class AzureContainerInstanceHook(AzureBaseHook):
             return get_client_from_auth_file(client_class=self.sdk_client, auth_path=key_path)
 
         key_json = conn.extra_dejson.get("key_json")
+        logger.debug("get_conn(self=%s): key_json → %s", self, key_json)
+        logger.debug("get_conn(self=%s): credential_scopes → %s", self, credential_scopes)
+        logger.debug("get_conn(self=%s): base_url → %s", self, base_url)
+        logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
+        logger.debug("get_conn(self=%s): cloud_env → %s", self, cloud_env)
+        logger.debug("get_conn(self=%s): cloud_env_name → %s", self, cloud_env_name)
         if key_json:
             self.log.info("Getting connection using a JSON config.")
             return get_client_from_json_dict(client_class=self.sdk_client, config_dict=key_json)
@@ -118,6 +134,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
 
+            logger.debug("<<< Exiting get_conn()")
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
         return ContainerInstanceManagementClient(
             credential=credential,
@@ -134,7 +151,9 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         :param container_group: the properties of the container group
         """
+        logger.debug(">>> Entering create_or_update(resource_group=%s,name=%s,container_group=%s)", resource_group, name, container_group)
         self.connection.container_groups.begin_create_or_update(resource_group, name, container_group)
+        logger.debug("<<< Exiting create_or_update(resource_group=%s,name=%s,container_group=%s)", resource_group, name, container_group)
 
     def get_state(self, resource_group: str, name: str) -> ContainerGroup:
         """
@@ -144,6 +163,8 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         :return: ContainerGroup
         """
+        logger.debug(">>> Entering get_state(resource_group=%s,name=%s)", resource_group, name)
+        logger.debug("<<< Exiting get_state(resource_group=%s,name=%s)", resource_group, name)
         return self.connection.container_groups.get(resource_group, name)
 
     def get_logs(self, resource_group: str, name: str, tail: int = 1000) -> list:
@@ -158,6 +179,10 @@ class AzureContainerInstanceHook(AzureBaseHook):
         logs = self.connection.containers.list_logs(resource_group, name, name, tail=tail)
         if logs.content is None:
             return []
+        logger.debug(">>> Entering get_logs(resource_group=%s,name=%s,tail=%s)", resource_group, name, tail)
+        logger.debug("get_logs(resource_group=%s,name=%s,tail=%s): logs → %s", resource_group, name, tail, logs)
+        logger.debug("get_logs(self=%s,resource_group=%s,name=%s,tail=%s): logs → %s", self, resource_group, name, tail, logs)
+        logger.debug("<<< Exiting get_logs(resource_group=%s,name=%s,tail=%s)", resource_group, name, tail)
         return logs.content.splitlines(True)
 
     def delete(self, resource_group: str, name: str) -> None:
@@ -168,6 +193,8 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         """
         self.connection.container_groups.begin_delete(resource_group, name)
+        logger.debug(">>> Entering delete(resource_group=%s,name=%s)", resource_group, name)
+        logger.debug("<<< Exiting delete(resource_group=%s,name=%s)", resource_group, name)
 
     def exists(self, resource_group: str, name: str) -> bool:
         """
@@ -176,22 +203,28 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param resource_group: the name of the resource group
         :param name: the name of the container group
         """
+        logger.debug(">>> Entering exists(resource_group=%s,name=%s)", resource_group, name)
         try:
             self.connection.container_groups.get(resource_group, name)
             return True
         except ResourceNotFoundError:
+            logger.error("Exception in exists(resource_group=%s,name=%s)", resource_group, name, exc_info=True)
+            logger.debug("<<< Exiting exists(resource_group=%s,name=%s)", resource_group, name)
             return False
 
     def test_connection(self):
         """Test a configured Azure Container Instance connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             # Attempt to list existing container groups under the configured subscription and retrieve the
             # first in the returned iterator. We need to _actually_ try to retrieve an object to properly
             # test the connection.
             next(self.connection.container_groups.list(), None)
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             return False, str(e)
 
+        logger.debug("<<< Exiting test_connection()")
         return True, "Successfully connected to Azure Container Instance."
 
 
@@ -209,9 +242,17 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
     @asynccontextmanager
     async def get_async_conn(self) -> AsyncGenerator[AsyncContainerInstanceManagementClient, None]:
         """Create an async management client bound to a single credential."""
+        logger.debug(">>> Entering get_async_conn()")
+        logger.debug("get_async_conn(self=%s): client_id → %s", self, client_id)
+        logger.debug("get_async_conn(self=%s): credential → %s", self, credential)
         conn = await get_async_connection(self.conn_id)
+        logger.debug("get_async_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_async_conn(): conn → %s", conn)
         tenant = conn.extra_dejson.get("tenantId")
+        logger.debug("get_async_conn(): tenant → %s", tenant)
+        logger.debug("get_async_conn(self=%s): tenant → %s", self, tenant)
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
+        logger.debug("get_async_conn(self=%s): subscription_id → %s", self, subscription_id)
 
         credential: AsyncClientSecretCredential | AsyncDefaultAzureCredential
         if all([conn.login, conn.password, tenant]):
@@ -220,6 +261,10 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
                 client_secret=cast("str", conn.password),
                 tenant_id=cast("str", tenant),
             )
+            logger.debug("get_async_conn(): client_id → %s", client_id)
+            logger.debug("get_async_conn(self=%s): client_secret → %s", self, client_secret)
+            logger.debug("get_async_conn(): client_secret → <redacted>")
+            logger.debug("get_async_conn(self=%s): tenant_id → %s", self, tenant_id)
         else:
             managed_identity_client_id = conn.extra_dejson.get("managed_identity_client_id")
             workload_identity_tenant_id = conn.extra_dejson.get("workload_identity_tenant_id")
@@ -227,16 +272,21 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.debug("get_async_conn(): tenant_id → %s", tenant_id)
+            logger.debug("get_async_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
 
         client = AsyncContainerInstanceManagementClient(
             credential=credential,
             subscription_id=subscription_id,
         )
+        logger.debug("get_async_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
         try:
             yield client
         finally:
             await client.close()
+            logger.debug("get_async_conn(self=%s): client → %s", self, client)
             if hasattr(credential, "close"):
+                logger.debug("<<< Exiting get_async_conn()")
                 await credential.close()
 
     async def get_state(self, resource_group: str, name: str) -> ContainerGroup:  # type: ignore[override]

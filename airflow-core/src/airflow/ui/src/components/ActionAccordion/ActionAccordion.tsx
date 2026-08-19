@@ -26,6 +26,7 @@ import type {
   TaskInstanceResponse,
 } from "openapi/requests/types.gen";
 import ReactMarkdown from "src/components/ReactMarkdown";
+const logger = console;
 import { Accordion } from "src/components/ui";
 
 import { DataTable } from "../DataTable";
@@ -48,9 +49,12 @@ const TasksTable = ({
   readonly selection?: RowSelection;
   readonly tasks: Array<TaskInstanceResponse>;
 }) => {
+logger.debug(`>>> Entering TasksTable(noRowsMessage=${noRowsMessage},selection=${selection},tasks=${tasks})`);
   const { t: translate } = useTranslation();
   const columns = getColumns(translate, selection);
+logger.debug(`TasksTable(noRowsMessage=${noRowsMessage},selection=${selection},tasks=${tasks}): columns → ${columns}`);
 
+logger.debug(`<<< Exiting TasksTable(noRowsMessage=${noRowsMessage},selection=${selection},tasks=${tasks})`);
   return (
     <DataTable
       columns={columns}
@@ -67,6 +71,7 @@ const TasksTable = ({
 // Table is in memory, pagination and sorting are disabled.
 // TODO: Make a front-end only unconnected table component with client side ordering and pagination
 const ActionAccordion = ({ affectedTasks, groupByRunId = false, note, selection, setNote }: Props) => {
+logger.debug(`>>> Entering ActionAccordion(affectedTasks=${affectedTasks},groupByRunId=${groupByRunId},note=${note},selection=${selection},setNote=${setNote})`);
   const showTaskSection = affectedTasks !== undefined;
   const { t: translate } = useTranslation();
 
@@ -91,6 +96,7 @@ const ActionAccordion = ({ affectedTasks, groupByRunId = false, note, selection,
   // Only group when there are actually multiple run IDs
   const shouldGroup = groupByRunId && runGroups !== undefined && runGroups.size > 1;
 
+logger.debug(`<<< Exiting ActionAccordion(affectedTasks=${affectedTasks},groupByRunId=${groupByRunId},note=${note},selection=${selection},setNote=${setNote})`);
   return (
     <Accordion.Root
       collapsible

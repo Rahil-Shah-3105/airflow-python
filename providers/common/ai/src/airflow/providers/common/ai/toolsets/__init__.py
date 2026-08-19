@@ -19,11 +19,14 @@
 from __future__ import annotations
 
 from airflow.providers.common.ai.toolsets.hook import HookToolset
+import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["AWSToolset", "HookToolset", "MCPToolset", "SQLToolset", "airflow_toolset_to_langchain_tools"]
 
 
 def __getattr__(name: str):
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     if name == "airflow_toolset_to_langchain_tools":
         from airflow.providers.common.ai.toolsets.langchain_bridge import (
             airflow_toolset_to_langchain_tools,
@@ -34,6 +37,7 @@ def __getattr__(name: str):
         try:
             from airflow.providers.common.ai.toolsets.sql import SQLToolset
         except ImportError as e:
+            log.error("Exception in __getattr__(name=%s): %s", name, str(e), exc_info=True)
             from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 
             raise AirflowOptionalProviderFeatureException(e)
@@ -53,5 +57,6 @@ def __getattr__(name: str):
             from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 
             raise AirflowOptionalProviderFeatureException() from e
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return AWSToolset
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

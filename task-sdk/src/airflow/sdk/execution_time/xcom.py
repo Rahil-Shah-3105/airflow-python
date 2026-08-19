@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from airflow.sdk.bases.xcom import BaseXCom
 from airflow.sdk.configuration import conf
+log = structlog.get_logger(logger_name=__name__)
 
 
 def resolve_xcom_backend():
@@ -26,13 +27,16 @@ def resolve_xcom_backend():
 
     :returns: returns the custom XCom class if configured.
     """
+    log.debug(">>> Entering resolve_xcom_backend()")
     clazz = conf.getimport("core", "xcom_backend")
+    log.debug("resolve_xcom_backend(): clazz → %s", clazz)
     if clazz is None:
         return BaseXCom
     if not issubclass(clazz, BaseXCom):
         raise TypeError(
             f"Your custom XCom class `{clazz.__name__}` is not a subclass of `{BaseXCom.__name__}`."
         )
+    log.debug("<<< Exiting resolve_xcom_backend()")
     return clazz
 
 

@@ -32,6 +32,7 @@ from airflow.providers.google.cloud.hooks.cloud_storage_transfer_service import 
 )
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
@@ -73,9 +74,12 @@ class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
                 "files": self.files,
             },
         )
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Get current data storage transfer jobs and yields a TriggerEvent."""
+        log.debug(">>> Entering run()")
         async_hook: CloudDataTransferServiceAsyncHook = self.get_async_hook()
 
         while True:
@@ -83,9 +87,11 @@ class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
             jobs_completed_successfully = 0
             try:
                 jobs_pager = await async_hook.get_jobs(job_names=self.job_names)
+                log.debug("run(self=%s): jobs_pager → %s", self, jobs_pager)
                 jobs, awaitable_operations = [], []
                 async for job in jobs_pager:
                     awaitable_operation = async_hook.get_latest_operation(job)
+                    log.debug("run(self=%s): awaitable_operation → %s", self, awaitable_operation)
                     jobs.append(job)
                     awaitable_operations.append(awaitable_operation)
 
@@ -119,10 +125,12 @@ class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
                 return
 
             jobs_total = len(self.job_names)
+            log.debug("run(self=%s): jobs_total → %s", self, jobs_total)
             self.log.info("Transfer jobs completed: %s of %s", jobs_completed_successfully, jobs_total)
             if jobs_completed_successfully == jobs_total:
                 s = "s" if jobs_total > 1 else ""
                 job_names_str = ", ".join(j for j in self.job_names)
+                log.debug("run(self=%s): job_names_str → %s", self, job_names_str)
                 event_payload: dict[str, Any] = {
                     "status": "success",
                     "message": f"Transfer job{s} {job_names_str} completed successfully",
@@ -136,6 +144,10 @@ class CloudStorageTransferServiceCreateJobsTrigger(BaseTrigger):
             await asyncio.sleep(self.poll_interval)
 
     def get_async_hook(self) -> CloudDataTransferServiceAsyncHook:
+        log.debug(">>> Entering get_async_hook()")
+        log.debug("get_async_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("get_async_hook(self=%s): project_id → %s", self, project_id)
+        log.debug("<<< Exiting get_async_hook()")
         return CloudDataTransferServiceAsyncHook(
             project_id=self.project_id,
             gcp_conn_id=self.gcp_conn_id,
@@ -195,6 +207,9 @@ class CloudStorageTransferServiceCheckJobStatusTrigger(BaseTrigger):
         )
 
     def _get_async_hook(self) -> CloudDataTransferServiceAsyncHook:
+        log.debug(">>> Entering _get_async_hook()")
+        log.debug("_get_async_hook(self=%s): project_id → %s", self, project_id)
+        log.debug("<<< Exiting _get_async_hook()")
         return CloudDataTransferServiceAsyncHook(
             project_id=self.project_id,
             gcp_conn_id=self.gcp_conn_id,

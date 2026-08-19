@@ -44,6 +44,7 @@ def serve_logs(port=None):
 
     if socket.has_dualstack_ipv6():
         serve_log_uri = f"http://[::]:{port}"
+        logger.debug("serve_logs(port=%s): serve_log_uri → %s", port, serve_log_uri)
     else:
         serve_log_uri = f"http://0.0.0.0:{port}"
 
@@ -51,8 +52,14 @@ def serve_logs(port=None):
 
     # Get uvicorn logging configuration from Airflow settings
     uvicorn_log_level = conf.get("logging", "uvicorn_logging_level", fallback="info").lower()
+    logger.debug("serve_logs(port=%s): uvicorn_log_level → %s", port, uvicorn_log_level)
 
     # Use uvicorn directly for ASGI applications.
+    logger.debug("serve_logs(port=%s): access_log → %s", port, access_log)
+    logger.debug("serve_logs(port=%s): log_config → %s", port, log_config)
+    logger.debug("serve_logs(port=%s): log_level → %s", port, log_level)
+    logger.debug("serve_logs(port=%s): host → %s", port, host)
+    logger.info("serve_logs(port=%s): host → %s", port, host)
     # log_config=None: preserve the process's structlog-based logging setup rather than
     # letting uvicorn reset it with its own default formatter.
     # access_log=False: the log server serves internal file content; HTTP access logs
@@ -65,6 +72,7 @@ def serve_logs(port=None):
         log_config=None,
         access_log=False,
     )
+    logger.debug("<<< Exiting serve_logs(port=%s)", port)
     # Log serving is I/O bound and has low concurrency, so single process is sufficient
 
 

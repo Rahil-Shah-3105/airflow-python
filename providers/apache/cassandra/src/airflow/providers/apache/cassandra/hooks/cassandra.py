@@ -33,6 +33,8 @@ from cassandra.policies import (
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 Policy: TypeAlias = DCAwareRoundRobinPolicy | RoundRobinPolicy | TokenAwarePolicy | WhiteListRoundRobinPolicy
 
@@ -88,7 +90,10 @@ class CassandraHook(BaseHook, LoggingMixin):
 
     def __init__(self, cassandra_conn_id: str = default_conn_name):
         super().__init__()
+        logger.debug(">>> Entering __init__(cassandra_conn_id=%s)", cassandra_conn_id)
         conn = self.get_connection(cassandra_conn_id)
+        logger.debug("__init__(self=%s,cassandra_conn_id=%s): conn → %s", self, cassandra_conn_id, conn)
+        logger.debug("__init__(cassandra_conn_id=%s): conn → %s", cassandra_conn_id, conn)
 
         conn_config: dict[str, Any] = {}
         if conn.host:
@@ -98,45 +103,66 @@ class CassandraHook(BaseHook, LoggingMixin):
             conn_config["port"] = int(conn.port)
 
         if conn.login:
+            logger.debug("__init__(cassandra_conn_id=%s): lb_policy → %s", cassandra_conn_id, lb_policy)
+            logger.debug("__init__(cassandra_conn_id=%s): policy_args → %s", cassandra_conn_id, policy_args)
+            logger.debug("__init__(self=%s,cassandra_conn_id=%s): policy_args → %s", self, cassandra_conn_id, policy_args)
+            logger.debug("__init__(self=%s,cassandra_conn_id=%s): lb_policy → %s", self, cassandra_conn_id, lb_policy)
             conn_config["auth_provider"] = PlainTextAuthProvider(username=conn.login, password=conn.password)
 
         policy_name = str(conn.extra_dejson.get("load_balancing_policy", "undefined"))
+        logger.debug("__init__(self=%s,cassandra_conn_id=%s): policy_name → %s", self, cassandra_conn_id, policy_name)
         policy_args = conn.extra_dejson.get("load_balancing_policy_args", {})
         lb_policy = self.get_lb_policy(policy_name, policy_args)
         if lb_policy:
             conn_config["load_balancing_policy"] = lb_policy
 
         cql_version = conn.extra_dejson.get("cql_version", None)
+        logger.debug("__init__(self=%s,cassandra_conn_id=%s): cql_version → %s", self, cassandra_conn_id, cql_version)
+        logger.debug("__init__(cassandra_conn_id=%s): cql_version → %s", cassandra_conn_id, cql_version)
         if cql_version:
             conn_config["cql_version"] = cql_version
 
         ssl_options = conn.extra_dejson.get("ssl_options", None)
+        logger.debug("__init__(self=%s,cassandra_conn_id=%s): ssl_options → %s", self, cassandra_conn_id, ssl_options)
+        logger.debug("__init__(cassandra_conn_id=%s): ssl_options → %s", cassandra_conn_id, ssl_options)
         if ssl_options:
             conn_config["ssl_options"] = ssl_options
 
         protocol_version = conn.extra_dejson.get("protocol_version", None)
+        logger.debug("__init__(self=%s,cassandra_conn_id=%s): protocol_version → %s", self, cassandra_conn_id, protocol_version)
+        logger.debug("__init__(cassandra_conn_id=%s): protocol_version → %s", cassandra_conn_id, protocol_version)
         if protocol_version:
             conn_config["protocol_version"] = protocol_version
 
+            logger.debug("<<< Exiting __init__(cassandra_conn_id=%s)", cassandra_conn_id)
+            logger.debug("__init__(self=%s,cassandra_conn_id=%s): self.keyspace → %s", self, cassandra_conn_id, self.keyspace)
+            logger.debug("__init__(self=%s,cassandra_conn_id=%s): self.session → %s", self, cassandra_conn_id, self.session)
         self.cluster = Cluster(**conn_config)
+        logger.debug("__init__(cassandra_conn_id=%s): self.cluster → %s", cassandra_conn_id, self.cluster)
         self.keyspace = conn.schema
         self.session = None
 
     def get_conn(self) -> Session:
         """Return a cassandra Session object."""
+        logger.debug(">>> Entering get_conn()")
         if self.session and not self.session.is_shutdown:
             return self.session
         self.session = self.cluster.connect(self.keyspace)
+        logger.debug("<<< Exiting get_conn()")
         return self.session
 
     def get_cluster(self) -> Cluster:
         """Return Cassandra cluster."""
+        logger.debug(">>> Entering get_cluster()")
+        logger.debug("<<< Exiting get_cluster()")
         return self.cluster
 
     def shutdown_cluster(self) -> None:
         """Close all sessions and connections associated with this Cluster."""
+        logger.debug(">>> Entering shutdown_cluster()")
         if not self.cluster.is_shutdown:
             self.cluster.shutdown()
+            logger.debug("<<< Exiting shutdown_cluster()")
 
     @staticmethod
     def get_lb_policy(policy_name: str, policy_args: dict[str, Any]) -> Policy:
@@ -146,13 +172,17 @@ class CassandraHook(BaseHook, LoggingMixin):
         :param policy_name: Name of the policy to use.
         :param policy_args: Parameters for the policy.
         """
+        logger.debug(">>> Entering get_lb_policy(policy_name=%s,policy_args=%s)", policy_name, policy_args)
         if policy_name == "DCAwareRoundRobinPolicy":
             local_dc = policy_args.get("local_dc", "")
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): local_dc → %s", policy_name, policy_args, local_dc)
             used_hosts_per_remote_dc = int(policy_args.get("used_hosts_per_remote_dc", 0))
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): used_hosts_per_remote_dc → %s", policy_name, policy_args, used_hosts_per_remote_dc)
             return DCAwareRoundRobinPolicy(local_dc, used_hosts_per_remote_dc)
 
         if policy_name == "WhiteListRoundRobinPolicy":
             hosts = policy_args.get("hosts")
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): hosts → %s", policy_name, policy_args, hosts)
             if not hosts:
                 raise ValueError("Hosts must be specified for WhiteListRoundRobinPolicy")
             return WhiteListRoundRobinPolicy(hosts)
@@ -164,13 +194,17 @@ class CassandraHook(BaseHook, LoggingMixin):
                 "WhiteListRoundRobinPolicy",
             )
             child_policy_name = policy_args.get("child_load_balancing_policy", "RoundRobinPolicy")
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): child_policy_name → %s", policy_name, policy_args, child_policy_name)
             child_policy_args = policy_args.get("child_load_balancing_policy_args", {})
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): child_policy_args → %s", policy_name, policy_args, child_policy_args)
             if child_policy_name not in allowed_child_policies:
                 return TokenAwarePolicy(RoundRobinPolicy())
             child_policy = CassandraHook.get_lb_policy(child_policy_name, child_policy_args)
+            logger.debug("get_lb_policy(policy_name=%s,policy_args=%s): child_policy → %s", policy_name, policy_args, child_policy)
             return TokenAwarePolicy(child_policy)
 
         # Fallback to default RoundRobinPolicy
+        logger.debug("<<< Exiting get_lb_policy(policy_name=%s,policy_args=%s)", policy_name, policy_args)
         return RoundRobinPolicy()
 
     def table_exists(self, table: str) -> bool:
@@ -180,15 +214,22 @@ class CassandraHook(BaseHook, LoggingMixin):
         :param table: Target Cassandra table.
                       Use dot notation to target a specific keyspace.
         """
+        logger.debug(">>> Entering table_exists(table=%s)", table)
         keyspace = self.keyspace
+        logger.debug("table_exists(self=%s,table=%s): keyspace → %s", self, table, keyspace)
         if "." in table:
             keyspace, table = table.split(".", 1)
         cluster_metadata = self.get_conn().cluster.metadata
+        logger.debug("table_exists(self=%s,table=%s): cluster_metadata → %s", self, table, cluster_metadata)
+        logger.debug("table_exists(table=%s): cluster_metadata → %s", table, cluster_metadata)
+        logger.debug("<<< Exiting table_exists(table=%s)", table)
         return keyspace in cluster_metadata.keyspaces and table in cluster_metadata.keyspaces[keyspace].tables
 
     @staticmethod
     def _sanitize_input(input_string: str) -> str:
+        logger.debug(">>> Entering _sanitize_input(input_string=%s)", input_string)
         if re.match(r"^\w+$", input_string):
+            logger.debug("<<< Exiting _sanitize_input(input_string=%s)", input_string)
             return input_string
         raise ValueError(f"Invalid input: {input_string}")
 
@@ -200,7 +241,15 @@ class CassandraHook(BaseHook, LoggingMixin):
                       Use dot notation to target a specific keyspace.
         :param keys: The keys and their values to check the existence.
         """
+        logger.debug(">>> Entering record_exists(table=%s,keys=%s)", table, keys)
+        logger.debug("record_exists(table=%s,keys=%s): query → %s", table, keys)
+        logger.debug("record_exists(table=%s,keys=%s): ks_str → %s", table, keys, ks_str)
+        logger.debug("record_exists(table=%s,keys=%s): table → %s", table, keys, table)
+        logger.debug("record_exists(self=%s,table=%s,keys=%s): ks_str → %s", self, table, keys, ks_str)
+        logger.debug("record_exists(self=%s,table=%s,keys=%s): query → %s", self, table, keys)
         keyspace = self._sanitize_input(self.keyspace) if self.keyspace else self.keyspace
+        logger.debug("record_exists(self=%s,table=%s,keys=%s): keyspace → %s", self, table, keys, keyspace)
+        logger.debug("record_exists(table=%s,keys=%s): keyspace → %s", table, keys, keyspace)
         if "." in table:
             keyspace, table = map(self._sanitize_input, table.split(".", 1))
         else:
@@ -209,6 +258,9 @@ class CassandraHook(BaseHook, LoggingMixin):
         query = f"SELECT * FROM {keyspace}.{table} WHERE {ks_str}"
         try:
             result = self.get_conn().execute(query, keys)
+            logger.debug("record_exists(table=%s,keys=%s): result → %s", table, keys, result)
             return result.one() is not None
         except Exception:
+            logger.error("Exception in record_exists(table=%s,keys=%s)", table, keys, exc_info=True)
+            logger.debug("<<< Exiting record_exists(table=%s,keys=%s)", table, keys)
             return False

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,6 +31,7 @@ import { isStatePending, useAutoRefresh, useDocumentTitle } from "src/utils";
 import { Header } from "./Header";
 
 export const Run = () => {
+logger.debug('>>> Entering Run()');
   const { t: translate } = useTranslation(["dag", "hitl"]);
   const { dagId = "", runId = "" } = useParams();
 
@@ -37,6 +39,7 @@ export const Run = () => {
 
   // Get external views with dag_run destination
   const externalTabs = usePluginTabs("dag_run");
+logger.debug(`Run(): externalTabs → ${externalTabs}`);
 
   const tabs = [
     { icon: <MdOutlineTask />, label: translate("tabs.taskInstances"), value: "" },
@@ -48,6 +51,7 @@ export const Run = () => {
   ];
 
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`Run(): refetchInterval → ${refetchInterval}`);
 
   const {
     data: dagRun,
@@ -64,6 +68,7 @@ export const Run = () => {
     },
   );
 
+logger.debug('<<< Exiting Run()');
   return (
     <ReactFlowProvider>
       <DetailsLayout error={error} isLoading={isLoading} tabs={tabs}>

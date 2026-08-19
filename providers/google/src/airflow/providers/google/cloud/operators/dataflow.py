@@ -43,6 +43,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CheckJobRunning(Enum):
@@ -360,6 +361,7 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
         self._validate_deferrable_params()
 
     def _validate_deferrable_params(self):
+        log.debug(">>> Entering _validate_deferrable_params()")
         if self.deferrable and self.wait_until_finished:
             raise ValueError(
                 "Conflict between deferrable and wait_until_finished parameters "
@@ -368,7 +370,9 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
             )
 
         if self.deferrable and self.wait_until_finished is None:
+            log.debug("<<< Exiting _validate_deferrable_params()")
             self.wait_until_finished = False
+            log.debug("_validate_deferrable_params(self=%s): self.wait_until_finished → %s", self, self.wait_until_finished)
 
     @cached_property
     def hook(self) -> DataflowHook:
@@ -380,11 +384,19 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
             wait_until_finished=self.wait_until_finished,
             expected_terminal_state=self.expected_terminal_state,
         )
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): poll_sleep → %s", self, poll_sleep)
+        log.debug("hook(self=%s): hook → %s", self, hook)
+        log.debug("<<< Exiting hook()")
+        log.debug("set_current_job(current_job=%s): context → %s", current_job, context)
         return hook
 
     def execute(self, context: Context):
         def set_current_job(current_job):
+            log.debug(">>> Entering set_current_job(current_job=%s)", current_job)
+            log.debug("set_current_job(current_job=%s): project_id → %s", current_job, project_id)
             self.job = current_job
+            log.debug("set_current_job(current_job=%s): self.job → %s", current_job, self.job)
             DataflowJobLink.persist(
                 context=context,
                 project_id=self.project_id,
@@ -450,6 +462,9 @@ class DataflowTemplatedJobStartOperator(GoogleCloudBaseOperator):
         job_id = event["job_id"]
         context["task_instance"].xcom_push(key="job_id", value=job_id)
         self.log.info("Task %s completed with response %s", self.task_id, event["message"])
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job_id → %s", self, context, event, job_id)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job → %s", self, context, event, job)
         return job_id
 
     def on_kill(self) -> None:
@@ -592,6 +607,7 @@ class DataflowStartFlexTemplateOperator(GoogleCloudBaseOperator):
             impersonation_chain=self.impersonation_chain,
             expected_terminal_state=self.expected_terminal_state,
         )
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
         return hook
 
     def execute(self, context: Context):
@@ -638,12 +654,16 @@ class DataflowStartFlexTemplateOperator(GoogleCloudBaseOperator):
         )
 
     def _append_uuid_to_job_name(self):
+        log.debug(">>> Entering _append_uuid_to_job_name()")
         job_body = self.body.get("launch_parameter") or self.body.get("launchParameter")
+        log.debug("_append_uuid_to_job_name(self=%s): job_body → %s", self, job_body)
         job_name = job_body.get("jobName")
+        log.debug("_append_uuid_to_job_name(self=%s): job_name → %s", self, job_name)
         if job_name:
             job_name += f"-{uuid.uuid4()!s:.8}"
             job_body["jobName"] = job_name
             self.log.info("Job name was changed to %s", job_name)
+            log.debug("<<< Exiting _append_uuid_to_job_name()")
 
     def execute_complete(self, context: Context, event: dict) -> dict[str, str]:
         """Execute after trigger finishes its work."""
@@ -666,6 +686,7 @@ class DataflowStartFlexTemplateOperator(GoogleCloudBaseOperator):
                 location=self.job.get("location"),
             )
 
+            log.debug(">>> Entering on_kill()")
 
 class DataflowStartYamlJobOperator(GoogleCloudBaseOperator):
     """
@@ -816,6 +837,7 @@ class DataflowStartYamlJobOperator(GoogleCloudBaseOperator):
 
     def on_kill(self):
         """
+        log.debug(">>> Entering on_kill()")
         Cancel the dataflow job if a task instance gets killed.
 
         This method will not be called if a task instance is killed in a deferred

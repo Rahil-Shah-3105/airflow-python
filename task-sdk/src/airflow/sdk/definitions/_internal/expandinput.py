@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.xcom_arg import XComArg
     from airflow.sdk.types import Operator
+    log = structlog.get_logger(logger_name=__name__)
 
 ExpandInput = Union["DictOfListsExpandInput", "ListOfDictsExpandInput"]
 
@@ -51,31 +52,44 @@ class _NotFullyPopulated(RuntimeError):
     """
 
     def __init__(self, missing: set[str]) -> None:
+        log.debug(">>> Entering __init__(missing=%s)", missing)
         self.missing = missing
+        log.debug("__init__(self=%s,missing=%s): self.missing → %s", self, missing, self.missing)
+        log.debug("<<< Exiting __init__(missing=%s)", missing)
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
         keys = ", ".join(repr(k) for k in sorted(self.missing))
+        log.debug("__str__(): keys → %s", keys)
+        log.debug("__str__(self=%s): keys → %s", self, keys)
+        log.debug("<<< Exiting __str__()")
         return f"Failed to populate all mapping metadata; missing: {keys}"
 
 
 # To replace tedious isinstance() checks.
 def is_mappable(v: Any) -> TypeGuard[OperatorExpandArgument]:
+    log.debug(">>> Entering is_mappable(v=%s)", v)
     from airflow.sdk.definitions.xcom_arg import XComArg
 
+    log.debug("<<< Exiting is_mappable(v=%s)", v)
     return isinstance(v, (MappedArgument, XComArg, Mapping, Sequence)) and not isinstance(v, str)
 
 
 # To replace tedious isinstance() checks.
 def _is_parse_time_mappable(v: OperatorExpandArgument) -> TypeGuard[Mapping | Sequence]:
+    log.debug(">>> Entering _is_parse_time_mappable(v=%s)", v)
     from airflow.sdk.definitions.xcom_arg import XComArg
 
+    log.debug("<<< Exiting _is_parse_time_mappable(v=%s)", v)
     return not isinstance(v, (MappedArgument, XComArg))
 
 
 # To replace tedious isinstance() checks.
 def _needs_run_time_resolution(v: OperatorExpandArgument) -> TypeGuard[MappedArgument | XComArg]:
+    log.debug(">>> Entering _needs_run_time_resolution(v=%s)", v)
     from airflow.sdk.definitions.xcom_arg import XComArg
 
+    log.debug("<<< Exiting _needs_run_time_resolution(v=%s)", v)
     return isinstance(v, (MappedArgument, XComArg))
 
 
@@ -93,13 +107,16 @@ class MappedArgument(ResolveMixin):
 
     @_input.validator
     def _validate_input(self, _, input):
+        log.debug(">>> Entering _validate_input(_=%s,input=%s)", _, input)
         if isinstance(input, DictOfListsExpandInput):
             for value in input.value.values():
                 if isinstance(value, MappedArgument):
                     raise ValueError("Nested Mapped TaskGroups are not yet supported")
+                    log.debug("<<< Exiting _validate_input(_=%s,input=%s)", _, input)
 
     def iter_references(self) -> Iterable[tuple[Operator, str]]:
         yield from self._input.iter_references()
+        log.debug("<<< Exiting iter_references()")
 
     def resolve(self, context: Mapping[str, Any]) -> Any:
         data, _ = self._input.resolve(context)
@@ -120,6 +137,8 @@ class DictOfListsExpandInput(ResolveMixin):
 
     def _iter_parse_time_resolved_kwargs(self) -> Iterable[tuple[str, Sized]]:
         """Generate kwargs with values available on parse-time."""
+        log.debug(">>> Entering _iter_parse_time_resolved_kwargs()")
+        log.debug("<<< Exiting _iter_parse_time_resolved_kwargs()")
         return ((k, v) for k, v in self.value.items() if _is_parse_time_mappable(v))
 
     def _get_map_lengths(
@@ -135,6 +154,7 @@ class DictOfListsExpandInput(ResolveMixin):
         # TODO: This initiates one API call for each XComArg. Would it be
         # more efficient to do one single call and unpack the value here?
         def _get_length(k: str, v: OperatorExpandArgument) -> int | None:
+            log.debug(">>> Entering _get_length(k=%s,v=%s)", k, v)
             from airflow.sdk.definitions.xcom_arg import XComArg, get_task_map_length
 
             if isinstance(v, XComArg):
@@ -144,6 +164,7 @@ class DictOfListsExpandInput(ResolveMixin):
             # narrowing. https://github.com/python/typing/discussions/1013
             if TYPE_CHECKING:
                 assert isinstance(v, Sized)
+            log.debug("<<< Exiting _get_length(k=%s,v=%s)", k, v)
             return len(v)
 
         map_lengths = {
@@ -154,15 +175,19 @@ class DictOfListsExpandInput(ResolveMixin):
         return map_lengths
 
     def _expand_mapped_field(self, key: str, value: Any, map_index: int, all_lengths: dict[str, int]) -> Any:
+        log.debug(">>> Entering _expand_mapped_field(key=%s,value=%s,map_index=<redacted>,all_lengths=%s)", key, value, all_lengths)
         def _find_index_for_this_field(index: int) -> int:
+            log.debug(">>> Entering _find_index_for_this_field(index=%s)", index)
             # Need to use the original user input to retain argument order.
             for mapped_key in reversed(self.value):
                 mapped_length = all_lengths[mapped_key]
+                log.debug("_find_index_for_this_field(index=%s): mapped_length → %s", index, mapped_length)
                 if mapped_length < 1:
                     raise RuntimeError(f"cannot expand field mapped to length {mapped_length!r}")
                 if mapped_key == key:
                     return index % mapped_length
                 index //= mapped_length
+            log.debug("<<< Exiting _find_index_for_this_field(index=%s)", index)
             return -1
 
         found_index = _find_index_for_this_field(map_index)
@@ -183,6 +208,8 @@ class DictOfListsExpandInput(ResolveMixin):
         for x in self.value.values():
             if isinstance(x, XComArg):
                 yield from x.iter_references()
+                log.debug(">>> Entering iter_references()")
+                log.debug("<<< Exiting iter_references()")
 
     def resolve(self, context: Mapping[str, Any]) -> tuple[Mapping[str, Any], set[int]]:
         map_index: int | None = context["ti"].map_index
@@ -207,12 +234,23 @@ class DictOfListsExpandInput(ResolveMixin):
         data = {k: self._expand_mapped_field(k, v, map_index, all_lengths) for k, v in resolved.items()}
         literal_keys = {k for k, _ in self._iter_parse_time_resolved_kwargs()}
         resolved_oids = {id(v) for k, v in data.items() if k not in literal_keys}
+        log.debug(">>> Entering resolve(context=%s)", context)
+        log.debug("resolve(self=%s,context=%s): map_index → %s", self, context, map_index)
+        log.debug("resolve(context=%s): map_index → %s", context, map_index)
+        log.debug("resolve(self=%s,context=%s): mapping → %s", self, context, mapping)
+        log.debug("resolve(context=%s): mappings → %s", context, mappings)
+        log.debug("resolve(self=%s,context=%s): mappings → %s", self, context, mappings)
+        log.debug("resolve(context=%s): resolved_oids → %s", context, resolved_oids)
+        log.debug("resolve(self=%s,context=%s): resolved_oids → %s", self, context, resolved_oids)
+        log.debug("<<< Exiting resolve(context=%s)", context)
         return data, resolved_oids
 
 
 def _describe_type(value: Any) -> str:
+    log.debug(">>> Entering _describe_type(value=%s)", value)
     if value is None:
         return "None"
+    log.debug("<<< Exiting _describe_type(value=%s)", value)
     return type(value).__name__
 
 
@@ -229,6 +267,7 @@ class ListOfDictsExpandInput(ResolveMixin):
     EXPAND_INPUT_TYPE: ClassVar[str] = "list-of-dicts"
 
     def iter_references(self) -> Iterable[tuple[Operator, str]]:
+        log.debug(">>> Entering iter_references()")
         from airflow.sdk.definitions.xcom_arg import XComArg
 
         if isinstance(self.value, XComArg):
@@ -237,6 +276,7 @@ class ListOfDictsExpandInput(ResolveMixin):
             for x in self.value:
                 if isinstance(x, XComArg):
                     yield from x.iter_references()
+                    log.debug("<<< Exiting iter_references()")
 
     def resolve(self, context: Mapping[str, Any]) -> tuple[Mapping[str, Any], set[int]]:
         map_index = context["ti"].map_index

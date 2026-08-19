@@ -27,6 +27,8 @@ from airflow.providers.http.triggers.http import HttpSensorTrigger
 
 if TYPE_CHECKING:
     from airflow.sdk import Context, PokeReturnValue
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HttpSensor(BaseSensorOperator):
@@ -124,6 +126,9 @@ class HttpSensor(BaseSensorOperator):
         self.request_kwargs = request_kwargs or {}
 
     def poke(self, context: Context) -> bool | PokeReturnValue:
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): method → %s", self, context, method)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         from airflow.utils.operator_helpers import determine_kwargs
 
         hook = HttpHook(
@@ -134,6 +139,10 @@ class HttpSensor(BaseSensorOperator):
             tcp_keep_alive_count=self.tcp_keep_alive_count,
             tcp_keep_alive_interval=self.tcp_keep_alive_interval,
         )
+        logger.debug("poke(self=%s,context=%s): http_conn_id → %s", self, context, http_conn_id)
+        logger.debug("poke(self=%s,context=%s): tcp_keep_alive → %s", self, context, tcp_keep_alive)
+        logger.debug("poke(self=%s,context=%s): tcp_keep_alive_idle → %s", self, context, tcp_keep_alive_idle)
+        logger.debug("poke(self=%s,context=%s): tcp_keep_alive_count → %s", self, context, tcp_keep_alive_count)
 
         self.log.info("Poking: %s", self.endpoint)
         try:
@@ -144,6 +153,11 @@ class HttpSensor(BaseSensorOperator):
                 extra_options=self.extra_options,
                 **self.request_kwargs,
             )
+            logger.debug("poke(self=%s,context=%s): tcp_keep_alive_interval → %s", self, context, tcp_keep_alive_interval)
+            logger.debug("poke(self=%s,context=%s): response → %s", self, context, response)
+            logger.debug("poke(self=%s,context=%s): headers → %s", self, context, headers)
+            logger.debug("poke(self=%s,context=%s): extra_options → %s", self, context, extra_options)
+            logger.debug("poke(self=%s,context=%s): kwargs → %s", self, context, kwargs)
 
             if self.response_check:
                 kwargs = determine_kwargs(self.response_check, [response], context)
@@ -151,14 +165,22 @@ class HttpSensor(BaseSensorOperator):
                 return self.response_check(response, **kwargs)
 
         except AirflowException as exc:
+            logger.error("Exception in poke(context=%s): %s", context, str(exc), exc_info=True)
             if str(exc).startswith(self.response_error_codes_allowlist):
                 return False
             raise exc
 
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return True
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        logger.debug("execute(self=%s,context=%s): http_conn_id → %s", self, context, http_conn_id)
         if not self.deferrable or self.response_check:
+            logger.info("execute(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return super().execute(context=context)
         if not self.poke(context):
             self.defer(
@@ -176,4 +198,5 @@ class HttpSensor(BaseSensorOperator):
             )
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         self.log.info("%s completed successfully.", self.task_id)

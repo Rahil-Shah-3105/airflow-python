@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings
     from langchain_core.language_models.chat_models import BaseChatModel
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LangChainHook(BaseHook):
@@ -96,6 +98,7 @@ class LangChainHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour for the Airflow connection form."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -104,6 +107,7 @@ class LangChainHook(BaseHook):
                 "extra": '{"model": "openai:gpt-4o", "embed_model": "openai:text-embedding-3-small"}',
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     @staticmethod
     def _resolve_model_id(
@@ -126,11 +130,13 @@ class LangChainHook(BaseHook):
     @staticmethod
     def _connection_kwargs(conn: Any) -> dict[str, Any]:
         """Return shared init_* kwargs (api_key, base_url) derived from the connection."""
+        log.debug(">>> Entering _connection_kwargs(conn=%s)", conn)
         kwargs: dict[str, Any] = {}
         if conn.password:
             kwargs["api_key"] = conn.password
         if conn.host:
             kwargs["base_url"] = conn.host
+        log.debug("<<< Exiting _connection_kwargs(conn=%s)", conn)
         return kwargs
 
     def get_chat_model(self) -> BaseChatModel:
@@ -140,6 +146,15 @@ class LangChainHook(BaseHook):
         Dispatch is delegated to ``init_chat_model``, which picks the right
         vendor class based on the ``provider:name`` prefix in the model id.
         """
+        log.debug(">>> Entering get_chat_model()")
+        log.debug("get_chat_model(): kind → %s", kind)
+        log.debug("get_chat_model(): extra_key → %s", extra_key)
+        log.debug("get_chat_model(self=%s): kind → %s", self, kind)
+        log.debug("get_chat_model(self=%s): extra_key → %s", self, extra_key)
+        log.debug("get_chat_model(self=%s): constructor_value → %s", self, constructor_value)
+        log.debug("get_chat_model(self=%s): model_id → %s", self, model_id)
+        log.debug("get_chat_model(): conn → %s", conn)
+        log.debug("get_chat_model(self=%s): conn → %s", self, conn)
         # Lazy: langchain is an optional extra; importing at module level would
         # break common.ai for users who haven't installed `[langchain]`.
         from langchain.chat_models import init_chat_model
@@ -151,6 +166,7 @@ class LangChainHook(BaseHook):
             extra_key="model",
             kind="chat",
         )
+        log.debug("<<< Exiting get_chat_model()")
         return init_chat_model(model_id, **self._connection_kwargs(conn))
 
     def get_embedding_model(self) -> Embeddings:
@@ -161,6 +177,15 @@ class LangChainHook(BaseHook):
         vendor class based on the ``provider:name`` prefix in the model id.
         Uses ``embed_conn_id`` if set (falls back to ``llm_conn_id``).
         """
+        log.debug(">>> Entering get_embedding_model()")
+        log.debug("get_embedding_model(): extra_key → %s", extra_key)
+        log.debug("get_embedding_model(): kind → %s", kind)
+        log.debug("get_embedding_model(self=%s): constructor_value → %s", self, constructor_value)
+        log.debug("get_embedding_model(self=%s): kind → %s", self, kind)
+        log.debug("get_embedding_model(self=%s): extra_key → %s", self, extra_key)
+        log.debug("get_embedding_model(self=%s): model_id → %s", self, model_id)
+        log.debug("get_embedding_model(): conn → %s", conn)
+        log.debug("get_embedding_model(self=%s): conn → %s", self, conn)
         from langchain.embeddings import init_embeddings
 
         conn = self.get_connection(self.embed_conn_id)
@@ -170,4 +195,5 @@ class LangChainHook(BaseHook):
             extra_key="embed_model",
             kind="embedding",
         )
+        log.debug("<<< Exiting get_embedding_model()")
         return init_embeddings(model_id, **self._connection_kwargs(conn))

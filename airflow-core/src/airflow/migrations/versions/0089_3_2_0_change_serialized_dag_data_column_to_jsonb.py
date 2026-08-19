@@ -30,6 +30,8 @@ from __future__ import annotations
 from textwrap import dedent
 
 from alembic import context, op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ab6dc0c82d0e"
@@ -41,6 +43,8 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Apply Change serialized_dag data column to JSONB for PostgreSQL."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     dialect = conn.dialect.name
 

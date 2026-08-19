@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from google.cloud.workflows.executions_v1beta.services.executions.pagers import ListExecutionsPager
     from google.cloud.workflows_v1beta.services.workflows.pagers import ListWorkflowsPager
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class WorkflowsHook(GoogleBaseHook):
@@ -44,6 +45,9 @@ class WorkflowsHook(GoogleBaseHook):
 
     def get_workflows_client(self) -> WorkflowsClient:
         """Return WorkflowsClient object."""
+        log.debug(">>> Entering get_workflows_client()")
+        log.debug("get_workflows_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_workflows_client()")
         return WorkflowsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -52,6 +56,9 @@ class WorkflowsHook(GoogleBaseHook):
 
     def get_executions_client(self) -> ExecutionsClient:
         """Return ExecutionsClient object."""
+        log.debug(">>> Entering get_executions_client()")
+        log.debug("get_executions_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_executions_client()")
         return ExecutionsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,

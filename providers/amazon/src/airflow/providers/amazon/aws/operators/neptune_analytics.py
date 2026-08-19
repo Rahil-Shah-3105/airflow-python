@@ -49,6 +49,8 @@ from airflow.providers.amazon.aws.exceptions import (
     NeptunePrivateEndpointCreationFailedError,
     NeptunePrivateEndpointDeletionFailedError,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class NeptuneCreateGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
@@ -187,11 +189,14 @@ class NeptuneCreateGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return {"graph_id": self.graph_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
 
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event.get("status") != "success":
             raise NeptuneGraphCreationFailedError(
@@ -203,6 +208,7 @@ class NeptuneCreateGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
 
         self.log.info("Neptune graph %s complete", validated_event["graph_id"])
 
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return {"graph_id": validated_event["graph_id"]}
 
 
@@ -530,6 +536,28 @@ class NeptuneDeleteGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
                 graphIdentifier=self.graph_id,
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): import_options → %s", self, context, import_options)
+            log.debug("execute(self=%s,context=%s): import_task_id → %s", self, context, import_task_id)
+            log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
+            log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+            log.debug("execute(self=%s,context=%s): aws_domain → %s", self, context, aws_domain)
+            log.debug("execute(self=%s,context=%s): create_params → %s", self, context, create_params)
+            log.debug("execute(self=%s,context=%s): graph_id → %s", self, context, graph_id)
+            log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+            log.debug("execute(self=%s,context=%s): graph_url → %s", self, context, graph_url)
+            log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
+            log.debug("execute(self=%s,context=%s): import_task_url → %s", self, context, import_task_url)
+            log.debug("execute(self=%s,context=%s): kwargs → %s", self, context, kwargs)
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+            log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            log.debug("execute(self=%s,context=%s): WaiterConfig → %s", self, context, WaiterConfig)
+            log.debug("execute(self=%s,context=%s): graphIdentifier → %s", self, context, graphIdentifier)
+            log.debug("execute(self=%s,context=%s): taskIdentifier → %s", self, context, taskIdentifier)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None):
         validated_event = validate_execute_complete_event(event)
@@ -648,6 +676,7 @@ class NeptuneCreateGraphWithImportOperator(AwsBaseOperator[NeptuneAnalyticsHook]
         self.waiter_max_attempts = waiter_max_attempts
 
     def execute(self, context: Context) -> dict:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Creating graph %s with import", self.graph_name)
 
         # Build the import options

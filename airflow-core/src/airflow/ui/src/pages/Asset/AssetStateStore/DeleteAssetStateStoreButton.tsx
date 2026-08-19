@@ -26,6 +26,7 @@ import {
   useAssetStateStoreServiceListAssetStateStoreKey,
 } from "openapi/queries";
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useStoreMutation } from "src/queries/useStoreMutation";
 
@@ -35,6 +36,7 @@ type Props = {
 };
 
 export const DeleteAssetStateStoreButton = ({ assetId, storeKey }: Props) => {
+logger.debug(`>>> Entering DeleteAssetStateStoreButton(assetId=${assetId},storeKey=${storeKey})`);
   const { t: translate } = useTranslation("assets");
   const { onClose, onOpen, open } = useDisclosure();
 
@@ -50,6 +52,7 @@ export const DeleteAssetStateStoreButton = ({ assetId, storeKey }: Props) => {
     }),
   );
 
+logger.debug(`<<< Exiting DeleteAssetStateStoreButton(assetId=${assetId},storeKey=${storeKey})`);
   return (
     <>
       <IconButton colorPalette="danger" label={translate("assetStateStore.delete")} onClick={onOpen}>

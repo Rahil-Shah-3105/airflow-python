@@ -34,6 +34,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerDeleteReportOperator(BaseOperator):
@@ -113,8 +114,28 @@ class GoogleCampaignManagerDeleteReportOperator(BaseOperator):
         elif self.report_id:
             self.log.info("Deleting Campaign Manager report: %s", self.report_id)
             hook.delete_report(profile_id=self.profile_id, report_id=self.report_id)
+            import time; __log_start = time.time()
             self.log.info("Report deleted.")
 
+            log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+            log.debug("execute(self=%s,context=%s): api_version → %s", self, context, api_version)
+            log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+            log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+            log.debug("execute(self=%s,context=%s): report → %s", self, context, report)
+            log.debug("execute(self=%s,context=%s): report_name → %s", self, context, report_name)
+            log.debug("execute(self=%s,context=%s): request → %s", self, context, request)
+            log.debug("execute(self=%s,context=%s): profile_id → %s", self, context, profile_id)
+            log.error("Exception in execute(context=%s)", context, exc_info=True)
+            log.debug("execute(self=%s,context=%s): downloader → %s", self, context, downloader)
+            log.debug("execute(self=%s,context=%s): download_finished → %s", self, context, download_finished)
+            log.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
+            log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+            log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+            log.debug("execute(self=%s,context=%s): gzip → %s", self, context, gzip)
+            log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
+            log.debug("<<< Exiting execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): mime_type → %s", self, context, mime_type)
 
 class GoogleCampaignManagerDownloadReportOperator(BaseOperator):
     """
@@ -187,17 +208,26 @@ class GoogleCampaignManagerDownloadReportOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def _resolve_file_name(self, name: str) -> str:
+        log.debug(">>> Entering _resolve_file_name(name=%s)", name)
         csv = ".csv"
+        log.debug("_resolve_file_name(name=%s): csv → %s", name, csv)
+        log.debug("_resolve_file_name(self=%s,name=%s): csv → %s", self, name, csv)
         gzip = ".gz"
+        log.debug("_resolve_file_name(name=%s): gzip → %s", name, gzip)
+        log.debug("_resolve_file_name(self=%s,name=%s): gzip → %s", self, name, gzip)
         if not name.endswith(csv):
             name += csv
         if self.gzip:
             name += gzip
+        log.debug("<<< Exiting _resolve_file_name(name=%s)", name)
         return name
 
     @staticmethod
     def _set_bucket_name(name: str) -> str:
+        log.debug(">>> Entering _set_bucket_name(name=%s)", name)
         bucket = name if not name.startswith("gs://") else name[5:]
+        log.debug("_set_bucket_name(name=%s): bucket → %s", name, bucket)
+        log.debug("<<< Exiting _set_bucket_name(name=%s)", name)
         return bucket.strip("/")
 
     def execute(self, context: Context) -> None:
@@ -226,6 +256,7 @@ class GoogleCampaignManagerDownloadReportOperator(BaseOperator):
             while not download_finished:
                 _, download_finished = downloader.next_chunk()
 
+                log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
             temp_file.flush()
             # Upload the local file to bucket
             bucket_name = self._set_bucket_name(self.bucket_name)
@@ -238,6 +269,7 @@ class GoogleCampaignManagerDownloadReportOperator(BaseOperator):
             )
 
         context["task_instance"].xcom_push(key="report_name", value=report_name)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 
 class GoogleCampaignManagerInsertReportOperator(BaseOperator):
@@ -294,9 +326,13 @@ class GoogleCampaignManagerInsertReportOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def prepare_template(self) -> None:
+        log.debug(">>> Entering prepare_template()")
         # If .json is passed then we have to read the file
         if isinstance(self.report, str) and self.report.endswith(".json"):
+            log.debug("<<< Exiting prepare_template()")
+            log.debug("prepare_template(): self.report → %s", self.report)
             with open(self.report) as file:
+                log.error("Exception in prepare_template()", exc_info=True)
                 self.report = json.load(file)
 
     def execute(self, context: Context):

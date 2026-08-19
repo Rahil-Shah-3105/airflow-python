@@ -44,6 +44,7 @@ import { SearchDagsButton } from "src/components/SearchDags";
 import { TriggerDAGButton } from "src/components/TriggerDag/TriggerDAGButton";
 import { IconButton, ProgressBar, Toaster } from "src/components/ui";
 import type { DagView } from "src/constants/dagView";
+const logger = console;
 import { DEFAULT_DAG_VIEW_KEY } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
@@ -89,6 +90,7 @@ type Props = {
 } & PropsWithChildren;
 
 export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs }: Props) => {
+logger.debug(`>>> Entering DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs})`);
   const { t: translate } = useTranslation();
   const { dagId = "", runId } = useParams();
   const { data: dag } = useDagServiceGetDag({ dagId });
@@ -98,6 +100,8 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
   // grid and the gantt so their shared row highlight stays in sync, with no
   // React re-render on hover).
   const gridHoverRootRef = useRef<HTMLDivElement>(null);
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): panelGroupRef → ${panelGroupRef}`);
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): gridHoverRootRef → ${gridHoverRootRef}`);
 
   useGridCrosshairHover(gridHoverRootRef);
 
@@ -112,6 +116,7 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
   // Helper that updates a single search param without touching the rest.
   // Uses replace so filter tweaks don't pollute browser history.
   const setParam = (key: string, value: string | undefined) => {
+	logger.debug(`>>> Entering setParam(key=${key},value=${value})`);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -122,6 +127,7 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
           next.set(key, value);
         }
 
+		logger.debug(`<<< Exiting setParam(key=${key},value=${value})`);
         return next;
       },
       { replace: true },
@@ -130,11 +136,17 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
 
   // --- Read state from URL ---
   const limit = Number(searchParams.get(SearchParamsKeys.LIMIT) ?? "10");
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): limit → ${limit}`);
   const runAfterGte = searchParams.get(SearchParamsKeys.RUN_AFTER_GTE) ?? undefined;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): runAfterGte → ${runAfterGte}`);
   const runAfterLte = searchParams.get(SearchParamsKeys.RUN_AFTER_LTE) ?? undefined;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): runAfterLte → ${runAfterLte}`);
   const runTypeFilter = (searchParams.get(SearchParamsKeys.RUN_TYPE) as DagRunType | null) ?? undefined;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): runTypeFilter → ${runTypeFilter}`);
   const triggeringUserFilter = searchParams.get(SearchParamsKeys.TRIGGERING_USER_NAME_PATTERN) ?? undefined;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): triggeringUserFilter → ${triggeringUserFilter}`);
   const dagRunStateFilter = (searchParams.get(SearchParamsKeys.STATE) as DagRunState | null) ?? undefined;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): dagRunStateFilter → ${dagRunStateFilter}`);
 
   // --- Setters that write back to URL ---
   const setLimit = (value: number) => setParam(SearchParamsKeys.LIMIT, String(value));
@@ -194,6 +206,7 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDagRun?.dag_run_id, runMissingFromGrid]);
 
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): runAfterLteSetRef.current → ${runAfterLteSetRef.current}`);
   // Reset offset whenever URL filters change so we start from the top of the new window.
   useEffect(() => {
     setOffset(0);
@@ -201,8 +214,10 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
 
   // Jump to the very latest runs: clear the URL ceiling and reset offset.
   const handleJumpToLatest = () => {
+	logger.debug('>>> Entering handleJumpToLatest()');
     setOffset(0);
     setRunAfterLte(undefined);
+	logger.debug('<<< Exiting handleJumpToLatest()');
   };
 
   const { fitView, getZoom } = useReactFlow();
@@ -211,12 +226,17 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
   const [isRightPanelCollapsed, setIsRightPanelCollapsed] = useState(false);
   const { i18n } = useTranslation();
   const direction = i18n.dir();
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): direction → ${direction}`);
   const sharedGridGanttScrollRef = useRef<HTMLDivElement | null>(null);
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): sharedGridGanttScrollRef → ${sharedGridGanttScrollRef}`);
   // Treat "gantt" as "grid" for panel layout persistence so switching between them doesn't reset sizes.
   const panelViewKey = dagView === "gantt" ? "grid" : dagView;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): panelViewKey → ${panelViewKey}`);
   const minSize = dagView === "gantt" && Boolean(runId) ? 35 : 6;
+logger.debug(`DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs}): minSize → ${minSize}`);
   const defaultSize = Math.max(dagView === "graph" ? 70 : 20, minSize);
 
+logger.debug(`<<< Exiting DetailsLayout(children=${children},error=${error},isLoading=${isLoading},outletContext=${outletContext},tabs=${tabs})`);
   return (
     <GroupsProvider dagId={dagId}>
       <Box display="flex" flex={1} flexDirection="column" minH={0} minW={{ base: "1280px", md: "auto" }}>

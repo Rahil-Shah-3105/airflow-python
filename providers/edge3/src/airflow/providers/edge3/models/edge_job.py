@@ -32,6 +32,8 @@ from airflow.providers.common.compat.sqlalchemy.orm import mapped_column
 from airflow.providers.edge3.models.edge_base import Base
 from airflow.utils.log.logging_mixin import LoggingMixin
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+log = logging.getLogger(__name__)
 
 
 class EdgeJobModel(Base, LoggingMixin):
@@ -93,8 +95,12 @@ class EdgeJobModel(Base, LoggingMixin):
 
     @property
     def key(self):
+        log.debug(">>> Entering key()")
+        log.debug("<<< Exiting key()")
         return TaskInstanceKey(self.dag_id, self.task_id, self.run_id, self.try_number, self.map_index)
 
     @property
     def last_update_t(self) -> float:
+        log.debug(">>> Entering last_update_t()")
+        log.debug("<<< Exiting last_update_t()")
         return self.last_update.timestamp() if self.last_update else datetime.now().timestamp()

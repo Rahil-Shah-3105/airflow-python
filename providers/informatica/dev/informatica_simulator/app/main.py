@@ -58,6 +58,8 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+import logging
+task_logger = logging.getLogger("airflow.task")
 
 app = FastAPI(title="Informatica EDC Simulator", version="1.0.0")
 
@@ -131,8 +133,12 @@ _lineage_links: list[dict[str, str]] = []
 
 def _decode_id(encoded_id: str) -> str:
     """Reverse the tilde-encoding used by InformaticaEDCHook._encode_id."""
+    task_logger.debug(">>> Entering _decode_id(encoded_id=%s)", encoded_id)
 
+    task_logger.debug("<<< Exiting _decode_id(encoded_id=%s)", encoded_id)
     def replace_tilde(m: re.Match) -> str:
+        task_logger.debug(">>> Entering replace_tilde(m=%s)", m)
+        task_logger.debug("<<< Exiting replace_tilde(m=%s)", m)
         return bytes.fromhex(m.group(1)).decode("utf-8")
 
     decoded = re.sub(r"~([0-9a-f]+)~", replace_tilde, encoded_id)
@@ -140,6 +146,7 @@ def _decode_id(encoded_id: str) -> str:
 
 
 def _get_or_create_object(object_id: str) -> dict[str, Any]:
+    task_logger.debug(">>> Entering _get_or_create_object(object_id=%s)", object_id)
     if object_id not in _catalog:
         _catalog[object_id] = {
             "id": object_id,
@@ -150,27 +157,36 @@ def _get_or_create_object(object_id: str) -> dict[str, Any]:
                 "classType": "com.infa.ldm.relational.Table",
             },
         }
+    task_logger.debug("<<< Exiting _get_or_create_object(object_id=%s)", object_id)
     return _catalog[object_id]
 
 
 def _parse_class_types(filter_expr: str) -> set[str]:
     """Extract class types from expressions like 'core.classType:A OR core.classType:B'."""
+    task_logger.debug(">>> Entering _parse_class_types(filter_expr=%s)", filter_expr)
     class_types: set[str] = set()
     for part in filter_expr.split(" OR "):
         candidate = part.strip()
+        task_logger.debug("_parse_class_types(filter_expr=%s): candidate → %s", filter_expr, candidate)
+        task_logger.debug("_parse_class_types(filter_expr=%s): prefix → %s", filter_expr, prefix)
         prefix = "core.classType:"
         if candidate.startswith(prefix):
             class_type = candidate[len(prefix) :].strip().strip('"')
+            task_logger.debug("_parse_class_types(filter_expr=%s): class_type → %s", filter_expr, class_type)
             if class_type:
                 class_types.add(class_type)
+    task_logger.debug("<<< Exiting _parse_class_types(filter_expr=%s)", filter_expr)
     return class_types
 
 
 def _extract_filter_value(filter_expr: str, key: str) -> str | None:
     """Return value from a simple filter expression like 'core.name:orders'."""
+    task_logger.debug(">>> Entering _extract_filter_value(filter_expr=%s,key=%s)", filter_expr, key)
+    task_logger.debug("_extract_filter_value(filter_expr=%s,key=%s): prefix → %s", filter_expr, key, prefix)
     prefix = f"{key}:"
     if not filter_expr.startswith(prefix):
         return None
+    task_logger.debug("<<< Exiting _extract_filter_value(filter_expr=%s,key=%s)", filter_expr, key)
     return filter_expr[len(prefix) :].strip().strip('"')
 
 
@@ -182,6 +198,8 @@ def _extract_filter_value(filter_expr: str, key: str) -> str | None:
 @app.get("/access")
 def health_check():
     """EDC connectivity check used by InformaticaEDCHook."""
+    task_logger.debug(">>> Entering health_check()")
+    task_logger.debug("<<< Exiting health_check()")
     return {"status": "ok"}
 
 
@@ -283,16 +301,23 @@ async def update_catalog_objects(request: Request):
 
     Stores the relationship in memory and returns a minimal success envelope.
     """
+    task_logger.debug(">>> Entering update_catalog_objects(request=%s)", request)
     try:
         body: dict[str, Any] = await request.json()
+        task_logger.debug("update_catalog_objects(request=%s): content → %s", request, content)
     except Exception:
+        task_logger.error("Exception in update_catalog_objects(request=%s)", request, exc_info=True)
         raise HTTPException(status_code=400, detail="Invalid JSON body")
 
     updates = body.get("updates", [])
+    task_logger.debug("update_catalog_objects(request=%s): updates → %s", request, updates)
     for update in updates:
         target_id = update.get("id", "")
+        task_logger.debug("update_catalog_objects(request=%s): target_id → %s", request, target_id)
         for link in update.get("newSourceLinks", []):
             source_id = link.get("objectId", "")
+            task_logger.debug("update_catalog_objects(request=%s): source_id → %s", request, source_id)
+            task_logger.debug("update_catalog_objects(request=%s): association → %s", request, association)
             association = link.get("associationId", "core.DataSetDataFlow")
             _lineage_links.append(
                 {
@@ -301,7 +326,9 @@ async def update_catalog_objects(request: Request):
                     "association": association,
                 }
             )
+            task_logger.debug("update_catalog_objects(request=%s): status_code → %s", request, status_code)
 
+            task_logger.debug("<<< Exiting update_catalog_objects(request=%s)", request)
     return JSONResponse(
         status_code=200,
         content={"status": "success", "linksCreated": len(updates)},
@@ -316,20 +343,26 @@ async def update_catalog_objects(request: Request):
 @app.get("/lineage")
 def list_lineage():
     """Return all recorded lineage links (dev helper)."""
+    task_logger.debug(">>> Entering list_lineage()")
+    task_logger.debug("<<< Exiting list_lineage()")
     return {"links": _lineage_links, "total": len(_lineage_links)}
 
 
 @app.delete("/lineage")
 def clear_lineage():
     """Clear all in-memory state (useful between test runs)."""
+    task_logger.debug(">>> Entering clear_lineage()")
     _lineage_links.clear()
     _catalog.clear()
+    task_logger.debug("<<< Exiting clear_lineage()")
     return {"status": "cleared"}
 
 
 @app.get("/catalog")
 def list_catalog():
     """Return all known catalog objects (dev helper)."""
+    task_logger.debug(">>> Entering list_catalog()")
+    task_logger.debug("<<< Exiting list_catalog()")
     return {"objects": list(_catalog.values()), "total": len(_catalog)}
 
 
@@ -354,19 +387,26 @@ _resources_db: dict[str, dict] = {}
 
 @app.get("/resources")
 def list_resources():
+    task_logger.debug(">>> Entering list_resources()")
+    task_logger.debug("<<< Exiting list_resources()")
     return list(_resources_db.values())
 
 
 @app.post("/resources")
 def create_resource(resource: _Resource):
+    task_logger.debug(">>> Entering create_resource(resource=%s)", resource)
+    task_logger.debug("create_resource(resource=%s): resource_id → %s", resource, resource_id)
     resource_id = str(uuid.uuid4())
     _resources_db[resource_id] = resource.model_dump()
+    task_logger.debug("<<< Exiting create_resource(resource=%s)", resource)
     return {"resource_id": resource_id}
 
 
 @app.post("/resources/{resource_id}/tables")
 def add_table(resource_id: str, table: _Table):
+    task_logger.debug(">>> Entering add_table(resource_id=%s,table=%s)", resource_id, table)
     if resource_id not in _resources_db:
         raise HTTPException(status_code=404, detail="Resource not found")
     _resources_db[resource_id]["tables"].append(table.model_dump())
+    task_logger.debug("<<< Exiting add_table(resource_id=%s,table=%s)", resource_id, table)
     return table

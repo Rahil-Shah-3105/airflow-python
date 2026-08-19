@@ -20,6 +20,7 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Monaco } from "./useMonacoTheme";
+const logger = console;
 
 // `useColorMode` is the only dependency of the hook we want to test. We mock
 // it with a mutable return so individual tests can drive light/dark behaviour.
@@ -32,14 +33,20 @@ vi.mock("./useColorMode", () => ({
 // The hook registers Monaco themes exactly once via a module-level flag. We
 // reset modules between tests so each test starts with a fresh flag state.
 const loadHook = async () => {
+logger.debug('>>> Entering loadHook()');
   const module = await import("./useMonacoTheme");
 
+logger.debug(`loadHook(): module → ${module}`);
+logger.debug('<<< Exiting loadHook()');
   return module.useMonacoTheme;
 };
 
 const createFakeMonaco = () => {
+logger.debug('>>> Entering createFakeMonaco()');
   const defineTheme = vi.fn();
 
+logger.debug(`createFakeMonaco(): defineTheme → ${defineTheme}`);
+logger.debug('<<< Exiting createFakeMonaco()');
   return { defineTheme, monaco: { editor: { defineTheme } } as unknown as Monaco };
 };
 
@@ -48,9 +55,11 @@ const createFakeMonaco = () => {
 // parseable value — culori accepts plain hex, so the exact string doesn't
 // matter as long as it's a valid CSS color the parser recognizes.
 const stubComputedStyle = () => {
+logger.debug('>>> Entering stubComputedStyle()');
   vi.spyOn(globalThis, "getComputedStyle").mockReturnValue({
     getPropertyValue: () => "#abcdef",
   } as unknown as CSSStyleDeclaration);
+logger.debug('<<< Exiting stubComputedStyle()');
 };
 
 describe("useMonacoTheme", () => {

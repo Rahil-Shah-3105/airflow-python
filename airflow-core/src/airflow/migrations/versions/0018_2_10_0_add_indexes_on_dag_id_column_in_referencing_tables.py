@@ -28,6 +28,8 @@ Create Date: 2024-05-15 16:52:39.077349
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0fd0c178cbe8"
@@ -39,7 +41,9 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Apply Add indexes on dag_id column in referencing tables."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag_schedule_dataset_reference") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.create_index("idx_dag_schedule_dataset_reference_dag_id", ["dag_id"], unique=False)
 
     with op.batch_alter_table("dag_tag") as batch_op:
@@ -53,6 +57,7 @@ def upgrade():
 
     with op.batch_alter_table("task_outlet_dataset_reference") as batch_op:
         batch_op.create_index("idx_task_outlet_dataset_reference_dag_id", ["dag_id"], unique=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def _handle_foreign_key_constraint_index_deletion(
@@ -71,7 +76,9 @@ def _handle_foreign_key_constraint_index_deletion(
 
 def downgrade():
     """Unapply Add indexes on dag_id column in referencing tables."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_schedule_dataset_reference") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         _handle_foreign_key_constraint_index_deletion(
             batch_op,
             "dsdr_dag_id_fkey",
@@ -103,4 +110,5 @@ def downgrade():
             "todr_dag_id_fkey",
             "idx_task_outlet_dataset_reference_dag_id",
             "dag_id",
+        autoapi_log.debug("<<< Exiting downgrade()")
         )

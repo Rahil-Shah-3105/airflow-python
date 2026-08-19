@@ -23,6 +23,8 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, setup, task, task_group, teardown
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="example_setup_teardown_taskflow",
@@ -34,15 +36,21 @@ with DAG(
 
     @task
     def my_first_task():
+        autoapi_log.debug(">>> Entering my_first_task()")
         print("Hello 1")
+        autoapi_log.debug("<<< Exiting my_first_task()")
 
     @task
     def my_second_task():
+        autoapi_log.debug(">>> Entering my_second_task()")
         print("Hello 2")
+        autoapi_log.debug("<<< Exiting my_second_task()")
 
     @task
     def my_third_task():
+        autoapi_log.debug(">>> Entering my_third_task()")
         print("Hello 3")
+        autoapi_log.debug("<<< Exiting my_third_task()")
 
     # you can set setup / teardown relationships with the `as_teardown` method.
     task_1 = my_first_task()
@@ -60,32 +68,45 @@ with DAG(
 
     @setup
     def outer_setup():
+        autoapi_log.debug(">>> Entering outer_setup()")
         print("I am outer_setup")
+        autoapi_log.debug("<<< Exiting outer_setup()")
         return "some cluster id"
 
     @teardown
     def outer_teardown(cluster_id):
+        autoapi_log.debug(">>> Entering outer_teardown(cluster_id=%s)", cluster_id)
         print("I am outer_teardown")
         print(f"Tearing down cluster: {cluster_id}")
+        autoapi_log.debug("<<< Exiting outer_teardown(cluster_id=%s)", cluster_id)
 
     @task
     def outer_work():
+        autoapi_log.debug(">>> Entering outer_work()")
         print("I am just a normal task")
+        autoapi_log.debug("<<< Exiting outer_work()")
 
     @task_group
     def section_1():
+        autoapi_log.debug(">>> Entering section_1()")
         @setup
         def inner_setup():
+            autoapi_log.debug(">>> Entering inner_setup()")
             print("I set up")
+            autoapi_log.debug("<<< Exiting inner_setup()")
             return "some_cluster_id"
 
         @task
         def inner_work(cluster_id):
+            autoapi_log.debug(">>> Entering inner_work(cluster_id=%s)", cluster_id)
             print(f"doing some work with {cluster_id=}")
+            autoapi_log.debug("<<< Exiting inner_work(cluster_id=%s)", cluster_id)
 
         @teardown
         def inner_teardown(cluster_id):
+            autoapi_log.debug(">>> Entering inner_teardown(cluster_id=%s)", cluster_id)
             print(f"tearing down {cluster_id=}")
+            autoapi_log.debug("<<< Exiting inner_teardown(cluster_id=%s)", cluster_id)
 
         # this passes the return value of `inner_setup` to both `inner_work` and `inner_teardown`
         inner_setup_task = inner_setup()

@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class OSLoginHook(GoogleBaseHook):
@@ -60,6 +61,10 @@ class OSLoginHook(GoogleBaseHook):
 
     def get_conn(self) -> OsLoginServiceClient:
         """Return OS Login service client."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if self._conn:
             return self._conn
 
@@ -68,6 +73,7 @@ class OSLoginHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id

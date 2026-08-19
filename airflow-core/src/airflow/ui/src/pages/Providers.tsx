@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { useProviderServiceGetProviders } from "openapi/queries";
 import type { ProviderResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { DataTable } from "src/components/DataTable";
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
@@ -77,6 +78,7 @@ const createColumns = (translate: TFunction): Array<ColumnDef<ProviderResponse>>
 ];
 
 export const Providers = () => {
+logger.debug('>>> Entering Providers()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:admin.Providers"));
@@ -84,6 +86,7 @@ export const Providers = () => {
   const { setTableURLState, tableURLState } = useTableURLState();
 
   const columns = createColumns(translate);
+logger.debug(`Providers(): columns → ${columns}`);
 
   const { pagination } = tableURLState;
 
@@ -92,6 +95,7 @@ export const Providers = () => {
     offset: pagination.pageIndex * pagination.pageSize,
   });
 
+logger.debug('<<< Exiting Providers()');
   return (
     <Box p={2}>
       <Heading>{translate("common:admin.Providers")}</Heading>

@@ -26,6 +26,7 @@ from airflow.providers.google.cloud.hooks.looker import JobStatus, LookerHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LookerCheckPdtBuildSensor(BaseSensorOperator):
@@ -50,18 +51,22 @@ class LookerCheckPdtBuildSensor(BaseSensorOperator):
         self.hook: LookerHook | None = None
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         self.hook = LookerHook(looker_conn_id=self.looker_conn_id)
 
         if not self.materialization_id:
             message = "Invalid `materialization_id`."
+            log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(message)
 
         # materialization_id is templated var pulling output from start task
         status_dict = self.hook.pdt_build_status(materialization_id=self.materialization_id)
+        log.debug("poke(self=%s,context=%s): status_dict → %s", self, context, status_dict)
         status = status_dict["status"]
 
         if status == JobStatus.ERROR.value:
             msg = status_dict["message"]
+            log.debug("poke(self=%s,context=%s): msg → %s", self, context, msg)
             message = f'PDT materialization job failed. Job id: {self.materialization_id}. Message:\n"{msg}"'
             raise AirflowException(message)
         if status == JobStatus.CANCELLED.value:
@@ -77,8 +82,11 @@ class LookerCheckPdtBuildSensor(BaseSensorOperator):
             return True
 
         self.log.info("Waiting for PDT materialization job to complete. Job id: %s.", self.materialization_id)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
     def on_kill(self):
+        log.debug(">>> Entering on_kill()")
         if self.materialization_id and self.cancel_on_kill:
+            log.debug("<<< Exiting on_kill()")
             self.hook.stop_pdt_build(materialization_id=self.materialization_id)

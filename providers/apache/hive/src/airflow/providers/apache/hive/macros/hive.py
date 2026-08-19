@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 import datetime
+import logging
+logger = logging.getLogger(__name__)
 
 
 def max_partition(
@@ -61,14 +63,22 @@ def _closest_date(target_dt, date_list, before_target=None) -> datetime.date | N
     :param before_target: closest before or after the target
     :returns: The closest date
     """
+    logger.debug(">>> Entering _closest_date(target_dt=%s,date_list=%s,before_target=%s)", target_dt, date_list, before_target)
 
+    logger.debug("<<< Exiting _closest_date(target_dt=%s,date_list=%s,before_target=%s)", target_dt, date_list, before_target)
     def time_before(d):
+        logger.debug(">>> Entering time_before(d=%s)", d)
+        logger.debug("<<< Exiting time_before(d=%s)", d)
         return target_dt - d if d <= target_dt else datetime.timedelta.max
 
     def time_after(d):
+        logger.debug(">>> Entering time_after(d=%s)", d)
+        logger.debug("<<< Exiting time_after(d=%s)", d)
         return d - target_dt if d >= target_dt else datetime.timedelta.max
 
     def any_time(d):
+        logger.debug(">>> Entering any_time(d=%s)", d)
+        logger.debug("<<< Exiting any_time(d=%s)", d)
         return target_dt - d if d < target_dt else d - target_dt
 
     if before_target is None:

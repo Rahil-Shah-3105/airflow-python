@@ -55,6 +55,8 @@ DEFAULT_INFORMATION_SCHEMA_TABLE_NAME = "information_schema.columns"
 
 
 def default_normalize_name_method(name: str) -> str:
+    log.debug(">>> Entering default_normalize_name_method(name=%s)", name)
+    log.debug("<<< Exiting default_normalize_name_method(name=%s)", name)
     return name.lower()
 
 

@@ -36,6 +36,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class StackdriverHook(GoogleBaseHook):
@@ -56,17 +57,26 @@ class StackdriverHook(GoogleBaseHook):
         self._channel_client = None
 
     def _get_policy_client(self):
+        log.debug(">>> Entering _get_policy_client()")
+        log.debug("_get_policy_client(): self._policy_client → %s", self._policy_client)
         if not self._policy_client:
             self._policy_client = monitoring_v3.AlertPolicyServiceClient(
                 client_options=self.get_client_options()
             )
+            log.debug("_get_policy_client(self=%s): client_options → %s", self, client_options)
+            log.debug("_get_policy_client(): client_options → %s", client_options)
+            log.debug("_get_channel_client(self=%s): client_options → %s", self, client_options)
+            log.debug("_get_channel_client(): client_options → %s", client_options)
         return self._policy_client
 
     def _get_channel_client(self):
+        log.debug(">>> Entering _get_channel_client()")
+        log.debug("_get_channel_client(): self._channel_client → %s", self._channel_client)
         if not self._channel_client:
             self._channel_client = monitoring_v3.NotificationChannelServiceClient(
                 client_options=self.get_client_options()
             )
+        log.debug("<<< Exiting _get_channel_client()")
         return self._channel_client
 
     @GoogleBaseHook.fallback_to_default_project_id

@@ -24,10 +24,13 @@ import airflow.executors.executor_loader as executor_loader
 
 if TYPE_CHECKING:
     from airflow.executors.executor_utils import ExecutorName
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def clean_executor_loader_module():
     """Clean the executor_loader state, as it stores global variables in the module, causing side effects for some tests."""
+    autoapi_log.debug(">>> Entering clean_executor_loader_module()")
     executor_loader._alias_to_executors_per_team: dict[str | None, dict[str, ExecutorName]] = defaultdict(
         dict
     )
@@ -38,4 +41,5 @@ def clean_executor_loader_module():
         dict
     )
     executor_loader._team_name_to_executors: dict[str | None, list[ExecutorName]] = defaultdict(list)
+    autoapi_log.debug("<<< Exiting clean_executor_loader_module()")
     executor_loader._executor_names: list[ExecutorName] = []

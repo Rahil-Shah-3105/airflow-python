@@ -19,10 +19,12 @@
 import { Badge, type BadgeProps } from "@chakra-ui/react";
 import type { EdgeWorkerState } from "openapi/requests/types.gen";
 import * as React from "react";
+const logger = console;
 
 import { WorkerStateIcon } from "./WorkerStateIcon";
 
 const state2Color = (state: EdgeWorkerState | null | undefined) => {
+logger.debug(`>>> Entering state2Color(state=${state})`);
   switch (state) {
     case "starting":
     case "maintenance request":
@@ -44,11 +46,13 @@ const state2Color = (state: EdgeWorkerState | null | undefined) => {
     case "maintenance pending":
       return "orange";
     default:
+	logger.debug(`<<< Exiting state2Color(state=${state})`);
       return "gray";
   }
 };
 
 const state2TooltipText = (state: EdgeWorkerState | null | undefined) => {
+logger.debug(`>>> Entering state2TooltipText(state=${state})`);
   switch (state) {
     // see enum mapping from providers/edge3/src/airflow/providers/edge3/models/edge_worker.py:EdgeWorkerState
     case "starting":
@@ -76,6 +80,7 @@ const state2TooltipText = (state: EdgeWorkerState | null | undefined) => {
     case "offline maintenance":
       return "Worker was shut down in maintenance mode. It will be in maintenance mode when restarted.";
     default:
+	logger.debug(`<<< Exiting state2TooltipText(state=${state})`);
       return undefined;
   }
 };

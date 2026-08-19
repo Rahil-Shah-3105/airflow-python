@@ -34,17 +34,23 @@ from datetime import datetime, timedelta, timezone
 
 from airflow.sdk import DAG, task
 from airflow.sdk.execution_time.context import NEVER_EXPIRE
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _submit_job() -> str:
     """Simulate submitting an external job. Returns a job ID."""
+    autoapi_log.debug(">>> Entering _submit_job()")
     time.sleep(1)
+    autoapi_log.debug("<<< Exiting _submit_job()")
     return "job-" + "".join(random.choices(string.ascii_lowercase + string.digits, k=8))
 
 
 def _poll_job(job_id: str) -> dict:
     """Simulate polling an external job until complete."""
+    autoapi_log.debug(">>> Entering _poll_job(job_id=%s)", job_id)
     time.sleep(1)
+    autoapi_log.debug("<<< Exiting _poll_job(job_id=%s)", job_id)
     return {"job_id": job_id, "status": "succeeded", "rows_written": random.randint(100, 10_000)}
 
 
@@ -59,6 +65,8 @@ with DAG(
 
     @task(retries=2, retry_delay=timedelta(seconds=5))
     def run_job(task_state_store=None, ti=None):
+        autoapi_log.debug(">>> Entering run_job(task_state_store=%s,ti=%s)", task_state_store, ti)
+        autoapi_log.debug("run_job(task_state_store=%s,ti=%s): job_id → %s", task_state_store, ti, job_id)
         job_id = task_state_store.get("job_id")
         if job_id:
             print(f"Try {ti.try_number}: reattaching to existing job: {job_id}")
@@ -77,10 +85,12 @@ with DAG(
 
         task_state_store.set("status", "running")
         result = _poll_job(job_id)
+        autoapi_log.debug("run_job(task_state_store=%s,ti=%s): result → %s", task_state_store, ti, result)
         task_state_store.set("status", "complete")
         task_state_store.set("result", result)
 
         print(f"Try {ti.try_number}: job complete — {result['rows_written']} rows written")
+        autoapi_log.debug("<<< Exiting run_job(task_state_store=%s,ti=%s)", task_state_store, ti)
         return result["rows_written"]
 
     run_job()

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,6 +25,7 @@ import { useEffect } from "react";
 // only fires when ELK produces a new layout, not on task-instance updates or
 // selection changes (unlike the `fitView` prop, which runs on every re-mount).
 export const FitViewOnLayout = ({ layoutData }: { readonly layoutData: object | undefined }) => {
+logger.debug(`>>> Entering FitViewOnLayout(layoutData=${layoutData})`);
   const { fitView } = useReactFlow();
 
   useEffect(() => {
@@ -32,5 +34,6 @@ export const FitViewOnLayout = ({ layoutData }: { readonly layoutData: object | 
     }
   }, [fitView, layoutData]);
 
+logger.debug(`<<< Exiting FitViewOnLayout(layoutData=${layoutData})`);
   return null;
 };

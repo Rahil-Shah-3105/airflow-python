@@ -56,6 +56,7 @@ class GremlinHook(BaseHook):
 
     def get_conn(self, serializer=None) -> Client:
         """
+        logger.debug(">>> Entering get_conn(serializer=%s)", serializer)
         Establish a connection to Graph DB with the Gremlin Client.
 
         :param serializer: Message serializer to use for the client.
@@ -80,6 +81,7 @@ class GremlinHook(BaseHook):
 
     def get_uri(self, conn: Connection) -> str:
         """
+        logger.debug(">>> Entering get_uri(conn=%s)", conn)
         Build the URI from the connection object and extra parameters.
 
         :param conn: Airflow Connection object.
@@ -129,6 +131,7 @@ class GremlinHook(BaseHook):
 
     def run(self, query: str, serializer=None, bindings=None, request_options=None) -> list[Any]:
         """
+        logger.debug(">>> Entering run(query=%s,serializer=%s,bindings=%s,request_options=%s)", serializer, bindings, request_options)
         Execute a Gremlin query and return the results.
 
         :param query: Gremlin query string.

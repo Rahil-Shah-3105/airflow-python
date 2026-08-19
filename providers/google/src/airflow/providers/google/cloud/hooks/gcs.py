@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.storage.blob import Blob
     from requests import Session
+    log = structlog.get_logger(__name__)
 
 
 RT = TypeVar("RT")

@@ -24,6 +24,7 @@ import { FiAlertTriangle, FiDatabase } from "react-icons/fi";
 
 import { useAssetServiceGetDagAssetQueuedEvents, useAssetServiceNextRunAssets } from "openapi/queries";
 import type { NextRunAssetEventResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { AssetExpression, type ExpressionType } from "src/components/AssetExpression";
 import { RollupKeyChecklistPopover } from "src/components/RollupKeyChecklist";
 import { TruncatedText } from "src/components/TruncatedText";

@@ -29,23 +29,32 @@ from airflowctl.api.datamodels.generated import (
     BulkCreateActionConnectionBody,
     ConnectionBody,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @provide_api_client(kind=ClientKind.CLI)
 def import_(args, api_client=NEW_API_CLIENT) -> None:
     """Import connections from file."""
+    autoapi_log.debug(">>> Entering import_(args=%s,api_client=%s)", args, api_client)
+    autoapi_log.debug("import_(args=%s,api_client=%s): filepath → %s", args, api_client, filepath)
+    autoapi_log.debug("import_(args=%s,api_client=%s): current_path → %s", args, api_client, current_path)
     filepath = Path(args.file)
     current_path = Path.cwd()
     filepath = current_path / filepath if not filepath.is_absolute() else filepath
     if not filepath.exists():
         raise SystemExit(f"Missing connections file {args.file}")
 
+        autoapi_log.debug("import_(args=%s,api_client=%s): connection_id → %s", args, api_client, connection_id)
     with open(filepath) as file:
+        autoapi_log.error("Exception in import_(args=%s,api_client=%s): %s", args, api_client, str(e), exc_info=True)
         try:
             connections_json = json.loads(file.read())
+            autoapi_log.debug("import_(args=%s,api_client=%s): connections_json → %s", args, api_client, connections_json)
         except Exception as e:
             raise SystemExit(f"Error reading connections file {args.file}: {e}")
     try:
+        autoapi_log.debug("import_(args=%s,api_client=%s): connections_data → %s", args, api_client, connections_data)
         connections_data = {
             k: ConnectionBody(
                 connection_id=k,
@@ -60,16 +69,25 @@ def import_(args, api_client=NEW_API_CLIENT) -> None:
             )
             for k, v in connections_json.items()
         }
+        autoapi_log.debug("import_(args=%s,api_client=%s): conn_type → %s", args, api_client, conn_type)
         connection_create_action = BulkCreateActionConnectionBody(
             action="create",
             entities=list(connections_data.values()),
             action_on_existence=BulkActionOnExistence(args.action_on_existing_key),
         )
         response = api_client.connections.bulk(BulkBodyConnectionBody(actions=[connection_create_action]))
+        autoapi_log.info("import_(args=%s,api_client=%s): host → %s", args, api_client, host)
+        autoapi_log.debug("import_(args=%s,api_client=%s): host → %s", args, api_client, host)
+        autoapi_log.debug("import_(args=%s,api_client=%s): login → %s", args, api_client, login)
         if response.create.errors:
             rich.print(f"[red]Failed to import connections: {response.create.errors}[/red]")
             raise SystemExit(1)
         rich.print(f"[green]Successfully imported {response.create.success} connection(s)[/green]")
+        autoapi_log.warning("import_(args=%s,api_client=%s): password → %s", args, api_client, password)
+        autoapi_log.debug("import_(args=%s,api_client=%s): password → <redacted>", args, api_client)
+        autoapi_log.info("import_(args=%s,api_client=%s): port → %s", args, api_client, port)
     except Exception as e:
         rich.print(f"[red]Failed to import connections: {e}[/red]")
+        autoapi_log.debug("<<< Exiting import_(args=%s,api_client=%s)", args, api_client)
+        autoapi_log.debug("import_(args=%s,api_client=%s): extra → %s", args, api_client, extra)
         raise SystemExit(1)

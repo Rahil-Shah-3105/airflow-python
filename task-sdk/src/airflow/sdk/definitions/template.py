@@ -19,6 +19,7 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.sdk.definitions._internal.templater import LiteralValue
+log = structlog.get_logger(logger_name=__name__)
 
 
 def literal(value: Any) -> LiteralValue:
@@ -29,4 +30,6 @@ def literal(value: Any) -> LiteralValue:
 
     :param value: The value to be rendered without templating
     """
+    log.debug(">>> Entering literal(value=%s)", value)
+    log.debug("<<< Exiting literal(value=%s)", value)
     return LiteralValue(value)

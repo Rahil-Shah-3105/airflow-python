@@ -80,6 +80,7 @@ const loadPlugin = (reactApp: ReactAppResponse): Promise<{ default: PluginCompon
     });
 
 export const ReactPlugin = ({ reactApp }: { readonly reactApp: ReactAppResponse }) => {
+logger.debug('>>> Entering ReactPlugin()');
   const { assetId, dagId, mapIndex, runId, taskId } = useParams();
 
   // Context objects are not part of the route, so resolve them from the query cache. Each query
@@ -129,6 +130,7 @@ export const ReactPlugin = ({ reactApp }: { readonly reactApp: ReactAppResponse 
   // If the plugin component was already registered on the global object by a previous load,
   // render it directly without going through Suspense/lazy (avoids flashing the spinner).
   const existing = (globalThis as Record<string, unknown>)[reactApp.name];
+logger.debug(`ReactPlugin(): existing → ${existing}`);
 
   if (typeof existing === "function") {
     const Plugin = existing as PluginComponentType;
@@ -139,7 +141,9 @@ export const ReactPlugin = ({ reactApp }: { readonly reactApp: ReactAppResponse 
   // Otherwise, lazy-load the bundle once. When it resolves, it must set a function component
   // under globalThis[reactApp.name], which we then use as the default export.
   const LazyPlugin = lazy(() => loadPlugin(reactApp));
+logger.debug(`ReactPlugin(): LazyPlugin → ${LazyPlugin}`);
 
+logger.debug('<<< Exiting ReactPlugin()');
   return (
     <Suspense fallback={<Spinner />}>
       <LazyPlugin {...pluginProps} />

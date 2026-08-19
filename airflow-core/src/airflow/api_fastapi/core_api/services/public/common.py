@@ -35,17 +35,24 @@ from airflow.api_fastapi.core_api.datamodels.common import (
     BulkUpdateAction,
     T,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BulkService(Generic[T], ABC):
     """Base class for bulk service operations."""
 
     def __init__(self, session: Session, request: BulkBody[T]):
+        autoapi_log.debug(">>> Entering __init__(session=%s,request=%s)", session, request)
+        autoapi_log.debug("__init__(self=%s,session=%s,request=%s): self.session → %s", self, session, request, self.session)
+        autoapi_log.debug("__init__(self=%s,session=%s,request=%s): self.request → %s", self, session, request, self.request)
         self.session = session
         self.request = request
+        autoapi_log.debug("<<< Exiting __init__(session=%s,request=%s)", session, request)
 
     def handle_request(self) -> BulkResponse:
         """Handle request for bulk actions."""
+        autoapi_log.debug(">>> Entering handle_request()")
         results: dict[str, BulkActionResponse] = {}
 
         for action in self.request.actions:
@@ -59,21 +66,28 @@ class BulkService(Generic[T], ABC):
             elif action.action == BulkAction.DELETE:
                 self.handle_bulk_delete(action, results[action.action.value])
 
+        autoapi_log.debug("<<< Exiting handle_request()")
         return BulkResponse(**results)
 
     @abstractmethod
     def handle_bulk_create(self, action: BulkCreateAction[T], results: BulkActionResponse) -> None:
         """Bulk create entities."""
+        autoapi_log.debug(">>> Entering handle_bulk_create(action=%s,results=%s)", action, results)
+        autoapi_log.debug("<<< Exiting handle_bulk_create(action=%s,results=%s)", action, results)
         raise NotImplementedError
 
     @abstractmethod
     def handle_bulk_update(self, action: BulkUpdateAction[T], results: BulkActionResponse) -> None:
         """Bulk update entities."""
+        autoapi_log.debug(">>> Entering handle_bulk_update(action=%s,results=%s)", action, results)
+        autoapi_log.debug("<<< Exiting handle_bulk_update(action=%s,results=%s)", action, results)
         raise NotImplementedError
 
     @abstractmethod
     def handle_bulk_delete(self, action: BulkDeleteAction[T], results: BulkActionResponse) -> None:
         """Bulk delete entities."""
+        autoapi_log.debug(">>> Entering handle_bulk_delete(action=%s,results=%s)", action, results)
+        autoapi_log.debug("<<< Exiting handle_bulk_delete(action=%s,results=%s)", action, results)
         raise NotImplementedError
 
     @staticmethod

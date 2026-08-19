@@ -23,6 +23,8 @@ from functools import cached_property
 from airflow.providers.amazon.aws.hooks.sqs import SqsHook
 from airflow.providers.amazon.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
+import logging
+log = logging.getLogger(__name__)
 
 
 class SqsNotifier(BaseNotifier):
@@ -83,10 +85,16 @@ class SqsNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> SqsHook:
         """Amazon SQS Hook (cached)."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
+        log.debug("notify(self=%s,context=%s): message_body → %s", self, context, message_body)
         return SqsHook(aws_conn_id=self.aws_conn_id, region_name=self.region_name)
 
     def notify(self, context):
         """Publish the notification message to Amazon SQS queue."""
+        log.debug(">>> Entering notify(context=%s)", context)
+        log.debug("notify(self=%s,context=%s): delay_seconds → %s", self, context, delay_seconds)
+        log.debug("notify(self=%s,context=%s): queue_url → %s", self, context, queue_url)
         self.hook.send_message(
             queue_url=self.queue_url,
             message_body=self.message_body,
@@ -97,6 +105,10 @@ class SqsNotifier(BaseNotifier):
 
     async def async_notify(self, context):
         """Publish the notification message to Amazon SQS queue (async)."""
+        log.debug(">>> Entering async_notify(context=%s)", context)
+        log.debug("async_notify(self=%s,context=%s): delay_seconds → %s", self, context, delay_seconds)
+        log.debug("async_notify(self=%s,context=%s): message_attributes → %s", self, context, message_attributes)
+        log.debug("async_notify(self=%s,context=%s): queue_url → %s", self, context, queue_url)
         await self.hook.asend_message(
             queue_url=self.queue_url,
             message_body=self.message_body,
@@ -104,6 +116,8 @@ class SqsNotifier(BaseNotifier):
             message_attributes=self.message_attributes,
             message_group_id=self.message_group_id,
         )
+        log.debug("async_notify(self=%s,context=%s): message_body → %s", self, context, message_body)
 
+        log.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_sqs_notification = SqsNotifier

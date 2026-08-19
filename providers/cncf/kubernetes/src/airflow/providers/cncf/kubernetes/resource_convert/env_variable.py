@@ -19,6 +19,8 @@ from __future__ import annotations
 from kubernetes.client import models as k8s
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 def convert_env_vars(env_vars) -> list[k8s.V1EnvVar]:
@@ -28,12 +30,15 @@ def convert_env_vars(env_vars) -> list[k8s.V1EnvVar]:
     :param env_vars:
     :return:
     """
+    log.debug(">>> Entering convert_env_vars(env_vars=%s)", env_vars)
     if isinstance(env_vars, dict):
         res = []
+        log.debug("convert_env_vars(env_vars=%s): res → %s", env_vars, res)
         for k, v in env_vars.items():
             res.append(k8s.V1EnvVar(name=k, value=v))
         return res
     if isinstance(env_vars, list):
         if all([isinstance(e, k8s.V1EnvVar) for e in env_vars]):
+            log.debug("<<< Exiting convert_env_vars(env_vars=%s)", env_vars)
             return env_vars
     raise AirflowException(f"Expected dict or list of V1EnvVar, got {type(env_vars)}")

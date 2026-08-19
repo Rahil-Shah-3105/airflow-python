@@ -24,12 +24,14 @@ import { Dialog, Toaster } from "src/components/ui";
 import { useAddVariable } from "src/queries/useAddVariable";
 
 import VariableForm, { type VariableBody } from "./VariableForm";
+const logger = console;
 
 type Props = {
   readonly disabled: boolean;
 };
 
 const AddVariableButton = ({ disabled }: Props) => {
+logger.debug(`>>> Entering AddVariableButton(disabled=${disabled})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { addVariable, error, isPending, setError } = useAddVariable({
@@ -44,10 +46,13 @@ const AddVariableButton = ({ disabled }: Props) => {
   };
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setError(undefined);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug(`<<< Exiting AddVariableButton(disabled=${disabled})`);
   return (
     <>
       <Toaster />

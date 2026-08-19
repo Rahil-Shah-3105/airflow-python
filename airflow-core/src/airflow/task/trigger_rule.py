@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from enum import Enum
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TriggerRule(str, Enum):
@@ -40,12 +42,18 @@ class TriggerRule(str, Enum):
     @classmethod
     def is_valid(cls, trigger_rule: str) -> bool:
         """Validate a trigger rule."""
+        autoapi_log.debug(">>> Entering is_valid(trigger_rule=%s)", trigger_rule)
+        autoapi_log.debug("<<< Exiting is_valid(trigger_rule=%s)", trigger_rule)
         return trigger_rule in cls.all_triggers()
 
     @classmethod
     def all_triggers(cls) -> set[str]:
         """Return all trigger rules."""
+        autoapi_log.debug(">>> Entering all_triggers()")
+        autoapi_log.debug("<<< Exiting all_triggers()")
         return set(cls.__members__.values())
 
     def __str__(self) -> str:
+        autoapi_log.debug(">>> Entering __str__()")
+        autoapi_log.debug("<<< Exiting __str__()")
         return self.value

@@ -20,12 +20,17 @@ from __future__ import annotations
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 def insert_content(file_path: Path, content: list[str], header: str, footer: str, file_name: str):
+    logger.debug(">>> Entering insert_content(file_path=%s,content=%s,header=%s,footer=%s,file_name=%s)", file_path, content, header, footer, file_name)
     text = file_path.read_text().splitlines(keepends=True)
+    logger.debug("insert_content(file_path=%s,content=%s,header=%s,footer=%s,file_name=%s): text → %s", file_path, content, header, footer, file_name, text)
     replacing = False
     result: list[str] = []
+    logger.debug("insert_content(file_path=%s,content=%s,header=%s,footer=%s,file_name=%s): replacing → %s", file_path, content, header, footer, file_name, replacing)
     for line in text:
         if line.startswith(f"{header}{file_name}"):
             replacing = True
@@ -36,6 +41,7 @@ def insert_content(file_path: Path, content: list[str], header: str, footer: str
         if not replacing:
             result.append(line)
     file_path.write_text("".join(result))
+    logger.debug("<<< Exiting insert_content(file_path=%s,content=%s,header=%s,footer=%s,file_name=%s)", file_path, content, header, footer, file_name)
 
 
 if __name__ == "__main__":

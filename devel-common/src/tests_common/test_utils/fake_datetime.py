@@ -18,10 +18,14 @@
 from __future__ import annotations
 
 from datetime import datetime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class FakeDatetime(datetime):
     """A fake replacement for datetime that can be mocked for testing."""
 
     def __new__(cls, *args, **kwargs):
+        autoapi_log.debug(">>> Entering __new__()")
+        autoapi_log.debug("<<< Exiting __new__()")
         return datetime.__new__(datetime, *args, **kwargs)

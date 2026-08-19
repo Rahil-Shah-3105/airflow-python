@@ -16,6 +16,7 @@
 // under the License.
 
 package logging
+import logritelog "log"
 
 import (
 	"context"
@@ -29,32 +30,38 @@ type TeeLogger struct {
 }
 
 func NewTeeLogger(handlers ...slog.Handler) *TeeLogger {
+	logritelog.Default().Printf(">>> Entering NewTeeLogger(handlers=%v)", handlers)
 	return &TeeLogger{
 		handlers: handlers,
 	}
 }
 
 func (t *TeeLogger) Enabled(ctx context.Context, level slog.Level) bool {
+	logritelog.Default().Printf(">>> Entering Enabled(ctx=%v,level=%v)", ctx, level)
 	for _, handler := range t.handlers {
 		if handler.Enabled(ctx, level) {
 			return true
 		}
 	}
 
+	logritelog.Default().Printf("<<< Exiting Enabled(ctx=%v,level=%v)", ctx, level)
 	return false
 }
 
 func (t *TeeLogger) Handle(ctx context.Context, record slog.Record) error {
+	logritelog.Default().Printf(">>> Entering Handle(ctx=%v,record=%v)", ctx, record)
 	for _, handler := range t.handlers {
 		if err := handler.Handle(ctx, record); err != nil {
 			return err
 		}
 	}
 
+	logritelog.Default().Printf("<<< Exiting Handle(ctx=%v,record=%v)", ctx, record)
 	return nil
 }
 
 func (t *TeeLogger) WithAttrs(attrs []slog.Attr) slog.Handler {
+	logritelog.Default().Printf(">>> Entering WithAttrs(attrs=%v)", attrs)
 	ret := &TeeLogger{
 		handlers: make([]slog.Handler, len(t.handlers)),
 	}
@@ -62,10 +69,12 @@ func (t *TeeLogger) WithAttrs(attrs []slog.Attr) slog.Handler {
 		ret.handlers[k] = handler.WithAttrs(attrs)
 	}
 
+	logritelog.Default().Printf("<<< Exiting WithAttrs(attrs=%v)", attrs)
 	return ret
 }
 
 func (t *TeeLogger) WithGroup(name string) slog.Handler {
+	logritelog.Default().Printf(">>> Entering WithGroup(name=%v)", name)
 	ret := &TeeLogger{
 		handlers: make([]slog.Handler, len(t.handlers)),
 	}
@@ -73,5 +82,6 @@ func (t *TeeLogger) WithGroup(name string) slog.Handler {
 		ret.handlers[k] = handler.WithGroup(name)
 	}
 
+	logritelog.Default().Printf("<<< Exiting WithGroup(name=%v)", name)
 	return ret
 }

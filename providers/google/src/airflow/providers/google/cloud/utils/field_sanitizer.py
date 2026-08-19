@@ -102,6 +102,7 @@ from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.utils.log.logging_mixin import LoggingMixin
+log = structlog.get_logger(__name__)
 
 
 class GcpFieldSanitizerException(AirflowException):
@@ -118,12 +119,18 @@ class GcpBodyFieldSanitizer(LoggingMixin):
 
     def __init__(self, sanitize_specs: list[str]) -> None:
         super().__init__()
+        log.debug(">>> Entering __init__(sanitize_specs=%s)", sanitize_specs)
         self._sanitize_specs = sanitize_specs
+        log.debug("__init__(self=%s,sanitize_specs=%s): self._sanitize_specs → %s", self, sanitize_specs, self._sanitize_specs)
+        log.debug("<<< Exiting __init__(sanitize_specs=%s)", sanitize_specs)
 
     def _sanitize(self, dictionary, remaining_field_spec, current_path):
+        log.debug(">>> Entering _sanitize(dictionary=%s,remaining_field_spec=%s,current_path=%s)", dictionary, remaining_field_spec, current_path)
         field_split = remaining_field_spec.split(".", 1)
+        log.debug("_sanitize(self=%s,dictionary=%s,remaining_field_spec=%s,current_path=%s): field_split → %s", self, dictionary, remaining_field_spec, current_path, field_split)
         if len(field_split) == 1:
             field_name = field_split[0]
+            log.debug("_sanitize(self=%s,dictionary=%s,remaining_field_spec=%s,current_path=%s): field_name → %s", self, dictionary, remaining_field_spec, current_path, field_name)
             if field_name in dictionary:
                 self.log.info("Deleted %s [%s]", field_name, current_path)
                 del dictionary[field_name]
@@ -134,7 +141,9 @@ class GcpBodyFieldSanitizer(LoggingMixin):
         else:
             field_name = field_split[0]
             remaining_path = field_split[1]
+            log.debug("_sanitize(self=%s,dictionary=%s,remaining_field_spec=%s,current_path=%s): remaining_path → %s", self, dictionary, remaining_field_spec, current_path, remaining_path)
             child = dictionary.get(field_name)
+            log.debug("_sanitize(self=%s,dictionary=%s,remaining_field_spec=%s,current_path=%s): child → %s", self, dictionary, remaining_field_spec, current_path, child)
             if child is None:
                 self.log.debug(
                     "The field %s is missing in %s at the path %s. ", field_name, dictionary, current_path
@@ -158,8 +167,11 @@ class GcpBodyFieldSanitizer(LoggingMixin):
                     current_path,
                     child,
                 )
+                log.debug("<<< Exiting _sanitize(dictionary=%s,remaining_field_spec=%s,current_path=%s)", dictionary, remaining_field_spec, current_path)
 
     def sanitize(self, body) -> None:
         """Sanitizes the body according to specification."""
+        log.debug(">>> Entering sanitize(body=%s)", body)
         for elem in self._sanitize_specs:
+            log.debug("<<< Exiting sanitize(body=%s)", body)
             self._sanitize(body, elem, "")

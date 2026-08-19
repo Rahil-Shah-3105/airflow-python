@@ -25,6 +25,8 @@ from apprise import AppriseConfig, NotifyFormat, NotifyType
 from airflow.providers.apprise.hooks.apprise import AppriseHook
 from airflow.providers.apprise.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AppriseNotifier(BaseNotifier):
@@ -79,10 +81,15 @@ class AppriseNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> AppriseHook:
         """Apprise Hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AppriseHook(apprise_conn_id=self.apprise_conn_id)
 
     def notify(self, context):
         """Send a alert to a apprise configured service."""
+        logger.debug(">>> Entering notify(context=%s)", context)
+        logger.debug("notify(self=%s,context=%s): notify_type → %s", self, context, notify_type)
+        logger.debug("notify(self=%s,context=%s): body → %s", self, context, body)
         self.hook.notify(
             body=self.body,
             title=self.title,
@@ -93,9 +100,15 @@ class AppriseNotifier(BaseNotifier):
             interpret_escapes=self.interpret_escapes,
             config=self.config,
         )
+        logger.debug("notify(self=%s,context=%s): title → %s", self, context, title)
+        logger.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context):
         """Send a alert to a apprise configured service."""
+        logger.debug(">>> Entering async_notify(context=%s)", context)
+        logger.debug("async_notify(self=%s,context=%s): notify_type → %s", self, context, notify_type)
+        logger.debug("async_notify(self=%s,context=%s): body_format → %s", self, context, body_format)
+        logger.debug("async_notify(self=%s,context=%s): body → %s", self, context, body)
         await self.hook.async_notify(
             body=self.body,
             title=self.title,
@@ -106,6 +119,8 @@ class AppriseNotifier(BaseNotifier):
             interpret_escapes=self.interpret_escapes,
             config=self.config,
         )
+        logger.debug("async_notify(self=%s,context=%s): title → %s", self, context, title)
 
+        logger.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_apprise_notification = AppriseNotifier

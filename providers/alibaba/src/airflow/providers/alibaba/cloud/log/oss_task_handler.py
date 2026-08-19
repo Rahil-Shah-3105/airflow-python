@@ -34,6 +34,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attrs.define(kw_only=True)
@@ -46,7 +48,13 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
 
     def upload(self, path: os.PathLike | str, ti: RuntimeTI | None = None) -> None:
         """Upload the given log path to the remote storage."""
+        logger.debug(">>> Entering upload(path=%s,ti=%s)", path, ti)
+        logger.debug("upload(path=%s,ti=%s): relative_path → %s", path, ti, relative_path)
+        logger.debug("upload(path=%s,ti=%s): local_loc → %s", path, ti, local_loc)
+        logger.debug("upload(self=%s,path=%s,ti=%s): local_loc → %s", self, path, ti, local_loc)
+        logger.debug("upload(self=%s,path=%s,ti=%s): relative_path → %s", self, path, ti, relative_path)
         path = Path(path)
+        logger.debug("upload(path=%s,ti=%s): path → %s", path, ti, path)
         if path.is_absolute():
             local_loc = path
             relative_path = str(path.relative_to(self.base_log_folder))
@@ -55,27 +63,39 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
             relative_path = str(path)
 
         if local_loc.is_file():
+            logger.debug("upload(path=%s,ti=%s): has_uploaded → %s", path, ti, has_uploaded)
+            logger.debug("upload(path=%s,ti=%s): log → %s", path, ti, log)
+            logger.debug("upload(self=%s,path=%s,ti=%s): log → %s", self, path, ti, log)
+            logger.debug("upload(self=%s,path=%s,ti=%s): has_uploaded → %s", self, path, ti, has_uploaded)
             # read log and remove old logs to get just the latest additions
             log = local_loc.read_text()
             has_uploaded = self.oss_write(log, relative_path)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
+                logger.debug("<<< Exiting upload(path=%s,ti=%s)", path, ti)
 
     @cached_property
     def base_folder(self):
+        logger.debug(">>> Entering base_folder()")
         (_, base_folder) = OSSHook.parse_oss_url(self.remote_base)
+        logger.debug("<<< Exiting base_folder()")
         return base_folder
 
     @cached_property
     def bucket_name(self):
+        logger.debug(">>> Entering bucket_name()")
         (bucket_name, _) = OSSHook.parse_oss_url(self.remote_base)
+        logger.debug("<<< Exiting bucket_name()")
         return bucket_name
 
     @cached_property
     def hook(self):
+        logger.debug(">>> Entering hook()")
         remote_conn_id = conf.get("logging", "REMOTE_LOG_CONN_ID")
+        logger.debug("hook(self=%s): remote_conn_id → %s", self, remote_conn_id)
         self.log.info("remote_conn_id: %s", remote_conn_id)
         try:
+            logger.debug("<<< Exiting hook()")
             return OSSHook(oss_conn_id=remote_conn_id)
         except Exception as e:
             self.log.exception(e)
@@ -87,12 +107,15 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
             )
 
     def read(self, relative_path, ti: RuntimeTI) -> tuple[LogSourceInfo, LogMessages | None]:
+        logger.debug(">>> Entering read(relative_path=%s,ti=%s)", relative_path, ti)
         logs: list[str] = []
         messages = [relative_path]
+        logger.debug("read(self=%s,relative_path=%s,ti=%s): messages → %s", self, relative_path, ti, messages)
 
         if self.oss_log_exists(relative_path):
             logs.append(self.oss_read(relative_path, return_error=True))
             return messages, logs
+        logger.debug("<<< Exiting read(relative_path=%s,ti=%s)", relative_path, ti)
         return messages, None
 
     def oss_log_exists(self, remote_log_location):
@@ -102,9 +125,14 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         :param remote_log_location: log's location in remote storage
         :return: True if location exists else False
         """
+        logger.debug(">>> Entering oss_log_exists(remote_log_location=%s)", remote_log_location)
         oss_remote_log_location = f"{self.base_folder}/{remote_log_location}"
+        logger.debug("oss_log_exists(self=%s,remote_log_location=%s): oss_remote_log_location → %s", self, remote_log_location, oss_remote_log_location)
+        logger.debug("oss_log_exists(remote_log_location=%s): oss_remote_log_location → %s", remote_log_location, oss_remote_log_location)
         with contextlib.suppress(Exception):
+            logger.error("Exception in oss_log_exists(remote_log_location=%s)", remote_log_location, exc_info=True)
             return self.hook.key_exist(self.bucket_name, oss_remote_log_location)
+        logger.debug("<<< Exiting oss_log_exists(remote_log_location=%s)", remote_log_location)
         return False
 
     def oss_read(self, remote_log_location, return_error=False):
@@ -115,15 +143,19 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         :param return_error: if True, returns a string error message if an
             error occurs. Otherwise, returns '' when an error occurs.
         """
+        logger.debug(">>> Entering oss_read(remote_log_location=%s,return_error=%s)", remote_log_location, return_error)
         oss_remote_log_location = f"{self.base_folder}/{remote_log_location}"
+        logger.debug("oss_read(self=%s,remote_log_location=%s,return_error=%s): oss_remote_log_location → %s", self, remote_log_location, return_error, oss_remote_log_location)
         try:
             self.log.info("read remote log: %s", oss_remote_log_location)
             return self.hook.read_key(self.bucket_name, oss_remote_log_location)
         except Exception:
             msg = f"Could not read logs from {oss_remote_log_location}"
+            logger.debug("oss_read(self=%s,remote_log_location=%s,return_error=%s): msg → %s", self, remote_log_location, return_error, msg)
             self.log.exception(msg)
             # return error if needed
             if return_error:
+                logger.debug("<<< Exiting oss_read(remote_log_location=%s,return_error=%s)", remote_log_location, return_error)
                 return msg
 
     def oss_write(self, log, remote_log_location, append=True) -> bool:
@@ -136,10 +168,14 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
             the new log is appended to any existing logs.
         :return: whether the log is successfully written to remote location or not.
         """
+        logger.debug(">>> Entering oss_write(log=%s,remote_log_location=%s,append=%s)", log, remote_log_location, append)
         oss_remote_log_location = f"{self.base_folder}/{remote_log_location}"
+        logger.debug("oss_write(self=%s,log=%s,remote_log_location=%s,append=%s): oss_remote_log_location → %s", self, log, remote_log_location, append, oss_remote_log_location)
         pos = 0
+        logger.debug("oss_write(self=%s,log=%s,remote_log_location=%s,append=%s): pos → %s", self, log, remote_log_location, append, pos)
         if append and self.oss_log_exists(remote_log_location):
             head = self.hook.head_key(self.bucket_name, oss_remote_log_location)
+            logger.debug("oss_write(self=%s,log=%s,remote_log_location=%s,append=%s): head → %s", self, log, remote_log_location, append, head)
             pos = head.content_length
         self.log.info("log write pos is: %s", pos)
         try:
@@ -153,6 +189,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
                 append,
             )
             return False
+        logger.debug("<<< Exiting oss_write(log=%s,remote_log_location=%s,append=%s)", log, remote_log_location, append)
         return True
 
 
@@ -196,20 +233,27 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
     def set_context(self, ti):
         """Set the context of the handler."""
         super().set_context(ti)
+        logger.debug(">>> Entering set_context(ti=%s)", ti)
         # Local location and remote location is needed to open and
         # upload local log file to OSS remote storage.
         self.log_relative_path = self._render_filename(ti, ti.try_number)
+        logger.debug("set_context(ti=%s): self.log_relative_path → %s", ti, self.log_relative_path)
         self.upload_on_close = not ti.raw
+        logger.debug("set_context(self=%s,ti=%s): self.upload_on_close → %s", self, ti, self.upload_on_close)
 
         self.ti = ti
+        logger.debug("set_context(self=%s,ti=%s): self.ti → %s", self, ti, self.ti)
         # Clear the file first so that duplicate data is not uploaded
         # when reusing the same path (e.g. with rescheduled sensors)
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
+                logger.error("Exception in set_context(ti=%s)", ti, exc_info=True)
                 pass
+                logger.debug("<<< Exiting set_context(ti=%s)", ti)
 
     def close(self):
         """Close and upload local log file to remote storage OSS."""
+        logger.debug(">>> Entering close()")
         # When application exit, system shuts down all handlers by
         # calling close method. Here we check if logger is already
         # closed to prevent uploading the log to remote storage multiple
@@ -220,6 +264,7 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
         super().close()
 
         if not self.upload_on_close:
+            logger.debug("<<< Exiting close()")
             return
 
         if hasattr(self, "ti"):
@@ -227,6 +272,7 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
 
         # Mark closed so we don't double write if close is called twice
         self.closed = True
+        logger.debug("close(self=%s): self.closed → %s", self, self.closed)
 
     def _read(self, ti, try_number, metadata=None):
         """
@@ -239,11 +285,15 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
         :param metadata: log metadata,
                          can be used for steaming log reading and auto-tailing.
         """
+        logger.debug(">>> Entering _read(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         # Explicitly getting log relative path is necessary as the given
         # task instance might be different from task instance passed in
         # set_context method.
         log_relative_path = self._render_filename(ti, try_number)
+        logger.debug("_read(self=%s,ti=%s,try_number=%s,metadata=%s): log_relative_path → %s", self, ti, try_number, metadata, log_relative_path)
+        logger.debug("_read(ti=%s,try_number=%s,metadata=%s): log_relative_path → %s", ti, try_number, metadata, log_relative_path)
         remote_loc = log_relative_path
+        logger.debug("_read(self=%s,ti=%s,try_number=%s,metadata=%s): remote_loc → %s", self, ti, try_number, metadata, remote_loc)
 
         if not self.io.oss_log_exists(remote_loc):
             return super()._read(ti, try_number, metadata)
@@ -251,5 +301,8 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
         # local machine even if there are errors reading remote logs, as
         # returned remote_log will contain error messages.
         remote_log = self.io.oss_read(remote_loc, return_error=True)
+        logger.debug("_read(self=%s,ti=%s,try_number=%s,metadata=%s): remote_log → %s", self, ti, try_number, metadata, remote_log)
         log = f"*** Reading remote log from {remote_loc}.\n{remote_log}\n"
+        logger.debug("_read(self=%s,ti=%s,try_number=%s,metadata=%s): log → %s", self, ti, try_number, metadata, log)
+        logger.debug("<<< Exiting _read(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         return log, {"end_of_log": True}

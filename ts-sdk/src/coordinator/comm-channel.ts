@@ -33,6 +33,7 @@ import { encodeRequest, encodeResponse, FrameReader, type Frame } from "./frames
 import { connectTcp } from "./tcp-connect.js";
 import { Deferred } from "./deferred.js";
 import type { LogChannel } from "./log-channel.js";
+const logger = console;
 
 /** What `CommChannel.connect` resolves to: the live channel plus the
  *  supervisor's first frame (StartupDetails / DagFileParseRequest),
@@ -68,8 +69,10 @@ export class CommChannel {
   private readonly greeting = new Deferred<Frame>();
 
   private constructor(sock: Socket, logs: LogChannel | null) {
+	logger.debug(`>>> Entering constructor(sock=${sock},logs=${logs})`);
     this.sock = sock;
     this.logs = logs;
+	logger.debug(`constructor(sock=${sock},logs=${logs}): sock → ${sock}`);
     // A `new Socket()` (from `connectTcp`) starts paused: it buffers
     // inbound bytes and emits no `data` until a listener attaches
     // and flips it to flowing. Attaching synchronously here — same
@@ -77,27 +80,37 @@ export class CommChannel {
     // read, and as the only reader — loses nothing, double-reads
     // nothing.
     sock.on("data", (chunk) => this.handleData(chunk));
+	logger.debug(`constructor(sock=${sock},logs=${logs}): this.sock → ${this.sock}`);
+	logger.debug(`constructor(sock=${sock},logs=${logs}): this.logs → ${this.logs}`);
     sock.on("close", () => this.handleClose(null));
     sock.on("error", (err) => this.handleClose(err));
+	logger.debug(`<<< Exiting constructor(sock=${sock},logs=${logs})`);
   }
 
   /** Connect and wait for the supervisor's greeting; rejects if the
    *  socket dies before it arrives. */
   static async connect(addr: string, logs: LogChannel | null = null): Promise<CommConnection> {
+	logger.debug(`>>> Entering connect(addr=${addr},logs=${logs})`);
     const sock = await connectTcp(addr);
+	logger.debug(`connect(addr=${addr},logs=${logs}): sock → ${sock}`);
     const channel = new CommChannel(sock, logs);
+	logger.debug(`connect(addr=${addr},logs=${logs}): channel → ${channel}`);
     const firstFrame = await channel.greeting.promise;
+	logger.debug(`<<< Exiting connect(addr=${addr},logs=${logs})`);
     return { channel, firstFrame };
   }
 
   /** Send a request to the supervisor and await its matching response. */
   async request(body: unknown, opts: RequestOptions = {}): Promise<Frame> {
     if (this.closed) {
+	logger.debug(`>>> Entering request(body=${body},opts=${opts})`);
       throw this.closeError ?? new Error("Comm channel closed");
     }
 
     const id = this.nextId++;
+	logger.debug(`request(body=${body},opts=${opts}): id → ${id}`);
     const type = describeFrameType(body);
+	logger.debug(`request(body=${body},opts=${opts}): type → ${type}`);
     const timeoutMs = opts.timeoutMs ?? COORDINATOR_REQUEST_TIMEOUT_MS;
 
     // A reply that times out on its own and removes its pending entry once done.
@@ -108,6 +121,7 @@ export class CommChannel {
       )
       .onSettle(() => this.pendingReplies.delete(id));
 
+	logger.debug(`request(body=${body},opts=${opts}): reply → ${reply}`);
     // How the reply gets fulfilled: the reader matches this id and calls us.
     this.pendingReplies.set(id, (frame) => {
       this.logs?.debug("Response received", {
@@ -128,6 +142,7 @@ export class CommChannel {
       reply.reject(err as Error);
     }
 
+	logger.debug(`<<< Exiting request(body=${body},opts=${opts})`);
     return reply.promise;
   }
 
@@ -166,17 +181,20 @@ export class CommChannel {
       done.reject(err as Error);
     }
 
+	logger.debug(`<<< Exiting sendResponse(id=${id},body=${body},error=${error},opts=${opts})`);
     return done.promise;
   }
 
   async close(): Promise<void> {
     return new Promise((resolve) => {
+	logger.debug('>>> Entering close()');
       if (this.closed) {
         resolve();
         return;
       }
       this.sock.end(() => resolve());
     });
+	logger.debug('<<< Exiting close()');
   }
 
   // -- internals --
@@ -186,6 +204,7 @@ export class CommChannel {
     try {
       frames = this.reader.push(chunk);
     } catch (err) {
+	logger.debug(`>>> Entering handleData(chunk=${chunk})`);
       // Frame decode failure — protocol violation or socket
       // corruption. Surface it so it's not a silent dropped chunk.
       this.logs?.error("Frame decode failed", {
@@ -199,6 +218,7 @@ export class CommChannel {
       this.logs?.debug("Handling frame", { id: frame.id });
       this.route(frame);
     }
+	logger.debug(`<<< Exiting handleData(chunk=${chunk})`);
   }
 
   private route(frame: Frame): void {
@@ -209,16 +229,19 @@ export class CommChannel {
     // can never collide with a pending request.
     const pending = this.pendingReplies.get(frame.id);
     if (pending) {
+	logger.debug(`>>> Entering route(frame=${frame})`);
       this.pendingReplies.delete(frame.id);
       pending(frame);
       return;
     }
     this.deliverSupervisorFrame(frame);
+	logger.debug(`<<< Exiting route(frame=${frame})`);
   }
 
   private deliverSupervisorFrame(frame: Frame): void {
     // The supervisor's only unprompted frame is the greeting.
     if (!this.greeting.settled) {
+	logger.debug(`>>> Entering deliverSupervisorFrame(frame=${frame})`);
       this.greeting.resolve(frame);
       return;
     }
@@ -229,13 +252,16 @@ export class CommChannel {
       id: frame.id,
       type: describeFrameType(frame.body),
     });
+	logger.debug(`<<< Exiting deliverSupervisorFrame(frame=${frame})`);
   }
 
   private handleClose(err: Error | null): void {
     if (this.closed) return;
     this.closed = true;
     this.closeError = err;
+	logger.debug(`handleClose(err=${err}): this.closed → ${this.closed}`);
     if (err) {
+	logger.debug(`>>> Entering handleClose(err=${err})`);
       this.logs?.warning("Comm channel closed with error", {
         error: err.message,
         pending_replies: this.pendingReplies.size,
@@ -245,6 +271,7 @@ export class CommChannel {
     // after it, a no-op — the Deferred settles at most once, so no
     // guard is needed here.
     this.greeting.reject(err ?? new Error("Comm channel closed before first frame"));
+	logger.debug(`handleClose(err=${err}): this.closeError → ${this.closeError}`);
     for (const [, resolver] of this.pendingReplies) {
       resolver({
         id: -1,
@@ -254,12 +281,15 @@ export class CommChannel {
       });
     }
     this.pendingReplies.clear();
+	logger.debug(`<<< Exiting handleClose(err=${err})`);
   }
 }
 
 function describeFrameType(body: unknown): string {
   if (body && typeof body === "object" && "type" in body) {
+	logger.debug(`>>> Entering describeFrameType(body=${body})`);
     const t = (body as { type?: unknown }).type;
+	logger.debug(`<<< Exiting describeFrameType(body=${body})`);
     if (typeof t === "string") return t;
   }
   return "unknown";

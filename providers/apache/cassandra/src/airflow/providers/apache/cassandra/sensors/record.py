@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class CassandraRecordSensor(BaseSensorOperator):
@@ -69,6 +71,9 @@ class CassandraRecordSensor(BaseSensorOperator):
         self.keys = keys
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Sensor check existence of record: %s", self.keys)
         hook = CassandraHook(self.cassandra_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return hook.record_exists(self.table, self.keys)

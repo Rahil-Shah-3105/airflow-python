@@ -32,6 +32,8 @@ from sqlalchemy.sql import text
 
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import ignore_sqlite_value_error
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "7582ea3f3dd5"
@@ -43,7 +45,9 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Make bundle_name not nullable."""
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
     if dialect_name == "postgresql":
         op.execute(
             text("""

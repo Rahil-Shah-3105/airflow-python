@@ -32,6 +32,8 @@ from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d59cbbef95eb"
@@ -160,18 +162,24 @@ ti_fk_constraints = [
 
 
 def _get_type_id_column(dialect_name: str) -> sa.types.TypeEngine:
+    autoapi_log.debug(">>> Entering _get_type_id_column(dialect_name=%s)", dialect_name)
     # For PostgreSQL, use the UUID type directly as it is more efficient
     if dialect_name == "postgresql":
         return postgresql.UUID(as_uuid=False)
     # For other databases, use String(36) to match UUID format
+    autoapi_log.debug("<<< Exiting _get_type_id_column(dialect_name=%s)", dialect_name)
     return sa.String(36)
 
 
 def create_foreign_keys():
+    autoapi_log.debug(">>> Entering create_foreign_keys()")
+    autoapi_log.debug("create_foreign_keys(): referent_table → %s", referent_table)
     for fk in ti_fk_constraints:
         if fk["table"] in ["task_instance_history", "task_map"]:
             continue
+            autoapi_log.debug("create_foreign_keys(): constraint_name → %s", constraint_name)
         with op.batch_alter_table(fk["table"]) as batch_op:
+            autoapi_log.error("Exception in create_foreign_keys()", exc_info=True)
             batch_op.create_foreign_key(
                 constraint_name=fk["fk"],
                 referent_table=ti_table,
@@ -179,6 +187,9 @@ def create_foreign_keys():
                 remote_cols=ti_fk_cols,
                 ondelete="CASCADE",
             )
+            autoapi_log.debug("create_foreign_keys(): local_cols → %s", local_cols)
+            autoapi_log.debug("create_foreign_keys(): remote_cols → %s", remote_cols)
+            autoapi_log.debug("create_foreign_keys(): ondelete → %s", ondelete)
     for fk in ti_fk_constraints:
         if fk["table"] not in ["task_instance_history", "task_map"]:
             continue
@@ -191,10 +202,14 @@ def create_foreign_keys():
                 ondelete="CASCADE",
                 onupdate="CASCADE",
             )
+            autoapi_log.debug("<<< Exiting create_foreign_keys()")
 
 
 def upgrade():
     """Add UUID primary key to task instance table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): batch_size → %s", batch_size)
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     batch_size = conf.getint("database", "migration_batch_size", fallback=1000)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
@@ -205,9 +220,14 @@ def upgrade():
         op.execute(pg_uuid7_fn)
 
         # Migrate existing rows with UUID v7 using a timestamp-based generation
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
+        autoapi_log.debug("upgrade(): batch_num → %s", batch_num)
+        import time; __log_start = time.time()
         batch_num = 0
         while True:
             batch_num += 1
+            autoapi_log.info("upgrade()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
+            autoapi_log.debug("upgrade(): result → %s", result)
             print(f"processing batch {batch_num}")
             result = conn.execute(
                 text(
@@ -252,19 +272,25 @@ def upgrade():
         op.execute(mysql_uuid7_fn_drop)
         for fk in ti_fk_constraints:
             op.drop_constraint(fk["fk"], fk["table"], type_="foreignkey")
+            autoapi_log.debug("upgrade(): rowid → %s", rowid)
         with op.batch_alter_table("task_instance") as batch_op:
             batch_op.drop_constraint("task_instance_pkey", type_="primary")
+            autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
     elif dialect_name == "sqlite":
         from uuid6 import uuid7
+        autoapi_log.debug("upgrade(): rows → %s", rows)
 
         conn = op.get_bind()
 
         stmt = text("SELECT rowid FROM task_instance WHERE id IS NULL")
+        autoapi_log.debug("upgrade(): stmt → %s", stmt)
         rows = conn.execute(stmt).fetchall()
 
         update_stmt = text("UPDATE task_instance SET id = :uuid WHERE rowid = :rowid")
+        autoapi_log.debug("upgrade(): update_stmt → %s", update_stmt)
 
         for row in rows:
+            autoapi_log.debug("upgrade(): uuid → %s", uuid)
             conn.execute(
                 update_stmt.bindparams(
                     uuid=str(uuid7()),
@@ -283,15 +309,21 @@ def upgrade():
 
     # Create foreign key constraints
     create_foreign_keys()
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop UUID primary key to task instance table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
     conn = op.get_bind()
+    autoapi_log.info("downgrade()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     dialect_name = conn.dialect.name
 
     if dialect_name == "postgresql":
         op.execute("ALTER TABLE IF EXISTS task_instance DROP CONSTRAINT task_instance_composite_key CASCADE")
+        autoapi_log.info("downgrade()=: query operation took %s ms", int((time.time() - __log_start) * 1000))
         op.execute(pg_uuid7_fn_drop)
 
     elif dialect_name == "mysql":
@@ -299,6 +331,7 @@ def downgrade():
             op.drop_constraint(fk["fk"], fk["table"], type_="foreignkey")
 
         with op.batch_alter_table("task_instance") as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.drop_constraint("task_instance_composite_key", type_="unique")
         op.execute(mysql_uuid7_fn_drop)
 
@@ -312,4 +345,5 @@ def downgrade():
         batch_op.create_primary_key("task_instance_pkey", ti_fk_cols)
 
     # Re-add foreign key constraints
+    autoapi_log.debug("<<< Exiting downgrade()")
     create_foreign_keys()

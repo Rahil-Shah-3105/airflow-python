@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,9 +28,11 @@ type Props = {
 };
 
 export const AddAssetStateStoreButton = ({ assetId }: Props) => {
+logger.debug(`>>> Entering AddAssetStateStoreButton(assetId=${assetId})`);
   const { t: translate } = useTranslation("assets");
   const { onClose, onOpen, open } = useDisclosure();
 
+logger.debug(`<<< Exiting AddAssetStateStoreButton(assetId=${assetId})`);
   return (
     <>
       <Button onClick={onOpen}>

@@ -29,6 +29,8 @@ from airflow.timetables.base import DagRunInfo, DataInterval, Timetable
 
 if TYPE_CHECKING:
     from airflow.timetables.base import TimeRestriction
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 Delta = datetime.timedelta | relativedelta
 
@@ -49,6 +51,14 @@ class _DataIntervalTimetable(Timetable):
         This is called when ``catchup=False``. See docstring of subclasses for
         exact skipping behaviour of a schedule.
         """
+        autoapi_log.debug(">>> Entering _skip_to_latest(earliest=%s)", earliest)
+        autoapi_log.debug("_skip_to_latest(earliest=%s): last_start → %s", earliest, last_start)
+        autoapi_log.debug("_skip_to_latest(earliest=%s): current_time → %s", earliest, current_time)
+        autoapi_log.debug("_skip_to_latest(self=%s,earliest=%s): current_time → %s", self, earliest, current_time)
+        autoapi_log.debug("_skip_to_latest(self=%s,earliest=%s): last_start → %s", self, earliest, last_start)
+        autoapi_log.debug("_skip_to_latest(earliest=%s): new_start → %s", earliest, new_start)
+        autoapi_log.debug("_skip_to_latest(self=%s,earliest=%s): new_start → %s", self, earliest, new_start)
+        autoapi_log.debug("<<< Exiting _skip_to_latest(earliest=%s)", earliest)
         raise NotImplementedError()
 
     def _align_to_next(self, current: DateTime) -> DateTime:
@@ -59,6 +69,8 @@ class _DataIntervalTimetable(Timetable):
         aligns to the declared time, if the given time does not align. If the
         schedule is not fixed (e.g. every hour), the given time is returned.
         """
+        autoapi_log.debug(">>> Entering _align_to_next(current=%s)", current)
+        autoapi_log.debug("<<< Exiting _align_to_next(current=%s)", current)
         raise NotImplementedError()
 
     def _align_to_prev(self, current: DateTime) -> DateTime:
@@ -73,14 +85,20 @@ class _DataIntervalTimetable(Timetable):
         DAG's schedule changes, this alternative would make the first scheduling
         after the schedule change remain the same.
         """
+        autoapi_log.debug(">>> Entering _align_to_prev(current=%s)", current)
+        autoapi_log.debug("<<< Exiting _align_to_prev(current=%s)", current)
         raise NotImplementedError()
 
     def _get_next(self, current: DateTime) -> DateTime:
         """Get the first schedule after the current time."""
+        autoapi_log.debug(">>> Entering _get_next(current=%s)", current)
+        autoapi_log.debug("<<< Exiting _get_next(current=%s)", current)
         raise NotImplementedError()
 
     def _get_prev(self, current: DateTime) -> DateTime:
         """Get the last schedule before the current time."""
+        autoapi_log.debug(">>> Entering _get_prev(current=%s)", current)
+        autoapi_log.debug("<<< Exiting _get_prev(current=%s)", current)
         raise NotImplementedError()
 
     def next_dagrun_info(
@@ -146,11 +164,19 @@ class CronDataIntervalTimetable(CronMixin, _DataIntervalTimetable):
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> Timetable:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("deserialize(data=%s): delta → %s", data, delta)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): delta → %s", cls, data, delta)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(data["expression"], parse_timezone(data["timezone"]))
 
     def serialize(self) -> dict[str, Any]:
         from airflow.serialization.encoders import encode_timezone
 
+        autoapi_log.debug(">>> Entering serialize()")
+        autoapi_log.debug("serialize(): delta → %s", delta)
+        autoapi_log.debug("serialize(self=%s): delta → %s", self, delta)
+        autoapi_log.debug("<<< Exiting serialize()")
         return {"expression": self._expression, "timezone": encode_timezone(self._timezone)}
 
     def _skip_to_latest(self, earliest: DateTime | None) -> DateTime:
@@ -167,6 +193,7 @@ class CronDataIntervalTimetable(CronMixin, _DataIntervalTimetable):
         current_time = coerce_datetime(utcnow())
         last_start = self._get_prev(current_time)
         next_start = self._get_next(last_start)
+        autoapi_log.debug("_skip_to_latest(earliest=%s): next_start → %s", earliest, next_start)
         if next_start == current_time:  # Current time is on interval boundary.
             new_start = last_start
         elif next_start > current_time:  # Current time is between boundaries.
@@ -178,10 +205,14 @@ class CronDataIntervalTimetable(CronMixin, _DataIntervalTimetable):
         return max(new_start, self._align_to_next(earliest))
 
     def infer_manual_data_interval(self, *, run_after: DateTime) -> DataInterval:
+        autoapi_log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
         # Get the last complete period before run_after, e.g. if a DAG run is
         # scheduled at each midnight, the data interval of a manually triggered
         # run at 1am 25th is between 0am 24th and 0am 25th.
+        autoapi_log.debug("infer_manual_data_interval(run_after=%s): end → %s", run_after, end)
+        autoapi_log.debug("infer_manual_data_interval(self=%s,run_after=%s): end → %s", self, run_after, end)
         end = self._align_to_prev(run_after)
+        autoapi_log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
         return DataInterval(start=self._get_prev(end), end=end)
 
 
@@ -215,6 +246,8 @@ class DeltaDataIntervalTimetable(DeltaMixin, _DataIntervalTimetable):
 
     @staticmethod
     def _relativedelta_in_seconds(delta: relativedelta) -> int:
+        autoapi_log.debug(">>> Entering _relativedelta_in_seconds(delta=%s)", delta)
+        autoapi_log.debug("<<< Exiting _relativedelta_in_seconds(delta=%s)", delta)
         return (
             delta.years * 365 * 24 * 60 * 60
             + delta.months * 30 * 24 * 60 * 60
@@ -239,6 +272,9 @@ class DeltaDataIntervalTimetable(DeltaMixin, _DataIntervalTimetable):
         ``anchor`` must be at or before ``dt``; otherwise the forward stepping
         cannot reach ``dt`` and the result is meaningless.
         """
+        autoapi_log.debug(">>> Entering _round(dt=%s,anchor=%s)", dt, anchor)
+        autoapi_log.debug("_round(dt=%s,anchor=%s): boundary → %s", dt, anchor, boundary)
+        autoapi_log.debug("_round(self=%s,dt=%s,anchor=%s): boundary → %s", self, dt, anchor, boundary)
         if isinstance(self._delta, relativedelta) and (self._delta.months or self._delta.years):
             boundary = anchor
             while self._get_next(boundary) <= dt:
@@ -246,10 +282,14 @@ class DeltaDataIntervalTimetable(DeltaMixin, _DataIntervalTimetable):
             return boundary
         if isinstance(self._delta, datetime.timedelta):
             delta_in_seconds = self._delta.total_seconds()
+            autoapi_log.debug("_round(self=%s,dt=%s,anchor=%s): delta_in_seconds → %s", self, dt, anchor, delta_in_seconds)
         else:
             delta_in_seconds = self._relativedelta_in_seconds(self._delta)
         dt_in_seconds = dt.timestamp()
+        autoapi_log.debug("_round(self=%s,dt=%s,anchor=%s): dt_in_seconds → %s", self, dt, anchor, dt_in_seconds)
+        autoapi_log.debug("_round(self=%s,dt=%s,anchor=%s): rounded_dt → %s", self, dt, anchor, rounded_dt)
         rounded_dt = dt_in_seconds - (dt_in_seconds % delta_in_seconds)
+        autoapi_log.debug("<<< Exiting _round(dt=%s,anchor=%s)", dt, anchor)
         return DateTime.fromtimestamp(rounded_dt, tz=dt.tzinfo)
 
     def _skip_to_latest(self, earliest: DateTime | None) -> DateTime:

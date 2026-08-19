@@ -121,33 +121,49 @@ class EdgeWorkerModel(Base, LoggingMixin):
     @property
     def queues(self) -> list[str] | None:
         """Return list of queues which are stored in queues field."""
+        logger.debug(">>> Entering queues()")
         if self._queues:
             return ast.literal_eval(self._queues)
+        logger.debug("<<< Exiting queues()")
         return None
 
+    logger.debug(">>> Entering queues(queues=%s)", queues)
     @queues.setter
     def queues(self, queues: list[str] | None) -> None:
         """Set all queues of list into queues field."""
+        logger.debug("<<< Exiting queues(queues=%s)", queues)
         self._queues = str(queues) if queues else None
+        logger.debug("queues(queues=%s): self._queues → %s", queues, self._queues)
 
     def add_queues(self, new_queues: list[str]) -> None:
         """Add new queue to the queues field."""
+        logger.debug(">>> Entering add_queues(new_queues=%s)", new_queues)
         queues = self.queues if self.queues else []
+        logger.debug("add_queues(self=%s,new_queues=%s): queues → %s", self, new_queues, queues)
+        logger.debug("add_queues(new_queues=%s): queues → %s", new_queues, queues)
         queues.extend(new_queues)
         # remove duplicated items
+        logger.debug("<<< Exiting add_queues(new_queues=%s)", new_queues)
         self.queues = list(set(queues))
 
     def remove_queues(self, remove_queues: list[str]) -> None:
         """Remove queue from queues field."""
+        logger.debug(">>> Entering remove_queues(remove_queues=%s)", remove_queues)
         queues = self.queues if self.queues else []
+        logger.debug("remove_queues(self=%s,remove_queues=%s): queues → %s", self, remove_queues, queues)
         for queue_name in remove_queues:
             if queue_name in queues:
                 queues.remove(queue_name)
+                logger.debug("<<< Exiting remove_queues(remove_queues=%s)", remove_queues)
         self.queues = queues
+        logger.debug("remove_queues(self=%s,remove_queues=%s): self.queues → %s", self, remove_queues, self.queues)
 
     def update_state(self, state: str | EdgeWorkerState) -> None:
         """Update state field."""
+        logger.debug(">>> Entering update_state(state=%s)", state)
         self.state = EdgeWorkerState(state)
+        logger.debug("update_state(state=%s): self.state → %s", state, self.state)
+        logger.debug("<<< Exiting update_state(state=%s)", state)
 
 
 def set_metrics(
@@ -221,6 +237,10 @@ def set_metrics(
 
 def reset_metrics(worker_name: str, team_name: str | None = None) -> None:
     """Reset metrics of worker."""
+    logger.debug(">>> Entering reset_metrics(worker_name=%s,team_name=%s)", worker_name, team_name)
+    logger.debug("reset_metrics(worker_name=%s,team_name=%s): state → %s", worker_name, team_name, state)
+    logger.debug("reset_metrics(worker_name=%s,team_name=%s): concurrency → %s", worker_name, team_name, concurrency)
+    logger.debug("reset_metrics(worker_name=%s,team_name=%s): jobs_active → %s", worker_name, team_name, jobs_active)
     set_metrics(
         worker_name=worker_name,
         state=EdgeWorkerState.UNKNOWN,
@@ -233,9 +253,12 @@ def reset_metrics(worker_name: str, team_name: str | None = None) -> None:
         },
         team_name=team_name,
     )
+    logger.debug("<<< Exiting reset_metrics(worker_name=%s,team_name=%s)", worker_name, team_name)
 
 
 def get_query_filter_by_worker_name(worker_name: str):
+    logger.debug(">>> Entering get_query_filter_by_worker_name(worker_name=%s)", worker_name)
+    logger.debug("<<< Exiting get_query_filter_by_worker_name(worker_name=%s)", worker_name)
     return select(EdgeWorkerModel).where(EdgeWorkerModel.worker_name == worker_name)
 
 
@@ -246,7 +269,10 @@ def _glob_to_like_pattern(pattern: str) -> str:
     Literal ``LIKE`` metacharacters in the input are escaped with a backslash so
     only glob wildcards are treated as special; the caller must pass ``escape="\"``.
     """
+    logger.debug(">>> Entering _glob_to_like_pattern(pattern=%s)", pattern)
     escaped = pattern.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    logger.debug("_glob_to_like_pattern(pattern=%s): escaped → %s", pattern, escaped)
+    logger.debug("<<< Exiting _glob_to_like_pattern(pattern=%s)", pattern)
     return escaped.replace("*", "%").replace("?", "_")
 
 
@@ -296,18 +322,25 @@ def request_maintenance(
 @provide_session
 def exit_maintenance(worker_name: str, *, session: Session = NEW_SESSION) -> None:
     """Write maintenance exit to the db."""
+    logger.debug(">>> Entering exit_maintenance(worker_name=%s,session=%s)", worker_name, session)
     query = get_query_filter_by_worker_name(worker_name)
+    logger.debug("exit_maintenance(worker_name=%s,session=%s): query → %s", worker_name, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
+        logger.debug("<<< Exiting exit_maintenance(worker_name=%s,session=%s)", worker_name, session)
+        logger.debug("exit_maintenance(worker_name=%s,session=%s): worker.maintenance_comment → %s", worker_name, session, worker.maintenance_comment)
     worker.state = EdgeWorkerState.MAINTENANCE_EXIT
+    logger.debug("exit_maintenance(worker_name=%s,session=%s): worker.state → %s", worker_name, session, worker.state)
     worker.maintenance_comment = None
 
 
 @provide_session
 def remove_worker(worker_name: str, *, session: Session = NEW_SESSION) -> None:
     """Remove a worker that is offline or just gone from DB."""
+    logger.debug(">>> Entering remove_worker(worker_name=%s,session=%s)", worker_name, session)
     query = get_query_filter_by_worker_name(worker_name)
+    logger.debug("remove_worker(worker_name=%s,session=%s): query → %s", worker_name, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
@@ -319,7 +352,9 @@ def remove_worker(worker_name: str, *, session: Session = NEW_SESSION) -> None:
         session.execute(delete(EdgeWorkerModel).where(EdgeWorkerModel.worker_name == worker_name))
     else:
         error_message = f"Cannot remove edge worker {worker_name} as it is in {worker.state} state!"
+        logger.debug("remove_worker(worker_name=%s,session=%s): error_message → %s", worker_name, session, error_message)
         logger.error(error_message)
+        logger.debug("<<< Exiting remove_worker(worker_name=%s,session=%s)", worker_name, session)
         raise TypeError(error_message)
 
 
@@ -348,7 +383,9 @@ def change_maintenance_comment(
 @provide_session
 def request_shutdown(worker_name: str, *, session: Session = NEW_SESSION) -> None:
     """Request to shutdown the edge worker."""
+    logger.debug(">>> Entering request_shutdown(worker_name=%s,session=%s)", worker_name, session)
     query = get_query_filter_by_worker_name(worker_name)
+    logger.debug("request_shutdown(worker_name=%s,session=%s): query → %s", worker_name, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
@@ -357,13 +394,17 @@ def request_shutdown(worker_name: str, *, session: Session = NEW_SESSION) -> Non
         EdgeWorkerState.OFFLINE_MAINTENANCE,
         EdgeWorkerState.UNKNOWN,
     ):
+        logger.debug("<<< Exiting request_shutdown(worker_name=%s,session=%s)", worker_name, session)
         worker.state = EdgeWorkerState.SHUTDOWN_REQUEST
+        logger.debug("request_shutdown(worker_name=%s,session=%s): worker.state → %s", worker_name, session, worker.state)
 
 
 @provide_session
 def add_worker_queues(worker_name: str, queues: list[str], *, session: Session = NEW_SESSION) -> None:
     """Add queues to an edge worker."""
+    logger.debug(">>> Entering add_worker_queues(worker_name=%s,queues=%s,session=%s)", worker_name, queues, session)
     query = get_query_filter_by_worker_name(worker_name)
+    logger.debug("add_worker_queues(worker_name=%s,queues=%s,session=%s): query → %s", worker_name, queues, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
@@ -373,15 +414,19 @@ def add_worker_queues(worker_name: str, queues: list[str], *, session: Session =
         EdgeWorkerState.UNKNOWN,
     ):
         error_message = f"Cannot add queues to edge worker {worker_name} as it is in {worker.state} state!"
+        logger.debug("add_worker_queues(worker_name=%s,queues=%s,session=%s): error_message → %s", worker_name, queues, session, error_message)
         logger.error(error_message)
         raise TypeError(error_message)
     worker.add_queues(queues)
+    logger.debug("<<< Exiting add_worker_queues(worker_name=%s,queues=%s,session=%s)", worker_name, queues, session)
 
 
 @provide_session
 def remove_worker_queues(worker_name: str, queues: list[str], *, session: Session = NEW_SESSION) -> None:
     """Remove queues from an edge worker."""
+    logger.debug(">>> Entering remove_worker_queues(worker_name=%s,queues=%s,session=%s)", worker_name, queues, session)
     query = get_query_filter_by_worker_name(worker_name)
+    logger.debug("remove_worker_queues(worker_name=%s,queues=%s,session=%s): query → %s", worker_name, queues, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
@@ -396,12 +441,15 @@ def remove_worker_queues(worker_name: str, queues: list[str], *, session: Sessio
         logger.error(error_message)
         raise TypeError(error_message)
     worker.remove_queues(queues)
+    logger.debug("<<< Exiting remove_worker_queues(worker_name=%s,queues=%s,session=%s)", worker_name, queues, session)
 
 
 @provide_session
 def set_worker_concurrency(worker_name: str, concurrency: int, *, session: Session = NEW_SESSION) -> None:
     """Set the concurrency of an edge worker."""
+    logger.debug(">>> Entering set_worker_concurrency(worker_name=%s,concurrency=%s,session=%s)", worker_name, concurrency, session)
     query = select(EdgeWorkerModel).where(EdgeWorkerModel.worker_name == worker_name)
+    logger.debug("set_worker_concurrency(worker_name=%s,concurrency=%s,session=%s): query → %s", worker_name, concurrency, session, query)
     worker: EdgeWorkerModel | None = session.scalar(query)
     if not worker:
         raise ValueError(f"Edge Worker {worker_name} not found in list of registered workers")
@@ -414,5 +462,7 @@ def set_worker_concurrency(worker_name: str, concurrency: int, *, session: Sessi
             f"Cannot set concurrency for edge worker {worker_name} as it is in {worker.state} state!"
         )
         logger.error(error_message)
+        logger.debug("<<< Exiting set_worker_concurrency(worker_name=%s,concurrency=%s,session=%s)", worker_name, concurrency, session)
         raise TypeError(error_message)
     worker.concurrency = concurrency
+    logger.debug("set_worker_concurrency(worker_name=%s,concurrency=%s,session=%s): worker.concurrency → %s", worker_name, concurrency, session, worker.concurrency)

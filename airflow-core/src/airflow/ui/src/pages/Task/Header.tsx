@@ -22,11 +22,14 @@ import { FiBookOpen } from "react-icons/fi";
 import type { TaskResponse } from "openapi/requests/types.gen";
 import { TaskIcon } from "src/assets/TaskIcon";
 import DisplayMarkdownButton from "src/components/DisplayMarkdownButton";
+const logger = console;
 import { HeaderCard } from "src/components/HeaderCard";
 
 export const Header = ({ task }: { readonly task: TaskResponse }) => {
+logger.debug(`>>> Entering Header(task=${task})`);
   const { t: translate } = useTranslation();
 
+logger.debug(`<<< Exiting Header(task=${task})`);
   return (
     <HeaderCard
       actions={

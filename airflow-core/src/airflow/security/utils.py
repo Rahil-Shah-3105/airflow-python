@@ -38,6 +38,8 @@ import re
 import socket
 
 from airflow.utils.net import get_hostname
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_components(principal) -> list[str] | None:
@@ -48,21 +50,27 @@ def get_components(principal) -> list[str] | None:
         parts. Assuming the principal string is valid, the return value should
         contain three components: short name, instance (FQDN), and realm.
     """
+    autoapi_log.debug(">>> Entering get_components(principal=%s)", principal)
     if not principal:
         return None
+    autoapi_log.debug("<<< Exiting get_components(principal=%s)", principal)
     return re.split(r"[/@]", str(principal))
 
 
 def replace_hostname_pattern(components, host=None):
     """Replace hostname with the right pattern including lowercase of the name."""
+    autoapi_log.debug(">>> Entering replace_hostname_pattern(components=%s,host=%s)", components, host)
     fqdn = host
+    autoapi_log.debug("replace_hostname_pattern(components=%s,host=%s): fqdn → %s", components, host, fqdn)
     if not fqdn or fqdn == "0.0.0.0":
         fqdn = get_hostname()
+    autoapi_log.debug("<<< Exiting replace_hostname_pattern(components=%s,host=%s)", components, host)
     return f"{components[0]}/{fqdn.lower()}@{components[2]}"
 
 
 def get_fqdn(hostname_or_ip=None):
     """Retrieve FQDN - hostname for the IP or hostname."""
+    autoapi_log.debug(">>> Entering get_fqdn(hostname_or_ip=%s)", hostname_or_ip)
     try:
         if hostname_or_ip:
             fqdn = socket.gethostbyaddr(hostname_or_ip)[0]
@@ -71,14 +79,19 @@ def get_fqdn(hostname_or_ip=None):
         else:
             fqdn = get_hostname()
     except OSError:
+        autoapi_log.error("Exception in get_fqdn(hostname_or_ip=%s)", hostname_or_ip, exc_info=True)
         fqdn = hostname_or_ip
 
+    autoapi_log.debug("<<< Exiting get_fqdn(hostname_or_ip=%s)", hostname_or_ip)
     return fqdn
 
 
 def principal_from_username(username, realm):
     """Retrieve principal from the username and realm."""
+    autoapi_log.debug(">>> Entering principal_from_username(username=%s,realm=%s)", username, realm)
     if ("@" not in username) and realm:
         username = f"{username}@{realm}"
+        autoapi_log.debug("principal_from_username(username=%s,realm=%s): username → %s", username, realm, username)
 
+    autoapi_log.debug("<<< Exiting principal_from_username(username=%s,realm=%s)", username, realm)
     return username

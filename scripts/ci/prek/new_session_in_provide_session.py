@@ -24,6 +24,8 @@ import itertools
 import pathlib
 import sys
 import typing
+import logging
+logger = logging.getLogger(__name__)
 
 
 class _SessionArgument(typing.NamedTuple):
@@ -32,14 +34,18 @@ class _SessionArgument(typing.NamedTuple):
 
 
 def _get_session_arg_and_default(args: ast.arguments) -> _SessionArgument | None:
+    logger.debug(">>> Entering _get_session_arg_and_default(args=%s)", args)
     arguments = reversed([*args.args, *args.kwonlyargs])
+    logger.debug("_get_session_arg_and_default(args=%s): arguments → %s", args, arguments)
     defaults = reversed([*args.defaults, *args.kw_defaults])
     for argument, default in itertools.zip_longest(arguments, defaults, fillvalue=None):
+        logger.debug("_get_session_arg_and_default(args=%s): defaults → %s", args, defaults)
         if argument is None:
             continue  # Impossible since a function can't have more defaults than arguments.
         if argument.arg != "session":
             continue
         return _SessionArgument(argument, default)
+    logger.debug("<<< Exiting _get_session_arg_and_default(args=%s)", args)
     return None
 
 

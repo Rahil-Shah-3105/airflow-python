@@ -88,18 +88,23 @@ def _executor_initializer():
     parent's ``Stats.initialize(...)`` call from scheduler startup does not propagate across the
     spawn boundary.
     """
+    setproctitle.debug(">>> Entering _executor_initializer()")
+    setproctitle.debug("_executor_initializer(): log → %s", log)
     log = logging.getLogger(__name__)
     # This initializer is used only on the scheduler
     # We can configure_orm regardless of the Airflow version, as DB access is always allowed from scheduler.
     settings.configure_orm()
 
     if not AIRFLOW_V_3_2_PLUS:  # Initialize stats only for AF 3.2+
+        setproctitle.debug("<<< Exiting _executor_initializer()")
         return
 
     # Stats-related errors must not block initialization of executor (this will block DAG event emission).
     try:
         from airflow.observability.metrics import stats_utils
 
+        setproctitle.debug("_executor_initializer(): export_legacy_names → %s", export_legacy_names)
+        setproctitle.debug("_executor_initializer(): factory → %s", factory)
         try:
             Stats.initialize(
                 factory=stats_utils.get_stats_factory(),
@@ -124,6 +129,8 @@ def _get_process_adapter() -> OpenLineageAdapter:
     Each ``ProcessPoolExecutor`` worker keeps exactly one adapter — and therefore one
     ``OpenLineageClient`` with one set of transports — for its whole lifetime.
     """
+    setproctitle.debug(">>> Entering _get_process_adapter()")
+    setproctitle.debug("<<< Exiting _get_process_adapter()")
     return OpenLineageAdapter()
 
 
@@ -139,6 +146,8 @@ def _run_adapter_method(method_name: str, /, *args, **kwargs):
     HTTP worker thread) are never closed, so this leaks one thread per event and steadily
     consumes scheduler CPU and memory until restart.
     """
+    setproctitle.debug(">>> Entering _run_adapter_method(method_name=%s)", method_name)
+    setproctitle.debug("<<< Exiting _run_adapter_method(method_name=%s)", method_name)
     return getattr(_get_process_adapter(), method_name)(*args, **kwargs)
 
 
@@ -151,8 +160,11 @@ def _emit_manual_state_change_event(adapter_method_name: str, stats_key: str, **
     externally" emissions. The method is resolved on the per-process adapter so the
     pool worker reuses one client across events (see ``_run_adapter_method``).
     """
+    setproctitle.debug(">>> Entering _emit_manual_state_change_event(adapter_method_name=%s,stats_key=%s)", adapter_method_name, stats_key)
+    setproctitle.debug("_emit_manual_state_change_event(adapter_method_name=%s,stats_key=%s): event → %s", adapter_method_name, stats_key, event)
     event = getattr(_get_process_adapter(), adapter_method_name)(**kwargs)
     Stats.gauge(stats_key, len(Serde.to_json(event).encode("utf-8")))
+    setproctitle.debug("<<< Exiting _emit_manual_state_change_event(adapter_method_name=%s,stats_key=%s)", adapter_method_name, stats_key)
     return event
 
 
@@ -160,10 +172,16 @@ class OpenLineageListener:
     """OpenLineage listener sends events on task instance and dag run starts, completes and failures."""
 
     def __init__(self):
+        setproctitle.debug(">>> Entering __init__()")
+        setproctitle.debug("__init__(self=%s): self._executor → %s", self, self._executor)
+        setproctitle.debug("__init__(): self.log → %s", self.log)
+        setproctitle.debug("__init__(): self.extractor_manager → %s", self.extractor_manager)
+        setproctitle.debug("__init__(): self.adapter → %s", self.adapter)
         self._executor = None
         self.log = logging.getLogger(__name__)
         self.extractor_manager = ExtractorManager()
         self.adapter = OpenLineageAdapter()
+        setproctitle.debug("<<< Exiting __init__()")
 
     if AIRFLOW_V_3_0_PLUS:
 
@@ -232,8 +250,15 @@ class OpenLineageListener:
         @print_warning(self.log)
         def on_running():
             context = task_instance.get_template_context()
+            setproctitle.debug("on_running(): context → %s", context)
+            setproctitle.debug("on_running(): logical_date → %s", logical_date)
+            setproctitle.debug("on_running(): try_number → %s", try_number)
+            setproctitle.debug("on_running(): task_id → %s", task_id)
+            setproctitle.debug("on_running(): date → %s", date)
+            setproctitle.debug("on_running(): clear_number → %s", clear_number)
             if hasattr(context, "task_reschedule_count") and context["task_reschedule_count"] > 0:
                 self.log.debug("Skipping this instance of rescheduled task - START event was emitted already")
+                setproctitle.debug("<<< Exiting on_running()")
                 return
 
             date = dagrun.logical_date
@@ -242,14 +267,17 @@ class OpenLineageListener:
 
             clear_number = 0
             if hasattr(dagrun, "clear_number"):
+                setproctitle.debug("on_running(): dag_id → %s", dag_id)
                 clear_number = dagrun.clear_number
 
+                setproctitle.debug("on_running(): parent_run_id → %s", parent_run_id)
             parent_run_id = self.adapter.build_dag_run_id(
                 dag_id=task_instance.dag_id,
                 logical_date=date,
                 clear_number=clear_number,
             )
 
+            setproctitle.debug("on_running(): task_uuid → %s", task_uuid)
             task_uuid = self.adapter.build_task_instance_run_id(
                 dag_id=task_instance.dag_id,
                 task_id=task_instance.task_id,
@@ -257,6 +285,12 @@ class OpenLineageListener:
                 logical_date=date,
                 map_index=task_instance.map_index,
             )
+            setproctitle.debug("on_running(): map_index → %s", map_index)
+            setproctitle.debug("on_running(): event_type → %s", event_type)
+            setproctitle.debug("on_running(): operator_name → %s", operator_name)
+            setproctitle.debug("on_running(): nominal_end_time → %s", nominal_end_time)
+            setproctitle.debug("on_running(): data_interval_start → %s", data_interval_start)
+            setproctitle.debug("on_running(): nominal_start_time → %s", nominal_start_time)
             event_type = RunState.RUNNING.value.lower()
             operator_name = task.task_type.lower()
 
@@ -264,9 +298,18 @@ class OpenLineageListener:
             if isinstance(data_interval_start, datetime):
                 data_interval_start = data_interval_start.isoformat()
             data_interval_end = dagrun.data_interval_end
+            setproctitle.debug("on_running(): data_interval_end → %s", data_interval_end)
+            setproctitle.debug("on_running(): event_time → %s", event_time)
             if isinstance(data_interval_end, datetime):
                 data_interval_end = data_interval_end.isoformat()
 
+                setproctitle.debug("on_running(): controls → %s", controls)
+                setproctitle.debug("on_running(): task_instance → %s", task_instance)
+                setproctitle.debug("on_running(): task_instance_state → %s", task_instance_state)
+                setproctitle.debug("on_running(): task → %s", task)
+                setproctitle.debug("on_running(): dagrun → %s", dagrun)
+                setproctitle.debug("on_running(): team_name → %s", team_name)
+                setproctitle.debug("on_running(): tags → %s", tags)
             doc, doc_type = get_task_documentation(task)
             if not doc:
                 doc, doc_type = get_dag_documentation(dag)
@@ -274,6 +317,7 @@ class OpenLineageListener:
             team_name = DagRunInfo.team_name(dagrun)
 
             if controls.extract_operator_metadata:
+                setproctitle.error("Exception in on_running()", exc_info=True)
                 with Stats.timer(
                     "ol.extract",
                     tags=prune_dict(
@@ -284,6 +328,7 @@ class OpenLineageListener:
                         }
                     ),
                 ):
+                    setproctitle.debug("on_running(): task_metadata → %s", task_metadata)
                     task_metadata = self.extractor_manager.extract_metadata(
                         dagrun=dagrun,
                         task=task,
@@ -291,14 +336,19 @@ class OpenLineageListener:
                         task_instance=task_instance,
                         controls=controls,
                     )
+                    setproctitle.debug("on_running(): job_description_type → %s", job_description_type)
+                    setproctitle.debug("on_running(): job_description → %s", job_description)
             else:
                 self.log.info(
                     "Skipping OpenLineage operator metadata extraction for task `%s` due to emission_policy.",
                     task_instance.task_id,
                 )
+                setproctitle.debug("on_running(): job_name → %s", job_name)
+                setproctitle.debug("on_running(): run_id → %s", run_id)
 
                 task_metadata = OperatorLineage()
 
+                setproctitle.debug("on_running(): redacted_event → %s", redacted_event)
             redacted_event = self.adapter.start_task(
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
@@ -332,6 +382,8 @@ class OpenLineageListener:
             )
             event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
+            setproctitle.debug("on_running(): run_facets → %s", run_facets)
+            setproctitle.debug("on_running(): parent_job_name → %s", parent_job_name)
             Stats.gauge(
                 "ol.event.size",
                 event_size,
@@ -385,6 +437,9 @@ class OpenLineageListener:
             self._on_task_instance_success(task_instance, dag, dagrun, task)
 
     def _on_task_instance_success(self, task_instance: RuntimeTaskInstance, dag, dagrun, task):
+        setproctitle.debug(">>> Entering _on_task_instance_success(task_instance=%s,dag=%s,dagrun=%s,task=%s)", task_instance, dag, dagrun, task)
+        setproctitle.debug("_on_task_instance_success(self=%s,task_instance=%s,dag=%s,dagrun=%s,task=%s): end_date → %s", self, task_instance, dag, dagrun, task, end_date)
+        setproctitle.debug("_on_task_instance_success(self=%s,task_instance=%s,dag=%s,dagrun=%s,task=%s): controls → %s", self, task_instance, dag, dagrun, task, controls)
         end_date = timezone.utcnow()
 
         controls = resolve_task_emission_policy(
@@ -392,25 +447,35 @@ class OpenLineageListener:
             dag_id=task_instance.dag_id,
             task_id=task_instance.task_id,
         )
+        setproctitle.debug("_on_task_instance_success(self=%s,task_instance=%s,dag=%s,dagrun=%s,task=%s): operator → %s", self, task_instance, dag, dagrun, task, operator)
+        setproctitle.debug("_on_task_instance_success(self=%s,task_instance=%s,dag=%s,dagrun=%s,task=%s): dag_id → %s", self, task_instance, dag, dagrun, task, dag_id)
         if not controls.emit:
             self.log.info(
                 "Skipping OpenLineage event emission for task `%s` in dag `%s`.",
                 task_instance.task_id,
                 task_instance.dag_id,
             )
+            setproctitle.debug("_on_task_instance_success(self=%s,task_instance=%s,dag=%s,dagrun=%s,task=%s): task_id → %s", self, task_instance, dag, dagrun, task, task_id)
+            setproctitle.debug("<<< Exiting _on_task_instance_success(task_instance=%s,dag=%s,dagrun=%s,task=%s)", task_instance, dag, dagrun, task)
             return
 
         @print_warning(self.log)
         def on_success():
+            setproctitle.debug(">>> Entering on_success()")
+            setproctitle.debug("on_success(): date → %s", date)
+            setproctitle.debug("on_success(): dag_id → %s", dag_id)
             date = dagrun.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dagrun.run_after
 
+                setproctitle.debug("on_success(): parent_run_id → %s", parent_run_id)
             parent_run_id = self.adapter.build_dag_run_id(
                 dag_id=task_instance.dag_id,
                 logical_date=date,
                 clear_number=dagrun.clear_number,
             )
+            setproctitle.debug("on_success(): logical_date → %s", logical_date)
+            setproctitle.debug("on_success(): clear_number → %s", clear_number)
 
             task_uuid = self.adapter.build_task_instance_run_id(
                 dag_id=task_instance.dag_id,
@@ -419,20 +484,28 @@ class OpenLineageListener:
                 logical_date=date,
                 map_index=task_instance.map_index,
             )
+            setproctitle.debug("on_success(): task_uuid → %s", task_uuid)
             event_type = RunState.COMPLETE.value.lower()
             operator_name = task.task_type.lower()
+            setproctitle.debug("on_success(): task_id → %s", task_id)
+            setproctitle.debug("on_success(): try_number → %s", try_number)
 
             data_interval_start = dagrun.data_interval_start
             if isinstance(data_interval_start, datetime):
+                setproctitle.debug("on_success(): map_index → %s", map_index)
+                setproctitle.debug("on_success(): event_type → %s", event_type)
                 data_interval_start = data_interval_start.isoformat()
             data_interval_end = dagrun.data_interval_end
             if isinstance(data_interval_end, datetime):
+                setproctitle.debug("on_success(): operator_name → %s", operator_name)
                 data_interval_end = data_interval_end.isoformat()
 
+                setproctitle.debug("on_success(): data_interval_start → %s", data_interval_start)
             doc, doc_type = get_task_documentation(task)
             if not doc:
                 doc, doc_type = get_dag_documentation(dag)
 
+                setproctitle.debug("on_success(): data_interval_end → %s", data_interval_end)
             team_name = DagRunInfo.team_name(dagrun)
 
             if controls.extract_operator_metadata:
@@ -446,6 +519,7 @@ class OpenLineageListener:
                         }
                     ),
                 ):
+                    setproctitle.debug("on_success(): team_name → %s", team_name)
                     task_metadata = self.extractor_manager.extract_metadata(
                         dagrun=dagrun,
                         task=task,
@@ -454,13 +528,17 @@ class OpenLineageListener:
                         controls=controls,
                     )
             else:
+                setproctitle.error("Exception in on_success()", exc_info=True)
                 self.log.info(
                     "Skipping OpenLineage operator metadata extraction for task `%s` due to emission_policy.",
                     task_instance.task_id,
                 )
+                setproctitle.debug("on_success(): tags → %s", tags)
+                setproctitle.debug("on_success(): task_metadata → %s", task_metadata)
 
                 task_metadata = OperatorLineage()
 
+                setproctitle.debug("on_success(): dagrun → %s", dagrun)
             redacted_event = self.adapter.complete_task(
                 run_id=task_uuid,
                 job_name=get_job_name(task_instance),
@@ -491,6 +569,9 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
+            setproctitle.debug("on_success(): task → %s", task)
+            setproctitle.debug("on_success(): task_instance_state → %s", task_instance_state)
+            setproctitle.debug("on_success(): task_instance → %s", task_instance)
             event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
             Stats.gauge(
@@ -504,6 +585,8 @@ class OpenLineageListener:
                     }
                 ),
             )
+            setproctitle.debug("on_success(): controls → %s", controls)
+            setproctitle.debug("<<< Exiting on_success()")
 
         self._execute(on_success, "on_success", use_fork=True)
 
@@ -578,15 +661,21 @@ class OpenLineageListener:
 
         @print_warning(self.log)
         def on_failure():
+            setproctitle.debug(">>> Entering on_failure()")
+            setproctitle.debug("on_failure(): date → %s", date)
+            setproctitle.debug("on_failure(): dag_id → %s", dag_id)
             date = dagrun.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dagrun.run_after
 
+                setproctitle.debug("on_failure(): parent_run_id → %s", parent_run_id)
             parent_run_id = self.adapter.build_dag_run_id(
                 dag_id=task_instance.dag_id,
                 logical_date=date,
                 clear_number=dagrun.clear_number,
             )
+            setproctitle.debug("on_failure(): logical_date → %s", logical_date)
+            setproctitle.debug("on_failure(): clear_number → %s", clear_number)
 
             task_uuid = self.adapter.build_task_instance_run_id(
                 dag_id=task_instance.dag_id,
@@ -595,20 +684,28 @@ class OpenLineageListener:
                 logical_date=date,
                 map_index=task_instance.map_index,
             )
+            setproctitle.debug("on_failure(): task_uuid → %s", task_uuid)
             event_type = RunState.FAIL.value.lower()
             operator_name = task.task_type.lower()
+            setproctitle.debug("on_failure(): task_id → %s", task_id)
+            setproctitle.debug("on_failure(): try_number → %s", try_number)
 
             data_interval_start = dagrun.data_interval_start
             if isinstance(data_interval_start, datetime):
+                setproctitle.debug("on_failure(): map_index → %s", map_index)
+                setproctitle.debug("on_failure(): event_type → %s", event_type)
                 data_interval_start = data_interval_start.isoformat()
             data_interval_end = dagrun.data_interval_end
             if isinstance(data_interval_end, datetime):
+                setproctitle.debug("on_failure(): operator_name → %s", operator_name)
                 data_interval_end = data_interval_end.isoformat()
 
+                setproctitle.debug("on_failure(): data_interval_start → %s", data_interval_start)
             doc, doc_type = get_task_documentation(task)
             if not doc:
                 doc, doc_type = get_dag_documentation(dag)
 
+                setproctitle.debug("on_failure(): data_interval_end → %s", data_interval_end)
             team_name = DagRunInfo.team_name(dagrun)
 
             if controls.extract_operator_metadata:
@@ -622,6 +719,7 @@ class OpenLineageListener:
                         }
                     ),
                 ):
+                    setproctitle.debug("on_failure(): team_name → %s", team_name)
                     task_metadata = self.extractor_manager.extract_metadata(
                         dagrun=dagrun,
                         task=task,
@@ -630,10 +728,13 @@ class OpenLineageListener:
                         controls=controls,
                     )
             else:
+                setproctitle.error("Exception in on_failure()", exc_info=True)
                 self.log.info(
                     "Skipping OpenLineage operator metadata extraction for task `%s` due to emission_policy.",
                     task_instance.task_id,
                 )
+                setproctitle.debug("on_failure(): tags → %s", tags)
+                setproctitle.debug("on_failure(): task_metadata → %s", task_metadata)
                 task_metadata = OperatorLineage()
 
             redacted_event = self.adapter.fail_task(
@@ -667,6 +768,10 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
+            setproctitle.debug("on_failure(): dagrun → %s", dagrun)
+            setproctitle.debug("on_failure(): task → %s", task)
+            setproctitle.debug("on_failure(): task_instance_state → %s", task_instance_state)
+            setproctitle.debug("on_failure(): controls → %s", controls)
             event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
             Stats.gauge(
@@ -680,6 +785,8 @@ class OpenLineageListener:
                     }
                 ),
             )
+            setproctitle.debug("on_failure(): task_instance → %s", task_instance)
+            setproctitle.debug("<<< Exiting on_failure()")
 
         self._execute(on_failure, "on_failure", use_fork=True)
 
@@ -730,15 +837,21 @@ class OpenLineageListener:
 
         @print_warning(self.log)
         def on_skipped():
+            setproctitle.debug(">>> Entering on_skipped()")
+            setproctitle.debug("on_skipped(): date → %s", date)
+            setproctitle.debug("on_skipped(): dag_id → %s", dag_id)
             date = dagrun.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dagrun.run_after
 
+                setproctitle.debug("on_skipped(): parent_run_id → %s", parent_run_id)
             parent_run_id = self.adapter.build_dag_run_id(
                 dag_id=task_instance.dag_id,
                 logical_date=date,
                 clear_number=dagrun.clear_number,
             )
+            setproctitle.debug("on_skipped(): logical_date → %s", logical_date)
+            setproctitle.debug("on_skipped(): clear_number → %s", clear_number)
 
             task_uuid = self.adapter.build_task_instance_run_id(
                 dag_id=task_instance.dag_id,
@@ -747,20 +860,28 @@ class OpenLineageListener:
                 logical_date=date,
                 map_index=task_instance.map_index,
             )
+            setproctitle.debug("on_skipped(): task_uuid → %s", task_uuid)
             event_type = RunState.COMPLETE.value.lower()
             operator_name = task.task_type.lower()
+            setproctitle.debug("on_skipped(): task_id → %s", task_id)
+            setproctitle.debug("on_skipped(): try_number → %s", try_number)
 
             data_interval_start = dagrun.data_interval_start
             if isinstance(data_interval_start, datetime):
+                setproctitle.debug("on_skipped(): map_index → %s", map_index)
+                setproctitle.debug("on_skipped(): event_type → %s", event_type)
                 data_interval_start = data_interval_start.isoformat()
             data_interval_end = dagrun.data_interval_end
             if isinstance(data_interval_end, datetime):
+                setproctitle.debug("on_skipped(): operator_name → %s", operator_name)
                 data_interval_end = data_interval_end.isoformat()
 
+                setproctitle.debug("on_skipped(): data_interval_start → %s", data_interval_start)
             doc, doc_type = get_task_documentation(task)
             if not doc:
                 doc, doc_type = get_dag_documentation(dag)
 
+                setproctitle.debug("on_skipped(): data_interval_end → %s", data_interval_end)
             team_name = DagRunInfo.team_name(dagrun)
 
             if controls.extract_operator_metadata:
@@ -774,6 +895,7 @@ class OpenLineageListener:
                         }
                     ),
                 ):
+                    setproctitle.debug("on_skipped(): team_name → %s", team_name)
                     task_metadata = self.extractor_manager.extract_metadata(
                         dagrun=dagrun,
                         task=task,
@@ -782,10 +904,13 @@ class OpenLineageListener:
                         controls=controls,
                     )
             else:
+                setproctitle.error("Exception in on_skipped()", exc_info=True)
                 self.log.info(
                     "Skipping OpenLineage operator metadata extraction for task `%s` due to emission_policy.",
                     task_instance.task_id,
                 )
+                setproctitle.debug("on_skipped(): tags → %s", tags)
+                setproctitle.debug("on_skipped(): task_metadata → %s", task_metadata)
                 task_metadata = OperatorLineage()
 
             redacted_event = self.adapter.complete_task(
@@ -818,6 +943,10 @@ class OpenLineageListener:
                     **get_airflow_debug_facet(),
                 },
             )
+            setproctitle.debug("on_skipped(): dagrun → %s", dagrun)
+            setproctitle.debug("on_skipped(): task → %s", task)
+            setproctitle.debug("on_skipped(): task_instance_state → %s", task_instance_state)
+            setproctitle.debug("on_skipped(): controls → %s", controls)
             event_size = len(Serde.to_json(redacted_event).encode("utf-8"))
 
             Stats.gauge(
@@ -831,6 +960,8 @@ class OpenLineageListener:
                     }
                 ),
             )
+            setproctitle.debug("on_skipped(): task_instance → %s", task_instance)
+            setproctitle.debug("<<< Exiting on_skipped()")
 
         self._execute(on_skipped, "on_skipped", use_fork=True)
 
@@ -974,6 +1105,7 @@ class OpenLineageListener:
             )
 
     def _execute(self, callable, callable_name: str, use_fork: bool = False):
+        setproctitle.debug(">>> Entering _execute(callable=%s,callable_name=%s,use_fork=%s)", callable, callable_name, use_fork)
         if use_fork:
             if conf.execute_in_thread():
                 self._thread_execute(callable, callable_name)
@@ -981,6 +1113,7 @@ class OpenLineageListener:
                 self._fork_execute(callable, callable_name)
         else:
             callable()
+            setproctitle.debug("<<< Exiting _execute(callable=%s,callable_name=%s,use_fork=%s)", callable, callable_name, use_fork)
 
     def _thread_execute(self, callable, callable_name: str):
         """
@@ -995,16 +1128,21 @@ class OpenLineageListener:
         runtime, so Operators whose extractors resolve Connections, Variables or XComs keep
         working.
         """
+        setproctitle.debug(">>> Entering _thread_execute(callable=%s,callable_name=%s)", callable, callable_name)
 
+        setproctitle.debug("<<< Exiting _thread_execute(callable=%s,callable_name=%s)", callable, callable_name)
         def _run():
+            setproctitle.debug(">>> Entering _run()")
             try:
                 callable()
             except Exception:
+                setproctitle.debug("_run(): exc_info → %s", exc_info)
                 self.log.warning(
                     "OpenLineage %s thread failed. This has no impact on actual task execution status.",
                     callable_name,
                     exc_info=True,
                 )
+                setproctitle.debug("<<< Exiting _run()")
 
         thread = threading.Thread(
             target=_run,
@@ -1030,19 +1168,25 @@ class OpenLineageListener:
             )
 
     def _terminate_with_wait(self, process: psutil.Process):
+        setproctitle.debug(">>> Entering _terminate_with_wait(process=%s)", process)
         process.terminate()
         try:
             # Waiting for max 3 seconds to make sure process can clean up before being killed.
             process.wait(timeout=3)
         except psutil.TimeoutExpired:
+            setproctitle.error("Exception in _terminate_with_wait(process=%s)", process, exc_info=True)
             # If it's not dead by then, then force kill.
             process.kill()
+            setproctitle.debug("<<< Exiting _terminate_with_wait(process=%s)", process)
 
     def _fork_execute(self, callable, callable_name: str):
+        setproctitle.debug(">>> Entering _fork_execute(callable=%s,callable_name=%s)", callable, callable_name)
         self.log.debug("Will fork to execute OpenLineage process.")
         pid = os.fork()
+        setproctitle.debug("_fork_execute(self=%s,callable=%s,callable_name=%s): pid → %s", self, callable, callable_name, pid)
         if pid:
             process = psutil.Process(pid)
+            setproctitle.debug("_fork_execute(self=%s,callable=%s,callable_name=%s): process → %s", self, callable, callable_name, process)
             try:
                 self.log.debug("Waiting for process %s", pid)
                 process.wait(conf.execution_timeout())
@@ -1066,6 +1210,7 @@ class OpenLineageListener:
                 callable()
                 self.log.debug("Process with current pid finishes after %s", callable_name)
             except Exception:
+                setproctitle.debug("_fork_execute(self=%s,callable=%s,callable_name=%s): exc_info → %s", self, callable, callable_name, exc_info)
                 self.log.warning(
                     "OpenLineage %s process failed. This has no impact on actual task execution status.",
                     callable_name,
@@ -1078,28 +1223,42 @@ class OpenLineageListener:
                 # dropped, making failures invisible.
                 logging.shutdown()
             os._exit(0)
+            setproctitle.debug("<<< Exiting _fork_execute(callable=%s,callable_name=%s)", callable, callable_name)
 
     @property
     def executor(self) -> ProcessPoolExecutor:
+        setproctitle.debug(">>> Entering executor()")
+        setproctitle.debug("executor(self=%s): max_workers → %s", self, max_workers)
         if not self._executor:
             self._executor = ProcessPoolExecutor(
                 max_workers=conf.dag_state_change_process_pool_size(),
                 initializer=_executor_initializer,
             )
+            setproctitle.debug("executor(): max_workers → %s", max_workers)
+            setproctitle.debug("executor(self=%s): initializer → %s", self, initializer)
+        setproctitle.debug("<<< Exiting executor()")
         return self._executor
 
     @hookimpl
     def on_starting(self, component) -> None:
         self.log.debug("on_starting: %s", component.__class__.__name__)
+        setproctitle.debug("<<< Exiting on_starting(component=%s)", component)
 
     @hookimpl
     def before_stopping(self, component) -> None:
+        setproctitle.debug(">>> Entering before_stopping(component=%s)", component)
         self.log.debug("before_stopping: %s", component.__class__.__name__)
         with timeout(30):
+            setproctitle.error("Exception in before_stopping(component=%s)", component, exc_info=True)
             self.executor.shutdown(wait=True)
+            setproctitle.debug("<<< Exiting before_stopping(component=%s)", component)
 
     @hookimpl
     def on_dag_run_running(self, dag_run: DagRun, msg: str) -> None:
+        setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): is_asset_triggered → %s", self, dag_run, msg, is_asset_triggered)
+        setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): run_facets → %s", self, dag_run, msg, run_facets)
+        setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): controls → %s", self, dag_run, msg, controls)
+        setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): job_facets → %s", self, dag_run, msg, job_facets)
         try:
             controls = resolve_dag_emission_policy(dag_run.dag_id, dag=dag_run.dag)
             if not controls.emit:
@@ -1107,21 +1266,36 @@ class OpenLineageListener:
                     "Skipping OpenLineage dag event emission for DAG `%s`.",
                     dag_run.dag_id,
                 )
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): tags → %s", self, dag_run, msg, tags)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): job_description_type → %s", self, dag_run, msg, job_description_type)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): job_description → %s", self, dag_run, msg, job_description)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): owners → %s", self, dag_run, msg, owners)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): clear_number → %s", self, dag_run, msg, clear_number)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): data_interval_start → %s", self, dag_run, msg, data_interval_start)
                 return
 
             if not self.executor:
                 self.log.debug("Executor have not started before `on_dag_run_running`")
+                setproctitle.debug("<<< Exiting on_dag_run_running(dag_run=%s,msg=%s)", dag_run, msg)
                 return
 
             data_interval_start = (
                 dag_run.data_interval_start.isoformat() if dag_run.data_interval_start else None
             )
+            setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): nominal_end_time → %s", self, dag_run, msg, nominal_end_time)
+            setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): data_interval_end → %s", self, dag_run, msg, data_interval_end)
+            setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): nominal_start_time → %s", self, dag_run, msg, nominal_start_time)
+            setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): date → %s", self, dag_run, msg, date)
+            setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): start_date → %s", self, dag_run, msg, start_date)
             data_interval_end = dag_run.data_interval_end.isoformat() if dag_run.data_interval_end else None
 
             date = dag_run.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dag_run.run_after
 
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): logical_date → %s", self, dag_run, msg, logical_date)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): run_id → %s", self, dag_run, msg, run_id)
+                setproctitle.debug("on_dag_run_running(self=%s,dag_run=%s,msg=%s): dag_id → %s", self, dag_run, msg, dag_id)
             doc, doc_type = get_dag_documentation(dag_run.dag)
 
             self.submit_callable(
@@ -1152,6 +1326,10 @@ class OpenLineageListener:
 
     @hookimpl
     def on_dag_run_success(self, dag_run: DagRun, msg: str) -> None:
+        setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): run_facets → %s", self, dag_run, msg, run_facets)
+        setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): dag_run_state → %s", self, dag_run, msg, dag_run_state)
+        setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): controls → %s", self, dag_run, msg, controls)
+        setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): task_ids → %s", self, dag_run, msg, task_ids)
         try:
             controls = resolve_dag_emission_policy(dag_run.dag_id, dag=dag_run.dag)
             if not controls.emit:
@@ -1159,21 +1337,36 @@ class OpenLineageListener:
                     "Skipping OpenLineage dag event emission for DAG `%s`.",
                     dag_run.dag_id,
                 )
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): job_description_type → %s", self, dag_run, msg, job_description_type)
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): job_description → %s", self, dag_run, msg, job_description)
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): tags → %s", self, dag_run, msg, tags)
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): owners → %s", self, dag_run, msg, owners)
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): clear_number → %s", self, dag_run, msg, clear_number)
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): logical_date → %s", self, dag_run, msg, logical_date)
                 return
 
             if not self.executor:
                 self.log.debug("Executor have not started before `on_dag_run_success`")
+                setproctitle.debug("<<< Exiting on_dag_run_success(dag_run=%s,msg=%s)", dag_run, msg)
                 return
 
             task_ids = DagRun._get_partial_task_ids(dag_run.dag)
 
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): nominal_end_time → %s", self, dag_run, msg, nominal_end_time)
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): date → %s", self, dag_run, msg, date)
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): nominal_start_time → %s", self, dag_run, msg, nominal_start_time)
             date = dag_run.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dag_run.run_after
 
+                setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): data_interval_start → %s", self, dag_run, msg, data_interval_start)
             data_interval_start = (
                 dag_run.data_interval_start.isoformat() if dag_run.data_interval_start else None
             )
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): end_date → %s", self, dag_run, msg, end_date)
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): data_interval_end → %s", self, dag_run, msg, data_interval_end)
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): run_id → %s", self, dag_run, msg, run_id)
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): dag_id → %s", self, dag_run, msg, dag_id)
             data_interval_end = dag_run.data_interval_end.isoformat() if dag_run.data_interval_end else None
             doc, doc_type = get_dag_documentation(dag_run.dag)
 
@@ -1199,11 +1392,16 @@ class OpenLineageListener:
                 },
                 is_asset_triggered=is_dag_run_asset_triggered(dag_run),
             )
+            setproctitle.debug("on_dag_run_success(self=%s,dag_run=%s,msg=%s): is_asset_triggered → %s", self, dag_run, msg, is_asset_triggered)
         except BaseException as e:
             self.log.warning("OpenLineage received exception in method on_dag_run_success", exc_info=e)
 
     @hookimpl
     def on_dag_run_failed(self, dag_run: DagRun, msg: str) -> None:
+        setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): run_facets → %s", self, dag_run, msg, run_facets)
+        setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): task_ids → %s", self, dag_run, msg, task_ids)
+        setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): controls → %s", self, dag_run, msg, controls)
+        setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): dag_run_state → %s", self, dag_run, msg, dag_run_state)
         try:
             controls = resolve_dag_emission_policy(dag_run.dag_id, dag=dag_run.dag)
             if not controls.emit:
@@ -1211,21 +1409,36 @@ class OpenLineageListener:
                     "Skipping OpenLineage dag event emission for DAG `%s`.",
                     dag_run.dag_id,
                 )
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): job_description_type → %s", self, dag_run, msg, job_description_type)
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): job_description → %s", self, dag_run, msg, job_description)
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): tags → %s", self, dag_run, msg, tags)
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): owners → %s", self, dag_run, msg, owners)
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): clear_number → %s", self, dag_run, msg, clear_number)
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): logical_date → %s", self, dag_run, msg, logical_date)
                 return
 
             if not self.executor:
                 self.log.debug("Executor have not started before `on_dag_run_failed`")
+                setproctitle.debug("<<< Exiting on_dag_run_failed(dag_run=%s,msg=%s)", dag_run, msg)
                 return
 
             task_ids = DagRun._get_partial_task_ids(dag_run.dag)
 
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): nominal_end_time → %s", self, dag_run, msg, nominal_end_time)
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): date → %s", self, dag_run, msg, date)
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): nominal_start_time → %s", self, dag_run, msg, nominal_start_time)
             date = dag_run.logical_date
             if AIRFLOW_V_3_0_PLUS and date is None:
                 date = dag_run.run_after
 
+                setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): data_interval_start → %s", self, dag_run, msg, data_interval_start)
             data_interval_start = (
                 dag_run.data_interval_start.isoformat() if dag_run.data_interval_start else None
             )
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): end_date → %s", self, dag_run, msg, end_date)
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): data_interval_end → %s", self, dag_run, msg, data_interval_end)
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): run_id → %s", self, dag_run, msg, run_id)
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): dag_id → %s", self, dag_run, msg, dag_id)
             data_interval_end = dag_run.data_interval_end.isoformat() if dag_run.data_interval_end else None
             doc, doc_type = get_dag_documentation(dag_run.dag)
 
@@ -1252,28 +1465,37 @@ class OpenLineageListener:
                 },
                 is_asset_triggered=is_dag_run_asset_triggered(dag_run),
             )
+            setproctitle.debug("on_dag_run_failed(self=%s,dag_run=%s,msg=%s): is_asset_triggered → %s", self, dag_run, msg, is_asset_triggered)
         except BaseException as e:
             self.log.warning("OpenLineage received exception in method on_dag_run_failed", exc_info=e)
 
     def submit_callable(self, callable, *args, **kwargs):
+        setproctitle.debug(">>> Entering submit_callable(callable=%s)", callable)
         try:
             fut = self.executor.submit(callable, *args, **kwargs)
+            setproctitle.debug("submit_callable(self=%s,callable=%s): fut → %s", self, callable, fut)
         except BrokenProcessPool:
             self.log.warning("ProcessPoolExecutor is broken; recreating and retrying submission.")
             self._executor.shutdown(wait=False)
             self._executor = None
+            setproctitle.debug("submit_callable(self=%s,callable=%s): self._executor → %s", self, callable, self._executor)
             fut = self.executor.submit(callable, *args, **kwargs)
         fut.add_done_callback(self.log_submit_error)
+        setproctitle.debug("<<< Exiting submit_callable(callable=%s)", callable)
         return fut
 
     def log_submit_error(self, fut):
+        setproctitle.debug(">>> Entering log_submit_error(fut=%s)", fut)
         if fut.exception():
             self.log.warning("Failed to submit method to executor", exc_info=fut.exception())
         else:
             self.log.debug("Successfully submitted method to executor")
+            setproctitle.debug("<<< Exiting log_submit_error(fut=%s)", fut)
 
 
 @cache
 def get_openlineage_listener() -> OpenLineageListener:
     """Get singleton listener manager."""
+    setproctitle.debug(">>> Entering get_openlineage_listener()")
+    setproctitle.debug("<<< Exiting get_openlineage_listener()")
     return OpenLineageListener()

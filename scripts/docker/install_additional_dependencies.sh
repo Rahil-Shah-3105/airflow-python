@@ -25,6 +25,7 @@ set -euo pipefail
 
 # Installs additional dependencies passed as Argument to the Docker build command
 function install_additional_dependencies() {
+	echo ">>> Entering install_additional_dependencies()" >&2
     if [[ "${UPGRADE_RANDOM_INDICATOR_STRING=}" != "" ]]; then
         echo
         echo "${COLOR_BLUE}Installing additional dependencies while upgrading to newer dependencies${COLOR_RESET}"
@@ -56,6 +57,7 @@ function install_additional_dependencies() {
         # We use pip check here to make sure that whatever `uv` installs, is also "correct" according to `pip`
         pip check
     fi
+	echo "<<< Exiting install_additional_dependencies()" >&2
 }
 
 common::get_colors

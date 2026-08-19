@@ -43,6 +43,7 @@ log = logging.getLogger(__name__)
 
 def prepare_stat_with_tags(fn: T) -> T:
     """Add tags to stat with influxdb standard format if influxdb_tags_enabled is True."""
+    log.debug(">>> Entering prepare_stat_with_tags(fn=%s)", fn)
 
     @wraps(fn)
     def wrapper(

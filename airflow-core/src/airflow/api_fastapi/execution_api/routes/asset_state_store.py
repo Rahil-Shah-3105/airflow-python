@@ -48,6 +48,8 @@ from airflow.models.asset import AssetModel
 from airflow.models.taskinstance import TaskInstance
 from airflow.state import get_state_backend
 from airflow.state.metastore import MetastoreBackend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _TIWriterFields = tuple[str, str, str, int]
 NULL_UUID = UUID(int=0)
@@ -55,6 +57,7 @@ NULL_UUID = UUID(int=0)
 
 def _fetch_ti_writer_fields(token: TIToken, session: SessionDep) -> _TIWriterFields:
     """Return (dag_id, run_id, task_id, map_index) for the TI identified by the token."""
+    autoapi_log.debug(">>> Entering _fetch_ti_writer_fields(token=<redacted>,session=%s)", session)
     row = session.execute(
         select(
             TaskInstance.dag_id,
@@ -63,11 +66,15 @@ def _fetch_ti_writer_fields(token: TIToken, session: SessionDep) -> _TIWriterFie
             TaskInstance.map_index,
         ).where(TaskInstance.id == token.id)
     ).one_or_none()
+    autoapi_log.debug("_fetch_ti_writer_fields(token=<redacted>,session=%s): row → %s", session, row)
     if row is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"reason": "not_found", "message": f"Task instance {token.id!r} not found"},
         )
+        autoapi_log.debug("_fetch_ti_writer_fields(token=<redacted>,session=%s): status_code → %s", session, status_code)
+        autoapi_log.debug("_fetch_ti_writer_fields(token=<redacted>,session=%s): detail → %s", session, detail)
+    autoapi_log.debug("<<< Exiting _fetch_ti_writer_fields(token=<redacted>,session=%s)", session)
     return row.dag_id, row.run_id, row.task_id, row.map_index
 
 
@@ -88,21 +95,28 @@ router = VersionedAPIRouter(
 
 def _resolve_asset_id_by_name(name: str, session: SessionDep) -> int:
     asset_id = session.scalar(select(AssetModel.id).where(AssetModel.name == name, AssetModel.active.has()))
+    autoapi_log.debug("_resolve_asset_id_by_name(name=%s,session=%s): asset_id → %s", name, session, asset_id)
     if asset_id is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"reason": "not_found", "message": f"Asset with name={name!r} not found"},
         )
+        autoapi_log.debug("_resolve_asset_id_by_name(name=%s,session=%s): status_code → %s", name, session, status_code)
+        autoapi_log.debug("_resolve_asset_id_by_name(name=%s,session=%s): detail → %s", name, session, detail)
+        autoapi_log.debug("_resolve_asset_id_by_uri(uri=%s,session=%s): status_code → %s", uri, session, status_code)
+        autoapi_log.debug("_resolve_asset_id_by_uri(uri=%s,session=%s): detail → %s", uri, session, detail)
     return asset_id
 
 
 def _resolve_asset_id_by_uri(uri: str, session: SessionDep) -> int:
     asset_id = session.scalar(select(AssetModel.id).where(AssetModel.uri == uri, AssetModel.active.has()))
+    autoapi_log.debug("_resolve_asset_id_by_uri(uri=%s,session=%s): asset_id → %s", uri, session, asset_id)
     if asset_id is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail={"reason": "not_found", "message": f"Asset with uri={uri!r} not found"},
         )
+    autoapi_log.debug("<<< Exiting _resolve_asset_id_by_uri(uri=%s,session=%s)", uri, session)
     return asset_id
 
 

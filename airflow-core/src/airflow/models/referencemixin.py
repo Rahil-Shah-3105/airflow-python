@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from airflow.serialization.definitions.mappedoperator import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @runtime_checkable
@@ -46,4 +48,6 @@ class ReferenceMixin(Protocol):
 
         :meta private:
         """
+        autoapi_log.debug(">>> Entering iter_references()")
+        autoapi_log.debug("<<< Exiting iter_references()")
         raise NotImplementedError

@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def format_tags(source: Any, *, key_label: str = "Key", value_label: str = "Value"):
@@ -33,6 +35,7 @@ def format_tags(source: Any, *, key_label: str = "Key", value_label: str = "Valu
     :param key_label: optional, the label to use for keys if not "Key"
     :param value_label: optional, the label to use for values if not "Value"
     """
+    log.debug(">>> Entering format_tags(source=%s,key_label=%s,value_label=%s)", source, key_label, value_label)
     if source is None:
         return []
     if isinstance(source, dict):

@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { languages } from "monaco-editor";
+const logger = console;
 
 // Escaped f-string braces: `{{` / `}}` are literal `{` / `}`, not interpolation.
 // Matching two braces wins over the single-brace interpolation rule, and a single
@@ -96,5 +97,6 @@ export const patchPythonFStrings = (language: languages.IMonarchLanguage): langu
     ],
   };
 
+logger.debug(`<<< Exiting patchPythonFStrings(language=${language})`);
   return { ...language, tokenizer };
 };

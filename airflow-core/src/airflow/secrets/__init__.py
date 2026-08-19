@@ -35,6 +35,8 @@ from airflow.secrets.base_secrets import (
     DEFAULT_SECRETS_SEARCH_PATH as DEFAULT_SECRETS_SEARCH_PATH,
     BaseSecretsBackend,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 __deprecated_classes = {
     "cache": {
@@ -45,11 +47,13 @@ add_deprecated_classes(__deprecated_classes, __name__)
 
 
 def __getattr__(name):
+    autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
     if name == "DEFAULT_SECRETS_SEARCH_PATH_WORKERS":
         import warnings
 
         from airflow.utils.deprecation_tools import DeprecatedImportWarning
 
+        autoapi_log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
         warnings.warn(
             "airflow.secrets.DEFAULT_SECRETS_SEARCH_PATH_WORKERS is moved to the Task SDK. "
             "Use airflow.sdk.execution_time.secrets.DEFAULT_SECRETS_SEARCH_PATH_WORKERS instead.",
@@ -61,7 +65,9 @@ def __getattr__(name):
 
             return DEFAULT_SECRETS_SEARCH_PATH_WORKERS
         except (ImportError, AttributeError):
+            autoapi_log.error("Exception in __getattr__(name=%s)", name, exc_info=True)
             # Back-compat for older Task SDK clients
+            autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
             return [
                 "airflow.secrets.environment_variables.EnvironmentVariablesBackend",
             ]

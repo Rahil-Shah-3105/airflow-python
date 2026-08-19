@@ -79,10 +79,13 @@ def waiter(
 
 
 def get_state(response, keys) -> str:
+    log.debug(">>> Entering get_state(response=%s,keys=%s)", response, keys)
     value = response
+    log.debug("get_state(response=%s,keys=%s): value → %s", response, keys, value)
     for key in keys:
         if value is not None:
             value = value.get(key, None)
+    log.debug("<<< Exiting get_state(response=%s,keys=%s)", response, keys)
     return value
 
 

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.types import Logger
+    log = structlog.get_logger(logger_name=__name__)
 
 tracer = trace.get_tracer(__name__)
 
@@ -65,21 +66,33 @@ class ResumableJobMixin(ABC):
                 return self.execute_resumable(context)
 
             def submit_job(self, context) -> JsonValue:
+                log.debug(">>> Entering submit_job(context=%s)", context)
+                log.debug("<<< Exiting submit_job(context=%s)", context)
                 return self.hook.submit(...)
 
             def get_job_status(self, external_id: JsonValue, context: Context) -> str:
+                log.debug(">>> Entering get_job_status(external_id=%s,context=%s)", external_id, context)
+                log.debug("<<< Exiting get_job_status(external_id=%s,context=%s)", external_id, context)
                 return self.hook.get_status(external_id)
 
             def is_job_active(self, status: str) -> bool:
+                log.debug(">>> Entering is_job_active(status=%s)", status)
+                log.debug("<<< Exiting is_job_active(status=%s)", status)
                 return status in ("RUNNING", "PENDING")
 
             def is_job_succeeded(self, status: str) -> bool:
+                log.debug(">>> Entering is_job_succeeded(status=%s)", status)
+                log.debug("<<< Exiting is_job_succeeded(status=%s)", status)
                 return status == "SUCCEEDED"
 
             def poll_until_complete(self, external_id: JsonValue, context: Context) -> None:
                 self.hook.poll(external_id)
+                log.debug(">>> Entering poll_until_complete(external_id=%s,context=%s)", external_id, context)
+                log.debug("<<< Exiting poll_until_complete(external_id=%s,context=%s)", external_id, context)
 
             def get_job_result(self, external_id: JsonValue, context: Context) -> Any:
+                log.debug(">>> Entering get_job_result(external_id=%s,context=%s)", external_id, context)
+                log.debug("<<< Exiting get_job_result(external_id=%s,context=%s)", external_id, context)
                 return None
     """
 
@@ -98,7 +111,10 @@ class ResumableJobMixin(ABC):
     @BaseOperatorMeta._apply_defaults  # type: ignore[type-var]
     def __init__(self, *, durable: bool = True, **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(durable=%s)", durable)
         self.durable = durable
+        log.debug("__init__(self=%s,durable=%s): self.durable → %s", self, durable, self.durable)
+        log.debug("<<< Exiting __init__(durable=%s)", durable)
 
     def execute_resumable(self, context: Context) -> Any:
         """
@@ -117,12 +133,15 @@ class ResumableJobMixin(ABC):
         Closing this window would require atomic "submit + persist", which is not possible across
         an external system boundary.
         """
+        log.debug(">>> Entering execute_resumable(context=%s)", context)
         if not self.durable:
             external_id = self.submit_job(context)
+            log.debug("execute_resumable(self=%s,context=%s): external_id → %s", self, context, external_id)
             self.poll_until_complete(external_id, context)
             return self.get_job_result(external_id, context)
 
         stats_tags = {"operator": type(self).__name__}
+        log.debug("execute_resumable(self=%s,context=%s): stats_tags → %s", self, context, stats_tags)
         # The task is team-scoped in multi-team deployments; surface team_name on the
         # resumable_job metrics via the running task instance's stats tags (omitted when
         # not multi-team or the task has no team).
@@ -135,9 +154,11 @@ class ResumableJobMixin(ABC):
 
         with tracer.start_as_current_span("resumable_job.resume_decision") as span:
             span.set_attribute("operator", type(self).__name__)
+            log.debug("execute_resumable(self=%s,context=%s): span → %s", self, context, span)
             span.set_attribute("resumable.external_id_key", self.external_id_key)
 
             task_state_store = context.get("task_state_store")
+            log.debug("execute_resumable(self=%s,context=%s): task_state_store → %s", self, context, task_state_store)
 
             if task_state_store is None:
                 span.set_attribute("resumable.decision", "no_task_state_store")
@@ -150,6 +171,7 @@ class ResumableJobMixin(ABC):
                     stats.incr("resumable_job.reconnect_attempt", tags=stats_tags)
 
                     status = self.get_job_status(external_id, context)
+                    log.debug("execute_resumable(self=%s,context=%s): status → %s", self, context, status)
 
                     span.set_attribute("resumable.external_id", str(external_id))
                     span.set_attribute("resumable.prior_status", status)
@@ -158,6 +180,7 @@ class ResumableJobMixin(ABC):
                         # Job is still running, skip submission and reconnect to it.
                         span.set_attribute("resumable.decision", "reconnect")
                         stats.incr("resumable_job.reconnect_success", tags=stats_tags)
+                        log.debug("execute_resumable(self=%s,context=%s): external_id_key → %s", self, context, external_id_key)
                         self.log.info(
                             "Reconnecting to existing job",
                             external_id_key=self.external_id_key,
@@ -165,6 +188,7 @@ class ResumableJobMixin(ABC):
                             status=status,
                         )
                         reconnect_to = external_id
+                        log.debug("execute_resumable(self=%s,context=%s): reconnect_to → %s", self, context, reconnect_to)
                     elif self.is_job_succeeded(status):
                         # Job already finished successfully, skip polling and return result directly.
                         span.set_attribute("resumable.decision", "already_succeeded")
@@ -175,6 +199,7 @@ class ResumableJobMixin(ABC):
                             external_id=external_id,
                         )
                         already_succeeded_id = external_id
+                        log.debug("execute_resumable(self=%s,context=%s): already_succeeded_id → %s", self, context, already_succeeded_id)
                     else:
                         # Job is in a terminal failed state, fall through and submit a new job.
                         span.set_attribute("resumable.decision", "terminal_resubmit")
@@ -208,6 +233,7 @@ class ResumableJobMixin(ABC):
             )
 
         self.poll_until_complete(external_id, context)
+        log.debug("<<< Exiting execute_resumable(context=%s)", context)
         return self.get_job_result(external_id, context)
 
     @abstractmethod
@@ -218,6 +244,7 @@ class ResumableJobMixin(ABC):
         The returned ID must not be ``None``, a ``None`` return is treated as
         "no ID available" and the ID will not be persisted to task state.
         """
+        log.debug(">>> Entering submit_job(context=%s)", context)
         raise NotImplementedError
 
     @abstractmethod
@@ -230,6 +257,7 @@ class ResumableJobMixin(ABC):
         - cache terminal status to ``task_state_store`` when the remote resource may be
           ephemeral (e.g. a K8s driver pod that gets garbage-collected after completion),
         """
+        log.debug(">>> Entering get_job_status(external_id=%s,context=%s)", external_id, context)
         raise NotImplementedError
 
     @abstractmethod
@@ -240,6 +268,7 @@ class ResumableJobMixin(ABC):
         ``status`` is a raw string returned by the external system — not an Airflow enum.
         Its values are backend-specific (e.g. ``"RUNNING"``, ``"Pending"``, ``"ContainerCreating"``).
         """
+        log.debug(">>> Entering is_job_active(status=%s)", status)
         raise NotImplementedError
 
     @abstractmethod
@@ -250,14 +279,17 @@ class ResumableJobMixin(ABC):
         ``status`` is a raw string returned by the external system — not an Airflow enum.
         Its values are backend-specific (e.g. ``"FINISHED"``, ``"Succeeded"``).
         """
+        log.debug(">>> Entering is_job_succeeded(status=%s)", status)
         raise NotImplementedError
 
     @abstractmethod
     def poll_until_complete(self, external_id: JsonValue, context: Context) -> None:
         """Block until the job reaches a terminal state. Raise on failure."""
+        log.debug(">>> Entering poll_until_complete(external_id=%s,context=%s)", external_id, context)
         raise NotImplementedError
 
     @abstractmethod
     def get_job_result(self, external_id: JsonValue, context: Context) -> Any:
         """Return the job result after completion. Return None if not applicable."""
+        log.debug(">>> Entering get_job_result(external_id=%s,context=%s)", external_id, context)
         raise NotImplementedError

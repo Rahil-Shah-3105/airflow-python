@@ -20,6 +20,7 @@ import type { ParamSchema } from "src/queries/useDagParams";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { FieldRow } from "./FieldRow";
 import { HiddenInput } from "./HiddenInput";
 
@@ -27,9 +28,11 @@ const isHidden = (fieldSchema: ParamSchema) => Boolean(fieldSchema.const);
 
 /** Generates a form row */
 export const Row = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering Row(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { paramsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
 
+logger.debug(`<<< Exiting Row(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return isHidden(param.schema) ? (
     <HiddenInput name={name} namespace={namespace} onUpdate={onUpdate} />
   ) : (

@@ -28,6 +28,7 @@ from airflow.providers.google.cloud.hooks.vertex_ai.feature_store import Feature
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class FeatureViewSyncSensor(BaseSensorOperator):
@@ -64,13 +65,25 @@ class FeatureViewSyncSensor(BaseSensorOperator):
         self.start_sensor_time: float | None = None
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.start_sensor_time = time.monotonic()
+        log.debug("execute(context=%s): self.start_sensor_time → %s", context, self.start_sensor_time)
         super().execute(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
     def _duration(self):
+        log.debug(">>> Entering _duration()")
+        log.debug("<<< Exiting _duration()")
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("poke(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("poke(self=%s,context=%s): feature_view_sync_name → %s", self, context, feature_view_sync_name)
         return time.monotonic() - self.start_sensor_time
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = FeatureStoreHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -108,4 +121,5 @@ class FeatureViewSyncSensor(BaseSensorOperator):
                     f"not completed after {self.wait_timeout}s"
                 )
             self.log.info("Error checking sync status, will retry: %s", str(e))
+            log.debug("<<< Exiting poke(context=%s)", context)
             return False

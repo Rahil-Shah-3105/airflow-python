@@ -34,6 +34,8 @@ import sqlalchemy as sa
 from alembic import context, op
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "808787349f22"
@@ -50,6 +52,7 @@ _CALLBACK_MAX_LEN = 500
 
 def upgrade():
     """Replace deadline table's string callback and JSON callback_kwargs with JSON callback."""
+    autoapi_log.debug(">>> Entering upgrade()")
     if context.is_offline_mode():
         print(
             dedent("""

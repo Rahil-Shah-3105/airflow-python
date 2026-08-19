@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.cosmos import AzureCosmosDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureCosmosInsertDocumentOperator(BaseOperator):
@@ -60,6 +62,9 @@ class AzureCosmosInsertDocumentOperator(BaseOperator):
         self.azure_cosmos_conn_id = azure_cosmos_conn_id
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(context=%s): hook → %s", context, hook)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         # Create the hook
         hook = AzureCosmosDBHook(azure_cosmos_conn_id=self.azure_cosmos_conn_id)
 
@@ -72,4 +77,5 @@ class AzureCosmosInsertDocumentOperator(BaseOperator):
             hook.create_collection(self.collection_name, self.database_name)
 
         # finally insert the document
+        logger.debug("<<< Exiting execute(context=%s)", context)
         hook.upsert_document(self.document, self.database_name, self.collection_name)

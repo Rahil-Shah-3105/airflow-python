@@ -50,6 +50,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Union
 from urllib.parse import urlsplit
+import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["GitSkills", "SkillSource", "resolve_skills"]
 
@@ -103,9 +105,11 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
     removed if the clone fails. As with any ``git clone``, the worker's own git
     configuration (credential helpers, SSH agent) may still apply.
     """
+    log.debug(">>> Entering _clone_git(source=%s)", source)
     try:
         from git import Repo
     except ImportError as e:
+        log.error("Exception in _clone_git(source=%s): %s", source, str(e), exc_info=True)
         raise ValueError(
             "GitSkills requires GitPython. Install the 'skills' extra: "
             "pip install 'apache-airflow-providers-common-ai[skills]'."
@@ -115,6 +119,7 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
     # the serialized DAG, written back into .git/config by the scrub below, and
     # leak into error messages. Credentials must come from ``conn_id`` instead.
     split = urlsplit(source.repo_url)
+    log.debug("_clone_git(source=%s): split → %s", source, split)
     if split.username or split.password:
         raise ValueError(
             "GitSkills repo_url must not embed a username or password; pass credentials "
@@ -131,6 +136,7 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
     # misconfigured value fails fast instead of silently reading elsewhere.
     if source.path:
         normalized = os.path.normpath(source.path)
+        log.debug("_clone_git(source=%s): normalized → %s", source, normalized)
         if os.path.isabs(source.path) or normalized == ".." or normalized.startswith(".." + os.sep):
             raise ValueError(
                 f"GitSkills path must be a relative sub-path inside the repository; got {source.path!r}."
@@ -141,9 +147,12 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
         clone_kwargs["branch"] = source.branch
     # Never drop into an interactive credential prompt on the worker.
     base_env = {"GIT_TERMINAL_PROMPT": "0"}
+    log.debug("_clone_git(source=%s): base_env → %s", source, base_env)
 
     temp_dir = tempfile.mkdtemp(prefix="airflow_skills_")
+    log.debug("_clone_git(source=%s): temp_dir → %s", source, temp_dir)
     hook = None
+    log.debug("_clone_git(source=%s): hook → %s", source, hook)
     try:
         if source.conn_id:
             from airflow.providers.git.hooks.git import GitHook
@@ -151,7 +160,9 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
             hook = GitHook(git_conn_id=source.conn_id, repo_url=source.repo_url)
             with hook.configure_hook_env():
                 clone_url = hook.repo_url or source.repo_url
+                log.debug("_clone_git(source=%s): clone_url → %s", source, clone_url)
                 repo = Repo.clone_from(clone_url, temp_dir, env={**base_env, **hook.env}, **clone_kwargs)
+                log.debug("_clone_git(source=%s): repo → %s", source, repo)
         else:
             repo = Repo.clone_from(source.repo_url, temp_dir, env=base_env, **clone_kwargs)
         # Strip any embedded credential from .git/config so a skill script in the
@@ -162,6 +173,7 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
         # GitPython errors embed the failing command, which may contain the
         # token-bearing URL GitHook built -- scrub it before surfacing to logs.
         message = str(exc)
+        log.debug("_clone_git(source=%s): message → %s", source, message)
         if hook is not None and hook.repo_url and hook.repo_url != source.repo_url:
             message = message.replace(hook.repo_url, source.repo_url)
         raise RuntimeError(f"Failed to clone {source.repo_url}: {message}") from None
@@ -170,6 +182,8 @@ def _clone_git(source: GitSkills) -> tuple[str, str]:
         raise
 
     skills_dir = os.path.join(temp_dir, source.path) if source.path else temp_dir
+    log.debug("_clone_git(source=%s): skills_dir → %s", source, skills_dir)
+    log.debug("<<< Exiting _clone_git(source=%s)", source)
     return skills_dir, temp_dir
 
 
@@ -180,6 +194,7 @@ def _materialize_skills(sources: list[SkillSource]) -> tuple[list[str], Callable
     ``cleanup`` removes any directories cloned for ``GitSkills`` sources; local
     directory sources are returned untouched and are not removed.
     """
+    log.debug(">>> Entering _materialize_skills(sources=%s)", sources)
     directories: list[str] = []
     temp_dirs: list[str] = []
     try:
@@ -195,14 +210,18 @@ def _materialize_skills(sources: list[SkillSource]) -> tuple[list[str], Callable
                     f"Unsupported skill source {type(source).__name__!r}; expected a path or GitSkills."
                 )
     except BaseException:
+        log.error("Exception in _materialize_skills(sources=%s)", sources, exc_info=True)
         # Don't leak partially cloned directories if a later source fails.
         for temp_dir in temp_dirs:
             shutil.rmtree(temp_dir, ignore_errors=True)
+        log.debug("<<< Exiting _materialize_skills(sources=%s)", sources)
         raise
 
     def cleanup() -> None:
+        log.debug(">>> Entering cleanup()")
         for temp_dir in temp_dirs:
             shutil.rmtree(temp_dir, ignore_errors=True)
+            log.debug("<<< Exiting cleanup()")
 
     return directories, cleanup
 
@@ -217,8 +236,10 @@ def resolve_skills(sources: list[SkillSource]) -> Iterator[list[str]]:
     ``AgentSkills(skills=...)``). Cloned repositories are removed on exit, so use
     the returned directories inside the ``with`` block.
     """
+    log.debug(">>> Entering resolve_skills(sources=%s)", sources)
     directories, cleanup = _materialize_skills(sources)
     try:
         yield directories
     finally:
+        log.debug("<<< Exiting resolve_skills(sources=%s)", sources)
         cleanup()

@@ -77,27 +77,40 @@ class Variable(Base, LoggingMixin):
 
     def __init__(self, key=None, val=None, description=None, team_name=None):
         super().__init__()
+        log.debug(">>> Entering __init__(key=%s,val=%s,description=%s,team_name=%s)", key, val, description, team_name)
+        log.debug("__init__(key=%s,val=%s,description=%s,team_name=%s): key → %s", key, val, description, team_name, key)
         self.key = key
+        log.debug("__init__(self=%s,key=%s,val=%s,description=%s,team_name=%s): self.key → %s", self, key, val, description, team_name, self.key)
         self.val = val
+        log.debug("__init__(self=%s,key=%s,val=%s,description=%s,team_name=%s): self.val → %s", self, key, val, description, team_name, self.val)
         self.description = description
+        log.debug("__init__(self=%s,key=%s,val=%s,description=%s,team_name=%s): self.description → %s", self, key, val, description, team_name, self.description)
         self.team_name = team_name
+        log.debug("__init__(self=%s,key=%s,val=%s,description=%s,team_name=%s): self.team_name → %s", self, key, val, description, team_name, self.team_name)
+        log.debug("<<< Exiting __init__(key=%s,val=%s,description=%s,team_name=%s)", key, val, description, team_name)
 
     @reconstructor
     def on_db_load(self):
+        log.debug(">>> Entering on_db_load()")
         if self._val:
             mask_secret(self.val, self.key)
+            log.debug("<<< Exiting on_db_load()")
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
         # Hiding the value
+        log.debug("<<< Exiting __repr__()")
         return f"{self.key} : {self._val}"
 
     def get_val(self):
         """Get Airflow Variable from Metadata DB and decode it using the Fernet Key."""
+        log.debug(">>> Entering get_val()")
         from cryptography.fernet import InvalidToken as InvalidFernetToken
 
         if self._val is not None and self.is_encrypted:
             try:
                 fernet = get_fernet()
+                log.debug("get_val(self=%s): fernet → %s", self, fernet)
                 return fernet.decrypt(bytes(self._val, "utf-8")).decode()
             except InvalidFernetToken:
                 self.log.error("Can't decrypt _val for key=%s, invalid token or value", self.key)
@@ -106,11 +119,18 @@ class Variable(Base, LoggingMixin):
                 self.log.error("Can't decrypt _val for key=%s, FERNET_KEY configuration missing", self.key)
                 return None
         else:
+            log.debug("<<< Exiting get_val()")
             return self._val
 
     def set_val(self, value):
         """Encode the specified value with Fernet Key and store it in Variables Table."""
+        log.debug(">>> Entering set_val(value=%s)", value)
+        log.debug("set_val(value=%s): fernet → %s", value, fernet)
+        log.debug("set_val(self=%s,value=%s): fernet → %s", self, value, fernet)
+        log.debug("set_val(value=%s): self._val → %s", value, self._val)
+        log.debug("set_val(self=%s,value=%s): self.is_encrypted → %s", self, value, self.is_encrypted)
         if value is not None:
+            log.debug("<<< Exiting set_val(value=%s)", value)
             fernet = get_fernet()
             self._val = fernet.encrypt(bytes(value, "utf-8")).decode()
             self.is_encrypted = fernet.is_encrypted
@@ -118,6 +138,8 @@ class Variable(Base, LoggingMixin):
     @declared_attr
     def val(cls):
         """Get Airflow Variable from Metadata DB and decode it using the Fernet Key."""
+        log.debug(">>> Entering val()")
+        log.debug("<<< Exiting val()")
         return synonym("_val", descriptor=property(cls.get_val, cls.set_val))
 
     @classmethod
@@ -136,12 +158,16 @@ class Variable(Base, LoggingMixin):
         :param session: Session
         :return: Mixed
         """
+        log.debug(">>> Entering setdefault(key=%s,default=%s,description=%s,deserialize_json=%s)", key, default, description, deserialize_json)
         obj = Variable.get(key, default_var=None, deserialize_json=deserialize_json)
+        log.debug("setdefault(cls=%s,key=%s,default=%s,description=%s,deserialize_json=%s): obj → %s", cls, key, default, description, deserialize_json, obj)
+        log.debug("setdefault(key=%s,default=%s,description=%s,deserialize_json=%s): obj → %s", key, default, description, deserialize_json, obj)
         if obj is None:
             if default is not None:
                 Variable.set(key=key, value=default, description=description, serialize_json=deserialize_json)
                 return default
             raise ValueError("Default Value must be set")
+        log.debug("<<< Exiting setdefault(key=%s,default=%s,description=%s,deserialize_json=%s)", key, default, description, deserialize_json)
         return obj
 
     @classmethod
@@ -374,13 +400,17 @@ class Variable(Base, LoggingMixin):
         :param team_name: Team name associated to the task trying to delete the variable (if any)
         :param session: optional session, use if provided or create a new one
         """
+        log.debug(">>> Entering delete(key=%s,team_name=%s,session=%s)", key, team_name, session)
         # TODO: This is not the best way of having compat, but it's "better than erroring" for now. This still
         # means SQLA etc is loaded, but we can't avoid that unless/until we add import shims as a big
         # back-compat layer
 
         # If this is set it means are in some kind of execution context (Task, Dag Parse or Triggerer perhaps)
+        log.debug("delete(key=%s,team_name=%s,session=%s): stacklevel → %s", key, team_name, session, stacklevel)
+        import time; __log_start = time.time()
         # and should use the Task SDK API server path
         if hasattr(sys.modules.get("airflow.sdk.execution_time.task_runner"), "SUPERVISOR_COMMS"):
+            log.info("delete(key,team_name,session)=%s,%s,%s: delete operation took %s ms", key, team_name, session, int((time.time() - __log_start) * 1000))
             warnings.warn(
                 "Using Variable.delete from `airflow.models` is deprecated."
                 "Please use `delete` on Variable from sdk(`airflow.sdk.Variable`) instead",
@@ -389,6 +419,7 @@ class Variable(Base, LoggingMixin):
             )
             from airflow.sdk import Variable as TaskSDKVariable
 
+            log.debug("delete(key=%s,team_name=%s,session=%s): key → %s", key, team_name, session, key)
             TaskSDKVariable.delete(
                 key=key,
             )
@@ -404,24 +435,34 @@ class Variable(Base, LoggingMixin):
         ctx: contextlib.AbstractContextManager
         if session is not None:
             ctx = contextlib.nullcontext(session)
+            log.debug("delete(key=%s,team_name=%s,session=%s): ctx → %s", key, team_name, session, ctx)
+            log.info("delete(key,team_name,session)=%s,%s,%s: query operation took %s ms", key, team_name, session, int((time.time() - __log_start) * 1000))
         else:
             ctx = create_session()
 
         with ctx as session:
+            log.error("Exception in delete(key=%s,team_name=%s,session=%s)", key, team_name, session, exc_info=True)
             result = session.execute(
                 delete(Variable).where(
                     Variable.key == key, or_(Variable.team_name == team_name, Variable.team_name.is_(None))
                 )
             )
             rows = getattr(result, "rowcount", 0) or 0
+            log.debug("delete(key=%s,team_name=%s,session=%s): rows → %s", key, team_name, session, rows)
             SecretCache.invalidate_variable(key, team_name=team_name)
+            log.debug("<<< Exiting delete(key=%s,team_name=%s,session=%s)", key, team_name, session)
             return rows
 
     def rotate_fernet_key(self):
         """Rotate Fernet Key."""
+        log.debug(">>> Entering rotate_fernet_key()")
+        log.debug("rotate_fernet_key(): self._val → %s", self._val)
         fernet = get_fernet()
+        log.debug("rotate_fernet_key(self=%s): fernet → %s", self, fernet)
+        log.debug("rotate_fernet_key(): fernet → %s", fernet)
         if self._val and self.is_encrypted:
             self._val = fernet.rotate(self._val.encode("utf-8")).decode()
+            log.debug("<<< Exiting rotate_fernet_key()")
 
     @staticmethod
     def check_for_write_conflict(key: str) -> None:
@@ -434,12 +475,15 @@ class Variable(Base, LoggingMixin):
 
         :param key: Variable Key
         """
+        log.debug(">>> Entering check_for_write_conflict(key=%s)", key)
         for secrets_backend in ensure_secrets_loaded():
             if not isinstance(secrets_backend, MetastoreBackend):
                 try:
                     var_val = secrets_backend.get_variable(key=key)
+                    log.debug("check_for_write_conflict(key=%s): var_val → %s", key, var_val)
                     if var_val is not None:
                         _backend_name = type(secrets_backend).__name__
+                        log.debug("check_for_write_conflict(key=%s): _backend_name → %s", key, _backend_name)
                         log.warning(
                             "The variable %s is defined in the %s secrets backend, which takes "
                             "precedence over reading from the database. The value in the database will be "
@@ -456,6 +500,7 @@ class Variable(Base, LoggingMixin):
                         "Checking subsequent secrets backend.",
                         type(secrets_backend).__name__,
                     )
+        log.debug("<<< Exiting check_for_write_conflict(key=%s)", key)
         return None
 
     @staticmethod
@@ -467,6 +512,7 @@ class Variable(Base, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        log.debug(">>> Entering get_variable_from_secrets(key=%s,team_name=%s)", key, team_name)
         from airflow.sdk import SecretCache
 
         # check cache first
@@ -474,9 +520,11 @@ class Variable(Base, LoggingMixin):
         try:
             return SecretCache.get_variable(key, team_name=team_name)
         except SecretCache.NotPresentException:
+            log.error("Exception in get_variable_from_secrets(key=%s,team_name=%s)", key, team_name, exc_info=True)
             pass  # continue business
 
         var_val = None
+        log.debug("get_variable_from_secrets(key=%s,team_name=%s): var_val → %s", key, team_name, var_val)
         # iterate over backends if not in cache (or expired)
         for secrets_backend in ensure_secrets_loaded():
             try:
@@ -496,12 +544,18 @@ class Variable(Base, LoggingMixin):
                 )
 
         SecretCache.save_variable(key, var_val, team_name=team_name)  # we save None as well
+        log.debug("<<< Exiting get_variable_from_secrets(key=%s,team_name=%s)", key, team_name)
         return var_val
 
     @staticmethod
     @provide_session
     def get_team_name(variable_key: str, *, session=NEW_SESSION) -> str | None:
+        log.debug(">>> Entering get_team_name(variable_key=%s,session=%s)", variable_key, session)
+        import time; __log_start = time.time()
         stmt = select(Variable.team_name).where(Variable.key == variable_key)
+        log.debug("get_team_name(variable_key=%s,session=%s): stmt → %s", variable_key, session, stmt)
+        log.info("get_team_name(variable_key,session)=%s,%s: database operation took %s ms", variable_key, session, int((time.time() - __log_start) * 1000))
+        log.debug("<<< Exiting get_team_name(variable_key=%s,session=%s)", variable_key, session)
         return session.scalar(stmt)
 
     @staticmethod

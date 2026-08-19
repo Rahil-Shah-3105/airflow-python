@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from google.cloud.translate_v3.types.translation_service import Glossary, GlossaryInputConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudTranslateTextOperator(GoogleCloudBaseOperator):
@@ -573,6 +574,20 @@ class TranslateDatasetsListOperator(GoogleCloudBaseOperator):
             result_ids.append(ds_id)
 
         self.log.info("Fetching the datasets list complete.")
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): initial_dataset_size → %s", self, context, initial_dataset_size)
+        log.debug("execute(self=%s,context=%s): dataset → %s", self, context, dataset)
+        log.debug("execute(self=%s,context=%s): dataset_id → %s", self, context, dataset_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("execute(self=%s,context=%s): total_key_name → %s", self, context, total_key_name)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
+        log.debug("execute(self=%s,context=%s): input_config → %s", self, context, input_config)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result_ids
 
 

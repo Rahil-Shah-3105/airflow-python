@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.api_core import operation
     from google.api_core.operation_async import AsyncOperation
     from google.cloud.run_v2.services.jobs import pagers
+    log = structlog.get_logger(__name__)
 
 
 class NoLocationSpecifiedException(Exception):
@@ -113,6 +114,8 @@ class CloudRunHook(GoogleBaseHook):
 
         :return: Cloud Run Jobs client object.
         """
+        log.debug(">>> Entering get_conn(location=%s,use_regional_endpoint=%s)", location, use_regional_endpoint)
+        log.debug("get_conn(self=%s,location=%s,use_regional_endpoint=%s): client_kwargs → %s", self, location, use_regional_endpoint, client_kwargs)
         if self._client is None:
             client_kwargs = {
                 "credentials": self.get_credentials(),
@@ -120,12 +123,15 @@ class CloudRunHook(GoogleBaseHook):
             }
             if self.transport:
                 client_kwargs["transport"] = self.transport
+                log.debug("get_conn(self=%s,location=%s,use_regional_endpoint=%s): api_endpoint_override → %s", self, location, use_regional_endpoint, api_endpoint_override)
             client_kwargs["client_options"] = self.get_client_options(
                 api_endpoint_override=self._get_api_endpoint(
                     location=location, use_regional_endpoint=use_regional_endpoint
                 )
             )
             self._client = JobsClient(**client_kwargs)  # type: ignore[arg-type]
+            log.debug("get_conn(location=%s,use_regional_endpoint=%s): self._client → %s", location, use_regional_endpoint, self._client)
+        log.debug("<<< Exiting get_conn(location=%s,use_regional_endpoint=%s)", location, use_regional_endpoint)
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id

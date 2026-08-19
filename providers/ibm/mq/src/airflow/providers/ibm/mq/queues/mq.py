@@ -26,6 +26,8 @@ from airflow.providers.ibm.mq.triggers.mq import AwaitMessageTrigger
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+logger = logging.getLogger(__name__)
 
 # [START queue_regexp]
 # Matches ibmmq://<conn_id>/<queue_name> (conn_id required, queue_name required)
@@ -60,12 +62,21 @@ class IBMMQMessageQueueProvider(BaseMessageQueueProvider):
     scheme = "ibmmq"
 
     def queue_matches(self, queue: str) -> bool:
+        logger.debug(">>> Entering queue_matches(queue=%s)", queue)
+        logger.debug("<<< Exiting queue_matches(queue=%s)", queue)
         return bool(re.match(QUEUE_REGEXP, queue))
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        logger.debug(">>> Entering trigger_class()")
+        logger.debug("<<< Exiting trigger_class()")
         return AwaitMessageTrigger  # type: ignore[return-value]
 
     def trigger_kwargs(self, queue: str, **kwargs) -> dict[str, Any]:
+        logger.debug(">>> Entering trigger_kwargs(queue=%s)", queue)
+        logger.debug("trigger_kwargs(queue=%s): parsed → %s", queue, parsed)
+        logger.debug("trigger_kwargs(self=%s,queue=%s): parsed → %s", self, queue, parsed)
+        logger.debug("trigger_kwargs(self=%s,queue=%s): query_params → %s", self, queue, query_params)
+        logger.debug("trigger_kwargs(queue=%s): query_params → %s", queue, query_params)
         # Parse the queue URI
         parsed = urlparse(queue)
         query_params = parse_qs(parsed.query, keep_blank_values=True)
@@ -76,8 +87,11 @@ class IBMMQMessageQueueProvider(BaseMessageQueueProvider):
             )
 
         conn_id = parsed.netloc
+        logger.debug("trigger_kwargs(self=%s,queue=%s): conn_id → %s", self, queue, conn_id)
 
         queue_name = parsed.path.lstrip("/")
+        logger.debug("trigger_kwargs(self=%s,queue=%s): queue_name → %s", self, queue, queue_name)
+        logger.debug("trigger_kwargs(queue=%s): queue_name → %s", queue, queue_name)
         if not queue_name:
             raise ValueError(
                 "MQ URI must contain queue name. Expected format: ibmmq://<conn_id>/<queue_name>"
@@ -85,6 +99,8 @@ class IBMMQMessageQueueProvider(BaseMessageQueueProvider):
 
         open_options: int | None = None
         raw_open_options = query_params.get("open_options", [])
+        logger.debug("trigger_kwargs(self=%s,queue=%s): raw_open_options → %s", self, queue, raw_open_options)
+        logger.debug("trigger_kwargs(queue=%s): raw_open_options → %s", queue, raw_open_options)
         if raw_open_options:
             import ibmmq
 
@@ -95,13 +111,17 @@ class IBMMQMessageQueueProvider(BaseMessageQueueProvider):
                         "MQ URI open_options query parameter values must be numeric or CMQC constant names"
                     )
                 found_token = False
+                logger.debug("trigger_kwargs(self=%s,queue=%s): found_token → %s", self, queue, found_token)
                 for token in (part.strip() for part in value.replace("|", ",").split(",")):
                     if not token:
                         continue
                     found_token = True
                     try:
                         option_value = int(token, 0)
+                        logger.debug("trigger_kwargs(self=%s,queue=%s): option_value → %s", self, queue, option_value)
+                        logger.debug("trigger_kwargs(queue=%s): option_value → %s", queue, option_value)
                     except ValueError:
+                        logger.error("Exception in trigger_kwargs(queue=%s)", queue, exc_info=True)
                         if not token.startswith("MQOO_"):
                             raise ValueError(
                                 f"Invalid MQ URI open_options value '{token}'. "
@@ -134,4 +154,5 @@ class IBMMQMessageQueueProvider(BaseMessageQueueProvider):
         # Avoid duplicate keyword errors by not re-emitting keys already present in raw kwargs.
         if open_options is not None and "open_options" not in kwargs:
             trigger_kwargs["open_options"] = open_options
+        logger.debug("<<< Exiting trigger_kwargs(queue=%s)", queue)
         return trigger_kwargs

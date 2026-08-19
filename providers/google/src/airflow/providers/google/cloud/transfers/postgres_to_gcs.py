@@ -35,6 +35,7 @@ from airflow.providers.postgres.hooks.postgres import USE_PSYCOPG3, PostgresHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class _PostgresServerSideCursorDecorator:
@@ -47,21 +48,31 @@ class _PostgresServerSideCursorDecorator:
     """
 
     def __init__(self, cursor):
+        log.debug(">>> Entering __init__(cursor=%s)", cursor)
         self.cursor = cursor
+        log.debug("__init__(self=%s,cursor=%s): self.cursor → %s", self, cursor, self.cursor)
         self.rows = []
+        log.debug("__init__(self=%s,cursor=%s): self.rows → %s", self, cursor, self.rows)
         self.initialized = False
+        log.debug("__init__(self=%s,cursor=%s): self.initialized → %s", self, cursor, self.initialized)
+        log.debug("<<< Exiting __init__(cursor=%s)", cursor)
 
     def __iter__(self):
         """Make the cursor iterable."""
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
         return self
 
     def __next__(self):
         """Fetch next row from the cursor."""
+        log.debug(">>> Entering __next__()")
         if USE_PSYCOPG3:
             if self.rows:
                 return self.rows.pop()
             self.initialized = True
+            log.debug("__next__(self=%s): self.initialized → %s", self, self.initialized)
             row = self.cursor.fetchone()
+            log.debug("__next__(self=%s): row → %s", self, row)
             if row is None:
                 raise StopIteration
             return row
@@ -69,16 +80,22 @@ class _PostgresServerSideCursorDecorator:
         if self.rows:
             return self.rows.pop()
         self.initialized = True
+        log.debug("<<< Exiting __next__()")
         return next(self.cursor)
 
     @property
     def description(self):
         """Fetch first row to initialize cursor description when using server side cursor."""
+        log.debug(">>> Entering description()")
+        log.debug("description(): element → %s", element)
+        log.debug("description(self=%s): element → %s", self, element)
         if not self.initialized:
             element = self.cursor.fetchone()
             if element is not None:
                 self.rows.append(element)
             self.initialized = True
+            log.debug("description(self=%s): self.initialized → %s", self, self.initialized)
+        log.debug("<<< Exiting description()")
         return self.cursor.description
 
 
@@ -134,6 +151,13 @@ class PostgresToGCSOperator(BaseSQLToGCSOperator):
 
         Ensures the resulting name fits within the maximum length allowed for an identifier in Postgres.
         """
+        log.debug(">>> Entering _unique_name()")
+        log.debug("_unique_name(): available_length → %s", available_length)
+        log.debug("_unique_name(): random_sufix → %s", random_sufix)
+        log.debug("_unique_name(): separator → %s", separator)
+        log.debug("_unique_name(self=%s): separator → %s", self, separator)
+        log.debug("_unique_name(self=%s): random_sufix → %s", self, random_sufix)
+        log.debug("_unique_name(self=%s): available_length → %s", self, available_length)
         if self.use_server_side_cursor:
             separator = "__"
             random_sufix = str(uuid.uuid4())

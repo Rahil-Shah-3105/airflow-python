@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 class BaseConfigKeys:
@@ -22,4 +24,6 @@ class BaseConfigKeys:
 
     def __iter__(self):
         """Return an iterator of values of non dunder attributes of Config Keys."""
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
         return iter({value for (key, value) in self.__class__.__dict__.items() if not key.startswith("__")})

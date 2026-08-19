@@ -36,6 +36,8 @@ else:
 
 if TYPE_CHECKING:
     from azure.servicebus import ServiceBusReceivedMessage
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BaseAzureServiceBusTrigger(BaseEventTrigger):
@@ -82,14 +84,19 @@ class BaseAzureServiceBusTrigger(BaseEventTrigger):
     def run(self) -> AsyncIterator[TriggerEvent]:
         """Run the trigger logic."""
 
+    logger.debug("<<< Exiting run()")
     @classmethod
     def _get_message_body(cls, message: ServiceBusReceivedMessage) -> str:
+        logger.debug(">>> Entering _get_message_body(message=%s)", message)
         message_body = message.body
+        logger.debug("_get_message_body(cls=%s,message=%s): message_body → %s", cls, message, message_body)
         if isinstance(message_body, bytes):
             return message_body.decode("utf-8")
         try:
+            logger.debug("<<< Exiting _get_message_body(message=%s)", message)
             return "".join(chunk.decode("utf-8") for chunk in message_body)
         except Exception:
+            logger.error("Exception in _get_message_body(message=%s)", message, exc_info=True)
             raise TypeError(f"Expected bytes or an iterator of bytes, but got {type(message_body).__name__}")
 
 
@@ -134,6 +141,8 @@ class AzureServiceBusQueueTrigger(BaseAzureServiceBusTrigger):
                 "max_wait_time": self.max_wait_time,
             },
         )
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         read_queue_message_async = sync_to_async(self.message_hook.read_message)
@@ -153,6 +162,12 @@ class AzureServiceBusQueueTrigger(BaseAzureServiceBusTrigger):
                     break
             await asyncio.sleep(self.poll_interval)
 
+            logger.debug(">>> Entering run()")
+            logger.debug("run(self=%s): read_subscription_message_async → %s", self, read_subscription_message_async)
+            logger.debug("run(): read_subscription_message_async → %s", read_subscription_message_async)
+            logger.debug("run(self=%s): topic_name → %s", self, topic_name)
+            logger.debug("run(self=%s): message → %s", self, message)
+            logger.debug("run(self=%s): max_wait_time → %s", self, max_wait_time)
 
 class AzureServiceBusSubscriptionTrigger(BaseAzureServiceBusTrigger):
     """
@@ -201,6 +216,7 @@ class AzureServiceBusSubscriptionTrigger(BaseAzureServiceBusTrigger):
         )
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        logger.debug(">>> Entering run()")
         read_subscription_message_async = sync_to_async(self.message_hook.read_subscription_message)
 
         while True:
@@ -210,6 +226,7 @@ class AzureServiceBusSubscriptionTrigger(BaseAzureServiceBusTrigger):
                     subscription_name=self.subscription_name,
                     max_wait_time=self.max_wait_time,
                 )
+                logger.debug("run(self=%s): subscription_name → %s", self, subscription_name)
                 if message:
                     yield TriggerEvent(
                         {

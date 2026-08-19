@@ -38,6 +38,8 @@ class FernetProtocol(Protocol):
     def decrypt(self, msg: bytes | str, ttl: int | None = None) -> bytes:
         """Decrypt with Fernet."""
         ...
+        log.debug(">>> Entering decrypt(msg=%s,ttl=%s)", msg, ttl)
+        log.debug("<<< Exiting decrypt(msg=%s,ttl=%s)", msg, ttl)
 
     def encrypt(self, msg: bytes) -> bytes:
         """Encrypt with Fernet."""
@@ -65,6 +67,8 @@ class _NullFernet:
 
     def encrypt(self, msg: bytes) -> bytes:
         """Encrypt with Fernet."""
+        log.debug(">>> Entering encrypt(msg=%s)", msg)
+        log.debug("<<< Exiting encrypt(msg=%s)", msg)
         return msg
 
 
@@ -81,7 +85,10 @@ class _RealFernet:
     is_encrypted = True
 
     def __init__(self, fernet: MultiFernet):
+        log.debug(">>> Entering __init__(fernet=%s)", fernet)
         self._fernet = fernet
+        log.debug("__init__(self=%s,fernet=%s): self._fernet → %s", self, fernet, self._fernet)
+        log.debug("<<< Exiting __init__(fernet=%s)", fernet)
 
     def decrypt(self, msg: bytes | str, ttl: int | None = None) -> bytes:
         """Decrypt with Fernet."""
@@ -93,6 +100,8 @@ class _RealFernet:
 
     def rotate(self, msg: bytes | str) -> bytes:
         """Rotate the Fernet key for the given message."""
+        log.debug(">>> Entering rotate(msg=%s)", msg)
+        log.debug("<<< Exiting rotate(msg=%s)", msg)
         return self._fernet.rotate(msg)
 
 
@@ -106,16 +115,26 @@ class FernetFieldsMixin:
 
     def get_password(self) -> str | None:
         """Decrypt and return password."""
+        log.debug(">>> Entering get_password()")
+        log.debug("get_password(): fernet → %s", fernet)
+        log.debug("get_password(self=%s): fernet → %s", self, fernet)
         if self._password and self.is_encrypted:
             fernet = get_fernet()
             if not fernet.is_encrypted:
                 raise ValueError("Can't decrypt encrypted password, FERNET_KEY configuration is missing")
             return fernet.decrypt(bytes(self._password, "utf-8")).decode()
+        log.debug("<<< Exiting get_password()")
         return self._password
 
     def set_password(self, value: str | None):
         """Encrypt and store password."""
+        log.debug(">>> Entering set_password(value=%s)", value)
+        log.debug("set_password(value=%s): fernet → %s", value, fernet)
+        log.debug("set_password(self=%s,value=%s): fernet → %s", self, value, fernet)
+        log.debug("set_password(value=%s): self._password → <redacted>", value)
+        log.debug("set_password(self=%s,value=%s): self.is_encrypted → %s", self, value, self.is_encrypted)
         if value:
+            log.debug("<<< Exiting set_password(value=%s)", value)
             fernet = get_fernet()
             self._password = fernet.encrypt(bytes(value, "utf-8")).decode()
             self.is_encrypted = fernet.is_encrypted
@@ -123,30 +142,44 @@ class FernetFieldsMixin:
     @declared_attr
     def password(cls):
         """Password. The value is decrypted/encrypted when reading/setting the value."""
+        log.debug(">>> Entering password()")
+        log.debug("<<< Exiting password()")
         return synonym("_password", descriptor=property(cls.get_password, cls.set_password))
 
     def get_extra(self) -> str | None:
         """Decrypt and return extra data."""
+        log.debug(">>> Entering get_extra()")
+        log.debug("get_extra(): fernet → %s", fernet)
+        log.debug("get_extra(self=%s): fernet → %s", self, fernet)
         if self._extra and self.is_extra_encrypted:
             fernet = get_fernet()
             if not fernet.is_encrypted:
                 raise ValueError("Can't decrypt `extra` params, FERNET_KEY configuration is missing")
             return fernet.decrypt(bytes(self._extra, "utf-8")).decode()
+        log.debug("<<< Exiting get_extra()")
         return self._extra
 
     def set_extra(self, value: str | None):
         """Encrypt and store extra data."""
+        log.debug(">>> Entering set_extra(value=%s)", value)
+        log.debug("set_extra(value=%s): fernet → %s", value, fernet)
+        log.debug("set_extra(self=%s,value=%s): fernet → %s", self, value, fernet)
         if value:
             fernet = get_fernet()
             self._extra = fernet.encrypt(bytes(value, "utf-8")).decode()
             self.is_extra_encrypted = fernet.is_encrypted
+            log.debug("set_extra(self=%s,value=%s): self.is_extra_encrypted → %s", self, value, self.is_extra_encrypted)
+            log.debug("set_extra(self=%s,value=%s): self._extra → %s", self, value, self._extra)
         else:
+            log.debug("<<< Exiting set_extra(value=%s)", value)
             self._extra = value
             self.is_extra_encrypted = False
 
     @declared_attr
     def extra(cls):
         """Extra data. The value is decrypted/encrypted when reading/setting the value."""
+        log.debug(">>> Entering extra()")
+        log.debug("<<< Exiting extra()")
         return synonym("_extra", descriptor=property(cls.get_extra, cls.set_extra))
 
 
@@ -161,15 +194,20 @@ def get_fernet() -> FernetProtocol:
     :return: Fernet object
     :raises: airflow.exceptions.AirflowException if there's a problem trying to load Fernet
     """
+    log.debug(">>> Entering get_fernet()")
     from cryptography.fernet import Fernet, MultiFernet
 
     try:
         fernet_key = conf.get("core", "FERNET_KEY")
+        log.debug("get_fernet(): fernet_key → %s", fernet_key)
         if not fernet_key:
             log.warning("empty cryptography key - values will not be stored encrypted.")
             return _NullFernet()
 
         fernet = MultiFernet([Fernet(fernet_part.encode("utf-8")) for fernet_part in fernet_key.split(",")])
+        log.debug("get_fernet(): fernet → %s", fernet)
+        log.debug("<<< Exiting get_fernet()")
         return _RealFernet(fernet)
     except (ValueError, TypeError) as value_error:
+        log.error("Exception in get_fernet(): %s", str(value_error), exc_info=True)
         raise AirflowException(f"Could not create Fernet object: {value_error}")

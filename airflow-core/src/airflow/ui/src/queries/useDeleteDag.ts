@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -31,10 +32,13 @@ export const useDeleteDag = ({
   dagId: string;
   onSuccessConfirm: () => void;
 }) => {
+logger.debug(`>>> Entering useDeleteDag(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation();
+logger.debug(`useDeleteDag(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -43,9 +47,11 @@ export const useDeleteDag = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     const queryKeys = [
       [useDagServiceGetDagKey, { dagId }],
       [useDagServiceGetDagsUiKey],
@@ -65,8 +71,10 @@ export const useDeleteDag = ({
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
+logger.debug(`<<< Exiting useDeleteDag(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm})`);
   return useDagServiceDeleteDag({
     onError,
     onSuccess,

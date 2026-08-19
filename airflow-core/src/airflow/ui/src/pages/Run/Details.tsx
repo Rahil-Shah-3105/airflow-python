@@ -26,10 +26,12 @@ import RenderedJsonField from "src/components/RenderedJsonField";
 import { RunTypeIcon } from "src/components/RunTypeIcon";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { getDuration, isStatePending, renderDuration, useAutoRefresh } from "src/utils";
 
 export const Details = () => {
+logger.debug('>>> Entering Details()');
   const { t: translate } = useTranslation(["common", "components"]);
   const { dagId = "", runId = "" } = useParams();
 
@@ -44,9 +46,11 @@ export const Details = () => {
     { refetchInterval: (query) => (isStatePending(query.state.data?.state) ? refetchInterval : false) },
   );
 
+logger.debug(`Details(): refetchInterval → ${refetchInterval}`);
   const { data: dagRunStats } = useDagRunServiceGetDagRunStats({ dagId, dagRunId: runId });
 
   if (!dagRun) {
+logger.debug('<<< Exiting Details()');
     return undefined;
   }
 

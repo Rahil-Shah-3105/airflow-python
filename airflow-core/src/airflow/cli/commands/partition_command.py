@@ -29,6 +29,8 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cli_utils.action_cli
@@ -44,6 +46,11 @@ def clear(args, *, session: Session = NEW_SESSION) -> None:
     the matching partitions; a date-only value (no time) is treated as local
     midnight.
     """
+    autoapi_log.debug(">>> Entering clear(args=%s,session=%s)", args, session)
+    autoapi_log.debug("clear(args=%s,session=%s): has_start → %s", args, session, has_start)
+    autoapi_log.debug("clear(args=%s,session=%s): has_end → %s", args, session, has_end)
+    autoapi_log.debug("clear(args=%s,session=%s): has_range → %s", args, session, has_range)
+    autoapi_log.debug("clear(args=%s,session=%s): selectors_used → %s", args, session, selectors_used)
     has_start = args.start_date is not None
     has_end = args.end_date is not None
     has_range = has_start or has_end or args.date is not None
@@ -55,11 +62,14 @@ def clear(args, *, session: Session = NEW_SESSION) -> None:
         )
 
     from_date_flag = args.date is not None
+    autoapi_log.debug("clear(args=%s,session=%s): from_date_flag → %s", args, session, from_date_flag)
 
     if from_date_flag:
         if has_start or has_end:
             raise SystemExit("--date cannot be combined with --start-date / --end-date.")
         raw = args.date
+        autoapi_log.debug("clear(args=%s,session=%s): raw → %s", args, session, raw)
+        autoapi_log.debug("clear(args=%s,session=%s): parts → %s", args, session, parts)
         parts = raw.split("~", 1)
         if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
             raise SystemExit("--date must be in the form 'a~b', e.g. '2026-01-01~2026-01-31'.")
@@ -67,14 +77,19 @@ def clear(args, *, session: Session = NEW_SESSION) -> None:
             args.start_date = parsedate(parts[0].strip())
             args.end_date = parsedate(parts[1].strip())
         except ValueError:
+            autoapi_log.error("Exception in clear(args=%s,session=%s)", args, session, exc_info=True)
             raise SystemExit("--date sides must be parseable as a date or datetime.")
         has_start = has_end = True
 
     has_date_window = has_start or has_end
+    autoapi_log.debug("clear(args=%s,session=%s): has_date_window → %s", args, session, has_date_window)
     if has_date_window:
         dag = get_db_dag(bundle_names=None, dag_id=args.dag_id)
+        autoapi_log.debug("clear(args=%s,session=%s): dag → %s", args, session, dag)
         if has_start and has_end:
             lower = dag.timetable.localize_partition_datetime(args.start_date)
+            autoapi_log.debug("clear(args=%s,session=%s): lower → %s", args, session, lower)
+            autoapi_log.debug("clear(args=%s,session=%s): upper → %s", args, session, upper)
             upper = dag.timetable.localize_partition_datetime(args.end_date)
             if lower > upper:
                 if from_date_flag:
@@ -87,13 +102,19 @@ def clear(args, *, session: Session = NEW_SESSION) -> None:
         dag = None
 
     clear_tis = bool(args.clear_task_instances)
+    autoapi_log.debug("clear(args=%s,session=%s): clear_tis → %s", args, session, clear_tis)
+    autoapi_log.debug("clear(args=%s,session=%s): processed_any → %s", args, session, processed_any)
+    autoapi_log.debug("clear(args=%s,session=%s): ti_run_count → %s", args, session, ti_run_count)
 
+    autoapi_log.debug("<<< Exiting clear(args=%s,session=%s)", args, session)
     processed_any = False
     ti_run_count = 0
 
     def _print_run(run: DagRun, had_partition_fields: bool) -> None:
+        autoapi_log.debug(">>> Entering _print_run(run=%s,had_partition_fields=%s)", run, had_partition_fields)
         nonlocal processed_any, ti_run_count
         processed_any = True
+        autoapi_log.debug("_print_run(run=%s,had_partition_fields=%s): processed_any → %s", run, had_partition_fields, processed_any)
         if clear_tis:
             ti_run_count += 1
         if had_partition_fields:
@@ -104,6 +125,7 @@ def clear(args, *, session: Session = NEW_SESSION) -> None:
             )
         elif not clear_tis:
             print(f"DagRun {run.run_id}: already cleared, skipping.")
+            autoapi_log.debug("<<< Exiting _print_run(run=%s,had_partition_fields=%s)", run, had_partition_fields)
 
     cleared, tis_cleared_total = clear_partition_runs(
         dag=dag,

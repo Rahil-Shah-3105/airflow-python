@@ -20,8 +20,10 @@ import { chakra } from "@chakra-ui/react";
 import Anser, { type AnserJsonEntry } from "anser";
 import type { JSX } from "react";
 import * as React from "react";
+const logger = console;
 
 const fixBackspace = (inputText: string): string => {
+logger.debug(`>>> Entering fixBackspace(inputText=${inputText})`);
   let tmp = inputText;
 
   do {
@@ -34,12 +36,15 @@ const fixBackspace = (inputText: string): string => {
     }
   } while (tmp.length > 0);
 
+logger.debug(`<<< Exiting fixBackspace(inputText=${inputText})`);
   return tmp;
 };
 
 const ansiToJSON = (input: string, useClasses: boolean = false): Array<AnserJsonEntry> => {
+logger.debug(`>>> Entering ansiToJSON(input=${input},useClasses=${useClasses})`);
   const processedInput = fixBackspace(input.replaceAll("\r", ""));
 
+logger.debug(`<<< Exiting ansiToJSON(input=${input},useClasses=${useClasses})`);
   return Anser.ansiToJson(processedInput, {
     json: true,
     remove_empty: true,
@@ -48,6 +53,7 @@ const ansiToJSON = (input: string, useClasses: boolean = false): Array<AnserJson
 };
 
 const createClass = (bundle: AnserJsonEntry): string | undefined => {
+logger.debug(`>>> Entering createClass(bundle=${bundle})`);
   let classNames = "";
 
   if (bundle.bg) {
@@ -61,6 +67,7 @@ const createClass = (bundle: AnserJsonEntry): string | undefined => {
   }
 
   if (classNames === "") {
+logger.debug(`<<< Exiting createClass(bundle=${bundle})`);
     return undefined;
   }
 
@@ -89,6 +96,7 @@ const rgbToChakraColorMap: Record<string, string> = {
 };
 
 const createChakraProps = (bundle: AnserJsonEntry) => {
+logger.debug(`>>> Entering createChakraProps(bundle=${bundle})`);
   const props: Record<string, number | string> = {};
 
   // Handle background colors
@@ -135,8 +143,11 @@ const createChakraProps = (bundle: AnserJsonEntry) => {
     case null:
     default:
       break;
+	logger.debug(`createChakraProps(bundle=${bundle}): props.fontStyle → ${props.fontStyle}`);
   }
 
+logger.debug(`createChakraProps(bundle=${bundle}): props.textDecoration → ${props.textDecoration}`);
+logger.debug(`<<< Exiting createChakraProps(bundle=${bundle})`);
   return props;
 };
 
@@ -146,8 +157,10 @@ const convertBundleIntoReact = (options: {
   linkify: boolean;
   useClasses: boolean;
 }): JSX.Element => {
+logger.debug(`>>> Entering convertBundleIntoReact(options=${options})`);
   const { bundle, key, linkify, useClasses } = options;
   const style = useClasses ? undefined : createChakraProps(bundle);
+logger.debug(`convertBundleIntoReact(options=${options}): style → ${style}`);
   const className = useClasses ? createClass(bundle) : undefined;
 
   if (!linkify) {
@@ -199,6 +212,7 @@ const convertBundleIntoReact = (options: {
   }
 
   if (useClasses) {
+logger.debug(`<<< Exiting convertBundleIntoReact(options=${options})`);
     return (
       <span className={className} key={key}>
         {content}

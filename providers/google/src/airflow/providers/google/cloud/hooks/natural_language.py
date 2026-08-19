@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudNaturalLanguageHook(GoogleBaseHook):
@@ -76,12 +77,19 @@ class CloudNaturalLanguageHook(GoogleBaseHook):
 
         :return: Cloud Natural Language service object
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._conn:
             self._conn = LanguageServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     @GoogleBaseHook.quota_retry()

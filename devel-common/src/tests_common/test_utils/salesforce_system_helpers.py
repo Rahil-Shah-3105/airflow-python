@@ -23,6 +23,8 @@ from contextlib import contextmanager
 from airflow.exceptions import AirflowException
 from airflow.models import Connection
 from airflow.utils.process_utils import patch_environ
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CONFIG_REQUIRED_FIELDS = ["host", "login", "password", "security_token"]
 SALESFORCE_CONNECTION_ID = os.environ.get("SALESFORCE_CONNECTION_ID", "salesforce_default")
@@ -36,12 +38,23 @@ def provide_salesforce_connection(key_file_path: str):
 
     :param key_file_path: Path to file with SALESFORCE credentials .json file.
     """
+    autoapi_log.debug(">>> Entering provide_salesforce_connection(key_file_path=%s)", key_file_path)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): host → %s", key_file_path, host)
+    autoapi_log.info("provide_salesforce_connection(key_file_path=%s): host → %s", key_file_path, host)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): conn_id → %s", key_file_path, conn_id)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): login → %s", key_file_path, login)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): conn_type → %s", key_file_path, conn_type)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): creds → %s", key_file_path, creds)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): missing_keys → %s", key_file_path, missing_keys)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): message → %s", key_file_path, message)
+    autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): conn → %s", key_file_path, conn)
     if not key_file_path.endswith(".json"):
         raise AirflowException("Use a JSON key file.")
     with open(key_file_path) as credentials:
         creds = json.load(credentials)
     missing_keys = CONFIG_REQUIRED_FIELDS - creds.keys()
     if missing_keys:
+        autoapi_log.error("Exception in provide_salesforce_connection(key_file_path=%s)", key_file_path, exc_info=True)
         message = f"{missing_keys} fields are missing"
         raise AirflowException(message)
     conn = Connection(
@@ -53,4 +66,7 @@ def provide_salesforce_connection(key_file_path: str):
         extra=json.dumps({"security_token": creds["security_token"]}),
     )
     with patch_environ({f"AIRFLOW_CONN_{conn.conn_id.upper()}": conn.get_uri()}):
+        autoapi_log.warning("provide_salesforce_connection(key_file_path=%s): password → %s", key_file_path, password)
+        autoapi_log.debug("<<< Exiting provide_salesforce_connection(key_file_path=%s)", key_file_path)
         yield
+        autoapi_log.debug("provide_salesforce_connection(key_file_path=%s): extra → %s", key_file_path, extra)

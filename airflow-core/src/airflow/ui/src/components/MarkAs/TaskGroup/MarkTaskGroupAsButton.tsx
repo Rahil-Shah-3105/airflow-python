@@ -30,6 +30,7 @@ import { useShortcut } from "src/hooks/useShortcut";
 
 import { allowedStates } from "../utils";
 import MarkTaskGroupAsDialog from "./MarkTaskGroupAsDialog";
+const logger = console;
 
 type Props = {
   readonly groupTaskInstance: LightGridTaskInstanceSummary;
@@ -37,6 +38,7 @@ type Props = {
 };
 
 const MarkTaskGroupAsButton = ({ groupTaskInstance, isHotkeyEnabled = false }: Props) => {
+logger.debug(`>>> Entering MarkTaskGroupAsButton(groupTaskInstance=${groupTaskInstance},isHotkeyEnabled=${isHotkeyEnabled})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation();
   const [state, setState] = useState<TaskInstanceState>("success");
@@ -63,6 +65,7 @@ const MarkTaskGroupAsButton = ({ groupTaskInstance, isHotkeyEnabled = false }: P
     type: translate("taskGroup_one"),
   });
 
+logger.debug(`<<< Exiting MarkTaskGroupAsButton(groupTaskInstance=${groupTaskInstance},isHotkeyEnabled=${isHotkeyEnabled})`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "bottom" }} tooltipLabel={label}>

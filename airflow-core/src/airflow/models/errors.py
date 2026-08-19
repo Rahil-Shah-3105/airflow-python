@@ -25,6 +25,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from airflow.dag_processing.bundles.manager import DagBundlesManager
 from airflow.models.base import Base, StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ParseImportError(Base):
@@ -39,7 +41,11 @@ class ParseImportError(Base):
 
     def full_file_path(self) -> str:
         """Return the full file path of the dag."""
+        autoapi_log.debug(">>> Entering full_file_path()")
         if self.bundle_name is None or self.filename is None:
             raise ValueError("bundle_name and filename must not be None")
+            autoapi_log.debug("full_file_path(): bundle → %s", bundle)
+            autoapi_log.debug("full_file_path(self=%s): bundle → %s", self, bundle)
         bundle = DagBundlesManager().get_bundle(self.bundle_name)
+        autoapi_log.debug("<<< Exiting full_file_path()")
         return "/".join([str(bundle.path), self.filename])

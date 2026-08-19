@@ -32,6 +32,8 @@ from alembic import op
 
 from airflow.models.base import StringID
 from airflow.utils.sqlalchemy import ExecutorConfigType, ExtendedJSON, UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d482b7261ff9"
@@ -43,6 +45,9 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Add task_instance_history table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): name → %s", name)
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     op.create_table(
         "task_instance_history",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
@@ -99,8 +104,12 @@ def upgrade():
             name="task_instance_history_dtrt_uq",
         ),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop task_instance_history table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("task_instance_history")

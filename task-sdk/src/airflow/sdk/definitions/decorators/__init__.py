@@ -28,6 +28,7 @@ from airflow.sdk.providers_manager_runtime import ProvidersManagerTaskRuntime
 if TYPE_CHECKING:
     from collections.abc import Callable
     from typing import TypeVar
+    log = structlog.get_logger(logger_name=__name__)
 
     C = TypeVar("C", bound=Callable)
 
@@ -52,15 +53,21 @@ class TaskDecoratorCollection:
 
     def __getattr__(self, name: str) -> TaskDecorator:
         """Dynamically get provider-registered task decorators, e.g. ``@task.docker``."""
+        log.debug(">>> Entering __getattr__(name=%s)", name)
         if name.startswith("__"):
             raise AttributeError(f"{type(self).__name__} has no attribute {name!r}")
         decorators = ProvidersManagerTaskRuntime().taskflow_decorators
+        log.debug("__getattr__(self=%s,name=%s): decorators → %s", self, name, decorators)
+        log.debug("__getattr__(name=%s): decorators → %s", name, decorators)
         if name not in decorators:
             raise AttributeError(f"task decorator {name!r} not found")
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return decorators[name]
 
     def __call__(self, *args, **kwargs):
         """Alias '@task' to python dynamically."""
+        log.debug(">>> Entering __call__()")
+        log.debug("<<< Exiting __call__()")
         return self.__getattr__("python")(*args, **kwargs)
 
 

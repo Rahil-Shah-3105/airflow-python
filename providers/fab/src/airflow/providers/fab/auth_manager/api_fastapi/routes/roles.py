@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.security import requires_fab
 from airflow.providers.fab.auth_manager.api_fastapi.services.roles import FABAuthManagerRoles
 from airflow.providers.fab.auth_manager.cli_commands.utils import get_application_builder
 from airflow.providers.fab.www.security import permissions
+import logging
+log = logging.getLogger(__name__)
 
 
 @fab_router.post(
@@ -48,7 +50,10 @@ from airflow.providers.fab.www.security import permissions
 )
 def create_role(body: RoleBody) -> RoleResponse:
     """Create a new role (actions can be empty)."""
+    log.debug(">>> Entering create_role(body=%s)", body)
     with get_application_builder():
+        log.error("Exception in create_role(body=%s)", body, exc_info=True)
+        log.debug("<<< Exiting create_role(body=%s)", body)
         return FABAuthManagerRoles.create_role(body=body)
 
 
@@ -88,7 +93,10 @@ def get_roles(
 )
 def delete_role(name: str = Path(..., min_length=1)) -> None:
     """Delete an existing role."""
+    log.debug(">>> Entering delete_role(name=%s)", name)
     with get_application_builder():
+        log.error("Exception in delete_role(name=%s)", name, exc_info=True)
+        log.debug("<<< Exiting delete_role(name=%s)", name)
         return FABAuthManagerRoles.delete_role(name=name)
 
 
@@ -101,7 +109,10 @@ def delete_role(name: str = Path(..., min_length=1)) -> None:
 )
 def get_role(name: str = Path(..., min_length=1)) -> RoleResponse:
     """Get an existing role."""
+    log.debug(">>> Entering get_role(name=%s)", name)
     with get_application_builder():
+        log.error("Exception in get_role(name=%s)", name, exc_info=True)
+        log.debug("<<< Exiting get_role(name=%s)", name)
         return FABAuthManagerRoles.get_role(name=name)
 
 

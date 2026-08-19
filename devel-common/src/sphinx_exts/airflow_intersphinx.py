@@ -25,6 +25,7 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[3]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -42,17 +43,23 @@ def _create_init_py(app, config):
 
 
 def _generate_provider_intersphinx_mapping() -> dict[str, tuple[str, tuple[str, ...]]]:
+    autoapi_log.debug(">>> Entering _generate_provider_intersphinx_mapping()")
     airflow_mapping: dict[str, tuple[str, tuple[str, ...]]] = {}
     current_version = "stable"
+    autoapi_log.debug("_generate_provider_intersphinx_mapping(): current_version → %s", current_version)
 
     for provider in load_package_data():
         package_name: str = provider["package-name"]
+        autoapi_log.debug("_generate_provider_intersphinx_mapping(): package_name → %s", package_name)
         if os.environ.get("AIRFLOW_PACKAGE_NAME") == package_name:
             continue
 
         provider_base_url = f"/docs/{package_name}/{current_version}/"
+        autoapi_log.debug("_generate_provider_intersphinx_mapping(): provider_base_url → %s", provider_base_url)
         doc_inventory = GENERATED_PATH / "_build" / "docs" / package_name / current_version / "objects.inv"
         cache_inventory = GENERATED_PATH / "_inventory_cache" / package_name / "objects.inv"
+        autoapi_log.debug("_generate_provider_intersphinx_mapping(): cache_inventory → %s", cache_inventory)
+        autoapi_log.debug("_generate_provider_intersphinx_mapping(): doc_inventory → %s", doc_inventory)
 
         # Skip adding the mapping if the path does not exist
         if not os.path.exists(doc_inventory) and not os.path.exists(cache_inventory):
@@ -85,13 +92,16 @@ def _generate_provider_intersphinx_mapping() -> dict[str, tuple[str, tuple[str, 
             f"/docs/{pkg_name}/",
             (doc_inventory.as_posix() if doc_inventory.exists() else cache_inventory.as_posix(),),
         )
+    autoapi_log.debug("<<< Exiting _generate_provider_intersphinx_mapping()")
     return airflow_mapping
 
 
 def setup(app: Sphinx):
     """Sets the plugin up"""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     app.connect("config-inited", _create_init_py)
 
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}
 
 
@@ -99,12 +109,19 @@ if __name__ == "__main__":
 
     def main():
         """A simple application that displays the roles available for Airflow documentation."""
+        autoapi_log.debug(">>> Entering main()")
         import concurrent.futures
         import sys
 
         from sphinx.ext.intersphinx import fetch_inventory_group
 
         class _MockConfig:
+            autoapi_log.debug("<<< Exiting main()")
+            autoapi_log.debug("main(): intersphinx_timeout → %s", intersphinx_timeout)
+            autoapi_log.debug("main(): intersphinx_cache_limit → %s", intersphinx_cache_limit)
+            autoapi_log.debug("main(): tls_verify → %s", tls_verify)
+            autoapi_log.debug("main(): user_agent → %s", user_agent)
+            autoapi_log.debug("main(): config → %s", config)
             intersphinx_timeout = None
             intersphinx_cache_limit = 1
             tls_verify = False
@@ -112,39 +129,52 @@ if __name__ == "__main__":
 
         class _MockApp:
             srcdir = ""
+            autoapi_log.debug("main(): srcdir → %s", srcdir)
+            autoapi_log.info("main(): config → %s", config)
             config = _MockConfig()
 
+            autoapi_log.error("Exception in main()", exc_info=True)
             def warn(self, msg: str) -> None:
                 """Display warning"""
+                autoapi_log.debug(">>> Entering warn(msg=%s)", msg)
                 print(msg, file=sys.stderr)
+                autoapi_log.debug("<<< Exiting warn(msg=%s)", msg)
 
         def fetch_inventories(intersphinx_mapping) -> dict[str, Any]:
+            autoapi_log.debug(">>> Entering fetch_inventories(intersphinx_mapping=<redacted>)")
             print(f"Fetching inventories to: ${GENERATED_PATH}/_inventory_cache")
             now = int(time.time())
+            autoapi_log.debug("fetch_inventories(intersphinx_mapping=<redacted>): now → %s", now)
 
             cache: dict[Any, Any] = {}
             with concurrent.futures.ThreadPoolExecutor() as pool:
+                autoapi_log.error("Exception in fetch_inventories(intersphinx_mapping=<redacted>)", exc_info=True)
                 for name, (uri, invs) in intersphinx_mapping.values():
                     pool.submit(fetch_inventory_group, name, uri, invs, cache, _MockApp(), now)  # type: ignore[arg-type]
 
             inv_dict = {}
+            autoapi_log.debug("fetch_inventories(intersphinx_mapping=<redacted>): inv_dict → %s", inv_dict)
             for uri, (name, now, invdata) in cache.items():
                 del uri
                 del now
                 inv_dict[name] = invdata
+            autoapi_log.debug("<<< Exiting fetch_inventories(intersphinx_mapping=<redacted>)")
             return inv_dict
 
         def domain_and_object_type_to_role(domain: str, object_type: str) -> str:
+            autoapi_log.debug(">>> Entering domain_and_object_type_to_role(domain=%s,object_type=%s)", domain, object_type)
             if domain == "py":
                 from sphinx.domains.python import PythonDomain
 
                 role_name = PythonDomain.object_types[object_type].roles[0]
+                autoapi_log.debug("domain_and_object_type_to_role(domain=%s,object_type=%s): role_name → %s", domain, object_type, role_name)
             elif domain == "std":
                 from sphinx.domains.std import StandardDomain
 
                 role_name = StandardDomain.object_types[object_type].roles[0]
             else:
                 role_name = object_type
+            autoapi_log.debug("<<< Exiting domain_and_object_type_to_role(domain=%s,object_type=%s)", domain, object_type)
             return role_name
 
         def inspect_main(inv_data, name) -> None:

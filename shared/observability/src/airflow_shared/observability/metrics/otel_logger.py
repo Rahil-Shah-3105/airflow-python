@@ -79,14 +79,21 @@ DEFAULT_METRIC_NAME_DELIMITER = "."
 
 def full_name(name: str, *, prefix: str = DEFAULT_METRIC_NAME_PREFIX) -> str:
     """Assembles the prefix, delimiter, and name and returns it as a string."""
+    log.debug(">>> Entering full_name(name=%s,prefix=%s)", name, prefix)
+    log.debug("<<< Exiting full_name(name=%s,prefix=%s)", name, prefix)
     return f"{prefix}{DEFAULT_METRIC_NAME_DELIMITER}{name}"
 
 
 def _is_up_down_counter(name):
+    log.debug(">>> Entering _is_up_down_counter(name=%s)", name)
+    log.debug("<<< Exiting _is_up_down_counter(name=%s)", name)
     return name in UP_DOWN_COUNTERS
 
 
 def _generate_key_name(name: str, attributes: Attributes = None):
+    log.debug(">>> Entering _generate_key_name(name=%s,attributes=%s)", name, attributes)
+    log.debug("_generate_key_name(name=%s,attributes=%s): key → %s", name, attributes, key)
+    log.warning("_generate_key_name(name=%s,attributes=%s): key → %s", name, attributes, key)
     if attributes:
         key = name
         for item in attributes.items():
@@ -94,6 +101,7 @@ def _generate_key_name(name: str, attributes: Attributes = None):
     else:
         key = name
 
+    log.debug("<<< Exiting _generate_key_name(name=%s,attributes=%s)", name, attributes)
     return key
 
 
@@ -104,10 +112,12 @@ def name_is_otel_safe(prefix: str, name: str) -> bool:
     Legal names are defined here:
     https://opentelemetry.io/docs/reference/specification/metrics/api/#instrument-name-syntax
     """
+    log.debug(">>> Entering name_is_otel_safe(prefix=%s,name=%s)", prefix, name)
     try:
         return bool(stat_name_otel_handler(prefix, name, max_length=OTEL_NAME_MAX_LENGTH))
     except InvalidStatsNameException:
         log.warning("Invalid stat name: %s.%s.", prefix, name)
+        log.debug("<<< Exiting name_is_otel_safe(prefix=%s,name=%s)", prefix, name)
         return False
 
 
@@ -118,9 +128,11 @@ def _type_as_str(obj: Instrument) -> str:
     :param obj: An OTel Instrument or subclass
     :returns: The type() of the Instrument without all the nested class info
     """
+    log.debug(">>> Entering _type_as_str(obj=%s)", obj)
     # type().__name__ will return something like: '_Counter',
     # this drops the leading underscore for cleaner logging.
 
+    log.debug("<<< Exiting _type_as_str(obj=%s)", obj)
     return type(obj).__name__[1:]
 
 
@@ -131,7 +143,11 @@ def _get_otel_safe_name(name: str) -> str:
     :param name: The original metric name
     :returns: The name, truncated to an OTel-acceptable length if required.
     """
+    log.debug(">>> Entering _get_otel_safe_name(name=%s)", name)
+    log.debug("_get_otel_safe_name(name=%s): stacklevel → %s", name, stacklevel)
+    log.debug("_get_otel_safe_name(name=%s): category → %s", name, category)
     otel_safe_name = name[:OTEL_NAME_MAX_LENGTH]
+    log.debug("_get_otel_safe_name(name=%s): otel_safe_name → %s", name, otel_safe_name)
     if name != otel_safe_name:
         warnings.warn(
             f"Metric name `{name}` exceeds OpenTelemetry's name length limit of "
@@ -139,12 +155,15 @@ def _get_otel_safe_name(name: str) -> str:
             category=UserWarning,
             stacklevel=2,
         )
+    log.debug("<<< Exiting _get_otel_safe_name(name=%s)", name)
     return otel_safe_name
 
 
 def _skip_due_to_rate(rate: float) -> bool:
+    log.debug(">>> Entering _skip_due_to_rate(rate=%s)", rate)
     if rate < 0:
         raise ValueError("rate must be a positive value.")
+    log.debug("<<< Exiting _skip_due_to_rate(rate=%s)", rate)
     return rate < 1 and random.random() > rate
 
 
@@ -161,16 +180,24 @@ class _OtelTimer(Timer):
 
     def __init__(self, otel_logger: SafeOtelLogger, name: str | None, tags: Attributes):
         super().__init__()
+        log.debug(">>> Entering __init__(otel_logger=%s,name=%s,tags=%s)", otel_logger, name, tags)
         self.otel_logger = otel_logger
+        log.debug("__init__(self=%s,otel_logger=%s,name=%s,tags=%s): self.otel_logger → %s", self, otel_logger, name, tags, self.otel_logger)
         self.name = name
+        log.debug("__init__(self=%s,otel_logger=%s,name=%s,tags=%s): self.name → %s", self, otel_logger, name, tags, self.name)
+        log.debug("__init__(otel_logger=%s,name=%s,tags=%s): self.name → %s", otel_logger, name, tags, self.name)
         self.tags = tags
+        log.debug("__init__(self=%s,otel_logger=%s,name=%s,tags=%s): self.tags → %s", self, otel_logger, name, tags, self.tags)
+        log.debug("<<< Exiting __init__(otel_logger=%s,name=%s,tags=%s)", otel_logger, name, tags)
 
     def stop(self, send: bool = True) -> None:
         super().stop(send)
+        log.debug(">>> Entering stop(send=%s)", send)
         if self.name and send and self.duration is not None:
             self.otel_logger.metrics_map.record_histogram_value(
                 full_name(prefix=self.otel_logger.prefix, name=self.name), self.duration, self.tags
             )
+            log.debug("<<< Exiting stop(send=%s)", send)
 
 
 class SafeOtelLogger:
@@ -191,6 +218,11 @@ class SafeOtelLogger:
         self.metrics_map = MetricsMap(self.meter)
         self.stat_name_handler = stat_name_handler
         self.statsd_influxdb_enabled = statsd_influxdb_enabled
+        log.debug(">>> Entering __init__(meter=%s,name=%s,tags=%s)", meter, name, tags)
+        log.debug("__init__(self=%s,meter=%s,name=%s,tags=%s): self.attributes → %s", self, meter, name, tags, self.attributes)
+        log.debug("__init__(self=%s,meter=%s,name=%s,tags=%s): otel_safe_name → %s", self, meter, name, tags, otel_safe_name)
+        log.debug("__init__(self=%s,meter=%s,name=%s,tags=%s): self.value → %s", self, meter, name, tags, self.value)
+        log.debug("<<< Exiting __init__(meter=%s,name=%s,tags=%s)", meter, name, tags)
 
     def _is_recordable(self, stat: str | None) -> bool:
         """
@@ -200,8 +232,10 @@ class SafeOtelLogger:
         the OTel SDK, which raises and crashes the emitting process. Keeping the check in one place
         stops a new recording method from silently omitting it.
         """
+        log.debug(">>> Entering _is_recordable(stat=%s)", stat)
         if not stat:
             return False
+        log.debug("<<< Exiting _is_recordable(stat=%s)", stat)
         return self.metrics_validator.test(stat) and name_is_otel_safe(self.prefix, stat)
 
     def incr(
@@ -325,13 +359,19 @@ class InternalGauge:
         log.debug("Created %s as type: %s", otel_safe_name, _type_as_str(self.gauge))
         self.value = DEFAULT_GAUGE_VALUE
         self.gauge.set(self.value, attributes=self.attributes)
+        log.debug(">>> Entering __init__(meter=%s,name=%s)", meter, name)
+        log.debug("__init__(self=%s,meter=%s,name=%s): otel_safe_name → %s", self, meter, name, otel_safe_name)
+        log.debug("<<< Exiting __init__(meter=%s,name=%s)", meter, name)
 
     def set_value(self, new_value: int | float, delta: bool):
         """Delta feature to increase old value with new value and metric export."""
+        log.debug(">>> Entering set_value(new_value=%s,delta=%s)", new_value, delta)
         if delta:
             new_value += self.value
         self.value = new_value
+        log.debug("set_value(self=%s,new_value=%s,delta=%s): self.value → %s", self, new_value, delta, self.value)
         self.gauge.set(new_value, attributes=self.attributes)
+        log.debug("<<< Exiting set_value(new_value=%s,delta=%s)", new_value, delta)
 
 
 class InternalHistogram:
@@ -341,9 +381,15 @@ class InternalHistogram:
         otel_safe_name = _get_otel_safe_name(name)
         self.histogram = meter.create_histogram(name=otel_safe_name, unit="ms")
         log.debug("Created %s as type: %s", otel_safe_name, _type_as_str(self.histogram))
+        log.debug(">>> Entering __init__(meter=%s)", meter)
+        log.debug("__init__(self=%s,meter=%s): self.meter → %s", self, meter, self.meter)
+        log.debug("__init__(self=%s,meter=%s): self.map → %s", self, meter, self.map)
+        log.debug("<<< Exiting __init__(meter=%s)", meter)
 
     def record(self, value: float, tags: Attributes) -> None:
+        log.debug(">>> Entering record(value=%s,tags=%s)", value, tags)
         self.histogram.record(value, attributes=tags)
+        log.debug("<<< Exiting record(value=%s,tags=%s)", value, tags)
 
 
 class MetricsMap:
@@ -355,12 +401,16 @@ class MetricsMap:
         self.histograms: dict[str, InternalHistogram] = {}
 
     def clear(self) -> None:
+        log.debug(">>> Entering clear()")
         self.map.clear()
         self.histograms.clear()
+        log.debug("<<< Exiting clear()")
 
     def _create_counter(self, name):
         """Create a new counter or up_down_counter for the provided name."""
+        log.debug(">>> Entering _create_counter(name=%s)", name)
         otel_safe_name = _get_otel_safe_name(name)
+        log.debug("_create_counter(self=%s,name=%s): otel_safe_name → %s", self, name, otel_safe_name)
 
         if _is_up_down_counter(name):
             counter = self.meter.create_up_down_counter(name=otel_safe_name)
@@ -368,6 +418,7 @@ class MetricsMap:
             counter = self.meter.create_counter(name=otel_safe_name)
 
         log.debug("Created %s as type: %s", otel_safe_name, _type_as_str(counter))
+        log.debug("<<< Exiting _create_counter(name=%s)", name)
         return counter
 
     def get_counter(self, name: str, attributes: Attributes = None):
@@ -377,9 +428,13 @@ class MetricsMap:
         :param name: The name of the counter to fetch or create.
         :param attributes:  Counter attributes, used to generate a unique key to store the counter.
         """
+        log.debug(">>> Entering get_counter(name=%s,attributes=%s)", name, attributes)
+        log.warning("get_counter(self=%s,name=%s,attributes=%s): key → %s", self, name, attributes, key)
         key = _generate_key_name(name, attributes)
+        log.debug("get_counter(name=%s,attributes=%s): key → %s", name, attributes, key)
         if key not in self.map:
             self.map[key] = self._create_counter(name)
+        log.debug("<<< Exiting get_counter(name=%s,attributes=%s)", name, attributes)
         return self.map[key]
 
     def del_counter(self, name: str, attributes: Attributes = None) -> None:
@@ -389,9 +444,13 @@ class MetricsMap:
         :param name: The name of the counter to delete.
         :param attributes: Counter attributes which were used to generate a unique key to store the counter.
         """
+        log.debug(">>> Entering del_counter(name=%s,attributes=%s)", name, attributes)
+        log.warning("del_counter(self=%s,name=%s,attributes=%s): key → %s", self, name, attributes, key)
         key = _generate_key_name(name, attributes)
+        log.debug("del_counter(name=%s,attributes=%s): key → %s", name, attributes, key)
         if key in self.map.keys():
             del self.map[key]
+            log.debug("<<< Exiting del_counter(name=%s,attributes=%s)", name, attributes)
 
     def set_gauge_value(self, name: str, value: int | float, delta: bool, tags: Attributes):
         """
@@ -403,12 +462,15 @@ class MetricsMap:
         :param tags: Gauge attributes which were used to generate a unique key to store the counter.
         :returns: None
         """
+        log.debug(">>> Entering set_gauge_value(name=%s,value=%s,delta=%s,tags=%s)", name, value, delta, tags)
+        log.debug("set_gauge_value(name=%s,value=%s,delta=%s,tags=%s): key → %s", name, value, delta, tags, key)
         key: str = _generate_key_name(name, tags)
 
         if key not in self.map:
             self.map[key] = InternalGauge(meter=self.meter, name=name, tags=tags)
 
         self.map[key].set_value(value, delta)
+        log.debug("<<< Exiting set_gauge_value(name=%s,value=%s,delta=%s,tags=%s)", name, value, delta, tags)
 
     def record_histogram_value(self, name: str, value: float, tags: Attributes) -> None:
         """
@@ -421,18 +483,25 @@ class MetricsMap:
         :param value: The timing observation in milliseconds.
         :param tags: Attributes to attach to the observation.
         """
+        log.debug(">>> Entering record_histogram_value(name=%s,value=%s,tags=%s)", name, value, tags)
         if name not in self.histograms:
             self.histograms[name] = InternalHistogram(meter=self.meter, name=name)
         self.histograms[name].record(value, tags)
+        log.debug("<<< Exiting record_histogram_value(name=%s,value=%s,tags=%s)", name, value, tags)
 
 
 def flush_otel_metrics():
+    log.debug(">>> Entering flush_otel_metrics()")
     provider = metrics.get_meter_provider()
+    log.debug("flush_otel_metrics(): provider → %s", provider)
     provider.force_flush()
+    log.debug("<<< Exiting flush_otel_metrics()")
 
 
 def atexit_register_metrics_flush():
+    log.debug(">>> Entering atexit_register_metrics_flush()")
     atexit.register(flush_otel_metrics)
+    log.debug("<<< Exiting atexit_register_metrics_flush()")
 
 
 def get_otel_logger(

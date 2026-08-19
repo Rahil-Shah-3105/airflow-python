@@ -94,6 +94,8 @@ def upsert_hitl_detail(
 
 
 def _check_hitl_detail_exists(hitl_detail_model: HITLDetail | None) -> HITLDetail:
+    log.debug(">>> Entering _check_hitl_detail_exists(hitl_detail_model=%s)", hitl_detail_model)
+    log.debug("_check_hitl_detail_exists(hitl_detail_model=%s): detail → %s", hitl_detail_model, detail)
     if not hitl_detail_model:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
@@ -106,6 +108,7 @@ def _check_hitl_detail_exists(hitl_detail_model: HITLDetail | None) -> HITLDetai
             },
         )
 
+    log.debug("<<< Exiting _check_hitl_detail_exists(hitl_detail_model=%s)", hitl_detail_model)
     return hitl_detail_model
 
 

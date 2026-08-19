@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.data_factory import (
     AzureDataFactoryPipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
@@ -68,6 +70,8 @@ class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
 
     def _build_trigger_event(self, pipeline_status: str) -> TriggerEvent | None:
         """Build TriggerEvent based on pipeline status. Returns None if status is not terminal."""
@@ -81,6 +85,8 @@ class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
             return TriggerEvent(
                 {"status": "success", "message": f"Pipeline run {self.run_id} has been Succeeded."}
             )
+        logger.debug(">>> Entering _build_trigger_event(pipeline_status=%s)", pipeline_status)
+        logger.debug("<<< Exiting _build_trigger_event(pipeline_status=%s)", pipeline_status)
         return None
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
@@ -116,6 +122,15 @@ class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            logger.debug(">>> Entering run()")
+            logger.debug("run(self=%s): azure_data_factory_conn_id → %s", self, azure_data_factory_conn_id)
+            logger.debug("run(self=%s): run_id → %s", self, run_id)
+            logger.debug("run(self=%s): resource_group_name → %s", self, resource_group_name)
+            logger.debug("run(self=%s): factory_name → %s", self, factory_name)
+            logger.debug("run(self=%s): executed_after_token_refresh → %s", self, executed_after_token_refresh)
+            logger.debug("run(self=%s): event → %s", self, event)
+            logger.debug("<<< Exiting run()")
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
 
 class AzureDataFactoryTrigger(BaseTrigger):
     """
@@ -188,6 +203,7 @@ class AzureDataFactoryTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to Azure Data Factory, polls for the pipeline run status."""
+        logger.debug(">>> Entering run()")
         async with AzureDataFactoryAsyncHook(
             azure_data_factory_conn_id=self.azure_data_factory_conn_id
         ) as hook:
@@ -218,6 +234,7 @@ class AzureDataFactoryTrigger(BaseTrigger):
                             )
                             await asyncio.sleep(self.check_interval)
                         except ServiceRequestError:
+                            logger.error("Exception in run(): %s", str(e), exc_info=True)
                             # conn might expire during long running pipeline.
                             # If exception is caught, it tries to refresh connection once.
                             # If it still doesn't fix the issue,

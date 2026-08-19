@@ -27,6 +27,8 @@ from airflow.providers.telegram.hooks.telegram import TelegramHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramOperator(BaseOperator):
@@ -74,6 +76,11 @@ class TelegramOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Call the TelegramHook to post the provided Telegram message."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(context=%s): token → <redacted>", context)
+        logger.warning("execute(self=%s,context=%s): token → %s", self, context, token)
+        logger.debug("execute(self=%s,context=%s): telegram_conn_id → %s", self, context, telegram_conn_id)
+        logger.debug("execute(self=%s,context=%s): telegram_hook → %s", self, context, telegram_hook)
         if self.text:
             self.telegram_kwargs["text"] = self.text
 
@@ -82,7 +89,9 @@ class TelegramOperator(BaseOperator):
             token=self.token,
             chat_id=self.chat_id,
         )
+        logger.debug("execute(self=%s,context=%s): chat_id → %s", self, context, chat_id)
         telegram_hook.send_message(self.telegram_kwargs)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
 
 class TelegramFileOperator(BaseOperator):

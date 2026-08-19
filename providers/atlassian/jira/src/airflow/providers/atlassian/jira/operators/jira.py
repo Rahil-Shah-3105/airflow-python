@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraOperator(BaseOperator):
@@ -62,6 +64,7 @@ class JiraOperator(BaseOperator):
         self.get_jira_resource_method = get_jira_resource_method
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
         if self.get_jira_resource_method is not None:
             # if get_jira_resource_method is provided, jira_method will be executed on
             # resource returned by executing the get_jira_resource_method.
@@ -70,16 +73,22 @@ class JiraOperator(BaseOperator):
             # ref: https://atlassian-python-api.readthedocs.io/jira.html
             if isinstance(self.get_jira_resource_method, JiraOperator):
                 resource = self.get_jira_resource_method.execute(**context)
+                logger.debug("execute(self=%s,context=%s): resource → %s", self, context, resource)
             else:
                 resource = self.get_jira_resource_method(**context)
         else:
             # Default method execution is on the top level jira client resource
             hook = JiraHook(jira_conn_id=self.jira_conn_id)
+            logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            logger.debug("execute(context=%s): hook → %s", context, hook)
             resource = hook.client
 
         jira_result: Any = getattr(resource, self.method_name)(**self.jira_method_args)
+        logger.debug("execute(context=%s): jira_result → %s", context, jira_result)
 
         output = jira_result.get("id", None) if isinstance(jira_result, dict) else None
+        logger.debug("execute(self=%s,context=%s): output → %s", self, context, output)
+        logger.debug("execute(context=%s): output → %s", context, output)
         context["task_instance"].xcom_push(key="id", value=output)
 
         if self.result_processor:

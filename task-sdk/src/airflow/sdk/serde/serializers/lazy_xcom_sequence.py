@@ -23,6 +23,7 @@ from airflow.sdk.module_loading import qualname
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
@@ -32,15 +33,19 @@ deserializers = serializers
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
     """Materialize a lazily-resolved mapped XCom to a list (single slice fetch)."""
+    log.debug(">>> Entering serialize(o=%s)", o)
     from airflow.sdk.execution_time.lazy_sequence import LazyXComSequence
 
     if isinstance(o, LazyXComSequence):
         return list(o[:]), qualname(o), __version__, True
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return "", "", 0, False
 
 
 def deserialize(cls: type, version: int, data: list) -> list:
     """Deserialize to a plain list; the lazy sequence cannot be rebuilt off-worker."""
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     if version > __version__:
         raise TypeError(f"serialized version {version} is newer than class version {__version__}")
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return list(data)

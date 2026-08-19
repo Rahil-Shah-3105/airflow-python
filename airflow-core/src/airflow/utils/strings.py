@@ -20,10 +20,14 @@ from __future__ import annotations
 
 import random
 import string
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_random_string(length=8, choices=string.ascii_letters + string.digits):
     """Generate random string."""
+    autoapi_log.debug(">>> Entering get_random_string(length=%s,choices=%s)", length, choices)
+    autoapi_log.debug("<<< Exiting get_random_string(length=%s,choices=%s)", length, choices)
     return "".join(random.choices(choices, k=length))
 
 
@@ -32,6 +36,7 @@ TRUE_LIKE_VALUES = {"on", "t", "true", "y", "yes", "1"}
 
 def to_boolean(astring: str | None) -> bool:
     """Convert a string to a boolean."""
+    autoapi_log.debug(">>> Entering to_boolean(astring=%s)", astring)
     if astring is None:
         return False
     if astring.strip().lower() in TRUE_LIKE_VALUES:

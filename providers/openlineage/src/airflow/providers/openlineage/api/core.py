@@ -40,17 +40,20 @@ def is_openlineage_active() -> bool:
     actually emit events (for example, fetching extra metadata from a warehouse solely
     to attach it to lineage facets).
     """
+    log.debug(">>> Entering is_openlineage_active()")
     if conf.is_disabled():
         log.debug("OpenLineage is disabled.")
         return False
     if get_openlineage_listener() is None:
         log.debug("OpenLineage listener is not available.")
         return False
+    log.debug("<<< Exiting is_openlineage_active()")
     return True
 
 
 def emit(event: RunEvent) -> None:
     """Emit a pre-built OpenLineage event through the provider's listener."""
+    log.debug(">>> Entering emit(event=%s)", event)
     if not is_openlineage_active():
         log.info("OpenLineage is not active - emit will have no effect.")
         return

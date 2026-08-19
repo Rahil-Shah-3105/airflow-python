@@ -23,6 +23,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LevelDBOperator(BaseOperator):
@@ -77,7 +78,15 @@ class LevelDBOperator(BaseOperator):
         :returns: value from get(str, not bytes, to prevent error in json.dumps in serialize_value in xcom.py)
             or str | None
         """
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): value → %s", self, context, value)
+        log.warning("execute(self=%s,context=%s): key → %s", self, context, key)
+        log.debug("execute(self=%s,context=%s): values → %s", self, context, values)
+        log.debug("execute(self=%s,context=%s): keys → %s", self, context, keys)
+        log.debug("execute(self=%s,context=%s): command → %s", self, context, command)
+        log.debug("execute(self=%s,context=%s): name → %s", self, context, name)
         leveldb_hook = LevelDBHook(leveldb_conn_id=self.leveldb_conn_id)
+        log.debug("execute(self=%s,context=%s): leveldb_hook → %s", self, context, leveldb_hook)
         leveldb_hook.get_conn(
             name=self.name, create_if_missing=self.create_if_missing, **self.create_db_extra_options
         )
@@ -91,4 +100,6 @@ class LevelDBOperator(BaseOperator):
         self.log.info("Done. Returned value was: %s", value)
         leveldb_hook.close_conn()
         str_value = value if value is None else value.decode()
+        log.debug("execute(self=%s,context=%s): str_value → %s", self, context, str_value)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return str_value

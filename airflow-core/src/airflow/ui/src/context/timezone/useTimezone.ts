@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,9 +22,12 @@ import { useContext } from "react";
 import { TimezoneContext, type TimezoneContextType } from "./Context";
 
 export const useTimezone = (): TimezoneContextType => {
+logger.debug('>>> Entering useTimezone()');
   const context = useContext(TimezoneContext);
 
+logger.debug(`useTimezone(): context.id → ${context?.id}`);
   if (context === undefined) {
+logger.debug('<<< Exiting useTimezone()');
     throw new Error("useTimezone must be used within a TimezoneProvider");
   }
 

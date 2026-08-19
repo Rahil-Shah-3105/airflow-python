@@ -35,6 +35,7 @@ export COLOR_YELLOW=$'\e[33m'
 export COLOR_RESET=$'\e[0m'
 
 function check_service {
+	echo ">>> Entering check_service()" >&2
     local label=$1
     local call=$2
     local max_check=${3:=1}
@@ -46,9 +47,12 @@ function check_service {
     fi
     check_service_connection "${label}" "${call}" "${max_check}"
     EXIT_CODE=$?
+	echo "check_service(): EXIT_CODE → $EXIT_CODE" >&2
+	echo "<<< Exiting check_service()" >&2
 }
 
 function check_db_backend {
+	echo ">>> Entering check_db_backend()" >&2
     local max_check=${1:=1}
 
     if [[ ${BACKEND} == "postgres" ]]; then
@@ -80,9 +84,11 @@ function check_db_backend {
         echo "${COLOR_RED}ERROR: Unknown backend. Supported values: [postgres,mysql,sqlite,custom]. Current value: [${BACKEND}]${COLOR_RESET}"
         exit 1
     fi
+	echo "<<< Exiting check_db_backend()" >&2
 }
 
 function resetdb_if_requested() {
+	echo ">>> Entering resetdb_if_requested()" >&2
     if [[ ${DB_RESET:="false"} == "true" || ${DB_RESET} == "True" ]]; then
         echo
         echo "Resetting the DB"
@@ -92,10 +98,12 @@ function resetdb_if_requested() {
         echo "Database has been reset"
         echo
     fi
+	echo "<<< Exiting resetdb_if_requested()" >&2
     return $?
 }
 
 function startairflow_if_requested() {
+	echo ">>> Entering startairflow_if_requested()" >&2
     if [[ ${START_AIRFLOW:="false"} == "true" || ${START_AIRFLOW} == "True" ]]; then
         echo
         echo "Starting Airflow"
@@ -117,6 +125,7 @@ function startairflow_if_requested() {
             # For Airflow versions that do not support db migrate, we should run airflow db init and
             # set the removed AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS
             AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS=${LOAD_DEFAULT_CONNECTIONS} airflow db init
+			echo "startairflow_if_requested(): AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS → $AIRFLOW__DATABASE__LOAD_DEFAULT_CONNECTIONS" >&2
         fi
 
         if airflow config get-value core auth_manager | grep -q "FabAuthManager"; then
@@ -135,6 +144,7 @@ function startairflow_if_requested() {
             echo "SimpleAuthManager detected. All roles (admin, viewer, user, op) are always available via configuration in .dev/breeze/src/airflow_breeze/files/simple_auth_manager_passwords.json"
         fi
     fi
+	echo "<<< Exiting startairflow_if_requested()" >&2
     return $?
 }
 

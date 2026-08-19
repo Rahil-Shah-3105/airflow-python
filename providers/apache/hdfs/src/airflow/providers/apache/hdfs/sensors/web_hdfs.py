@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from hdfs.ext.kerberos import KerberosClient
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class WebHdfsSensor(BaseSensorOperator):
@@ -36,14 +38,23 @@ class WebHdfsSensor(BaseSensorOperator):
 
     def __init__(self, *, filepath: str, webhdfs_conn_id: str = "webhdfs_default", **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(filepath=%s,webhdfs_conn_id=%s)", filepath, webhdfs_conn_id)
         self.filepath = filepath
+        log.debug("__init__(self=%s,filepath=%s,webhdfs_conn_id=%s): self.filepath → %s", self, filepath, webhdfs_conn_id, self.filepath)
         self.webhdfs_conn_id = webhdfs_conn_id
+        log.debug("__init__(self=%s,filepath=%s,webhdfs_conn_id=%s): self.webhdfs_conn_id → %s", self, filepath, webhdfs_conn_id, self.webhdfs_conn_id)
+        log.debug("<<< Exiting __init__(filepath=%s,webhdfs_conn_id=%s)", filepath, webhdfs_conn_id)
 
     def poke(self, context: Context) -> bool:
         from airflow.providers.apache.hdfs.hooks.webhdfs import WebHDFSHook
 
         hook = WebHDFSHook(self.webhdfs_conn_id)
         self.log.info("Poking for file %s", self.filepath)
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): actual_files → %s", self, context, actual_files)
+        log.debug("poke(self=%s,context=%s): missing_files → %s", self, context, missing_files)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return hook.check_for_path(hdfs_path=self.filepath)
 
 

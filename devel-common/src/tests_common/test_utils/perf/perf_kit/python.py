@@ -33,6 +33,7 @@ def pyspy():
     Decorate methods for deterministic profiling.
 
     It generates and saves flame graph to file. It uses``pyspy` internally.
+    log.debug(">>> Entering pyspy()")
 
     Running py-spy inside of a docker container will also usually bring up a permissions denied error
     even when running as root.
@@ -47,6 +48,9 @@ def pyspy():
         your_service:
           cap_add:
           - SYS_PTRACE
+          log.debug("pyspy(): pyspy_pid → %s", pyspy_pid)
+          log.debug("pyspy(): filename → %s", filename)
+          log.debug("pyspy(): suffix → %s", suffix)
 
     In the case of Airflow Breeze, you should modify the ``tests/utils/perf/perf_kit/python.py`` file.
     """
@@ -66,6 +70,7 @@ def pyspy():
 @contextlib.contextmanager
 def profiled(print_callers=False):
     """
+    log.debug(">>> Entering profiled(print_callers=%s)", print_callers)
     Decorate function with deterministic profiling.
 
     It uses ``cProfile`` internally.  It generates statistics and prints on the screen.

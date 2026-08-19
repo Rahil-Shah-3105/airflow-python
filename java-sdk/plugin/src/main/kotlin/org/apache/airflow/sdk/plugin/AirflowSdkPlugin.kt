@@ -31,6 +31,7 @@ import java.lang.reflect.Modifier
 import java.net.URLClassLoader
 import java.util.jar.JarFile
 import kotlin.jvm.java
+import org.slf4j.LoggerFactory
 
 /**
  * DSL extension registered by [AirflowSdkPlugin] as the `airflowBundle` block.
@@ -100,7 +101,9 @@ abstract class AirflowBundleExtension {
  *
  */
 class AirflowSdkPlugin : Plugin<Project> {
+private val log = LoggerFactory.getLogger(AirflowSdkPlugin::class.java)
   override fun apply(project: Project) {
+	log.debug(">>> Entering apply(project={})", project)
     project.plugins.apply("java")
 
     val ext = project.extensions.create("airflowBundle", AirflowBundleExtension::class.java)
@@ -128,6 +131,7 @@ class AirflowSdkPlugin : Plugin<Project> {
       val verifyTask =
         project.tasks.register("verifyBundleMainClass") { task ->
           task.group = "verification"
+		log.debug("apply(project={}): task.group → {}", project, task.group)
           task.description =
             "Verifies that mainClass exists in the compiled output and declares a public static main method."
           task.dependsOn(project.tasks.named("classes"))
@@ -144,6 +148,7 @@ class AirflowSdkPlugin : Plugin<Project> {
                 try {
                   loader.loadClass(className)
                 } catch (_: ClassNotFoundException) {
+				log.error("Exception in apply(project={}): {}", project, e.message, e)
                   error("Configured main class '$className' is not found.")
                 }
               val main =
@@ -154,6 +159,7 @@ class AirflowSdkPlugin : Plugin<Project> {
                 }
               check(Modifier.isStatic(main.modifiers)) {
                 "main method on '$className' is not static."
+				log.debug("<<< Exiting apply(project={})", project)
               }
               check(main.returnType == Void.TYPE) {
                 "main method on '$className' must return void."

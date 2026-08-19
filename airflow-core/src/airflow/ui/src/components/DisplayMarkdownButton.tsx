@@ -23,6 +23,7 @@ import { IconButton, Dialog } from "src/components/ui";
 import { ResizableWrapper, MARKDOWN_DIALOG_STORAGE_KEY } from "src/components/ui/ResizableWrapper";
 
 import ReactMarkdown from "./ReactMarkdown";
+const logger = console;
 
 const DisplayMarkdownButton = ({
   header,
@@ -35,8 +36,10 @@ const DisplayMarkdownButton = ({
   readonly mdContent: string;
   readonly text: string;
 }) => {
+logger.debug(`>>> Entering DisplayMarkdownButton(header=${header},icon=${icon},mdContent=${mdContent},text=${text})`);
   const [isDocsOpen, setIsDocsOpen] = useState(false);
 
+logger.debug(`<<< Exiting DisplayMarkdownButton(header=${header},icon=${icon},mdContent=${mdContent},text=${text})`);
   return (
     <Box>
       <IconButton data-testid="markdown-button" label={text} onClick={() => setIsDocsOpen(true)}>

@@ -32,6 +32,8 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GCSToS3Operator(BaseOperator):
@@ -160,11 +162,18 @@ class GCSToS3Operator(BaseOperator):
         :param file_path: The original GCS file path
         :return: The transformed file path for S3 destination
         """
+        log.debug(">>> Entering _transform_file_path(file_path=%s)", file_path)
         if self.flatten_structure:
             return os.path.basename(file_path)
+        log.debug("<<< Exiting _transform_file_path(file_path=%s)", file_path)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): list_kwargs → %s", self, context, list_kwargs)
         return file_path
 
     def execute(self, context: Context) -> list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
         # list all files in an Google Cloud Storage bucket
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
@@ -185,7 +194,10 @@ class GCSToS3Operator(BaseOperator):
         if self.__is_match_glob_supported:
             list_kwargs["match_glob"] = self.match_glob
 
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         gcs_files = gcs_hook.list(**list_kwargs)  # type: ignore
+        log.debug("execute(self=%s,context=%s): gcs_files → %s", self, context, gcs_files)
 
         s3_hook = S3Hook(
             aws_conn_id=self.dest_aws_conn_id, verify=self.dest_verify, extra_args=self.dest_s3_extra_args
@@ -205,8 +217,10 @@ class GCSToS3Operator(BaseOperator):
             if prefix:
                 prefix = prefix.rstrip("/") + "/"
             # look for the bucket and the prefix to avoid look into
+            log.debug("execute(self=%s,context=%s): prefix → %s", self, context, prefix)
             # parent directories/keys
             existing_files = s3_hook.list_keys(bucket_name, prefix=prefix)
+            log.debug("execute(self=%s,context=%s): existing_files → %s", self, context, existing_files)
             # in case that no files exists, return an empty array to avoid errors
             existing_files = existing_files or []
             # remove the prefix for the existing files to allow the match
@@ -214,11 +228,15 @@ class GCSToS3Operator(BaseOperator):
 
             # Transform GCS files for comparison and filter out existing ones
             existing_files_set = set(existing_files)
+            log.debug("execute(self=%s,context=%s): existing_files_set → %s", self, context, existing_files_set)
             filtered_files = []
+            log.debug("execute(self=%s,context=%s): filtered_files → %s", self, context, filtered_files)
             seen_transformed = set()
+            log.debug("execute(self=%s,context=%s): seen_transformed → %s", self, context, seen_transformed)
 
             for file in gcs_files:
                 transformed = self._transform_file_path(file)
+                log.debug("execute(self=%s,context=%s): transformed → %s", self, context, transformed)
                 if transformed not in existing_files_set and transformed not in seen_transformed:
                     filtered_files.append(file)
                     seen_transformed.add(transformed)
@@ -231,13 +249,20 @@ class GCSToS3Operator(BaseOperator):
 
             gcs_files = filtered_files
 
+            log.debug("execute(self=%s,context=%s): acl_policy → %s", self, context, acl_policy)
+            log.debug("execute(self=%s,context=%s): replace → %s", self, context, replace)
+            log.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
         if gcs_files:
             for file in gcs_files:
                 with gcs_hook.provide_file(
                     object_name=file, bucket_name=str(self.gcs_bucket), user_project=self.gcp_user_project
                 ) as local_tmp_file:
+                    log.warning("execute(self=%s,context=%s): key → %s", self, context, key)
+                    log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
                     transformed_path = self._transform_file_path(file)
+                    log.debug("execute(self=%s,context=%s): transformed_path → %s", self, context, transformed_path)
                     dest_key = os.path.join(self.dest_s3_key, transformed_path)
+                    log.debug("execute(self=%s,context=%s): dest_key → %s", self, context, dest_key)
                     self.log.info("Saving file from %s to %s", file, dest_key)
                     s3_hook.load_file(
                         filename=local_tmp_file.name,
@@ -249,14 +274,19 @@ class GCSToS3Operator(BaseOperator):
         else:
             self.log.info("In sync, no files needed to be uploaded to S3")
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return gcs_files
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage:
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
+        log.debug("get_openlineage_facets_on_start(self=%s): outputs → %s", self, outputs)
+        log.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
         bucket_name, s3_key = S3Hook.parse_s3_url(self.dest_s3_key)
 
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=[Dataset(namespace=f"gs://{self.gcs_bucket}", name=self.prefix or "/")],
             outputs=[Dataset(namespace=f"s3://{bucket_name}", name=s3_key or "/")],

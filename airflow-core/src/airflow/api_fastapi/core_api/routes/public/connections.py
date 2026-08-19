@@ -75,23 +75,30 @@ from airflow.utils.strings import get_random_string
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 
 
 def _ensure_test_connection_enabled() -> None:
     """Raise 403 if connection testing is not enabled in the Airflow configuration."""
+    autoapi_log.debug(">>> Entering _ensure_test_connection_enabled()")
     if conf.get("core", "test_connection", fallback="Disabled").lower().strip() != "enabled":
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Testing connections is disabled in Airflow configuration. "
             "Contact your deployment admin to enable it.",
         )
+        autoapi_log.debug("<<< Exiting _ensure_test_connection_enabled()")
 
 
 def _ensure_executor_is_configured(executor: str | None) -> None:
     """Raise 422 if the requested executor is not in the configured executors list."""
+    autoapi_log.debug(">>> Entering _ensure_executor_is_configured(executor=%s)", executor)
     if executor is None:
+        autoapi_log.debug("<<< Exiting _ensure_executor_is_configured(executor=%s)", executor)
+        autoapi_log.debug("_ensure_executor_is_configured(executor=%s): configured → %s", executor, configured)
         return
     configured = ExecutorLoader.get_executor_names(validate_teams=False)
     if not any(

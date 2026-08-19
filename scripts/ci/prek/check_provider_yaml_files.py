@@ -32,6 +32,8 @@ from common_prek_utils import (
     run_command_via_breeze_run,
     validate_cmd_result,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -52,9 +54,11 @@ def _resolve_provider_yaml_files(raw_files: list[str]) -> list[str]:
     ``common``), which nest an extra level (e.g.
     ``apache/beam/src/airflow/...`` → ``apache/beam/provider.yaml``).
     """
+    logger.debug(">>> Entering _resolve_provider_yaml_files(raw_files=%s)", raw_files)
     result: set[str] = set()
     for f in raw_files:
         p = pathlib.PurePosixPath(f)
+        logger.debug("_resolve_provider_yaml_files(raw_files=%s): p → %s", raw_files, p)
         if p.name == "provider.yaml":
             result.add(f)
         else:
@@ -62,11 +66,13 @@ def _resolve_provider_yaml_files(raw_files: list[str]) -> list[str]:
             # Path structure: <provider-pkg>/<rest...>
             # e.g. samba/src/airflow/providers/samba/hooks/samba.py
             parts = p.parts
+            logger.debug("_resolve_provider_yaml_files(raw_files=%s): parts → %s", raw_files, parts)
             if parts:
                 if parts[0] in KNOWN_SECOND_LEVEL_PATHS and len(parts) > 1:
                     result.add(f"{parts[0]}/{parts[1]}/provider.yaml")
                 else:
                     result.add(f"{parts[0]}/provider.yaml")
+    logger.debug("<<< Exiting _resolve_provider_yaml_files(raw_files=%s)", raw_files)
     return sorted(result)
 
 

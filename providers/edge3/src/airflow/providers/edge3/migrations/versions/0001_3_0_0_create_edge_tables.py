@@ -29,6 +29,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "9d34dfc2de06"
@@ -39,6 +41,7 @@ edge3_version = "3.0.0"
 
 
 def upgrade() -> None:
+    log.debug(">>> Entering upgrade()")
     op.create_table(
         "edge_worker",
         sa.Column("worker_name", sa.String(length=64), nullable=False),
@@ -55,6 +58,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("worker_name"),
         if_not_exists=True,
     )
+    log.debug("upgrade(): if_not_exists → %s", if_not_exists)
     op.create_table(
         "edge_job",
         sa.Column("dag_id", sa.String(length=250), nullable=False),
@@ -73,10 +77,13 @@ def upgrade() -> None:
         if_not_exists=True,
     )
     bind = op.get_bind()
+    log.debug("upgrade(): bind → %s", bind)
     inspector = sa.inspect(bind)
     existing_indexes = {idx["name"] for idx in inspector.get_indexes("edge_job")}
+    log.debug("upgrade(): inspector → %s", inspector)
     if "rj_order" not in existing_indexes:
         op.create_index("rj_order", "edge_job", ["state", "queued_dttm", "queue"])
+        log.debug("upgrade(): existing_indexes → %s", existing_indexes)
     op.create_table(
         "edge_logs",
         sa.Column("dag_id", sa.String(length=250), nullable=False),
@@ -89,6 +96,8 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("dag_id", "task_id", "run_id", "map_index", "try_number", "log_chunk_time"),
         if_not_exists=True,
     )
+    log.debug("<<< Exiting upgrade()")
 
 
 def downgrade() -> None: ...
+log.debug(">>> Entering downgrade()")

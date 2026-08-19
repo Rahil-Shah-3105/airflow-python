@@ -51,13 +51,21 @@ class RevokedToken(Base):
     @provide_session
     def revoke(cls, jti: str, exp: datetime, *, session: Session = NEW_SESSION) -> None:
         """Add a token JTI to the revoked tokens."""
+        log.debug(">>> Entering revoke(jti=%s,exp=%s,session=%s)", jti, exp, session)
+        import time; __log_start = time.time()
         session.merge(cls(jti=jti, exp=exp))
+        log.debug("<<< Exiting revoke(jti=%s,exp=%s,session=%s)", jti, exp, session)
+        log.info("revoke(jti,exp,session)=%s,%s,%s: update operation took %s ms", jti, exp, session, int((time.time() - __log_start) * 1000))
 
     @classmethod
     @provide_session
     def is_revoked(cls, jti: str, *, session: Session = NEW_SESSION) -> bool:
         """Check if a token JTI has been revoked."""
+        log.debug(">>> Entering is_revoked(jti=%s,session=%s)", jti, session)
+        import time; __log_start = time.time()
         cls._maybe_cleanup_expired(session)
+        log.debug("<<< Exiting is_revoked(jti=%s,session=%s)", jti, session)
+        log.info("is_revoked(jti,session)=%s,%s: find operation took %s ms", jti, session, int((time.time() - __log_start) * 1000))
         return bool(session.scalar(select(exists().where(cls.jti == jti))))
 
     @classmethod
@@ -69,11 +77,18 @@ class RevokedToken(Base):
         tokens are cleaned up after they're no longer useful. Uses monotonic time
         to track intervals.
         """
+        log.debug(">>> Entering _maybe_cleanup_expired(session=%s)", session)
+        log.debug("_maybe_cleanup_expired(cls=%s,session=%s): cls._last_cleanup_time → %s", cls, session, cls._last_cleanup_time)
         now = time.monotonic()
+        log.debug("_maybe_cleanup_expired(cls=%s,session=%s): now → %s", cls, session, now)
+        log.debug("_maybe_cleanup_expired(session=%s): now → %s", session, now)
         cleanup_interval = conf.getint("api_auth", "jwt_expiration_time", fallback=3600) * 2
+        log.debug("_maybe_cleanup_expired(cls=%s,session=%s): cleanup_interval → %s", cls, session, cleanup_interval)
+        log.debug("_maybe_cleanup_expired(session=%s): cleanup_interval → %s", session, cleanup_interval)
         if now - cls._last_cleanup_time >= cleanup_interval:
             cls._last_cleanup_time = now
             try:
                 session.execute(delete(cls).where(cls.exp < datetime.now(tz=timezone.utc)))
             except Exception:
+                log.debug("<<< Exiting _maybe_cleanup_expired(session=%s)", session)
                 log.exception("Failed to clean up expired revoked tokens")

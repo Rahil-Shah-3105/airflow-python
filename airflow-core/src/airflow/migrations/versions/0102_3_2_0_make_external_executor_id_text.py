@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a5a3e5eb9b8d"
@@ -40,6 +42,8 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Change external_executor_id column from VARCHAR(250) to TEXT."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
         batch_op.alter_column(
             "external_executor_id",
@@ -47,7 +51,9 @@ def upgrade():
             type_=sa.Text(),
             existing_nullable=True,
         )
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
 
+        autoapi_log.debug("upgrade(): type_ → %s", type_)
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
         batch_op.alter_column(
             "external_executor_id",
@@ -55,10 +61,16 @@ def upgrade():
             type_=sa.Text(),
             existing_nullable=True,
         )
+        autoapi_log.debug("upgrade(): existing_nullable → %s", existing_nullable)
 
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
     """Revert external_executor_id column from TEXT to VARCHAR(250)."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): conn → %s", conn)
+    autoapi_log.debug("downgrade(): type_ → %s", type_)
+    autoapi_log.debug("downgrade(): existing_nullable → %s", existing_nullable)
     conn = op.get_bind()
     dialect = conn.dialect.name
 
@@ -86,7 +98,9 @@ def downgrade():
             """
         )
     else:
+        autoapi_log.debug("downgrade(): existing_type → %s", existing_type)
         with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.alter_column(
                 "external_executor_id",
                 existing_type=sa.Text(),

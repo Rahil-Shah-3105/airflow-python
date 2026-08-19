@@ -29,6 +29,8 @@ from airflow.providers.smtp.version_compat import AIRFLOW_V_3_1_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SmtpNotifier(BaseNotifier):
@@ -111,18 +113,25 @@ class SmtpNotifier(BaseNotifier):
 
     @staticmethod
     def _read_template(template_path: str) -> str:
+        logger.debug(">>> Entering _read_template(template_path=%s)", template_path)
+        logger.debug("<<< Exiting _read_template(template_path=%s)", template_path)
         return Path(template_path).read_text().replace("\n", "").strip()
 
     @cached_property
     def hook(self) -> SmtpHook:
         """Smtp Events Hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return SmtpHook(smtp_conn_id=self.smtp_conn_id, auth_type=self.auth_type)
 
     def _build_email_content(self, smtp: SmtpHook, context: Context):
+        logger.debug(">>> Entering _build_email_content(smtp=%s,context=%s)", smtp, context)
         fields_to_re_render = []
+        logger.debug("_build_email_content(self=%s,smtp=%s,context=%s): fields_to_re_render → %s", self, smtp, context, fields_to_re_render)
         if self.from_email is None:
             if smtp.from_email is not None:
                 self.from_email = smtp.from_email
+                logger.debug("_build_email_content(self=%s,smtp=%s,context=%s): self.from_email → %s", self, smtp, context, self.from_email)
             else:
                 raise ValueError("You should provide `from_email` or define it in the connection")
             fields_to_re_render.append("from_email")
@@ -130,30 +139,42 @@ class SmtpNotifier(BaseNotifier):
             smtp_default_templated_subject_path: str
             if smtp.subject_template:
                 smtp_default_templated_subject_path = smtp.subject_template
+                logger.debug("_build_email_content(self=%s,smtp=%s,context=%s): smtp_default_templated_subject_path → %s", self, smtp, context, smtp_default_templated_subject_path)
             else:
                 smtp_default_templated_subject_path = (
                     Path(__file__).parent / "templates" / "email_subject.jinja2"
                 ).as_posix()
             self.subject = self._read_template(smtp_default_templated_subject_path)
+            logger.debug("_build_email_content(smtp=%s,context=%s): self.subject → %s", smtp, context, self.subject)
             fields_to_re_render.append("subject")
         if self.html_content is None:
             smtp_default_templated_html_content_path: str
             if smtp.html_content_template:
                 smtp_default_templated_html_content_path = smtp.html_content_template
+                logger.debug("_build_email_content(self=%s,smtp=%s,context=%s): smtp_default_templated_html_content_path → %s", self, smtp, context, smtp_default_templated_html_content_path)
             else:
                 smtp_default_templated_html_content_path = (
                     Path(__file__).parent / "templates" / "email.html"
                 ).as_posix()
             self.html_content = self._read_template(smtp_default_templated_html_content_path)
+            logger.debug("_build_email_content(smtp=%s,context=%s): self.html_content → %s", smtp, context, self.html_content)
             fields_to_re_render.append("html_content")
         if fields_to_re_render:
             jinja_env = self.get_template_env(dag=context.get("dag"))
+            logger.debug("_build_email_content(self=%s,smtp=%s,context=%s): jinja_env → %s", self, smtp, context, jinja_env)
+            logger.debug("_build_email_content(smtp=%s,context=%s): jinja_env → %s", smtp, context, jinja_env)
             self._do_render_template_fields(self, fields_to_re_render, context, jinja_env, set())
+            logger.debug("<<< Exiting _build_email_content(smtp=%s,context=%s)", smtp, context)
 
     def notify(self, context: Context):
         """Send a email via smtp server."""
+        logger.debug(">>> Entering notify(context=%s)", context)
+        logger.debug("notify(self=%s,context=%s): from_email → %s", self, context, from_email)
+        logger.debug("notify(self=%s,context=%s): smtp_conn_id → %s", self, context, smtp_conn_id)
+        logger.debug("notify(self=%s,context=%s): html_content → %s", self, context, html_content)
         with self.hook as smtp_hook:
             self._build_email_content(smtp_hook, context)
+            logger.error("Exception in notify(context=%s)", context, exc_info=True)
             smtp_hook.send_email_smtp(
                 smtp_conn_id=self.smtp_conn_id,
                 from_email=self.from_email,
@@ -167,9 +188,17 @@ class SmtpNotifier(BaseNotifier):
                 mime_charset=self.mime_charset,
                 custom_headers=self.custom_headers,
             )
+            logger.debug("notify(self=%s,context=%s): subject → %s", self, context, subject)
+            logger.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context: Context):
         """Send a email via smtp server (async)."""
+        logger.debug(">>> Entering async_notify(context=%s)", context)
+        logger.debug("async_notify(self=%s,context=%s): subject → %s", self, context, subject)
+        logger.debug("async_notify(self=%s,context=%s): from_email → %s", self, context, from_email)
+        logger.debug("async_notify(self=%s,context=%s): files → %s", self, context, files)
+        logger.debug("async_notify(self=%s,context=%s): bcc → %s", self, context, bcc)
+        logger.debug("async_notify(self=%s,context=%s): smtp_conn_id → %s", self, context, smtp_conn_id)
         async with self.hook as smtp_hook:
             self._build_email_content(smtp_hook, context)
             await smtp_hook.asend_email_smtp(
@@ -185,6 +214,8 @@ class SmtpNotifier(BaseNotifier):
                 mime_charset=self.mime_charset,
                 custom_headers=self.custom_headers,
             )
+            logger.debug("async_notify(self=%s,context=%s): html_content → %s", self, context, html_content)
 
+            logger.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_smtp_notification = SmtpNotifier

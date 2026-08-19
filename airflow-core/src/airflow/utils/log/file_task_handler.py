@@ -124,10 +124,14 @@ class StructuredLogMessage(BaseModel):
     # Collisions of sort_key may occur due to duplicated messages. If this happens, the heap will use the second element,
     # which is the StructuredLogMessage for comparison. Therefore, we need to define a comparator for it.
     def __lt__(self, other: StructuredLogMessage) -> bool:
+        logger.debug(">>> Entering __lt__(other=%s)", other)
+        logger.debug("<<< Exiting __lt__(other=%s)", other)
         return self.sort_key < other.sort_key
 
     @property
     def sort_key(self) -> datetime:
+        logger.debug(">>> Entering sort_key()")
+        logger.debug("<<< Exiting sort_key()")
         return self.timestamp or DEFAULT_SORT_DATETIME
 
     # We don't need to cache string when parsing in to this, as almost every line will have a different
@@ -160,15 +164,26 @@ def _set_task_deferred_context_var():
 
     :meta private:
     """
+    logger.debug(">>> Entering _set_task_deferred_context_var()")
+    logger.debug("_set_task_deferred_context_var(): h → %s", h)
+    logger.debug("_set_task_deferred_context_var(): h.ctx_task_deferred → %s", h.ctx_task_deferred)
     logger = logging.getLogger()
+    logger.debug("_set_task_deferred_context_var(): logger → %s", logger)
     with suppress(StopIteration):
+        logger.debug("<<< Exiting _set_task_deferred_context_var()")
         h = next(h for h in logger.handlers if hasattr(h, "ctx_task_deferred"))
         h.ctx_task_deferred = True
 
 
 def _fetch_logs_from_service(url: str, log_relative_path: str) -> Response:
+    logger.debug(">>> Entering _fetch_logs_from_service(url=%s,log_relative_path=%s)", url, log_relative_path)
     # Import occurs in function scope for perf. Ref: https://github.com/apache/airflow/pull/21438
     import requests
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): algorithm → %s", url, log_relative_path, algorithm)
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): secret_key → <redacted>", url, log_relative_path)
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): secret_key → %s", url, log_relative_path, secret_key)
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): generator → %s", url, log_relative_path, generator)
+    logger.info("_fetch_logs_from_service(url=%s,log_relative_path=%s): timeout → %s", url, log_relative_path, timeout)
 
     from airflow.api_fastapi.auth.tokens import JWTGenerator, get_signing_key
 
@@ -184,13 +199,18 @@ def _fetch_logs_from_service(url: str, log_relative_path: str) -> Response:
         valid_for=conf.getint("webserver", "log_request_clock_grace", fallback=30),
         audience="task-instance-logs",
     )
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): private_key → %s", url, log_relative_path, private_key)
     response = requests.get(
         url,
         timeout=timeout,
         headers={"Authorization": generator.generate({"filename": log_relative_path})},
         stream=True,
     )
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): issuer → %s", url, log_relative_path, issuer)
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): audience → %s", url, log_relative_path, audience)
+    logger.debug("_fetch_logs_from_service(url=%s,log_relative_path=%s): valid_for → %s", url, log_relative_path, valid_for)
     response.encoding = "utf-8"
+    logger.debug("<<< Exiting _fetch_logs_from_service(url=%s,log_relative_path=%s)", url, log_relative_path)
     return response
 
 
@@ -199,7 +219,9 @@ _parse_timestamp = conf.getimport("logging", "interleave_timestamp_parser", fall
 if not _parse_timestamp:
 
     def _parse_timestamp(line: str):
+        logger.debug(">>> Entering _parse_timestamp(line=%s)", line)
         timestamp_str, _ = line.split(" ", 1)
+        logger.debug("<<< Exiting _parse_timestamp(line=%s)", line)
         return pendulum.parse(timestamp_str.strip("[]"))
 
 
@@ -286,6 +308,8 @@ def _create_sort_key(timestamp: datetime | None, line_num: int) -> int:
     :param line_num: line number of the log line
     :return: a integer as sort key to avoid overhead of memory usage
     """
+    logger.debug(">>> Entering _create_sort_key(timestamp=%s,line_num=%s)", timestamp, line_num)
+    logger.debug("<<< Exiting _create_sort_key(timestamp=%s,line_num=%s)", timestamp, line_num)
     return int((timestamp or DEFAULT_SORT_DATETIME).timestamp() * 1000) * SORT_KEY_OFFSET + line_num
 
 
@@ -298,8 +322,10 @@ def _is_sort_key_with_default_timestamp(sort_key: int) -> bool:
     :param sort_key: The sort key to check
     :return: True if the sort key was generated with DEFAULT_SORT_TIMESTAMP, False otherwise
     """
+    logger.debug(">>> Entering _is_sort_key_with_default_timestamp(sort_key=%s)", sort_key)
     # Extract the timestamp part from the sort key (remove the line number part)
     timestamp_part = sort_key // SORT_KEY_OFFSET
+    logger.debug("<<< Exiting _is_sort_key_with_default_timestamp(sort_key=%s)", sort_key)
     return timestamp_part == DEFAULT_SORT_TIMESTAMP
 
 
@@ -372,6 +398,7 @@ def _interleave_logs(*log_streams: RawLogStream) -> StructuredLogStream:
     :param parsed_log_streams: parsed log streams
     :return: interleaved log stream
     """
+    logger.debug(">>> Entering _interleave_logs()")
     # don't need to push whole tuple into heap, which increases too much overhead
     # push only sort_key and line into heap
     heap: list[tuple[int, StructuredLogMessage]] = []
@@ -394,10 +421,13 @@ def _interleave_logs(*log_streams: RawLogStream) -> StructuredLogStream:
     # free memory
     del heap
     del parsed_log_streams
+    logger.debug("<<< Exiting _interleave_logs()")
 
 
 def _is_logs_stream_like(log) -> bool:
     """Check if the logs are stream-like."""
+    logger.debug(">>> Entering _is_logs_stream_like(log=%s)", log)
+    logger.debug("<<< Exiting _is_logs_stream_like(log=%s)", log)
     return isinstance(log, (chain, islice, GeneratorType))
 
 
@@ -501,23 +531,31 @@ class FileTaskHandler(logging.Handler):
         the files because, rarely, the same trigger could get picked up by two different
         triggerer instances.
         """
+        logger.debug(">>> Entering add_triggerer_suffix(full_path=%s,job_id=%s)", full_path, job_id)
         full_path = Path(full_path).as_posix()
+        logger.debug("add_triggerer_suffix(full_path=%s,job_id=%s): full_path → %s", full_path, job_id, full_path)
         full_path += f".{LogType.TRIGGER.value}"
         if job_id:
             full_path += f".{job_id}.log"
+        logger.debug("<<< Exiting add_triggerer_suffix(full_path=%s,job_id=%s)", full_path, job_id)
         return full_path
 
     def emit(self, record):
+        logger.debug(">>> Entering emit(record=%s)", record)
         if self.handler:
             self.handler.emit(record)
+            logger.debug("<<< Exiting emit(record=%s)", record)
 
     def flush(self):
         if self.handler:
+            logger.debug("<<< Exiting flush()")
             self.handler.flush()
 
     def close(self):
+        logger.debug(">>> Entering close()")
         if self.handler:
             self.handler.close()
+            logger.debug("<<< Exiting close()")
 
     @provide_session
     def _render_filename(
@@ -566,8 +604,11 @@ class FileTaskHandler(logging.Handler):
         :param ti: task instance object
         :return: executor of the task instance
         """
+        logger.debug(">>> Entering _get_executor(ti=%s)", ti)
         executor_name = ti.executor or self.DEFAULT_EXECUTOR_KEY
         executor = self.executor_instances.get(executor_name)
+        logger.debug("_get_executor(self=%s,ti=%s): executor → %s", self, ti, executor)
+        logger.debug("_get_executor(ti=%s): executor → %s", ti, executor)
         if executor is None:
             if executor_name == self.DEFAULT_EXECUTOR_KEY:
                 executor = ExecutorLoader.get_default_executor()
@@ -575,6 +616,7 @@ class FileTaskHandler(logging.Handler):
                 executor = ExecutorLoader.load_executor(executor_name)
             self.executor_instances[executor_name] = executor
 
+        logger.debug("<<< Exiting _get_executor(ti=%s)", ti)
         return executor
 
     def _read(
@@ -701,11 +743,17 @@ class FileTaskHandler(logging.Handler):
 
     @staticmethod
     def _get_pod_namespace(ti: TaskInstance | TaskInstanceHistory):
+        logger.debug(">>> Entering _get_pod_namespace(ti=%s)", ti)
         pod_override = getattr(ti.executor_config, "pod_override", None)
+        logger.debug("_get_pod_namespace(ti=%s): pod_override → %s", ti, pod_override)
         metadata = getattr(pod_override, "metadata", None)
         namespace = None
+        logger.debug("_get_pod_namespace(ti=%s): metadata → %s", ti, metadata)
         with suppress(Exception):
             namespace = getattr(metadata, "namespace", None)
+            logger.debug("_get_pod_namespace(ti=%s): namespace → %s", ti, namespace)
+        logger.error("Exception in _get_pod_namespace(ti=%s)", ti, exc_info=True)
+        logger.debug("<<< Exiting _get_pod_namespace(ti=%s)", ti)
         return namespace or conf.get("kubernetes_executor", "namespace")
 
     def _get_log_retrieval_url(
@@ -836,9 +884,11 @@ class FileTaskHandler(logging.Handler):
         sure that the same group is set as default group for both - impersonated user and main airflow
         user.
         """
+        logger.debug(">>> Entering _prepare_log_folder(directory=%s,new_folder_permissions=%s)", directory, new_folder_permissions)
         for parent in reversed(directory.parents):
             parent.mkdir(mode=new_folder_permissions, exist_ok=True)
         directory.mkdir(mode=new_folder_permissions, exist_ok=True)
+        logger.debug("<<< Exiting _prepare_log_folder(directory=%s,new_folder_permissions=%s)", directory, new_folder_permissions)
 
     def _init_file(self, ti, *, identifier: str | None = None):
         """
@@ -849,6 +899,11 @@ class FileTaskHandler(logging.Handler):
         :param ti: task instance object
         :return: relative log path of the given task instance
         """
+        logger.debug(">>> Entering _init_file(ti=%s,identifier=%s)", ti, identifier)
+        logger.debug("_init_file(ti=%s,identifier=%s): full_path → %s", ti, identifier, full_path)
+        logger.debug("_init_file(ti=%s,identifier=%s): local_relative_path → %s", ti, identifier, local_relative_path)
+        logger.debug("_init_file(self=%s,ti=%s,identifier=%s): local_relative_path → %s", self, ti, identifier, local_relative_path)
+        logger.debug("_init_file(self=%s,ti=%s,identifier=%s): full_path → %s", self, ti, identifier, full_path)
         new_file_permissions = int(
             conf.get("logging", "file_task_handler_new_file_permissions", fallback="0o664"), 8
         )
@@ -858,6 +913,7 @@ class FileTaskHandler(logging.Handler):
             full_path += f".{identifier}.log"
         elif ti.is_trigger_log_context is True:
             # if this is true, we're invoked via set_context in the context of
+            logger.debug("_init_file(self=%s,ti=%s,identifier=%s): new_folder_permissions → %s", self, ti, identifier, new_folder_permissions)
             # setting up individual trigger logging. return trigger log path.
             full_path = self.add_triggerer_suffix(full_path=full_path, job_id=ti.triggerer_job.id)
         new_folder_permissions = int(
@@ -872,6 +928,7 @@ class FileTaskHandler(logging.Handler):
             except OSError as e:
                 logger.warning("OSError while changing ownership of the log file. %s", e)
 
+        logger.debug("<<< Exiting _init_file(ti=%s,identifier=%s)", ti, identifier)
         return full_path
 
     def _read_from_local(
@@ -989,12 +1046,16 @@ class FileTaskHandler(logging.Handler):
           such as, "reading from x file".
         * Each element in the logs list should be the content of one file.
         """
+        logger.debug(">>> Entering _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         remote_io = None
+        logger.debug("_read_remote_logs(self=%s,ti=%s,try_number=%s,metadata=%s): remote_io → %s", self, ti, try_number, metadata, remote_io)
+        logger.debug("_read_remote_logs(ti=%s,try_number=%s,metadata=%s): remote_io → %s", ti, try_number, metadata, remote_io)
         try:
             from airflow.logging_config import get_remote_task_log
 
             remote_io = get_remote_task_log()
         except Exception:
+            logger.error("Exception in _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata, exc_info=True)
             pass
 
         if remote_io is None:
@@ -1004,10 +1065,13 @@ class FileTaskHandler(logging.Handler):
         # This living here is not really a good plan, but it just about works for now.
         # Ideally we move all the read+combine logic in to TaskLogReader and out of the task handler.
         path = self._render_filename(ti, try_number)
+        logger.debug("_read_remote_logs(self=%s,ti=%s,try_number=%s,metadata=%s): path → %s", self, ti, try_number, metadata, path)
+        logger.debug("_read_remote_logs(ti=%s,try_number=%s,metadata=%s): path → %s", ti, try_number, metadata, path)
         if stream_method := getattr(remote_io, "stream", None):
             # Use .stream interface if provider's RemoteIO supports it
             sources, logs = stream_method(path, ti)
             return sources, logs or []
         # Fallback to .read interface
         sources, logs = remote_io.read(path, ti)
+        logger.debug("<<< Exiting _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         return sources, logs or []

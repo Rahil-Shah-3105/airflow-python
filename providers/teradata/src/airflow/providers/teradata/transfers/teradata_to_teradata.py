@@ -26,6 +26,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataToTeradataOperator(BaseOperator):
@@ -75,17 +77,30 @@ class TeradataToTeradataOperator(BaseOperator):
 
     @cached_property
     def src_hook(self) -> TeradataHook:
+        logger.debug(">>> Entering src_hook()")
+        logger.debug("<<< Exiting src_hook()")
         return TeradataHook(teradata_conn_id=self.source_teradata_conn_id)
 
     @cached_property
     def dest_hook(self) -> TeradataHook:
+        logger.debug(">>> Entering dest_hook()")
+        logger.debug("<<< Exiting dest_hook()")
         return TeradataHook(teradata_conn_id=self.dest_teradata_conn_id)
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        import time; __log_start = time.time()
         src_hook = self.src_hook
+        logger.debug("execute(self=%s,context=%s): src_hook → %s", self, context, src_hook)
         dest_hook = self.dest_hook
+        logger.debug("execute(self=%s,context=%s): dest_hook → %s", self, context, dest_hook)
         with src_hook.get_conn() as src_conn:
             cursor = src_conn.cursor()
+            logger.error("Exception in execute(context=%s)", context, exc_info=True)
+            logger.debug("execute(self=%s,context=%s): cursor → %s", self, context, cursor)
+            logger.info("execute(context)=%s: query operation took %s ms", context, int((time.time() - __log_start) * 1000))
+            logger.debug("execute(self=%s,context=%s): target_fields → %s", self, context, target_fields)
+            logger.debug("execute(self=%s,context=%s): rows_total → %s", self, context, rows_total)
             cursor.execute(self.sql, self.sql_params)
             target_fields = [field[0] for field in cursor.description]
             rows_total = 0
@@ -97,6 +112,8 @@ class TeradataToTeradataOperator(BaseOperator):
                         target_fields=target_fields,
                         commit_every=self.rows_chunk,
                     )
+                    logger.debug("execute(self=%s,context=%s): commit_every → %s", self, context, commit_every)
                     rows_total += len(rows)
             self.log.info("Finished data transfer. Total number of rows transferred - %s", rows_total)
+            logger.debug("<<< Exiting execute(context=%s)", context)
             cursor.close()

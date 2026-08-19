@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from weaviate.types import UUID
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WeaviateIngestOperator(BaseOperator):
@@ -81,6 +83,8 @@ class WeaviateIngestOperator(BaseOperator):
     @cached_property
     def hook(self) -> WeaviateHook:
         """Return an instance of the WeaviateHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return WeaviateHook(conn_id=self.conn_id, **self.hook_params)
 
     def execute(self, context: Context) -> None:
@@ -93,6 +97,15 @@ class WeaviateIngestOperator(BaseOperator):
             tenant=self.tenant,
         )
 
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): document_column → %s", self, context, document_column)
+        logger.debug("execute(self=%s,context=%s): existing → %s", self, context, existing)
+        logger.debug("execute(self=%s,context=%s): uuid_column → %s", self, context, uuid_column)
+        logger.debug("execute(self=%s,context=%s): collection_name → %s", self, context, collection_name)
+        logger.debug("execute(self=%s,context=%s): vector_column → %s", self, context, vector_column)
+        logger.debug("execute(self=%s,context=%s): batch_delete_error → %s", self, context, batch_delete_error)
+        logger.debug("execute(self=%s,context=%s): verbose → %s", self, context, verbose)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
 class WeaviateDocumentIngestOperator(BaseOperator):
     """
@@ -177,4 +190,5 @@ class WeaviateDocumentIngestOperator(BaseOperator):
             verbose=self.verbose,
             tenant=self.tenant,
         )
+        logger.debug("execute(self=%s,context=%s): tenant → %s", self, context, tenant)
         return batch_delete_error

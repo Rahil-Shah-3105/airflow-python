@@ -38,15 +38,18 @@ SECTION = "common.ai"
 
 @lru_cache(maxsize=1)
 def _get_base_path():
+    log.debug(">>> Entering _get_base_path()")
     from airflow.providers.common.compat.sdk import conf
     from airflow.sdk import ObjectStoragePath
 
     path = conf.get(SECTION, "durable_cache_path", fallback="")
+    log.debug("_get_base_path(): path → %s", path)
     if not path:
         raise ValueError(
             "durable=True requires [common.ai] durable_cache_path to be set. "
             "Example: durable_cache_path = file:///tmp/airflow_durable_cache"
         )
+    log.debug("<<< Exiting _get_base_path()")
     return ObjectStoragePath(path)
 
 
@@ -87,30 +90,44 @@ class DurableStorage:
         self._cache: dict[str, Any] | None = None
 
     def _get_path(self):
+        log.debug(">>> Entering _get_path()")
+        log.debug("<<< Exiting _get_path()")
         return _get_base_path() / f"{self._cache_id}.json"
 
     def _load_cache(self) -> dict[str, Any]:
         """Load the full cache blob from storage, with in-memory caching."""
+        log.debug(">>> Entering _load_cache()")
         if self._cache is not None:
             return self._cache
 
         path = self._get_path()
+        log.debug("_load_cache(self=%s): path → %s", self, path)
         try:
             self._cache = json.loads(path.read_text())
         except (FileNotFoundError, OSError, json.JSONDecodeError, ValueError):
+            log.error("Exception in _load_cache()", exc_info=True)
             self._cache = {}
+            log.debug("_load_cache(self=%s): self._cache → %s", self, self._cache)
 
+        log.debug("<<< Exiting _load_cache()")
         return self._cache
 
     def _save_cache(self) -> None:
         """Persist the in-memory cache blob to storage."""
+        log.debug(">>> Entering _save_cache()")
         path = self._get_path()
+        log.debug("_save_cache(self=%s): path → %s", self, path)
+        log.debug("_save_cache(): path → %s", path)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(self._cache))
+        log.debug("<<< Exiting _save_cache()")
 
     def save_model_response(self, key: str, response: ModelResponse, *, fingerprint: str | None) -> None:
         """Serialize and store a ModelResponse with the request fingerprint that produced it."""
+        log.debug(">>> Entering save_model_response(key=%s,response=%s,fingerprint=%s)", key, response, fingerprint)
         cache = self._load_cache()
+        log.debug("save_model_response(self=%s,key=%s,response=%s,fingerprint=%s): cache → %s", self, key, response, fingerprint, cache)
+        log.debug("save_model_response(key=%s,response=%s,fingerprint=%s): cache → %s", key, response, fingerprint, cache)
         # Store the dumped messages as native JSON-compatible objects, not a
         # pre-encoded string: the whole cache is JSON-encoded once in
         # ``_save_cache``, so embedding a string here would double-encode the
@@ -120,6 +137,7 @@ class DurableStorage:
             "data": ModelMessagesTypeAdapter.dump_python([response], mode="json"),
         }
         self._save_cache()
+        log.debug("<<< Exiting save_model_response(key=%s,response=%s,fingerprint=%s)", key, response, fingerprint)
 
     def load_model_response(self, key: str) -> tuple[ModelResponse | None, str | None]:
         """
@@ -128,14 +146,19 @@ class DurableStorage:
         Returns ``(None, None)`` if not cached. Entries written before
         fingerprints existed load with a ``None`` fingerprint.
         """
+        log.debug(">>> Entering load_model_response(key=%s)", key)
         cache = self._load_cache()
+        log.debug("load_model_response(self=%s,key=%s): cache → %s", self, key, cache)
         raw = cache.get(key)
+        log.debug("load_model_response(self=%s,key=%s): raw → %s", self, key, raw)
         if raw is None:
             return None, None
         try:
             if isinstance(raw, dict):
                 messages = ModelMessagesTypeAdapter.validate_python(raw["data"])
+                log.debug("load_model_response(self=%s,key=%s): messages → %s", self, key, messages)
                 fingerprint = raw.get("fingerprint")
+                log.debug("load_model_response(self=%s,key=%s): fingerprint → %s", self, key, fingerprint)
             else:
                 # Legacy entry: the adapter JSON (a list) was stored directly as a string.
                 messages = ModelMessagesTypeAdapter.validate_json(raw)
@@ -147,6 +170,7 @@ class DurableStorage:
             return None, None
         if not messages:
             return None, None
+        log.debug("<<< Exiting load_model_response(key=%s)", key)
         return messages[0], fingerprint  # type: ignore[return-value]
 
     def save_tool_result(self, key: str, result: Any, *, fingerprint: str | None) -> None:
@@ -157,12 +181,18 @@ class DurableStorage:
         skipped with a warning -- the tool call still succeeds, but won't
         be replayed on retry.
         """
+        log.debug(">>> Entering save_tool_result(key=%s,result=%s,fingerprint=%s)", key, result, fingerprint)
         cache = self._load_cache()
+        log.debug("save_tool_result(self=%s,key=%s,result=%s,fingerprint=%s): cache → %s", self, key, result, fingerprint, cache)
+        log.debug("save_tool_result(key=%s,result=%s,fingerprint=%s): cache → %s", key, result, fingerprint, cache)
         try:
             # Probe serializability before mutating the shared cache: a
             # non-serializable result must skip only this entry, not break the
             # whole-file ``_save_cache``. TypeError covers unsupported types;
             # ValueError covers circular references.
+            log.debug("save_tool_result(key=%s,result=%s,fingerprint=%s): type → %s", key, result, fingerprint, type)
+            log.debug("save_tool_result(self=%s,key=%s,result=%s,fingerprint=%s): type → %s", self, key, result, fingerprint, type)
+            log.debug("save_tool_result(key=%s,result=%s,fingerprint=%s): key → %s", key, result, fingerprint, key)
             json.dumps(result)
         except (TypeError, ValueError):
             log.warning(
@@ -170,6 +200,7 @@ class DurableStorage:
                 key=key,
                 type=type(result).__name__,
             )
+            log.debug("<<< Exiting save_tool_result(key=%s,result=%s,fingerprint=%s)", key, result, fingerprint)
             return
         cache[key] = {_SENTINEL: True, "value": result, "fingerprint": fingerprint}
         self._save_cache()
@@ -182,8 +213,13 @@ class DurableStorage:
         itself could be None. Entries written before fingerprints existed
         load with a ``None`` fingerprint.
         """
+        log.debug(">>> Entering load_tool_result(key=%s)", key)
         cache = self._load_cache()
+        log.debug("load_tool_result(self=%s,key=%s): cache → %s", self, key, cache)
+        log.debug("load_tool_result(key=%s): cache → %s", key, cache)
         raw = cache.get(key)
+        log.debug("load_tool_result(self=%s,key=%s): raw → %s", self, key, raw)
+        log.debug("load_tool_result(key=%s): raw → %s", key, raw)
         if raw is None:
             return False, None, None
         # Legacy entries were stored as a JSON string; new entries are native dicts.
@@ -191,12 +227,16 @@ class DurableStorage:
             raw = json.loads(raw)
         if not isinstance(raw, dict) or _SENTINEL not in raw:
             return False, None, None
+        log.debug("<<< Exiting load_tool_result(key=%s)", key)
         return True, raw["value"], raw.get("fingerprint")
 
     def cleanup(self) -> None:
         """Delete the cache file after successful execution."""
+        log.debug(">>> Entering cleanup()")
         # Best-effort cleanup
         with contextlib.suppress(FileNotFoundError, OSError):
             self._get_path().unlink()
         self._cache = None
+        log.debug("cleanup(self=%s): self._cache → %s", self, self._cache)
+        log.debug("<<< Exiting cleanup()")
         log.debug("Durable cache cleaned up")

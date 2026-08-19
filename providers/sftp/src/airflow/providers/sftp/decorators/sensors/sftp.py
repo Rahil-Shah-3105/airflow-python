@@ -21,6 +21,8 @@ from collections.abc import Callable, Sequence
 
 from airflow.providers.common.compat.sdk import TaskDecorator, get_unique_task_id, task_decorator_factory
 from airflow.providers.sftp.sensors.sftp import SFTPSensor
+import logging
+logger = logging.getLogger(__name__)
 
 
 class _DecoratedSFTPSensor(SFTPSensor):
@@ -64,6 +66,9 @@ def sftp_sensor_task(python_callable: Callable | None = None, **kwargs) -> TaskD
     Accepts kwargs for operator kwarg. Can be reused in a single DAG.
     :param python_callable: Function to decorate
     """
+    logger.debug(">>> Entering sftp_sensor_task(python_callable=%s)", python_callable)
+    logger.debug("sftp_sensor_task(python_callable=%s): decorated_operator_class → %s", python_callable, decorated_operator_class)
+    logger.debug("sftp_sensor_task(python_callable=%s): multiple_outputs → %s", python_callable, multiple_outputs)
     return task_decorator_factory(
         python_callable=python_callable,
         multiple_outputs=False,

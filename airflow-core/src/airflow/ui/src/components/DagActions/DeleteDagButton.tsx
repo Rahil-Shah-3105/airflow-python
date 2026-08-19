@@ -22,6 +22,7 @@ import { FiTrash2 } from "react-icons/fi";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useDeleteDag } from "src/queries/useDeleteDag";
 
@@ -31,6 +32,7 @@ type DeleteDagButtonProps = {
 };
 
 export const DeleteDagButton = ({ dagDisplayName, dagId }: DeleteDagButtonProps) => {
+logger.debug(`>>> Entering DeleteDagButton(dagDisplayName=${dagDisplayName},dagId=${dagId})`);
   const { onClose, onOpen, open } = useDisclosure();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,6 +44,7 @@ export const DeleteDagButton = ({ dagDisplayName, dagId }: DeleteDagButtonProps)
     dagId,
     onSuccessConfirm: () => {
       onClose();
+	logger.debug(`DeleteDagButton(dagDisplayName=${dagDisplayName},dagId=${dagId}): isOnDagDetailPage → ${isOnDagDetailPage}`);
       if (isOnDagDetailPage) {
         void Promise.resolve(navigate("/dags"));
       }
@@ -49,7 +52,9 @@ export const DeleteDagButton = ({ dagDisplayName, dagId }: DeleteDagButtonProps)
   });
 
   const label = translate("dagActions.delete.button");
+logger.debug(`DeleteDagButton(dagDisplayName=${dagDisplayName},dagId=${dagId}): label → ${label}`);
 
+logger.debug(`<<< Exiting DeleteDagButton(dagDisplayName=${dagDisplayName},dagId=${dagId})`);
   return (
     <>
       <IconButton colorPalette="danger" label={label} onClick={onOpen}>

@@ -28,6 +28,7 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class SalesforceToGcsOperator(BaseOperator):
@@ -108,12 +109,18 @@ class SalesforceToGcsOperator(BaseOperator):
             self.unwrap_single = unwrap_single
 
     def execute(self, context: Context) -> str | list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
         salesforce = SalesforceHook(salesforce_conn_id=self.salesforce_conn_id)
+        log.debug("execute(self=%s,context=%s): salesforce → %s", self, context, salesforce)
         response = salesforce.make_query(
             query=self.query, include_deleted=self.include_deleted, query_params=self.query_params
         )
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): query → %s", self, context, query)
+        log.debug("execute(self=%s,context=%s): path → %s", self, context, path)
 
         with tempfile.TemporaryDirectory() as tmp:
+            log.error("Exception in execute(context=%s)", context, exc_info=True)
             path = os.path.join(tmp, "salesforce_temp_file")
             salesforce.write_object_to_file(
                 query_results=response["records"],
@@ -122,6 +129,9 @@ class SalesforceToGcsOperator(BaseOperator):
                 coerce_to_timestamp=self.coerce_to_timestamp,
                 record_time_added=self.record_time_added,
             )
+            log.debug("execute(self=%s,context=%s): query_results → %s", self, context, query_results)
+            log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
+            log.debug("execute(self=%s,context=%s): fmt → %s", self, context, fmt)
 
             hook = GCSHook(gcp_conn_id=self.gcp_conn_id)
             hook.upload(
@@ -130,10 +140,17 @@ class SalesforceToGcsOperator(BaseOperator):
                 filename=path,
                 gzip=self.gzip,
             )
+            log.debug("execute(self=%s,context=%s): coerce_to_timestamp → %s", self, context, coerce_to_timestamp)
+            log.debug("execute(self=%s,context=%s): record_time_added → %s", self, context, record_time_added)
+            log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+            log.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
 
             gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
             self.log.info("%s uploaded to GCS", gcs_uri)
 
             if self.unwrap_single:
+                log.debug("execute(self=%s,context=%s): gzip → %s", self, context, gzip)
                 return gcs_uri
+                log.debug("execute(self=%s,context=%s): gcs_uri → %s", self, context, gcs_uri)
             return [gcs_uri]

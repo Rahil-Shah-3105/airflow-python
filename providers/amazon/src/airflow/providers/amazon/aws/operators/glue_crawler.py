@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _GlueCrawlerBaseOperator(AwsBaseOperator[GlueCrawlerHook]):
@@ -65,7 +67,11 @@ class GlueCrawlerCreateOperator(_GlueCrawlerBaseOperator):
 
     def __init__(self, *, config: dict[str, Any], **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(config=%s)", config)
         self.config = config
+        log.debug("__init__(self=%s,config=%s): self.config → %s", self, config, self.config)
+        log.debug("__init__(config=%s): self.config → %s", config, self.config)
+        log.debug("<<< Exiting __init__(config=%s)", config)
 
     def execute(self, context: Context) -> str:
         crawler_name = self.config["Name"]
@@ -99,10 +105,23 @@ class GlueCrawlerUpdateOperator(_GlueCrawlerBaseOperator):
     def __init__(self, *, config: dict[str, Any], **kwargs):
         super().__init__(**kwargs)
         self.config = config
+        log.debug(">>> Entering __init__(crawler_name=%s)", crawler_name)
+        log.debug("<<< Exiting __init__(crawler_name=%s)", crawler_name)
+        log.debug("__init__(self=%s,crawler_name=%s): self.crawler_name → %s", self, crawler_name, self.crawler_name)
 
     def execute(self, context: Context) -> str:
         crawler_name = self.config["Name"]
         self.hook.update_crawler(**self.config)
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): botocore_config → %s", self, context, botocore_config)
+        log.debug("execute(self=%s,context=%s): verify → %s", self, context, verify)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+        log.debug("execute(self=%s,context=%s): crawler_name → %s", self, context, crawler_name)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return crawler_name
 
 
@@ -200,10 +219,14 @@ class GlueCrawlerRunOperator(_GlueCrawlerBaseOperator):
         return self.crawler_name
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(context=%s,event=%s): validated_event → %s", context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error in glue crawl: {validated_event}")
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return self.crawler_name
 
 

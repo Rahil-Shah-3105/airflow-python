@@ -34,6 +34,7 @@ from google.cloud.run_v2 import Execution
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.cloud.hooks.cloud_run import CloudRunAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 DEFAULT_BATCH_LOCATION = "us-central1"
 
@@ -115,6 +116,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize class arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.google.cloud.triggers.cloud_run.CloudRunJobFinishedTrigger",
             {
@@ -130,9 +132,15 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                 "transport": self.transport,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        log.debug(">>> Entering run()")
+        log.debug("run(self=%s): location → %s", self, location)
+        log.debug("run(self=%s): operation_name → %s", self, operation_name)
+        log.debug("run(self=%s): operation → %s", self, operation)
         timeout = self.timeout
+        log.info("run(self=%s): timeout → %s", self, timeout)
         self.hook = self._get_async_hook()
         while timeout is None or timeout > 0:
             try:
@@ -141,6 +149,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                     location=self.location,
                     use_regional_endpoint=self.use_regional_endpoint,
                 )
+                log.debug("run(self=%s): use_regional_endpoint → %s", self, use_regional_endpoint)
             except _RETRYABLE_GRPC_EXCEPTIONS as e:
                 self.log.warning(
                     "Transient error from Cloud Run get_operation (%s). Retrying... (%s)",
@@ -162,6 +171,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                 # In both cases the metadata Any may still carry the Execution proto, which holds
                 # the short execution name needed for fetching container logs from Cloud Logging.
                 execution_name = self._extract_execution_name(operation)
+                log.debug("run(self=%s): execution_name → %s", self, execution_name)
                 if operation.error.SerializeToString():
                     yield TriggerEvent(
                         {
@@ -181,6 +191,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                 # ``_fail_if_execution_failed`` check on the Execution payload so deferrable mode
                 # surfaces the same failure semantics.
                 execution = Execution.deserialize(operation.response.value)
+                log.debug("run(self=%s): execution → %s", self, execution)
                 if execution.succeeded_count + execution.failed_count != execution.task_count:
                     yield TriggerEvent(
                         {
@@ -219,6 +230,7 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
                         "execution_name": execution_name,
                     }
                 )
+                log.debug("<<< Exiting run()")
                 return
             elif operation.error.message:
                 raise AirflowException(f"Cloud Run Job error: {operation.error.message}")
@@ -237,6 +249,9 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
         )
 
     def _get_async_hook(self) -> CloudRunAsyncHook:
+        log.debug(">>> Entering _get_async_hook()")
+        log.debug("_get_async_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting _get_async_hook()")
         return CloudRunAsyncHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -246,7 +261,9 @@ class CloudRunJobFinishedTrigger(BaseTrigger):
     @staticmethod
     def _extract_execution_name(operation: Any) -> str | None:
         """Return the short execution name from a Cloud Run job LRO operation, or ``None``."""
+        log.debug(">>> Entering _extract_execution_name(operation=%s)", operation)
         execution_pb = Execution.pb(Execution())
+        log.debug("_extract_execution_name(operation=%s): execution_pb → %s", operation, execution_pb)
         if operation.metadata.Unpack(execution_pb) and execution_pb.name:
             return execution_pb.name.rsplit("/", 1)[-1]
         return None

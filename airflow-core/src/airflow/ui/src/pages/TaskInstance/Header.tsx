@@ -29,10 +29,12 @@ import { HeaderCard } from "src/components/HeaderCard";
 import { MarkTaskInstanceAsButton } from "src/components/MarkAs";
 import NotePreview from "src/components/NotePreview";
 import Time from "src/components/Time";
+const logger = console;
 import { useTaskInstanceNote } from "src/queries/useTaskInstanceNote";
 import { getDuration, renderDuration } from "src/utils";
 
 export const Header = ({ taskInstance }: { readonly taskInstance: TaskInstanceResponse }) => {
+logger.debug(`>>> Entering Header(taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation();
   const { isPending, note, onOpen, onSave, setNote } = useTaskInstanceNote(taskInstance);
 
@@ -65,6 +67,7 @@ export const Header = ({ taskInstance }: { readonly taskInstance: TaskInstanceRe
   // Stable dialog state at header/page level
   const [clearOpen, setClearOpen] = useState(false);
 
+logger.debug(`<<< Exiting Header(taskInstance=${taskInstance})`);
   return (
     <Box>
       <HeaderCard

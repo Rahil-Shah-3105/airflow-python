@@ -25,6 +25,8 @@ from functools import cached_property
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
@@ -114,6 +116,12 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
     @cached_property
     def client(self):
         """Create a SSM client."""
+        log.debug(">>> Entering client()")
+        log.debug("client(self=%s): client_kwargs → %s", self, client_kwargs)
+        log.debug("client(): conn_config → %s", conn_config)
+        log.debug("client(): conn_id → %s", conn_id)
+        log.debug("client(self=%s): conn_id → %s", self, conn_id)
+        log.debug("client(self=%s): conn_config → %s", self, conn_config)
         from airflow.providers.amazon.aws.hooks.base_aws import SessionFactory
         from airflow.providers.amazon.aws.utils.connection_wrapper import AwsConnectionWrapper
 
@@ -130,6 +138,9 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         )
 
         session = SessionFactory(conn=conn_config).create_session()
+        log.debug("client(self=%s): session → %s", self, session)
+        log.debug("client(): session → %s", session)
+        log.debug("<<< Exiting client()")
         return session.client(service_name="ssm", **client_kwargs)
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
@@ -139,9 +150,11 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         :param conn_id: connection id
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
+        log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self.connections_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return self._get_secret(self.connections_prefix, conn_id, self.connections_lookup_pattern, team_name)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -152,9 +165,11 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self.variables_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return self._get_secret(self.variables_prefix, key, self.variables_lookup_pattern, team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -164,9 +179,11 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        log.debug(">>> Entering get_config(key=%s)", key)
         if self.config_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_config(key=%s)", key)
         return self._get_secret(self.config_prefix, key, self.config_lookup_pattern)
 
     def _get_parameter_value(self, ssm_path: str) -> str | None:
@@ -175,11 +192,14 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
 
         :param ssm_path: SSM parameter path
         """
+        log.debug(">>> Entering _get_parameter_value(ssm_path=%s)", ssm_path)
         try:
             response = self.client.get_parameter(Name=ssm_path, WithDecryption=True)
+            log.debug("_get_parameter_value(self=%s,ssm_path=%s): response → %s", self, ssm_path, response)
             return response["Parameter"]["Value"]
         except self.client.exceptions.ParameterNotFound:
             self.log.debug("Parameter %s not found.", ssm_path)
+            log.debug("<<< Exiting _get_parameter_value(ssm_path=%s)", ssm_path)
             return None
 
     def _get_secret(
@@ -226,7 +246,10 @@ class SystemsManagerParameterStoreBackend(BaseSecretsBackend, LoggingMixin):
 
         :param ssm_path: SSM parameter path
         """
+        log.debug(">>> Entering _ensure_leading_slash(ssm_path=%s)", ssm_path)
         if not ssm_path.startswith("/"):
             ssm_path = f"/{ssm_path}"
+            log.debug("_ensure_leading_slash(ssm_path=%s): ssm_path → %s", ssm_path, ssm_path)
 
+        log.debug("<<< Exiting _ensure_leading_slash(ssm_path=%s)", ssm_path)
         return ssm_path

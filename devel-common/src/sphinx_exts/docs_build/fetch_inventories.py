@@ -35,6 +35,8 @@ from rich import print
 from airflow.utils.helpers import partition
 from sphinx_exts.docs_build.docs_builder import get_available_providers_distributions
 from sphinx_exts.docs_build.third_party_inventories import THIRD_PARTY_INDEXES
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[4]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -50,9 +52,14 @@ def _fetch_file(session: requests.Session, package_name: str, url: str, path: st
     Download a file, validate Sphinx Inventory headers and returns status information as a tuple with package
     name and success status(bool value).
     """
+    autoapi_log.debug(">>> Entering _fetch_file(session=%s,package_name=%s,url=%s,path=%s)", session, package_name, url, path)
+    autoapi_log.info("_fetch_file(session,package_name,url,path)=%s,%s,%s,%s: external service call %s took %s ms", session, package_name, url, path, url, int((time.time() - __log_start) * 1000))
+    import time; __log_start = time.time()
     try:
         response = session.get(url, allow_redirects=True, stream=True)
     except (requests.RequestException, urllib3.exceptions.HTTPError):
+        autoapi_log.info("_fetch_file(session,package_name,url,path)=%s,%s,%s,%s: find operation took %s ms", session, package_name, url, path, int((time.time() - __log_start) * 1000))
+        autoapi_log.debug("_fetch_file(session=%s,package_name=%s,url=%s,path=%s): response → %s", session, package_name, url, path, response)
         print(f"{package_name}: Failed to fetch inventory: {url}")
         traceback.print_exc(file=sys.stderr)
         return package_name, False
@@ -69,9 +76,11 @@ def _fetch_file(session: requests.Session, package_name: str, url: str, path: st
             tf.write(chunk)
 
         tf.flush()
+        autoapi_log.info("_fetch_file(session,package_name,url,path)=%s,%s,%s,%s: database operation took %s ms", session, package_name, url, path, int((time.time() - __log_start) * 1000))
         tf.seek(0, 0)
 
         line = tf.readline().decode()
+        autoapi_log.debug("_fetch_file(session=%s,package_name=%s,url=%s,path=%s): line → %s", session, package_name, url, path, line)
         if not line.startswith("# Sphinx inventory version"):
             print(f"{package_name}: Response contain unexpected Sphinx Inventory header: {line!r}.")
             return package_name, False
@@ -82,19 +91,25 @@ def _fetch_file(session: requests.Session, package_name: str, url: str, path: st
             shutil.copyfileobj(tf, f)
 
     print(f"{package_name}: Fetched inventory: {response.url}")
+    autoapi_log.debug("<<< Exiting _fetch_file(session=%s,package_name=%s,url=%s,path=%s)", session, package_name, url, path)
     return package_name, True
 
 
 def _is_outdated(path: str):
+    autoapi_log.debug(">>> Entering _is_outdated(path=%s)", path)
     if not os.path.exists(path):
         return True
     delta = datetime.datetime.now() - datetime.datetime.fromtimestamp(os.path.getmtime(path))
+    autoapi_log.debug("_is_outdated(path=%s): delta → %s", path, delta)
+    autoapi_log.debug("<<< Exiting _is_outdated(path=%s)", path)
     return delta > datetime.timedelta(hours=12)
 
 
 def should_be_refreshed(pkg_name: str, refresh_airflow_inventories: bool) -> bool:
+    autoapi_log.debug(">>> Entering should_be_refreshed(pkg_name=%s,refresh_airflow_inventories=%s)", pkg_name, refresh_airflow_inventories)
     if pkg_name in ["helm-chart", "docker-stack", "task-sdk"] or pkg_name.startswith("apache-airflow"):
         return refresh_airflow_inventories
+    autoapi_log.debug("<<< Exiting should_be_refreshed(pkg_name=%s,refresh_airflow_inventories=%s)", pkg_name, refresh_airflow_inventories)
     return False
 
 
@@ -103,6 +118,8 @@ def is_airflow_package(pkg_name: str) -> bool:
     Check if the package name is an Airflow package.
     This includes the main Airflow package and any provider packages.
     """
+    autoapi_log.debug(">>> Entering is_airflow_package(pkg_name=%s)", pkg_name)
+    autoapi_log.debug("<<< Exiting is_airflow_package(pkg_name=%s)", pkg_name)
     return pkg_name.startswith("apache-airflow") or pkg_name in ["helm-chart", "docker-stack", "task-sdk"]
 
 

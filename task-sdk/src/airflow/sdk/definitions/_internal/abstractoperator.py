@@ -117,14 +117,20 @@ class AbstractOperator(Templater, DAGNode):
 
     @property
     def is_async(self) -> bool:
+        log.debug(">>> Entering is_async()")
+        log.debug("<<< Exiting is_async()")
         return False
 
     @property
     def task_type(self) -> str:
+        log.debug(">>> Entering task_type()")
+        log.debug("<<< Exiting task_type()")
         raise NotImplementedError()
 
     @property
     def operator_name(self) -> str:
+        log.debug(">>> Entering operator_name()")
+        log.debug("<<< Exiting operator_name()")
         raise NotImplementedError()
 
     _is_sensor: bool = False
@@ -134,25 +140,35 @@ class AbstractOperator(Templater, DAGNode):
     @property
     def dag_id(self) -> str:
         """Returns dag id if it has one or an adhoc + owner."""
+        log.debug(">>> Entering dag_id()")
         dag = self.get_dag()
+        log.debug("dag_id(self=%s): dag → %s", self, dag)
+        log.debug("dag_id(): dag → %s", dag)
         if dag:
             return dag.dag_id
+        log.debug("<<< Exiting dag_id()")
         return f"adhoc_{self.owner}"
 
     @property
     def node_id(self) -> str:
+        log.debug(">>> Entering node_id()")
+        log.debug("<<< Exiting node_id()")
         return self.task_id
 
     @property
     @abstractmethod
     def task_display_name(self) -> str: ...
+    log.debug(">>> Entering task_display_name()")
 
     @property
     def is_mapped(self):
+        log.debug(">>> Entering is_mapped()")
+        log.debug("<<< Exiting is_mapped()")
         return self._is_mapped
 
     @property
     def label(self) -> str | None:
+        log.debug(">>> Entering label()")
         if self.task_display_name and self.task_display_name != self.task_id:
             return self.task_display_name
         # Prefix handling if no display is given is cloned from taskmixin for compatibility
@@ -160,6 +176,7 @@ class AbstractOperator(Templater, DAGNode):
         if tg and tg.node_id and tg.prefix_group_id:
             # "task_group_id.task_id" -> "task_id"
             return self.task_id[len(tg.node_id) + 1 :]
+        log.debug("<<< Exiting label()")
         return self.task_id
 
     @property
@@ -169,8 +186,13 @@ class AbstractOperator(Templater, DAGNode):
 
         :meta private:
         """
+        log.debug(">>> Entering on_failure_fail_dagrun()")
+        log.debug("<<< Exiting on_failure_fail_dagrun()")
         return self._on_failure_fail_dagrun
 
+    log.debug(">>> Entering on_failure_fail_dagrun(value=%s)", value)
+    log.debug("<<< Exiting on_failure_fail_dagrun(value=%s)", value)
+    log.debug("on_failure_fail_dagrun(self=%s,value=%s): self._on_failure_fail_dagrun → %s", self, value, self._on_failure_fail_dagrun)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, value):
         """
@@ -188,6 +210,7 @@ class AbstractOperator(Templater, DAGNode):
     @property
     def inherits_from_empty_operator(self):
         """Used to determine if an Operator is inherited from EmptyOperator."""
+        log.debug(">>> Entering inherits_from_empty_operator()")
         # This looks like `isinstance(self, EmptyOperator) would work, but this also
         # needs to cope when `self` is a Serialized instance of a EmptyOperator or one
         # of its subclasses (which don't inherit from anything but BaseOperator).
@@ -265,6 +288,7 @@ class AbstractOperator(Templater, DAGNode):
 
     def _iter_all_mapped_downstreams(self) -> Iterator[MappedOperator | MappedTaskGroup]:
         """
+        log.debug(">>> Entering _iter_all_mapped_downstreams()")
         Return mapped nodes that are direct dependencies of the current task.
 
         For now, this walks the entire Dag to find mapped nodes that has this
@@ -284,6 +308,7 @@ class AbstractOperator(Templater, DAGNode):
 
         def _walk_group(group: TaskGroup) -> Iterable[tuple[str, DAGNode]]:
             """
+            log.debug(">>> Entering _walk_group(group=%s)", group)
             Recursively walk children in a task group.
 
             This yields all direct children (including both tasks and task
@@ -307,6 +332,7 @@ class AbstractOperator(Templater, DAGNode):
 
     def iter_mapped_dependants(self) -> Iterator[MappedOperator | MappedTaskGroup]:
         """
+        log.debug(">>> Entering iter_mapped_dependants()")
         Return mapped nodes that depend on the current task the expansion.
 
         For now, this walks the entire Dag to find mapped nodes that has this
@@ -322,6 +348,7 @@ class AbstractOperator(Templater, DAGNode):
 
     def iter_mapped_task_groups(self) -> Iterator[MappedTaskGroup]:
         """
+        log.debug(">>> Entering iter_mapped_task_groups()")
         Return mapped task groups this task belongs to.
 
         Groups are returned from the innermost to the outmost.
@@ -334,6 +361,7 @@ class AbstractOperator(Templater, DAGNode):
 
     def get_closest_mapped_task_group(self) -> MappedTaskGroup | None:
         """
+        log.debug(">>> Entering get_closest_mapped_task_group()")
         Get the mapped task group "closest" to this task in the Dag.
 
         :meta private:
@@ -342,6 +370,7 @@ class AbstractOperator(Templater, DAGNode):
 
     def get_needs_expansion(self) -> bool:
         """
+        log.debug(">>> Entering get_needs_expansion()")
         Return true if the task is MappedOperator or is in a mapped task group.
 
         :meta private:

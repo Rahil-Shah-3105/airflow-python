@@ -40,6 +40,8 @@ import sys
 
 from packaging.version import InvalidVersion, Version
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console()
 
@@ -51,9 +53,12 @@ args = parser.parse_args()
 
 
 def parse_version(v):
+    logger.debug(">>> Entering parse_version(v=%s)", v)
     try:
         return Version(v)
     except InvalidVersion:
+        logger.error("Exception in parse_version(v=%s)", v, exc_info=True)
+        logger.debug("<<< Exiting parse_version(v=%s)", v)
         return None
 
 

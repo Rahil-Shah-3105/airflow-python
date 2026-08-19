@@ -29,13 +29,18 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
 from airflow.utils.db import DBLocks, create_global_lock
+import logging
+log = logging.getLogger(__name__)
 
 
 @provide_session
 def _get_api_endpoint(*, session: Session = NEW_SESSION) -> dict[str, Any]:
+    log.debug(">>> Entering _get_api_endpoint(session=%s)", session)
     # Ensure all required DB modeals are created before starting the API
     with create_global_lock(session=session, lock=DBLocks.MIGRATIONS):
+        log.error("Exception in _get_api_endpoint(session=%s)", session, exc_info=True)
         engine = session.get_bind().engine
+        log.debug("_get_api_endpoint(session=%s): engine → %s", session, engine)
         from airflow.providers.edge3.models.edge_job import EdgeJobModel
         from airflow.providers.edge3.models.edge_logs import EdgeLogsModel
         from airflow.providers.edge3.models.edge_worker import EdgeWorkerModel
@@ -46,6 +51,7 @@ def _get_api_endpoint(*, session: Session = NEW_SESSION) -> dict[str, Any]:
 
     from airflow.providers.edge3.worker_api.app import create_edge_worker_api_app
 
+    log.debug("<<< Exiting _get_api_endpoint(session=%s)", session)
     return {
         "app": create_edge_worker_api_app(),
         "url_prefix": "/edge_worker",
@@ -76,17 +82,21 @@ RUNNING_ON_APISERVER = (len(sys.argv) > 1 and sys.argv[1] in ["api-server"]) or 
 
 def _get_base_url_path(path: str) -> str:
     """Construct URL path with webserver base_url prefix."""
+    log.debug(">>> Entering _get_base_url_path(path=%s)", path)
     base_url = conf.get("api", "base_url", fallback="/")
+    log.debug("_get_base_url_path(path=%s): base_url → %s", path, base_url)
     # Extract pathname from base_url (handles both full URLs and path-only)
     if base_url.startswith(("http://", "https://")):
         from urllib.parse import urlparse
 
         base_path = urlparse(base_url).path
+        log.debug("_get_base_url_path(path=%s): base_path → %s", path, base_path)
     else:
         base_path = base_url
 
     # Normalize paths: remove trailing slash from base, ensure leading slash on path
     base_path = base_path.rstrip("/")
+    log.debug("<<< Exiting _get_base_url_path(path=%s)", path)
     return base_path + path
 
 

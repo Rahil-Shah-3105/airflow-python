@@ -18,6 +18,7 @@
  */
 import { useDagServiceGetDagsUi } from "openapi/queries";
 import type { DagRunState } from "openapi/requests/types.gen";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const useDags = ({
@@ -57,6 +58,7 @@ export const useDags = ({
   tagsMatchMode?: "all" | "any";
   teams?: Array<string>;
 }) => {
+logger.debug('>>> Entering useDags()');
   const refetchInterval = useAutoRefresh({});
 
   const { data, error, isFetching, isLoading } = useDagServiceGetDagsUi(
@@ -90,6 +92,7 @@ export const useDags = ({
     },
   );
 
+logger.debug('<<< Exiting useDags()');
   return {
     data,
     error,

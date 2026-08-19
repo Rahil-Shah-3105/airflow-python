@@ -51,6 +51,8 @@ from airflow.providers.microsoft.azure.triggers.container_instance import AzureC
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Volume = namedtuple(
     "Volume",
@@ -273,15 +275,18 @@ class AzureContainerInstancesOperator(BaseOperator):
         or
           {"type": "SystemAssigned,UserAssigned", "resource_ids": [...]}
         """
+        logger.debug(">>> Entering _ensure_identity(identity=%s)", identity)
         if identity is None:
             return None
 
         if isinstance(identity, ContainerGroupIdentity):
+            logger.debug("_ensure_identity(identity=%s): type_map → %s", identity, type_map)
             return identity
 
         if isinstance(identity, dict):
             # require type
             id_type = identity.get("type")
+            logger.debug("_ensure_identity(identity=%s): id_type → %s", identity, id_type)
             if not id_type:
                 raise AirflowException(
                     "identity dict must include 'type' key with value 'UserAssigned' or 'SystemAssigned'"
@@ -295,9 +300,11 @@ class AzureContainerInstancesOperator(BaseOperator):
                 "SystemAssigned, UserAssigned": ResourceIdentityType.system_assigned_user_assigned,
             }
             cg_type = type_map.get(id_type, id_type)
+            logger.debug("_ensure_identity(identity=%s): cg_type → %s", identity, cg_type)
 
             # build user_assigned_identities mapping if resource_ids provided
             resource_ids = identity.get("resource_ids")
+            logger.debug("_ensure_identity(identity=%s): resource_ids → %s", identity, resource_ids)
             if resource_ids:
                 if not isinstance(resource_ids, (list, tuple)):
                     raise AirflowException("identity['resource_ids'] must be a list of resource id strings")
@@ -305,17 +312,22 @@ class AzureContainerInstancesOperator(BaseOperator):
             else:
                 # accept a pre-built mapping if given
                 user_assigned_identities = identity.get("user_assigned_identities") or {}
+                logger.debug("_ensure_identity(identity=%s): user_assigned_identities → %s", identity, user_assigned_identities)
 
+                logger.debug("_ensure_identity(identity=%s): type → %s", identity, type)
             return ContainerGroupIdentity(
                 type=cg_type,
                 user_assigned_identities=cast(
                     "dict[str, UserAssignedIdentities] | None", user_assigned_identities
                 ),
             )
+        logger.debug("<<< Exiting _ensure_identity(identity=%s)", identity)
         return identity
 
     @cached_property
     def hook(self) -> AzureContainerInstanceHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AzureContainerInstanceHook(azure_conn_id=self.ci_conn_id)
 
     def execute(self, context: Context) -> int:
@@ -329,18 +341,33 @@ class AzureContainerInstancesOperator(BaseOperator):
 
         if self.registry_conn_id:
             registry_hook = AzureContainerRegistryHook(self.registry_conn_id)
+            logger.debug("execute(self=%s,context=%s): registry_hook → %s", self, context, registry_hook)
             image_registry_credentials: list | None = [
                 registry_hook.connection,
             ]
         else:
             image_registry_credentials = None
+            logger.debug("execute(self=%s,context=%s): image_registry_credentials → %s", self, context, image_registry_credentials)
 
         environment_variables = []
+        logger.debug("execute(self=%s,context=%s): environment_variables → %s", self, context, environment_variables)
         for key, value in self.environment_variables.items():
             if key in self.secured_variables:
                 e = EnvironmentVariable(name=key, secure_value=value)
             else:
                 e = EnvironmentVariable(name=key, value=value)
+                logger.debug("execute(self=%s,context=%s): identity → %s", self, context, identity)
+                logger.debug("execute(self=%s,context=%s): priority → %s", self, context, priority)
+                logger.debug("execute(self=%s,context=%s): diagnostics → %s", self, context, diagnostics)
+                logger.debug("execute(self=%s,context=%s): dns_config → %s", self, context, dns_config)
+                logger.debug("execute(self=%s,context=%s): subnet_ids → %s", self, context, subnet_ids)
+                logger.debug("execute(self=%s,context=%s): ip_address → %s", self, context, ip_address)
+                logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+                logger.debug("execute(self=%s,context=%s): tags → %s", self, context, tags)
+                logger.debug("execute(self=%s,context=%s): mount_name → %s", self, context, mount_name)
+                logger.debug("execute(self=%s,context=%s): os_type → %s", self, context, os_type)
+                logger.debug("execute(self=%s,context=%s): restart_policy → %s", self, context, restart_policy)
+                logger.debug("execute(self=%s,context=%s): volumes → %s", self, context, volumes)
             environment_variables.append(e)
 
         volumes: list[_AzureVolume] = []
@@ -354,6 +381,12 @@ class AzureContainerInstancesOperator(BaseOperator):
 
         exit_code = 1
         _cleanup = True
+        logger.debug("execute(self=%s,context=%s): _cleanup → %s", self, context, _cleanup)
+        logger.debug("execute(self=%s,context=%s): containers → %s", self, context, containers)
+        logger.debug("execute(self=%s,context=%s): ports → %s", self, context, ports)
+        logger.debug("execute(self=%s,context=%s): volume_mounts → %s", self, context, volume_mounts)
+        logger.debug("execute(self=%s,context=%s): requests → %s", self, context, requests)
+        logger.debug("execute(self=%s,context=%s): resources → %s", self, context, resources)
         try:
             self.log.info("Starting container group with %.1f cpu %.1f mem", self.cpu, self.memory_in_gb)
             if self.gpu:
@@ -363,8 +396,12 @@ class AzureContainerInstancesOperator(BaseOperator):
                 requests=ResourceRequests(memory_in_gb=self.memory_in_gb, cpu=self.cpu, gpu=self.gpu)
             )
 
+            logger.debug("execute(self=%s,context=%s): command → %s", self, context, command)
             if self.ip_address and not self.ports:
                 self.ports = [ContainerPort(port=80)]
+                logger.debug("execute(self=%s,context=%s): image → %s", self, context, image)
+                logger.debug("execute(self=%s,context=%s): name → %s", self, context, name)
+                logger.debug("execute(self=%s,context=%s): container → %s", self, context, container)
                 self.log.info("Default port set. Container will listen on port 80")
 
             container = Container(
@@ -394,11 +431,17 @@ class AzureContainerInstancesOperator(BaseOperator):
                 priority=self.priority,
                 identity=self.identity,
             )
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+            logger.debug("execute(self=%s,context=%s): polling_interval → %s", self, context, polling_interval)
+            logger.debug("execute(self=%s,context=%s): ci_conn_id → %s", self, context, ci_conn_id)
 
             self.hook.create_or_update(self.resource_group, self.name, container_group)
 
             self.log.info("Container group started %s/%s", self.resource_group, self.name)
 
+            logger.debug("execute(self=%s,context=%s): resource_group → %s", self, context, resource_group)
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             if self.deferrable:
                 _cleanup = False
                 self.defer(
@@ -415,6 +458,7 @@ class AzureContainerInstancesOperator(BaseOperator):
             exit_code = self._monitor_logging(self.resource_group, self.name)
             if self.xcom_all is not None:
                 logs = self.hook.get_logs(self.resource_group, self.name)
+                logger.debug("execute(self=%s,context=%s): logs → %s", self, context, logs)
                 if logs is None:
                     context["ti"].xcom_push(key="logs", value=[])
                 else:
@@ -441,11 +485,13 @@ class AzureContainerInstancesOperator(BaseOperator):
                     self.on_kill()
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         self.log.info("Deleting container group")
         try:
             self.hook.delete(self.resource_group, self.name)
         except Exception:
             self.log.exception("Could not delete container group")
+            logger.debug("<<< Exiting on_kill()")
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None) -> int:
         """
@@ -454,6 +500,7 @@ class AzureContainerInstancesOperator(BaseOperator):
         Called by the Triggerer when the container reaches a terminal state.
         Raises on failure; returns the exit code on success.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise ValueError("Trigger error: event is None")
 
@@ -472,6 +519,7 @@ class AzureContainerInstancesOperator(BaseOperator):
         try:
             if self.xcom_all is not None:
                 logs = self.hook.get_logs(self.resource_group, self.name)
+                logger.debug("execute_complete(self=%s,context=%s,event=%s): logs → %s", self, context, event, logs)
                 if logs is None:
                     context["ti"].xcom_push(key="logs", value=[])
                 elif self.xcom_all:
@@ -486,17 +534,24 @@ class AzureContainerInstancesOperator(BaseOperator):
                 self.on_kill()
 
     def _monitor_logging(self, resource_group: str, name: str) -> int:
+        logger.debug(">>> Entering _monitor_logging(resource_group=%s,name=%s)", resource_group, name)
         last_state = None
+        logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): last_state → %s", self, resource_group, name, last_state)
         last_message_logged = None
+        logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): last_message_logged → %s", self, resource_group, name, last_message_logged)
         last_line_logged = None
+        logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): last_line_logged → %s", self, resource_group, name, last_line_logged)
 
         while True:
             try:
                 cg_state = self.hook.get_state(resource_group, name)
+                logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): cg_state → %s", self, resource_group, name, cg_state)
                 instance_view = cg_state.containers[0].instance_view
+                logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): instance_view → %s", self, resource_group, name, instance_view)
                 # If there is no instance view, we show the provisioning state
                 if instance_view is not None:
                     c_state = instance_view.current_state
+                    logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): c_state → %s", self, resource_group, name, c_state)
                     state, exit_code, detail_status = (
                         c_state.state,
                         c_state.exit_code,
@@ -505,10 +560,13 @@ class AzureContainerInstancesOperator(BaseOperator):
                 else:
                     state = cg_state.provisioning_state
                     exit_code = 0
+                    logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): exit_code → %s", self, resource_group, name, exit_code)
                     detail_status = "Provisioning"
+                    logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): detail_status → %s", self, resource_group, name, detail_status)
 
                 if instance_view is not None and instance_view.events is not None:
                     messages = [event.message for event in instance_view.events]
+                    logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): messages → %s", self, resource_group, name, messages)
                     last_message_logged = self._log_last(messages, last_message_logged)
 
                 if state != last_state:
@@ -518,6 +576,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                 if state in ["Running", "Terminated", "Succeeded"]:
                     try:
                         logs = self.hook.get_logs(resource_group, name)
+                        logger.debug("_monitor_logging(self=%s,resource_group=%s,name=%s): logs → %s", self, resource_group, name, logs)
                         if logs and logs[0] is None:
                             self.log.error("Container log is broken, marking as failed.")
                             return 1
@@ -556,9 +615,11 @@ class AzureContainerInstancesOperator(BaseOperator):
             time.sleep(1)
 
     def _log_last(self, logs: list | None, last_line_logged: Any) -> Any | None:
+        logger.debug(">>> Entering _log_last(logs=%s,last_line_logged=%s)", logs, last_line_logged)
         if logs:
             # determine the last line which was logged before
             last_line_index = 0
+            logger.debug("_log_last(self=%s,logs=%s,last_line_logged=%s): last_line_index → %s", self, logs, last_line_logged, last_line_index)
             for i in range(len(logs) - 1, -1, -1):
                 if logs[i] == last_line_logged:
                     # this line is the same, hence print from i+1
@@ -570,13 +631,17 @@ class AzureContainerInstancesOperator(BaseOperator):
                 self.log.info(line.rstrip())
 
             return logs[-1]
+        logger.debug("<<< Exiting _log_last(logs=%s,last_line_logged=%s)", logs, last_line_logged)
         return None
 
     @staticmethod
     def _check_name(name: str) -> str:
+        logger.debug(">>> Entering _check_name(name=%s)", name)
         regex_check = re.match("[a-z0-9]([-a-z0-9]*[a-z0-9])?", name)
+        logger.debug("_check_name(name=%s): regex_check → %s", name, regex_check)
         if regex_check is None or regex_check.group() != name:
             raise AirflowException('ACI name must match regex [a-z0-9]([-a-z0-9]*[a-z0-9])? (like "my-name")')
         if len(name) > 63:
             raise AirflowException("ACI name cannot be longer than 63 characters")
+        logger.debug("<<< Exiting _check_name(name=%s)", name)
         return name

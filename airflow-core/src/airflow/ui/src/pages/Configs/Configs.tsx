@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { useConfigServiceGetConfig } from "openapi/queries";
 import type { ConfigOption } from "openapi/requests/types.gen";
+const logger = console;
 import { DataTable } from "src/components/DataTable";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { useDocumentTitle } from "src/utils";
@@ -50,6 +51,7 @@ const createColumns = (translate: TFunction): Array<ColumnDef<ConfigColums>> => 
 ];
 
 export const Configs = () => {
+logger.debug('>>> Entering Configs()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:admin.Config"));
@@ -57,6 +59,7 @@ export const Configs = () => {
   const { data, error } = useConfigServiceGetConfig();
 
   const columns = createColumns(translate);
+logger.debug(`Configs(): columns → ${columns}`);
 
   const render =
     data?.sections.flatMap((section) =>
@@ -66,6 +69,7 @@ export const Configs = () => {
       })),
     ) ?? [];
 
+logger.debug('<<< Exiting Configs()');
   return (
     <>
       <Heading mb={4}>{translate("config.title")}</Heading>

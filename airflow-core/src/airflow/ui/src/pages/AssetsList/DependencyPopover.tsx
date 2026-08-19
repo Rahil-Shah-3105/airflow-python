@@ -20,6 +20,7 @@ import { Button } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { DagScheduleAssetReference, TaskOutletAssetReference } from "openapi/requests/types.gen";
+const logger = console;
 import { Popover, RouterLink } from "src/components/ui";
 
 type Props = {
@@ -28,9 +29,12 @@ type Props = {
 };
 
 export const DependencyPopover = ({ dependencies, type }: Props) => {
+logger.debug(`>>> Entering DependencyPopover(dependencies=${dependencies},type=${type})`);
   const { t: translate } = useTranslation("common");
   const dependencyKey = type.toLowerCase() as "dag" | "task";
+logger.debug(`DependencyPopover(dependencies=${dependencies},type=${type}): dependencyKey → ${dependencyKey}`);
 
+logger.debug(`<<< Exiting DependencyPopover(dependencies=${dependencies},type=${type})`);
   return (
     // eslint-disable-next-line jsx-a11y/no-autofocus
     <Popover.Root autoFocus={false} lazyMount unmountOnExit>

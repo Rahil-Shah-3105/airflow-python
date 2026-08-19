@@ -38,6 +38,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.secretmanager_v1.services.secret_manager_service.pagers import ListSecretsPager
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCloudSecretManagerHook(GoogleBaseHook):
@@ -49,7 +50,10 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
     def __init__(self, location: str | None = None, **kwargs) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(location=%s)", location)
+        log.debug("<<< Exiting __init__(location=%s)", location)
         self.location = location
+        log.debug("__init__(self=%s,location=%s): self.location → %s", self, location, self.location)
 
     @cached_property
     def client(self):
@@ -58,9 +62,16 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
         :return: Secret Manager client.
         """
+        log.debug(">>> Entering client()")
+        log.debug("client(self=%s): credentials → %s", self, credentials)
+        log.debug("client(self=%s): client_info → %s", self, client_info)
+        log.debug("client(self=%s): client_options → %s", self, client_options)
         api_endpoint_override = None
+        log.debug("client(self=%s): api_endpoint_override → %s", self, api_endpoint_override)
+        log.debug("client(): api_endpoint_override → %s", api_endpoint_override)
         if self.location is not None and self.is_default_universe():
             api_endpoint_override = f"secretmanager.{self.location}.rep.googleapis.com"
+        log.debug("<<< Exiting client()")
         return SecretManagerServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -73,6 +84,8 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
         :return: Secret Manager client.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("<<< Exiting get_conn()")
         return self.client
 
     def _get_parent(self, project_id: str, location: str | None = None) -> str:
@@ -85,9 +98,12 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
         :return: Parent path.
         """
+        log.debug(">>> Entering _get_parent(project_id=%s,location=%s)", project_id, location)
         _location = location or self.location
+        log.debug("_get_parent(self=%s,project_id=%s,location=%s): _location → %s", self, project_id, location, _location)
         if _location is not None:
             return self.client.common_location_path(project_id, _location)
+        log.debug("<<< Exiting _get_parent(project_id=%s,location=%s)", project_id, location)
         return self.client.common_project_path(project_id)
 
     def _get_secret_path(self, project_id: str, secret_id: str, location: str | None = None) -> str:
@@ -101,10 +117,13 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
         :return: Parent path.
         """
+        log.debug(">>> Entering _get_secret_path(project_id=%s,secret_id=<redacted>,location=%s)", project_id, location)
         _location = location or self.location
+        log.debug("_get_secret_path(self=%s,project_id=%s,secret_id=<redacted>,location=%s): _location → %s", self, project_id, location, _location)
         if _location is not None:
             # Google's client library does not provide a method to construct regional secret paths, so constructing manually.
             return f"projects/{project_id}/locations/{_location}/secrets/{secret_id}"
+        log.debug("<<< Exiting _get_secret_path(project_id=%s,secret_id=<redacted>,location=%s)", project_id, location)
         return self.client.secret_path(project_id, secret_id)
 
     def _get_secret_version_path(
@@ -276,8 +295,11 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
             For more details : https://cloud.google.com/secret-manager/docs/locations
         :return: True if the secret exists, False otherwise.
         """
+        log.debug(">>> Entering secret_exists(project_id=%s,secret_id=<redacted>,location=%s)", project_id, location)
         secret_filter = f"name:{secret_id}"
+        log.debug("secret_exists(self=%s,project_id=%s,secret_id=<redacted>,location=%s): secret_filter → %s", self, project_id, location, secret_filter)
         secret_name = self._get_secret_path(project_id, secret_id, location)
+        log.debug("secret_exists(self=%s,project_id=%s,secret_id=<redacted>,location=%s): secret_name → %s", self, project_id, location, secret_name)
         for secret in self.list_secrets(
             project_id=project_id, page_size=100, secret_filter=secret_filter, location=location
         ):
@@ -285,6 +307,7 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
                 self.log.info("Secret %s exists.", secret_name)
                 return True
         self.log.info("Secret %s doesn't exists.", secret_name)
+        log.debug("<<< Exiting secret_exists(project_id=%s,secret_id=<redacted>,location=%s)", project_id, location)
         return False
 
     @GoogleBaseHook.fallback_to_default_project_id

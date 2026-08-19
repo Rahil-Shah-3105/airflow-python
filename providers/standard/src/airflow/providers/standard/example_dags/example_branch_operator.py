@@ -40,6 +40,8 @@ from airflow.providers.standard.operators.python import (
     PythonVirtualenvOperator,
 )
 from airflow.sdk import DAG, Label
+import logging
+log = logging.getLogger(__name__)
 
 PATH_TO_PYTHON_BINARY = sys.executable
 
@@ -88,8 +90,10 @@ with DAG(
 
     # [START howto_operator_branch_ext_py]
     def branch_with_external_python(choices):
+        log.debug(">>> Entering branch_with_external_python(choices=%s)", choices)
         import random
 
+        log.debug("<<< Exiting branch_with_external_python(choices=%s)", choices)
         return f"ext_py_{random.choice(choices)}"
 
     branching_ext_py = BranchExternalPythonOperator(
@@ -107,7 +111,9 @@ with DAG(
     )
 
     def hello_world_with_external_python():
+        log.debug(">>> Entering hello_world_with_external_python()")
         print("Hello World from external Python")
+        log.debug("<<< Exiting hello_world_with_external_python()")
 
     for option in options:
         t = ExternalPythonOperator(
@@ -127,11 +133,13 @@ with DAG(
     VENV_CACHE_PATH = Path(tempfile.gettempdir())
 
     def branch_with_venv(choices):
+        log.debug(">>> Entering branch_with_venv(choices=%s)", choices)
         import random
 
         import numpy as np
 
         print(f"Some numpy stuff: {np.arange(6)}")
+        log.debug("<<< Exiting branch_with_venv(choices=%s)", choices)
         return f"venv_{random.choice(choices)}"
 
     branching_venv = BranchPythonVirtualenvOperator(
@@ -150,9 +158,11 @@ with DAG(
     )
 
     def hello_world_with_venv():
+        log.debug(">>> Entering hello_world_with_venv()")
         import numpy as np
 
         print(f"Hello World with some numpy stuff: {np.arange(6)}")
+        log.debug("<<< Exiting hello_world_with_venv()")
 
     for option in options:
         t = PythonVirtualenvOperator(

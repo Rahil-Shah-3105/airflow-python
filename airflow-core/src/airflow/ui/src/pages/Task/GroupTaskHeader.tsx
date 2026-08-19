@@ -21,6 +21,7 @@ import { AiOutlineGroup } from "react-icons/ai";
 import { FiBookOpen } from "react-icons/fi";
 
 import DisplayMarkdownButton from "src/components/DisplayMarkdownButton";
+const logger = console;
 import { HeaderCard } from "src/components/HeaderCard";
 
 export const GroupTaskHeader = ({
@@ -30,8 +31,10 @@ export const GroupTaskHeader = ({
   readonly docMd?: string | null;
   readonly title: string;
 }) => {
+logger.debug(`>>> Entering GroupTaskHeader(docMd=${docMd},title=${title})`);
   const { t: translate } = useTranslation();
 
+logger.debug(`<<< Exiting GroupTaskHeader(docMd=${docMd},title=${title})`);
   return (
     <HeaderCard
       actions={

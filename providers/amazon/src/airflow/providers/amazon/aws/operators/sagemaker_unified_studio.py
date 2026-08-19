@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookOperator(BaseOperator):
@@ -147,12 +149,20 @@ class SageMakerNotebookOperator(BaseOperator):
 
     @cached_property
     def notebook_execution_hook(self):
+        log.debug(">>> Entering notebook_execution_hook()")
+        log.debug("notebook_execution_hook(self=%s): execution_name → %s", self, execution_name)
+        log.debug("notebook_execution_hook(self=%s): output_config → %s", self, output_config)
+        log.debug("notebook_execution_hook(self=%s): input_config → %s", self, input_config)
+        log.debug("notebook_execution_hook(self=%s): project_id → %s", self, project_id)
+        log.debug("notebook_execution_hook(self=%s): domain_id → %s", self, domain_id)
+        log.debug("notebook_execution_hook(self=%s): compute → %s", self, compute)
         if not self.input_config:
             raise AirflowException("input_config is required")
 
         if "input_path" not in self.input_config:
             raise AirflowException("input_path is a required field in the input_config")
 
+        log.debug("<<< Exiting notebook_execution_hook()")
         return SageMakerNotebookHook(
             domain_id=self.domain_id,
             project_id=self.project_id,
@@ -168,10 +178,14 @@ class SageMakerNotebookOperator(BaseOperator):
         )
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         notebook_execution = self.notebook_execution_hook.start_notebook_execution()
+        log.debug("execute(self=%s,context=%s): notebook_execution → %s", self, context, notebook_execution)
         execution_id = notebook_execution["execution_id"]
+        log.debug("execute(self=%s,context=%s): execution_id → %s", self, context, execution_id)
 
         if self.deferrable:
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             self.defer(
                 trigger=SageMakerNotebookJobTrigger(
                     execution_id=execution_id,
@@ -181,10 +195,17 @@ class SageMakerNotebookOperator(BaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): execution_name → %s", self, context, execution_name)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+            log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
         elif self.wait_for_completion:
             response = self.notebook_execution_hook.wait_for_execution_completion(execution_id, context)
             status = response["Status"]
             log_info_message = (
                 f"Notebook Execution: {self.execution_name} Status: {status}. Run Id: {execution_id}"
             )
+            log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+            log.debug("<<< Exiting execute(context=%s)", context)
             self.log.info(log_info_message)
+            log.debug("execute(self=%s,context=%s): log_info_message → %s", self, context, log_info_message)

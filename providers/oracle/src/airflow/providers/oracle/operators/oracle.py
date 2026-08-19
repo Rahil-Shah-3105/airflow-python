@@ -28,6 +28,8 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OracleStoredProcedureOperator(BaseOperator):
@@ -63,15 +65,20 @@ class OracleStoredProcedureOperator(BaseOperator):
         self.parameters = parameters
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing: %s", self.procedure)
         hook = OracleHook(oracle_conn_id=self.oracle_conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         try:
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return hook.callproc(self.procedure, autocommit=True, parameters=self.parameters)
         except oracledb.DatabaseError as e:
+            logger.error("Exception in execute(context=%s): %s", context, str(e), exc_info=True)
             if not self.do_xcom_push or not context:
                 raise
             ti = context["ti"]
             code_match = re.search("^ORA-(\\d+):.+", str(e))
+            logger.debug("execute(self=%s,context=%s): code_match → %s", self, context, code_match)
             if code_match:
                 ti.xcom_push(key="ORA", value=code_match.group(1))
             raise

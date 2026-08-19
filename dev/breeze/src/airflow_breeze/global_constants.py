@@ -33,6 +33,8 @@ from airflow_breeze.utils.path_utils import (
     AIRFLOW_ROOT_PATH,
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PUBLIC_AMD_RUNNERS = '["ubuntu-22.04"]'
 PUBLIC_ARM_RUNNERS = '["ubuntu-22.04-arm"]'
@@ -337,11 +339,15 @@ PACKAGES_METADATA_EXCLUDE_NAMES = ["docker-stack", "apache-airflow-providers"]
 
 @clearable_cache
 def all_selective_core_test_types() -> tuple[str, ...]:
+    logger.debug(">>> Entering all_selective_core_test_types()")
+    logger.debug("<<< Exiting all_selective_core_test_types()")
     return tuple(sorted(e.value for e in SelectiveCoreTestType))
 
 
 @clearable_cache
 def providers_test_type() -> tuple[str, ...]:
+    logger.debug(">>> Entering providers_test_type()")
+    logger.debug("<<< Exiting providers_test_type()")
     return tuple(sorted(e.value for e in SelectiveProvidersTestType))
 
 
@@ -398,6 +404,8 @@ ALL_TEST_SUITES: dict[str, tuple[str, ...]] = {
 
 @clearable_cache
 def all_helm_test_packages() -> list[str]:
+    logger.debug(">>> Entering all_helm_test_packages()")
+    logger.debug("<<< Exiting all_helm_test_packages()")
     return sorted(
         [
             candidate.name
@@ -420,6 +428,7 @@ ALLOWED_TEST_TYPE_CHOICES: dict[GroupOfTests, list[str]] = {
 
 @clearable_cache
 def all_task_sdk_test_packages() -> list[str]:
+    logger.debug(">>> Entering all_task_sdk_test_packages()")
     try:
         return sorted(
             [
@@ -429,6 +438,8 @@ def all_task_sdk_test_packages() -> list[str]:
             ]
         )
     except FileNotFoundError:
+        logger.error("Exception in all_task_sdk_test_packages()", exc_info=True)
+        logger.debug("<<< Exiting all_task_sdk_test_packages()")
         return []
 
 
@@ -440,6 +451,7 @@ ALLOWED_TASK_SDK_TEST_PACKAGES = [
 
 @clearable_cache
 def all_ctl_test_packages() -> list[str]:
+    logger.debug(">>> Entering all_ctl_test_packages()")
     try:
         return sorted(
             [
@@ -449,6 +461,8 @@ def all_ctl_test_packages() -> list[str]:
             ]
         )
     except FileNotFoundError:
+        logger.error("Exception in all_ctl_test_packages()", exc_info=True)
+        logger.debug("<<< Exiting all_ctl_test_packages()")
         return []
 
 
@@ -484,7 +498,10 @@ def normalize_platform_machine(platform_machine: str) -> str:
 
 
 def get_default_platform_machine() -> str:
+    logger.debug(">>> Entering get_default_platform_machine()")
     machine = platform.uname().machine.lower()
+    logger.debug("get_default_platform_machine(): machine → %s", machine)
+    logger.debug("<<< Exiting get_default_platform_machine()")
     return normalize_platform_machine(machine)
 
 
@@ -691,60 +708,83 @@ COMMITTERS = [
 
 
 def get_airflowctl_version():
+    logger.debug(">>> Entering get_airflowctl_version()")
     airflowctl_init_py_file = AIRFLOW_CTL_SOURCES_PATH / "airflowctl" / "__init__.py"
     airflowctl_version = "unknown"
+    logger.debug("get_airflowctl_version(): airflowctl_init_py_file → %s", airflowctl_init_py_file)
+    logger.debug("get_airflowctl_version(): airflowctl_version → %s", airflowctl_version)
     with open(airflowctl_init_py_file) as init_file:
         while line := init_file.readline():
+            logger.error("Exception in get_airflowctl_version()", exc_info=True)
             if "__version__ = " in line:
                 airflowctl_version = line.split()[2][1:-1]
                 break
     if airflowctl_version == "unknown":
         raise RuntimeError("Unable to determine AirflowCTL version")
+    logger.debug("<<< Exiting get_airflowctl_version()")
     return airflowctl_version
 
 
 def get_airflow_version():
+    logger.debug(">>> Entering get_airflow_version()")
     airflow_init_py_file = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "__init__.py"
     airflow_version = "unknown"
+    logger.debug("get_airflow_version(): airflow_init_py_file → %s", airflow_init_py_file)
+    logger.debug("get_airflow_version(): airflow_version → %s", airflow_version)
     with open(airflow_init_py_file) as init_file:
         while line := init_file.readline():
+            logger.error("Exception in get_airflow_version()", exc_info=True)
             if "__version__ = " in line:
                 airflow_version = line.split()[2][1:-1]
                 break
     if airflow_version == "unknown":
         raise RuntimeError("Unable to determine Airflow version")
+    logger.debug("<<< Exiting get_airflow_version()")
     return airflow_version
 
 
 def get_task_sdk_version():
+    logger.debug(">>> Entering get_task_sdk_version()")
     task_sdk_init_py_file = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "__init__.py"
     task_sdk_version = "unknown"
+    logger.debug("get_task_sdk_version(): task_sdk_init_py_file → %s", task_sdk_init_py_file)
+    logger.debug("get_task_sdk_version(): task_sdk_version → %s", task_sdk_version)
     with open(task_sdk_init_py_file) as init_file:
         while line := init_file.readline():
+            logger.error("Exception in get_task_sdk_version()", exc_info=True)
             if "__version__ = " in line:
                 task_sdk_version = line.split()[2][1:-1]
                 break
     if task_sdk_version == "unknown":
         raise RuntimeError("Unable to determine Task SDK version")
+    logger.debug("<<< Exiting get_task_sdk_version()")
     return task_sdk_version
 
 
 def get_java_sdk_version() -> str:
     """Read the Java SDK version from 'java-sdk/gradle.properties'."""
+    logger.debug(">>> Entering get_java_sdk_version()")
     props_path = AIRFLOW_ROOT_PATH / "java-sdk" / "gradle.properties"
     for line in props_path.read_text().splitlines():
+        logger.debug("get_java_sdk_version(): props_path → %s", props_path)
         if match := re.match(r"^projectVersion\s*=\s*(\S+)$", line.strip()):
+            logger.debug("<<< Exiting get_java_sdk_version()")
             return match.group(1)
     raise RuntimeError(f"Java SDK version not found in {props_path}")
 
 
 @clearable_cache
 def get_airflow_extras():
+    logger.debug(">>> Entering get_airflow_extras()")
     airflow_dockerfile = AIRFLOW_ROOT_PATH / "Dockerfile"
     with open(airflow_dockerfile) as dockerfile:
+        logger.debug("get_airflow_extras(): airflow_dockerfile → %s", airflow_dockerfile)
         for line_raw in dockerfile:
+            logger.error("Exception in get_airflow_extras()", exc_info=True)
             if "ARG AIRFLOW_EXTRAS=" in line_raw:
                 line = line_raw.split("=")[1].strip()
+                logger.debug("get_airflow_extras(): line → %s", line)
+                logger.debug("<<< Exiting get_airflow_extras()")
                 return line.replace('"', "")
 
 
@@ -903,4 +943,6 @@ class GithubEvents(Enum):
 
 @clearable_cache
 def github_events() -> list[str]:
+    logger.debug(">>> Entering github_events()")
+    logger.debug("<<< Exiting github_events()")
     return [e.value for e in GithubEvents]

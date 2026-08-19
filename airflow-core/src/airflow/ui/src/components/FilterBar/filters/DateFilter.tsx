@@ -22,19 +22,25 @@ import { DateTimeInput } from "src/components/DateTimeInput";
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const DateFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
+logger.debug(`>>> Entering DateFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   const hasValue = isValidFilterValue(filter.config.type, filter.value);
   const displayValue =
     hasValue && typeof filter.value === "string" ? dayjs(filter.value).format("MMM DD, YYYY, hh:mm A") : "";
+	logger.debug(`DateFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hasValue → ${hasValue}`);
 
   const handleDateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering handleDateChange(event=${event})`);
     const { value } = event.target;
 
     onChange(value || undefined);
+	logger.debug(`<<< Exiting handleDateChange(event=${event})`);
   };
 
+logger.debug(`<<< Exiting DateFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   return (
     <FilterPill
       displayValue={displayValue}

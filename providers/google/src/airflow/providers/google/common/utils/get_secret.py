@@ -22,10 +22,14 @@ from google.cloud.exceptions import NotFound
 from airflow.providers.google.cloud.hooks.secret_manager import (
     GoogleCloudSecretManagerHook,
 )
+log = structlog.get_logger(__name__)
 
 
 def get_secret(secret_id: str) -> str:
+    log.debug(">>> Entering get_secret(secret_id=<redacted>)")
     hook = GoogleCloudSecretManagerHook()
+    log.debug("get_secret(secret_id=<redacted>): hook → %s", hook)
     if hook.secret_exists(secret_id=secret_id):
+        log.debug("<<< Exiting get_secret(secret_id=<redacted>)")
         return hook.access_secret(secret_id=secret_id).payload.data.decode()
     raise NotFound("The secret '%s' not found", secret_id)

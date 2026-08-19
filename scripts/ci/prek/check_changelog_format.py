@@ -25,18 +25,24 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_changelog_format(filename):
+    logger.debug(">>> Entering check_changelog_format(filename=%s)", filename)
     with open(filename) as f:
         lines = [line.strip() for line in f if line.strip()]
+        logger.debug("check_changelog_format(filename=%s): lines → %s", filename, lines)
     version_regex = re.compile(r"^\d+\.\d+\.\d+$")
+    logger.debug("check_changelog_format(filename=%s): version_regex → %s", filename, version_regex)
     for i, line in enumerate(lines):
         if line == "....." and i + 1 < len(lines):
             if re.match(version_regex, lines[i + 1]):
                 print(f"{filename}:{i + 1} Invalid format in version is followed by version")
                 print(f"Check for lines with {lines[i - 1]} and {lines[i + 1]}")
                 return False
+    logger.debug("<<< Exiting check_changelog_format(filename=%s)", filename)
     return True
 
 

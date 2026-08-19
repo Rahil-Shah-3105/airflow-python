@@ -39,6 +39,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | AzureIdentityCredentialAdapter | DefaultAzureCredential
 
@@ -97,20 +99,36 @@ class AzureDataLakeHook(BaseHook):
                 "account_name": "datalake store",
             },
         }
+        logger.debug(">>> Entering get_ui_field_behaviour()")
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_data_lake_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_data_lake_conn_id=%s)", azure_data_lake_conn_id)
         self.conn_id = azure_data_lake_conn_id
+        logger.debug("__init__(self=%s,azure_data_lake_conn_id=%s): self.conn_id → %s", self, azure_data_lake_conn_id, self.conn_id)
         self._conn: core.AzureDLFileSystem | None = None
         self.account_name: str | None = None
+        logger.debug("<<< Exiting __init__(azure_data_lake_conn_id=%s)", azure_data_lake_conn_id)
+        logger.debug(">>> Entering __init__(adls_conn_id=%s,public_read=%s)", adls_conn_id, public_read)
+        logger.debug("<<< Exiting __init__(adls_conn_id=%s,public_read=%s)", adls_conn_id, public_read)
+        logger.debug("__init__(self=%s,adls_conn_id=%s,public_read=%s): self.conn_id → %s", self, adls_conn_id, public_read, self.conn_id)
+        logger.debug("__init__(self=%s,adls_conn_id=%s,public_read=%s): self.public_read → %s", self, adls_conn_id, public_read, self.public_read)
 
     def _get_field(self, extras, name):
+        logger.debug(">>> Entering _get_field(extras=%s,name=%s)", extras, name)
+        logger.debug("_get_field(self=%s,extras=%s,name=%s): conn_id → %s", self, extras, name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,name=%s)", extras, name)
         return get_field(
             conn_id=self.conn_id,
             conn_type=self.conn_type,
             extras=extras,
             field_name=name,
         )
+        logger.debug(">>> Entering _get_field(extra_dict=%s,field_name=%s)", extra_dict, field_name)
+        logger.debug("_get_field(self=%s,extra_dict=%s,field_name=%s): prefix → %s", self, extra_dict, field_name, prefix)
+        logger.debug("_get_field(extra_dict=%s,field_name=%s): prefix → %s", extra_dict, field_name, prefix)
+        logger.debug("<<< Exiting _get_field(extra_dict=%s,field_name=%s)", extra_dict, field_name)
 
     def get_conn(self) -> core.AzureDLFileSystem:
         """Return a AzureDLFileSystem object."""
@@ -141,10 +159,15 @@ class AzureDataLakeHook(BaseHook):
         :param file_path: Path and name of the file.
         :return: True if the file exists, False otherwise.
         """
+        logger.debug(">>> Entering check_for_file(file_path=%s)", file_path)
+        logger.debug("check_for_file(file_path=%s): files → %s", file_path, files)
+        logger.debug("check_for_file(self=%s,file_path=%s): files → %s", self, file_path, files)
         try:
             files = self.get_conn().glob(file_path, details=False, invalidate_cache=True)
             return len(files) == 1
         except FileNotFoundError:
+            logger.error("Exception in check_for_file(file_path=%s)", file_path, exc_info=True)
+            logger.debug("<<< Exiting check_for_file(file_path=%s)", file_path)
             return False
 
     def upload_file(
@@ -236,8 +259,10 @@ class AzureDataLakeHook(BaseHook):
 
         :param path: full path/globstring to use to list files in ADLS
         """
+        logger.debug(">>> Entering list(path=%s)", path)
         if "*" in path:
             return self.get_conn().glob(path)
+        logger.debug("<<< Exiting list(path=%s)", path)
         return self.get_conn().walk(path)
 
     def remove(self, path: str, recursive: bool = False, ignore_not_found: bool = True) -> None:
@@ -248,12 +273,14 @@ class AzureDataLakeHook(BaseHook):
         :param recursive: Whether to loop into directories in the location and remove the files
         :param ignore_not_found: Whether to raise error if file to delete is not found
         """
+        logger.debug(">>> Entering remove(path=%s,recursive=%s,ignore_not_found=%s)", path, recursive, ignore_not_found)
         try:
             self.get_conn().remove(path=path, recursive=recursive)
         except FileNotFoundError:
             if ignore_not_found:
                 self.log.info("File %s not found", path)
             else:
+                logger.debug("<<< Exiting remove(path=%s,recursive=%s,ignore_not_found=%s)", path, recursive, ignore_not_found)
                 raise AirflowException(f"File {path} not found")
 
 
@@ -389,13 +416,16 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         be raised. This method returns a client with which to interact with the newly
         created file system.
         """
+        logger.debug(">>> Entering create_file_system(file_system_name=%s)", file_system_name)
         try:
             file_system_client = self.service_client.create_file_system(file_system=file_system_name)
+            logger.debug("create_file_system(self=%s,file_system_name=%s): file_system_client → %s", self, file_system_name, file_system_client)
             self.log.info("Created file system: %s", file_system_client.file_system_name)
         except ResourceExistsError:
             self.log.info("Attempted to create file system %r but it already exists.", file_system_name)
         except Exception as e:
             self.log.info("Error while attempting to create file system %r: %s", file_system_name, e)
+            logger.debug("<<< Exiting create_file_system(file_system_name=%s)", file_system_name)
             raise
 
     def get_file_system(self, file_system: FileSystemProperties | str) -> FileSystemClient:
@@ -405,8 +435,11 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         :param file_system: This can either be the name of the file system
             or an instance of FileSystemProperties.
         """
+        logger.debug(">>> Entering get_file_system(file_system=%s)", file_system)
         try:
             file_system_client = self.service_client.get_file_system_client(file_system=file_system)
+            logger.debug("get_file_system(self=%s,file_system=%s): file_system_client → %s", self, file_system, file_system_client)
+            logger.debug("<<< Exiting get_file_system(file_system=%s)", file_system)
             return file_system_client
         except ResourceNotFoundError:
             self.log.info("file system %r doesn't exists.", file_system)
@@ -458,7 +491,11 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         :param file_system_name: Name of the file system or instance of FileSystemProperties.
         :param file_name: Name of the file which needs to be created in the file system.
         """
+        logger.debug(">>> Entering create_file(file_system_name=%s,file_name=%s)", file_system_name, file_name)
         file_client = self.get_file_system(file_system_name).create_file(file_name)
+        logger.debug("create_file(self=%s,file_system_name=%s,file_name=%s): file_client → %s", self, file_system_name, file_name, file_client)
+        logger.debug("create_file(file_system_name=%s,file_name=%s): file_client → %s", file_system_name, file_name, file_client)
+        logger.debug("<<< Exiting create_file(file_system_name=%s,file_name=%s)", file_system_name, file_name)
         return file_client
 
     def upload_file(
@@ -545,6 +582,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
 
         :param file_system_name: Name of the file system or instance of FileSystemProperties.
         """
+        logger.debug(">>> Entering delete_file_system(file_system_name=%s)", file_system_name)
         try:
             self.service_client.delete_file_system(file_system_name)
             self.log.info("Deleted file system: %s", file_system_name)
@@ -552,6 +590,7 @@ class AzureDataLakeStorageV2Hook(BaseHook):
             self.log.info("file system %r doesn't exists.", file_system_name)
         except Exception as e:
             self.log.info("Error while attempting to deleting file system %r: %s", file_system_name, e)
+            logger.debug("<<< Exiting delete_file_system(file_system_name=%s)", file_system_name)
             raise
 
     def delete_directory(self, file_system_name: FileSystemProperties | str, directory_name: str) -> None:
@@ -561,11 +600,16 @@ class AzureDataLakeStorageV2Hook(BaseHook):
         :param file_system_name: Name of the file system or instance of FileSystemProperties.
         :param directory_name: Name of the directory.
         """
+        logger.debug(">>> Entering delete_directory(file_system_name=%s,directory_name=%s)", file_system_name, directory_name)
         directory_client = self.get_directory_client(file_system_name, directory_name)
+        logger.debug("delete_directory(self=%s,file_system_name=%s,directory_name=%s): directory_client → %s", self, file_system_name, directory_name, directory_client)
+        logger.debug("delete_directory(file_system_name=%s,directory_name=%s): directory_client → %s", file_system_name, directory_name, directory_client)
         directory_client.delete_directory()
+        logger.debug("<<< Exiting delete_directory(file_system_name=%s,directory_name=%s)", file_system_name, directory_name)
 
     def test_connection(self):
         """Test ADLS Gen2 Storage connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             # Attempts to list file systems in ADLS Gen2 Storage and retrieves the first
             # file_system from the returned iterator. The Azure DataLake Storage allows creation
@@ -575,4 +619,6 @@ class AzureDataLakeStorageV2Hook(BaseHook):
             next(self.get_conn().list_file_systems(), None)
             return True, "Successfully connected to ADLS Gen2 Storage."
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)

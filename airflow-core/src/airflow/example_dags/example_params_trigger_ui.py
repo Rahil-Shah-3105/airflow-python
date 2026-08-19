@@ -26,6 +26,8 @@ import datetime
 from pathlib import Path
 
 from airflow.sdk import DAG, Param, TriggerRule, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # [START params_trigger]
 with DAG(
@@ -53,35 +55,49 @@ with DAG(
 
     @task(task_id="get_names", task_display_name="Get names")
     def get_names(**kwargs) -> list[str]:
+        autoapi_log.debug(">>> Entering get_names()")
+        autoapi_log.debug("get_names(): params → %s", params)
         params = kwargs["params"]
         if "names" not in params:
             print("Uuups, no names given, was no UI used to trigger?")
             return []
+        autoapi_log.debug("<<< Exiting get_names()")
         return params["names"]
 
     @task.branch(task_id="select_languages", task_display_name="Select languages")
     def select_languages(**kwargs) -> list[str]:
+        autoapi_log.debug(">>> Entering select_languages()")
+        autoapi_log.debug("select_languages(): params → %s", params)
         params = kwargs["params"]
         selected_languages = []
         for lang in ["english", "german", "french"]:
+            autoapi_log.debug("select_languages(): selected_languages → %s", selected_languages)
             if params[lang]:
                 selected_languages.append(f"generate_{lang}_greeting")
+        autoapi_log.debug("<<< Exiting select_languages()")
         return selected_languages
 
     @task(task_id="generate_english_greeting", task_display_name="Generate English greeting")
     def generate_english_greeting(name: str) -> str:
+        autoapi_log.debug(">>> Entering generate_english_greeting(name=%s)", name)
+        autoapi_log.debug("<<< Exiting generate_english_greeting(name=%s)", name)
         return f"Hello {name}!"
 
     @task(task_id="generate_german_greeting", task_display_name="Erzeuge Deutsche Begrüßung")
     def generate_german_greeting(name: str) -> str:
+        autoapi_log.debug(">>> Entering generate_german_greeting(name=%s)", name)
+        autoapi_log.debug("<<< Exiting generate_german_greeting(name=%s)", name)
         return f"Sehr geehrter Herr/Frau {name}."
 
     @task(task_id="generate_french_greeting", task_display_name="Produire un message d'accueil en français")
     def generate_french_greeting(name: str) -> str:
+        autoapi_log.debug(">>> Entering generate_french_greeting(name=%s)", name)
+        autoapi_log.debug("<<< Exiting generate_french_greeting(name=%s)", name)
         return f"Bonjour {name}!"
 
     @task(task_id="print_greetings", task_display_name="Print greetings", trigger_rule=TriggerRule.ALL_DONE)
     def print_greetings(greetings1, greetings2, greetings3) -> None:
+        autoapi_log.debug(">>> Entering print_greetings(greetings1=%s,greetings2=%s,greetings3=%s)", greetings1, greetings2, greetings3)
         for g in greetings1 or []:
             print(g)
         for g in greetings2 or []:
@@ -90,6 +106,7 @@ with DAG(
             print(g)
         if not (greetings1 or greetings2 or greetings3):
             print("sad, nobody to greet :-(")
+            autoapi_log.debug("<<< Exiting print_greetings(greetings1=%s,greetings2=%s,greetings3=%s)", greetings1, greetings2, greetings3)
 
     lang_select = select_languages()
     names = get_names()

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     import enum
 
     from google.cloud.bigtable.column_family import ColumnFamily, GarbageCollectionRule
+    log = structlog.get_logger(__name__)
 
 
 class BigtableHook(GoogleBaseHook):
@@ -60,6 +61,8 @@ class BigtableHook(GoogleBaseHook):
         self._client: Client | None = None
 
     def _get_client(self, project_id: str) -> Client:
+        log.debug(">>> Entering _get_client(project_id=%s)", project_id)
+        log.debug("_get_client(self=%s,project_id=%s): project → %s", self, project_id, project)
         if not self._client:
             self._client = Client(
                 project=project_id,
@@ -68,6 +71,9 @@ class BigtableHook(GoogleBaseHook):
                 admin=True,
                 client_options=self.get_client_options(),
             )
+            log.debug("_get_client(self=%s,project_id=%s): credentials → %s", self, project_id, credentials)
+            log.debug("_get_client(self=%s,project_id=%s): client_info → %s", self, project_id, client_info)
+            log.debug("_get_client(project_id=%s): credentials → <redacted>", project_id)
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -80,9 +86,13 @@ class BigtableHook(GoogleBaseHook):
             BigTable exists. If set to None or missing,
             the default project_id from the Google Cloud connection is used.
         """
+        log.debug(">>> Entering get_instance(instance_id=%s,project_id=%s)", instance_id, project_id)
         instance = self._get_client(project_id=project_id).instance(instance_id)
+        log.debug("get_instance(self=%s,instance_id=%s,project_id=%s): instance → %s", self, instance_id, project_id, instance)
+        log.debug("get_instance(instance_id=%s,project_id=%s): instance → %s", instance_id, project_id, instance)
         if not instance.exists():
             return None
+        log.debug("<<< Exiting get_instance(instance_id=%s,project_id=%s)", instance_id, project_id)
         return instance
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -97,13 +107,16 @@ class BigtableHook(GoogleBaseHook):
             the default project_id from the Google Cloud connection is used.
         :param instance_id: The ID of the Cloud Bigtable instance.
         """
+        log.debug(">>> Entering delete_instance(instance_id=%s,project_id=%s)", instance_id, project_id)
         instance = self.get_instance(instance_id=instance_id, project_id=project_id)
+        log.debug("delete_instance(self=%s,instance_id=%s,project_id=%s): instance → %s", self, instance_id, project_id, instance)
         if instance:
             instance.delete()
         else:
             self.log.warning(
                 "The instance '%s' does not exist in project '%s'. Exiting", instance_id, project_id
             )
+            log.debug("<<< Exiting delete_instance(instance_id=%s,project_id=%s)", instance_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_instance(
@@ -251,15 +264,19 @@ class BigtableHook(GoogleBaseHook):
             BigTable exists. If set to None or missing,
             the default project_id from the Google Cloud connection is used.
         """
+        log.debug(">>> Entering delete_table(instance_id=%s,table_id=%s,project_id=%s)", instance_id, table_id, project_id)
         instance = self.get_instance(instance_id=instance_id, project_id=project_id)
+        log.debug("delete_table(self=%s,instance_id=%s,table_id=%s,project_id=%s): instance → %s", self, instance_id, table_id, project_id, instance)
         if instance is None:
             raise RuntimeError(f"Instance {instance_id} did not exist; unable to delete table {table_id}")
 
         table = instance.table(table_id=table_id)
+        log.debug("delete_table(self=%s,instance_id=%s,table_id=%s,project_id=%s): table → %s", self, instance_id, table_id, project_id, table)
         try:
             table.delete()
         except google.api_core.exceptions.NotFound:
             self.log.info("The table '%s' no longer exists. Consider it as deleted", table_id)
+            log.debug("<<< Exiting delete_table(instance_id=%s,table_id=%s,project_id=%s)", instance_id, table_id, project_id)
 
     @staticmethod
     def update_cluster(instance: Instance, cluster_id: str, nodes: int) -> None:
@@ -272,15 +289,20 @@ class BigtableHook(GoogleBaseHook):
         :param cluster_id: The ID of the cluster.
         :param nodes: The desired number of nodes.
         """
+        log.debug(">>> Entering update_cluster(instance=%s,cluster_id=%s,nodes=%s)", instance, cluster_id, nodes)
         cluster = Cluster(cluster_id, instance)
+        log.debug("update_cluster(instance=%s,cluster_id=%s,nodes=%s): cluster → %s", instance, cluster_id, nodes, cluster)
         # "reload" is required to set location_id attribute on cluster.
         try:
             cluster.reload()
+            log.debug("<<< Exiting update_cluster(instance=%s,cluster_id=%s,nodes=%s)", instance, cluster_id, nodes)
         except google.api_core.exceptions.NotFound:
+            log.error("Exception in update_cluster(instance=%s,cluster_id=%s,nodes=%s)", instance, cluster_id, nodes, exc_info=True)
             raise AirflowException(
                 f"Dependency: cluster '{cluster_id}' does not exist for instance '{instance.instance_id}'."
             )
         cluster.serve_nodes = nodes
+        log.debug("update_cluster(instance=%s,cluster_id=%s,nodes=%s): cluster.serve_nodes → %s", instance, cluster_id, nodes, cluster.serve_nodes)
         cluster.update()
 
     @staticmethod
@@ -292,7 +314,10 @@ class BigtableHook(GoogleBaseHook):
         :param table_id: The ID of the table in Cloud Bigtable to fetch Column Families
             from.
         """
+        log.debug(">>> Entering get_column_families_for_table(instance=%s,table_id=%s)", instance, table_id)
         table = Table(table_id, instance)
+        log.debug("get_column_families_for_table(instance=%s,table_id=%s): table → %s", instance, table_id, table)
+        log.debug("<<< Exiting get_column_families_for_table(instance=%s,table_id=%s)", instance, table_id)
         return table.list_column_families()
 
     @staticmethod
@@ -306,5 +331,8 @@ class BigtableHook(GoogleBaseHook):
         :param table_id: The ID of the table in Cloud Bigtable to fetch Cluster States
             from.
         """
+        log.debug(">>> Entering get_cluster_states_for_table(instance=%s,table_id=%s)", instance, table_id)
         table = Table(table_id, instance)
+        log.debug("get_cluster_states_for_table(instance=%s,table_id=%s): table → %s", instance, table_id, table)
+        log.debug("<<< Exiting get_cluster_states_for_table(instance=%s,table_id=%s)", instance, table_id)
         return table.get_cluster_states()

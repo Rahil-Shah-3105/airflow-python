@@ -26,6 +26,7 @@ from airflow.providers.google.cloud.operators.dataform import (
     DataformMakeDirectoryOperator,
     DataformWriteFileOperator,
 )
+log = structlog.get_logger(__name__)
 
 
 class DataformLocations(str, Enum):
@@ -200,6 +201,7 @@ def make_initialization_workspace_flow(
 
 
 def define_default_location(region: str) -> DataformLocations:
+    log.debug(">>> Entering define_default_location(region=%s)", region)
     if "us" in region:
         return DataformLocations.US
     if "europe" in region:
@@ -207,4 +209,5 @@ def define_default_location(region: str) -> DataformLocations:
 
     regions_mapping: Mapping[str, DataformLocations] = {}
 
+    log.debug("<<< Exiting define_default_location(region=%s)", region)
     return regions_mapping[region]

@@ -27,6 +27,8 @@ from airflow.utils.helpers import exactly_one
 
 if TYPE_CHECKING:
     import boto3
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrClusterLink(BaseAwsLink):
@@ -47,6 +49,10 @@ class EmrLogsLink(BaseAwsLink):
     def format_link(self, **kwargs) -> str:
         if not kwargs.get("log_uri"):
             return ""
+        log.debug(">>> Entering format_link(application_id=%s,job_run_id=%s)", application_id, job_run_id)
+        log.debug("format_link(self=%s,application_id=%s,job_run_id=%s): aws_conn_id → %s", self, application_id, job_run_id, aws_conn_id)
+        log.info("format_link(self=%s,application_id=%s,job_run_id=%s): url → %s", self, application_id, job_run_id, url)
+        log.debug("<<< Exiting format_link(application_id=%s,job_run_id=%s)", application_id, job_run_id)
         return super().format_link(**kwargs)
 
 
@@ -161,6 +167,7 @@ class EmrServerlessS3LogsLink(BaseAwsLink):
         bucket, prefix = S3Hook.parse_s3_url(kwargs["log_uri"])
         kwargs["bucket_name"] = bucket
         kwargs["prefix"] = prefix.rstrip("/")
+        log.debug(">>> Entering format_link()")
         return super().format_link(**kwargs)
 
 
@@ -183,4 +190,5 @@ class EmrServerlessCloudWatchLogsLink(BaseAwsLink):
         kwargs["stream_prefix"] = quote_plus("?logStreamNameFilter=").replace("%", "$") + quote_plus(
             kwargs["stream_prefix"]
         )
+        log.debug("<<< Exiting format_link()")
         return super().format_link(**kwargs)

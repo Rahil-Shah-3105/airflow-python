@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridRunsResponse } from "openapi/requests";
+const logger = console;
 import { useGridRuns } from "src/queries/useGridRuns.ts";
 
 type Params = {
@@ -64,11 +65,13 @@ export const computePaginationState = ({
  * handlers that advance the offset in either direction.
  */
 export const useGridPagination = ({ gridRuns, limit, offset, setOffset }: Params): Result => {
+logger.debug(`>>> Entering useGridPagination(gridRuns=${gridRuns},limit=${limit},offset=${offset},setOffset=${setOffset})`);
   // Fetch only the latest run (no filters) so we can tell whether it is
   // already visible in the current grid window.
   const { data: latestRuns } = useGridRuns({ limit: 1 });
   const latestRunId = latestRuns?.[0]?.run_id;
 
+logger.debug(`<<< Exiting useGridPagination(gridRuns=${gridRuns},limit=${limit},offset=${offset},setOffset=${setOffset})`);
   return {
     ...computePaginationState({ gridRuns, latestRunId, limit, offset }),
     handleNewerRuns: () => setOffset(Math.max(0, offset - limit)),

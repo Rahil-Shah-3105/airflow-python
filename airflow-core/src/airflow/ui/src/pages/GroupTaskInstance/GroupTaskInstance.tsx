@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,6 +29,7 @@ import { useDocumentTitle } from "src/utils";
 import { Header } from "./Header";
 
 export const GroupTaskInstance = () => {
+logger.debug('>>> Entering GroupTaskInstance()');
   const { dagId = "", groupId = "", runId = "" } = useParams();
   const { t: translate } = useTranslation("dag");
 
@@ -35,10 +37,13 @@ export const GroupTaskInstance = () => {
 
   const { summariesByRunId } = useGridTiSummariesStream({ dagId, runIds: runId ? [runId] : [] });
   const gridTISummaries = summariesByRunId.get(runId);
+logger.debug(`GroupTaskInstance(): gridTISummaries → ${gridTISummaries}`);
   const taskInstance = gridTISummaries?.task_instances.find((ti) => ti.task_id === groupId);
+logger.debug(`GroupTaskInstance(): taskInstance → ${taskInstance}`);
 
   const tabs = [{ icon: <MdOutlineTask />, label: translate("tabs.taskInstances"), value: "" }];
 
+logger.debug('<<< Exiting GroupTaskInstance()');
   return (
     <ReactFlowProvider>
       <DetailsLayout tabs={tabs}>

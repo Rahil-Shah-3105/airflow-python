@@ -50,6 +50,8 @@ from sphinx_exts.docs_build.fetch_inventories import fetch_inventories
 from sphinx_exts.docs_build.github_action_utils import with_group
 from sphinx_exts.docs_build.package_filter import find_packages_to_build
 from sphinx_exts.docs_build.spelling_checks import SpellingError, display_spelling_error_summary
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TEXT_RED = "\033[31m"
 TEXT_RESET = "\033[0m"
@@ -88,9 +90,14 @@ class BetterChoice(Choice):
 
     def __init__(self, *args):
         super().__init__(*args)
+        autoapi_log.debug(">>> Entering __init__()")
         self.all_choices: Sequence[str] = self.choices
+        autoapi_log.debug("<<< Exiting __init__()")
 
     def get_metavar(self, param: Parameter, ctx: Context) -> str | None:
+        autoapi_log.debug(">>> Entering get_metavar(param=%s,ctx=%s)", param, ctx)
+        autoapi_log.debug("get_metavar(self=%s,param=%s,ctx=%s): choices_str → %s", self, param, ctx, choices_str)
+        autoapi_log.debug("get_metavar(param=%s,ctx=%s): choices_str → %s", param, ctx, choices_str)
         choices_str = " | ".join(self.all_choices)
         # Use curly braces to indicate a required argument.
         if param.required and param.param_type_name == "argument":
