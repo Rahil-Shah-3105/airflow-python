@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class S3TablesHook(AwsBaseHook):
@@ -35,12 +37,17 @@ class S3TablesHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "s3tables"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def get_table_bucket_arn_by_name(self, table_bucket_name: str) -> str | None:
         """Get the table bucket ARN by name, or None if not found."""
+        log.debug(">>> Entering get_table_bucket_arn_by_name(table_bucket_name=%s)", table_bucket_name)
         paginator = self.conn.get_paginator("list_table_buckets")
+        log.debug("get_table_bucket_arn_by_name(self=%s,table_bucket_name=%s): paginator → %s", self, table_bucket_name, paginator)
+        log.debug("get_table_bucket_arn_by_name(table_bucket_name=%s): paginator → %s", table_bucket_name, paginator)
         for page in paginator.paginate():
             for tb in page.get("tableBuckets", []):
                 if tb["name"] == table_bucket_name:

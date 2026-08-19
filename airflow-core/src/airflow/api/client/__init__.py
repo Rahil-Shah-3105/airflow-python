@@ -20,7 +20,11 @@
 from __future__ import annotations
 
 from airflow.api.client.local_client import Client
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_current_api_client() -> Client:
+    autoapi_log.debug(">>> Entering get_current_api_client()")
+    autoapi_log.debug("<<< Exiting get_current_api_client()")
     return Client()

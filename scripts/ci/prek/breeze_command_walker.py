@@ -33,6 +33,8 @@ import json
 
 import click
 from airflow_breeze.breeze import main
+import logging
+logger = logging.getLogger(__name__)
 
 
 def is_passthrough(cmd: click.Command) -> bool:
@@ -43,22 +45,27 @@ def is_passthrough(cmd: click.Command) -> bool:
 
 
 def option_strings(cmd: click.Command) -> list[str]:
+    logger.debug(">>> Entering option_strings(cmd=%s)", cmd)
     strings: set[str] = set()
     for param in cmd.params:
         if isinstance(param, click.Option):
             strings.update(param.opts)
             strings.update(param.secondary_opts)
+    logger.debug("<<< Exiting option_strings(cmd=%s)", cmd)
     return sorted(strings)
 
 
 def walk(cmd: click.Command, path: str) -> dict[str, dict]:
+    logger.debug(">>> Entering walk(cmd=%s,path=%s)", cmd, path)
     is_group = isinstance(cmd, click.Group)
+    logger.debug("walk(cmd=%s,path=%s): is_group → %s", cmd, path, is_group)
     tree: dict[str, dict] = {
         path: {"group": is_group, "passthrough": is_passthrough(cmd), "opts": option_strings(cmd)}
     }
     if isinstance(cmd, click.Group):
         for name, sub in cmd.commands.items():
             tree.update(walk(sub, f"{path} {name}"))
+    logger.debug("<<< Exiting walk(cmd=%s,path=%s)", cmd, path)
     return tree
 
 

@@ -21,6 +21,8 @@ import time
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class ElastiCacheReplicationGroupHook(AwsBaseHook):
@@ -70,6 +72,8 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param config: Configuration for creating the replication group
         :return: Response from ElastiCache create replication group API
         """
+        log.debug(">>> Entering create_replication_group(config=%s)", config)
+        log.debug("<<< Exiting create_replication_group(config=%s)", config)
         return self.conn.create_replication_group(**config)
 
     def delete_replication_group(self, replication_group_id: str) -> dict:
@@ -82,6 +86,8 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to delete
         :return: Response from ElastiCache delete replication group API
         """
+        log.debug(">>> Entering delete_replication_group(replication_group_id=%s)", replication_group_id)
+        log.debug("<<< Exiting delete_replication_group(replication_group_id=%s)", replication_group_id)
         return self.conn.delete_replication_group(ReplicationGroupId=replication_group_id)
 
     def describe_replication_group(self, replication_group_id: str) -> dict:
@@ -94,6 +100,8 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to describe
         :return: Response from ElastiCache describe replication group API
         """
+        log.debug(">>> Entering describe_replication_group(replication_group_id=%s)", replication_group_id)
+        log.debug("<<< Exiting describe_replication_group(replication_group_id=%s)", replication_group_id)
         return self.conn.describe_replication_groups(ReplicationGroupId=replication_group_id)
 
     def get_replication_group_status(self, replication_group_id: str) -> str:
@@ -106,6 +114,8 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to check for status
         :return: Current status of replication group
         """
+        log.debug(">>> Entering get_replication_group_status(replication_group_id=%s)", replication_group_id)
+        log.debug("<<< Exiting get_replication_group_status(replication_group_id=%s)", replication_group_id)
         return self.describe_replication_group(replication_group_id)["ReplicationGroups"][0]["Status"]
 
     def is_replication_group_available(self, replication_group_id: str) -> bool:
@@ -115,6 +125,8 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to check for availability
         :return: True if available else False
         """
+        log.debug(">>> Entering is_replication_group_available(replication_group_id=%s)", replication_group_id)
+        log.debug("<<< Exiting is_replication_group_available(replication_group_id=%s)", replication_group_id)
         return self.get_replication_group_status(replication_group_id) == "available"
 
     def wait_for_availability(

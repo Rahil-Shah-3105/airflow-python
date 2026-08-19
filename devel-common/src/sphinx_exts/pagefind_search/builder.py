@@ -86,16 +86,25 @@ def add_content_weights_lightweight(
 
 async def build_pagefind_index(app: Sphinx) -> dict[str, int]:
     """Build Pagefind search index using Python API."""
+    logger.debug(">>> Entering build_pagefind_index(app=%s)", app)
     output_dir = Path(app.builder.outdir)
+    logger.debug("build_pagefind_index(app=%s): output_dir → %s", app, output_dir)
     pagefind_dir = output_dir / "_pagefind"
+    logger.debug("build_pagefind_index(app=%s): pagefind_dir → %s", app, pagefind_dir)
 
     # Add content weighting if enabled
     if getattr(app.config, "pagefind_content_weighting", True):
+        logger.debug("build_pagefind_index(app=%s): exclude_selectors → %s", app, exclude_selectors)
+        logger.debug("build_pagefind_index(app=%s): files_processed → %s", app, files_processed)
+        logger.debug("build_pagefind_index(app=%s): exclude_patterns → %s", app, exclude_patterns)
         logger.info("Adding content weights to HTML files...")
         exclude_patterns = getattr(app.config, "pagefind_exclude_patterns", [])
         files_processed = add_content_weights_lightweight(
             output_dir, app.config.pagefind_glob, exclude_patterns
         )
+        logger.debug("build_pagefind_index(app=%s): root_selector → %s", app, root_selector)
+        logger.debug("build_pagefind_index(app=%s): config → %s", app, config)
+        logger.info("build_pagefind_index(app=%s): config → %s", app, config)
         logger.info("Added content weights to %s files", files_processed)
 
     config = IndexConfig(
@@ -107,20 +116,30 @@ async def build_pagefind_index(app: Sphinx) -> dict[str, int]:
         keep_index_url=False,
         write_playground=getattr(app.config, "pagefind_enable_playground", False),
     )
+    logger.debug("build_pagefind_index(app=%s): output_path → %s", app, output_path)
 
     logger.info("Building Pagefind search index...")
+    logger.debug("build_pagefind_index(app=%s): verbose → %s", app, verbose)
+    logger.debug("build_pagefind_index(app=%s): force_language → %s", app, force_language)
 
     exclude_patterns = getattr(app.config, "pagefind_exclude_patterns", [])
 
+    logger.debug("build_pagefind_index(app=%s): keep_index_url → %s", app, keep_index_url)
+    logger.debug("build_pagefind_index(app=%s): write_playground → %s", app, write_playground)
     if exclude_patterns:
         # Need to index files individually to apply exclusion patterns
         logger.info("Indexing with exclusion patterns: %s", exclude_patterns)
         indexed = 0
         skipped = 0
+        logger.debug("build_pagefind_index(app=%s): indexed → %s", app, indexed)
+        logger.debug("build_pagefind_index(app=%s): skipped → %s", app, skipped)
 
         async with PagefindIndex(config=config) as index:
+            logger.debug("<<< Exiting build_pagefind_index(app=%s)", app)
 
             def _glob_html_files():
+                logger.debug(">>> Entering _glob_html_files()")
+                logger.debug("<<< Exiting _glob_html_files()")
                 return list(output_dir.glob(app.config.pagefind_glob))
 
             html_files = await anyio.to_thread.run_sync(_glob_html_files)
@@ -176,6 +195,7 @@ async def build_pagefind_index(app: Sphinx) -> dict[str, int]:
 
 def build_index_finished(app: Sphinx, exception: Exception | None) -> None:
     """Build Pagefind index after HTML build completes."""
+    logger.debug(">>> Entering build_index_finished(app=%s,exception=%s)", app, exception)
     if exception:
         logger.info("Skipping Pagefind indexing due to build errors")
         return
@@ -185,6 +205,7 @@ def build_index_finished(app: Sphinx, exception: Exception | None) -> None:
 
     if not app.config.pagefind_enabled:
         logger.info("Pagefind indexing disabled (pagefind_enabled=False)")
+        logger.debug("<<< Exiting build_index_finished(app=%s,exception=%s)", app, exception)
         return
 
     try:
@@ -202,20 +223,28 @@ def build_index_finished(app: Sphinx, exception: Exception | None) -> None:
 
 def copy_static_files(app: Sphinx, exception: Exception | None) -> None:
     """Copy CSS and JS files to _static directory."""
+    logger.debug(">>> Entering copy_static_files(app=%s,exception=%s)", app, exception)
     if exception or app.builder.format != "html":
+        logger.debug("<<< Exiting copy_static_files(app=%s,exception=%s)", app, exception)
         return
 
     static_dir = Path(app.builder.outdir) / "_static"
     extension_static = Path(__file__).parent / "static"
+    logger.debug("copy_static_files(app=%s,exception=%s): static_dir → %s", app, exception, static_dir)
+    logger.debug("copy_static_files(app=%s,exception=%s): extension_static → %s", app, exception, extension_static)
 
     css_src = extension_static / "css" / "pagefind.css"
     css_dest = static_dir / "css"
     css_dest.mkdir(parents=True, exist_ok=True)
+    logger.debug("copy_static_files(app=%s,exception=%s): css_src → %s", app, exception, css_src)
+    logger.debug("copy_static_files(app=%s,exception=%s): css_dest → %s", app, exception, css_dest)
     if css_src.exists():
         copy_asset(str(css_src), str(css_dest))
 
     js_src = extension_static / "js" / "search.js"
     js_dest = static_dir / "js"
     js_dest.mkdir(parents=True, exist_ok=True)
+    logger.debug("copy_static_files(app=%s,exception=%s): js_dest → %s", app, exception, js_dest)
+    logger.debug("copy_static_files(app=%s,exception=%s): js_src → %s", app, exception, js_src)
     if js_src.exists():
         copy_asset(str(js_src), str(js_dest))

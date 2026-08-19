@@ -31,6 +31,8 @@ from pathlib import Path
 AIRFLOW_ROOT_PATH = Path(__file__).parents[3].resolve()
 
 from common_prek_utils import console, initialize_breeze_prek
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -41,6 +43,7 @@ console.print(f"[bright_blue]Determining providers to regenerate from: {file_lis
 
 
 def _find_all_providers(examined_file: Path) -> None:
+    logger.debug(">>> Entering _find_all_providers(examined_file=%s)", examined_file)
     console.print(f"[bright_blue]Looking at {examined_file} for structure provider.yaml")
     # find the folder where provider.yaml is
     for parent in Path(examined_file).parents:
@@ -48,20 +51,24 @@ def _find_all_providers(examined_file: Path) -> None:
         if (parent / "provider.yaml").exists():
             console.print(f"[bright_blue]Found {parent} with provider.yaml")
             provider_folder = parent
+            logger.debug("_find_all_providers(examined_file=%s): provider_folder → %s", examined_file, provider_folder)
             break
     else:
         console.print(f"[yellow]\nCould not find `provider.yaml` in any parent of {examined_file}[/]")
+        logger.debug("<<< Exiting _find_all_providers(examined_file=%s)", examined_file)
         return
     # find base for the provider sources
     for parent in provider_folder.parents:
         if parent.name == "providers":
             base_folder = parent
+            logger.debug("_find_all_providers(examined_file=%s): base_folder → %s", examined_file, base_folder)
             console.print(f"[bright_blue]Found base folder {base_folder}")
             break
     else:
         console.print(f"[red]\nCould not find structure base folder for {provider_folder}")
         sys.exit(1)
     provider_name = ".".join(provider_folder.relative_to(base_folder).as_posix().split("/"))
+    logger.debug("_find_all_providers(examined_file=%s): provider_name → %s", examined_file, provider_name)
     providers.add(provider_name)
 
 

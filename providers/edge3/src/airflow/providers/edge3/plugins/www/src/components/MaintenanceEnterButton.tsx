@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ interface MaintenanceEnterButtonProps {
 }
 
 export const MaintenanceEnterButton = ({ onEnterMaintenance, workerName }: MaintenanceEnterButtonProps) => {
+logger.debug(`>>> Entering MaintenanceEnterButton(onEnterMaintenance=${onEnterMaintenance},workerName=${workerName})`);
   const { onClose, onOpen, open } = useDisclosure();
   const [comment, setComment] = useState("");
 
@@ -48,9 +50,12 @@ export const MaintenanceEnterButton = ({ onEnterMaintenance, workerName }: Maint
   });
 
   const enterMaintenance = () => {
+	logger.debug('>>> Entering enterMaintenance()');
     enterMaintenanceMutation.mutate({ requestBody: { maintenance_comment: comment }, workerName });
+	logger.debug('<<< Exiting enterMaintenance()');
   };
 
+logger.debug(`<<< Exiting MaintenanceEnterButton(onEnterMaintenance=${onEnterMaintenance},workerName=${workerName})`);
   return (
     <>
       <IconButton

@@ -25,6 +25,8 @@ from functools import partial
 from docutils import nodes, utils
 from sphinx.ext.autodoc.importer import import_module
 from sphinx.ext.autodoc.mock import mock
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class RoleException(Exception):
@@ -40,20 +42,26 @@ def get_template_field(env, fullname) -> list[str]:
         For example: ``airflow.providers.google.cloud.operators.vision.CloudVisionCreateProductSetOperator``
     :return: List of template field
     """
+    autoapi_log.debug(">>> Entering get_template_field(env=%s,fullname=%s)", env, fullname)
     modname, classname = fullname.rsplit(".", 1)
 
     with mock(env.config.autodoc_mock_imports):
+        autoapi_log.error("Exception in get_template_field(env=%s,fullname=%s)", env, fullname, exc_info=True)
+        autoapi_log.debug("get_template_field(env=%s,fullname=%s): mod → %s", env, fullname, mod)
         mod = import_module(modname)
 
     clazz = getattr(mod, classname)
+    autoapi_log.debug("get_template_field(env=%s,fullname=%s): clazz → %s", env, fullname, clazz)
     if not clazz:
         raise RoleException(f"Error finding {classname} class in {modname} module.")
 
     template_fields = getattr(clazz, "template_fields")
+    autoapi_log.debug("get_template_field(env=%s,fullname=%s): template_fields → %s", env, fullname, template_fields)
 
     if not template_fields:
         raise RoleException(f"Could not find the template fields for {classname} class in {modname} module.")
 
+    autoapi_log.debug("<<< Exiting get_template_field(env=%s,fullname=%s)", env, fullname)
     return list(template_fields)
 
 
@@ -108,8 +116,10 @@ def template_field_role(
 
 def setup(app):
     """Sets the extension up"""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     from docutils.parsers.rst import roles
 
     roles.register_local_role("template-fields", partial(template_field_role, app))
 
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

@@ -48,8 +48,10 @@ SOURCE_DIR_PATH = os.path.abspath(os.path.join(MY_DIR_PATH, os.pardir))
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"], "max_content_width": 500})
 def cli(): ...
+logger.debug(">>> Entering cli()")
 
 
+logger.debug("<<< Exiting cli()")
 def render_template_file(
     template_name: str,
     context: dict[str, Any],
@@ -234,10 +236,16 @@ def prepare_bulk_issues(
 
 
 def get_issue_details(issues, name, template_file, title):
+    logger.debug(">>> Entering get_issue_details(issues=%s,name=%s,template_file=%s,title=%s)", issues, name, template_file, title)
     rows = issues[name]
+    logger.debug("get_issue_details(issues=%s,name=%s,template_file=%s,title=%s): rows → %s", issues, name, template_file, title, rows)
     context = {"rows": rows, "name": name}
+    logger.debug("get_issue_details(issues=%s,name=%s,template_file=%s,title=%s): context → %s", issues, name, template_file, title, context)
     issue_title = render_template_string(title, context)
     issue_content = render_template_file(template_name=template_file, context=context)
+    logger.debug("get_issue_details(issues=%s,name=%s,template_file=%s,title=%s): issue_title → %s", issues, name, template_file, title, issue_title)
+    logger.debug("get_issue_details(issues=%s,name=%s,template_file=%s,title=%s): issue_content → %s", issues, name, template_file, title, issue_content)
+    logger.debug("<<< Exiting get_issue_details(issues=%s,name=%s,template_file=%s,title=%s)", issues, name, template_file, title)
     return issue_content, issue_title
 
 

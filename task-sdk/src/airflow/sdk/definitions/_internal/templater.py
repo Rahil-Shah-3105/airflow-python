@@ -49,9 +49,13 @@ class LiteralValue(ResolveMixin):
     value: Any
 
     def iter_references(self) -> Iterable[tuple[Operator, str]]:
+        log.debug(">>> Entering iter_references()")
+        log.debug("<<< Exiting iter_references()")
         return ()
 
     def resolve(self, context: Context) -> Any:
+        log.debug(">>> Entering resolve(context=%s)", context)
+        log.debug("<<< Exiting resolve(context=%s)", context)
         return self.value
 
 
@@ -72,12 +76,14 @@ class Templater:
 
     def get_template_env(self, dag: DAG | None = None) -> jinja2.Environment:
         """Fetch a Jinja template environment from the Dag or instantiate empty environment if no Dag."""
+        log.debug(">>> Entering get_template_env(dag=%s)", dag)
         # This is imported locally since Jinja2 is heavy and we don't need it
         # for most of the functionalities. It is imported by get_template_env()
         # though, so we don't need to put this after the 'if dag' check.
 
         if dag:
             return dag.get_template_env(force_sandboxed=False)
+        log.debug("<<< Exiting get_template_env(dag=%s)", dag)
         return SandboxedEnvironment(cache_size=0)
 
     def prepare_template(self) -> None:
@@ -87,12 +93,19 @@ class Templater:
         If you need your object to alter the content of the file before the
         template is rendered, it should override this method to do so.
         """
+        log.debug(">>> Entering prepare_template()")
+        log.debug("<<< Exiting prepare_template()")
 
     def resolve_template_files(self) -> None:
         """Get the content of files for template_field / template_ext."""
+        log.debug(">>> Entering resolve_template_files()")
         if self.template_ext:
             for field in self.template_fields:
+                log.debug("resolve_template_files(): env → %s", env)
+                log.debug("resolve_template_files(self=%s): env → %s", self, env)
                 content = getattr(self, field, None)
+                log.debug("resolve_template_files(self=%s): content → %s", self, content)
+                log.debug("resolve_template_files(): content → %s", content)
                 if isinstance(content, str) and content.endswith(tuple(self.template_ext)):
                     env = self.get_template_env()
                     try:
@@ -108,13 +121,18 @@ class Templater:
                             except Exception:
                                 log.exception("Failed to get source %s", item)
         self.prepare_template()
+        log.debug("<<< Exiting resolve_template_files()")
 
     def _should_render_native(self, dag: DAG | None = None) -> bool:
+        log.debug(">>> Entering _should_render_native(dag=%s)", dag)
+        log.debug("_should_render_native(dag=%s): render_op_template_as_native_obj → %s", dag, render_op_template_as_native_obj)
+        log.debug("_should_render_native(self=%s,dag=%s): render_op_template_as_native_obj → %s", self, dag, render_op_template_as_native_obj)
         # Operator explicitly set? Use that value, otherwise inherit from DAG
         render_op_template_as_native_obj = getattr(self, "render_template_as_native_obj", None)
         if render_op_template_as_native_obj is not None:
             return render_op_template_as_native_obj
 
+        log.debug("<<< Exiting _should_render_native(dag=%s)", dag)
         return dag.render_template_as_native_obj if dag else False
 
     def _iter_templated_fields(
@@ -211,8 +229,10 @@ class Templater:
                 setattr(parent, attr_name, rendered_content)
 
     def _render(self, template, context, dag=None) -> Any:
+        log.debug(">>> Entering _render(template=%s,context=%s,dag=%s)", template, context, dag)
         if self._should_render_native(dag):
             return render_template_as_native(template, context)
+        log.debug("<<< Exiting _render(template=%s,context=%s,dag=%s)", template, context, dag)
         return render_template_to_string(template, context)
 
     def render_template(
@@ -309,7 +329,9 @@ class Templater:
 class _AirflowEnvironmentMixin:
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__()")
 
+        log.debug("<<< Exiting __init__()")
         self.filters.update(FILTERS)
 
     def is_safe_attribute(self, obj, attr, value):
@@ -319,6 +341,8 @@ class _AirflowEnvironmentMixin:
         Unlike the stock SandboxedEnvironment, we allow access to "private" attributes (ones starting with
         ``_``) whilst still blocking internal or truly private attributes (``__`` prefixed ones).
         """
+        log.debug(">>> Entering is_safe_attribute(obj=%s,attr=%s,value=%s)", obj, attr, value)
+        log.debug("<<< Exiting is_safe_attribute(obj=%s,attr=%s,value=%s)", obj, attr, value)
         return not jinja2.sandbox.is_internal_attribute(obj, attr)
 
 
@@ -332,36 +356,46 @@ class SandboxedEnvironment(_AirflowEnvironmentMixin, jinja2.sandbox.SandboxedEnv
 
 def ds_filter(value: datetime.date | datetime.time | None) -> str | None:
     """Date filter."""
+    log.debug(">>> Entering ds_filter(value=%s)", value)
     if value is None:
         return None
+    log.debug("<<< Exiting ds_filter(value=%s)", value)
     return value.strftime("%Y-%m-%d")
 
 
 def ds_nodash_filter(value: datetime.date | datetime.time | None) -> str | None:
     """Date filter without dashes."""
+    log.debug(">>> Entering ds_nodash_filter(value=%s)", value)
     if value is None:
         return None
+    log.debug("<<< Exiting ds_nodash_filter(value=%s)", value)
     return value.strftime("%Y%m%d")
 
 
 def ts_filter(value: datetime.date | datetime.time | None) -> str | None:
     """Timestamp filter."""
+    log.debug(">>> Entering ts_filter(value=%s)", value)
     if value is None:
         return None
+    log.debug("<<< Exiting ts_filter(value=%s)", value)
     return value.isoformat()
 
 
 def ts_nodash_filter(value: datetime.date | datetime.time | None) -> str | None:
     """Timestamp filter without dashes."""
+    log.debug(">>> Entering ts_nodash_filter(value=%s)", value)
     if value is None:
         return None
+    log.debug("<<< Exiting ts_nodash_filter(value=%s)", value)
     return value.strftime("%Y%m%dT%H%M%S")
 
 
 def ts_nodash_with_tz_filter(value: datetime.date | datetime.time | None) -> str | None:
     """Timestamp filter with timezone."""
+    log.debug(">>> Entering ts_nodash_with_tz_filter(value=%s)", value)
     if value is None:
         return None
+    log.debug("<<< Exiting ts_nodash_with_tz_filter(value=%s)", value)
     return value.isoformat().replace("-", "").replace(":", "")
 
 

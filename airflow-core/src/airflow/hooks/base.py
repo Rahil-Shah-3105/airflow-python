@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 from typing import Any, Protocol
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DiscoverableHook(Protocol):
@@ -51,6 +53,8 @@ class DiscoverableHook(Protocol):
 
         @classmethod
         def get_ui_field_behaviour(cls):
+            autoapi_log.debug(">>> Entering get_ui_field_behaviour()")
+            autoapi_log.debug("<<< Exiting get_ui_field_behaviour()")
             return super().get_ui_field_behaviour()
 
     You also need to add the Hook class name to list 'hook_class_names' in provider.yaml in case you
@@ -80,7 +84,9 @@ class DiscoverableHook(Protocol):
         for the efficiency of imports.
 
         """
+        autoapi_log.debug(">>> Entering get_connection_form_widgets()")
         ...
+        autoapi_log.debug("<<< Exiting get_connection_form_widgets()")
 
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
@@ -100,4 +106,5 @@ class DiscoverableHook(Protocol):
             :class:`~airflow.providers.google.cloud.hooks.compute_ssh.ComputeSSH` as an example
 
         """
+        autoapi_log.debug(">>> Entering get_ui_field_behaviour()")
         ...

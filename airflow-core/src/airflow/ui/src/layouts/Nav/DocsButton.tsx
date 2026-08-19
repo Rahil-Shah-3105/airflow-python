@@ -23,6 +23,7 @@ import { FiBookOpen, FiExternalLink } from "react-icons/fi";
 import { Menu } from "src/components/ui";
 import { useConfig } from "src/queries/useConfig";
 import type { NavItemResponse } from "src/utils/types";
+const logger = console;
 
 import { NavButton } from "./NavButton";
 import { PluginMenuItem } from "./PluginMenuItem";
@@ -53,11 +54,14 @@ export const DocsButton = ({
   readonly showAPI?: boolean;
   readonly version?: string;
 }) => {
+logger.debug(`>>> Entering DocsButton(externalViews=${externalViews},showAPI=${showAPI},version=${version})`);
   const { t: translate } = useTranslation("common");
   const showAPIDocs = Boolean(useConfig("enable_swagger_ui")) && showAPI;
+logger.debug(`DocsButton(externalViews=${externalViews},showAPI=${showAPI},version=${version}): showAPIDocs → ${showAPIDocs}`);
 
   const versionLink = `https://airflow.apache.org/docs/apache-airflow/${version}/index.html`;
 
+logger.debug(`<<< Exiting DocsButton(externalViews=${externalViews},showAPI=${showAPI},version=${version})`);
   return (
     <Menu.Root positioning={{ placement: "right" }}>
       <Menu.Trigger asChild>

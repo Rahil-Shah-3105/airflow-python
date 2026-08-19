@@ -18,10 +18,13 @@
 from __future__ import annotations
 
 from airflow.sdk.definitions.partition_mappers.base import PartitionMapper
+log = structlog.get_logger(logger_name=__name__)
 
 
 class IdentityMapper(PartitionMapper):
     """Partition mapper that does not change the key."""
 
     def to_downstream(self, key: str) -> str:
+        log.debug(">>> Entering to_downstream(key=%s)", key)
+        log.debug("<<< Exiting to_downstream(key=%s)", key)
         return key

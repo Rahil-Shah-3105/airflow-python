@@ -41,6 +41,7 @@ def _is_openlineage_provider_accessible() -> bool:
     Returns:
         bool: True if the OpenLineage provider is accessible, False otherwise.
     """
+    log.debug(">>> Entering _is_openlineage_provider_accessible()")
     try:
         from airflow.providers.openlineage.conf import is_disabled
         from airflow.providers.openlineage.plugins.listener import get_openlineage_listener
@@ -56,12 +57,14 @@ def _is_openlineage_provider_accessible() -> bool:
         log.debug("OpenLineage listener could not be found.")
         return False
 
+    log.debug("<<< Exiting _is_openlineage_provider_accessible()")
     return True
 
 
 @require_openlineage_version(provider_min_version=OPENLINEAGE_PROVIDER_MIN_VERSION)
 def _get_openlineage_parent_info(ti: TaskInstance | RuntimeTI) -> dict[str, str]:
     """Get OpenLineage metadata about the parent task."""
+    log.debug(">>> Entering _get_openlineage_parent_info(ti=%s)", ti)
     from airflow.providers.openlineage.plugins.macros import (
         lineage_job_name,
         lineage_job_namespace,

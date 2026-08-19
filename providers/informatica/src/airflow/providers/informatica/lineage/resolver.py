@@ -82,6 +82,14 @@ class BaseLineageResolver(ABC):
     def resolve(self, task: Any) -> tuple[list[TableRef], list[TableRef]] | None:
         """Return ``(source_refs, target_refs)`` or ``None`` if the resolver does not apply."""
 
+        log.debug(">>> Entering resolve(task=%s)", task)
+        log.debug("resolve(self=%s,task=%s): sql → %s", self, task, sql)
+        log.debug("resolve(task=%s): sql → %s", task, sql)
+        log.debug("resolve(self=%s,task=%s): dialect → %s", self, task, dialect)
+        log.debug("resolve(self=%s,task=%s): table_name → %s", self, task, table_name)
+        log.debug("resolve(self=%s,task=%s): sources → %s", self, task, sources)
+        log.debug("resolve(self=%s,task=%s): targets → %s", self, task, targets)
+        log.debug("<<< Exiting resolve(task=%s)", task)
 
 class SQLLineageResolver(BaseLineageResolver):
     """
@@ -125,11 +133,15 @@ class SQLLineageResolver(BaseLineageResolver):
 
 
 def _infer_dialect(task: Any) -> str | None:
+    log.debug(">>> Entering _infer_dialect(task=%s)", task)
     conn_id_field = getattr(task, "conn_id_field", None)
+    log.debug("_infer_dialect(task=%s): conn_id_field → %s", task, conn_id_field)
     if conn_id_field:
         conn_id = getattr(task, conn_id_field, None)
+        log.debug("_infer_dialect(task=%s): conn_id → %s", task, conn_id)
         if conn_id and isinstance(conn_id, str):
             result = _dialect_from_conn_id_str(conn_id)
+            log.debug("_infer_dialect(task=%s): result → %s", task, result)
             if result:
                 return result
 
@@ -140,14 +152,18 @@ def _infer_dialect(task: Any) -> str | None:
             if result:
                 return result
 
+    log.debug("<<< Exiting _infer_dialect(task=%s)", task)
     return None
 
 
 def _dialect_from_conn_id_str(conn_id: str) -> str | None:
+    log.debug(">>> Entering _dialect_from_conn_id_str(conn_id=%s)", conn_id)
     conn_id_lower = conn_id.lower()
+    log.debug("_dialect_from_conn_id_str(conn_id=%s): conn_id_lower → %s", conn_id, conn_id_lower)
     for keyword, dialect in _CONN_TYPE_TO_DIALECT.items():
         if keyword in conn_id_lower:
             return dialect
+    log.debug("<<< Exiting _dialect_from_conn_id_str(conn_id=%s)", conn_id)
     return None
 
 
@@ -156,6 +172,7 @@ _SQL_RESOLVER = SQLLineageResolver()
 
 def get_resolver(task: Any) -> BaseLineageResolver | None:
     """Return a resolver for *task*, or ``None`` when no resolver applies."""
+    log.debug(">>> Entering get_resolver(task=%s)", task)
     if getattr(task, "sql", None):
         return _SQL_RESOLVER
     return None

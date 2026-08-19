@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,14 +29,19 @@ import { toaster } from "src/components/ui";
 import { createErrorToaster } from "src/utils";
 
 export const useDagParsing = ({ dagId }: { readonly dagId: string }) => {
+logger.debug(`>>> Entering useDagParsing(dagId=${dagId})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation("dag");
+logger.debug(`useDagParsing(dagId=${dagId}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(error, { titleKey: "dag:parse.toaster.error.title" }, translate);
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: UseDagServiceGetDagDetailsKeyFn({ dagId }),
     });
@@ -49,6 +55,7 @@ export const useDagParsing = ({ dagId }: { readonly dagId: string }) => {
       title: translate("parse.toaster.success.title"),
       type: "success",
     });
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const { isPending, mutate } = useDagParsingServiceReparseDagFile({
@@ -56,6 +63,7 @@ export const useDagParsing = ({ dagId }: { readonly dagId: string }) => {
     onSuccess,
   });
 
+logger.debug(`<<< Exiting useDagParsing(dagId=${dagId})`);
   return {
     isPending,
     mutate,

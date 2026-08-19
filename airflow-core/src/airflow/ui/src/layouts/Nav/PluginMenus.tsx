@@ -23,11 +23,13 @@ import { LuPlug } from "react-icons/lu";
 
 import { Menu } from "src/components/ui";
 import type { NavItemResponse } from "src/utils/types";
+const logger = console;
 
 import { NavButton } from "./NavButton";
 import { PluginMenuItem } from "./PluginMenuItem";
 
 export const PluginMenus = ({ navItems }: { readonly navItems: Array<NavItemResponse> }) => {
+logger.debug(`>>> Entering PluginMenus(navItems=${navItems})`);
   const { t: translate } = useTranslation("common");
 
   if (navItems.length === 0) {
@@ -35,7 +37,9 @@ export const PluginMenus = ({ navItems }: { readonly navItems: Array<NavItemResp
   }
 
   const promotedItems = navItems.filter((item) => item.nav_top_level === true);
+logger.debug(`PluginMenus(navItems=${navItems}): promotedItems → ${promotedItems}`);
   const remainingItems = navItems.filter((item) => item.nav_top_level !== true);
+logger.debug(`PluginMenus(navItems=${navItems}): remainingItems → ${remainingItems}`);
 
   // Build category structure for remaining items that go into the submenu
   const remainingCategories: Record<string, Array<NavItemResponse>> = {};
@@ -58,6 +62,7 @@ export const PluginMenus = ({ navItems }: { readonly navItems: Array<NavItemResp
     .filter((navItem) => navItem.url_route !== undefined && navItem.url_route !== null)
     .map((navItem) => `plugin/${navItem.url_route}`);
 
+logger.debug(`<<< Exiting PluginMenus(navItems=${navItems})`);
   return (
     <>
       {promotedItems.map((navItem) => (

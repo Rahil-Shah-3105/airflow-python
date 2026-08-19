@@ -31,6 +31,8 @@ from airflow.providers.trino.hooks.trino import TrinoHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToTrinoOperator(BaseOperator):
@@ -91,12 +93,19 @@ class GCSToTrinoOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        logger.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        logger.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        logger.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        logger.debug("execute(self=%s,context=%s): object_name → %s", self, context, object_name)
+        logger.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
 
         trino_hook = TrinoHook(trino_conn_id=self.trino_conn_id)
+        logger.debug("execute(self=%s,context=%s): trino_hook → %s", self, context, trino_hook)
 
         with NamedTemporaryFile("w+") as temp_file:
             self.log.info("Downloading data from %s", self.source_object)
@@ -105,9 +114,11 @@ class GCSToTrinoOperator(BaseOperator):
                 object_name=self.source_object,
                 filename=temp_file.name,
             )
+            logger.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
 
             data = csv.reader(temp_file)
             rows = (tuple(row) for row in data)
+            logger.debug("execute(self=%s,context=%s): rows → %s", self, context, rows)
             self.log.info("Inserting data into %s", self.trino_table)
             if self.schema_fields:
                 trino_hook.insert_rows(table=self.trino_table, rows=rows, target_fields=self.schema_fields)
@@ -117,6 +128,8 @@ class GCSToTrinoOperator(BaseOperator):
                     object_name=self.schema_object,
                 )
                 schema_fields = json.loads(blob.decode("utf-8"))
+                logger.debug("execute(self=%s,context=%s): schema_fields → %s", self, context, schema_fields)
                 trino_hook.insert_rows(table=self.trino_table, rows=rows, target_fields=schema_fields)
             else:
+                logger.debug("<<< Exiting execute(context=%s)", context)
                 trino_hook.insert_rows(table=self.trino_table, rows=rows)

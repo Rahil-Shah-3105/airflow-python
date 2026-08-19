@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -18,22 +19,35 @@
  */
 
 (function() {
+logger.debug('>>> Entering function()');
   const searchInput = document.getElementById('provider-search');
   const lifecycleButtons = document.querySelectorAll('.lifecycle-btn');
+logger.debug(`function(): searchInput → ${searchInput}`);
+logger.debug(`function(): lifecycleButtons → ${lifecycleButtons}`);
   const categorySelect = document.getElementById('category-filter');
   const sortSelect = document.getElementById('provider-sort');
+logger.debug(`function(): categorySelect → ${categorySelect}`);
+logger.debug(`function(): sortSelect → ${sortSelect}`);
   const providerGrid = document.getElementById('provider-grid');
   const emptyState = document.getElementById('empty-state');
+logger.debug(`function(): providerGrid → ${providerGrid}`);
+logger.debug(`function(): emptyState → ${emptyState}`);
   const providerItems = document.querySelectorAll('.provider-item');
 
+logger.debug(`function(): providerItems → ${providerItems}`);
   if (!searchInput || !providerGrid || !emptyState) return;
 
   let currentLifecycle = 'all';
+logger.debug(`function(): currentLifecycle → ${currentLifecycle}`);
   let currentCategory = 'all';
+logger.debug(`function(): currentCategory → ${currentCategory}`);
   let currentSearch = '';
   let debounceTimer;
+logger.debug(`function(): currentSearch → ${currentSearch}`);
 
+logger.debug('<<< Exiting function()');
   function filterProviders() {
+	logger.debug('>>> Entering filterProviders()');
     let visibleCount = 0;
 
     providerItems.forEach(item => {
@@ -63,6 +77,7 @@
     }
 
     const filterStatus = document.getElementById('filter-status');
+	logger.debug(`filterProviders(): filterStatus → ${filterStatus}`);
     if (filterStatus) {
       filterStatus.textContent = visibleCount === 0
         ? 'No providers match your filters'
@@ -70,23 +85,32 @@
     }
 
     updateURL();
+	logger.debug('<<< Exiting filterProviders()');
   }
 
   function updateURL() {
+	logger.debug('>>> Entering updateURL()');
     const params = new URLSearchParams();
     if (currentCategory !== 'all') params.set('category', currentCategory);
     if (currentLifecycle !== 'all') params.set('lifecycle', currentLifecycle);
     if (currentSearch) params.set('q', currentSearch);
     const qs = params.toString();
+	logger.debug(`updateURL(): qs → ${qs}`);
     const newURL = window.location.pathname + (qs ? '?' + qs : '');
     history.replaceState(null, '', newURL);
+	logger.debug(`updateURL(): newURL → ${newURL}`);
+	logger.debug('<<< Exiting updateURL()');
   }
 
   function readURLParams() {
+	logger.debug('>>> Entering readURLParams()');
     const params = new URLSearchParams(window.location.search);
     const cat = params.get('category');
+	logger.debug(`readURLParams(): cat → ${cat}`);
     const lc = params.get('lifecycle');
+	logger.debug(`readURLParams(): lc → ${lc}`);
     const q = params.get('q');
+	logger.debug(`readURLParams(): q → ${q}`);
 
     if (cat && categorySelect) {
       currentCategory = cat;
@@ -103,7 +127,9 @@
     if (q) {
       currentSearch = q;
       searchInput.value = q;
+	logger.debug(`readURLParams(): currentSearch → ${currentSearch}`);
     }
+	logger.debug('<<< Exiting readURLParams()');
   }
 
   searchInput.addEventListener('input', (e) => {
@@ -133,8 +159,10 @@
   }
 
   function sortProviders() {
+	logger.debug('>>> Entering sortProviders()');
     const sortBy = sortSelect.value;
     const items = Array.from(providerItems);
+	logger.debug(`sortProviders(): items → ${items}`);
 
     items.sort((a, b) => {
       switch (sortBy) {
@@ -150,6 +178,7 @@
     });
 
     items.forEach(item => providerGrid.appendChild(item));
+	logger.debug('<<< Exiting sortProviders()');
   }
 
   if (sortSelect) {

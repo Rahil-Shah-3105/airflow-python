@@ -19,19 +19,24 @@
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { Switch } from "../ui";
 
 export const FieldBool = ({ name, namespace = "default" }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldBool(name=${name},namespace=${namespace})`);
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
   const onCheck = (value: boolean) => {
+	logger.debug(`>>> Entering onCheck(value=${value})`);
     if (paramsDict[name]) {
       paramsDict[name].value = value;
     }
 
     setParamsDict(paramsDict);
+	logger.debug(`<<< Exiting onCheck(value=${value})`);
   };
 
+logger.debug(`<<< Exiting FieldBool(name=${name},namespace=${namespace})`);
   return (
     <Switch
       checked={Boolean(param.value)}

@@ -32,6 +32,8 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 from airflow.models.taskinstance import uuid7
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "7645189f3479"
@@ -43,9 +45,12 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Add try_id to TaskInstanceHistory."""
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
 
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column(
                 "task_instance_id",
@@ -57,7 +62,12 @@ def upgrade():
                 "try_id", sa.String(length=36).with_variant(postgresql.UUID(), "postgresql"), nullable=True
             )
         )
+        import time; __log_start = time.time()
     # Update try_id column
+    autoapi_log.info("upgrade()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
+    autoapi_log.debug("upgrade(): stmt → %s", stmt)
+    autoapi_log.debug("upgrade(): conn → %s", conn)
+    autoapi_log.debug("upgrade(): null_rows → %s", null_rows)
     stmt = sa.text("SELECT id FROM task_instance_history WHERE try_id IS NULL")
     conn = op.get_bind()
     null_rows = conn.execute(stmt)

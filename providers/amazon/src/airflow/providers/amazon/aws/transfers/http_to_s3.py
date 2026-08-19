@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from requests.auth import AuthBase
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HttpToS3Operator(BaseOperator):
@@ -143,6 +145,9 @@ class HttpToS3Operator(BaseOperator):
     @cached_property
     def http_hook(self) -> HttpHook:
         """Create and return an HttpHook."""
+        log.debug(">>> Entering http_hook()")
+        log.debug("http_hook(self=%s): auth_type → %s", self, auth_type)
+        log.debug("<<< Exiting http_hook()")
         return HttpHook(
             self.method,
             http_conn_id=self.http_conn_id,
@@ -156,14 +161,19 @@ class HttpToS3Operator(BaseOperator):
     @cached_property
     def s3_hook(self) -> S3Hook:
         """Create and return an S3Hook."""
+        log.debug(">>> Entering s3_hook()")
+        log.debug("s3_hook(self=%s): verify → %s", self, verify)
+        log.debug("<<< Exiting s3_hook()")
         return S3Hook(
             aws_conn_id=self.aws_conn_id,
             verify=self.verify,
         )
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Calling HTTP method")
         response = self.http_hook.run(self.endpoint, self.data, self.headers, self.extra_options)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
 
         self.s3_hook.load_bytes(
             response.content,
@@ -172,4 +182,5 @@ class HttpToS3Operator(BaseOperator):
             self.replace,
             self.encrypt,
             self.acl_policy,
+        log.debug("<<< Exiting execute(context=%s)", context)
         )

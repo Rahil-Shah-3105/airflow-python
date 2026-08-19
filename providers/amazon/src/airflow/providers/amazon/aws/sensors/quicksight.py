@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class QuickSightSensor(AwsBaseSensor[QuickSightHook]):
@@ -55,10 +57,18 @@ class QuickSightSensor(AwsBaseSensor[QuickSightHook]):
 
     def __init__(self, *, data_set_id: str, ingestion_id: str, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(data_set_id=%s,ingestion_id=%s)", data_set_id, ingestion_id)
         self.data_set_id = data_set_id
+        log.debug("__init__(self=%s,data_set_id=%s,ingestion_id=%s): self.data_set_id → %s", self, data_set_id, ingestion_id, self.data_set_id)
+        log.debug("__init__(data_set_id=%s,ingestion_id=%s): self.data_set_id → %s", data_set_id, ingestion_id, self.data_set_id)
         self.ingestion_id = ingestion_id
+        log.debug("__init__(self=%s,data_set_id=%s,ingestion_id=%s): self.ingestion_id → %s", self, data_set_id, ingestion_id, self.ingestion_id)
         self.success_status = "COMPLETED"
+        log.debug("__init__(data_set_id=%s,ingestion_id=%s): self.success_status → %s", data_set_id, ingestion_id, self.success_status)
+        log.debug("__init__(self=%s,data_set_id=%s,ingestion_id=%s): self.success_status → %s", self, data_set_id, ingestion_id, self.success_status)
         self.errored_statuses = ("FAILED", "CANCELLED")
+        log.debug("__init__(data_set_id=%s,ingestion_id=%s): self.errored_statuses → %s", data_set_id, ingestion_id, self.errored_statuses)
+        log.debug("<<< Exiting __init__(data_set_id=%s,ingestion_id=%s)", data_set_id, ingestion_id)
 
     def poke(self, context: Context) -> bool:
         """
@@ -67,10 +77,13 @@ class QuickSightSensor(AwsBaseSensor[QuickSightHook]):
         :param context: The task context during execution.
         :return: True if it COMPLETED and False if not.
         """
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Poking for Amazon QuickSight Ingestion ID: %s", self.ingestion_id)
         quicksight_ingestion_state = self.hook.get_status(None, self.data_set_id, self.ingestion_id)
         self.log.info("QuickSight Status: %s", quicksight_ingestion_state)
         if quicksight_ingestion_state in self.errored_statuses:
             error = self.hook.get_error_info(None, self.data_set_id, self.ingestion_id)
+            log.debug("poke(self=%s,context=%s): error → %s", self, context, error)
             raise AirflowException(f"The QuickSight Ingestion failed. Error info: {error}")
+        log.debug("<<< Exiting poke(context=%s)", context)
         return quicksight_ingestion_state == self.success_status

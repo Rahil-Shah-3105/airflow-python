@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,6 +36,7 @@ import { GroupTaskHeader } from "./GroupTaskHeader";
 import { Header } from "./Header";
 
 export const Task = () => {
+logger.debug('>>> Entering Task()');
   const { t: translate } = useTranslation(["dag", "hitl"]);
   const { dagId = "", groupId, runId, taskId } = useParams();
 
@@ -42,6 +44,7 @@ export const Task = () => {
 
   // Get external views with task destination
   const externalTabs = usePluginTabs("task");
+logger.debug(`Task(): externalTabs → ${externalTabs}`);
 
   const tabs = [
     { icon: <LuChartColumn />, label: translate("tabs.overview"), value: "" },
@@ -62,6 +65,7 @@ export const Task = () => {
   const { data: dagStructure } = useGridStructure({ limit: 1 });
 
   const groupTask = getGroupTask(dagStructure, groupId);
+logger.debug(`Task(): groupTask → ${groupTask}`);
 
   // Handle required action tabs with shared utility
   const { tabs: processedTabs } = useRequiredActionTabs(
@@ -78,6 +82,7 @@ export const Task = () => {
   const displayTabs =
     groupId === undefined ? processedTabs : processedTabs.filter((tab) => tab.value !== "events");
 
+logger.debug('<<< Exiting Task()');
   return (
     <ReactFlowProvider>
       <DetailsLayout error={error} isLoading={isLoading} tabs={displayTabs}>

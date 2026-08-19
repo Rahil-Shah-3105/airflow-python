@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from arango.database import StandardDatabase
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ArangoDBHook(BaseHook):
@@ -55,46 +57,65 @@ class ArangoDBHook(BaseHook):
 
     def __init__(self, arangodb_conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(arangodb_conn_id=%s)", arangodb_conn_id)
+        logger.debug("<<< Exiting __init__(arangodb_conn_id=%s)", arangodb_conn_id)
         self.arangodb_conn_id = arangodb_conn_id
+        logger.debug("__init__(self=%s,arangodb_conn_id=%s): self.arangodb_conn_id → %s", self, arangodb_conn_id, self.arangodb_conn_id)
 
     @cached_property
     def client(self) -> ArangoDBClient:
         """Initiates a new ArangoDB connection (cached)."""
+        logger.debug(">>> Entering client()")
+        logger.debug("<<< Exiting client()")
         return ArangoDBClient(hosts=self.hosts)
 
     @cached_property
     def db_conn(self) -> StandardDatabase:
         """Connect to an ArangoDB database and return the database API wrapper."""
+        logger.debug(">>> Entering db_conn()")
+        logger.debug("<<< Exiting db_conn()")
         return self.client.db(name=self.database, username=self.username, password=self.password)
 
     @cached_property
     def _conn(self) -> Connection:
+        logger.debug(">>> Entering _conn()")
+        logger.debug("<<< Exiting _conn()")
         return self.get_connection(self.arangodb_conn_id)  # type: ignore[return-value]
 
     @property
     def hosts(self) -> list[str]:
+        logger.debug(">>> Entering hosts()")
         if not self._conn.host:
             raise AirflowException(f"No ArangoDB Host(s) provided in connection: {self.arangodb_conn_id!r}.")
+        logger.debug("<<< Exiting hosts()")
         return self._conn.host.split(",")
 
     @property
     def database(self) -> str:
+        logger.debug(">>> Entering database()")
         if not self._conn.schema:
             raise AirflowException(f"No ArangoDB Database provided in connection: {self.arangodb_conn_id!r}.")
+        logger.debug("<<< Exiting database()")
         return self._conn.schema
 
     @property
     def username(self) -> str:
+        logger.debug(">>> Entering username()")
         if not self._conn.login:
             raise AirflowException(f"No ArangoDB Username provided in connection: {self.arangodb_conn_id!r}.")
+        logger.debug("<<< Exiting username()")
         return self._conn.login
 
     @property
     def password(self) -> str:
+        logger.debug(">>> Entering password()")
+        logger.debug("<<< Exiting password()")
         return self._conn.password or ""
 
     def get_conn(self) -> ArangoDBClient:
         """Initiate a new ArangoDB connection (cached)."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     def query(self, query, **kwargs) -> Cursor:
@@ -103,93 +124,118 @@ class ArangoDBHook(BaseHook):
 
         :param query: AQL query
         """
+        logger.debug(">>> Entering query(query=%s)")
         try:
             if self.db_conn:
                 result = self.db_conn.aql.execute(query, **kwargs)
+                logger.debug("query(query=%s): result → %s", result)
                 if not isinstance(result, Cursor):
                     raise AirflowException("Failed to execute AQLQuery, expected result to be of type Cursor")
+                logger.debug("<<< Exiting query(query=%s)")
                 return result
             raise AirflowException(
                 f"Failed to execute AQLQuery, error connecting to database: {self.database}"
             )
         except AQLQueryExecuteError as error:
+            logger.error("Exception in query(query=%s): %s", str(error), exc_info=True)
             raise AirflowException(f"Failed to execute AQLQuery, error: {error}")
 
     def create_collection(self, name):
+        logger.debug(">>> Entering create_collection(name=%s)", name)
         if not self.db_conn.has_collection(name):
             self.log.info("Collection '%s' does not exist. Creating a new collection.", name)
             self.db_conn.create_collection(name)
             return True
         self.log.info("Collection already exists: %s", name)
+        logger.debug("<<< Exiting create_collection(name=%s)", name)
         return False
 
     def delete_collection(self, name):
+        logger.debug(">>> Entering delete_collection(name=%s)", name)
         if self.db_conn.has_collection(name):
             self.db_conn.delete_collection(name)
             return True
         self.log.info("Collection does not exist: %s", name)
+        logger.debug("<<< Exiting delete_collection(name=%s)", name)
         return False
 
     def create_database(self, name):
+        logger.debug(">>> Entering create_database(name=%s)", name)
         if not self.db_conn.has_database(name):
             self.db_conn.create_database(name)
             return True
         self.log.info("Database already exists: %s", name)
+        logger.debug("<<< Exiting create_database(name=%s)", name)
         return False
 
     def create_graph(self, name):
+        logger.debug(">>> Entering create_graph(name=%s)", name)
         if not self.db_conn.has_graph(name):
             self.db_conn.create_graph(name)
             return True
         self.log.info("Graph already exists: %s", name)
+        logger.debug("<<< Exiting create_graph(name=%s)", name)
         return False
 
     def insert_documents(self, collection_name, documents):
+        logger.debug(">>> Entering insert_documents(collection_name=%s,documents=%s)", collection_name, documents)
         if not self.db_conn.has_collection(collection_name):
             self.create_collection(collection_name)
 
         try:
             collection = self.db_conn.collection(collection_name)
+            logger.debug("insert_documents(self=%s,collection_name=%s,documents=%s): collection → %s", self, collection_name, documents, collection)
             collection.insert_many(documents, silent=True)
         except DocumentInsertError as e:
             self.log.error("Failed to insert documents: %s", str(e))
+            logger.debug("<<< Exiting insert_documents(collection_name=%s,documents=%s)", collection_name, documents)
             raise
 
     def update_documents(self, collection_name, documents):
+        logger.debug(">>> Entering update_documents(collection_name=%s,documents=%s)", collection_name, documents)
         if not self.db_conn.has_collection(collection_name):
             raise AirflowException(f"Collection does not exist: {collection_name}")
 
         try:
             collection = self.db_conn.collection(collection_name)
+            logger.debug("update_documents(self=%s,collection_name=%s,documents=%s): collection → %s", self, collection_name, documents, collection)
             collection.update_many(documents, silent=True)
         except DocumentUpdateError as e:
             self.log.error("Failed to update documents: %s", str(e))
+            logger.debug("<<< Exiting update_documents(collection_name=%s,documents=%s)", collection_name, documents)
             raise
 
     def replace_documents(self, collection_name, documents):
+        logger.debug(">>> Entering replace_documents(collection_name=%s,documents=%s)", collection_name, documents)
         if not self.db_conn.has_collection(collection_name):
             raise AirflowException(f"Collection does not exist: {collection_name}")
 
         try:
             collection = self.db_conn.collection(collection_name)
+            logger.debug("replace_documents(self=%s,collection_name=%s,documents=%s): collection → %s", self, collection_name, documents, collection)
             collection.replace_many(documents, silent=True)
         except DocumentReplaceError as e:
             self.log.error("Failed to replace documents: %s", str(e))
+            logger.debug("<<< Exiting replace_documents(collection_name=%s,documents=%s)", collection_name, documents)
             raise
 
     def delete_documents(self, collection_name, documents):
+        logger.debug(">>> Entering delete_documents(collection_name=%s,documents=%s)", collection_name, documents)
         if not self.db_conn.has_collection(collection_name):
             raise AirflowException(f"Collection does not exist: {collection_name}")
 
         try:
             collection = self.db_conn.collection(collection_name)
+            logger.debug("delete_documents(self=%s,collection_name=%s,documents=%s): collection → %s", self, collection_name, documents, collection)
             collection.delete_many(documents, silent=True)
         except DocumentDeleteError as e:
             self.log.error("Failed to delete documents: %s", str(e))
+            logger.debug("<<< Exiting delete_documents(collection_name=%s,documents=%s)", collection_name, documents)
             raise
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["port", "extra"],
             "relabeling": {

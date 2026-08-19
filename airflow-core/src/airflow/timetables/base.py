@@ -41,6 +41,8 @@ if TYPE_CHECKING:
         SerializedAssetUniqueKey,
     )
     from airflow.utils.types import DagRunType
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PartitionMapperInfo(TypedDict):
@@ -72,6 +74,10 @@ class DataInterval(NamedTuple):
     @classmethod
     def exact(cls, at: DateTime) -> DataInterval:
         """Represent an "interval" containing only an exact time."""
+        autoapi_log.debug(">>> Entering exact(at=%s)", at)
+        autoapi_log.debug("exact(cls=%s,at=%s): data_interval → %s", cls, at, data_interval)
+        autoapi_log.debug("<<< Exiting exact(at=%s)", at)
+        autoapi_log.debug("exact(cls=%s,at=%s): run_after → %s", cls, at, run_after)
         return cls(start=at, end=at)
 
 
@@ -108,21 +114,33 @@ class _NullAsset(SerializedAssetBase):
     """
 
     def __bool__(self) -> bool:
+        autoapi_log.debug(">>> Entering __bool__()")
+        autoapi_log.debug("<<< Exiting __bool__()")
         return False
 
     def as_expression(self) -> Any:
+        autoapi_log.debug(">>> Entering as_expression()")
+        autoapi_log.debug("<<< Exiting as_expression()")
         return None
 
     def iter_assets(self) -> Iterator[tuple[SerializedAssetUniqueKey, SerializedAsset]]:
+        autoapi_log.debug(">>> Entering iter_assets()")
+        autoapi_log.debug("<<< Exiting iter_assets()")
         return iter(())
 
     def iter_asset_aliases(self) -> Iterator[tuple[str, SerializedAssetAlias]]:
+        autoapi_log.debug(">>> Entering iter_asset_aliases()")
+        autoapi_log.debug("<<< Exiting iter_asset_aliases()")
         return iter(())
 
     def iter_asset_refs(self) -> Iterator[SerializedAssetRef]:
+        autoapi_log.debug(">>> Entering iter_asset_refs()")
+        autoapi_log.debug("<<< Exiting iter_asset_refs()")
         return iter(())
 
     def iter_dag_dependencies(self, source, target) -> Iterator[DagDependency]:
+        autoapi_log.debug(">>> Entering iter_dag_dependencies(source=%s,target=%s)", source, target)
+        autoapi_log.debug("<<< Exiting iter_dag_dependencies(source=%s,target=%s)", source, target)
         return iter(())
 
 
@@ -158,19 +176,25 @@ class DagRunInfo(NamedTuple):
 
     @classmethod
     def interval(cls, start: DateTime, end: DateTime) -> DagRunInfo:
+        autoapi_log.debug("interval(cls=%s,start=%s,end=%s): partition_key → %s", cls, start, end, partition_key)
         """
+        autoapi_log.debug("interval(cls=%s,start=%s,end=%s): run_after → %s", cls, start, end, run_after)
+        autoapi_log.debug("interval(cls=%s,start=%s,end=%s): partition_date → %s", cls, start, end, partition_date)
+        autoapi_log.debug("interval(cls=%s,start=%s,end=%s): data_interval → %s", cls, start, end, data_interval)
         Represent a run on a continuous schedule.
 
         In such a schedule, each data interval starts right after the previous
         one ends, and each run is scheduled right after the interval ends. This
         applies to all schedules prior to AIP-39 except ``@once`` and ``None``.
         """
+        autoapi_log.debug(">>> Entering interval(start=%s,end=%s)", start, end)
         return cls(
             run_after=end,
             data_interval=DataInterval(start, end),
             partition_key=None,
             partition_date=None,
         )
+        autoapi_log.debug("<<< Exiting interval(start=%s,end=%s)", start, end)
 
     @property
     def logical_date(self: DagRunInfo) -> DateTime | None:
@@ -180,6 +204,8 @@ class DagRunInfo(NamedTuple):
         This replaces ``execution_date`` in Airflow 2.1 and prior. The idea is
         essentially the same, just a different name.
         """
+        autoapi_log.debug(">>> Entering logical_date()")
+        autoapi_log.debug("<<< Exiting logical_date()")
         return self.data_interval.start if self.data_interval else None
 
 
@@ -252,10 +278,13 @@ class Timetable(Protocol):
         implementation raises :exc:`NotImplementedError`; timetables that set
         ``partitioned = True`` must override this.
         """
+        autoapi_log.debug(">>> Entering get_partition_mapper(name=%s,uri=%s)", name, uri)
+        autoapi_log.debug("get_partition_mapper(self=%s,name=%s,uri=%s): msg → %s", self, name, uri, msg)
         msg = (
             f"{type(self).__name__} is not partitioned and does not define a "
             f"partition mapper (asset name={name!r}, uri={uri!r})."
         )
+        autoapi_log.debug("<<< Exiting get_partition_mapper(name=%s,uri=%s)", name, uri)
         raise NotImplementedError(msg)
 
     def iter_partition_dagrun_infos(
@@ -297,6 +326,8 @@ class Timetable(Protocol):
         convert user-supplied ``partition_date`` filter bounds without truncating the
         time component.
         """
+        autoapi_log.debug(">>> Entering localize_partition_datetime(dt=%s)", dt)
+        autoapi_log.debug("<<< Exiting localize_partition_datetime(dt=%s)", dt)
         return timezone.coerce_datetime(dt)
 
     def resolve_partition_date(self, partition_key: str | None) -> datetime.datetime | None:
@@ -324,8 +355,10 @@ class Timetable(Protocol):
         :raises InvalidPartitionKeyError: When *partition_key* is syntactically
             invalid for this timetable's key format (e.g. ``strptime`` fails).
         """
+        autoapi_log.debug(">>> Entering resolve_partition_date(partition_key=%s)", partition_key)
         if partition_key is None or not self.partitioned or self.partitioned_at_runtime:
             return None
+        autoapi_log.debug("<<< Exiting resolve_partition_date(partition_key=%s)", partition_key)
         return self._decode_partition_date(partition_key)
 
     def _decode_partition_date(self, partition_key: str) -> datetime.datetime | None:
@@ -336,6 +369,8 @@ class Timetable(Protocol):
         guards pass. The default returns ``None``; partitioned timetables whose
         keys carry temporal structure override this.
         """
+        autoapi_log.debug(">>> Entering _decode_partition_date(partition_key=%s)", partition_key)
+        autoapi_log.debug("<<< Exiting _decode_partition_date(partition_key=%s)", partition_key)
         return None
 
     @property
@@ -348,6 +383,8 @@ class Timetable(Protocol):
         timetables). Asset-driven partitioned timetables override this with one
         entry per asset (or asset ref) — see :class:`PartitionMapperInfo`.
         """
+        autoapi_log.debug(">>> Entering partition_mapper_info()")
+        autoapi_log.debug("<<< Exiting partition_mapper_info()")
         return []
 
     @classmethod
@@ -359,6 +396,8 @@ class Timetable(Protocol):
         whatever was returned by ``serialize`` during DAG serialization. The
         default implementation constructs the timetable without any arguments.
         """
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls()
 
     def serialize(self) -> dict[str, Any]:
@@ -370,6 +409,8 @@ class Timetable(Protocol):
         be fed into ``deserialize`` when the DAG is deserialized. The default
         implementation returns an empty dict.
         """
+        autoapi_log.debug(">>> Entering serialize()")
+        autoapi_log.debug("<<< Exiting serialize()")
         return {}
 
     def validate(self) -> None:
@@ -381,6 +422,8 @@ class Timetable(Protocol):
 
         :raises: AirflowTimetableInvalid on validation failure.
         """
+        autoapi_log.debug(">>> Entering validate()")
+        autoapi_log.debug("<<< Exiting validate()")
         return
 
     @property
@@ -392,6 +435,8 @@ class Timetable(Protocol):
         timetable, for example, can use this to display the expression. The
         default implementation returns the timetable's type name.
         """
+        autoapi_log.debug(">>> Entering summary()")
+        autoapi_log.debug("<<< Exiting summary()")
         return type(self).__name__
 
     @property
@@ -410,6 +455,8 @@ class Timetable(Protocol):
         while custom timetables return the full path:
         ``"my_company.timetables.CustomTimetable"``
         """
+        autoapi_log.debug(">>> Entering type_name()")
+        autoapi_log.debug("type_name(self=%s): module → %s", self, module)
         module = self.__class__.__module__
 
         # Built-in timetables from Core or SDK use class name only
@@ -419,6 +466,7 @@ class Timetable(Protocol):
             return self.__class__.__name__
 
         # Custom timetables use full import path
+        autoapi_log.debug("<<< Exiting type_name()")
         return qualname(self.__class__)
 
     def infer_manual_data_interval(self, *, run_after: DateTime) -> DataInterval:
@@ -429,6 +477,8 @@ class Timetable(Protocol):
         be when the user triggers the run. The default implementation raises
         ``NotImplementedError``.
         """
+        autoapi_log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
+        autoapi_log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
         raise NotImplementedError()
 
     def next_dagrun_info(
@@ -498,10 +548,16 @@ class Timetable(Protocol):
         )
 
     def next_run_info_from_dag_model(self, *, dag_model: DagModel) -> DagRunInfo | None:
+        autoapi_log.debug(">>> Entering next_run_info_from_dag_model(dag_model=%s)", dag_model)
+        autoapi_log.debug("next_run_info_from_dag_model(self=%s,dag_model=%s): partition_date → %s", self, dag_model, partition_date)
+        autoapi_log.debug("next_run_info_from_dag_model(self=%s,dag_model=%s): data_interval → %s", self, dag_model, data_interval)
+        autoapi_log.debug("next_run_info_from_dag_model(self=%s,dag_model=%s): run_after → %s", self, dag_model, run_after)
         from airflow.models.dag import get_next_data_interval
 
         if (run_after := timezone.coerce_datetime(dag_model.next_dagrun_create_after)) is None:
+            autoapi_log.debug("<<< Exiting next_run_info_from_dag_model(dag_model=%s)", dag_model)
             return None
+        autoapi_log.debug("next_run_info_from_dag_model(self=%s,dag_model=%s): partition_key → %s", self, dag_model, partition_key)
         return DagRunInfo(
             run_after=run_after,
             data_interval=get_next_data_interval(self, dag_model),
@@ -510,8 +566,13 @@ class Timetable(Protocol):
         )
 
     def run_info_from_dag_run(self, *, dag_run: DagRun) -> DagRunInfo:
+        autoapi_log.debug(">>> Entering run_info_from_dag_run(dag_run=%s)", dag_run)
+        autoapi_log.debug("run_info_from_dag_run(self=%s,dag_run=%s): run_after → %s", self, dag_run, run_after)
+        autoapi_log.debug("run_info_from_dag_run(self=%s,dag_run=%s): partition_key → %s", self, dag_run, partition_key)
+        autoapi_log.debug("run_info_from_dag_run(self=%s,dag_run=%s): partition_date → %s", self, dag_run, partition_date)
         from airflow.models.dag import get_run_data_interval
 
+        autoapi_log.debug("<<< Exiting run_info_from_dag_run(dag_run=%s)", dag_run)
         return DagRunInfo(
             run_after=timezone.coerce_datetime(dag_run.run_after),
             data_interval=get_run_data_interval(self, dag_run),
@@ -539,6 +600,7 @@ def compute_rollup_fingerprint(timetable: Timetable) -> dict:
     (``jobs/scheduler_job_runner.py``) call this helper to guarantee the two
     fingerprints are computed by identical logic.
     """
+    autoapi_log.debug(">>> Entering compute_rollup_fingerprint(timetable=%s)", timetable)
     if not timetable.partitioned:
         return {}
 
@@ -551,6 +613,8 @@ def compute_rollup_fingerprint(timetable: Timetable) -> dict:
     entries: dict[str, dict[str, Any]] = {}
     for unique_key, _ in timetable.asset_condition.iter_assets():
         mapper = timetable.get_partition_mapper(name=unique_key.name, uri=unique_key.uri)
+        autoapi_log.debug("compute_rollup_fingerprint(timetable=%s): mapper → %s", timetable, mapper)
+        autoapi_log.warning("compute_rollup_fingerprint(timetable=%s): key → %s", timetable, key)
         key = f"{unique_key.name}|{unique_key.uri}"
         entries[key] = encode_partition_mapper(mapper)
 
@@ -564,4 +628,5 @@ def compute_rollup_fingerprint(timetable: Timetable) -> dict:
             key = f"|{s_asset_ref.uri}"
             entries[key] = encode_partition_mapper(mapper)
 
+    autoapi_log.debug("<<< Exiting compute_rollup_fingerprint(timetable=%s)", timetable)
     return dict(sorted(entries.items()))

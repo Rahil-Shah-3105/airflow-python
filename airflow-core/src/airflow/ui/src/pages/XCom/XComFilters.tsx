@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,8 +25,10 @@ import { SearchParamsKeys } from "src/constants/searchParams";
 import { useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
 
 export const XComFilters = () => {
+logger.debug('>>> Entering XComFilters()');
   const { dagId = "~", mapIndex = "-1", runId = "~", taskId = "~" } = useParams();
 
+logger.debug(`XComFilters(): dagId → ${dagId}`);
   const searchParamKeys: Array<FilterableSearchParamsKeys> = [
     SearchParamsKeys.KEY_PATTERN,
     SearchParamsKeys.LOGICAL_DATE_RANGE,
@@ -50,6 +53,7 @@ export const XComFilters = () => {
 
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+logger.debug('<<< Exiting XComFilters()');
   return (
     <VStack align="start" gap={4} paddingY="4px">
       <FilterBar

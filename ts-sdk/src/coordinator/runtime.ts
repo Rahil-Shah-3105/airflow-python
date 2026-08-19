@@ -54,6 +54,7 @@ import {
 import { getRegisteredTask, listRegisteredTasks } from "../sdk/registry.js";
 import type { TaskContext, TaskHandlerArgs } from "../sdk/task.js";
 import type { JsonValue } from "../sdk/client-types.js";
+const logger = console;
 
 export const ABORT_GRACE_PERIOD_MS = 30_000;
 export const COORDINATOR_RESPONSE_TIMEOUT_MS = 30_000;
@@ -97,10 +98,12 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
   let commAddr: string | null = null;
   let logsAddr: string | null = null;
   for (const arg of argv) {
+	logger.debug(`>>> Entering parseArgs(argv=${argv})`);
     if (arg.startsWith("--comm=")) {
       commAddr = arg.slice("--comm=".length);
     } else if (arg.startsWith("--logs=")) {
       logsAddr = arg.slice("--logs=".length);
+	logger.debug(`<<< Exiting parseArgs(argv=${argv})`);
     }
   }
   if (!commAddr) throw new Error("Missing --comm=host:port");
@@ -113,7 +116,9 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
 export async function startCoordinator(opts: StartCoordinatorOptions = {}): Promise<void> {
   const argv = opts.argv ?? process.argv;
   if (argv.includes(AIRFLOW_METADATA_FLAG)) {
+	logger.debug(`>>> Entering startCoordinator(opts=${opts})`);
     process.stdout.write(`${AIRFLOW_METADATA_SENTINEL}${JSON.stringify(buildBundleManifest())}\n`);
+	logger.debug(`<<< Exiting startCoordinator(opts=${opts})`);
     return;
   }
   const parsed =
@@ -141,13 +146,17 @@ export async function startCoordinator(opts: StartCoordinatorOptions = {}): Prom
       supervisor_api_version: SUPERVISOR_API_VERSION,
     });
 
+	logger.debug(`startCoordinator(opts=${opts}): runtimeLogs → ${runtimeLogs}`);
+	logger.debug(`startCoordinator(opts=${opts}): tasks → ${tasks}`);
     const connection = await CommChannel.connect(parsed.commAddr, logs.child("comm"));
     comm = connection.channel;
+	logger.debug(`startCoordinator(opts=${opts}): connection → ${connection}`);
     const firstFrame = connection.firstFrame;
     runtimeLogs.debug("Connected comm socket", { commAddr: parsed.commAddr });
     runtimeAbort = createRuntimeAbort(runtimeLogs);
 
     const body = asMsgFromSupervisor(firstFrame.body);
+	logger.debug(`startCoordinator(opts=${opts}): body → ${body}`);
 
     if (body.type === "DagFileParseRequest") {
       runtimeLogs.info("Received Dag parse request", {
@@ -173,6 +182,7 @@ export async function startCoordinator(opts: StartCoordinatorOptions = {}): Prom
         runtimeAbort.signal,
       );
       await sendSupervisorResponse(firstFrame.id, response, comm, runtimeLogs);
+	logger.debug(`startCoordinator(opts=${opts}): response → ${response}`);
       if (response.type === "SucceedTask") {
         runtimeLogs.info("Task succeeded", { task_id: body.ti.task_id });
       }
@@ -203,6 +213,7 @@ export function createRuntimeAbort(
   const signalListeners = new Map<NodeJS.Signals, SignalListener>();
 
   const handleSignal = (signal: NodeJS.Signals): void => {
+	logger.debug(`>>> Entering handleSignal(signal=${signal})`);
     if (disposed) return;
     if (controller.signal.aborted) {
       logs?.warning("Additional abort signal received", { signal });
@@ -221,6 +232,7 @@ export function createRuntimeAbort(
       });
       exitProcess(ABORT_FORCE_EXIT_CODE);
     }, ABORT_GRACE_PERIOD_MS);
+	logger.debug(`<<< Exiting handleSignal(signal=${signal})`);
   };
 
   for (const signal of ABORT_SIGNALS) {
@@ -360,13 +372,17 @@ function buildFailureResponse(
 
 function responseType(body: unknown): string {
   if (body && typeof body === "object" && "type" in body) {
+	logger.debug(`>>> Entering responseType(body=${body})`);
     const type = (body as { type?: unknown }).type;
+	logger.debug(`<<< Exiting responseType(body=${body})`);
     if (typeof type === "string") return type;
   }
   return "unknown";
 }
 
 function buildContext(details: StartupDetails, signal: AbortSignal): TaskContext {
+logger.debug(`>>> Entering buildContext(details=${details},signal=${signal})`);
+logger.debug(`<<< Exiting buildContext(details=${details},signal=${signal})`);
   return {
     dagId: details.ti.dag_id,
     taskId: details.ti.task_id,

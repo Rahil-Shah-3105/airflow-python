@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,10 +25,13 @@ import { toaster } from "src/components/ui";
 import { createErrorToaster } from "src/utils";
 
 export const useDeletePool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useDeletePool(onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation(["common", "admin"]);
+logger.debug(`useDeletePool(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -36,9 +40,11 @@ export const useDeletePool = ({ onSuccessConfirm }: { onSuccessConfirm: () => vo
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [usePoolServiceGetPoolsKey],
     });
@@ -54,8 +60,10 @@ export const useDeletePool = ({ onSuccessConfirm }: { onSuccessConfirm: () => vo
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
+logger.debug(`<<< Exiting useDeletePool(onSuccessConfirm=${onSuccessConfirm})`);
   return usePoolServiceDeletePool({
     onError,
     onSuccess,

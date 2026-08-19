@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,8 +31,10 @@ type Props = {
 };
 
 export const ConfirmationModal = ({ children, header, onConfirm, onOpenChange, open }: Props) => {
+logger.debug(`>>> Entering ConfirmationModal(children=${children},header=${header},onConfirm=${onConfirm},onOpenChange=${onOpenChange},open=${open})`);
   const { t: translate } = useTranslation("common");
 
+logger.debug(`<<< Exiting ConfirmationModal(children=${children},header=${header},onConfirm=${onConfirm},onOpenChange=${onOpenChange},open=${open})`);
   return (
     <Dialog.Root
       data-testid="confirmation-modal"

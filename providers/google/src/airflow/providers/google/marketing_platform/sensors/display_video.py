@@ -26,6 +26,7 @@ from airflow.providers.google.marketing_platform.hooks.display_video import Goog
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360GetSDFDownloadOperationSensor(BaseSensorOperator):
@@ -75,15 +76,24 @@ class GoogleDisplayVideo360GetSDFDownloadOperationSensor(BaseSensorOperator):
         self.impersonation_chain = impersonation_chain
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = GoogleDisplayVideo360Hook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
         operation = hook.get_sdf_download_operation(operation_name=self.operation_name)
+        log.debug("poke(context=%s): operation → %s", context, operation)
+        log.debug("poke(self=%s,context=%s): operation → %s", self, context, operation)
         if "error" in operation:
             message = f"The operation finished in error with {operation['error']}"
             raise AirflowException(message)
         if operation and operation.get("done"):
             return True
+            log.debug("poke(context=%s): message → %s", context, message)
         return False

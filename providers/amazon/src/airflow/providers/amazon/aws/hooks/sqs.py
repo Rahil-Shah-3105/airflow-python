@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 class SqsHook(AwsBaseHook):
@@ -37,8 +39,10 @@ class SqsHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "sqs"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def create_queue(self, queue_name: str, attributes: dict | None = None) -> dict:
         """
@@ -51,10 +55,13 @@ class SqsHook(AwsBaseHook):
         :param attributes: additional attributes for the queue (default: None)
         :return: dict with the information about the queue.
         """
+        log.debug(">>> Entering create_queue(queue_name=%s,attributes=%s)", queue_name, attributes)
         self.log.debug("Creating SQS queue %s with attributes %s", queue_name, attributes)
         safe_attributes = {k: str(v) for k, v in (attributes or {}).items()}
+        log.debug("create_queue(self=%s,queue_name=%s,attributes=%s): safe_attributes → %s", self, queue_name, attributes, safe_attributes)
         result = self.get_conn().create_queue(QueueName=queue_name, Attributes=safe_attributes or {})
         self.log.debug("Created SQS queue %s, response: %s", queue_name, result.get("QueueUrl"))
+        log.debug("<<< Exiting create_queue(queue_name=%s,attributes=%s)", queue_name, attributes)
         return result
 
     @staticmethod

@@ -30,41 +30,54 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_args():
+    logger.debug(">>> Entering parse_args()")
     parser = argparse.ArgumentParser(description="Check forbidden import patterns in Python files.")
+    logger.debug("parse_args(): parser → %s", parser)
     parser.add_argument("files", nargs="+", type=Path, help="Python source files to check.")
     parser.add_argument(
         "--pattern",
         required=True,
         help="Regular expression pattern to match forbidden imports (e.g., '^airflow\\.kubernetes').",
     )
+    logger.debug("parse_args(): required → %s", required)
     parser.add_argument(
         "--message", required=True, help="Error message to show when a forbidden import is found."
     )
+    logger.debug("parse_args(): help → %s", help)
     parser.add_argument(
         "--only_top_level", action="store_true", help="If set, only top-level imports will be analyzed."
     )
+    logger.debug("<<< Exiting parse_args()")
     return parser.parse_args()
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     args = parse_args()
+    logger.debug("main(): args → %s", args)
     errors: list[str] = []
 
     try:
         pattern = re.compile(args.pattern)
+        logger.debug("main(): pattern → %s", pattern)
     except re.error as e:
         console.print(f"[red]Invalid regex pattern:[/] {e}")
         return 2
 
     for path in args.files:
         import_count = 0
+        logger.debug("main(): import_count → %s", import_count)
         local_error_count = 0
+        logger.debug("main(): local_error_count → %s", local_error_count)
 
         try:
             imports = get_imports_from_file(path, only_top_level=args.only_top_level)
+            logger.debug("main(): imports → %s", imports)
         except Exception as e:
             console.print(f"[red]Failed to parse {path}: {e}[/]")
             return 2
@@ -86,6 +99,7 @@ def main() -> int:
         return 1
 
     console.print("[green]All good!")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

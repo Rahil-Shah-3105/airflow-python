@@ -16,6 +16,7 @@
 // under the License.
 
 package genmodels
+import logritelog "log"
 
 import (
 	"testing"
@@ -36,6 +37,7 @@ func ptr[T any](v T) *T { return &v }
 // seeded and an omitted key decodes to nil, the natural "absent".
 
 func TestTaskInstanceDecodeMsgpack_SeedsDefaults(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskInstanceDecodeMsgpack_SeedsDefaults(t=%v)", t)
 	tests := []struct {
 		name         string
 		wire         map[string]any
@@ -81,6 +83,7 @@ func TestTaskInstanceDecodeMsgpack_SeedsDefaults(t *testing.T) {
 			assert.Equal(t, tc.wantQueue, ti.Queue)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestTaskInstanceDecodeMsgpack_SeedsDefaults(t=%v)", t)
 }
 
 // A nested struct that owns a generated DecodeMsgpack still seeds its defaults:
@@ -88,6 +91,7 @@ func TestTaskInstanceDecodeMsgpack_SeedsDefaults(t *testing.T) {
 // TaskInstance queue = "default" even when the wire omits it. The pointer-widened
 // map_index is not seeded and stays nil.
 func TestStartupDetailsDecodeMsgpack_SeedsNestedTaskInstanceDefault(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestStartupDetailsDecodeMsgpack_SeedsNestedTaskInstanceDefault(t=%v)", t)
 	wire := map[string]any{
 		"bundle_info":        map[string]any{},
 		"dag_rel_path":       "dag.py",
@@ -109,6 +113,7 @@ func TestStartupDetailsDecodeMsgpack_SeedsNestedTaskInstanceDefault(t *testing.T
 	require.NoError(t, msgpack.Unmarshal(raw, &sd))
 	assert.Equal(t, "default", sd.TI.Queue)
 	assert.Nil(t, sd.TI.MapIndex)
+	logritelog.Default().Printf("<<< Exiting TestStartupDetailsDecodeMsgpack_SeedsNestedTaskInstanceDefault(t=%v)", t)
 }
 
 // PreviousTIResponse.map_index is a nullable scalar generated as interface{}
@@ -117,6 +122,7 @@ func TestStartupDetailsDecodeMsgpack_SeedsNestedTaskInstanceDefault(t *testing.T
 // instead of decoding to nil; the pointer field routes through the pointee's
 // generated decoder.
 func TestPreviousTIResultDecodeMsgpack_SeedsNestedMapIndexDefault(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestPreviousTIResultDecodeMsgpack_SeedsNestedMapIndexDefault(t=%v)", t)
 	tests := []struct {
 		name string
 		ti   map[string]any
@@ -151,11 +157,13 @@ func TestPreviousTIResultDecodeMsgpack_SeedsNestedMapIndexDefault(t *testing.T) 
 			assert.EqualValues(t, tc.want, result.TaskInstance.MapIndex)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestPreviousTIResultDecodeMsgpack_SeedsNestedMapIndexDefault(t=%v)", t)
 }
 
 // Nullable scalars generated as interface{} have a nil Go zero, so the generator
 // seeds even string and bool defaults to keep them distinct from "absent".
 func TestInterfaceScalarDefaultsAreSeeded(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestInterfaceScalarDefaultsAreSeeded(t=%v)", t)
 	t.Run("interface{} string state seeds when omitted", func(t *testing.T) {
 		raw, err := msgpack.Marshal(map[string]any{})
 		require.NoError(t, err)
@@ -170,12 +178,14 @@ func TestInterfaceScalarDefaultsAreSeeded(t *testing.T) {
 		require.NoError(t, msgpack.Unmarshal(raw, &msg))
 		assert.Equal(t, true, msg.IsFailureCallback)
 	})
+	logritelog.Default().Printf("<<< Exiting TestInterfaceScalarDefaultsAreSeeded(t=%v)", t)
 }
 
 // A nullable defaulted field decodes to nil for both an explicit null and an
 // absent key, so the default must seed only on absence and leave an explicit
 // null as nil.
 func TestNullableDefault_ExplicitNullPreservedNotSeeded(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestNullableDefault_ExplicitNullPreservedNotSeeded(t=%v)", t)
 	t.Run("DagRunResult clear_number: explicit null stays nil", func(t *testing.T) {
 		raw, err := msgpack.Marshal(map[string]any{"clear_number": nil})
 		require.NoError(t, err)
@@ -204,10 +214,12 @@ func TestNullableDefault_ExplicitNullPreservedNotSeeded(t *testing.T) {
 		require.NoError(t, msgpack.Unmarshal(raw, &msg))
 		assert.EqualValues(t, 0, msg.ClearNumber)
 	})
+	logritelog.Default().Printf("<<< Exiting TestNullableDefault_ExplicitNullPreservedNotSeeded(t=%v)", t)
 }
 
 // A named enum field (string-based) is seeded through a type conversion.
 func TestEmailRequestDecodeMsgpack_SeedsEnumDefault(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEmailRequestDecodeMsgpack_SeedsEnumDefault(t=%v)", t)
 	tests := []struct {
 		name string
 		wire map[string]any
@@ -233,9 +245,11 @@ func TestEmailRequestDecodeMsgpack_SeedsEnumDefault(t *testing.T) {
 			assert.Equal(t, tc.want, msg.EmailType)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestEmailRequestDecodeMsgpack_SeedsEnumDefault(t=%v)", t)
 }
 
 func TestGetAssetEventByAssetDecode_AscendingPointer(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestGetAssetEventByAssetDecode_AscendingPointer(t=%v)", t)
 	tests := []struct {
 		name string
 		wire map[string]any
@@ -261,11 +275,13 @@ func TestGetAssetEventByAssetDecode_AscendingPointer(t *testing.T) {
 			assert.Equal(t, tc.want, msg.Ascending)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestGetAssetEventByAssetDecode_AscendingPointer(t=%v)", t)
 }
 
 // Ascending has schema default true, so a plain bool + ,omitempty would drop an
 // explicit false on encode and the supervisor would sort ascending anyway.
 func TestGetAssetEventByAssetEncode_AscendingPointerPreservesExplicitFalse(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestGetAssetEventByAssetEncode_AscendingPointerPreservesExplicitFalse(t=%v)", t)
 	tests := []struct {
 		name      string
 		ascending *bool
@@ -305,6 +321,7 @@ func TestGetAssetEventByAssetEncode_AscendingPointerPreservesExplicitFalse(t *te
 			}
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestGetAssetEventByAssetEncode_AscendingPointerPreservesExplicitFalse(t=%v)", t)
 }
 
 // A concrete int + ,omitempty drops an explicit 0 on encode, so the supervisor
@@ -313,6 +330,7 @@ func TestGetAssetEventByAssetEncode_AscendingPointerPreservesExplicitFalse(t *te
 // while still encoding an explicit 0; this is the outbound counterpart to the
 // inbound default seeding.
 func TestGetPreviousTIEncode_MapIndexPointerPreservesExplicitZero(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestGetPreviousTIEncode_MapIndexPointerPreservesExplicitZero(t=%v)", t)
 	tests := []struct {
 		name      string
 		mapIndex  *int
@@ -340,6 +358,7 @@ func TestGetPreviousTIEncode_MapIndexPointerPreservesExplicitZero(t *testing.T) 
 			require.NoError(t, err)
 			var wire map[string]any
 			require.NoError(t, msgpack.Unmarshal(raw, &wire))
+			slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 			v, ok := wire["map_index"]
 			assert.Equal(t, tc.wantKey, ok)
 			if tc.wantKey {
@@ -347,4 +366,5 @@ func TestGetPreviousTIEncode_MapIndexPointerPreservesExplicitZero(t *testing.T) 
 			}
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestGetPreviousTIEncode_MapIndexPointerPreservesExplicitZero(t=%v)", t)
 }

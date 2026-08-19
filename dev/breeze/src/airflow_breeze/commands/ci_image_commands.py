@@ -119,29 +119,46 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from airflow_breeze.params.shell_params import ShellParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
     cls=BreezeGroup, name="ci-image", help="Tools that developers can use to manually manage CI images"
 )
 def ci_image_group():
+    logger.debug(">>> Entering ci_image_group()")
     pass
+    logger.debug("<<< Exiting ci_image_group()")
 
 
 def check_if_image_building_is_needed(ci_image_params: BuildCiParams, output: Output | None) -> bool:
     """Starts building attempt. Returns false if we should not continue"""
+    logger.debug(">>> Entering check_if_image_building_is_needed(ci_image_params=%s,output=%s)", ci_image_params, output)
     result = run_command(
+    logger.debug("check_if_image_building_is_needed(ci_image_params=%s,output=%s): result → %s", ci_image_params, output, result)
         ["docker", "inspect", ci_image_params.airflow_image_name],
         capture_output=True,
         text=True,
         check=False,
         output=output,
     )
+    logger.debug("check_if_image_building_is_needed(ci_image_params=%s,output=%s): capture_output → %s", ci_image_params, output, capture_output)
+    logger.debug("check_if_image_building_is_needed(ci_image_params=%s,output=%s): text → %s", ci_image_params, output, text)
+    logger.debug("check_if_image_building_is_needed(ci_image_params=%s,output=%s): check → %s", ci_image_params, output, check)
     if result.returncode != 0:
         return True
     if not ci_image_params.force_build and not ci_image_params.upgrade_to_newer_dependencies:
         if not should_we_run_the_build(build_ci_params=ci_image_params):
+            logger.debug(">>> Entering should_we_run_the_build(build_ci_params=%s)", build_ci_params)
+            logger.debug("should_we_run_the_build(build_ci_params=%s): skip_provider_dependencies_check → %s", build_ci_params, skip_provider_dependencies_check)
+            logger.debug("should_we_run_the_build(build_ci_params=%s): md5sum_cache_dir → %s", build_ci_params, md5sum_cache_dir)
+            logger.debug("should_we_run_the_build(build_ci_params=%s): default_answer → %s", build_ci_params, default_answer)
+            logger.info("should_we_run_the_build(build_ci_params=%s): timeout → %s", build_ci_params, timeout)
+            logger.debug("should_we_run_the_build(build_ci_params=%s): message → %s", build_ci_params, message)
+            logger.debug("<<< Exiting should_we_run_the_build(build_ci_params=%s)", build_ci_params)
             return False
+    logger.debug("<<< Exiting check_if_image_building_is_needed(ci_image_params=%s,output=%s)", ci_image_params, output)
     return True
 
 
@@ -183,16 +200,23 @@ def run_build_in_parallel(
 
 
 def prepare_for_building_ci_image(params: BuildCiParams):
+    logger.debug(">>> Entering prepare_for_building_ci_image(params=%s)", params)
     check_if_image_building_is_needed(params, output=None)
     make_sure_builder_configured(params=params)
+    logger.debug("<<< Exiting prepare_for_building_ci_image(params=%s)", params)
 
 
 def kill_process_group(build_process_group_id: int):
+    logger.debug(">>> Entering kill_process_group(build_process_group_id=%s)", build_process_group_id)
     with contextlib.suppress(OSError):
+        logger.error("Exception in kill_process_group(build_process_group_id=%s)", build_process_group_id, exc_info=True)
         os.killpg(build_process_group_id, signal.SIGTERM)
+        logger.debug("<<< Exiting kill_process_group(build_process_group_id=%s)", build_process_group_id)
 
 
 def get_exitcode(status: int) -> int:
+    logger.debug(">>> Entering get_exitcode(status=%s)", status)
+    logger.debug("<<< Exiting get_exitcode(status=%s)", status)
     return os.waitstatus_to_exitcode(status)
 
 
@@ -315,14 +339,18 @@ def build(
     """Build CI image. Include building multiple images for all python versions."""
 
     def run_build(ci_image_params: BuildCiParams) -> None:
+        logger.debug(">>> Entering run_build(ci_image_params=%s)", ci_image_params)
         return_code, info = run_build_ci_image(
             ci_image_params=ci_image_params,
             param_description=ci_image_params.python + ":" + ci_image_params.platform,
             output=None,
         )
+        logger.debug("run_build(ci_image_params=%s): param_description → %s", ci_image_params, param_description)
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
+            logger.debug("run_build(ci_image_params=%s): output → %s", ci_image_params, output)
             sys.exit(return_code)
+            logger.debug("<<< Exiting run_build(ci_image_params=%s)", ci_image_params)
 
     perform_environment_checks()
     check_remote_ghcr_io_commands()
@@ -723,6 +751,7 @@ def should_we_run_the_build(build_ci_params: BuildCiParams) -> bool:
 
     :param build_ci_params: parameters for the build
     """
+    logger.debug(">>> Entering should_we_run_the_build(build_ci_params=%s)", build_ci_params)
     # We import those locally so that click autocomplete works
     from inputimeout import TimeoutOccurred
 
@@ -870,6 +899,12 @@ def rebuild_or_pull_ci_image_if_needed(command_params: ShellParams | BuildCiPara
 
     :param command_params: parameters of the command to execute
     """
+    logger.debug(">>> Entering rebuild_or_pull_ci_image_if_needed(command_params=%s)", command_params)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): docker_host → %s", command_params, docker_host)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): github_repository → %s", command_params, github_repository)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): force_build → %s", command_params, force_build)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): builder → %s", command_params, builder)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): ci_image_params → %s", command_params, ci_image_params)
     build_ci_image_check_cache = Path(
         BUILD_CACHE_PATH, command_params.airflow_branch, f".built_{command_params.python}"
     )
@@ -888,6 +923,11 @@ def rebuild_or_pull_ci_image_if_needed(command_params: ShellParams | BuildCiPara
         # accidentally upgrading dependencies on CI
         upgrade_on_failure=not os.environ.get("CI", ""),
     )
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): platform → %s", command_params, platform)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): python → %s", command_params, python)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): skip_image_upgrade_check → %s", command_params, skip_image_upgrade_check)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): skip_provider_dependencies_check → %s", command_params, skip_provider_dependencies_check)
+    logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): upgrade_to_newer_dependencies → %s", command_params, upgrade_to_newer_dependencies)
     if build_ci_image_check_cache.exists():
         if get_verbose():
             console_print(f"[info]{command_params.image_type} image already built locally.[/]")
@@ -896,18 +936,23 @@ def rebuild_or_pull_ci_image_if_needed(command_params: ShellParams | BuildCiPara
             f"[warning]{command_params.image_type} image for Python {command_params.python} "
             f"was never built locally or was deleted. Forcing build.[/]"
         )
+        logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): warn_image_upgrade_needed → %s", command_params, warn_image_upgrade_needed)
         ci_image_params.force_build = True
     if check_if_image_building_is_needed(
         ci_image_params=ci_image_params,
         output=None,
     ):
+        logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): upgrade_on_failure → %s", command_params, upgrade_on_failure)
         return_code, info = run_build_ci_image(
             ci_image_params=ci_image_params, param_description=ci_image_params.python, output=None
         )
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
+            logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): output → %s", command_params, output)
+            logger.debug("rebuild_or_pull_ci_image_if_needed(command_params=%s): ci_image_params.force_build → %s", command_params, ci_image_params.force_build)
             sys.exit(return_code)
 
+            logger.debug("<<< Exiting rebuild_or_pull_ci_image_if_needed(command_params=%s)", command_params)
 
 @ci_image_group.command(name="export-mount-cache")
 @click.option(

@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import overload
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @overload
@@ -32,8 +34,10 @@ def from_datetime_to_zulu(dt: datetime | None) -> str | None:
     - This function assumes `dt` already represents UTC (e.g. tzinfo=UTC) and
       does not perform timezone conversion.
     """
+    autoapi_log.debug(">>> Entering from_datetime_to_zulu(dt=%s)", dt)
     if dt is None:
         return None
+    autoapi_log.debug("<<< Exiting from_datetime_to_zulu(dt=%s)", dt)
     return dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
@@ -48,6 +52,7 @@ def from_datetime_to_zulu_without_ms(dt: datetime | None) -> str | None:
     - If `dt` is None, return None (useful for optional fields in tests).
     - This function assumes `dt` already represents UTC and does not convert tz.
     """
+    autoapi_log.debug(">>> Entering from_datetime_to_zulu_without_ms(dt=%s)", dt)
     if dt is None:
         return None
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")

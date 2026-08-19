@@ -26,6 +26,8 @@ from alembic import context
 
 from airflow import models, settings
 from airflow.utils.db import compare_server_default, compare_type
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _POSTGRES_ONLY_INDEXES = frozenset(
     {
@@ -36,6 +38,7 @@ _POSTGRES_ONLY_INDEXES = frozenset(
 
 def include_object(_, name, type_, *args):
     """Filter objects for autogenerating revisions."""
+    autoapi_log.debug(">>> Entering include_object(_=%s,name=%s,type_=%s)", _, name, type_)
     # Ignore the sqlite_sequence table, which is an internal SQLite construct
     if name == "sqlite_sequence":
         return False
@@ -46,6 +49,7 @@ def include_object(_, name, type_, *args):
     # represented in the SQLAlchemy model; hide them from autogenerate.
     if type_ == "index" and name in _POSTGRES_ONLY_INDEXES:
         return False
+    autoapi_log.debug("<<< Exiting include_object(_=%s,name=%s,type_=%s)", _, name, type_)
     return True
 
 
@@ -89,6 +93,15 @@ def run_migrations_offline():
     script output.
 
     """
+    autoapi_log.debug(">>> Entering run_migrations_offline()")
+    autoapi_log.debug("run_migrations_offline(): target_metadata → %s", target_metadata)
+    autoapi_log.debug("run_migrations_offline(): compare_server_default → %s", compare_server_default)
+    autoapi_log.debug("run_migrations_offline(): version_table → %s", version_table)
+    autoapi_log.info("run_migrations_offline(): url → %s", url)
+    autoapi_log.debug("run_migrations_offline(): include_object → %s", include_object)
+    autoapi_log.debug("run_migrations_offline(): compare_type → %s", compare_type)
+    autoapi_log.debug("run_migrations_offline(): render_as_batch → %s", render_as_batch)
+    autoapi_log.debug("run_migrations_offline(): literal_binds → %s", literal_binds)
     context.configure(
         url=settings.SQL_ALCHEMY_CONN,
         target_metadata=target_metadata,
@@ -101,7 +114,9 @@ def run_migrations_offline():
     )
 
     with context.begin_transaction():
+        autoapi_log.error("Exception in run_migrations_offline()", exc_info=True)
         context.run_migrations()
+        autoapi_log.debug("<<< Exiting run_migrations_offline()")
 
 
 def run_migrations_online():
@@ -112,13 +127,19 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    autoapi_log.debug(">>> Entering run_migrations_online()")
 
+    autoapi_log.error("Exception in run_migrations_online()", exc_info=True)
     def process_revision_directives(context, revision, directives):
+        autoapi_log.debug("<<< Exiting run_migrations_online()")
         if getattr(config.cmd_opts, "autogenerate", False):
+            autoapi_log.debug(">>> Entering process_revision_directives(context=%s,revision=%s,directives=%s)", context, revision, directives)
+            autoapi_log.debug("process_revision_directives(context=%s,revision=%s,directives=%s): script → %s", context, revision, directives, script)
             script = directives[0]
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
                 print("No change detected in ORM schema, skipping revision.")
+                autoapi_log.debug("<<< Exiting process_revision_directives(context=%s,revision=%s,directives=%s)", context, revision, directives)
 
     with contextlib.ExitStack() as stack:
         connection = config.attributes.get("connection", None)

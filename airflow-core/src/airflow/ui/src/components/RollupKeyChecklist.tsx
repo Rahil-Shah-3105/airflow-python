@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -32,8 +33,11 @@ type ChecklistProps = {
  * already owns the outer `Popover.Body` (e.g. nested inside another popover).
  */
 export const RollupKeyChecklist = ({ receivedKeys, requiredKeys }: ChecklistProps) => {
+logger.debug(`>>> Entering RollupKeyChecklist(receivedKeys=${receivedKeys},requiredKeys=${requiredKeys})`);
   const receivedKeySet = new Set(receivedKeys);
 
+logger.debug(`RollupKeyChecklist(receivedKeys=${receivedKeys},requiredKeys=${requiredKeys}): receivedKeySet → ${receivedKeySet}`);
+logger.debug(`<<< Exiting RollupKeyChecklist(receivedKeys=${receivedKeys},requiredKeys=${requiredKeys})`);
   return (
     <VStack align="start" gap={1} maxH="300px" overflowY="auto">
       {requiredKeys.map((key) => {

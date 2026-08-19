@@ -34,6 +34,13 @@ internal object TaskResult {
     endDate: OffsetDateTime = OffsetDateTime.now(),
     taskOutlets: List<AssetProfile> = emptyList(),
     outletEvents: List<Map<String, Any?>> = emptyList(),
+	logger.debug(">>> Entering success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>)", endDate, taskOutlets, outletEvents)
+	logger.debug("success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>): it.state → {}", endDate, taskOutlets, outletEvents, it.state)
+	logger.debug("success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>): it.endDate → {}", endDate, taskOutlets, outletEvents, it.endDate)
+	logger.debug("success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>): it.taskOutlets → {}", endDate, taskOutlets, outletEvents, it.taskOutlets)
+	logger.debug("success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>): it.outletEvents → {}", endDate, taskOutlets, outletEvents, it.outletEvents)
+	logger.debug("success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>): it.renderedMapIndex → {}", endDate, taskOutlets, outletEvents, it.renderedMapIndex)
+  logger.debug("<<< Exiting success(endDate={},taskOutlets={},outletEvents={},renderedMapIndex=<redacted>)", endDate, taskOutlets, outletEvents)
     renderedMapIndex: String? = null,
   ) = SucceedTask().also {
     it.state = "success"
@@ -47,7 +54,11 @@ internal object TaskResult {
     endDate: OffsetDateTime = OffsetDateTime.now(),
     renderedMapIndex: String? = null,
   ) = RetryTask().also {
+	logger.debug(">>> Entering retry(endDate={},renderedMapIndex=<redacted>)", endDate)
+	logger.debug("retry(endDate={},renderedMapIndex=<redacted>): it.renderedMapIndex → {}", endDate, it.renderedMapIndex)
+  logger.debug("<<< Exiting retry(endDate={},renderedMapIndex=<redacted>)", endDate)
     it.endDate = endDate
+	logger.debug("retry(endDate={},renderedMapIndex=<redacted>): it.endDate → {}", endDate, it.endDate)
     it.renderedMapIndex = renderedMapIndex
   }
 
@@ -56,7 +67,12 @@ internal object TaskResult {
     endDate: OffsetDateTime = OffsetDateTime.now(),
     renderedMapIndex: String? = null,
   ) = TaskState().also {
+	logger.debug(">>> Entering of(state={},endDate={},renderedMapIndex=<redacted>)", state, endDate)
+	logger.debug("of(state={},endDate={},renderedMapIndex=<redacted>): it.endDate → {}", state, endDate, it.endDate)
+	logger.debug("of(state={},endDate={},renderedMapIndex=<redacted>): it.renderedMapIndex → {}", state, endDate, it.renderedMapIndex)
+  logger.debug("<<< Exiting of(state={},endDate={},renderedMapIndex=<redacted>)", state, endDate)
     it.state = state
+	logger.debug("of(state={},endDate={},renderedMapIndex=<redacted>): it.state → {}", state, endDate, it.state)
     it.endDate = endDate
     it.renderedMapIndex = renderedMapIndex
   }
@@ -70,7 +86,9 @@ internal object TaskRunner {
     request: StartupDetails,
     client: Client,
   ): Any {
+	logger.debug(">>> Entering runTask(bundle={},request={},client={})", bundle, request, client)
     val task = bundle.dags[request.ti.dagId]?.tasks[request.ti.taskId] ?: return TaskResult.of(TaskState.State.REMOVED)
+	logger.debug("<<< Exiting runTask(bundle={},request={},client={})", bundle, request, client)
     return try {
       task.getDeclaredConstructor().newInstance().execute(Context.from(request), client)
       TaskResult.success()
@@ -82,6 +100,7 @@ internal object TaskRunner {
       } else {
         TaskResult.of(TaskState.State.FAILED)
       }
+	logger.debug("<<< Exiting runTask(bundle={},request={},comm={})", bundle, request, comm)
     }
   }
 }

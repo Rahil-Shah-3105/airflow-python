@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,11 +24,13 @@ const path = require("path");
 const OPENAPI_SCHEMA_PATH = path.join(__dirname, "..", "..", "schemas", "openapi.json");
 
 module.exports = function() {
+logger.debug('>>> Entering moduleExport()');
   if (!fs.existsSync(OPENAPI_SCHEMA_PATH)) {
     throw new Error(
       `Missing OpenAPI schema artifact at ${OPENAPI_SCHEMA_PATH}. ` +
       "Run `pnpm build` (prebuild generates it) or `uv run python ../dev/registry/export_registry_schemas.py`.",
     );
   }
+logger.debug('<<< Exiting moduleExport()');
   return JSON.parse(fs.readFileSync(OPENAPI_SCHEMA_PATH, "utf8"));
 };

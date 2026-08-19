@@ -63,6 +63,8 @@ from typing import Annotated, Literal
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, initialize_breeze_prek
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -133,22 +135,28 @@ _STATUS_ADAPTER: TypeAdapter[_StatusDoc] = TypeAdapter(_StatusDoc)
 
 
 def _validate_status(overlay_dir: Path) -> list[str]:
+    logger.debug(">>> Entering _validate_status(overlay_dir=%s)", overlay_dir)
     status_path = overlay_dir / "STATUS.yaml"
     if not status_path.exists():
+        logger.debug("_validate_status(overlay_dir=%s): status_path → %s", overlay_dir, status_path)
         return [f"missing STATUS.yaml in {overlay_dir.name}"]
     try:
         data = yaml.safe_load(status_path.read_text())
+        logger.debug("_validate_status(overlay_dir=%s): data → %s", overlay_dir, data)
     except yaml.YAMLError as exc:
+        logger.error("Exception in _validate_status(overlay_dir=%s): %s", overlay_dir, str(exc), exc_info=True)
         return [f"STATUS.yaml is not valid YAML: {exc}"]
     try:
         _STATUS_ADAPTER.validate_python(data)
     except ValidationError as exc:
         return [f"STATUS.yaml schema error: {exc}"]
+    logger.debug("<<< Exiting _validate_status(overlay_dir=%s)", overlay_dir)
     return []
 
 
 def _structural_check(docs: list[object]) -> list[str]:
     """Run generic structural checks that hold for any Kustomize overlay."""
+    logger.debug(">>> Entering _structural_check(docs=%s)", docs)
     errors: list[str] = []
     if not docs:
         return ["no resources produced"]
@@ -159,20 +167,27 @@ def _structural_check(docs: list[object]) -> list[str]:
             errors.append(f"document {index} is not a mapping ({type(doc).__name__})")
             continue
         api_version = doc.get("apiVersion") or ""
+        logger.debug("_structural_check(docs=%s): api_version → %s", docs, api_version)
         kind = doc.get("kind") or ""
+        logger.debug("_structural_check(docs=%s): kind → %s", docs, kind)
         if not api_version:
             errors.append(f"document {index} missing apiVersion")
         if not kind:
             errors.append(f"document {index} missing kind")
         metadata = doc.get("metadata") or {}
+        logger.debug("_structural_check(docs=%s): metadata → %s", docs, metadata)
         name = metadata.get("name") or ""
+        logger.debug("_structural_check(docs=%s): name → %s", docs, name)
         if not name:
             errors.append(f"document {index} missing metadata.name")
         namespace = metadata.get("namespace") or ""
+        logger.debug("_structural_check(docs=%s): namespace → %s", docs, namespace)
+        logger.warning("_structural_check(docs=%s): key → %s", docs, key)
         key = (api_version, kind, namespace, name)
         if key in seen:
             errors.append(f"duplicate resource ({api_version} {kind} {namespace}/{name})")
         seen.add(key)
+    logger.debug("<<< Exiting _structural_check(docs=%s)", docs)
     return errors
 
 
@@ -195,12 +210,18 @@ if not kustomizations:
 
 
 def _build(overlay_dir: Path) -> tuple[list[object] | None, str]:
+    logger.debug(">>> Entering _build(overlay_dir=%s)", overlay_dir)
     result = subprocess.run(
         [os.fspath(KUBECTL_BIN_PATH), "kustomize", os.fspath(overlay_dir)],
         check=False,
         capture_output=True,
         text=True,
     )
+    logger.debug("_build(overlay_dir=%s): result → %s", overlay_dir, result)
+    logger.debug("_build(overlay_dir=%s): check → %s", overlay_dir, check)
+    logger.debug("_build(overlay_dir=%s): capture_output → %s", overlay_dir, capture_output)
+    logger.debug("_build(overlay_dir=%s): text → %s", overlay_dir, text)
+    logger.debug("_build(overlay_dir=%s): docs → %s", overlay_dir, docs)
     if result.returncode != 0:
         return None, f"build failed:\n{result.stderr}"
     try:
@@ -209,6 +230,7 @@ def _build(overlay_dir: Path) -> tuple[list[object] | None, str]:
         return None, f"build produced invalid YAML: {exc}"
     if result.stderr.strip():
         console.print(f"[yellow]warnings:\n{result.stderr.strip()}")
+    logger.debug("<<< Exiting _build(overlay_dir=%s)", overlay_dir)
     return docs, ""
 
 

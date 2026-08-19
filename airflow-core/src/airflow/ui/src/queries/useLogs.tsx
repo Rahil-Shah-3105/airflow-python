@@ -25,6 +25,7 @@ import innerText from "react-innertext";
 
 import { useTaskInstanceServiceGetLog } from "openapi/queries";
 import type { TaskInstanceResponse, TaskInstancesLogResponse } from "openapi/requests/types.gen";
+const logger = console;
 import {
   extractTIContext,
   renderStructuredLog,
@@ -222,14 +223,17 @@ const parseLogs = ({
 // Log truncation is performed in the frontend because the backend
 // does not support yet pagination / limits on logs reading endpoint
 const truncateData = (data: TaskInstancesLogResponse | undefined, limit?: number) => {
+logger.debug(`>>> Entering truncateData(data=${data},limit=${limit})`);
   if (!data?.content || limit === undefined || limit <= 0) {
     return data;
   }
 
   const streamingContent = parseStreamingLogContent(data);
+logger.debug(`truncateData(data=${data},limit=${limit}): streamingContent → ${streamingContent}`);
   const truncatedContent =
     streamingContent.length > limit ? streamingContent.slice(-limit) : streamingContent;
 
+logger.debug(`<<< Exiting truncateData(data=${data},limit=${limit})`);
   return {
     ...data,
     content: truncatedContent,
@@ -250,6 +254,7 @@ export const useLogs = (
   }: Props,
   options?: Omit<UseQueryOptions<TaskInstancesLogResponse>, "queryFn" | "queryKey">,
 ) => {
+logger.debug(`>>> Entering useLogs(accept=${accept},dagId=${dagId},limit=${limit},logLevelFilters=${logLevelFilters},showSource=${showSource},showTimestamp=${showTimestamp},sourceFilters=${sourceFilters},taskInstance=${taskInstance},tryNumber=${tryNumber},options=${options})`);
   const { t: translate } = useTranslation("common");
   const refetchInterval = useAutoRefresh({ dagId });
 
@@ -285,6 +290,7 @@ export const useLogs = (
     tryNumber,
   });
 
+logger.debug(`useLogs(accept=${accept},dagId=${dagId},limit=${limit},logLevelFilters=${logLevelFilters},showSource=${showSource},showTimestamp=${showTimestamp},sourceFilters=${sourceFilters},taskInstance=${taskInstance},tryNumber=${tryNumber},options=${options}): refetchInterval → ${refetchInterval}`);
   // Build a 1:1 searchable text array from parsedLogs so search indices align
   // with the rendered output. Each entry maps to exactly one line.
   const searchableText: Array<string> = (parsedData.parsedLogs ?? []).map((entry) => {
@@ -292,6 +298,7 @@ export const useLogs = (
       return entry.element;
     }
 
+logger.debug(`<<< Exiting useLogs(accept=${accept},dagId=${dagId},limit=${limit},logLevelFilters=${logLevelFilters},showSource=${showSource},showTimestamp=${showTimestamp},sourceFilters=${sourceFilters},taskInstance=${taskInstance},tryNumber=${tryNumber},options=${options})`);
     return entry.element ? innerText(entry.element) : "";
   });
 

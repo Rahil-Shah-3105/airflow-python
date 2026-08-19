@@ -48,16 +48,23 @@ class FTPHook(BaseHook):
 
     def __init__(self, ftp_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(ftp_conn_id=%s)", ftp_conn_id)
         self.ftp_conn_id = ftp_conn_id
+        logger.debug("__init__(self=%s,ftp_conn_id=%s): self.ftp_conn_id → %s", self, ftp_conn_id, self.ftp_conn_id)
         self.conn: ftplib.FTP | None = None
         self.encoding: str | None = None
+        logger.debug("<<< Exiting __init__(ftp_conn_id=%s)", ftp_conn_id)
 
     def __enter__(self):
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         if self.conn is not None:
             self.close_conn()
+            logger.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     def get_conn(self) -> ftplib.FTP:
         """Return an FTP connection object."""
@@ -81,12 +88,28 @@ class FTPHook(BaseHook):
                     self.conn.login(params.login, params.password)
             self.conn.set_pasv(pasv)
 
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(): pasv → %s", pasv)
+        logger.debug("get_conn(): params → %s", params)
+        logger.debug("get_conn(self=%s): params → %s", self, params)
+        logger.debug("get_conn(self=%s): pasv → %s", self, pasv)
+        logger.debug("get_conn(self=%s): encoding → %s", self, encoding)
+        logger.debug("get_conn(self=%s): self.encoding → %s", self, self.encoding)
+        logger.debug("get_conn(): context → %s", context)
+        logger.debug("get_conn(self=%s): context → %s", self, context)
+        logger.debug("get_conn(): self.conn → %s", self.conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("<<< Exiting get_conn()")
         return self.conn
 
     def close_conn(self):
         """Close the connection; an error will occur if the connection was never opened."""
+        logger.debug(">>> Entering close_conn()")
+        logger.debug("close_conn(self=%s): self.conn → %s", self, self.conn)
         conn = self.conn
+        logger.debug("close_conn(self=%s): conn → %s", self, conn)
         conn.quit()
+        logger.debug("<<< Exiting close_conn()")
         self.conn = None
 
     def describe_directory(self, path: str) -> dict:
@@ -104,7 +127,11 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to list
         """
+        logger.debug(">>> Entering list_directory(path=%s)", path)
         conn = self.get_conn()
+        logger.debug("list_directory(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.debug("list_directory(path=%s): conn → %s", path, conn)
+        logger.debug("<<< Exiting list_directory(path=%s)", path)
         return conn.nlst(path)
 
     def create_directory(self, path: str) -> None:
@@ -113,8 +140,12 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to create
         """
+        logger.debug(">>> Entering create_directory(path=%s)", path)
         conn = self.get_conn()
+        logger.debug("create_directory(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.debug("create_directory(path=%s): conn → %s", path, conn)
         conn.mkd(path)
+        logger.debug("<<< Exiting create_directory(path=%s)", path)
 
     def delete_directory(self, path: str) -> None:
         """
@@ -122,8 +153,12 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote directory to delete
         """
+        logger.debug(">>> Entering delete_directory(path=%s)", path)
         conn = self.get_conn()
+        logger.debug("delete_directory(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.debug("delete_directory(path=%s): conn → %s", path, conn)
         conn.rmd(path)
+        logger.debug("<<< Exiting delete_directory(path=%s)", path)
 
     def retrieve_file(
         self,
@@ -244,8 +279,14 @@ class FTPHook(BaseHook):
 
         :param path: full path to the remote file
         """
+        logger.debug(">>> Entering delete_file(path=%s)", path)
+        import time; __log_start = time.time()
         conn = self.get_conn()
+        logger.debug("delete_file(path=%s): conn → %s", path, conn)
         conn.delete(path)
+        logger.debug("<<< Exiting delete_file(path=%s)", path)
+        logger.debug("delete_file(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.info("delete_file(path)=%s: delete operation took %s ms", path, int((time.time() - __log_start) * 1000))
 
     def rename(self, from_name: str, to_name: str) -> str:
         """
@@ -254,7 +295,11 @@ class FTPHook(BaseHook):
         :param from_name: rename file from name
         :param to_name: rename file to name
         """
+        logger.debug(">>> Entering rename(from_name=%s,to_name=%s)", from_name, to_name)
         conn = self.get_conn()
+        logger.debug("rename(self=%s,from_name=%s,to_name=%s): conn → %s", self, from_name, to_name, conn)
+        logger.debug("rename(from_name=%s,to_name=%s): conn → %s", from_name, to_name, conn)
+        logger.debug("<<< Exiting rename(from_name=%s,to_name=%s)", from_name, to_name)
         return conn.rename(from_name, to_name)
 
     def get_mod_time(self, path: str) -> datetime.datetime:
@@ -263,13 +308,21 @@ class FTPHook(BaseHook):
 
         :param path: remote file path
         """
+        logger.debug(">>> Entering get_mod_time(path=%s)", path)
         conn = self.get_conn()
+        logger.debug("get_mod_time(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.debug("get_mod_time(path=%s): conn → %s", path, conn)
         ftp_mdtm = conn.sendcmd("MDTM " + path)
+        logger.debug("get_mod_time(self=%s,path=%s): ftp_mdtm → %s", self, path, ftp_mdtm)
+        logger.debug("get_mod_time(path=%s): ftp_mdtm → %s", path, ftp_mdtm)
         time_val = ftp_mdtm[4:]
+        logger.debug("get_mod_time(self=%s,path=%s): time_val → %s", self, path, time_val)
         # time_val optionally has microseconds
         try:
             return datetime.datetime.strptime(time_val, "%Y%m%d%H%M%S.%f")
         except ValueError:
+            logger.error("Exception in get_mod_time(path=%s)", path, exc_info=True)
+            logger.debug("<<< Exiting get_mod_time(path=%s)", path)
             return datetime.datetime.strptime(time_val, "%Y%m%d%H%M%S")
 
     def get_size(self, path: str) -> int | None:
@@ -278,17 +331,28 @@ class FTPHook(BaseHook):
 
         :param path: remote file path
         """
+        logger.debug(">>> Entering get_size(path=%s)", path)
         conn = self.get_conn()
+        logger.debug("get_size(self=%s,path=%s): conn → %s", self, path, conn)
+        logger.debug("get_size(path=%s): conn → %s", path, conn)
         size = conn.size(path)
+        logger.debug("get_size(self=%s,path=%s): size → %s", self, path, size)
+        logger.debug("get_size(path=%s): size → %s", path, size)
+        logger.debug("<<< Exiting get_size(path=%s)", path)
         return int(size) if size else None
 
     def test_connection(self) -> tuple[bool, str]:
         """Test the FTP connection by calling path with directory."""
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("test_connection(): conn → %s", conn)
+        logger.debug("test_connection(self=%s): conn → %s", self, conn)
         try:
             conn = self.get_conn()
             conn.pwd
             return True, "Connection successfully tested"
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)
 
 

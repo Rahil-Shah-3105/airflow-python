@@ -25,6 +25,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SqlSensor(BaseSensorOperator):
@@ -85,27 +87,38 @@ class SqlSensor(BaseSensorOperator):
         super().__init__(**kwargs)
 
     def _get_hook(self) -> DbApiHook:
+        log.debug(">>> Entering _get_hook()")
         conn = BaseHook.get_connection(self.conn_id)
+        log.debug("_get_hook(): conn → %s", conn)
+        log.debug("_get_hook(self=%s): conn → %s", self, conn)
         hook = conn.get_hook(hook_params=self.hook_params)
+        log.debug("_get_hook(self=%s): hook → %s", self, hook)
         if not isinstance(hook, DbApiHook):
             raise AirflowException(
                 f"The connection type is not supported by {self.__class__.__name__}. "
                 f"The associated hook should be a subclass of `DbApiHook`. Got {hook.__class__.__name__}"
             )
+            log.debug("_get_hook(): hook → %s", hook)
+        log.debug("<<< Exiting _get_hook()")
         return hook
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = self._get_hook()
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
 
         self.log.info("Poking: %s (with parameters %s)", self.sql, self.parameters)
         records = hook.get_records(self.sql, self.parameters)
+        log.debug("poke(self=%s,context=%s): records → %s", self, context, records)
         if not records:
             if self.fail_on_empty:
                 message = "No rows returned, raising as per fail_on_empty flag"
+                log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
                 raise AirflowException(message)
             return False
 
         condition = self.selector(records[0])
+        log.debug("poke(self=%s,context=%s): condition → %s", self, context, condition)
         if self.failure is not None:
             if callable(self.failure):
                 if self.failure(condition):
@@ -120,4 +133,5 @@ class SqlSensor(BaseSensorOperator):
                 return self.success(condition)
             message = f"self.success is present, but not callable -> {self.success}"
             raise AirflowException(message)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return bool(condition)

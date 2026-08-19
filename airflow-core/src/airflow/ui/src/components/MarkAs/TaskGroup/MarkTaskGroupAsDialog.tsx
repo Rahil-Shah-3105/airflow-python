@@ -27,6 +27,7 @@ import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
 import { Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { usePatchTaskGroup } from "src/queries/usePatchTaskGroup";
 import { usePatchTaskGroupDryRun } from "src/queries/usePatchTaskGroupDryRun";
 
@@ -38,6 +39,7 @@ type Props = {
 };
 
 const MarkTaskGroupAsDialog = ({ groupTaskInstance, onClose, open, state }: Props) => {
+logger.debug(`>>> Entering MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state})`);
   const { dagId = "", runId = "" } = useParams();
   const groupId = groupTaskInstance.task_id;
   const { t: translate } = useTranslation();
@@ -45,9 +47,13 @@ const MarkTaskGroupAsDialog = ({ groupTaskInstance, onClose, open, state }: Prop
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>([]);
 
   const past = selectedOptions.includes("past");
+logger.debug(`MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state}): downstream → ${downstream}`);
 
   const [note, setNote] = useState<string | null>(null);
 
@@ -58,8 +64,10 @@ const MarkTaskGroupAsDialog = ({ groupTaskInstance, onClose, open, state }: Prop
   }, [open]);
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(null);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
   const { isPending, mutate } = usePatchTaskGroup({
@@ -91,6 +99,7 @@ const MarkTaskGroupAsDialog = ({ groupTaskInstance, onClose, open, state }: Prop
     total_entries: 0,
   };
 
+logger.debug(`<<< Exiting MarkTaskGroupAsDialog(groupTaskInstance=${groupTaskInstance},onClose=${onClose},open=${open},state=${state})`);
   return (
     <Dialog.Root
       lazyMount

@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { ReactNode } from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 
@@ -32,8 +33,10 @@ import { TogglePause } from "src/components/TogglePause";
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const DagBreadcrumb = () => {
+logger.debug('>>> Entering DagBreadcrumb()');
   const { t: translate } = useTranslation();
   const { dagId = "", groupId, mapIndex = "-1", runId, taskId } = useParams();
+logger.debug(`DagBreadcrumb(): dagId → ${dagId}`);
   const refetchInterval = useAutoRefresh({ dagId });
   const parsedMapIndex = parseInt(mapIndex, 10);
 
@@ -53,6 +56,7 @@ export const DagBreadcrumb = () => {
     },
   );
 
+logger.debug(`DagBreadcrumb(): refetchInterval → ${refetchInterval}`);
   const { data: task } = useTaskServiceGetTask({ dagId, taskId }, undefined, { enabled: Boolean(taskId) });
 
   const { data: mappedTaskInstance } = useTaskInstanceServiceGetMappedTaskInstance(
@@ -140,5 +144,6 @@ export const DagBreadcrumb = () => {
     });
   }
 
+logger.debug('<<< Exiting DagBreadcrumb()');
   return <BreadcrumbStats links={links} />;
 };

@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class JobStatus(Enum):
@@ -83,7 +85,9 @@ class GlacierJobOperationSensor(AwsBaseSensor[GlacierHook]):
         self.mode = mode
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.hook.describe_job(vault_name=self.vault_name, job_id=self.job_id)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
 
         if response["StatusCode"] == JobStatus.SUCCEEDED.value:
             self.log.info("Job status: %s, code status: %s", response["Action"], response["StatusCode"])
@@ -92,6 +96,7 @@ class GlacierJobOperationSensor(AwsBaseSensor[GlacierHook]):
         if response["StatusCode"] == JobStatus.IN_PROGRESS.value:
             self.log.info("Processing...")
             self.log.warning("Code status: %s", response["StatusCode"])
+            log.debug("<<< Exiting poke(context=%s)", context)
             return False
         raise AirflowException(
             f"Sensor failed. Job status: {response['Action']}, code status: {response['StatusCode']}"

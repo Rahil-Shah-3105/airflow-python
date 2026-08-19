@@ -27,6 +27,8 @@ if AIRFLOW_V_3_0_PLUS:
     from airflow.triggers.base import BaseEventTrigger
 else:
     from airflow.triggers.base import BaseTrigger as BaseEventTrigger  # type: ignore
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AwaitMessageTrigger(BaseEventTrigger):
@@ -62,6 +64,7 @@ class AwaitMessageTrigger(BaseEventTrigger):
         self.open_options = open_options
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -71,10 +74,15 @@ class AwaitMessageTrigger(BaseEventTrigger):
                 "open_options": self.open_options,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self):
+        logger.debug(">>> Entering run()")
         event = await IBMMQHook(self.mq_conn_id, open_options=self.open_options).aconsume(
             queue_name=self.queue_name,
             poll_interval=self.poll_interval,
         )
+        logger.debug("run(self=%s): event → %s", self, event)
+        logger.debug("<<< Exiting run()")
         yield TriggerEvent(event)
+        logger.debug("run(self=%s): queue_name → %s", self, queue_name)

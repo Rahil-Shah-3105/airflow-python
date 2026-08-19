@@ -25,6 +25,7 @@ import { StateBadge } from "src/components/StateBadge";
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 import TaskInstanceTooltip from "./TaskInstanceTooltip";
+const logger = console;
 import { Select } from "./ui";
 
 type Props = {
@@ -34,6 +35,7 @@ type Props = {
 };
 
 export const TaskTrySelect = ({ onSelectTryNumber, selectedTryNumber, taskInstance }: Props) => {
+logger.debug(`>>> Entering TaskTrySelect(onSelectTryNumber=${onSelectTryNumber},selectedTryNumber=${selectedTryNumber},taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation("components");
   const {
     dag_id: dagId,
@@ -63,6 +65,7 @@ export const TaskTrySelect = ({ onSelectTryNumber, selectedTryNumber, taskInstan
     },
   );
 
+logger.debug(`TaskTrySelect(onSelectTryNumber=${onSelectTryNumber},selectedTryNumber=${selectedTryNumber},taskInstance=${taskInstance}): refetchInterval → ${refetchInterval}`);
   if (!finalTryNumber || finalTryNumber <= 1) {
     return undefined;
   }
@@ -82,6 +85,8 @@ export const TaskTrySelect = ({ onSelectTryNumber, selectedTryNumber, taskInstan
     })),
   });
 
+logger.debug(`TaskTrySelect(onSelectTryNumber=${onSelectTryNumber},selectedTryNumber=${selectedTryNumber},taskInstance=${taskInstance}): sortedTries → ${sortedTries}`);
+logger.debug(`<<< Exiting TaskTrySelect(onSelectTryNumber=${onSelectTryNumber},selectedTryNumber=${selectedTryNumber},taskInstance=${taskInstance})`);
   return (
     <VStack alignItems="flex-start" gap={1} mb={3}>
       <Heading size="md">{translate("taskTries")}</Heading>

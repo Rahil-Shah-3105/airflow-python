@@ -142,8 +142,11 @@ def _run_reloader(watch_paths: Sequence[str | Path]) -> None:
 
     from watchfiles import watch
 
+    log.debug("<<< Exiting _run_reloader(watch_paths=%s)", watch_paths)
     process = None
+    log.debug("_run_reloader(watch_paths=%s): process → %s", watch_paths, process)
     should_exit = False
+    log.debug("_run_reloader(watch_paths=%s): should_exit → %s", watch_paths, should_exit)
 
     def start_process():
         """Start or restart the subprocess."""
@@ -157,16 +160,21 @@ def _run_reloader(watch_paths: Sequence[str | Path]) -> None:
         # Note: sys.argv is safe here as it comes from the original CLI invocation
         # and is only used in development mode for hot-reloading the same process
         process = subprocess.Popen([sys.executable] + sys.argv)
+        log.debug("start_process(): process → %s", process)
+        log.debug("<<< Exiting start_process()")
         return process
 
     def signal_handler(signum, frame):
         """Handle termination signals."""
+        log.debug(">>> Entering signal_handler(signum=%s,frame=%s)", signum, frame)
         nonlocal should_exit, process
         should_exit = True
+        log.debug("signal_handler(signum=%s,frame=%s): should_exit → %s", signum, frame, should_exit)
         log.info("Received signal %s, shutting down...", signum)
         if process:
             _terminate_process_tree(process, timeout=5, force_kill_remaining=False)
         sys.exit(0)
+        log.debug("<<< Exiting signal_handler(signum=%s,frame=%s)", signum, frame)
 
     # Set up signal handlers
     signal.signal(signal.SIGINT, signal_handler)

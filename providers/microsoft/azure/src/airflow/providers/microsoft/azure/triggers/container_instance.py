@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.microsoft.azure.hooks.container_instance import AzureContainerInstanceAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 TERMINAL_STATES = frozenset({"Terminated", "Succeeded", "Failed", "Unhealthy"})
 SUCCESS_STATES = frozenset({"Terminated", "Succeeded"})
@@ -52,6 +54,7 @@ class AzureContainerInstanceTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize trigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.microsoft.azure.triggers.container_instance.AzureContainerInstanceTrigger",
             {
@@ -61,23 +64,35 @@ class AzureContainerInstanceTrigger(BaseTrigger):
                 "polling_interval": self.polling_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll ACI until a terminal state is reached, then yield a TriggerEvent."""
+        logger.debug(">>> Entering run()")
         hook = AzureContainerInstanceAsyncHook(azure_conn_id=self.ci_conn_id)
+        logger.debug("run(self=%s): hook → %s", self, hook)
+        logger.debug("run(): hook → %s", hook)
         try:
             async with hook.get_async_conn() as client:
                 while True:
                     cg_state = await client.container_groups.get(self.resource_group, self.name)
+                    logger.debug("run(self=%s): cg_state → %s", self, cg_state)
+                    logger.debug("run(): cg_state → %s", cg_state)
                     instance_view = cg_state.containers[0].instance_view
+                    logger.debug("run(self=%s): instance_view → %s", self, instance_view)
 
                     if instance_view is not None:
                         c_state = instance_view.current_state
+                        logger.debug("run(self=%s): c_state → %s", self, c_state)
                         state = c_state.state
+                        logger.debug("run(self=%s): state → %s", self, state)
+                        logger.debug("run(): state → %s", state)
                         exit_code = c_state.exit_code
                         detail_status = c_state.detail_status
+                        logger.debug("run(self=%s): detail_status → %s", self, detail_status)
                     else:
                         prov = cg_state.provisioning_state
+                        logger.debug("run(self=%s): prov → %s", self, prov)
                         if prov in ("Failed", "Unhealthy"):
                             state = prov
                             exit_code = 1
@@ -112,10 +127,12 @@ class AzureContainerInstanceTrigger(BaseTrigger):
                                     ),
                                 }
                             )
+                        logger.debug("<<< Exiting run()")
                         return
 
                     await asyncio.sleep(self.polling_interval)
         except asyncio.CancelledError:
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
             raise
         except Exception as e:
             yield TriggerEvent(

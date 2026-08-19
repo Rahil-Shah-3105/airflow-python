@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.metastore_v1.types import Backup, MetadataImport, Service
     from google.cloud.metastore_v1.types.metastore import DatabaseDumpSpec, Restore
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class DataprocMetastoreHook(GoogleBaseHook):
@@ -42,6 +43,9 @@ class DataprocMetastoreHook(GoogleBaseHook):
 
     def get_dataproc_metastore_client(self) -> DataprocMetastoreClient:
         """Return DataprocMetastoreClient."""
+        log.debug(">>> Entering get_dataproc_metastore_client()")
+        log.debug("get_dataproc_metastore_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_dataproc_metastore_client()")
         return DataprocMetastoreClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -50,8 +54,12 @@ class DataprocMetastoreHook(GoogleBaseHook):
 
     def get_dataproc_metastore_client_v1beta(self):
         """Return DataprocMetastoreClient (from v1 beta)."""
+        log.debug(">>> Entering get_dataproc_metastore_client_v1beta()")
+        log.debug("get_dataproc_metastore_client_v1beta(self=%s): client_info → %s", self, client_info)
+        log.debug("get_dataproc_metastore_client_v1beta(self=%s): credentials → %s", self, credentials)
         from google.cloud.metastore_v1beta import DataprocMetastoreClient
 
+        log.debug("<<< Exiting get_dataproc_metastore_client_v1beta()")
         return DataprocMetastoreClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -60,6 +68,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
 
     def wait_for_operation(self, timeout: float | None, operation: Operation):
         """Wait for long-lasting operation to complete."""
+        log.debug(">>> Entering wait_for_operation(timeout=%s,operation=%s)", timeout, operation)
         self.log.info("Waiting for operation (timeout: %s seconds)", timeout)
 
         try:
@@ -69,6 +78,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
         except Exception as e:
             self.log.error("Operation failed: %s", str(e))
             error = operation.exception(timeout=timeout)
+            log.debug("wait_for_operation(self=%s,timeout=%s,operation=%s): error → %s", self, timeout, operation, error)
             raise AirflowException(f"Operation failed: {error}")
 
     @GoogleBaseHook.fallback_to_default_project_id

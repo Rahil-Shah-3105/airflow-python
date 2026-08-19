@@ -34,6 +34,7 @@ import { useClearTaskInstancesDryRun } from "src/queries/useClearTaskInstancesDr
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 import ClearTaskInstanceConfirmationDialog from "./ClearTaskInstanceConfirmationDialog";
+const logger = console;
 import { getRunOnLatestVersionState } from "./runOnLatestVersion";
 
 // Discriminated union: callers pass either `allMapped: true` together with
@@ -65,6 +66,7 @@ type Props = (
 // variables.
 /* eslint-disable react/destructuring-assignment */
 const ClearTaskInstanceDialog = (props: Props) => {
+logger.debug(`>>> Entering ClearTaskInstanceDialog(props=${props})`);
   const allMapped = props.allMapped === true;
   const dagId = props.allMapped ? props.dagId : props.taskInstance.dag_id;
   const dagRunId = props.allMapped ? props.dagRunId : props.taskInstance.dag_run_id;
@@ -80,10 +82,15 @@ const ClearTaskInstanceDialog = (props: Props) => {
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(["downstream"]);
 
   const onlyFailed = selectedOptions.includes("onlyFailed");
+logger.debug(`ClearTaskInstanceDialog(props=${props}): onlyFailed → ${onlyFailed}`);
   const past = selectedOptions.includes("past");
+logger.debug(`ClearTaskInstanceDialog(props=${props}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`ClearTaskInstanceDialog(props=${props}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`ClearTaskInstanceDialog(props=${props}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`ClearTaskInstanceDialog(props=${props}): downstream → ${downstream}`);
   const [preventRunningTask, setPreventRunningTask] = useState(true);
 
   const [note, setNote] = useState<string | null>(taskInstance?.note ?? null);
@@ -95,8 +102,10 @@ const ClearTaskInstanceDialog = (props: Props) => {
   }, [openDialog, taskInstance?.note]);
 
   const onCloseDialog = () => {
+	logger.debug('>>> Entering onCloseDialog()');
     setNote(taskInstance?.note ?? null);
     closeDialog();
+	logger.debug('<<< Exiting onCloseDialog()');
   };
 
   // Get current DAG's bundle version to compare with task instance's DAG version bundle version
@@ -152,6 +161,7 @@ const ClearTaskInstanceDialog = (props: Props) => {
     task_instances: [],
     total_entries: 0,
   };
+logger.debug(`ClearTaskInstanceDialog(props=${props}): refetchInterval → ${refetchInterval}`);
 
   // Tasks the user has unticked in the affected list; excluded from the clear.
   const [excludedKeys, setExcludedKeys] = useState<Set<string>>(new Set());
@@ -184,6 +194,7 @@ const ClearTaskInstanceDialog = (props: Props) => {
 
   const hasExclusions = excludedKeys.size > 0;
 
+logger.debug(`<<< Exiting ClearTaskInstanceDialog(props=${props})`);
   return (
     <>
       <Dialog.Root lazyMount onOpenChange={onCloseDialog} open={openDialog ? !open : false}>

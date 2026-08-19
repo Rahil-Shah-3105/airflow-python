@@ -58,6 +58,7 @@ except ImportError:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 _RETURN_GCS_URIS_FALSE_DEPRECATION_MSG = (
     "S3ToGCSOperator currently returns a list of S3 object keys to preserve backward "
@@ -191,6 +192,7 @@ class S3ToGCSOperator(S3ListOperator):
             )
 
     def _check_inputs(self) -> None:
+        log.debug(">>> Entering _check_inputs()")
         if self.dest_gcs and not gcs_object_is_directory(self.dest_gcs):
             self.log.info(
                 "Destination Google Cloud Storage path is not a valid "
@@ -200,10 +202,13 @@ class S3ToGCSOperator(S3ListOperator):
             raise AirflowException(
                 'The destination Google Cloud Storage path must end with a slash "/" or be empty.'
             )
+            log.debug("<<< Exiting _check_inputs()")
 
     def _destination_uris_for_s3_keys(self, s3_keys: list[str]) -> list[str]:
         """Build ``gs://`` URIs for each transferred S3 object key."""
+        log.debug(">>> Entering _destination_uris_for_s3_keys(s3_keys=%s)", s3_keys)
         gcs_bucket, _ = _parse_gcs_url(self.dest_gcs)
+        log.debug("<<< Exiting _destination_uris_for_s3_keys(s3_keys=%s)", s3_keys)
         return [f"gs://{gcs_bucket}/{self.s3_to_gcs_object(s3_object=k)}" for k in s3_keys]
 
     @staticmethod
@@ -216,9 +221,11 @@ class S3ToGCSOperator(S3ListOperator):
         strict prefix of another (e.g. ``abc`` of ``abcdef``) is also preserved.
         Returns ``(kept, dropped)``.
         """
+        log.debug(">>> Entering _strip_overlapping_folder_markers(keys=%s)", keys)
         if not keys:
             return [], []
         ordered = sorted(set(keys))
+        log.debug("_strip_overlapping_folder_markers(keys=%s): ordered → %s", keys, ordered)
         kept: list[str] = []
         dropped: list[str] = []
         for current, nxt in zip(ordered, ordered[1:]):
@@ -227,9 +234,11 @@ class S3ToGCSOperator(S3ListOperator):
             else:
                 kept.append(current)
         kept.append(ordered[-1])
+        log.debug("<<< Exiting _strip_overlapping_folder_markers(keys=%s)", keys)
         return kept, dropped
 
     def _get_files(self, context: Context, gcs_hook: GCSHook) -> list[str]:
+        log.debug(">>> Entering _get_files(context=%s,gcs_hook=%s)", context, gcs_hook)
         # use the super method to list all the files in an S3 bucket/key
         s3_objects = super().execute(context)
 
@@ -245,9 +254,16 @@ class S3ToGCSOperator(S3ListOperator):
         if not self.replace:
             s3_objects = self.exclude_existing_objects(s3_objects=s3_objects, gcs_hook=gcs_hook)
 
+        log.debug("<<< Exiting _get_files(context=%s,gcs_hook=%s)", context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
+        log.debug("execute(self=%s,context=%s): s3_objects → %s", self, context, s3_objects)
         return s3_objects
 
     def execute(self, context: Context) -> list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
         self._check_inputs()
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
@@ -266,21 +282,27 @@ class S3ToGCSOperator(S3ListOperator):
 
         if self.return_gcs_uris:
             return self._destination_uris_for_s3_keys(s3_objects)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return s3_objects
 
     def exclude_existing_objects(self, s3_objects: list[str], gcs_hook: GCSHook) -> list[str]:
         """Excludes from the list objects that already exist in GCS bucket."""
+        log.debug(">>> Entering exclude_existing_objects(s3_objects=%s,gcs_hook=%s)", s3_objects, gcs_hook)
         bucket_name, object_prefix = _parse_gcs_url(self.dest_gcs)
 
         existing_gcs_objects = set(gcs_hook.list(bucket_name, prefix=object_prefix))
+        log.debug("exclude_existing_objects(self=%s,s3_objects=%s,gcs_hook=%s): existing_gcs_objects → %s", self, s3_objects, gcs_hook, existing_gcs_objects)
 
         s3_paths = set(self.gcs_to_s3_object(gcs_object=gcs_object) for gcs_object in existing_gcs_objects)
+        log.debug("exclude_existing_objects(self=%s,s3_objects=%s,gcs_hook=%s): s3_paths → %s", self, s3_objects, gcs_hook, s3_paths)
         s3_objects_reduced = list(set(s3_objects) - s3_paths)
+        log.debug("exclude_existing_objects(self=%s,s3_objects=%s,gcs_hook=%s): s3_objects_reduced → %s", self, s3_objects, gcs_hook, s3_objects_reduced)
 
         if s3_objects_reduced:
             self.log.info("%s files are going to be synced: %s.", len(s3_objects_reduced), s3_objects_reduced)
         else:
             self.log.info("There are no new files to sync. Have a nice day!")
+        log.debug("<<< Exiting exclude_existing_objects(s3_objects=%s,gcs_hook=%s)", s3_objects, gcs_hook)
         return s3_objects_reduced
 
     def s3_to_gcs_object(self, s3_object: str) -> str:
@@ -291,10 +313,14 @@ class S3ToGCSOperator(S3ListOperator):
         If apply_gcs_prefix == False then <s3_prefix><content> => <gcs_prefix><s3_prefix><content>
 
         """
+        log.debug(">>> Entering s3_to_gcs_object(s3_object=%s)", s3_object)
         gcs_bucket, gcs_prefix = _parse_gcs_url(self.dest_gcs)
         if self.apply_gcs_prefix:
             gcs_object = s3_object.replace(self.prefix, gcs_prefix, 1)
+            log.debug("s3_to_gcs_object(self=%s,s3_object=%s): gcs_object → %s", self, s3_object, gcs_object)
+            log.debug("s3_to_gcs_object(s3_object=%s): gcs_object → %s", s3_object, gcs_object)
             return gcs_object
+        log.debug("<<< Exiting s3_to_gcs_object(s3_object=%s)", s3_object)
         return gcs_prefix + s3_object
 
     def gcs_to_s3_object(self, gcs_object: str) -> str:
@@ -305,29 +331,43 @@ class S3ToGCSOperator(S3ListOperator):
         If apply_gcs_prefix == False then <gcs_prefix><s3_prefix><content> => <s3_prefix><content>
 
         """
+        log.debug(">>> Entering gcs_to_s3_object(gcs_object=%s)", gcs_object)
+        log.debug("gcs_to_s3_object(gcs_object=%s): s3_object → %s", gcs_object, s3_object)
+        log.debug("gcs_to_s3_object(self=%s,gcs_object=%s): s3_object → %s", self, gcs_object, s3_object)
         gcs_bucket, gcs_prefix = _parse_gcs_url(self.dest_gcs)
         s3_object = gcs_object.replace(gcs_prefix, "", 1)
         if self.apply_gcs_prefix:
             return self.prefix + s3_object
+        log.debug("<<< Exiting gcs_to_s3_object(gcs_object=%s)", gcs_object)
         return s3_object
 
     def transfer_files(self, s3_objects: list[str], gcs_hook: GCSHook, s3_hook: S3Hook) -> None:
+        log.debug(">>> Entering transfer_files(s3_objects=%s,gcs_hook=%s,s3_hook=%s)", s3_objects, gcs_hook, s3_hook)
         if s3_objects:
             dest_gcs_bucket, dest_gcs_object_prefix = _parse_gcs_url(self.dest_gcs)
             for obj in s3_objects:
                 # GCS hook builds its own in-memory file, so we have to create
                 # and pass the path
                 file_object = s3_hook.get_key(obj, self.bucket)
+                log.debug("transfer_files(self=%s,s3_objects=%s,gcs_hook=%s,s3_hook=%s): file_object → %s", self, s3_objects, gcs_hook, s3_hook, file_object)
                 with NamedTemporaryFile(mode="wb", delete=True) as file:
                     file_object.download_fileobj(file)
                     file.flush()
                     gcs_file = self.s3_to_gcs_object(s3_object=obj)
+                    log.debug("transfer_files(self=%s,s3_objects=%s,gcs_hook=%s,s3_hook=%s): gcs_file → %s", self, s3_objects, gcs_hook, s3_hook, gcs_file)
                     gcs_hook.upload(dest_gcs_bucket, gcs_file, file.name, gzip=self.gzip)
 
             self.log.info("All done, uploaded %d files to Google Cloud Storage", len(s3_objects))
+            log.debug("<<< Exiting transfer_files(s3_objects=%s,gcs_hook=%s,s3_hook=%s)", s3_objects, gcs_hook, s3_hook)
 
     def transfer_files_async(self, files: list[str], gcs_hook: GCSHook, s3_hook: S3Hook) -> None:
         """Submit Google Cloud Storage Transfer Service job to copy files from AWS S3 to GCS."""
+        log.debug(">>> Entering transfer_files_async(files=%s,gcs_hook=%s,s3_hook=%s)", files, gcs_hook, s3_hook)
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): job_names → %s", self, files, gcs_hook, s3_hook, job_names)
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): gcp_conn_id → %s", self, files, gcs_hook, s3_hook, gcp_conn_id)
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): project_id → %s", self, files, gcs_hook, s3_hook, project_id)
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): trigger → %s", self, files, gcs_hook, s3_hook, trigger)
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): method_name → %s", self, files, gcs_hook, s3_hook, method_name)
         if not len(files):
             raise ValueError("List of transferring files cannot be empty")
         job_names = self.submit_transfer_jobs(files=files, gcs_hook=gcs_hook, s3_hook=s3_hook)
@@ -342,13 +382,19 @@ class S3ToGCSOperator(S3ListOperator):
             ),
             method_name="execute_complete",
         )
+        log.debug("transfer_files_async(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): poll_interval → %s", self, files, gcs_hook, s3_hook, poll_interval)
+        log.debug("<<< Exiting transfer_files_async(files=%s,gcs_hook=%s,s3_hook=%s)", files, gcs_hook, s3_hook)
 
     def submit_transfer_jobs(self, files: list[str], gcs_hook: GCSHook, s3_hook: S3Hook) -> list[str]:
+        log.debug(">>> Entering submit_transfer_jobs(files=%s,gcs_hook=%s,s3_hook=%s)", files, gcs_hook, s3_hook)
         now = datetime.now(tz=timezone.utc)
+        log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): now → %s", self, files, gcs_hook, s3_hook, now)
         one_time_schedule = {"day": now.day, "month": now.month, "year": now.year}
+        log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): one_time_schedule → %s", self, files, gcs_hook, s3_hook, one_time_schedule)
 
         gcs_bucket, gcs_prefix = _parse_gcs_url(self.dest_gcs)
         config = s3_hook.conn_config
+        log.info("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): config → %s", self, files, gcs_hook, s3_hook, config)
 
         body: dict[str, Any] = {
             PROJECT_ID: gcs_hook.project_id,
@@ -380,12 +426,17 @@ class S3ToGCSOperator(S3ListOperator):
         # See documentation below
         # https://cloud.google.com/storage-transfer/docs/reference/rest/v1/TransferSpec#ObjectConditions
         chunk_size = self.transfer_job_max_files_number
+        log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): chunk_size → %s", self, files, gcs_hook, s3_hook, chunk_size)
         job_names = []
+        log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): job_names → %s", self, files, gcs_hook, s3_hook, job_names)
         transfer_hook = self.get_transfer_hook()
+        log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): transfer_hook → %s", self, files, gcs_hook, s3_hook, transfer_hook)
         for i in range(0, len(files), chunk_size):
             files_chunk = files[i : i + chunk_size]
+            log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): files_chunk → %s", self, files, gcs_hook, s3_hook, files_chunk)
             body[TRANSFER_SPEC][OBJECT_CONDITIONS][INCLUDE_PREFIXES] = files_chunk
             job = transfer_hook.create_transfer_job(body=body)
+            log.debug("submit_transfer_jobs(self=%s,files=%s,gcs_hook=%s,s3_hook=%s): job → %s", self, files, gcs_hook, s3_hook, job)
 
             self.log.info("Submitted job %s to transfer %s file(s).", job["name"], len(files_chunk))
             job_names.append(job["name"])
@@ -393,6 +444,7 @@ class S3ToGCSOperator(S3ListOperator):
         if len(files) > chunk_size:
             self.log.info("Overall submitted %s job(s) to transfer %s file(s).", len(job_names), len(files))
 
+        log.debug("<<< Exiting submit_transfer_jobs(files=%s,gcs_hook=%s,s3_hook=%s)", files, gcs_hook, s3_hook)
         return job_names
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> list[str] | None:
@@ -404,10 +456,12 @@ class S3ToGCSOperator(S3ListOperator):
         contains destination ``gs://`` URIs; otherwise it contains the S3 object keys transferred.
         Returns ``None`` when the event does not contain files (e.g. legacy triggers).
         """
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "error":
             raise AirflowException(event["message"])
         self.log.info("%s completed with response %s ", self.task_id, event["message"])
         files = event.get("files")
+        log.debug("execute_complete(self=%s,context=%s,event=%s): files → %s", self, context, event, files)
         if files is None:
             return None
         if self.return_gcs_uris:
@@ -415,12 +469,16 @@ class S3ToGCSOperator(S3ListOperator):
         return files
 
     def get_transfer_hook(self):
+        log.debug(">>> Entering get_transfer_hook()")
+        log.debug("get_transfer_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting get_transfer_hook()")
         return CloudDataTransferServiceHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.google_impersonation_chain,
         )
 
     def get_openlineage_facets_on_start(self):
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.google.cloud.hooks.gcs import _parse_gcs_url
         from airflow.providers.google.cloud.openlineage.utils import extract_ds_name_from_gcs_path
@@ -428,8 +486,11 @@ class S3ToGCSOperator(S3ListOperator):
 
         gcs_bucket, gcs_blob = _parse_gcs_url(self.dest_gcs)
         if not self.apply_gcs_prefix:
+            log.debug("get_openlineage_facets_on_start(self=%s): outputs → %s", self, outputs)
+            log.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
             gcs_blob += self.prefix
 
+            log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=[Dataset(namespace=f"s3://{self.bucket}", name=self.prefix.strip("/") or "/")],
             outputs=[Dataset(namespace=f"gs://{gcs_bucket}", name=extract_ds_name_from_gcs_path(gcs_blob))],

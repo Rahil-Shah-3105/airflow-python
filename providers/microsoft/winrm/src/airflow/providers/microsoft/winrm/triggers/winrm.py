@@ -31,6 +31,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from winrm import Protocol
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WinRMCommandOutputTrigger(BaseTrigger):
@@ -76,6 +78,7 @@ class WinRMCommandOutputTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize WinRMCommandOutputTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -87,21 +90,29 @@ class WinRMCommandOutputTrigger(BaseTrigger):
                 "max_output_chunks": self._stdout.maxlen,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     @cached_property
     def hook(self) -> WinRMHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return WinRMHook(ssh_conn_id=self.ssh_conn_id)
 
     async def get_command_output(self, conn: Protocol) -> tuple[bytes, bytes, int | None, bool]:
+        logger.debug(">>> Entering get_command_output(conn=%s)", conn)
         from asgiref.sync import sync_to_async
 
+        logger.debug("<<< Exiting get_command_output(conn=%s)", conn)
         return await sync_to_async(self.hook.get_command_output)(conn, self.shell_id, self.command_id)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        logger.debug(">>> Entering run()")
         command_done: bool = False
 
         try:
             conn = await self.hook.get_async_conn()
+            logger.debug("run(self=%s): conn → %s", self, conn)
+            logger.debug("run(): conn → %s", conn)
             while not command_done:
                 (
                     stdout,
@@ -145,4 +156,5 @@ class WinRMCommandOutputTrigger(BaseTrigger):
                     "message": str(e),
                 }
             )
+            logger.debug("<<< Exiting run()")
             return

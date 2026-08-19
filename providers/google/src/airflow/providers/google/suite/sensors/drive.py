@@ -27,6 +27,7 @@ from airflow.providers.google.suite.hooks.drive import GoogleDriveHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveFileExistenceSensor(BaseSensorOperator):
@@ -74,9 +75,14 @@ class GoogleDriveFileExistenceSensor(BaseSensorOperator):
         self.impersonation_chain = impersonation_chain
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Sensor is checking for the file %s in the folder %s", self.file_name, self.folder_id)
         hook = GoogleDriveHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("<<< Exiting poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         return hook.exists(folder_id=self.folder_id, file_name=self.file_name, drive_id=self.drive_id)

@@ -23,6 +23,8 @@ from typing import IO, Any
 
 from airflow.providers.apache.beam.hooks.beam import BeamAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BeamPipelineBaseTrigger(BaseTrigger):
@@ -30,17 +32,23 @@ class BeamPipelineBaseTrigger(BaseTrigger):
 
     @staticmethod
     def _get_async_hook(*args, **kwargs) -> BeamAsyncHook:
+        logger.debug(">>> Entering _get_async_hook()")
+        logger.debug("<<< Exiting _get_async_hook()")
         return BeamAsyncHook(*args, **kwargs)
 
     @staticmethod
     def file_has_gcs_path(file_path: str):
+        logger.debug(">>> Entering file_has_gcs_path(file_path=%s)", file_path)
+        logger.debug("<<< Exiting file_has_gcs_path(file_path=%s)", file_path)
         return file_path.lower().startswith("gs://")
 
     @staticmethod
     async def provide_gcs_tempfile(gcs_file, gcp_conn_id):
+        logger.debug(">>> Entering provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s)", gcs_file, gcp_conn_id)
         try:
             from airflow.providers.google.cloud.hooks.gcs import GCSAsyncHook
         except ImportError:
+            logger.error("Exception in provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s)", gcs_file, gcp_conn_id, exc_info=True)
             from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 
             raise AirflowOptionalProviderFeatureException(
@@ -49,20 +57,25 @@ class BeamPipelineBaseTrigger(BaseTrigger):
             )
 
         async_gcs_hook = GCSAsyncHook(gcp_conn_id=gcp_conn_id)
+        logger.debug("provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s): async_gcs_hook → %s", gcs_file, gcp_conn_id, async_gcs_hook)
         sync_gcs_hook = await async_gcs_hook.get_sync_hook()
+        logger.debug("provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s): sync_gcs_hook → %s", gcs_file, gcp_conn_id, sync_gcs_hook)
 
         loop = asyncio.get_running_loop()
+        logger.debug("provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s): loop → %s", gcs_file, gcp_conn_id, loop)
 
         # Running synchronous `enter_context()` method in a separate
         # thread using the default executor `None`. The `run_in_executor()` function returns the
         # file object, which is created using gcs function `provide_file()`, asynchronously.
         # This means we can perform asynchronous operations with this file.
         create_tmp_file_call = sync_gcs_hook.provide_file(object_url=gcs_file)
+        logger.debug("provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s): create_tmp_file_call → %s", gcs_file, gcp_conn_id, create_tmp_file_call)
         tmp_gcs_file: IO[str] = await loop.run_in_executor(
             None,
             contextlib.ExitStack().enter_context,
             create_tmp_file_call,
         )
+        logger.debug("<<< Exiting provide_gcs_tempfile(gcs_file=%s,gcp_conn_id=%s)", gcs_file, gcp_conn_id)
         return tmp_gcs_file
 
 
@@ -114,6 +127,7 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize BeamPythonPipelineTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.apache.beam.triggers.beam.BeamPythonPipelineTrigger",
             {
@@ -127,10 +141,20 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
                 "gcp_conn_id": self.gcp_conn_id,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Get current pipeline status and yields a TriggerEvent."""
+        logger.debug(">>> Entering run()")
+        logger.debug("run(self=%s): py_options → %s", self, py_options)
+        logger.debug("run(self=%s): py_file → %s", self, py_file)
+        logger.debug("run(): tmp_gcs_file → %s", tmp_gcs_file)
+        logger.debug("run(self=%s): tmp_gcs_file → %s", self, tmp_gcs_file)
+        logger.debug("run(self=%s): self.py_file → %s", self, self.py_file)
+        logger.debug("run(self=%s): variables → %s", self, variables)
         hook = self._get_async_hook(runner=self.runner)
+        logger.debug("run(self=%s): hook → %s", self, hook)
+        logger.debug("run(): hook → %s", hook)
 
         try:
             if self.file_has_gcs_path(self.py_file):
@@ -145,6 +169,9 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
                 py_requirements=self.py_requirements,
                 py_system_site_packages=self.py_system_site_packages,
             )
+            logger.debug("run(self=%s): py_interpreter → %s", self, py_interpreter)
+            logger.debug("run(self=%s): py_requirements → %s", self, py_requirements)
+            logger.debug("run(self=%s): py_system_site_packages → %s", self, py_system_site_packages)
         except Exception as e:
             self.log.exception("Exception occurred while checking for pipeline state")
             yield TriggerEvent({"status": "error", "message": str(e)})
@@ -158,6 +185,7 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
                 )
             else:
                 yield TriggerEvent({"status": "error", "message": "Operation failed"})
+        logger.debug("<<< Exiting run()")
         return
 
 

@@ -28,6 +28,7 @@ import { FavoriteDagButton } from "src/components/DagActions/FavoriteDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
 import { DataTable } from "src/components/DataTable";
 import type { CardDef } from "src/components/DataTable/types";
+const logger = console;
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { NeedsReviewBadge } from "src/components/NeedsReviewBadge";
@@ -238,6 +239,7 @@ const createCardDef = (runStateContext: RunStateCountsContext): CardDef<DAGWithL
 });
 
 export const DagsList = () => {
+logger.debug('>>> Entering DagsList()');
   const { t: translate } = useTranslation();
 
   useDocumentTitle(translate("common:nav.dags"));
@@ -245,31 +247,45 @@ export const DagsList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [display, setDisplay] = useLocalStorage<"card" | "table">(DAGS_LIST_DISPLAY_KEY, "card");
   const dagRunsLimit = display === "card" ? 14 : 1;
+logger.debug(`DagsList(): dagRunsLimit → ${dagRunsLimit}`);
 
   const hidePausedDagsByDefault = Boolean(useConfig("hide_paused_dags_by_default"));
+logger.debug(`DagsList(): hidePausedDagsByDefault → ${hidePausedDagsByDefault}`);
   const multiTeamEnabled = Boolean(useConfig("multi_team"));
+logger.debug(`DagsList(): multiTeamEnabled → ${multiTeamEnabled}`);
   const defaultShowPaused = hidePausedDagsByDefault ? false : undefined;
 
   const showPaused = searchParams.get(PAUSED);
+logger.debug(`DagsList(): showPaused → ${showPaused}`);
   const showFavorites = searchParams.get(FAVORITE);
+logger.debug(`DagsList(): showFavorites → ${showFavorites}`);
 
   const lastDagRunState = searchParams.get(LAST_DAG_RUN_STATE) as DagRunState;
+logger.debug(`DagsList(): lastDagRunState → ${lastDagRunState}`);
   const dagRunState = searchParams.get(DAG_RUN_STATE) as DagRunState;
+logger.debug(`DagsList(): dagRunState → ${dagRunState}`);
   const { selectedTags, tagFilterMode: selectedMatchMode } = useTagFilter();
   const pendingReviews = searchParams.get(NEEDS_REVIEW);
+logger.debug(`DagsList(): pendingReviews → ${pendingReviews}`);
   const owners = searchParams.getAll(OWNERS);
+logger.debug(`DagsList(): owners → ${owners}`);
   const teams = searchParams.getAll(TEAMS);
+logger.debug(`DagsList(): teams → ${teams}`);
 
   const { setTableURLState, tableURLState } = useTableURLState();
 
   const { pagination, sorting } = tableURLState;
   const dagDisplayNamePattern = searchParams.get(NAME_PATTERN) ?? "";
+logger.debug(`DagsList(): dagDisplayNamePattern → ${dagDisplayNamePattern}`);
   const advancedSearch = useAdvancedSearch("dags");
+logger.debug(`DagsList(): advancedSearch → ${advancedSearch}`);
 
   const [sort] = sorting;
   const orderBy = sort ? `${sort.desc ? "-" : ""}${sort.id}` : "dag_display_name";
+logger.debug(`DagsList(): orderBy → ${orderBy}`);
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     setTableURLState({
       pagination: { ...pagination, pageIndex: 0 },
       sorting,
@@ -281,11 +297,15 @@ export const DagsList = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
   let paused = defaultShowPaused;
+logger.debug(`DagsList(): paused → ${paused}`);
   let isFavorite = undefined;
+logger.debug(`DagsList(): isFavorite → ${isFavorite}`);
   let pendingHitl = undefined;
+logger.debug(`DagsList(): pendingHitl → ${pendingHitl}`);
 
   if (showPaused === "all") {
     paused = undefined;
@@ -337,10 +357,14 @@ export const DagsList = () => {
     stateCountLimit: runStateCountsData?.state_count_limit,
   };
 
+logger.debug(`DagsList(): isLoading → ${isLoading}`);
   const columns = createColumns(translate, runStateContext, { multiTeam: multiTeamEnabled });
+logger.debug(`DagsList(): columns → ${columns}`);
   const cardDef = createCardDef(runStateContext);
+logger.debug(`DagsList(): cardDef → ${cardDef}`);
 
   const handleSortChange = ({ value }: SelectValueChangeDetails<Array<string>>) => {
+	logger.debug(`>>> Entering handleSortChange(value=${value})`);
     setTableURLState({
       pagination,
       sorting: value.map((val) => ({
@@ -348,10 +372,12 @@ export const DagsList = () => {
         id: val.replace("-", ""),
       })),
     });
+	logger.debug(`<<< Exiting handleSortChange(value=${value})`);
   };
 
   const totalEntries = data?.total_entries ?? 0;
 
+logger.debug('<<< Exiting DagsList()');
   return (
     <DagsLayout>
       <VStack alignItems="none">

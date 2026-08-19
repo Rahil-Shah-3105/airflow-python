@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionAudio, RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
@@ -145,28 +146,43 @@ class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context) -> dict:
+        log.debug(">>> Entering execute(context=%s)", context)
         speech_to_text_hook = CloudSpeechToTextHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): speech_to_text_hook → %s", self, context, speech_to_text_hook)
         translate_hook = CloudTranslateHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): translate_hook → %s", self, context, translate_hook)
 
         recognize_result = speech_to_text_hook.recognize_speech(config=self.config, audio=self.audio)
         recognize_dict = MessageToDict(recognize_result._pb)
 
         self.log.info("Recognition operation finished")
+        log.debug("execute(self=%s,context=%s): recognize_result → %s", self, context, recognize_result)
+        log.debug("execute(self=%s,context=%s): recognize_dict → %s", self, context, recognize_dict)
 
         if not recognize_dict["results"]:
             self.log.info("No recognition results")
+            log.debug("execute(self=%s,context=%s): model → %s", self, context, model)
+            log.debug("execute(self=%s,context=%s): source_language → %s", self, context, source_language)
+            log.debug("execute(self=%s,context=%s): format_ → %s", self, context, format_)
+            log.debug("execute(self=%s,context=%s): target_language → %s", self, context, target_language)
+            log.debug("execute(self=%s,context=%s): transcript → %s", self, context, transcript)
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+            log.debug("execute(self=%s,context=%s): uri → %s", self, context, uri)
             return {}
         self.log.debug("Recognition result: %s", recognize_dict)
 
         try:
             transcript = recognize_dict["results"][0]["alternatives"][0]["transcript"]
         except KeyError as key:
+            log.error("Exception in execute(context=%s): %s", context, str(key), exc_info=True)
             raise AirflowException(
                 f"Wrong response '{recognize_dict}' returned - it should contain {key} field"
             )
@@ -177,6 +193,8 @@ class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
                 uri=self.audio.uri[5:],
                 project_id=self.project_id or translate_hook.project_id,
             )
+            log.debug("execute(self=%s,context=%s): values → %s", self, context, values)
+            log.debug("execute(self=%s,context=%s): translation → %s", self, context, translation)
         try:
             translation = translate_hook.translate(
                 values=transcript,
@@ -186,6 +204,7 @@ class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
                 model=self.model,
             )
             self.log.info("Translated output: %s", translation)
+            log.debug("<<< Exiting execute(context=%s)", context)
             return translation
         except ValueError as e:
             self.log.error("An error has been thrown from translate speech method:")

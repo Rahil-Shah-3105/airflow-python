@@ -36,6 +36,7 @@ except ModuleNotFoundError as e:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AzureFileShareToGCSOperator(BaseOperator):
@@ -128,6 +129,7 @@ class AzureFileShareToGCSOperator(BaseOperator):
             self.return_gcs_uris = return_gcs_uris
 
     def _check_inputs(self) -> None:
+        log.debug(">>> Entering _check_inputs()")
         if self.dest_gcs and not gcs_object_is_directory(self.dest_gcs):
             self.log.info(
                 "Destination Google Cloud Storage path is not a valid "
@@ -137,20 +139,30 @@ class AzureFileShareToGCSOperator(BaseOperator):
             raise AirflowException(
                 'The destination Google Cloud Storage path must end with a slash "/" or be empty.'
             )
+            log.debug("<<< Exiting _check_inputs()")
 
     def execute(self, context: Context) -> list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): azure_fileshare_hook → %s", self, context, azure_fileshare_hook)
         self._check_inputs()
         azure_fileshare_hook = AzureFileShareHook(
             share_name=self.share_name,
             azure_fileshare_conn_id=self.azure_fileshare_conn_id,
             directory_path=self.directory_path,
         )
+        log.debug("execute(self=%s,context=%s): share_name → %s", self, context, share_name)
+        log.debug("execute(self=%s,context=%s): azure_fileshare_conn_id → %s", self, context, azure_fileshare_conn_id)
+        log.debug("execute(self=%s,context=%s): directory_path → %s", self, context, directory_path)
         files = azure_fileshare_hook.list_files()
 
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.google_impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): files → %s", self, context, files)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
 
         dest_gcs_bucket, dest_gcs_object_prefix = _parse_gcs_url(self.dest_gcs)
 
@@ -159,8 +171,10 @@ class AzureFileShareToGCSOperator(BaseOperator):
             # and only keep those files which are present in
             # S3 and not in Google Cloud Storage
             existing_files_prefixed = gcs_hook.list(dest_gcs_bucket, prefix=dest_gcs_object_prefix)
+            log.debug("execute(self=%s,context=%s): existing_files_prefixed → %s", self, context, existing_files_prefixed)
 
             existing_files = []
+            log.debug("execute(self=%s,context=%s): existing_files → %s", self, context, existing_files)
 
             # Remove the object prefix itself, an empty directory was found
             if dest_gcs_object_prefix in existing_files_prefixed:
@@ -177,6 +191,7 @@ class AzureFileShareToGCSOperator(BaseOperator):
 
         uploaded_gcs_uris: list[str] = []
         if files:
+            log.debug("execute(self=%s,context=%s): file_path → %s", self, context, file_path)
             self.log.info("%s files are going to be synced.", len(files))
             if self.directory_path is None:
                 raise RuntimeError("The directory_name must be set!.")
@@ -188,12 +203,15 @@ class AzureFileShareToGCSOperator(BaseOperator):
                     file_path=file,
                 )
                 with NamedTemporaryFile() as temp_file:
+                    import time; __log_start = time.time()
                     azure_fileshare_hook.get_file_to_stream(stream=temp_file)
                     temp_file.flush()
+                    log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
 
                     # There will always be a '/' before file because it is
                     # enforced at instantiation time
                     dest_gcs_object = dest_gcs_object_prefix + file
+                    log.debug("execute(self=%s,context=%s): dest_gcs_object → %s", self, context, dest_gcs_object)
                     gcs_hook.upload(dest_gcs_bucket, dest_gcs_object, temp_file.name, gzip=self.gzip)
                     uploaded_gcs_uris.append(f"gs://{dest_gcs_bucket}/{dest_gcs_object}")
             self.log.info("All done, uploaded %d files to Google Cloud Storage.", len(files))

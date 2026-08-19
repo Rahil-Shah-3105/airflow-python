@@ -56,6 +56,7 @@ import BulkMarkDagRunsAsButton from "./BulkMarkDagRunsAsButton";
 import { DagRunsFilters } from "./DagRunsFilters";
 import DeleteRunButton from "./DeleteRunButton";
 import RunNoteButton from "./RunNoteButton";
+const logger = console;
 
 // Matches the identifier the bulk Dag Run endpoint echoes back in its ``success`` /
 // ``errors`` lists, so the bulk response can deselect rows directly.
@@ -221,6 +222,7 @@ const runColumns = ({ dagId, open, translate }: ColumnProps): Array<ColumnDef<DA
 ];
 
 export const DagRuns = () => {
+logger.debug('>>> Entering DagRuns()');
   const { t: translate } = useTranslation();
   const { dagId } = useParams();
 
@@ -240,28 +242,49 @@ export const DagRuns = () => {
   const { cursor, pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : ["-run_after"];
+logger.debug(`DagRuns(): orderBy → ${orderBy}`);
 
   const { pageSize } = pagination;
   const filteredState = searchParams.get(STATE_PARAM);
+logger.debug(`DagRuns(): filteredState → ${filteredState}`);
   const filteredType = searchParams.get(RUN_TYPE_PARAM);
+logger.debug(`DagRuns(): filteredType → ${filteredType}`);
   const filteredRunIdPattern = searchParams.get(RUN_ID_PATTERN_PARAM);
+logger.debug(`DagRuns(): filteredRunIdPattern → ${filteredRunIdPattern}`);
   const filteredTriggeringUserNamePattern = searchParams.get(TRIGGERING_USER_NAME_PATTERN_PARAM);
+logger.debug(`DagRuns(): filteredTriggeringUserNamePattern → ${filteredTriggeringUserNamePattern}`);
   const filteredDagIdPattern = searchParams.get(DAG_ID_PATTERN_PARAM);
+logger.debug(`DagRuns(): filteredDagIdPattern → ${filteredDagIdPattern}`);
   const filteredDagVersion = searchParams.get(DAG_VERSION_PARAM);
+logger.debug(`DagRuns(): filteredDagVersion → ${filteredDagVersion}`);
   const filteredConsumingAsset = searchParams.get(CONSUMING_ASSET_PATTERN_PARAM);
+logger.debug(`DagRuns(): filteredConsumingAsset → ${filteredConsumingAsset}`);
   const bundleVersion = searchParams.get(BUNDLE_VERSION_PARAM);
+logger.debug(`DagRuns(): bundleVersion → ${bundleVersion}`);
   const startDateGte = searchParams.get(START_DATE_GTE_PARAM);
+logger.debug(`DagRuns(): startDateGte → ${startDateGte}`);
   const startDateLte = searchParams.get(START_DATE_LTE_PARAM);
+logger.debug(`DagRuns(): startDateLte → ${startDateLte}`);
   const endDateGte = searchParams.get(END_DATE_GTE_PARAM);
+logger.debug(`DagRuns(): endDateGte → ${endDateGte}`);
   const endDateLte = searchParams.get(END_DATE_LTE_PARAM);
+logger.debug(`DagRuns(): endDateLte → ${endDateLte}`);
   const logicalDateGte = searchParams.get(LOGICAL_DATE_GTE_PARAM);
+logger.debug(`DagRuns(): logicalDateGte → ${logicalDateGte}`);
   const logicalDateLte = searchParams.get(LOGICAL_DATE_LTE_PARAM);
+logger.debug(`DagRuns(): logicalDateLte → ${logicalDateLte}`);
   const runAfterGte = searchParams.get(RUN_AFTER_GTE_PARAM);
+logger.debug(`DagRuns(): runAfterGte → ${runAfterGte}`);
   const runAfterLte = searchParams.get(RUN_AFTER_LTE_PARAM);
+logger.debug(`DagRuns(): runAfterLte → ${runAfterLte}`);
   const durationGte = searchParams.get(DURATION_GTE_PARAM);
+logger.debug(`DagRuns(): durationGte → ${durationGte}`);
   const durationLte = searchParams.get(DURATION_LTE_PARAM);
+logger.debug(`DagRuns(): durationLte → ${durationLte}`);
   const confContains = searchParams.get(CONF_CONTAINS_PARAM);
+logger.debug(`DagRuns(): confContains → ${confContains}`);
   const partitionKeyPattern = searchParams.get(PARTITION_KEY_PATTERN_PARAM);
+logger.debug(`DagRuns(): partitionKeyPattern → ${partitionKeyPattern}`);
 
   const refetchInterval = useAutoRefresh({});
 
@@ -344,6 +367,7 @@ export const DagRuns = () => {
     translate,
   });
 
+logger.debug('<<< Exiting DagRuns()');
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

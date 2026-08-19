@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform.metadata import experiment_resources
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RunPipelineJobOperator(GoogleCloudBaseOperator):
@@ -167,12 +168,16 @@ class RunPipelineJobOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
         self.log.info("Running Pipeline job")
         pipeline_job_obj: PipelineJob = self.hook.submit_pipeline_job(
             project_id=self.project_id,
@@ -192,6 +197,14 @@ class RunPipelineJobOperator(GoogleCloudBaseOperator):
             create_request_timeout=self.create_request_timeout,
             experiment=self.experiment,
         )
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): display_name → %s", self, context, display_name)
+        log.debug("execute(self=%s,context=%s): template_path → %s", self, context, template_path)
+        log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.debug("execute(self=%s,context=%s): pipeline_root → %s", self, context, pipeline_root)
+        log.debug("execute(self=%s,context=%s): parameter_values → %s", self, context, parameter_values)
+        log.debug("execute(self=%s,context=%s): input_artifacts → %s", self, context, input_artifacts)
+        log.debug("execute(self=%s,context=%s): enable_caching → %s", self, context, enable_caching)
         pipeline_job_id = pipeline_job_obj.job_id
         self.log.info("Pipeline job was created. Job id: %s", pipeline_job_id)
         context["ti"].xcom_push(key="pipeline_job_id", value=pipeline_job_id)
@@ -210,23 +223,38 @@ class RunPipelineJobOperator(GoogleCloudBaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): encryption_spec_key_name → %s", self, context, encryption_spec_key_name)
+            log.debug("execute(self=%s,context=%s): labels → %s", self, context, labels)
+            log.debug("execute(self=%s,context=%s): failure_policy → %s", self, context, failure_policy)
+            log.debug("execute(self=%s,context=%s): service_account → %s", self, context, service_account)
+            log.debug("execute(self=%s,context=%s): create_request_timeout → %s", self, context, create_request_timeout)
+            log.debug("execute(self=%s,context=%s): network → %s", self, context, network)
 
         pipeline_job_obj.wait()
         pipeline_job = pipeline_job_obj.to_dict()
+        log.debug("<<< Exiting execute(context=%s)", context)
         return pipeline_job
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any]:
         if event["status"] == "error":
+            log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             raise AirflowException(event["message"])
         return event["job"]
 
     def on_kill(self) -> None:
         """Act as a callback called when the operator is killed; cancel any running job."""
+        log.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.cancel_pipeline_job()
+            log.debug("<<< Exiting on_kill()")
 
     @cached_property
     def hook(self) -> PipelineJobHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return PipelineJobHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,

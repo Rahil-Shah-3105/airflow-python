@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "acc215baed80"
@@ -40,17 +42,23 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add team_name to trigger table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("trigger", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("team_name", sa.String(length=50), nullable=True))
         batch_op.create_index(batch_op.f("idx_trigger_team_name"), ["team_name"], unique=False)
         batch_op.create_foreign_key(
             batch_op.f("trigger_team_name_fkey"), "team", ["team_name"], ["name"], ondelete="SET NULL"
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove team_name from trigger table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("trigger", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("trigger_team_name_fkey"), type_="foreignkey")
         batch_op.drop_index(batch_op.f("idx_trigger_team_name"))
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("team_name")

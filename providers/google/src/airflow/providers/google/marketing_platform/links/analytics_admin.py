@@ -23,6 +23,7 @@ from airflow.providers.common.compat.sdk import BaseOperatorLink, XCom
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 
 BASE_LINK = "https://analytics.google.com/analytics/web/"
@@ -40,9 +41,13 @@ class GoogleAnalyticsBaseLink(BaseOperatorLink):
     format_str: ClassVar[str]
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey) -> str:
+        log.debug(">>> Entering get_link(operator=%s,ti_key=%s)", operator, ti_key)
+        log.debug("get_link(operator=%s,ti_key=%s): res → %s", operator, ti_key, res)
+        log.debug("get_link(self=%s,operator=%s,ti_key=%s): res → %s", self, operator, ti_key, res)
         if conf := XCom.get_value(key=self.key, ti_key=ti_key):
             res = BASE_LINK + "#/" + self.format_str.format(**conf)
             return res
+        log.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         return ""
 
 

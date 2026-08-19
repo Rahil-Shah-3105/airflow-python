@@ -28,6 +28,8 @@ from airflowctl.api.client import NEW_API_CLIENT, ClientKind, provide_api_client
 
 if TYPE_CHECKING:
     from airflowctl.api.datamodels.generated import Config
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ConfigParameter(NamedTuple):
@@ -69,8 +71,10 @@ class ConfigChange:
 
     def message(self, all_configs: Config) -> str | None:
         """Generate a message for this configuration change."""
+        autoapi_log.debug(">>> Entering message(all_configs=%s)", all_configs)
         if self.default_change:
             value = self._get_option_value(all_configs)
+            autoapi_log.debug("message(all_configs=%s): value → %s", all_configs, value)
             if value != self.new_default:
                 return (
                     f"Changed default value of `{self.config.option}` in `{self.config.section}` "
@@ -100,18 +104,23 @@ class ConfigChange:
                     f"Invalid value `{self.is_invalid_if}` set for `{self.config.option}` configuration parameter "
                     f"in `{self.config.section}` section. {self.suggestion}"
                 )
+        autoapi_log.debug("<<< Exiting message(all_configs=%s)", all_configs)
         return None
 
     def _get_option_value(self, config_resp: Config) -> str | None:
+        autoapi_log.debug(">>> Entering _get_option_value(config_resp=%s)", config_resp)
         for section in config_resp.sections:
             if section.name == self.config.section:
                 for option in section.options:
                     if option.key == self.config.option:
                         return option.value if isinstance(option.value, str) else str(option.value)
+        autoapi_log.debug("<<< Exiting _get_option_value(config_resp=%s)", config_resp)
         return None
 
     @property
     def _removed_message(self) -> str:
+        autoapi_log.debug(">>> Entering _removed_message()")
+        autoapi_log.debug("<<< Exiting _removed_message()")
         return (
             f"Removed{' deprecated' if self.was_deprecated else ''} `{self.config.option}` configuration parameter "
             f"from `{self.config.section}` section."
@@ -774,16 +783,23 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
 
     :param args: The CLI arguments for linting configurations.
     """
+    autoapi_log.debug(">>> Entering lint(args=%s,api_client=%s)", args, api_client)
+    autoapi_log.debug("lint(args=%s,api_client=%s): lint_issues → %s", args, api_client, lint_issues)
     lint_issues = []
 
     section_to_check_if_provided = args.section or []
+    autoapi_log.debug("lint(args=%s,api_client=%s): section_to_check_if_provided → %s", args, api_client, section_to_check_if_provided)
+    autoapi_log.debug("lint(args=%s,api_client=%s): option_to_check_if_provided → %s", args, api_client, option_to_check_if_provided)
     option_to_check_if_provided = args.option or []
 
     ignore_sections = args.ignore_section or []
+    autoapi_log.debug("lint(args=%s,api_client=%s): ignore_sections → %s", args, api_client, ignore_sections)
+    autoapi_log.debug("lint(args=%s,api_client=%s): ignore_options → %s", args, api_client, ignore_options)
     ignore_options = args.ignore_option or []
 
     try:
         all_configs = api_client.configs.list()
+        autoapi_log.debug("lint(args=%s,api_client=%s): all_configs → %s", args, api_client, all_configs)
         for configuration in CONFIGS_CHANGES:
             if (
                 section_to_check_if_provided
@@ -798,6 +814,7 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
                 configuration.config.section in ignore_sections
                 or configuration.config.option in ignore_options
             ):
+                autoapi_log.debug("lint(args=%s,api_client=%s): target_section → %s", args, api_client, target_section)
                 continue
 
             target_section = next(
@@ -805,6 +822,7 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
                 None,
             )
             if target_section:
+                autoapi_log.debug("lint(args=%s,api_client=%s): target_option → %s", args, api_client, target_option)
                 target_option = next(
                     (
                         option
@@ -815,6 +833,7 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
                 )
                 if target_option:
                     msg = configuration.message(all_configs)
+                    autoapi_log.debug("lint(args=%s,api_client=%s): msg → %s", args, api_client, msg)
                     if msg is not None:
                         lint_issues.append(msg)
 
@@ -832,4 +851,5 @@ def lint(args, api_client=NEW_API_CLIENT) -> None:
 
     except Exception as e:
         rich.print(f"[red]Lint configs failed: {e}")
+        autoapi_log.debug("<<< Exiting lint(args=%s,api_client=%s)", args, api_client)
         sys.exit(1)

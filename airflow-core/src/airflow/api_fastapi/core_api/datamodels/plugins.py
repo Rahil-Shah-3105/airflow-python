@@ -23,9 +23,13 @@ from pydantic import BeforeValidator, ConfigDict, Field, field_validator, model_
 
 from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.plugins_manager import AirflowPluginSource
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def coerce_to_string(data: Any) -> Any:
+    autoapi_log.debug(">>> Entering coerce_to_string(data=%s)", data)
+    autoapi_log.debug("<<< Exiting coerce_to_string(data=%s)", data)
     return str(data)
 
 
@@ -129,14 +133,18 @@ class PluginResponse(BaseModel):
     @field_validator("source", mode="before")
     @classmethod
     def convert_source(cls, data: Any) -> Any:
+        autoapi_log.debug(">>> Entering convert_source(data=%s)", data)
         if isinstance(data, AirflowPluginSource):
             return str(data)
+        autoapi_log.debug("<<< Exiting convert_source(data=%s)", data)
         return data
 
     @model_validator(mode="before")
     @classmethod
     def convert_external_views(cls, data: Any) -> Any:
+        autoapi_log.debug(">>> Entering convert_external_views(data=%s)", data)
         data["external_views"] = [*data["external_views"], *data["appbuilder_menu_items"]]
+        autoapi_log.debug("<<< Exiting convert_external_views(data=%s)", data)
         return data
 
 

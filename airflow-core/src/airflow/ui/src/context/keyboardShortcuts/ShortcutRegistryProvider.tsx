@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,17 +30,23 @@ import { ShortcutRegistryContext, type ShortcutEntry } from "./Context";
  * shortcuts actually available on the current page.
  */
 export const ShortcutRegistryProvider = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering ShortcutRegistryProvider(children=${children})`);
   const [shortcuts, setShortcuts] = useState<ReadonlyArray<ShortcutEntry>>([]);
 
   const register = (entry: ShortcutEntry) => {
+	logger.debug(`>>> Entering register(entry=${entry})`);
     setShortcuts((prev) => [...prev.filter((item) => item.id !== entry.id), entry]);
+	logger.debug(`<<< Exiting register(entry=${entry})`);
   };
 
   const unregister = (id: string) => {
+	logger.debug(`>>> Entering unregister(id=${id})`);
     setShortcuts((prev) => prev.filter((item) => item.id !== id));
+	logger.debug(`<<< Exiting unregister(id=${id})`);
   };
 
   const value = { register, shortcuts, unregister };
 
+logger.debug(`<<< Exiting ShortcutRegistryProvider(children=${children})`);
   return <ShortcutRegistryContext.Provider value={value}>{children}</ShortcutRegistryContext.Provider>;
 };

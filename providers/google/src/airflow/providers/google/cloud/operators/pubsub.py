@@ -55,6 +55,7 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageTransformException(Exception):
@@ -193,6 +194,18 @@ class PubSubCreateTopicOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): topic → %s", self, context, topic)
+        log.debug("execute(self=%s,context=%s): subscription → %s", self, context, subscription)
+        log.debug("execute(self=%s,context=%s): subscription_project_id → %s", self, context, subscription_project_id)
+        log.debug("execute(self=%s,context=%s): ack_deadline_secs → %s", self, context, ack_deadline_secs)
+        log.debug("execute(self=%s,context=%s): fail_if_exists → %s", self, context, fail_if_exists)
+        log.debug("execute(self=%s,context=%s): push_config → %s", self, context, push_config)
+        log.debug("execute(self=%s,context=%s): retain_acked_messages → %s", self, context, retain_acked_messages)
+        log.debug("execute(self=%s,context=%s): enable_message_ordering → %s", self, context, enable_message_ordering)
+        log.debug("execute(self=%s,context=%s): message_retention_duration → %s", self, context, message_retention_duration)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 class PubSubCreateSubscriptionOperator(GoogleCloudBaseOperator):
     """
@@ -373,6 +386,9 @@ class PubSubCreateSubscriptionOperator(GoogleCloudBaseOperator):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug(">>> Entering pubsub_hook()")
+        log.debug("pubsub_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting pubsub_hook()")
 
     def execute(self, context: Context) -> str:
         self.log.info("Creating subscription for topic %s", self.topic)
@@ -407,15 +423,24 @@ class PubSubCreateSubscriptionOperator(GoogleCloudBaseOperator):
             subscription_id=self._resolved_subscription_name,  # result returns subscription name
             project_id=self.project_id or self.pubsub_hook.project_id,
         )
+        log.debug("execute(self=%s,context=%s): labels → %s", self, context, labels)
         return result
 
     def get_openlineage_facets_on_complete(self, _) -> OperatorLineage:
         from airflow.providers.common.compat.openlineage.facet import Dataset
+        log.debug(">>> Entering get_openlineage_facets_on_complete(_=%s)", _)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): namespace → %s", self, _, namespace)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): outputs → %s", self, _, outputs)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): inputs → %s", self, _, inputs)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): topic_project_id → %s", self, _, topic_project_id)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): subscription_project_id → %s", self, _, subscription_project_id)
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         topic_project_id = self.project_id or self.pubsub_hook.project_id
         subscription_project_id = self.subscription_project_id or topic_project_id
 
+        log.debug("<<< Exiting get_openlineage_facets_on_complete(_=%s)", _)
+        log.debug("get_openlineage_facets_on_complete(self=%s,_=%s): name → %s", self, _, name)
         return OperatorLineage(
             inputs=[Dataset(namespace="pubsub", name=f"topic:{topic_project_id}:{self.topic}")],
             outputs=[
@@ -873,21 +898,31 @@ class PubSubPullOperator(GoogleCloudBaseOperator):
 
     def execute_complete(self, context: Context, event: dict[str, Any]):
         """If messages_callback is provided, execute it; otherwise, return immediately with trigger event message."""
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "success":
             self.log.info("Sensor pulls messages: %s", event["message"])
             messages_callback = self.messages_callback or self._default_message_callback
+            log.debug("execute_complete(self=%s,context=%s,event=%s): messages_callback → %s", self, context, event, messages_callback)
             received_messages = self._convert_to_received_messages(event["message"])
+            log.debug("execute_complete(self=%s,context=%s,event=%s): received_messages → %s", self, context, event, received_messages)
             _return_value = messages_callback(received_messages, context)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): _return_value → %s", self, context, event, _return_value)
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return _return_value
 
         self.log.info("Sensor failed: %s", event["message"])
         raise AirflowException(event["message"])
 
     def _convert_to_received_messages(self, messages: Any) -> list[ReceivedMessage]:
+        log.debug(">>> Entering _convert_to_received_messages(messages=%s)", messages)
+        log.debug("_convert_to_received_messages(messages=%s): received_messages → %s", messages, received_messages)
+        log.debug("_convert_to_received_messages(self=%s,messages=%s): received_messages → %s", self, messages, received_messages)
         try:
             received_messages = [pubsub_v1.types.ReceivedMessage(msg) for msg in messages]
+            log.debug("<<< Exiting _convert_to_received_messages(messages=%s)", messages)
             return received_messages
         except Exception as e:
+            log.error("Exception in _convert_to_received_messages(messages=%s): %s", messages, str(e), exc_info=True)
             raise PubSubMessageTransformException(
                 f"Error converting triggerer event message back to received message format: {e}"
             ) from e

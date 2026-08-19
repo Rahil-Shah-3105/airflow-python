@@ -21,6 +21,7 @@ import { FiDatabase } from "react-icons/fi";
 
 import { usePartitionedDagRunServiceGetPendingPartitionedDagRun } from "openapi/queries";
 import type { NextRunAssetEventResponse, PartitionedDagRunAssetResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { AssetExpression } from "src/components/AssetExpression";
 import { RollupKeyChecklist } from "src/components/RollupKeyChecklist";
 import { Popover, RouterLink } from "src/components/ui";
@@ -33,12 +34,14 @@ type Props = {
 };
 
 export const AssetProgressCell = ({ dagId, partitionKey, totalReceived, totalRequired }: Props) => {
+logger.debug(`>>> Entering AssetProgressCell(dagId=${dagId},partitionKey=${partitionKey},totalReceived=${totalReceived},totalRequired=${totalRequired})`);
   const { data, isLoading } = usePartitionedDagRunServiceGetPendingPartitionedDagRun({ dagId, partitionKey });
 
   const assetExpression = data?.asset_expression ?? undefined;
   const assets: Array<PartitionedDagRunAssetResponse> = data?.assets ?? [];
 
   const hasRollup = assets.some((ak) => ak.is_rollup);
+logger.debug(`AssetProgressCell(dagId=${dagId},partitionKey=${partitionKey},totalReceived=${totalReceived},totalRequired=${totalRequired}): hasRollup → ${hasRollup}`);
 
   const events: Array<NextRunAssetEventResponse> = assets
     .filter((ak: PartitionedDagRunAssetResponse) => ak.received_count > 0)
@@ -52,6 +55,7 @@ export const AssetProgressCell = ({ dagId, partitionKey, totalReceived, totalReq
       uri: ak.asset_uri,
     }));
 
+logger.debug(`<<< Exiting AssetProgressCell(dagId=${dagId},partitionKey=${partitionKey},totalReceived=${totalReceived},totalRequired=${totalRequired})`);
   return (
     // eslint-disable-next-line jsx-a11y/no-autofocus
     <Popover.Root autoFocus={false} lazyMount positioning={{ placement: "bottom-end" }} unmountOnExit>

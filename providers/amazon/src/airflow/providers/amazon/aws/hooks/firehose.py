@@ -22,6 +22,8 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FirehoseHook(AwsBaseHook):
@@ -40,9 +42,12 @@ class FirehoseHook(AwsBaseHook):
     """
 
     def __init__(self, delivery_stream: str, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__(delivery_stream=%s)", delivery_stream)
         self.delivery_stream = delivery_stream
+        log.debug("__init__(self=%s,delivery_stream=%s): self.delivery_stream → %s", self, delivery_stream, self.delivery_stream)
         kwargs["client_type"] = "firehose"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__(delivery_stream=%s)", delivery_stream)
 
     def put_records(self, records: Iterable) -> dict:
         """
@@ -53,4 +58,6 @@ class FirehoseHook(AwsBaseHook):
 
         :param records: list of records
         """
+        log.debug(">>> Entering put_records(records=%s)", records)
+        log.debug("<<< Exiting put_records(records=%s)", records)
         return self.get_conn().put_record_batch(DeliveryStreamName=self.delivery_stream, Records=records)

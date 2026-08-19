@@ -34,6 +34,7 @@ import { ErrorAlert, type ExpandedApiError } from "../ErrorAlert";
 import { Checkbox } from "../ui/Checkbox";
 import { RadioCardItem, RadioCardRoot } from "../ui/RadioCard";
 import TriggerDAGAdvancedOptions from "./TriggerDAGAdvancedOptions";
+const logger = console;
 import { dataIntervalModeOptions, type DagRunTriggerParams } from "./types";
 
 type TriggerDAGFormProps = {
@@ -147,10 +148,12 @@ const TriggerDAGForm = ({
     dataIntervalMode === "manual" &&
     (noDataInterval || dayjs(dataIntervalStart).isAfter(dayjs(dataIntervalEnd)));
   const onSubmit = (data: DagRunTriggerParams) => {
+	logger.debug(`>>> Entering onSubmit(data=${data})`);
     if (unpause && isPaused) {
       togglePause({ dagId, requestBody: { is_paused: false } });
     }
     onSubmitTrigger?.(data);
+	logger.debug(`<<< Exiting onSubmit(data=${data})`);
   };
 
   return (

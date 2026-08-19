@@ -20,6 +20,7 @@ import { Flex, type FlexProps } from "@chakra-ui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import Editor, { type OnMount } from "src/components/MonacoEditor";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { useMonacoTheme } from "src/context/colorMode";
 
@@ -35,17 +36,22 @@ type Props = {
 } & FlexProps;
 
 const RenderedJsonField = ({ collapsed = false, content, enableClipboard = true, ...rest }: Props) => {
+logger.debug(`>>> Entering RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest})`);
   const contentFormatted = JSON.stringify(content, undefined, 2);
   const { beforeMount, theme } = useMonacoTheme();
+logger.debug(`RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest}): contentFormatted → ${contentFormatted}`);
   const lineCount = contentFormatted.split("\n").length;
   const expandedHeight = Math.min(Math.max(lineCount * 19 + 10, MIN_HEIGHT), MAX_HEIGHT);
   const [editorHeight, setEditorHeight] = useState(collapsed ? MIN_HEIGHT : expandedHeight);
+logger.debug(`RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest}): lineCount → ${lineCount}`);
+logger.debug(`RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest}): expandedHeight → ${expandedHeight}`);
   const [isReady, setIsReady] = useState(!collapsed);
   const editorRef = useRef<EditorInstance | null>(null);
 
   const handleMount: OnMount = useCallback(
     (editorInstance) => {
       editorRef.current = editorInstance;
+	logger.debug(`RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest}): editorRef → ${editorRef}`);
 
       editorInstance.onDidContentSizeChange(() => {
         const contentHeight = editorInstance.getContentHeight();
@@ -68,6 +74,7 @@ const RenderedJsonField = ({ collapsed = false, content, enableClipboard = true,
     [collapsed],
   );
 
+logger.debug(`RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest}): editorRef.current → ${editorRef.current}`);
   // Sync fold state when the `collapsed` prop changes after mount (e.g. via Expand/Collapse All).
   // The initial fold is handled in `handleMount` to avoid the unfolded->folded flicker.
   useEffect(() => {
@@ -83,6 +90,7 @@ const RenderedJsonField = ({ collapsed = false, content, enableClipboard = true,
     }
   }, [collapsed, isReady]);
 
+logger.debug(`<<< Exiting RenderedJsonField(collapsed=${collapsed},content=${content},enableClipboard=${enableClipboard},rest=${rest})`);
   return (
     <Flex
       flex={1}

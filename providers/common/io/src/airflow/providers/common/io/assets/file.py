@@ -31,11 +31,15 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def create_asset(*, path: str | PosixPath, extra=None) -> Asset:
+    logger.debug(">>> Entering create_asset(path=%s,extra=%s)", path, extra)
     if isinstance(path, PosixPath):
         path = str(path)
+        logger.debug("create_asset(path=%s,extra=%s): path → %s", path, extra, path)
 
     if path.startswith("file://"):
         path = path[len("file://") :]
@@ -45,12 +49,15 @@ def create_asset(*, path: str | PosixPath, extra=None) -> Asset:
             path = path[1:]
         path = "/" + path
 
+    logger.debug("<<< Exiting create_asset(path=%s,extra=%s)", path, extra)
     return Asset(uri=f"file://{path}", extra=extra)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
+    logger.debug(">>> Entering sanitize_uri(uri=%s)", uri)
     if not uri.path:
         raise ValueError("URI format file:// must contain a non-empty path.")
+    logger.debug("<<< Exiting sanitize_uri(uri=%s)", uri)
     return uri
 
 
@@ -60,15 +67,20 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
 
     Windows paths are not standardized and can produce unexpected behaviour.
     """
+    logger.debug(">>> Entering convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
     parsed = urllib.parse.urlsplit(asset.uri)
+    logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): parsed → %s", asset, lineage_context, parsed)
 
     # Non-remote path
+    logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): namespace → %s", asset, lineage_context, namespace)
     if parsed.path == "/":
         netloc = parsed.netloc
+        logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): netloc → %s", asset, lineage_context, netloc)
         if not netloc.startswith("/"):
             netloc = "/" + netloc
+        logger.debug("<<< Exiting convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
         return OpenLineageDataset(namespace="file", name=netloc)
     return OpenLineageDataset(
         namespace=f"file://{parsed.netloc}" if parsed.netloc else "file", name=parsed.path

@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import BaseFacet, Dataset, DatasetFacet
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaOperator(AwsBaseOperator[AthenaHook]):
@@ -122,10 +124,18 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "log_query": self.log_query}
 
     def execute(self, context: Context) -> str | None:
         """Run Trino/Presto Query on Amazon Athena."""
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+        log.debug("execute(self=%s,context=%s): query_execution_id → %s", self, context, query_execution_id)
+        log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
         if self.database:
             self.query_execution_context["Database"] = self.database
         self.query_execution_context["Catalog"] = self.catalog
@@ -138,6 +148,7 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
             self.client_request_token,
             self.workgroup,
         )
+        log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
         AthenaQueryResultsLink.persist(
             context=context,
             operator=self,
@@ -145,8 +156,10 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
             aws_partition=self.hook.conn_partition,
             query_execution_id=self.query_execution_id,
         )
+        log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
 
         if self.deferrable:
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             self.defer(
                 trigger=AthenaTrigger(
                     query_execution_id=self.query_execution_id,
@@ -159,12 +172,18 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): verify → %s", self, context, verify)
+            log.debug("execute(self=%s,context=%s): botocore_config → %s", self, context, botocore_config)
         # implicit else:
         query_status = self.hook.poll_query_status(
             self.query_execution_id,
             max_polling_attempts=self.max_polling_attempts,
             sleep_time=self.sleep_time,
         )
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(context=%s): method_name → %s", context, method_name)
+        log.debug("execute(self=%s,context=%s): query_status → %s", self, context, query_status)
+        log.debug("execute(self=%s,context=%s): max_polling_attempts → %s", self, context, max_polling_attempts)
 
         if query_status in AthenaHook.FAILURE_STATES:
             error_message = self.hook.get_state_change_reason(self.query_execution_id)
@@ -172,16 +191,25 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
                 f"Final state of Athena job is {query_status}, query_execution_id is "
                 f"{self.query_execution_id}. Error: {error_message}"
             )
+            log.debug("execute(self=%s,context=%s): sleep_time → %s", self, context, sleep_time)
+            log.debug("execute(self=%s,context=%s): error_message → %s", self, context, error_message)
         if not query_status or query_status in AthenaHook.INTERMEDIATE_STATES:
             raise AirflowException(
                 f"Final state of Athena job is {query_status}. Max tries of poll status exceeded, "
                 f"query_execution_id is {self.query_execution_id}."
             )
+            log.debug("execute(context=%s): error_message → %s", context, error_message)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute_complete(context=%s,event=%s): self.query_execution_id → %s", context, event, self.query_execution_id)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): self.query_execution_id → %s", self, context, event, self.query_execution_id)
         return self.query_execution_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(context=%s,event=%s): validated_event → %s", context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(
@@ -190,14 +218,18 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
 
         # Save query_execution_id to be later used by listeners
         self.query_execution_id = validated_event["value"]
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return validated_event["value"]
 
     def on_kill(self) -> None:
         """Cancel the submitted Amazon Athena query."""
+        log.debug(">>> Entering on_kill()")
         if self.query_execution_id:
             self.log.info("Received a kill signal.")
             response = self.hook.stop_query(self.query_execution_id)
+            log.debug("on_kill(self=%s): response → %s", self, response)
             http_status_code = None
+            log.debug("on_kill(self=%s): http_status_code → %s", self, http_status_code)
             try:
                 http_status_code = response["ResponseMetadata"]["HTTPStatusCode"]
             except Exception:

@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.openai.hooks.openai import BatchStatus, OpenAIHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OpenAIBatchTrigger(BaseTrigger):
@@ -43,6 +45,7 @@ class OpenAIBatchTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize OpenAIBatchTrigger arguments and class path."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.openai.triggers.openai.OpenAIBatchTrigger",
             {
@@ -52,10 +55,14 @@ class OpenAIBatchTrigger(BaseTrigger):
                 "end_time": self.end_time,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make connection to OpenAI Client, and poll the status of batch."""
+        logger.debug(">>> Entering run()")
         hook = OpenAIHook(conn_id=self.conn_id)
+        logger.debug("run(self=%s): hook → %s", self, hook)
+        logger.debug("run(): hook → %s", hook)
         try:
             while (batch := hook.get_batch(self.batch_id)) and BatchStatus.is_in_progress(batch.status):
                 if self.end_time < time.time():
@@ -67,6 +74,7 @@ class OpenAIBatchTrigger(BaseTrigger):
                             "batch_id": self.batch_id,
                         }
                     )
+                    logger.debug("<<< Exiting run()")
                     return
                 await asyncio.sleep(self.poll_interval)
             if batch.status == BatchStatus.COMPLETED:
@@ -110,4 +118,5 @@ class OpenAIBatchTrigger(BaseTrigger):
                 }
             )
         except Exception as e:
+            logger.error("Exception in run(): %s", str(e), exc_info=True)
             yield TriggerEvent({"status": "error", "message": str(e), "batch_id": self.batch_id})

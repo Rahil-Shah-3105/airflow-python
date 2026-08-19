@@ -22,6 +22,8 @@ import ast
 import sys
 from pathlib import Path
 from types import EllipsisType
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parents[3].resolve()
 CORE_SECRETS_FILE = AIRFLOW_ROOT / "airflow-core" / "src" / "airflow" / "secrets" / "base_secrets.py"
@@ -55,8 +57,11 @@ def extract_from_file(
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     # Extract DEFAULT_SECRETS_SEARCH_PATH from airflow-core
     core_path = extract_from_file(CORE_SECRETS_FILE, "DEFAULT_SECRETS_SEARCH_PATH")
+    logger.debug("main(): core_path → %s", core_path)
+    logger.debug("main(): file → %s", file)
     if core_path is None:
         print(
             f"ERROR: Could not extract DEFAULT_SECRETS_SEARCH_PATH from {CORE_SECRETS_FILE}",
@@ -66,6 +71,7 @@ def main() -> None:
 
     # Extract _SERVER_DEFAULT_SECRETS_SEARCH_PATH from task-sdk
     sdk_path = extract_from_file(SDK_SECRETS_FILE, "_SERVER_DEFAULT_SECRETS_SEARCH_PATH")
+    logger.debug("main(): sdk_path → %s", sdk_path)
     if sdk_path is None:
         print(
             f"ERROR: Could not extract _SERVER_DEFAULT_SECRETS_SEARCH_PATH from {SDK_SECRETS_FILE}",
@@ -86,6 +92,7 @@ def main() -> None:
         print(f"  - {CORE_SECRETS_FILE}", file=sys.stderr)
         print(f"  - {SDK_SECRETS_FILE}", file=sys.stderr)
         sys.exit(1)
+        logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

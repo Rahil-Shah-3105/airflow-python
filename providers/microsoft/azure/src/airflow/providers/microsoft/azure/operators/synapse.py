@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureSynapseRunSparkBatchOperator(BaseOperator):
@@ -98,6 +100,10 @@ class AzureSynapseRunSparkBatchOperator(BaseOperator):
     @cached_property
     def hook(self):
         """Create and return an AzureSynapseHook (cached)."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): azure_synapse_workspace_dev_endpoint → %s", self, azure_synapse_workspace_dev_endpoint)
+        logger.debug("<<< Exiting hook()")
+        logger.debug("hook(self=%s): azure_synapse_conn_id → %s", self, azure_synapse_conn_id)
         return AzureSynapseHook(azure_synapse_conn_id=self.azure_synapse_conn_id, spark_pool=self.spark_pool)
 
     def execute(self, context: Context) -> None:
@@ -121,6 +127,24 @@ class AzureSynapseRunSparkBatchOperator(BaseOperator):
             ):
                 self.log.info("Job run %s has completed successfully.", self.job_id)
             else:
+                logger.debug(">>> Entering execute(context=%s)", context)
+                logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+                logger.debug("execute(self=%s,context=%s): pipeline_name → %s", self, context, pipeline_name)
+                logger.debug("execute(self=%s,context=%s): reference_pipeline_run_id → %s", self, context, reference_pipeline_run_id)
+                logger.debug("execute(self=%s,context=%s): is_recovery → %s", self, context, is_recovery)
+                logger.debug("execute(self=%s,context=%s): start_activity_name → %s", self, context, start_activity_name)
+                logger.debug("execute(self=%s,context=%s): parameters → %s", self, context, parameters)
+                logger.debug("execute(self=%s,context=%s): self.run_id → %s", self, context, self.run_id)
+                logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+                logger.debug("execute(self=%s,context=%s): check_interval → %s", self, context, check_interval)
+                logger.debug("execute(self=%s,context=%s): expected_statuses → %s", self, context, expected_statuses)
+                logger.debug("execute(self=%s,context=%s): run_id → %s", self, context, run_id)
+                logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+                logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+                logger.debug("execute(self=%s,context=%s): azure_synapse_workspace_dev_endpoint → %s", self, context, azure_synapse_workspace_dev_endpoint)
+                logger.debug("execute(self=%s,context=%s): azure_synapse_conn_id → %s", self, context, azure_synapse_conn_id)
+                logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+                logger.debug("execute(self=%s,context=%s): stacklevel → %s", self, context, stacklevel)
                 raise AirflowException(f"Job run {self.job_id} has failed or has been cancelled.")
 
     def on_kill(self) -> None:
@@ -130,6 +154,12 @@ class AzureSynapseRunSparkBatchOperator(BaseOperator):
             )
             self.log.info("Job run %s has been cancelled successfully.", self.job_id)
 
+            logger.debug(">>> Entering on_kill()")
+            logger.info("on_kill(self=%s): timeout → %s", self, timeout)
+            logger.debug("on_kill(self=%s): check_interval → %s", self, check_interval)
+            logger.debug("on_kill(self=%s): expected_statuses → %s", self, expected_statuses)
+            logger.debug("on_kill(self=%s): run_id → %s", self, run_id)
+            logger.debug("<<< Exiting on_kill()")
 
 class AzureSynapsePipelineRunLink(BaseOperatorLink):
     """Construct a link to monitor a pipeline run in Azure Synapse."""
@@ -142,11 +172,24 @@ class AzureSynapsePipelineRunLink(BaseOperatorLink):
 
         :param workspace_url: The workspace url.
         """
+        logger.debug(">>> Entering get_fields_from_url(workspace_url=%s)", workspace_url)
         import re
         from urllib.parse import unquote, urlparse
+        logger.debug("get_fields_from_url(workspace_url=%s): path_segments → %s", workspace_url, path_segments)
+        logger.debug("get_fields_from_url(workspace_url=%s): path → %s", workspace_url, path)
+        logger.debug("get_fields_from_url(workspace_url=%s): parsed_url → %s", workspace_url, parsed_url)
+        logger.debug("get_fields_from_url(workspace_url=%s): extracted_text → %s", workspace_url, extracted_text)
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): extracted_text → %s", self, workspace_url, extracted_text)
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): parsed_url → %s", self, workspace_url, parsed_url)
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): path → %s", self, workspace_url, path)
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): path_segments → %s", self, workspace_url, path_segments)
 
         pattern = r"https://web\.azuresynapse\.net\?workspace=(.*)"
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): pattern → %s", self, workspace_url, pattern)
+        logger.debug("get_fields_from_url(workspace_url=%s): pattern → %s", workspace_url, pattern)
         match = re.search(pattern, workspace_url)
+        logger.debug("get_fields_from_url(self=%s,workspace_url=%s): match → %s", self, workspace_url, match)
+        logger.debug("get_fields_from_url(workspace_url=%s): match → %s", workspace_url, match)
 
         if not match:
             raise ValueError(f"Invalid workspace URL format, expected match pattern {pattern!r}.")
@@ -158,6 +201,7 @@ class AzureSynapsePipelineRunLink(BaseOperatorLink):
         if (len_path_segments := len(path_segments)) < 5:
             raise ValueError(f"Workspace expected at least 5 segments, but got {len_path_segments}.")
 
+            logger.debug("<<< Exiting get_fields_from_url(workspace_url=%s)", workspace_url)
         return {
             "workspace_name": path_segments[-1],
             "subscription_id": path_segments[2],
@@ -165,21 +209,36 @@ class AzureSynapsePipelineRunLink(BaseOperatorLink):
         }
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey):
+        logger.debug(">>> Entering get_link(operator=%s,ti_key=%s)", operator, ti_key)
         run_id = XCom.get_value(key="run_id", ti_key=ti_key) or ""
+        logger.debug("get_link(operator=%s,ti_key=%s): run_id → %s", operator, ti_key, run_id)
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): run_id → %s", self, operator, ti_key, run_id)
         conn_id = operator.azure_synapse_conn_id  # type: ignore
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): conn_id → %s", self, operator, ti_key, conn_id)
         conn = BaseHook.get_connection(conn_id)
+        logger.debug("get_link(operator=%s,ti_key=%s): conn → %s", operator, ti_key, conn)
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): conn → %s", self, operator, ti_key, conn)
         self.synapse_workspace_url = conn.host
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): self.synapse_workspace_url → %s", self, operator, ti_key, self.synapse_workspace_url)
 
         fields = self.get_fields_from_url(self.synapse_workspace_url)
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): fields → %s", self, operator, ti_key, fields)
 
         params = {
             "workspace": f"/subscriptions/{fields['subscription_id']}"
             f"/resourceGroups/{fields['resource_group']}/providers/Microsoft.Synapse"
             f"/workspaces/{fields['workspace_name']}",
         }
+        logger.debug("get_link(operator=%s,ti_key=%s): fields → %s", operator, ti_key, fields)
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): params → %s", self, operator, ti_key, params)
         encoded_params = urlencode(params)
+        logger.debug("get_link(operator=%s,ti_key=%s): encoded_params → %s", operator, ti_key, encoded_params)
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): encoded_params → %s", self, operator, ti_key, encoded_params)
         base_url = f"https://ms.web.azuresynapse.net/en/monitoring/pipelineruns/{run_id}?"
+        logger.debug("get_link(self=%s,operator=%s,ti_key=%s): base_url → %s", self, operator, ti_key, base_url)
+        logger.debug("get_link(operator=%s,ti_key=%s): base_url → %s", operator, ti_key, base_url)
 
+        logger.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         return base_url + encoded_params
 
 
@@ -249,6 +308,7 @@ class AzureSynapseRunPipelineOperator(BaseOperator):
         )
 
     def execute(self, context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing the %s pipeline.", self.pipeline_name)
         response = self.hook.run_pipeline(
             pipeline_name=self.pipeline_name,
@@ -317,14 +377,17 @@ class AzureSynapseRunPipelineOperator(BaseOperator):
 
         The trigger communicates the terminal pipeline state through the event payload.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise AzureSynapsePipelineRunException("Trigger returned no event.")
 
         status = event.get("status")
         message = event.get("message", "No message returned from trigger.")
+        logger.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
 
         if status == "success":
             self.log.info(message)
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return
         if status == "error":
             raise AzureSynapsePipelineRunException(message)
@@ -332,6 +395,7 @@ class AzureSynapseRunPipelineOperator(BaseOperator):
         raise AzureSynapsePipelineRunException(f"Unexpected trigger event received: {event}")
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         if self.run_id:
             self.hook.cancel_run_pipeline(run_id=self.run_id)
 

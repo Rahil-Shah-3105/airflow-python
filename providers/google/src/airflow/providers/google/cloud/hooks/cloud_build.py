@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from google.cloud.devtools.cloudbuild_v1.types import Build, BuildTrigger, RepoSource
+    log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 5
@@ -74,9 +75,12 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
 
         :return: Cloud Build ID
         """
+        log.debug(">>> Entering _get_build_id_from_operation(operation=%s)", operation)
         try:
+            log.debug("<<< Exiting _get_build_id_from_operation(operation=%s)", operation)
             return operation.metadata.build.id
         except Exception:
+            log.error("Exception in _get_build_id_from_operation(operation=%s)", operation, exc_info=True)
             raise AirflowException("Could not retrieve Build ID from Operation.")
 
     def _get_api_endpoint(
@@ -95,6 +99,13 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
 
         :return: Google Cloud Build client object.
         """
+        log.debug(">>> Entering get_conn(location=%s)", location)
+        log.debug("get_conn(location=%s): credentials → <redacted>", location)
+        log.debug("get_conn(location=%s): api_endpoint_override → %s", location, api_endpoint_override)
+        log.debug("get_conn(self=%s,location=%s): api_endpoint_override → %s", self, location, api_endpoint_override)
+        log.debug("get_conn(self=%s,location=%s): client_info → %s", self, location, client_info)
+        log.debug("get_conn(self=%s,location=%s): client_options → %s", self, location, client_options)
+        log.debug("get_conn(self=%s,location=%s): credentials → %s", self, location, credentials)
         if location not in self._client:
             self._client[location] = CloudBuildClient(
                 credentials=self.get_credentials(),
@@ -103,6 +114,7 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
                     api_endpoint_override=self._get_api_endpoint(location=location)
                 ),
             )
+        log.debug("<<< Exiting get_conn(location=%s)", location)
         return self._client[location]
 
     @GoogleBaseHook.fallback_to_default_project_id

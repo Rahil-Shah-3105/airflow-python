@@ -25,6 +25,8 @@ from rich.console import Console
 
 from airflow.utils.code_utils import prepare_code_snippet
 from sphinx_exts.docs_build.code_utils import CONSOLE_WIDTH
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CURRENT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__)))
 DOCS_DIR = os.path.abspath(os.path.join(CURRENT_DIR, os.pardir, os.pardir))
@@ -41,28 +43,45 @@ class DocBuildError(NamedTuple):
     message: str
 
     def __eq__(self, other):
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
+        autoapi_log.debug("__eq__(self=%s,other=%s): right → %s", self, other, right)
+        autoapi_log.debug("__eq__(other=%s): right → %s", other, right)
         left = (self.file_path, self.line_no, self.message)
+        autoapi_log.debug("__eq__(other=%s): left → %s", other, left)
         right = (other.file_path, other.line_no, other.message)
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return left == right
 
     def __hash__(self):
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash((self.file_path, self.line_no, self.message))
 
     def __ne__(self, other):
+        autoapi_log.debug(">>> Entering __ne__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __ne__(other=%s)", other)
         return not self == other
 
     def __lt__(self, other):
+        autoapi_log.debug(">>> Entering __lt__(other=%s)", other)
+        autoapi_log.debug("__lt__(other=%s): file_path_a → %s", other, file_path_a)
+        autoapi_log.debug("__lt__(other=%s): file_path_b → %s", other, file_path_b)
+        autoapi_log.debug("__lt__(other=%s): right → %s", other, right)
+        autoapi_log.debug("__lt__(self=%s,other=%s): right → %s", self, other, right)
         file_path_a: Path = self.file_path or Path("")
         file_path_b: Path = other.file_path or Path("")
         line_no_a: int = self.line_no or 0
         line_no_b: int = other.line_no or 0
         left = (file_path_a, line_no_a, self.message)
+        autoapi_log.debug("__lt__(self=%s,other=%s): left → %s", self, other, left)
         right = (file_path_b, line_no_b, other.message)
+        autoapi_log.debug("<<< Exiting __lt__(other=%s)", other)
         return left < right
 
 
 def display_errors_summary(build_errors: dict[str, list[DocBuildError]]) -> None:
     """Displays summary of errors"""
+    autoapi_log.debug(">>> Entering display_errors_summary(build_errors=%s)", build_errors)
     console.print()
     console.print("[red]" + "#" * 30 + " Start docs build errors summary " + "#" * 30 + "[/]")
     console.print()
@@ -85,6 +104,7 @@ def display_errors_summary(build_errors: dict[str, list[DocBuildError]]) -> None
     console.print()
     console.print("[red]" + "#" * 30 + " End docs build errors summary " + "#" * 30 + "[/]")
     console.print()
+    autoapi_log.debug("<<< Exiting display_errors_summary(build_errors=%s)", build_errors)
 
 
 def parse_sphinx_warnings(warning_text: str, docs_dir: Path) -> list[DocBuildError]:
@@ -95,6 +115,11 @@ def parse_sphinx_warnings(warning_text: str, docs_dir: Path) -> list[DocBuildErr
     :param docs_dir: documentation directory
     :return: list of DocBuildErrors.
     """
+    autoapi_log.debug(">>> Entering parse_sphinx_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir)
+    autoapi_log.debug("parse_sphinx_warnings(warning_text=%s,docs_dir=%s): line_no → %s", warning_text, docs_dir, line_no)
+    autoapi_log.debug("parse_sphinx_warnings(warning_text=%s,docs_dir=%s): message → %s", warning_text, docs_dir, message)
+    autoapi_log.debug("parse_sphinx_warnings(warning_text=%s,docs_dir=%s): sphinx_build_errors → %s", warning_text, docs_dir, sphinx_build_errors)
+    autoapi_log.debug("parse_sphinx_warnings(warning_text=%s,docs_dir=%s): file_path → %s", warning_text, docs_dir, file_path)
     sphinx_build_errors = []
     if "Traceback (most recent call last)" in warning_text:
         sphinx_build_errors.append(
@@ -109,6 +134,7 @@ def parse_sphinx_warnings(warning_text: str, docs_dir: Path) -> list[DocBuildErr
         if not sphinx_warning:
             continue
         warning_parts = sphinx_warning.split(":", 2)
+        autoapi_log.debug("parse_sphinx_warnings(warning_text=%s,docs_dir=%s): warning_parts → %s", warning_text, docs_dir, warning_parts)
         if len(warning_parts) == 3:
             try:
                 sphinx_build_errors.append(
@@ -119,10 +145,12 @@ def parse_sphinx_warnings(warning_text: str, docs_dir: Path) -> list[DocBuildErr
                     )
                 )
             except Exception:
+                autoapi_log.error("Exception in parse_sphinx_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir, exc_info=True)
                 # If an exception occurred while parsing the warning message, display the raw warning message.
                 sphinx_build_errors.append(
                     DocBuildError(file_path=None, line_no=None, message=sphinx_warning)
                 )
         else:
             sphinx_build_errors.append(DocBuildError(file_path=None, line_no=None, message=sphinx_warning))
+    autoapi_log.debug("<<< Exiting parse_sphinx_warnings(warning_text=%s,docs_dir=%s)", warning_text, docs_dir)
     return sphinx_build_errors

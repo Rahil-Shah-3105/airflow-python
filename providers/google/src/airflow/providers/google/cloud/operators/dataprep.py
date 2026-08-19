@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataprepGetJobsForJobGroupOperator(GoogleCloudBaseOperator):
@@ -173,6 +174,16 @@ class DataprepRunJobGroupOperator(GoogleCloudBaseOperator):
                 job_group_id=int(job_group_id),
             )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): flow_id → %s", self, context, flow_id)
+        log.debug("execute(self=%s,context=%s): name → %s", self, context, name)
+        log.debug("execute(self=%s,context=%s): description → %s", self, context, description)
+        log.debug("execute(self=%s,context=%s): copy_datasources → %s", self, context, copy_datasources)
+        log.debug("execute(self=%s,context=%s): copied_flow_id → %s", self, context, copied_flow_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response
 
 

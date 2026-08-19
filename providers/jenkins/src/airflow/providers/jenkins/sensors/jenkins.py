@@ -21,6 +21,8 @@ from collections.abc import Iterable
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOperator, Context
 from airflow.providers.jenkins.hooks.jenkins import JenkinsHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class JenkinsBuildSensor(BaseSensorOperator):
@@ -50,18 +52,25 @@ class JenkinsBuildSensor(BaseSensorOperator):
         self.target_states = target_states or ["SUCCESS", "FAILED"]
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Poking jenkins job %s", self.job_name)
         hook = JenkinsHook(self.jenkins_connection_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         build_number = self.build_number or hook.get_latest_build_number(self.job_name)
+        logger.debug("poke(self=%s,context=%s): build_number → %s", self, context, build_number)
         is_building = hook.get_build_building_state(self.job_name, build_number)
+        logger.debug("poke(self=%s,context=%s): is_building → %s", self, context, is_building)
 
         if is_building:
             self.log.info("Build still ongoing!")
             return False
 
         build_result = hook.get_build_result(self.job_name, build_number)
+        logger.debug("poke(self=%s,context=%s): build_result → %s", self, context, build_result)
         self.log.info("Build is finished, result is %s", "build_result")
         if build_result in self.target_states:
+            logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
+            logger.debug("<<< Exiting poke(context=%s)", context)
             return True
         message = (
             f"Build {build_number} finished with a result {build_result}, "

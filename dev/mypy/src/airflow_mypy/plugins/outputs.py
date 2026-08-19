@@ -21,6 +21,8 @@ from collections.abc import Callable
 
 from mypy.plugin import AttributeContext, MethodContext, Plugin
 from mypy.types import AnyType, Type, TypeOfAny
+import logging
+logger = logging.getLogger(__name__)
 
 OUTPUT_PROPERTIES = {
     "airflow.models.baseoperator.BaseOperator.output",
@@ -62,18 +64,26 @@ class OperatorOutputPlugin(Plugin):
     @staticmethod
     def _treat_as_any(context: AttributeContext | MethodContext) -> Type:
         """Pretend *XComArg* is actually *typing.Any*."""
+        logger.debug(">>> Entering _treat_as_any(context=%s)", context)
+        logger.debug("<<< Exiting _treat_as_any(context=%s)", context)
         return AnyType(TypeOfAny.special_form, line=context.context.line, column=context.context.column)
 
     def get_attribute_hook(self, fullname: str) -> Callable[[AttributeContext], Type] | None:
+        logger.debug(">>> Entering get_attribute_hook(fullname=%s)", fullname)
         if fullname not in OUTPUT_PROPERTIES:
             return None
+        logger.debug("<<< Exiting get_attribute_hook(fullname=%s)", fullname)
         return self._treat_as_any
 
     def get_method_hook(self, fullname: str) -> Callable[[MethodContext], Type] | None:
+        logger.debug(">>> Entering get_method_hook(fullname=%s)", fullname)
         if fullname not in TASK_CALL_FUNCTIONS:
             return None
+        logger.debug("<<< Exiting get_method_hook(fullname=%s)", fullname)
         return self._treat_as_any
 
 
 def plugin(version: str):
+    logger.debug(">>> Entering plugin(version=%s)", version)
+    logger.debug("<<< Exiting plugin(version=%s)", version)
     return OperatorOutputPlugin

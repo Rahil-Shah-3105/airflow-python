@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnalyticDBSparkSensor(BaseSensorOperator):
@@ -55,10 +57,17 @@ class AnalyticDBSparkSensor(BaseSensorOperator):
     @cached_property
     def hook(self) -> AnalyticDBSparkHook:
         """Get valid hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AnalyticDBSparkHook(adb_spark_conn_id=self._adb_spark_conn_id, region=self._region)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         app_id = self.app_id
+        logger.debug("poke(self=%s,context=%s): app_id → %s", self, context, app_id)
 
         state = self.hook.get_spark_state(app_id)
+        logger.debug("poke(self=%s,context=%s): state → %s", self, context, state)
+        logger.debug("poke(context=%s): state → %s", context, state)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return AppState(state) in AnalyticDBSparkHook.TERMINAL_STATES

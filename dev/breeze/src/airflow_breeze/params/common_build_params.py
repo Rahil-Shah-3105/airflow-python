@@ -32,6 +32,8 @@ from airflow_breeze.global_constants import (
 )
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.platforms import get_normalized_platform
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -75,61 +77,89 @@ class CommonBuildParams:
 
     @property
     def airflow_version(self):
+        logger.debug(">>> Entering airflow_version()")
+        logger.debug("<<< Exiting airflow_version()")
         raise NotImplementedError()
 
     @property
     def build_id(self) -> str:
+        logger.debug(">>> Entering build_id()")
+        logger.debug("<<< Exiting build_id()")
         return os.environ.get("CI_BUILD_ID", "0")
 
     @property
     def image_type(self) -> str:
+        logger.debug(">>> Entering image_type()")
+        logger.debug("<<< Exiting image_type()")
         raise NotImplementedError()
 
     @property
     def airflow_base_image_name(self):
+        logger.debug(">>> Entering airflow_base_image_name()")
+        import time; __log_start = time.time()
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.debug("airflow_base_image_name(self=%s): image → %s", self, image)
+        logger.info("airflow_base_image_name()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
+        logger.debug("<<< Exiting airflow_base_image_name()")
+        logger.debug("airflow_base_image_name(): image → %s", image)
         return image
 
     @property
     def airflow_image_name(self):
         """Construct image link"""
+        logger.debug(">>> Entering airflow_image_name()")
         image = (
             f"{self.airflow_base_image_name}/{self.airflow_branch}/"
             f"{self.image_type.lower()}/python{self.python}"
         )
+        logger.debug("<<< Exiting airflow_image_name()")
         return image
 
     @property
     def common_docker_build_flags(self) -> list[str]:
+        logger.debug(">>> Entering common_docker_build_flags()")
         extra_flags = []
+        logger.debug("common_docker_build_flags(self=%s): extra_flags → %s", self, extra_flags)
         extra_flags.append(f"--progress={self.build_progress}")
         if self.docker_cache == "registry":
             extra_flags.append(f"--cache-from={self.get_cache(self.platform)}")
         elif self.docker_cache == "disabled":
             extra_flags.append("--no-cache")
+        logger.debug("<<< Exiting common_docker_build_flags()")
         return extra_flags
 
     @property
     def python_base_image(self):
         """Construct Python Base Image"""
+        logger.debug(">>> Entering python_base_image()")
         if self.python_image is not None:
             return self.python_image
+        logger.debug("<<< Exiting python_base_image()")
         return f"debian:{self.debian_version}-slim"
 
     @property
     def airflow_image_repository(self):
+        logger.debug(">>> Entering airflow_image_repository()")
+        logger.debug("<<< Exiting airflow_image_repository()")
         return f"https://github.com/{self.github_repository}"
 
     @property
     def airflow_image_date_created(self):
+        logger.debug(">>> Entering airflow_image_date_created()")
         now = datetime.now()
+        logger.debug("airflow_image_date_created(): now → %s", now)
+        logger.debug("airflow_image_date_created(self=%s): now → %s", self, now)
+        logger.debug("<<< Exiting airflow_image_date_created()")
         return now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     @property
     def airflow_image_readme_url(self):
+        logger.debug(">>> Entering airflow_image_readme_url()")
+        logger.debug("<<< Exiting airflow_image_readme_url()")
         return "https://raw.githubusercontent.com/apache/airflow/refs/heads/main/docker-stack-docs/README.md"
 
     def get_cache(self, single_platform: str) -> str:
+        logger.debug(">>> Entering get_cache(single_platform=%s)", single_platform)
         if "," in single_platform:
             console_print(
                 "[error]Cache can only be retrieved for single platform and you "
@@ -137,22 +167,32 @@ class CommonBuildParams:
             )
             sys.exit(1)
         platform_tag = get_normalized_platform(single_platform).replace("/", "-")
+        logger.debug("get_cache(self=%s,single_platform=%s): platform_tag → %s", self, single_platform, platform_tag)
+        logger.debug("get_cache(single_platform=%s): platform_tag → %s", single_platform, platform_tag)
+        logger.debug("<<< Exiting get_cache(single_platform=%s)", single_platform)
         return f"{self.airflow_image_name}:cache-{platform_tag}"
 
     def is_multi_platform(self) -> bool:
+        logger.debug(">>> Entering is_multi_platform()")
+        logger.debug("<<< Exiting is_multi_platform()")
         return "," in self.platform
 
     @property
     def platforms(self) -> list[str]:
+        logger.debug(">>> Entering platforms()")
+        logger.debug("<<< Exiting platforms()")
         return [get_normalized_platform(single_platform) for single_platform in self.platform.split(",")]
 
     def _build_arg(self, name: str, value: Any, optional: bool):
+        logger.debug(">>> Entering _build_arg(name=%s,value=%s,optional=%s)", name, value, optional)
         if value is None or "":
             if optional:
+                logger.debug("<<< Exiting _build_arg(name=%s,value=%s,optional=%s)", name, value, optional)
                 return
             raise ValueError(f"Value for {name} cannot be empty or None")
         if value is True:
             str_value = "true"
+            logger.debug("_build_arg(self=%s,name=%s,value=%s,optional=%s): str_value → %s", self, name, value, optional, str_value)
         elif value is False:
             str_value = "false"
         else:
@@ -160,34 +200,51 @@ class CommonBuildParams:
         self.build_arg_values.append(f"{name}={str_value}")
 
     def _req_arg(self, name: str, value: Any):
+        logger.debug(">>> Entering _req_arg(name=%s,value=%s)", name, value)
         self._build_arg(name, value, False)
+        logger.debug("<<< Exiting _req_arg(name=%s,value=%s)", name, value)
 
     def _opt_arg(self, name: str, value: Any):
+        logger.debug(">>> Entering _opt_arg(name=%s,value=%s)", name, value)
         self._build_arg(name, value, True)
+        logger.debug("<<< Exiting _opt_arg(name=%s,value=%s)", name, value)
 
     def prepare_arguments_for_docker_build_command(self) -> list[str]:
+        logger.debug(">>> Entering prepare_arguments_for_docker_build_command()")
+        logger.debug("<<< Exiting prepare_arguments_for_docker_build_command()")
         raise NotImplementedError()
 
     def _to_build_args(self):
+        logger.debug(">>> Entering _to_build_args()")
         build_args = []
+        logger.debug("_to_build_args(self=%s): build_args → %s", self, build_args)
         for arg in self.build_arg_values:
             build_args.extend(["--build-arg", arg])
+        logger.debug("<<< Exiting _to_build_args()")
         return build_args
 
     def _get_version_with_suffix(self) -> str:
+        logger.debug(">>> Entering _get_version_with_suffix()")
         from packaging.version import Version
 
         airflow_version = get_airflow_version()
+        logger.debug("_get_version_with_suffix(self=%s): airflow_version → %s", self, airflow_version)
+        logger.debug("_get_version_with_suffix(): airflow_version → %s", airflow_version)
         try:
             if self.version_suffix and self.version_suffix not in airflow_version:
                 version = Version(airflow_version)
+                logger.debug("_get_version_with_suffix(self=%s): version → %s", self, version)
+                logger.debug("_get_version_with_suffix(): version → %s", version)
                 return version.base_version + f".{self.version_suffix}"
         except Exception:
+            logger.error("Exception in _get_version_with_suffix()", exc_info=True)
             # in case of any failure just fall back to the original version set
             pass
+        logger.debug("<<< Exiting _get_version_with_suffix()")
         return airflow_version
 
     def _set_common_opt_args(self):
+        logger.debug(">>> Entering _set_common_opt_args()")
         self._opt_arg("AIRFLOW_CONSTRAINTS_LOCATION", self.airflow_constraints_location)
         self._opt_arg("ADDITIONAL_AIRFLOW_EXTRAS", self.additional_airflow_extras)
         self._opt_arg("ADDITIONAL_DEV_APT_COMMAND", self.additional_dev_apt_command)
@@ -200,10 +257,13 @@ class CommonBuildParams:
         self._opt_arg("DEV_APT_DEPS", self.dev_apt_deps)
         self._opt_arg("DOCKER_HOST", self.docker_host)
         self._opt_arg("VERSION_SUFFIX", self.version_suffix)
+        logger.debug("<<< Exiting _set_common_opt_args()")
 
     def _set_common_req_args(self):
+        logger.debug(">>> Entering _set_common_req_args()")
         self._req_arg("AIRFLOW_BRANCH", self.airflow_branch)
         self._req_arg("AIRFLOW_IMAGE_DATE_CREATED", self.airflow_image_date_created)
         self._req_arg("AIRFLOW_IMAGE_REPOSITORY", self.airflow_image_repository)
         self._req_arg("BUILD_ID", self.build_id)
+        logger.debug("<<< Exiting _set_common_req_args()")
         self._req_arg("CONSTRAINTS_GITHUB_REPOSITORY", self.constraints_github_repository)

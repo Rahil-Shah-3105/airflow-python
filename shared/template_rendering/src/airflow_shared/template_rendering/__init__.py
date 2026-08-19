@@ -50,23 +50,28 @@ def truncate_rendered_value(rendered: str, max_length: int) -> str:
     ``max_length``, but when ``max_length < len(TRUNCATE_PREFIX + TRUNCATE_SUFFIX)`` it
     intentionally returns a longer string to preserve the full truncation message.
     """
+    log.debug(">>> Entering truncate_rendered_value(rendered=%s,max_length=%s)", rendered, max_length)
     if max_length <= 0:
         return ""
 
     trunc_only = f"{TRUNCATE_PREFIX}{TRUNCATE_SUFFIX}"
+    log.debug("truncate_rendered_value(rendered=%s,max_length=%s): trunc_only → %s", rendered, max_length, trunc_only)
 
     if max_length < len(trunc_only):
         return trunc_only
 
     # Compute available space for content
     overhead = len(TRUNCATE_PREFIX) + len(TRUNCATE_SUFFIX)
+    log.debug("truncate_rendered_value(rendered=%s,max_length=%s): overhead → %s", rendered, max_length, overhead)
     available = max_length - overhead
+    log.debug("truncate_rendered_value(rendered=%s,max_length=%s): available → %s", rendered, max_length, available)
 
     if available < TRUNCATE_MIN_CONTENT_LENGTH:
         return trunc_only
 
     # Slice content to fit and construct final string
     content = rendered[:available].rstrip()
+    log.debug("truncate_rendered_value(rendered=%s,max_length=%s): content → %s", rendered, max_length, content)
     result = f"{TRUNCATE_PREFIX}{content}{TRUNCATE_SUFFIX}"
 
     if len(result) > max_length:
@@ -75,6 +80,7 @@ def truncate_rendered_value(rendered: str, max_length: int) -> str:
             max_length,
         )
 
+    log.debug("<<< Exiting truncate_rendered_value(rendered=%s,max_length=%s)", rendered, max_length)
     return result
 
 

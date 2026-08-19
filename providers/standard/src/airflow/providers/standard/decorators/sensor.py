@@ -25,6 +25,8 @@ from airflow.providers.standard.sensors.python import PythonSensor
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import TaskDecorator
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DecoratedSensorOperator(PythonSensor):
@@ -68,6 +70,9 @@ def sensor_task(python_callable: Callable | None = None, **kwargs) -> TaskDecora
     Accepts kwargs for operator kwarg. Can be reused in a single DAG.
     :param python_callable: Function to decorate
     """
+    log.debug(">>> Entering sensor_task(python_callable=%s)", python_callable)
+    log.debug("sensor_task(python_callable=%s): multiple_outputs → %s", python_callable, multiple_outputs)
+    log.debug("sensor_task(python_callable=%s): decorated_operator_class → %s", python_callable, decorated_operator_class)
     return task_decorator_factory(
         python_callable=python_callable,
         multiple_outputs=False,

@@ -38,6 +38,7 @@ import type { DagRunState, DagRunType, TaskInstanceState } from "openapi/request
 import { DagIcon } from "src/assets/DagIcon";
 import { TaskIcon } from "src/assets/TaskIcon";
 import type { FilterConfig } from "src/components/FilterBar";
+const logger = console;
 import { RunTypeIcon } from "src/components/RunTypeIcon";
 import { StateBadge } from "src/components/StateBadge";
 import {
@@ -59,6 +60,7 @@ export enum FilterTypes {
 }
 
 export const useFilterConfigs = () => {
+logger.debug('>>> Entering useFilterConfigs()');
   const { t: translate } = useTranslation(["browse", "common", "components", "admin", "hitl"]);
 
   const filterConfigMap = {
@@ -407,5 +409,6 @@ export const useFilterConfigs = () => {
     ...filterConfigMap[key],
   });
 
+logger.debug('<<< Exiting useFilterConfigs()');
   return { getFilterConfig };
 };

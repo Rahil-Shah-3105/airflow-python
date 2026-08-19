@@ -42,7 +42,9 @@ auth_router = AirflowRouter(tags=["Login"], prefix="/auth")
 )
 def login(request: Request, auth_manager: AuthManagerDep, next: None | str = None) -> RedirectResponse:
     """Redirect to the login URL depending on the AuthManager configured."""
+    log.debug(">>> Entering login(request=%s,auth_manager=%s,next=%s)", request, auth_manager, next)
     login_url = auth_manager.get_url_login()
+    log.debug("login(request=%s,auth_manager=%s,next=%s): login_url → %s", request, auth_manager, next, login_url)
 
     if next and not is_safe_url(next, request=request):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Invalid or unsafe next URL")
@@ -50,6 +52,7 @@ def login(request: Request, auth_manager: AuthManagerDep, next: None | str = Non
     if next:
         login_url += f"?{urlencode({'next': next})}"
 
+    log.debug("<<< Exiting login(request=%s,auth_manager=%s,next=%s)", request, auth_manager, next)
     return RedirectResponse(login_url)
 
 
@@ -59,12 +62,20 @@ def login(request: Request, auth_manager: AuthManagerDep, next: None | str = Non
 )
 def logout(request: Request, auth_manager: AuthManagerDep) -> RedirectResponse:
     """Logout the user."""
+    log.debug(">>> Entering logout(request=%s,auth_manager=%s)", request, auth_manager)
     # Revoke the current token before any redirect or cookie deletion so the JWT
     # is invalidated even when the auth manager redirects to an external logout URL.
     if token_str := request.cookies.get(COOKIE_NAME_JWT_TOKEN):
         auth_manager.revoke_token(token_str)
 
     logout_url = auth_manager.get_url_logout()
+    log.debug("logout(request=%s,auth_manager=%s): logout_url → %s", request, auth_manager, logout_url)
+    log.debug("logout(request=%s,auth_manager=%s): httponly → %s", request, auth_manager, httponly)
+    log.debug("logout(request=%s,auth_manager=%s): secure → %s", request, auth_manager, secure)
+    log.debug("logout(request=%s,auth_manager=%s): path → %s", request, auth_manager, path)
+    log.warning("logout(request=%s,auth_manager=%s): key → %s", request, auth_manager, key)
+    log.debug("logout(request=%s,auth_manager=%s): cookie_path → %s", request, auth_manager, cookie_path)
+    log.debug("logout(request=%s,auth_manager=%s): response → %s", request, auth_manager, response)
     if logout_url:
         return RedirectResponse(logout_url)
 
@@ -87,4 +98,5 @@ def logout(request: Request, auth_manager: AuthManagerDep) -> RedirectResponse:
             httponly=True,
         )
 
+    log.debug("<<< Exiting logout(request=%s,auth_manager=%s)", request, auth_manager)
     return response

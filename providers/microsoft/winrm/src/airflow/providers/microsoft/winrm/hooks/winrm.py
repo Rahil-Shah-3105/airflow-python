@@ -33,6 +33,7 @@ from airflow.utils.platform import getuser
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+logger = logging.getLogger(__name__)
 
 
 class WinRMHook(BaseHook):
@@ -129,16 +130,21 @@ class WinRMHook(BaseHook):
         self.winrm_protocol: Protocol | None = None
 
     def create_protocol(self, conn: Connection | None) -> Protocol:
+        logger.debug(">>> Entering create_protocol(conn=%s)", conn)
         if conn:
             if self.username is None:
                 self.username = conn.login
+                logger.debug("create_protocol(self=%s,conn=%s): self.username → %s", self, conn, self.username)
             if self.password is None:
                 self.password = conn.password
+                logger.debug("create_protocol(self=%s,conn=%s): self.password → %s", self, conn, self.password)
             if self.remote_host is None:
                 self.remote_host = conn.host
+                logger.debug("create_protocol(self=%s,conn=%s): self.remote_host → %s", self, conn, self.remote_host)
 
             if conn.extra is not None:
                 extra_options = conn.extra_dejson
+                logger.debug("create_protocol(self=%s,conn=%s): extra_options → %s", self, conn, extra_options)
 
                 if "endpoint" in extra_options:
                     self.endpoint = str(extra_options["endpoint"])
@@ -168,10 +174,21 @@ class WinRMHook(BaseHook):
                     self.kerberos_hostname_override = str(extra_options["kerberos_hostname_override"])
                 if "message_encryption" in extra_options:
                     self.message_encryption = str(extra_options["message_encryption"])
+                    logger.debug("create_protocol(self=%s,conn=%s): send_cbt → %s", self, conn, send_cbt)
+                    logger.debug("create_protocol(self=%s,conn=%s): credssp_disable_tlsv1_2 → %s", self, conn, credssp_disable_tlsv1_2)
                 if "credssp_disable_tlsv1_2" in extra_options:
                     self.credssp_disable_tlsv1_2 = (
                         str(extra_options["credssp_disable_tlsv1_2"]).lower() == "true"
                     )
+                    logger.debug("create_protocol(self=%s,conn=%s): message_encryption → %s", self, conn, message_encryption)
+                    logger.debug("create_protocol(self=%s,conn=%s): kerberos_hostname_override → %s", self, conn, kerberos_hostname_override)
+                    logger.debug("create_protocol(self=%s,conn=%s): operation_timeout_sec → %s", self, conn, operation_timeout_sec)
+                    logger.debug("create_protocol(self=%s,conn=%s): read_timeout_sec → %s", self, conn, read_timeout_sec)
+                    logger.debug("create_protocol(self=%s,conn=%s): kerberos_delegation → %s", self, conn, kerberos_delegation)
+                    logger.debug("create_protocol(self=%s,conn=%s): server_cert_validation → %s", self, conn, server_cert_validation)
+                    logger.debug("create_protocol(self=%s,conn=%s): cert_key_pem → %s", self, conn, cert_key_pem)
+                    logger.debug("create_protocol(self=%s,conn=%s): cert_pem → %s", self, conn, cert_pem)
+                    logger.debug("create_protocol(self=%s,conn=%s): ca_trust_path → %s", self, conn, ca_trust_path)
                 if "send_cbt" in extra_options:
                     self.send_cbt = str(extra_options["send_cbt"]).lower() == "true"
 
@@ -186,6 +203,14 @@ class WinRMHook(BaseHook):
                 self.remote_host,
                 self.ssh_conn_id,
             )
+            logger.debug("create_protocol(self=%s,conn=%s): keytab → %s", self, conn, keytab)
+            logger.debug("create_protocol(self=%s,conn=%s): service → %s", self, conn, service)
+            logger.warning("create_protocol(self=%s,conn=%s): password → %s", self, conn, password)
+            logger.debug("create_protocol(self=%s,conn=%s): username → %s", self, conn, username)
+            logger.debug("create_protocol(self=%s,conn=%s): transport → %s", self, conn, transport)
+            logger.debug("create_protocol(self=%s,conn=%s): self.endpoint → %s", self, conn, self.endpoint)
+            logger.info("create_protocol(self=%s,conn=%s): endpoint → %s", self, conn, endpoint)
+            logger.debug("create_protocol(self=%s,conn=%s): winrm_protocol → %s", self, conn, winrm_protocol)
             self.username = getuser()
 
         # If endpoint is not set, then build a standard wsman endpoint from host and port.
@@ -226,24 +251,30 @@ class WinRMHook(BaseHook):
 
             self.log.info("Establishing WinRM connection to host: %s", self.remote_host)
 
+            logger.debug("<<< Exiting create_protocol(conn=%s)", conn)
             return winrm_protocol
         except Exception as error:
             error_msg = f"Error creating connection to host: {self.remote_host}, error: {error}"
+            logger.debug("create_protocol(self=%s,conn=%s): error_msg → %s", self, conn, error_msg)
             self.log.error(error_msg)
             raise AirflowException(error_msg)
 
     def get_conn(self) -> Protocol:
+        logger.debug(">>> Entering get_conn()")
         if self.winrm_protocol is None:
             self.winrm_protocol = self.create_protocol(
                 self.get_connection(self.ssh_conn_id) if self.ssh_conn_id else None
             )
+        logger.debug("<<< Exiting get_conn()")
         return self.winrm_protocol
 
     async def get_async_conn(self) -> Protocol:
+        logger.debug(">>> Entering get_async_conn()")
         if self.winrm_protocol is None:
             self.winrm_protocol = self.create_protocol(
                 await get_async_connection(self.ssh_conn_id) if self.ssh_conn_id else None
             )
+        logger.debug("<<< Exiting get_async_conn()")
         return self.winrm_protocol
 
     def run(
@@ -365,10 +396,13 @@ class WinRMHook(BaseHook):
                 self.log.log(level, line)
 
     def test_connection(self):
+        logger.debug(">>> Entering test_connection()")
         try:
             (r_code, std_out, std_err) = self.run("cd")
             if r_code != 0:
                 raise RuntimeError(std_err)
             return True, "Connection successful."
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)

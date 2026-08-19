@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ type MonacoEnvironment = {
 let configurationPromise: Promise<void> | undefined;
 
 const loadMonacoModules = async () => {
+logger.debug('>>> Entering loadMonacoModules()');
   // `editor.api` is API-only — the contribs/styles below must be side-effect imported
   // to register their actions and render their glyphs. The CDN bundle pulled these in
   // transitively; the local ESM build does not.
@@ -62,23 +64,32 @@ const loadMonacoModules = async () => {
   // The grammar module is a private monaco internal (verified against monaco-editor
   // 0.52.2); the runtime guard below fails loudly if its export shape changes.
   const jsonContribution = import("monaco-editor/esm/vs/language/json/monaco.contribution.js");
+logger.debug(`loadMonacoModules(): jsonContribution → ${jsonContribution}`);
   const pythonGrammar = import("monaco-editor/esm/vs/basic-languages/python/python.js");
+logger.debug(`loadMonacoModules(): pythonGrammar → ${pythonGrammar}`);
 
   const [monaco, [editorWorkerUrl, jsonWorkerUrl], { conf: pythonConf, language: pythonLanguage }] =
     await Promise.all([monacoApi, workerUrls, pythonGrammar, jsonContribution]);
 
+logger.debug('<<< Exiting loadMonacoModules()');
   return { editorWorkerUrl, jsonWorkerUrl, monaco, pythonConf, pythonLanguage };
 };
 
 const createWorkerFromUrl = (workerUrl: string): Worker => {
+logger.debug(`>>> Entering createWorkerFromUrl(workerUrl=${workerUrl})`);
   const absoluteUrl = new URL(workerUrl, import.meta.url).href;
   const shim = `import ${JSON.stringify(absoluteUrl)};`;
+logger.debug(`createWorkerFromUrl(workerUrl=${workerUrl}): absoluteUrl → ${absoluteUrl}`);
+logger.debug(`createWorkerFromUrl(workerUrl=${workerUrl}): shim → ${shim}`);
   const blobUrl = URL.createObjectURL(new Blob([shim], { type: "text/javascript" }));
 
+logger.debug(`createWorkerFromUrl(workerUrl=${workerUrl}): blobUrl → ${blobUrl}`);
+logger.debug(`<<< Exiting createWorkerFromUrl(workerUrl=${workerUrl})`);
   return new Worker(blobUrl, { type: "module" });
 };
 
 export const configureMonaco = () => {
+logger.debug('>>> Entering configureMonaco()');
   if (configurationPromise !== undefined) {
     return configurationPromise;
   }
@@ -112,6 +123,7 @@ export const configureMonaco = () => {
       configurationPromise = undefined;
       // eslint-disable-next-line no-console
       console.error("Failed to configure Monaco editor", error);
+logger.debug('<<< Exiting configureMonaco()');
       throw error;
     });
 

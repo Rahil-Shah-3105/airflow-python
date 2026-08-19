@@ -31,6 +31,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.io.path import ObjectStoragePath  # type: ignore[no-redef]
     from airflow.models import BaseOperator
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FileTransferOperator(BaseOperator):
@@ -71,6 +73,9 @@ class FileTransferOperator(BaseOperator):
         self.overwrite = overwrite
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(context=%s): src → %s", context, src)
+        logger.debug("execute(context=%s): dst → %s", context, dst)
         src: ObjectStoragePath = self._get_path(self.src, self.source_conn_id)
         dst: ObjectStoragePath = self._get_path(self.dst, self.dst_conn_id)
 
@@ -79,14 +84,20 @@ class FileTransferOperator(BaseOperator):
                 raise ValueError(f"Destination {dst} already exists")
 
         src.copy(dst)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage:
+        logger.debug(">>> Entering get_openlineage_facets_on_start()")
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
+        logger.debug("<<< Exiting get_openlineage_facets_on_start()")
 
         def _prepare_ol_dataset(path: ObjectStoragePath) -> Dataset:
+            logger.debug(">>> Entering _prepare_ol_dataset(path=%s)", path)
             if hasattr(path, "namespace"):
                 # namespace has been added in Airflow 2.9.0; #36410
+                logger.debug("_prepare_ol_dataset(path=%s): name → %s", path, name)
+                logger.debug("_prepare_ol_dataset(path=%s): namespace → %s", path, namespace)
                 return Dataset(namespace=path.namespace, name=path.key)
             # manually recreating namespace
             return Dataset(
@@ -107,6 +118,7 @@ class FileTransferOperator(BaseOperator):
 
     @staticmethod
     def _get_path(path: str | ObjectStoragePath, conn_id: str | None) -> ObjectStoragePath:
+        logger.debug(">>> Entering _get_path(path=%s,conn_id=%s)", path, conn_id)
         if isinstance(path, str):
             return ObjectStoragePath(path, conn_id=conn_id)
         return path

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -18,7 +19,9 @@
  */
 
 export const trimText = (text: string, charLimit: number): { isTrimmed: boolean; trimmedText: string } => {
+logger.debug(`>>> Entering trimText(text=${text},charLimit=${charLimit})`);
   const isTrimmed = text.length > charLimit;
 
+logger.debug(`<<< Exiting trimText(text=${text},charLimit=${charLimit})`);
   return { isTrimmed, trimmedText: isTrimmed ? `${text.slice(0, charLimit)}...` : text };
 };

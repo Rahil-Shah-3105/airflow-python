@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.triggers.compute import AzureVirtualMachi
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureVirtualMachineStateSensor(BaseSensorOperator):
@@ -72,9 +74,12 @@ class AzureVirtualMachineStateSensor(BaseSensorOperator):
         self.deferrable = deferrable
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         hook = AzureComputeHook(azure_conn_id=self.azure_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         current_state = hook.get_power_state(self.resource_group_name, self.vm_name)
         self.log.info("VM %s power state: %s", self.vm_name, current_state)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return current_state == self.target_state
 
     def execute(self, context: Context) -> None:
@@ -84,6 +89,17 @@ class AzureVirtualMachineStateSensor(BaseSensorOperator):
         In deferrable mode, the polling is deferred to the triggerer. Otherwise
         the sensor waits synchronously.
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(context=%s): method_name → %s", context, method_name)
+        logger.debug("execute(self=%s,context=%s): azure_conn_id → %s", self, context, azure_conn_id)
+        logger.debug("execute(self=%s,context=%s): target_state → %s", self, context, target_state)
+        logger.debug("execute(self=%s,context=%s): vm_name → %s", self, context, vm_name)
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+        logger.debug("execute(self=%s,context=%s): resource_group_name → %s", self, context, resource_group_name)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("execute(context=%s): timeout → %s", context, timeout)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         else:
@@ -99,6 +115,7 @@ class AzureVirtualMachineStateSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -106,9 +123,11 @@ class AzureVirtualMachineStateSensor(BaseSensorOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event:
             if event["status"] == "error":
                 raise RuntimeError(event["message"])
             self.log.info(event["message"])
         else:
+            logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             raise RuntimeError("Did not receive valid event from the triggerer")

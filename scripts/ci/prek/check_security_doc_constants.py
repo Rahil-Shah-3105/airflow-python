@@ -45,6 +45,8 @@ from rich.console import Console
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -107,30 +109,43 @@ CORE_DESCRIPTIONS: dict[tuple[str, str], str] = {
 
 def option_to_env_var(section: str, option: str) -> str:
     """Convert a config section+option to its AIRFLOW__ env var form."""
+    logger.debug(">>> Entering option_to_env_var(section=%s,option=%s)", section, option)
+    logger.debug("<<< Exiting option_to_env_var(section=%s,option=%s)", section, option)
     return f"AIRFLOW__{section.upper()}__{option.upper()}"
 
 
 def load_core_config() -> dict:
     """Load the core config.yml."""
+    logger.debug(">>> Entering load_core_config()")
     with open(CONFIG_YML) as f:
+        logger.error("Exception in load_core_config()", exc_info=True)
+        logger.debug("<<< Exiting load_core_config()")
         return yaml.safe_load(f)
 
 
 def load_provider_configs() -> dict[str, dict]:
     """Load provider.yaml files. Returns {provider_name: config_sections}."""
+    logger.debug(">>> Entering load_provider_configs()")
     result = {}
+    logger.debug("load_provider_configs(): result → %s", result)
     for provider_yaml in sorted(PROVIDERS_ROOT.glob("*/provider.yaml")):
         with open(provider_yaml) as f:
+            logger.error("Exception in load_provider_configs()", exc_info=True)
             data = yaml.safe_load(f)
+            logger.debug("load_provider_configs(): data → %s", data)
         if data and "config" in data:
             provider_name = provider_yaml.parent.name
+            logger.debug("load_provider_configs(): provider_name → %s", provider_name)
             result[provider_name] = data["config"]
+    logger.debug("<<< Exiting load_provider_configs()")
     return result
 
 
 def get_all_options(core_config: dict, provider_configs: dict[str, dict]) -> dict[tuple[str, str], dict]:
     """Return a dict of (section, option) -> option_config for all config options."""
+    logger.debug(">>> Entering get_all_options(core_config=%s,provider_configs=%s)", core_config, provider_configs)
     result = {}
+    logger.debug("get_all_options(core_config=%s,provider_configs=%s): result → %s", core_config, provider_configs, result)
     for section_name, section_data in core_config.items():
         if not isinstance(section_data, dict) or "options" not in section_data:
             continue
@@ -146,18 +161,22 @@ def get_all_options(core_config: dict, provider_configs: dict[str, dict]) -> dic
                 if isinstance(option_config, dict):
                     result[(section_name, option_name)] = option_config
 
+    logger.debug("<<< Exiting get_all_options(core_config=%s,provider_configs=%s)", core_config, provider_configs)
     return result
 
 
 def get_core_sensitive_vars(core_config: dict) -> list[tuple[str, str]]:
     """Return sorted list of (section, option) for core sensitive config options."""
+    logger.debug(">>> Entering get_core_sensitive_vars(core_config=%s)", core_config)
     result = []
+    logger.debug("get_core_sensitive_vars(core_config=%s): result → %s", core_config, result)
     for section_name, section_data in core_config.items():
         if not isinstance(section_data, dict) or "options" not in section_data:
             continue
         for option_name, option_config in section_data["options"].items():
             if isinstance(option_config, dict) and option_config.get("sensitive"):
                 result.append((section_name, option_name))
+    logger.debug("<<< Exiting get_core_sensitive_vars(core_config=%s)", core_config)
     return sorted(result, key=lambda x: option_to_env_var(*x))
 
 
@@ -178,6 +197,7 @@ def get_provider_sensitive_vars(
 
 def generate_core_table(core_sensitive: list[tuple[str, str]]) -> list[str]:
     """Generate RST list-table lines for core sensitive vars."""
+    logger.debug(">>> Entering generate_core_table(core_sensitive=%s)", core_sensitive)
     lines = [
         "",
         "   **Core Airflow sensitive configuration variables:**",
@@ -192,8 +212,11 @@ def generate_core_table(core_sensitive: list[tuple[str, str]]) -> list[str]:
     ]
     for section, option in core_sensitive:
         env_var = option_to_env_var(section, option)
+        logger.debug("generate_core_table(core_sensitive=%s): env_var → %s", core_sensitive, env_var)
         desc = CORE_DESCRIPTIONS.get((section, option), f"[{section}] {option}")
+        logger.debug("generate_core_table(core_sensitive=%s): desc → %s", core_sensitive, desc)
         needed_by = CORE_COMPONENT_MAP.get((section, option), "Review per deployment")
+        logger.debug("generate_core_table(core_sensitive=%s): needed_by → %s", core_sensitive, needed_by)
         lines.append(f"      * - ``{env_var}``")
         lines.append(f"        - {desc}")
         lines.append(f"        - {needed_by}")
@@ -211,11 +234,13 @@ def generate_core_table(core_sensitive: list[tuple[str, str]]) -> list[str]:
                 f"add a description to CORE_DESCRIPTIONS in check_security_doc_constants.py"
             )
 
+    logger.debug("<<< Exiting generate_core_table(core_sensitive=%s)", core_sensitive)
     return lines
 
 
 def generate_provider_table(provider_sensitive: list[tuple[str, str, str]]) -> list[str]:
     """Generate RST list-table lines for provider sensitive vars."""
+    logger.debug(">>> Entering generate_provider_table(provider_sensitive=%s)", provider_sensitive)
     lines = [
         "",
         "   **Provider-specific sensitive configuration variables:**",
@@ -235,12 +260,15 @@ def generate_provider_table(provider_sensitive: list[tuple[str, str, str]]) -> l
     ]
     for provider, section, option in provider_sensitive:
         env_var = option_to_env_var(section, option)
+        logger.debug("generate_provider_table(provider_sensitive=%s): env_var → %s", provider_sensitive, env_var)
         # Generate a reasonable description from the option name
         desc = option.replace("_", " ").capitalize()
+        logger.debug("generate_provider_table(provider_sensitive=%s): desc → %s", provider_sensitive, desc)
         lines.append(f"      * - ``{env_var}``")
         lines.append(f"        - {provider}")
         lines.append(f"        - {desc}")
 
+    logger.debug("<<< Exiting generate_provider_table(provider_sensitive=%s)", provider_sensitive)
     return lines
 
 
@@ -289,15 +317,21 @@ def update_sensitive_var_tables(
 
 def check_option_references(doc_path: Path, all_options: dict[tuple[str, str], dict]) -> list[str]:
     """Check that all [section] option references in the doc exist in config.yml."""
+    logger.debug(">>> Entering check_option_references(doc_path=%s,all_options=%s)", doc_path, all_options)
     errors = []
+    logger.debug("check_option_references(doc_path=%s,all_options=%s): errors → %s", doc_path, all_options, errors)
     content = doc_path.read_text()
+    logger.debug("check_option_references(doc_path=%s,all_options=%s): content → %s", doc_path, all_options, content)
 
     for line_num, line in enumerate(content.splitlines(), 1):
         for match in SECTION_OPTION_RE.finditer(line):
             section = match.group(1)
+            logger.debug("check_option_references(doc_path=%s,all_options=%s): section → %s", doc_path, all_options, section)
             option = match.group(2)
+            logger.debug("check_option_references(doc_path=%s,all_options=%s): option → %s", doc_path, all_options, option)
             if (section, option) not in all_options:
                 section_exists = any(s == section for s, _ in all_options)
+                logger.debug("check_option_references(doc_path=%s,all_options=%s): section_exists → %s", doc_path, all_options, section_exists)
                 if section_exists:
                     errors.append(
                         f"{doc_path.name}:{line_num}: Option ``[{section}] {option}`` not found in config.yml"
@@ -306,13 +340,17 @@ def check_option_references(doc_path: Path, all_options: dict[tuple[str, str], d
                     errors.append(
                         f"{doc_path.name}:{line_num}: Section ``[{section}]`` not found in config.yml"
                     )
+    logger.debug("<<< Exiting check_option_references(doc_path=%s,all_options=%s)", doc_path, all_options)
     return errors
 
 
 def check_env_var_references(doc_path: Path, all_options: dict[tuple[str, str], dict]) -> list[str]:
     """Check that AIRFLOW__X__Y env var references correspond to real config options."""
+    logger.debug(">>> Entering check_env_var_references(doc_path=%s,all_options=%s)", doc_path, all_options)
     errors = []
+    logger.debug("check_env_var_references(doc_path=%s,all_options=%s): errors → %s", doc_path, all_options, errors)
     content = doc_path.read_text()
+    logger.debug("check_env_var_references(doc_path=%s,all_options=%s): content → %s", doc_path, all_options, content)
 
     for line_num, line in enumerate(content.splitlines(), 1):
         # Skip lines inside autogenerated sections — those are managed by the update logic
@@ -320,13 +358,18 @@ def check_env_var_references(doc_path: Path, all_options: dict[tuple[str, str], 
             continue
         for match in ENV_VAR_RE.finditer(line):
             env_var = match.group(1)
+            logger.debug("check_env_var_references(doc_path=%s,all_options=%s): env_var → %s", doc_path, all_options, env_var)
             m = SECTION_OPT_TO_ENV.match(env_var)
+            logger.debug("check_env_var_references(doc_path=%s,all_options=%s): m → %s", doc_path, all_options, m)
             if not m:
                 continue
             section = m.group(1).lower()
+            logger.debug("check_env_var_references(doc_path=%s,all_options=%s): section → %s", doc_path, all_options, section)
             option = m.group(2).lower()
+            logger.debug("check_env_var_references(doc_path=%s,all_options=%s): option → %s", doc_path, all_options, option)
             if (section, option) not in all_options:
                 section_exists = any(s == section for s, _ in all_options)
+                logger.debug("check_env_var_references(doc_path=%s,all_options=%s): section_exists → %s", doc_path, all_options, section_exists)
                 if section_exists:
                     errors.append(
                         f"{doc_path.name}:{line_num}: Env var ``{env_var}`` references "
@@ -337,32 +380,46 @@ def check_env_var_references(doc_path: Path, all_options: dict[tuple[str, str], 
                         f"{doc_path.name}:{line_num}: Env var ``{env_var}`` references "
                         f"section [{section}] which is not in config.yml"
                     )
+    logger.debug("<<< Exiting check_env_var_references(doc_path=%s,all_options=%s)", doc_path, all_options)
     return errors
 
 
 def check_defaults_in_tables(doc_path: Path, all_options: dict[tuple[str, str], dict]) -> list[str]:
     """Check default values in RST table rows match config.yml."""
+    logger.debug(">>> Entering check_defaults_in_tables(doc_path=%s,all_options=%s)", doc_path, all_options)
     errors = []
+    logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): errors → %s", doc_path, all_options, errors)
     content = doc_path.read_text()
+    logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): content → %s", doc_path, all_options, content)
     lines = content.splitlines()
+    logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): lines → %s", doc_path, all_options, lines)
 
     i = 0
     while i < len(lines):
         line = lines[i]
+        logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): line → %s", doc_path, all_options, line)
         match = SECTION_OPTION_RE.search(line)
+        logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): match → %s", doc_path, all_options, match)
         if match and "* -" in line:
             section = match.group(1)
+            logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): section → %s", doc_path, all_options, section)
             option = match.group(2)
+            logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): option → %s", doc_path, all_options, option)
             j = i + 1
             while j < len(lines) and not lines[j].strip():
                 j += 1
+                logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): key → %s", doc_path, all_options, key)
             if j < len(lines) and lines[j].strip().startswith("-"):
                 value_line = lines[j].strip().lstrip("- ").strip()
+                logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): value_line → %s", doc_path, all_options, value_line)
+                logger.warning("check_defaults_in_tables(doc_path=%s,all_options=%s): key → %s", doc_path, all_options, key)
                 key = (section, option)
                 if key in all_options:
                     config_default = str(all_options[key].get("default", "~"))
+                    logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): config_default → %s", doc_path, all_options, config_default)
                     doc_value = value_line.split()[0] if value_line else ""
                     doc_value = doc_value.strip("`")
+                    logger.debug("check_defaults_in_tables(doc_path=%s,all_options=%s): doc_value → %s", doc_path, all_options, doc_value)
                     config_default_clean = config_default.strip('"').strip("'")
                     if (
                         doc_value

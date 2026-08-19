@@ -95,6 +95,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
@@ -296,12 +298,14 @@ def update_sbom_information(
         sys.exit(1)
 
     def _dir_exists_warn_and_should_skip(dir: Path, force: bool) -> bool:
+        logger.debug(">>> Entering _dir_exists_warn_and_should_skip(dir=%s,force=%s)", dir, force)
         if dir.exists():
             if not force:
                 console_print(f"[warning]The {dir} already exists. Skipping")
                 return True
             console_print(f"[warning]The {dir} already exists. Forcing update")
             return False
+        logger.debug("<<< Exiting _dir_exists_warn_and_should_skip(dir=%s,force=%s)", dir, force)
         return False
 
     if package_filter == "apache-airflow":
@@ -450,9 +454,13 @@ def update_sbom_information(
     html_template = SBOM_INDEX_TEMPLATE
 
     def _generate_index(destination_dir: Path, provider_id: str | None, version: str) -> None:
+        logger.debug(">>> Entering _generate_index(destination_dir=%s,provider_id=%s,version=%s)", destination_dir, provider_id, version)
         destination_index_path = destination_dir / "index.html"
         console_print(f"[info]Generating index for {destination_dir}")
+        logger.debug("_generate_index(destination_dir=%s,provider_id=%s,version=%s): destination_index_path → %s", destination_dir, provider_id, version, destination_index_path)
+        logger.debug("_generate_index(destination_dir=%s,provider_id=%s,version=%s): index_content → %s", destination_dir, provider_id, version, index_content)
         sbom_files = sorted(destination_dir.glob("apache-airflow-sbom-*"))
+        logger.debug("_generate_index(destination_dir=%s,provider_id=%s,version=%s): sbom_files → %s", destination_dir, provider_id, version, sbom_files)
         if not get_dry_run():
             index_content = jinja2.Template(html_template, autoescape=True, undefined=StrictUndefined).render(
                 provider_id=provider_id,
@@ -467,6 +475,7 @@ def update_sbom_information(
                     f"[info]Generated index file {destination_index_path} with {len(sbom_files)} SBOM files"
                 )
                 console_print(Syntax(index_content, "html", theme="ansi_dark", line_numbers=True))
+                logger.debug("<<< Exiting _generate_index(destination_dir=%s,provider_id=%s,version=%s)", destination_dir, provider_id, version)
 
     if package_filter == "apache-airflow":
         for airflow_v in airflow_versions:
@@ -922,8 +931,10 @@ def export_dependency_information(
 
 
 def sort_deps_key(dependency: dict[str, Any]) -> str:
+    logger.debug(">>> Entering sort_deps_key(dependency=%s)", dependency)
     if dependency.get("Vcs"):
         return "0:" + dependency["Name"]
+    logger.debug("<<< Exiting sort_deps_key(dependency=%s)", dependency)
     return "1:" + dependency["Name"]
 
 

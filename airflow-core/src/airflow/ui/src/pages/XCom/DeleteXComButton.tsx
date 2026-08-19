@@ -25,6 +25,7 @@ import { useXcomServiceGetXcomEntriesKey } from "openapi/queries";
 import { XcomService } from "openapi/requests/services.gen";
 import type { XComResponse, DeleteXcomEntryData } from "openapi/requests/types.gen";
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton, toaster } from "src/components/ui";
 
 type DeleteXComButtonProps = {
@@ -32,6 +33,7 @@ type DeleteXComButtonProps = {
 };
 
 const DeleteXComButton = ({ xcom }: DeleteXComButtonProps) => {
+logger.debug(`>>> Entering DeleteXComButton(xcom=${xcom})`);
   const { t: translate } = useTranslation("browse");
   const { onClose, onOpen, open } = useDisclosure();
   const queryClient = useQueryClient();
@@ -59,6 +61,7 @@ const DeleteXComButton = ({ xcom }: DeleteXComButtonProps) => {
   });
 
   const handleDelete = () => {
+	logger.debug('>>> Entering handleDelete()');
     mutate({
       dagId: xcom.dag_id,
       dagRunId: xcom.run_id,
@@ -66,8 +69,11 @@ const DeleteXComButton = ({ xcom }: DeleteXComButtonProps) => {
       taskId: xcom.task_id,
       xcomKey: xcom.key,
     });
+	logger.debug(`DeleteXComButton(xcom=${xcom}): queryClient → ${queryClient}`);
+	logger.debug('<<< Exiting handleDelete()');
   };
 
+logger.debug(`<<< Exiting DeleteXComButton(xcom=${xcom})`);
   return (
     <>
       <IconButton colorPalette="danger" label={translate("xcom.delete.title")} onClick={onOpen}>

@@ -55,6 +55,8 @@ from common_prek_utils import (
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -78,6 +80,7 @@ SDK_FIXED_KEY_FILE = (
 
 def _attr_value(stmt: ast.stmt) -> ast.expr | None:
     """Return the value node of a statement that assigns ``ATTR_NAME``, or None."""
+    logger.debug(">>> Entering _attr_value(stmt=%s)", stmt)
     if isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name) and stmt.target.id == ATTR_NAME:
         return stmt.value
     if (
@@ -87,17 +90,21 @@ def _attr_value(stmt: ast.stmt) -> ast.expr | None:
         and stmt.targets[0].id == ATTR_NAME
     ):
         return stmt.value
+    logger.debug("<<< Exiting _attr_value(stmt=%s)", stmt)
     return None
 
 
 def _find_attr_value(file_path: Path) -> ast.Dict:
     """Return the AST node assigned to ``FanOutMapper.default_downstream_mapper_by_window_name``."""
+    logger.debug(">>> Entering _find_attr_value(file_path=%s)", file_path)
     tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+    logger.debug("_find_attr_value(file_path=%s): tree → %s", file_path, tree)
     for node in ast.walk(tree):
         if not (isinstance(node, ast.ClassDef) and node.name == CLASS_NAME):
             continue
         for stmt in node.body:
             value = _attr_value(stmt)
+            logger.debug("_find_attr_value(file_path=%s): value → %s", file_path, value)
             if value is None:
                 continue
             if not isinstance(value, ast.Dict):
@@ -105,6 +112,7 @@ def _find_attr_value(file_path: Path) -> ast.Dict:
                     f"{file_path}: {CLASS_NAME}.{ATTR_NAME} is not a dict literal; "
                     f"this check parses a dict literal and must be updated."
                 )
+            logger.debug("<<< Exiting _find_attr_value(file_path=%s)", file_path)
             return value
         raise ValueError(f"{file_path}: {CLASS_NAME} has no {ATTR_NAME} attribute.")
     raise ValueError(f"{file_path}: no class {CLASS_NAME} found.")
@@ -112,7 +120,9 @@ def _find_attr_value(file_path: Path) -> ast.Dict:
 
 def _extract_mapping(file_path: Path) -> dict[str, str]:
     """Extract the ``{window_name: mapper_class_name}`` mapping from a dict literal."""
+    logger.debug(">>> Entering _extract_mapping(file_path=%s)", file_path)
     dict_node = _find_attr_value(file_path)
+    logger.debug("_extract_mapping(file_path=%s): dict_node → %s", file_path, dict_node)
     mapping: dict[str, str] = {}
     for key_node, value_node in zip(dict_node.keys, dict_node.values):
         if not (isinstance(key_node, ast.Constant) and isinstance(key_node.value, str)):
@@ -126,6 +136,7 @@ def _extract_mapping(file_path: Path) -> dict[str, str]:
                 f"class name; this check expects a mapper class reference."
             )
         mapping[key_node.value] = value_node.id
+    logger.debug("<<< Exiting _extract_mapping(file_path=%s)", file_path)
     return mapping
 
 
@@ -161,15 +172,19 @@ def _extract_raise_messages(subtree: ast.AST) -> set[str]:
       expressions replaced by ``{}``.
     - ``ast.BinOp(Add, ...)`` → recursively concatenated from both sides.
     """
+    logger.debug(">>> Entering _extract_raise_messages(subtree=%s)", subtree)
     messages: set[str] = set()
+    logger.debug("<<< Exiting _extract_raise_messages(subtree=%s)", subtree)
 
     def _collect_bin(n: ast.expr) -> str:
+        logger.debug(">>> Entering _collect_bin(n=%s)", n)
         if isinstance(n, ast.Constant) and isinstance(n.value, str):
             return n.value
         if isinstance(n, ast.JoinedStr):
             return _joinedstr_to_template(n)
         if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
             return _collect_bin(n.left) + _collect_bin(n.right)
+        logger.debug("<<< Exiting _collect_bin(n=%s)", n)
         return "{}"
 
     for node in ast.walk(subtree):
@@ -208,11 +223,16 @@ def _collect_converter_names(class_node: ast.ClassDef) -> set[str]:
     lookups are ignored (they cannot resolve to a module-level function by
     name).
     """
+    logger.debug(">>> Entering _collect_converter_names(class_node=<redacted>)")
     names: set[str] = set()
+    logger.debug("<<< Exiting _collect_converter_names(class_node=<redacted>)")
 
     def _check_call(call_node: ast.expr) -> None:
         """If *call_node* is an attrs.field / attr.field / field() call, collect converter=<Name>."""
+        logger.debug(">>> Entering _check_call(call_node=%s)", call_node)
         if not isinstance(call_node, ast.Call):
+            logger.debug("_check_call(call_node=%s): is_field_call → %s", call_node, is_field_call)
+            logger.debug("_check_call(call_node=%s): func → %s", call_node, func)
             return
         func = call_node.func
         is_field_call = (
@@ -222,6 +242,7 @@ def _collect_converter_names(class_node: ast.ClassDef) -> set[str]:
             or (isinstance(func, ast.Name) and func.id == "field")
         )
         if not is_field_call:
+            logger.debug("<<< Exiting _check_call(call_node=%s)", call_node)
             return
         for kw in call_node.keywords:
             if kw.arg == "converter" and isinstance(kw.value, ast.Name):
@@ -257,12 +278,15 @@ def extract_class_error_messages(file_path: Path, class_name: str) -> set[str]:
     - ``ast.JoinedStr`` (f-string) → literal fragments joined, interpolated
       expressions replaced by ``{}``.
     """
+    logger.debug(">>> Entering extract_class_error_messages(file_path=%s,class_name=<redacted>)", file_path)
     tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+    logger.debug("extract_class_error_messages(file_path=%s,class_name=<redacted>): tree → %s", file_path, tree)
 
     target_class: ast.ClassDef | None = None
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             target_class = node
+            logger.debug("extract_class_error_messages(file_path=%s,class_name=<redacted>): target_class → %s", file_path, target_class)
             break
 
     if target_class is None:
@@ -270,9 +294,11 @@ def extract_class_error_messages(file_path: Path, class_name: str) -> set[str]:
 
     # 1. Collect messages from the class body.
     messages = _extract_raise_messages(target_class)
+    logger.debug("extract_class_error_messages(file_path=%s,class_name=<redacted>): messages → %s", file_path, messages)
 
     # 2. Follow converter= references to module-level functions.
     converter_names = _collect_converter_names(target_class)
+    logger.debug("extract_class_error_messages(file_path=%s,class_name=<redacted>): converter_names → %s", file_path, converter_names)
     if converter_names:
         # Only look at top-level (module-body) function definitions to avoid
         # accidentally matching a same-named method inside another class.
@@ -280,6 +306,7 @@ def extract_class_error_messages(file_path: Path, class_name: str) -> set[str]:
             if isinstance(node, ast.FunctionDef) and node.name in converter_names:
                 messages |= _extract_raise_messages(node)
 
+    logger.debug("<<< Exiting extract_class_error_messages(file_path=%s,class_name=<redacted>)", file_path)
     return messages
 
 
@@ -291,7 +318,9 @@ def extract_class_field_names(file_path: Path, class_name: str) -> set[str]:
     ``name: type``) at the top level of the class body. ClassVar annotations
     are excluded because they are class-level constants, not instance fields.
     """
+    logger.debug(">>> Entering extract_class_field_names(file_path=%s,class_name=<redacted>)", file_path)
     tree = ast.parse(file_path.read_text(encoding="utf-8"), filename=str(file_path))
+    logger.debug("extract_class_field_names(file_path=%s,class_name=<redacted>): tree → %s", file_path, tree)
     fields: set[str] = set()
 
     for node in ast.walk(tree):
@@ -304,7 +333,9 @@ def extract_class_field_names(file_path: Path, class_name: str) -> set[str]:
                 continue
             # Skip ClassVar[...] annotations
             ann = stmt.annotation
+            logger.debug("extract_class_field_names(file_path=%s,class_name=<redacted>): ann → %s", file_path, ann)
             is_classvar = False
+            logger.debug("extract_class_field_names(file_path=%s,class_name=<redacted>): is_classvar → %s", file_path, is_classvar)
             if isinstance(ann, ast.Subscript):
                 if isinstance(ann.value, ast.Name) and ann.value.id == "ClassVar":
                     is_classvar = True
@@ -317,15 +348,20 @@ def extract_class_field_names(file_path: Path, class_name: str) -> set[str]:
             fields.add(stmt.target.id)
         break
 
+    logger.debug("<<< Exiting extract_class_field_names(file_path=%s,class_name=<redacted>)", file_path)
     return fields
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     failed = False
+    logger.debug("main(): failed → %s", failed)
 
     try:
         core_mapping = _extract_mapping(CORE_FILE)
+        logger.debug("main(): core_mapping → %s", core_mapping)
         sdk_mapping = _extract_mapping(SDK_FILE)
+        logger.debug("main(): sdk_mapping → %s", sdk_mapping)
     except ValueError as exc:
         console.print(f"[red]Could not read the default mapper table:[/red] {exc}")
         return 1
@@ -333,9 +369,11 @@ def main() -> int:
     if core_mapping != sdk_mapping:
         console.print(f"[red]{CLASS_NAME}.{ATTR_NAME} is out of sync between core and the Task SDK.[/red]\n")
         all_windows = sorted(core_mapping.keys() | sdk_mapping.keys())
+        logger.debug("main(): all_windows → %s", all_windows)
         for window in all_windows:
             core_val = core_mapping.get(window, "<missing>")
             sdk_val = sdk_mapping.get(window, "<missing>")
+            logger.debug("main(): sdk_val → %s", sdk_val)
             marker = "  " if core_val == sdk_val else "->"
             color = "" if core_val == sdk_val else "[red]"
             end = "" if core_val == sdk_val else "[/red]"
@@ -346,17 +384,22 @@ def main() -> int:
         failed = True
 
     checks = [
+    logger.debug("main(): checks → %s", checks)
         ("SegmentWindow", CORE_WINDOW_FILE, SDK_WINDOW_FILE),
         ("FixedKeyMapper", CORE_FIXED_KEY_FILE, SDK_FIXED_KEY_FILE),
     ]
 
     for class_name, core_file, sdk_file in checks:
         core_fields = extract_class_field_names(core_file, class_name)
+        logger.debug("main(): core_fields → %s", core_fields)
         sdk_fields = extract_class_field_names(sdk_file, class_name)
+        logger.debug("main(): sdk_fields → %s", sdk_fields)
         if core_fields != sdk_fields:
             console.print(f"[red]{class_name}: field names are out of sync between core and SDK.[/red]")
             core_only = core_fields - sdk_fields
+            logger.debug("main(): core_only → %s", core_only)
             sdk_only = sdk_fields - core_fields
+            logger.debug("main(): sdk_only → %s", sdk_only)
             if core_only:
                 console.print(f"  core-only fields: {sorted(core_only)}")
             if sdk_only:
@@ -365,7 +408,9 @@ def main() -> int:
             failed = True
 
         core_msgs = extract_class_error_messages(core_file, class_name)
+        logger.debug("main(): core_msgs → %s", core_msgs)
         sdk_msgs = extract_class_error_messages(sdk_file, class_name)
+        logger.debug("main(): sdk_msgs → %s", sdk_msgs)
         if core_msgs != sdk_msgs:
             console.print(
                 f"[red]{class_name}: raise ValueError(...) message templates are out of sync.[/red]"
@@ -379,6 +424,7 @@ def main() -> int:
             console.print(f"  core: {core_file}\n  sdk:  {sdk_file}")
             failed = True
 
+    logger.debug("<<< Exiting main()")
     return 1 if failed else 0
 
 

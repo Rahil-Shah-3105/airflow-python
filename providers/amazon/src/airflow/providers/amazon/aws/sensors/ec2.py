@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
@@ -67,6 +69,8 @@ class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
         self.deferrable = deferrable
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=EC2StateSensorTrigger(
@@ -80,16 +84,27 @@ class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): instance_id → %s", self, context, instance_id)
+            log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+            log.debug("execute(self=%s,context=%s): target_state → %s", self, context, target_state)
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def poke(self, context: Context):
         instance_state = self.hook.get_instance_state(instance_id=self.instance_id)
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info("instance state: %s", instance_state)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return instance_state == self.target_state
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(context=%s,event=%s): validated_event → %s", context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             raise AirflowException(f"Error: {validated_event}")

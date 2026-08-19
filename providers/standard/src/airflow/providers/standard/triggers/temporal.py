@@ -25,6 +25,8 @@ import pendulum
 
 from airflow.providers.common.compat.sdk import timezone
 from airflow.triggers.base import BaseTrigger, TaskSuccessEvent, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DateTimeTrigger(BaseTrigger):
@@ -43,15 +45,21 @@ class DateTimeTrigger(BaseTrigger):
 
     def __init__(self, moment: datetime.datetime, *, end_from_trigger: bool = False) -> None:
         super().__init__()
+        log.debug(">>> Entering __init__(moment=%s,end_from_trigger=%s)", moment, end_from_trigger)
         if not isinstance(moment, datetime.datetime):
             raise TypeError(f"Expected datetime.datetime type for moment. Got {type(moment)}")
         # Make sure it's in UTC
         if moment.tzinfo is None:
             raise ValueError("You cannot pass naive datetimes")
         self.moment: pendulum.DateTime = timezone.convert_to_utc(moment)
+        log.debug("<<< Exiting __init__(moment=%s,end_from_trigger=%s)", moment, end_from_trigger)
         self.end_from_trigger = end_from_trigger
+        log.debug("__init__(self=%s,moment=%s,end_from_trigger=%s): self.end_from_trigger → %s", self, moment, end_from_trigger, self.end_from_trigger)
+        log.debug(">>> Entering __init__(delta=%s,end_from_trigger=%s)", delta, end_from_trigger)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
         return (
             "airflow.providers.standard.triggers.temporal.DateTimeTrigger",
             {"moment": self.moment, "end_from_trigger": self.end_from_trigger},
@@ -70,6 +78,7 @@ class DateTimeTrigger(BaseTrigger):
         self.log.info("trigger starting")
         for step in 3600, 60, 10:
             seconds_remaining = (self.moment - pendulum.instance(timezone.utcnow())).total_seconds()
+            log.debug("run(self=%s): seconds_remaining → %s", self, seconds_remaining)
             while seconds_remaining > 2 * step:
                 self.log.info("%d seconds remaining; sleeping %s seconds", seconds_remaining, step)
                 await asyncio.sleep(step)
@@ -103,3 +112,4 @@ class TimeDeltaTrigger(DateTimeTrigger):
 
     def __init__(self, delta: datetime.timedelta, *, end_from_trigger: bool = False) -> None:
         super().__init__(moment=timezone.utcnow() + delta, end_from_trigger=end_from_trigger)
+        log.debug("<<< Exiting __init__(delta=%s,end_from_trigger=%s)", delta, end_from_trigger)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -17,8 +18,10 @@
  * under the License.
  */
 const createKatexStyleLoader = () => {
+logger.debug('>>> Entering createKatexStyleLoader()');
   let katexStylesPromise: Promise<void> | undefined;
 
+logger.debug('<<< Exiting createKatexStyleLoader()');
   return () => {
     katexStylesPromise ??= import("katex/dist/katex.min.css").then(() => undefined);
 

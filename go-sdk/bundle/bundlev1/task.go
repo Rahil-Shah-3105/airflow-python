@@ -16,6 +16,7 @@
 // under the License.
 
 package bundlev1
+import logritelog "log"
 
 import (
 	"context"
@@ -41,17 +42,21 @@ var _ Task = (*taskFunction)(nil)
 // authors normally use Dag.AddTask, which calls this for them; use it directly
 // only when building a Task outside the registry.
 func NewTaskFunction(fn any) (Task, error) {
+	logritelog.Default().Printf(">>> Entering NewTaskFunction(fn=%v)", fn)
 	v := reflect.ValueOf(fn)
 	fullName := runtime.FuncForPC(v.Pointer()).Name()
 	f := &taskFunction{v, fullName}
+	logritelog.Default().Printf("<<< Exiting NewTaskFunction(fn=%v)", fn)
 	return f, f.validateFn(v.Type())
 }
 
 func (f *taskFunction) Execute(ctx context.Context, logger *slog.Logger) error {
+	logritelog.Default().Printf(">>> Entering Execute(ctx=%v,logger=%v)", ctx, logger)
 	fnType := f.fn.Type()
 	var sdkClient sdk.Client
 	if injected, ok := ctx.Value(sdkcontext.SdkClientContextKey).(sdk.Client); ok {
 		sdkClient = injected
+		logritelog.Default().Printf("Execute(ctx=%v,logger=%v): sdkClient → %v", ctx, logger, sdkClient)
 	} else {
 		sdkClient = sdk.NewClient()
 	}
@@ -71,16 +76,20 @@ func (f *taskFunction) Execute(ctx context.Context, logger *slog.Logger) error {
 			if stored, ok := ctx.Value(sdkcontext.RuntimeContextKey).(sdk.TIRunContext); ok {
 				ti, dagRun = stored.TaskInstance(), stored.DagRun()
 			}
+			logritelog.Default().Printf(">>> Entering isTIRunContext(inType=%v)", inType)
 			reflectArgs[i] = reflect.ValueOf(sdk.NewTIRunContext(ctx, ti, dagRun))
 		case isContext(in):
 			// Plain context.Context injection is retained for the Edge Worker
 			// runtime path, which does not populate the task runtime context
 			// (TI/DagRun) that sdk.TIRunContext carries. New tasks should
 			// declare sdk.TIRunContext instead.
+			logritelog.Default().Printf(">>> Entering isContext(inType=%v)", inType)
 			reflectArgs[i] = reflect.ValueOf(ctx)
 		case isLogger(in):
+			logritelog.Default().Printf(">>> Entering isLogger(inType=%v)", inType)
 			reflectArgs[i] = reflect.ValueOf(logger)
 		case isClient(in):
+			logritelog.Default().Printf(">>> Entering isClient(inType=%v)", inType)
 			reflectArgs[i] = reflect.ValueOf(sdkClient)
 		default:
 			// TODO: deal with other value types. For now they will all be Zero values unless it's a context
@@ -105,6 +114,7 @@ func (f *taskFunction) Execute(ctx context.Context, logger *slog.Logger) error {
 		res := retValues[0].Interface()
 		f.sendXcom(ctx, res, sdkClient, logger)
 	}
+	logritelog.Default().Printf("<<< Exiting Execute(ctx=%v,logger=%v)", ctx, logger)
 	return err
 }
 
@@ -122,6 +132,7 @@ func (f *taskFunction) sendXcom(
 }
 
 func (f *taskFunction) validateFn(fnType reflect.Type) error {
+	logritelog.Default().Printf(">>> Entering validateFn(fnType=%v)", fnType)
 	if fnType.Kind() != reflect.Func {
 		return fmt.Errorf("expected a func as input but was %s", fnType.Kind())
 	}
@@ -155,13 +166,16 @@ func (f *taskFunction) validateFn(fnType reflect.Type) error {
 			return fmt.Errorf("task function %s parameter %d: %w", f.fullName, i, err)
 		}
 	}
+	logritelog.Default().Printf("<<< Exiting validateFn(fnType=%v)", fnType)
 	return nil
 }
 
 func isValidResultType(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isValidResultType(inType=%v)", inType)
 	// https://golang.org/pkg/reflect/#Kind
 	switch inType.Kind() {
 	case reflect.Func, reflect.Chan, reflect.UnsafePointer:
+	logritelog.Default().Printf("<<< Exiting isValidResultType(inType=%v)", inType)
 		return false
 	}
 
@@ -178,24 +192,29 @@ var (
 )
 
 func isError(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isError(inType=%v)", inType)
 	return inType != nil && inType.Implements(errorType)
 }
 
 func isContext(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isContext(inType=%v)", inType)
 	return inType != nil && inType.Implements(contextType)
 }
 
 func isTIRunContext(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isTIRunContext(inType=%v)", inType)
 	return inType == tiRunContextType
 }
 
 func isLogger(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isLogger(inType=%v)", inType)
 	return inType != nil && inType.AssignableTo(slogLoggerType)
 }
 
 // isClient reports whether inType's method set is a subset of sdk.Client's,
 // keeping new client capabilities injectable without a hand-kept list.
 func isClient(inType reflect.Type) bool {
+	logritelog.Default().Printf(">>> Entering isClient(inType=%v)", inType)
 	return inType != nil && inType.Kind() == reflect.Interface &&
 		inType.NumMethod() > 0 && clientType.Implements(inType)
 }
@@ -203,6 +222,7 @@ func isClient(inType reflect.Type) bool {
 // validateParam rejects interface parameters Execute cannot inject; they
 // would be bound to nil and panic on first use.
 func validateParam(in reflect.Type) error {
+	logritelog.Default().Printf(">>> Entering validateParam(in=%v)", in)
 	if in.Kind() != reflect.Interface || isTIRunContext(in) || isClient(in) {
 		return nil
 	}
@@ -211,6 +231,7 @@ func validateParam(in reflect.Type) error {
 		if contextType.Implements(in) {
 			return nil
 		}
+	logritelog.Default().Printf("<<< Exiting validateParam(in=%v)", in)
 		return fmt.Errorf(
 			"interface %s adds methods on top of context.Context; declare sdk.TIRunContext or a separate parameter instead",
 			in,
@@ -225,6 +246,7 @@ func validateParam(in reflect.Type) error {
 
 // explainClientMismatch returns why in is not a subset of sdk.Client.
 func explainClientMismatch(in reflect.Type) string {
+	logritelog.Default().Printf(">>> Entering explainClientMismatch(in=%v)", in)
 	if in.NumMethod() == 0 {
 		return "empty interfaces cannot be injected"
 	}
@@ -238,5 +260,6 @@ func explainClientMismatch(in reflect.Type) string {
 			return fmt.Sprintf("method %s is %s on sdk.Client, not %s", m.Name, cm.Type, m.Type)
 		}
 	}
+	logritelog.Default().Printf("<<< Exiting explainClientMismatch(in=%v)", in)
 	return "its method set is not a subset of sdk.Client"
 }

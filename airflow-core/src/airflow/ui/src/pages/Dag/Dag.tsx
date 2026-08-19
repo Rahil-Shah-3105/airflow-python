@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,11 +38,14 @@ import { DagNotFound } from "./DagNotFound";
 import { Header } from "./Header";
 
 export const Dag = () => {
+logger.debug('>>> Entering Dag()');
   const { t: translate } = useTranslation(["dag", "hitl"]);
   const { dagId = "" } = useParams();
+logger.debug(`Dag(): dagId → ${dagId}`);
 
   // Get external views with dag destination
   const externalTabs = usePluginTabs("dag");
+logger.debug(`Dag(): externalTabs → ${externalTabs}`);
 
   const tabs = [
     { icon: <LuChartColumn />, label: translate("tabs.overview"), value: "" },
@@ -56,13 +60,16 @@ export const Dag = () => {
   ];
 
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`Dag(): refetchInterval → ${refetchInterval}`);
   const [hasPendingRuns, setHasPendingRuns] = useState<boolean | undefined>(false);
   const previousLatestRunIdRef = useRef<string>("");
+logger.debug(`Dag(): previousLatestRunIdRef → ${previousLatestRunIdRef}`);
 
   useEffect(() => {
     previousLatestRunIdRef.current = "";
   }, [dagId]);
 
+logger.debug(`Dag(): previousLatestRunIdRef.current → ${previousLatestRunIdRef.current}`);
   const {
     data: dag,
     error,
@@ -126,11 +133,13 @@ export const Dag = () => {
       return false;
     }
 
+logger.debug(`Dag(): displayTabs → ${displayTabs}`);
     return true;
   });
 
   // Handle 404 error when Dag is not found
   if (error instanceof ApiError && error.status === 404) {
+logger.debug('<<< Exiting Dag()');
     return <DagNotFound dagId={dagId} />;
   }
 

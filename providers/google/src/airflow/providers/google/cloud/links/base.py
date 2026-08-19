@@ -27,6 +27,7 @@ from airflow.providers.google.version_compat import AIRFLOW_V_3_0_PLUS, BaseOper
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+    log = structlog.get_logger(__name__)
 
 BASE_LINK = f"https://console.cloud.{GoogleBaseHook.get_high_value_cookie_domain()}"
 
@@ -50,9 +51,11 @@ class BaseGoogleLink(BaseOperatorLink):
 
     @property
     def xcom_key(self) -> str:
+        log.debug(">>> Entering xcom_key()")
         # NOTE: in Airflow 3 we need to have xcom_key property in the Link class.
         # Since we have the key property already, this is just a proxy property method to use same
         # key as in Airflow 2.
+        log.debug("<<< Exiting xcom_key()")
         return self.key
 
     @classmethod
@@ -63,13 +66,20 @@ class BaseGoogleLink(BaseOperatorLink):
         Note: for Airflow 2 we need to call this function with context variable only
         where we have the extra_links_params property method defined
         """
+        log.debug(">>> Entering persist(context=%s)", context)
+        log.debug("persist(cls=%s,context=%s): value → %s", cls, context, value)
+        log.debug("persist(context=%s): common_params → %s", context, common_params)
+        log.debug("persist(cls=%s,context=%s): common_params → %s", cls, context, common_params)
+        log.debug("persist(context=%s): key → %s", context, key)
         params = {}
+        log.debug("persist(cls=%s,context=%s): params → %s", cls, context, params)
         # TODO: remove after Airflow v2 support dropped
         if not AIRFLOW_V_3_0_PLUS:
             common_params = getattr(context["task"], "extra_links_params", None)
             if common_params:
                 params.update(common_params)
 
+                log.warning("persist(cls=%s,context=%s): key → %s", cls, context, key)
         context["ti"].xcom_push(
             key=cls.key,
             value={
@@ -77,6 +87,7 @@ class BaseGoogleLink(BaseOperatorLink):
                 **value,
             },
         )
+        log.debug("<<< Exiting persist(context=%s)", context)
 
     def get_config(self, operator, ti_key):
         conf = {}
@@ -115,10 +126,15 @@ class BaseGoogleLink(BaseOperatorLink):
         return self._format_link(**conf)
 
     def _format_link(self, **kwargs):
+        log.debug(">>> Entering _format_link()")
+        log.debug("_format_link(): formatted_str → %s", formatted_str)
+        log.debug("_format_link(self=%s): formatted_str → %s", self, formatted_str)
         try:
             formatted_str = self.format_str.format(**kwargs)
             if formatted_str.startswith("http"):
                 return formatted_str
             return BASE_LINK + formatted_str
         except KeyError:
+            log.error("Exception in _format_link()", exc_info=True)
+            log.debug("<<< Exiting _format_link()")
             return ""

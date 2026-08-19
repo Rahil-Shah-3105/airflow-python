@@ -38,6 +38,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0d9e73a75ee4"
@@ -53,18 +55,23 @@ _STRING_COLUMN_TYPE = sa.String(length=1500).with_variant(
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect = op.get_bind().dialect.name
+    autoapi_log.debug("upgrade(): dialect → %s", dialect)
     # Fix index name on DatasetAlias.
     with op.batch_alter_table("dataset_alias", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_index("idx_name_unique")
         batch_op.create_index("idx_dataset_alias_name_unique", ["name"], unique=True)
     # Add 'name' and 'group' columns. Set them to nullable for now.
     with op.batch_alter_table("dataset", schema=None) as batch_op:
         batch_op.add_column(sa.Column("name", _STRING_COLUMN_TYPE))
         batch_op.add_column(sa.Column("group", _STRING_COLUMN_TYPE))
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
     # Fill name from uri column, and group to 'asset'.
     if dialect == "mysql":
         stmt = "UPDATE dataset SET name = uri, `group` = 'asset'"
+        autoapi_log.debug("upgrade(): stmt → %s", stmt)
     else:
         stmt = "UPDATE dataset SET name = uri, \"group\" = 'asset'"
     op.execute(stmt)
@@ -77,15 +84,18 @@ def upgrade():
         batch_op.alter_column("group", type_=_STRING_COLUMN_TYPE, default="asset", nullable=False)
         batch_op.drop_index("idx_uri_unique")
         batch_op.create_index("idx_dataset_name_uri_unique", ["name", "uri"], unique=True)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     # Remove orphaned datasets if there is an active one that shares the same URI.
     # We will to create a unique constraint on URI and can't fail with a duplicate.
     # This drops history, which is unfortunate, but reasonable for downgrade.
     if op.get_bind().dialect.name == "mysql":
         # Crazy query for MySQL because...
         # - It does not allow referencing d1 in an exists subquery -> Use WHERE id IN instead.
+        autoapi_log.info("downgrade()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
         # - Join to find if each row has a non-orphaned row with the same URI. If there is, select its id.
         # - Modifying the table currently used for selection is not allowed; the additional layer
         #   SELECT id FROM (...) AS d3 makes MySQL think the selecting table is different.
@@ -107,6 +117,7 @@ def downgrade():
 
     # Keep only the datasets with min id if multiple orphaned datasets with the same uri exist.
     # This usually happens when all the dags are turned off.
+    autoapi_log.error("Exception in downgrade()", exc_info=True)
     op.execute(
         """
         with unique_dataset as (select min(id) as min_id, uri as uri from dataset group by id),
@@ -121,9 +132,11 @@ def downgrade():
     with op.batch_alter_table("dataset", schema=None) as batch_op:
         batch_op.drop_index("idx_dataset_name_uri_unique")
         batch_op.create_index("idx_uri_unique", ["uri"], unique=True)
+        autoapi_log.debug("downgrade(): nullable → %s", nullable)
     with op.batch_alter_table("dataset", schema=None) as batch_op:
         batch_op.drop_column("group")
         batch_op.drop_column("name")
+        autoapi_log.debug("downgrade(): type_ → %s", type_)
         batch_op.alter_column(
             "uri",
             type_=sa.String(length=3000).with_variant(
@@ -134,4 +147,5 @@ def downgrade():
         )
     with op.batch_alter_table("dataset_alias", schema=None) as batch_op:
         batch_op.drop_index("idx_dataset_alias_name_unique")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.create_index("idx_name_unique", ["name"], unique=True)

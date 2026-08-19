@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "53ff648b8a26"
@@ -42,13 +44,18 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Add revoked_token table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "revoked_token",
         sa.Column("jti", sa.String(32), primary_key=True, nullable=False),
         sa.Column("exp", UtcDateTime, nullable=False, index=True),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop revoked_token table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("revoked_token")

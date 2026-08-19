@@ -38,9 +38,11 @@ log = logging.getLogger(__name__)
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.debug(">>> Entering serialize(o=%s)", o)
     from kubernetes.client import models as k8s
 
     if not k8s:
+        log.debug("<<< Exiting serialize(o=%s)", o)
         return "", "", 0, False
 
     if isinstance(o, (k8s.V1Pod, k8s.V1ResourceRequirements)):
@@ -49,9 +51,12 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
         # We're running this in an except block, so we don't want it to fail
         # under any circumstances, e.g. accessing a non-existing attribute.
         def safe_get_name(pod):
+            log.debug(">>> Entering safe_get_name(pod=%s)", pod)
             try:
                 return pod.metadata.name
             except Exception:
+                log.error("Exception in safe_get_name(pod=%s)", pod, exc_info=True)
+                log.debug("<<< Exiting safe_get_name(pod=%s)", pod)
                 return None
 
         try:

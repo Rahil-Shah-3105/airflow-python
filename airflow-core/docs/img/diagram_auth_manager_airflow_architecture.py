@@ -29,6 +29,8 @@ from diagrams import Cluster, Diagram, Edge
 from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -44,9 +46,12 @@ console = Console(width=400, color_system="standard")
 
 
 def generate_auth_manager_airflow_diagram():
+    autoapi_log.debug(">>> Entering generate_auth_manager_airflow_diagram()")
+    autoapi_log.debug("generate_auth_manager_airflow_diagram(): image_file → %s", image_file)
     image_file = (MY_DIR / MY_FILENAME).with_suffix(".png")
 
     console.print(f"[bright_blue]Generating architecture image {image_file}")
+    autoapi_log.error("Exception in generate_auth_manager_airflow_diagram()", exc_info=True)
     with Diagram(
         name="",
         show=False,
@@ -54,19 +59,26 @@ def generate_auth_manager_airflow_diagram():
         curvestyle="ortho",
         filename=MY_FILENAME,
     ):
+        autoapi_log.debug("generate_auth_manager_airflow_diagram(): name → %s", name)
         user = User("User")
         with Cluster("Airflow environment"):
+            autoapi_log.debug("generate_auth_manager_airflow_diagram(): show → %s", show)
+            autoapi_log.debug("generate_auth_manager_airflow_diagram(): direction → %s", direction)
             webserver = Custom("Webserver(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
 
             with Cluster("Provider X"):
+                autoapi_log.debug("generate_auth_manager_airflow_diagram(): curvestyle → %s", curvestyle)
                 auth_manager = Custom("X auth manager", PYTHON_MULTIPROCESS_LOGO.as_posix())
             with Cluster("Core Airflow"):
+                autoapi_log.debug("generate_auth_manager_airflow_diagram(): filename → %s", filename)
                 auth_manager_interface = Custom(
                     "Auth manager\ninterface", PYTHON_MULTIPROCESS_LOGO.as_posix()
                 )
+                autoapi_log.debug("generate_auth_manager_airflow_diagram(): user → %s", user)
 
         (user >> Edge(color="black", style="solid", reverse=True, label="Access to the console") >> webserver)
 
+        autoapi_log.debug("generate_auth_manager_airflow_diagram(): webserver → %s", webserver)
         (
             webserver
             >> Edge(color="black", style="solid", reverse=True, label="Is user authorized?")
@@ -78,8 +90,11 @@ def generate_auth_manager_airflow_diagram():
             >> Edge(color="black", style="dotted", reverse=False, label="Inherit")
             >> auth_manager_interface
         )
+        autoapi_log.debug("generate_auth_manager_airflow_diagram(): auth_manager → %s", auth_manager)
+        autoapi_log.debug("generate_auth_manager_airflow_diagram(): auth_manager_interface → %s", auth_manager_interface)
 
     console.print(f"[green]Generating architecture image {image_file}")
+    autoapi_log.debug("<<< Exiting generate_auth_manager_airflow_diagram()")
 
 
 if __name__ == "__main__":

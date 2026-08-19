@@ -32,6 +32,8 @@ from __future__ import annotations
 import hashlib
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 AGENTS_FILE = REPO_ROOT / "AGENTS.md"
@@ -52,37 +54,50 @@ def compute_guidance_hash(agents_file: Path, cases_dir: Path) -> str:
     exist yet; extend the inputs when per-skill cases land (runs with
     ``SKILL_NAME=...``).
     """
+    logger.debug(">>> Entering compute_guidance_hash(agents_file=%s,cases_dir=%s)", agents_file, cases_dir)
     digest = hashlib.sha256()
+    logger.debug("compute_guidance_hash(agents_file=%s,cases_dir=%s): digest → %s", agents_file, cases_dir, digest)
     entries = [("AGENTS.md", agents_file)]
+    logger.debug("compute_guidance_hash(agents_file=%s,cases_dir=%s): entries → %s", agents_file, cases_dir, entries)
     entries += [(f"cases/{path.name}", path) for path in sorted(cases_dir.glob("*.yaml"))]
     for label, path in entries:
         digest.update(label.encode())
         digest.update(b"\0")
         digest.update(path.read_bytes())
         digest.update(b"\0")
+    logger.debug("<<< Exiting compute_guidance_hash(agents_file=%s,cases_dir=%s)", agents_file, cases_dir)
     return digest.hexdigest()
 
 
 def read_recorded_hash(hash_file: Path) -> str | None:
     """Return the hash recorded in ``hash_file``, or None if absent."""
+    logger.debug(">>> Entering read_recorded_hash(hash_file=<redacted>)")
     if not hash_file.is_file():
         return None
     for line in hash_file.read_text().splitlines():
         stripped = line.strip()
+        logger.debug("read_recorded_hash(hash_file=<redacted>): stripped → %s", stripped)
         if stripped and not stripped.startswith("#"):
             return stripped
+    logger.debug("<<< Exiting read_recorded_hash(hash_file=<redacted>)")
     return None
 
 
 def write_recorded_hash(value: str, hash_file: Path) -> None:
     """Record ``value`` with a regeneration note, like breeze's output-commands-hash.txt."""
+    logger.debug(">>> Entering write_recorded_hash(value=%s,hash_file=<redacted>)", value)
     hash_file.write_text(f"{HASH_FILE_HEADER}{value}\n")
+    logger.debug("<<< Exiting write_recorded_hash(value=%s,hash_file=<redacted>)", value)
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     current = compute_guidance_hash(AGENTS_FILE, CASES_DIR)
+    logger.debug("main(): current → %s", current)
     recorded = read_recorded_hash(HASH_FILE)
+    logger.debug("main(): recorded → %s", recorded)
     if current == recorded:
+        logger.debug("main(): file → %s", file)
         return 0
     print(
         "AGENTS.md or dev/skill-evals/cases/ changed without re-running the"
@@ -96,6 +111,7 @@ def main() -> int:
         "  hash file to your PR branch (see dev/skill-evals/README.md).",
         file=sys.stderr,
     )
+    logger.debug("<<< Exiting main()")
     return 1
 
 

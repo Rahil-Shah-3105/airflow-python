@@ -44,6 +44,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 if TYPE_CHECKING:
     from airflow_breeze.params.build_prod_params import BuildProdParams
     from airflow_breeze.params.common_build_params import CommonBuildParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def run_pull_in_parallel(
@@ -68,11 +70,14 @@ def run_pull_in_parallel(
         ) as (pool, outputs):
 
             def get_right_method() -> Callable[..., tuple[int, str]]:
+                logger.debug(">>> Entering get_right_method()")
                 if verify:
                     return run_pull_and_verify_image
+                logger.debug("<<< Exiting get_right_method()")
                 return run_pull_image
 
             def get_kwds(index: int, image_param: BuildCiParams | BuildProdParams):
+                logger.debug(">>> Entering get_kwds(index=%s,image_param=%s)", index, image_param)
                 d = {
                     "image_params": image_param,
                     "wait_for_image": wait_for_image,
@@ -81,6 +86,7 @@ def run_pull_in_parallel(
                 }
                 if verify:
                     d["extra_pytest_args"] = extra_pytest_args
+                logger.debug("<<< Exiting get_kwds(index=%s,image_param=%s)", index, image_param)
                 return d
 
             results = [
@@ -199,6 +205,7 @@ def run_pull_and_verify_image(
 
 
 def just_pull_ci_image(github_repository, python_version: str) -> tuple[ShellParams, RunCommandResult]:
+    logger.debug(">>> Entering just_pull_ci_image(github_repository=%s,python_version=%s)", github_repository, python_version)
     shell_params = ShellParams(
         mount_sources=MOUNT_ALL,
         python=python_version,
@@ -207,11 +214,18 @@ def just_pull_ci_image(github_repository, python_version: str) -> tuple[ShellPar
         skip_image_upgrade_check=True,
         quiet=True,
     )
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): shell_params → %s", github_repository, python_version, shell_params)
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): mount_sources → %s", github_repository, python_version, mount_sources)
     console_print(f"[info]Pulling {shell_params.airflow_image_name}.[/]")
     pull_command_result = run_command(
         ["docker", "pull", shell_params.airflow_image_name],
         check=True,
     )
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): python → %s", github_repository, python_version, python)
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): skip_image_upgrade_check → %s", github_repository, python_version, skip_image_upgrade_check)
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): quiet → %s", github_repository, python_version, quiet)
+    logger.debug("just_pull_ci_image(github_repository=%s,python_version=%s): skip_environment_initialization → %s", github_repository, python_version, skip_environment_initialization)
+    logger.debug("<<< Exiting just_pull_ci_image(github_repository=%s,python_version=%s)", github_repository, python_version)
     return shell_params, pull_command_result
 
 
@@ -238,10 +252,12 @@ def check_if_ci_image_available(
 
 
 def find_available_ci_image(github_repository: str) -> ShellParams:
+    logger.debug(">>> Entering find_available_ci_image(github_repository=%s)", github_repository)
     for python_version in ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS:
         shell_params, inspect_command_result = check_if_ci_image_available(github_repository, python_version)
         if inspect_command_result.returncode == 0:
             console_print(f"[info]Running fix_ownership with {shell_params.airflow_image_name}.[/]")
             return shell_params
     shell_params, _ = just_pull_ci_image(github_repository, DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
+    logger.debug("<<< Exiting find_available_ci_image(github_repository=%s)", github_repository)
     return shell_params

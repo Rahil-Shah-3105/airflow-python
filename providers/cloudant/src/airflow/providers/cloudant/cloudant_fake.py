@@ -15,16 +15,23 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CloudantV1:
     """Phony class to pass mypy when real class is not imported."""
 
     def __init__(self, authenticator):
+        logger.debug(">>> Entering __init__(authenticator=%s)", authenticator)
         pass
+        logger.debug("<<< Exiting __init__(authenticator=%s)", authenticator)
+        logger.debug(">>> Entering __init__(username=%s,password=<redacted>)", username)
 
     def set_service_url(self, service_url: str):
+        logger.debug(">>> Entering set_service_url(service_url=%s)", service_url)
         pass
+        logger.debug("<<< Exiting set_service_url(service_url=%s)", service_url)
 
 
 class CouchDbSessionAuthenticator:
@@ -32,3 +39,4 @@ class CouchDbSessionAuthenticator:
 
     def __init__(self, username: str, password: str):
         pass
+        logger.debug("<<< Exiting __init__(username=%s,password=<redacted>)", username)

@@ -20,6 +20,7 @@ import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
 
 import { BackfillService } from "openapi/requests/services.gen";
 import type { CreateBackfillDryRunData, DryRunBackfillCollectionResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Props<TData, TError> = {
   options?: Omit<UseQueryOptions<TData, TError>, "queryFn" | "queryKey">;
@@ -29,16 +30,20 @@ type Props<TData, TError> = {
 const useCreateBackfillDryRunKey = "useCreateBackfillDryRunKey";
 
 const validateHeaderName = (requestBody: CreateBackfillDryRunData) => {
+logger.debug(`>>> Entering validateHeaderName(requestBody=${requestBody})`);
   if (requestBody.requestBody.from_date === "" || requestBody.requestBody.to_date === "") {
     return false;
   }
   const dataIntervalStart = new Date(requestBody.requestBody.from_date);
+logger.debug(`validateHeaderName(requestBody=${requestBody}): dataIntervalStart → ${dataIntervalStart}`);
   const dataIntervalEnd = new Date(requestBody.requestBody.to_date);
+logger.debug(`validateHeaderName(requestBody=${requestBody}): dataIntervalEnd → ${dataIntervalEnd}`);
 
   if (dataIntervalStart > dataIntervalEnd) {
     return false;
   }
   if (Number(requestBody.requestBody.max_active_runs ?? 0) < 1) {
+logger.debug(`<<< Exiting validateHeaderName(requestBody=${requestBody})`);
     return false;
   }
 

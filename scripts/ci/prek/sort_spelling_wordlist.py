@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -27,10 +29,14 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 def stable_sort(x):
+    logger.debug(">>> Entering stable_sort(x=%s)", x)
+    logger.debug("<<< Exiting stable_sort(x=%s)", x)
     return x.casefold(), x
 
 
 def sort_uniq(sequence):
+    logger.debug(">>> Entering sort_uniq(sequence=%s)", sequence)
+    logger.debug("<<< Exiting sort_uniq(sequence=%s)", sequence)
     return sorted(set(sequence), key=stable_sort)
 
 

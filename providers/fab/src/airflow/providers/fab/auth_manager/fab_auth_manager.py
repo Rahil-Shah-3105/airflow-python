@@ -185,21 +185,34 @@ class FabAuthManager(BaseAuthManager[User]):
     _flask_app_lock = threading.Lock()
 
     def init_flask_resources(self) -> None:
+        log.debug(">>> Entering init_flask_resources()")
         self._sync_appbuilder_roles()
+        log.debug("<<< Exiting init_flask_resources()")
 
     @cached_property
     def apiserver_endpoint(self) -> str:
+        log.debug(">>> Entering apiserver_endpoint()")
+        log.debug("<<< Exiting apiserver_endpoint()")
         return conf.get("api", "base_url", fallback="/")
 
     @staticmethod
     def get_cli_commands() -> list[CLICommand]:
         """Vends CLI commands to be included in Airflow CLI."""
+        log.debug(">>> Entering get_cli_commands()")
         from airflow.providers.fab.cli.definition import get_fab_cli_commands
 
+        log.debug("<<< Exiting get_cli_commands()")
+        log.debug("get_fastapi_app(): title → %s", title)
+        log.debug("get_fastapi_app(self=%s): title → %s", self, title)
+        log.debug("get_fastapi_app(self=%s): flask_app → %s", self, flask_app)
+        log.debug("get_fastapi_app(self=%s): self.flask_app → %s", self, self.flask_app)
+        log.debug("get_fastapi_app(self=%s): app → %s", self, app)
         return get_fab_cli_commands()
 
     def get_fastapi_app(self) -> FastAPI | None:
         """Get the FastAPI app."""
+        log.debug(">>> Entering get_fastapi_app()")
+        log.debug("get_fastapi_app(self=%s): description → %s", self, description)
         from airflow.providers.fab.auth_manager.api_fastapi.routes.router import (
             auth_router,
             fab_router,
@@ -234,8 +247,11 @@ class FabAuthManager(BaseAuthManager[User]):
         # invalidated session raise PendingRollbackError.
         @app.middleware("http")
         async def cleanup_session_middleware(request, call_next):
+            log.debug(">>> Entering cleanup_session_middleware(request=%s,call_next=%s)", request, call_next)
             try:
                 response = await call_next(request)
+                log.debug("cleanup_session_middleware(request=%s,call_next=%s): response → %s", request, call_next, response)
+                log.debug("<<< Exiting cleanup_session_middleware(request=%s,call_next=%s)", request, call_next)
                 return response
             finally:
                 from airflow import settings
@@ -258,6 +274,7 @@ class FabAuthManager(BaseAuthManager[User]):
         If no such user is found, return the `current_user` local proxy object, linked to the user session.
 
         """
+        log.debug(">>> Entering get_user()")
         from flask_login import current_user
 
         # If a user has gone through the Kerberos dance, the kerberos authentication manager
@@ -265,21 +282,31 @@ class FabAuthManager(BaseAuthManager[User]):
         if current_user.is_anonymous and getattr(g, "user", None) is not None and not g.user.is_anonymous:
             return g.user
 
+        log.debug("<<< Exiting get_user()")
         return current_user
 
     @property
     def session(self):
+        log.debug(">>> Entering session()")
+        log.debug("<<< Exiting session()")
         return self.appbuilder.session
 
     @cachedmethod(lambda self: self.cache, key=lambda _, token: int(token["sub"]))
     def deserialize_user(self, token: dict[str, Any]) -> User:
+        log.debug(">>> Entering deserialize_user(token=<redacted>)")
         user_id = int(token["sub"])
+        log.debug("deserialize_user(token=<redacted>): user_id → %s", user_id)
+        log.debug("deserialize_user(self=%s,token=<redacted>): user_id → %s", self, user_id)
 
+        log.debug("<<< Exiting deserialize_user(token=<redacted>)")
         def _fetch_user() -> User:
             with create_session() as session:
+                log.debug(">>> Entering _fetch_user()")
                 try:
+                    log.error("Exception in _fetch_user()", exc_info=True)
                     return session.scalars(select(User).where(User.id == user_id)).one()
                 except NoResultFound:
+                    log.debug("<<< Exiting _fetch_user()")
                     raise ValueError(f"User with id {token['sub']} not found")
 
         try:
@@ -299,11 +326,17 @@ class FabAuthManager(BaseAuthManager[User]):
                 raise
 
     def serialize_user(self, user: User) -> dict[str, Any]:
+        log.debug(">>> Entering serialize_user(user=%s)", user)
+        log.debug("<<< Exiting serialize_user(user=%s)", user)
         return {"sub": str(user.id)}
 
     def is_logged_in(self) -> bool:
         """Return whether the user is logged in."""
+        log.debug(">>> Entering is_logged_in()")
         user = self.get_user()
+        log.debug("is_logged_in(self=%s): user → %s", self, user)
+        log.debug("is_logged_in(): user → %s", user)
+        log.debug("<<< Exiting is_logged_in()")
         return bool(
             (self.appbuilder and self._get_auth_role_public()) or (not user.is_anonymous and user.is_active)
         )
@@ -317,7 +350,10 @@ class FabAuthManager(BaseAuthManager[User]):
         to ``AUTH_ROLE_PUBLIC`` on the Flask app config when an app context is available,
         which covers the legacy ``AUTH_ROLE_PUBLIC`` entry in ``webserver_config.py``.
         """
+        log.debug(">>> Entering _get_auth_role_public()")
         role_public = conf.get("fab", "auth_role_public", fallback="") or None
+        log.debug("_get_auth_role_public(self=%s): role_public → %s", self, role_public)
+        log.debug("_get_auth_role_public(): role_public → %s", role_public)
         if role_public:
             return role_public
         if self.appbuilder is None:
@@ -325,9 +361,11 @@ class FabAuthManager(BaseAuthManager[User]):
         try:
             return self.appbuilder.app.config.get("AUTH_ROLE_PUBLIC", None)
         except RuntimeError:
+            log.error("Exception in _get_auth_role_public()", exc_info=True)
             # ``appbuilder.app`` is a werkzeug ``LocalProxy``; accessing it outside a
             # Flask application context raises ``RuntimeError``. This happens during
             # FastAPI startup when ``get_fastapi_middlewares`` is invoked.
+            log.debug("<<< Exiting _get_auth_role_public()")
             return None
 
     @provide_session

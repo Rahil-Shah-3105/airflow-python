@@ -25,6 +25,7 @@ import { Link } from "react-router-dom";
 import type { DAGWithLatestDagRunsResponse } from "openapi/requests/types.gen";
 import { StateIcon } from "src/components/StateIcon";
 import Time from "src/components/Time";
+const logger = console;
 import { renderDuration } from "src/utils";
 
 dayjs.extend(duration);
@@ -66,6 +67,7 @@ export const RecentRuns = ({
 }: {
   readonly latestRuns: DAGWithLatestDagRunsResponse["latest_dag_runs"];
 }) => {
+logger.debug(`>>> Entering RecentRuns(latestRuns=${latestRuns})`);
   if (!latestRuns.length) {
     return undefined;
   }
@@ -75,6 +77,7 @@ export const RecentRuns = ({
     latestRuns.map((run) => run.duration ?? 0),
   );
 
+logger.debug(`<<< Exiting RecentRuns(latestRuns=${latestRuns})`);
   return (
     <Tooltip.Root
       positioning={{

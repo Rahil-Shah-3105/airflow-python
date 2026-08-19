@@ -30,6 +30,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from kubernetes.client import V1Job
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesJobTrigger(BaseTrigger):
@@ -92,15 +94,19 @@ class KubernetesJobTrigger(BaseTrigger):
 
     @property
     def pod_name(self):
+        log.debug(">>> Entering pod_name()")
         warnings.warn(
             "`pod_name` parameter is deprecated, please use `pod_names`",
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.debug("pod_name(self=%s): stacklevel → %s", self, stacklevel)
+        log.debug("<<< Exiting pod_name()")
         return self._pod_name
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize KubernetesCreateJobTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.cncf.kubernetes.triggers.job.KubernetesJobTrigger",
             {
@@ -118,16 +124,22 @@ class KubernetesJobTrigger(BaseTrigger):
                 "do_xcom_push": self.do_xcom_push,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Get current job status and yield a TriggerEvent."""
         if self.do_xcom_push:
+            log.debug("run(self=%s): container_name → %s", self, container_name)
+            log.debug("run(self=%s): name → %s", self, name)
+            log.debug("run(self=%s): pod → %s", self, pod)
             xcom_results = []
+            log.debug("run(self=%s): xcom_results → %s", self, xcom_results)
             for pod_name in self.pod_names:
                 pod = await self.hook.get_pod(name=pod_name, namespace=self.pod_namespace)
                 await self.hook.wait_until_container_complete(
                     name=pod_name, namespace=self.pod_namespace, container_name=self.base_container_name
                 )
+                log.debug("run(self=%s): namespace → %s", self, namespace)
                 self.log.info("Checking if xcom sidecar container is started.")
                 await self.hook.wait_until_container_started(
                     name=pod_name,
@@ -136,11 +148,15 @@ class KubernetesJobTrigger(BaseTrigger):
                 )
                 self.log.info("Extracting result from xcom sidecar container.")
                 loop = asyncio.get_running_loop()
+                log.debug("run(self=%s): loop → %s", self, loop)
                 xcom_result = await loop.run_in_executor(None, self.pod_manager.extract_xcom, pod)
+                log.debug("run(self=%s): xcom_result → %s", self, xcom_result)
                 xcom_results.append(xcom_result)
         job: V1Job = await self.hook.wait_until_job_complete(name=self.job_name, namespace=self.job_namespace)
         job_dict = job.to_dict()
+        log.debug("run(self=%s): job_dict → %s", self, job_dict)
         error_message = self.hook.is_job_failed(job=job)
+        log.debug("run(self=%s): error_message → %s", self, error_message)
         yield TriggerEvent(
             {
                 "name": job.metadata.name,
@@ -155,9 +171,14 @@ class KubernetesJobTrigger(BaseTrigger):
                 "xcom_result": xcom_results if self.do_xcom_push else None,
             }
         )
+        log.debug("<<< Exiting run()")
 
     @cached_property
     def hook(self) -> AsyncKubernetesHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): conn_id → %s", self, conn_id)
+        log.debug("<<< Exiting hook()")
+        log.debug("pod_manager(self=%s): sync_hook → %s", self, sync_hook)
         return AsyncKubernetesHook(
             conn_id=self.kubernetes_conn_id,
             in_cluster=self.in_cluster,
@@ -167,10 +188,13 @@ class KubernetesJobTrigger(BaseTrigger):
 
     @cached_property
     def pod_manager(self) -> PodManager:
+        log.debug(">>> Entering pod_manager()")
         sync_hook = KubernetesHook(
             conn_id=self.kubernetes_conn_id,
             in_cluster=self.in_cluster,
             config_file=self.config_file,
             cluster_context=self.cluster_context,
         )
+        log.debug("pod_manager(self=%s): in_cluster → %s", self, in_cluster)
+        log.debug("<<< Exiting pod_manager()")
         return PodManager(kube_client=sync_hook.core_v1_client)

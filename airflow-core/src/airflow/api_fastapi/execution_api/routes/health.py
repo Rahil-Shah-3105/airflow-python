@@ -21,27 +21,35 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from airflow.api_fastapi.execution_api.deps import DepContainer
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 router = APIRouter()
 
 
 @router.get("/health")
 def health() -> dict:
+    autoapi_log.debug(">>> Entering health()")
+    autoapi_log.debug("<<< Exiting health()")
     return {"status": "healthy"}
 
 
 @router.get("/health/ping")
 async def ping(services=DepContainer):
+    autoapi_log.debug(">>> Entering ping(services=%s)", services)
     ok: list[str] = []
     failing: dict[str, str] = {}
     code = 200
+    autoapi_log.debug("ping(services=%s): code → %s", services, code)
 
     for svc in services.get_pings():
         try:
             await svc.aping()
             ok.append(svc.name)
         except Exception as e:
+            autoapi_log.error("Exception in ping(services=%s): %s", services, str(e), exc_info=True)
             failing[svc.name] = repr(e)
             code = 500
 
+    autoapi_log.debug("<<< Exiting ping(services=%s)", services)
     return JSONResponse(content={"ok": ok, "failing": failing}, status_code=code)

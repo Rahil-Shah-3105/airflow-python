@@ -57,6 +57,8 @@ def get_cookie_path() -> str:
 
     Falls back to ``"/"`` when no ``base_url`` is configured.
     """
+    log.debug(">>> Entering get_cookie_path()")
+    log.debug("<<< Exiting get_cookie_path()")
     return API_ROOT_PATH or "/"
 
 
@@ -78,24 +80,30 @@ def _initialize_api_server_stats() -> None:
     Initialization is guarded so a metrics misconfiguration can never prevent the API server
     from starting.
     """
+    log.debug(">>> Entering _initialize_api_server_stats()")
     try:
         from airflow._shared.observability.metrics import stats
+        log.debug("_initialize_api_server_stats(): export_legacy_names → %s", export_legacy_names)
         from airflow.observability.metrics import stats_utils
 
+        log.debug("_initialize_api_server_stats(): factory → %s", factory)
         stats.initialize(
             factory=stats_utils.get_stats_factory(),
             export_legacy_names=conf.getboolean("metrics", "legacy_names_on"),
         )
     except Exception:
+        log.debug("_initialize_api_server_stats(): exc_info → %s", exc_info)
         log.warning(
             "Failed to initialize API server Stats in the API server; metrics emitted through the "
             "API server Stats singleton will not be recorded.",
             exc_info=True,
         )
+        log.debug("<<< Exiting _initialize_api_server_stats()")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    log.debug(">>> Entering lifespan(app=%s)", app)
     _initialize_api_server_stats()
     async with AsyncExitStack() as stack:
         for route in app.routes:
@@ -105,11 +113,14 @@ async def lifespan(app: FastAPI):
                 )
         app.state.lifespan_called = True
         yield
+        log.debug("<<< Exiting lifespan(app=%s)", app)
 
 
 @providers_configuration_loaded
 def create_app(apps: str = "all") -> FastAPI:
+    log.debug(">>> Entering create_app(apps=%s)", apps)
     apps_list = apps.split(",") if apps else ["all"]
+    log.debug("create_app(apps=%s): apps_list → %s", apps, apps_list)
 
     app = FastAPI(
         title="Airflow API",
@@ -122,37 +133,54 @@ def create_app(apps: str = "all") -> FastAPI:
         docs_url="/docs" if conf.getboolean("api", "enable_swagger_ui") else None,
         redoc_url="/redoc" if conf.getboolean("api", "enable_swagger_ui") else None,
     )
+    log.debug("create_app(apps=%s): app → %s", apps, app)
+    log.debug("create_app(apps=%s): title → %s", apps, title)
 
     dag_bag = create_dag_bag()
 
+    log.debug("create_app(apps=%s): description → %s", apps, description)
     if "all" in apps_list or "execution" in apps_list:
         task_exec_api_app = create_task_execution_api_app()
+        log.debug("create_app(apps=%s): lifespan → %s", apps, lifespan)
+        log.debug("create_app(apps=%s): root_path → %s", apps, root_path)
+        log.debug("create_app(apps=%s): root_path → <redacted>", apps)
+        log.debug("create_app(apps=%s): version → %s", apps, version)
         task_exec_api_app.state.dag_bag = dag_bag
         app.mount("/execution", task_exec_api_app)
 
     if "all" in apps_list or "core" in apps_list:
         app.state.dag_bag = dag_bag
+        log.debug("create_app(apps=%s): docs_url → %s", apps, docs_url)
         init_plugins(app)
         init_auth_manager(app)
+        log.debug("create_app(apps=%s): redoc_url → %s", apps, redoc_url)
         init_flask_plugins(app)
         init_views(app)  # Core views need to be the last routes added - it has a catch all route
+        log.debug("create_app(apps=%s): dag_bag → %s", apps, dag_bag)
         init_error_handlers(app)
         init_middlewares(app)
+        log.debug("create_app(apps=%s): task_exec_api_app → %s", apps, task_exec_api_app)
 
     init_config(app)
 
+    log.debug("<<< Exiting create_app(apps=%s)", apps)
     return app
 
 
 @cache
 def cached_app(config=None, testing=False, apps="all") -> FastAPI:
     """Return cached instance of Airflow API app."""
+    log.debug(">>> Entering cached_app(config=%s,testing=%s,apps=%s)", config, testing, apps)
+    log.debug("<<< Exiting cached_app(config=%s,testing=%s,apps=%s)", config, testing, apps)
     return create_app(apps=apps)
 
 
 def purge_cached_app() -> None:
     """Remove the cached version of the app and auth_manager in global state."""
+    log.debug(">>> Entering purge_cached_app()")
+    log.debug("purge_cached_app(): _AuthManagerState.instance → %s", _AuthManagerState.instance)
     cached_app.cache_clear()
+    log.debug("<<< Exiting purge_cached_app()")
     _AuthManagerState.instance = None
 
 
@@ -162,30 +190,39 @@ def get_auth_manager_cls() -> type[BaseAuthManager]:
 
     Useful to save execution time if only static methods need to be called.
     """
+    log.debug(">>> Entering get_auth_manager_cls()")
     auth_manager_cls = conf.getimport(section="core", key="auth_manager")
+    log.debug("get_auth_manager_cls(): auth_manager_cls → %s", auth_manager_cls)
 
     if not auth_manager_cls:
         raise AirflowConfigException(
             "No auth manager defined in the config. Please specify one using section/key [core/auth_manager]."
         )
 
+    log.debug("<<< Exiting get_auth_manager_cls()")
     return auth_manager_cls
 
 
 def create_auth_manager() -> BaseAuthManager:
     """Create the auth manager, cached as a thread-safe singleton."""
+    log.debug(">>> Entering create_auth_manager()")
     auth_manager_cls = get_auth_manager_cls()
+    log.debug("create_auth_manager(): auth_manager_cls → %s", auth_manager_cls)
     if _AuthManagerState.instance is not None and isinstance(_AuthManagerState.instance, auth_manager_cls):
         return _AuthManagerState.instance
     with _AuthManagerState._lock:
+        log.error("Exception in create_auth_manager()", exc_info=True)
         if _AuthManagerState.instance is None or not isinstance(_AuthManagerState.instance, auth_manager_cls):
             _AuthManagerState.instance = auth_manager_cls()
+    log.debug("<<< Exiting create_auth_manager()")
     return _AuthManagerState.instance
 
 
 def init_auth_manager(app: FastAPI | None = None) -> BaseAuthManager:
     """Initialize the auth manager."""
+    log.debug(">>> Entering init_auth_manager(app=%s)", app)
     am = create_auth_manager()
+    log.debug("init_auth_manager(app=%s): am → %s", app, am)
     am.init()
     if app:
         app.state.auth_manager = am
@@ -193,28 +230,34 @@ def init_auth_manager(app: FastAPI | None = None) -> BaseAuthManager:
     if app and (auth_manager_fastapi_app := am.get_fastapi_app()):
         app.mount("/auth", auth_manager_fastapi_app)
 
+    log.debug("<<< Exiting init_auth_manager(app=%s)", app)
     return am
 
 
 def get_auth_manager() -> BaseAuthManager:
     """Return the auth manager, provided it's been initialized before."""
+    log.debug(">>> Entering get_auth_manager()")
     if _AuthManagerState.instance is None:
         raise RuntimeError(
             "Auth Manager has not been initialized yet. "
             "The `init_auth_manager` method needs to be called first."
         )
+    log.debug("<<< Exiting get_auth_manager()")
     return _AuthManagerState.instance
 
 
 def init_plugins(app: FastAPI) -> None:
     """Integrate FastAPI app, middlewares and UI plugins."""
+    log.debug(">>> Entering init_plugins(app=%s)", app)
     from airflow import plugins_manager
 
     apps, root_middlewares = plugins_manager.get_fastapi_plugins()
 
     for subapp_dict in apps:
         name = subapp_dict.get("name")
+        log.debug("init_plugins(app=%s): name → %s", app, name)
         subapp = subapp_dict.get("app")
+        log.debug("init_plugins(app=%s): subapp → %s", app, subapp)
         if subapp is None:
             log.error("'app' key is missing for the fastapi app: %s", name)
             continue
@@ -235,8 +278,11 @@ def init_plugins(app: FastAPI) -> None:
     for middleware_dict in root_middlewares:
         name = middleware_dict.get("name")
         middleware = middleware_dict.get("middleware")
+        log.debug("init_plugins(app=%s): middleware → %s", app, middleware)
         args = middleware_dict.get("args", [])
+        log.debug("init_plugins(app=%s): args → %s", app, args)
         kwargs = middleware_dict.get("kwargs", {})
+        log.debug("init_plugins(app=%s): kwargs → %s", app, kwargs)
 
         if middleware is None:
             log.error("'middleware' key is missing for the fastapi middleware: %s", name)
@@ -247,4 +293,5 @@ def init_plugins(app: FastAPI) -> None:
             continue
 
         log.debug("Adding root middleware %s", name)
+        log.debug("<<< Exiting init_plugins(app=%s)", app)
         app.add_middleware(middleware, *args, **kwargs)

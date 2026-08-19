@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from airflow.partition_mappers.base import PartitionMapper
     from airflow.partition_mappers.window import Window
     from airflow.timetables.base import Timetable as CoreTimetable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def serialize_template_field(template_field: Any, name: str) -> str | dict | list | int | float | bool | None:
@@ -49,15 +51,21 @@ def serialize_template_field(template_field: Any, name: str) -> str | dict | lis
        repr), dicts are key-sorted, and (frozen)sets are sorted by element so
        the same input always produces the same string.
     """
+    autoapi_log.debug(">>> Entering serialize_template_field(template_field=%s,name=%s)", template_field, name)
 
+    autoapi_log.error("Exception in serialize_template_field(template_field=%s,name=%s)", template_field, name, exc_info=True)
     def normalize_dict_key(key) -> str:
+        autoapi_log.debug("<<< Exiting serialize_template_field(template_field=%s,name=%s)", template_field, name)
         """Normalize a dict key to a serialized string type."""
+        autoapi_log.debug(">>> Entering normalize_dict_key(key=%s)", key)
         # Serialized template_field keys must all be strings, not a mix of types, so that
         # downstream json.dumps(..., sort_keys=True) does not raise on mixed-type keys.
+        autoapi_log.debug("<<< Exiting normalize_dict_key(key=%s)", key)
         return str(serialize_object(key))
 
     def serialize_object(obj):
         """Recursively rewrite ``obj`` into a JSON-encodable, hash-stable structure."""
+        autoapi_log.debug(">>> Entering serialize_object(obj=%s)", obj)
         if obj is None or isinstance(obj, (str, int, float, bool)):
             return obj
 
@@ -65,6 +73,7 @@ def serialize_template_field(template_field: Any, name: str) -> str | dict | lis
             # Serialize keys/values first so each key is a string and the output is hash-stable,
             # then sort by the serialized key to prevent hash inconsistencies when dict ordering varies.
             serialized_pairs = [(normalize_dict_key(k), serialize_object(v)) for k, v in obj.items()]
+            autoapi_log.debug("serialize_object(obj=%s): serialized_pairs → %s", obj, serialized_pairs)
             return dict(sorted(serialized_pairs, key=lambda kv: kv[0]))
 
         if isinstance(obj, (list, tuple)):
@@ -74,6 +83,7 @@ def serialize_template_field(template_field: Any, name: str) -> str | dict | lis
             # JSON has no set type → flatten to a list with deterministic ordering
             # so hash randomization on element types cannot shift cross-process iteration order.
             serialized_set = [serialize_object(e) for e in obj]
+            autoapi_log.debug("serialize_object(obj=%s): serialized_set → %s", obj, serialized_set)
             return sorted(serialized_set, key=lambda x: (type(x).__name__, str(x)))
 
         # Use inspect.getattr_static to bypass any custom __getattr__ / metaclass magic
@@ -100,6 +110,7 @@ def serialize_template_field(template_field: Any, name: str) -> str | dict | lis
         # Otherwise fall back to a qualname marker. The default object repr is
         # `<ClassName object at 0x...>`, which embeds a memory address that flips per process
         # and would break DAG hash stability — use the class qualname instead.
+        autoapi_log.debug("<<< Exiting serialize_object(obj=%s)", obj)
         return f"<{qualname(type(obj), True)} object>"
 
     max_length = conf.getint("core", "max_templated_field_length")
@@ -120,9 +131,13 @@ class TimetableNotRegistered(ValueError):
     """When an unregistered timetable is being accessed."""
 
     def __init__(self, type_string: str) -> None:
+        autoapi_log.debug(">>> Entering __init__(type_string=%s)", type_string)
+        autoapi_log.debug("__init__(self=%s,type_string=%s): self.type_string → %s", self, type_string, self.type_string)
         self.type_string = type_string
+        autoapi_log.debug("<<< Exiting __init__(type_string=%s)", type_string)
 
     def __str__(self) -> str:
+        autoapi_log.debug("<<< Exiting __str__()")
         return (
             f"Timetable class {self.type_string!r} is not registered or "
             "you have a top level database access that disrupted the session. "
@@ -132,20 +147,28 @@ class TimetableNotRegistered(ValueError):
 
 def find_registered_custom_timetable(importable_string: str) -> type[CoreTimetable]:
     """Find a user-defined custom timetable class registered via a plugin."""
+    autoapi_log.debug(">>> Entering find_registered_custom_timetable(importable_string=%s)", importable_string)
     from airflow import plugins_manager
 
     timetable_classes = plugins_manager.get_timetables_plugins()
+    autoapi_log.debug("find_registered_custom_timetable(importable_string=%s): timetable_classes → %s", importable_string, timetable_classes)
     with contextlib.suppress(KeyError):
+        autoapi_log.error("Exception in find_registered_custom_timetable(importable_string=%s)", importable_string, exc_info=True)
+        autoapi_log.debug("<<< Exiting find_registered_custom_timetable(importable_string=%s)", importable_string)
         return timetable_classes[importable_string]
     raise TimetableNotRegistered(importable_string)
 
 
 def find_registered_custom_partition_mapper(importable_string: str) -> type[PartitionMapper]:
     """Find a user-defined custom partition mapper class registered via a plugin."""
+    autoapi_log.debug(">>> Entering find_registered_custom_partition_mapper(importable_string=%s)", importable_string)
     from airflow import plugins_manager
 
     partition_mapper_classes = plugins_manager.get_partition_mapper_plugins()
+    autoapi_log.debug("find_registered_custom_partition_mapper(importable_string=%s): partition_mapper_classes → %s", importable_string, partition_mapper_classes)
     with contextlib.suppress(KeyError):
+        autoapi_log.error("Exception in find_registered_custom_partition_mapper(importable_string=%s)", importable_string, exc_info=True)
+        autoapi_log.debug("<<< Exiting find_registered_custom_partition_mapper(importable_string=%s)", importable_string)
         return partition_mapper_classes[importable_string]
     raise PartitionMapperNotFound(importable_string)
 
@@ -163,6 +186,7 @@ class DeadlineReferenceNotRegistered(ValueError):
             "`deadline_references` attribute on an AirflowPlugin."
         )
 
+        autoapi_log.debug(">>> Entering __str__()")
 
 def find_registered_custom_deadline_reference(
     importable_string: str,
@@ -178,6 +202,8 @@ def find_registered_custom_deadline_reference(
 
 def is_core_timetable_import_path(importable_string: str) -> bool:
     """Whether an importable string points to a core timetable class."""
+    autoapi_log.debug(">>> Entering is_core_timetable_import_path(importable_string=%s)", importable_string)
+    autoapi_log.debug("<<< Exiting is_core_timetable_import_path(importable_string=%s)", importable_string)
     return importable_string.startswith("airflow.timetables.")
 
 
@@ -197,6 +223,8 @@ class PartitionMapperNotFound(ValueError):
 
 def is_core_partition_mapper_import_path(importable_string: str) -> bool:
     """Whether an importable string points to a core partition mapper class."""
+    autoapi_log.debug(">>> Entering is_core_partition_mapper_import_path(importable_string=%s)", importable_string)
+    autoapi_log.debug("<<< Exiting is_core_partition_mapper_import_path(importable_string=%s)", importable_string)
     return importable_string.startswith("airflow.partition_mappers.")
 
 
@@ -215,15 +243,21 @@ class WindowNotSupported(ValueError):
 
 def is_core_window_import_path(importable_string: str) -> bool:
     """Whether an importable string points to a core ``Window`` class."""
+    autoapi_log.debug(">>> Entering is_core_window_import_path(importable_string=%s)", importable_string)
+    autoapi_log.debug("<<< Exiting is_core_window_import_path(importable_string=%s)", importable_string)
     return importable_string.startswith("airflow.partition_mappers.window.")
 
 
 def find_registered_custom_window(importable_string: str) -> type[Window]:
     """Find a user-defined custom window class registered via a plugin."""
+    autoapi_log.debug(">>> Entering find_registered_custom_window(importable_string=%s)", importable_string)
     from airflow import plugins_manager
 
     window_classes = plugins_manager.get_windows_plugins()
+    autoapi_log.debug("find_registered_custom_window(importable_string=%s): window_classes → %s", importable_string, window_classes)
     with contextlib.suppress(KeyError):
+        autoapi_log.error("Exception in find_registered_custom_window(importable_string=%s)", importable_string, exc_info=True)
+        autoapi_log.debug("<<< Exiting find_registered_custom_window(importable_string=%s)", importable_string)
         return window_classes[importable_string]
     raise WindowNotSupported(importable_string)
 
@@ -244,4 +278,6 @@ class WaitPolicyNotSupported(ValueError):
 
 def is_core_wait_policy_import_path(importable_string: str) -> bool:
     """Whether an importable string points to a core ``WaitPolicy`` class."""
+    autoapi_log.debug(">>> Entering is_core_wait_policy_import_path(importable_string=%s)", importable_string)
+    autoapi_log.debug("<<< Exiting is_core_wait_policy_import_path(importable_string=%s)", importable_string)
     return importable_string.startswith("airflow.partition_mappers.wait_policy.")

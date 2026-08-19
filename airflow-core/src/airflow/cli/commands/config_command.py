@@ -34,18 +34,25 @@ from airflow.exceptions import AirflowConfigException
 from airflow.utils.cli import should_use_colors
 from airflow.utils.code_utils import get_terminal_formatter
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @deprecated_for_airflowctl("airflowctl config list")
 @providers_configuration_loaded
 def show_config(args):
     """Show current application configuration."""
+    autoapi_log.debug(">>> Entering show_config(args=%s)", args)
+    autoapi_log.debug("show_config(args=%s): include_examples → %s", args, include_examples)
+    autoapi_log.debug("show_config(args=%s): file → %s", args, file)
     if not args.show_values:
         print(
             "Values are hidden by default. Use `--show-values` to display them (may include sensitive data).",
             file=sys.stderr,
         )
+        autoapi_log.debug("show_config(args=%s): section → %s", args, section)
     with StringIO() as output:
+        autoapi_log.error("Exception in show_config(args=%s)", args, exc_info=True)
         conf.write(
             output,
             section=args.section,
@@ -59,9 +66,17 @@ def show_config(args):
             hide_sensitive=args.hide_sensitive,
             show_values=args.show_values,
         )
+        autoapi_log.debug("show_config(args=%s): include_descriptions → %s", args, include_descriptions)
+        autoapi_log.debug("show_config(args=%s): include_sources → %s", args, include_sources)
+        autoapi_log.debug("show_config(args=%s): include_env_vars → %s", args, include_env_vars)
+        autoapi_log.debug("show_config(args=%s): hide_sensitive → %s", args, hide_sensitive)
+        autoapi_log.debug("show_config(args=%s): include_providers → %s", args, include_providers)
+        autoapi_log.debug("show_config(args=%s): only_defaults → %s", args, only_defaults)
+        autoapi_log.debug("show_config(args=%s): comment_out_everything → %s", args, comment_out_everything)
         code = output.getvalue()
     if should_use_colors(args):
         code = pygments.highlight(code=code, formatter=get_terminal_formatter(), lexer=IniLexer())
+    autoapi_log.debug("<<< Exiting show_config(args=%s)", args)
     print(code)
 
 
@@ -69,6 +84,7 @@ def show_config(args):
 @providers_configuration_loaded
 def get_value(args):
     """Get one value from configuration."""
+    autoapi_log.debug(">>> Entering get_value(args=%s)", args)
     # while this will make get_value quite a bit slower we must initialize configuration
     # for providers because we do not know what sections and options will be available after
     # providers are initialized. Theoretically Providers might add new sections and options
@@ -76,9 +92,12 @@ def get_value(args):
     # cannot be sure what is the final value of the option.
     try:
         value = conf.get(args.section, args.option)
+        autoapi_log.debug("get_value(args=%s): value → %s", args, value)
         print(value)
     except AirflowConfigException:
+        autoapi_log.error("Exception in get_value(args=%s)", args, exc_info=True)
         pass
+        autoapi_log.debug("<<< Exiting get_value(args=%s)", args)
 
 
 class ConfigParameter(NamedTuple):
@@ -121,8 +140,10 @@ class ConfigChange:
     @property
     def message(self) -> str | None:
         """Generate a message for this configuration change."""
+        autoapi_log.debug(">>> Entering message()")
         if self.default_change:
             value = conf.get(self.config.section, self.config.option)
+            autoapi_log.debug("message(): value → %s", value)
             if value != self.new_default:
                 return (
                     f"Changed default value of `{self.config.option}` in `{self.config.section}` "
@@ -152,6 +173,7 @@ class ConfigChange:
                     f"Invalid value `{self.is_invalid_if}` set for `{self.config.option}` configuration parameter "
                     f"in `{self.config.section}` section. {self.suggestion}"
                 )
+        autoapi_log.debug("<<< Exiting message()")
         return None
 
 
@@ -886,13 +908,20 @@ def lint_config(args) -> None:
 
     :param args: The CLI arguments for linting configurations.
     """
+    autoapi_log.debug(">>> Entering lint_config(args=%s)", args)
+    autoapi_log.debug("lint_config(args=%s): console → %s", args, console)
+    autoapi_log.debug("lint_config(args=%s): lint_issues → %s", args, lint_issues)
     console = AirflowConsole()
     lint_issues = []
 
     section_to_check_if_provided = args.section or []
+    autoapi_log.debug("lint_config(args=%s): section_to_check_if_provided → %s", args, section_to_check_if_provided)
+    autoapi_log.debug("lint_config(args=%s): option_to_check_if_provided → %s", args, option_to_check_if_provided)
     option_to_check_if_provided = args.option or []
 
     ignore_sections = args.ignore_section or []
+    autoapi_log.debug("lint_config(args=%s): ignore_sections → %s", args, ignore_sections)
+    autoapi_log.debug("lint_config(args=%s): ignore_options → %s", args, ignore_options)
     ignore_options = args.ignore_option or []
 
     for configuration in CONFIGS_CHANGES:
@@ -922,6 +951,7 @@ def lint_config(args) -> None:
         console.print("\n[red]Please update your configuration file accordingly.[/red]")
     else:
         console.print("[green]No issues found in your airflow.cfg. It is ready for Airflow 3![/green]")
+        autoapi_log.debug("<<< Exiting lint_config(args=%s)", args)
 
 
 @providers_configuration_loaded
@@ -987,6 +1017,22 @@ def update_config(args) -> None:
 
     :param args: The CLI arguments for updating configuration.
     """
+    autoapi_log.debug(">>> Entering update_config(args=%s)", args)
+    autoapi_log.debug("update_config(args=%s): include_secret → %s", args, include_secret)
+    autoapi_log.debug("update_config(args=%s): include_cmds → %s", args, include_cmds)
+    autoapi_log.debug("update_config(args=%s): display_sensitive → %s", args, display_sensitive)
+    autoapi_log.debug("update_config(args=%s): console → %s", args, console)
+    autoapi_log.debug("update_config(args=%s): include_env → %s", args, include_env)
+    autoapi_log.debug("update_config(args=%s): modifications → %s", args, modifications)
+    autoapi_log.debug("update_config(args=%s): display_source → %s", args, display_source)
+    autoapi_log.debug("update_config(args=%s): include_all → %s", args, include_all)
+    autoapi_log.debug("update_config(args=%s): apply_fix → %s", args, apply_fix)
+    autoapi_log.debug("update_config(args=%s): dry_run → %s", args, dry_run)
+    autoapi_log.debug("update_config(args=%s): update_sections → %s", args, update_sections)
+    autoapi_log.debug("update_config(args=%s): update_options → %s", args, update_options)
+    autoapi_log.debug("update_config(args=%s): ignore_sections → %s", args, ignore_sections)
+    autoapi_log.debug("update_config(args=%s): ignore_options → %s", args, ignore_options)
+    autoapi_log.debug("update_config(args=%s): config_dict → %s", args, config_dict)
     console = AirflowConsole()
     changes_applied: list[str] = []
     modifications = ConfigModifications()
@@ -1007,6 +1053,10 @@ def update_config(args) -> None:
         display_sensitive=True,
     )
     update_sections_lower = {s.lower() for s in update_sections} if update_sections is not None else None
+    autoapi_log.debug("update_config(args=%s): update_sections_lower → %s", args, update_sections_lower)
+    autoapi_log.debug("update_config(args=%s): update_options_lower → %s", args, update_options_lower)
+    autoapi_log.debug("update_config(args=%s): ignore_sections_lower → %s", args, ignore_sections_lower)
+    autoapi_log.debug("update_config(args=%s): ignore_options_lower → %s", args, ignore_options_lower)
     update_options_lower = {opt.lower() for opt in update_options} if update_options is not None else None
     ignore_sections_lower = {s.lower() for s in ignore_sections}
     ignore_options_lower = {opt.lower() for opt in ignore_options}
@@ -1015,6 +1065,9 @@ def update_config(args) -> None:
         if not include_all and not change.breaking:
             continue
         conf_section = change.config.section.lower()
+        autoapi_log.debug("update_config(args=%s): conf_section → %s", args, conf_section)
+        autoapi_log.debug("update_config(args=%s): conf_option → %s", args, conf_option)
+        autoapi_log.debug("update_config(args=%s): full_key → %s", args, full_key)
         conf_option = change.config.option.lower()
         full_key = f"{conf_section}.{conf_option}"
 
@@ -1028,10 +1081,13 @@ def update_config(args) -> None:
         if conf_section not in config_dict or conf_option not in config_dict[conf_section]:
             continue
         value_data = config_dict[conf_section][conf_option]
+        autoapi_log.debug("update_config(args=%s): value_data → %s", args, value_data)
         if not (isinstance(value_data, tuple) and value_data[1] == "airflow.cfg"):
             continue
 
         current_value = value_data[0]
+        autoapi_log.debug("update_config(args=%s): current_value → %s", args, current_value)
+        autoapi_log.debug("update_config(args=%s): prefix → %s", args, prefix)
         prefix = "[[red]BREAKING[/red]]" if change.breaking else "[[yellow]Recommended[/yellow]]"
         if change.default_change:
             if str(current_value) != str(change.new_default):
@@ -1060,6 +1116,7 @@ def update_config(args) -> None:
                 changes_applied.append(f"{prefix} Removed '{conf_section}/{conf_option}' from configuration.")
 
     backup_path = f"{AIRFLOW_CONFIG}.bak"
+    autoapi_log.debug("update_config(args=%s): backup_path → %s", args, backup_path)
     try:
         shutil.copy2(AIRFLOW_CONFIG, backup_path)
         console.print(f"Backup saved as '{backup_path}'.")
@@ -1068,6 +1125,9 @@ def update_config(args) -> None:
         raise AirflowConfigException("Backup creation failed. Aborting update_config operation.")
 
     if dry_run:
+        autoapi_log.debug("update_config(args=%s): include_descriptions → %s", args, include_descriptions)
+        autoapi_log.debug("update_config(args=%s): comment_out_defaults → %s", args, comment_out_defaults)
+        autoapi_log.debug("update_config(args=%s): file → %s", args, file)
         console.print("[blue]Dry-run mode enabled. No changes will be written to airflow.cfg.[/blue]")
         with StringIO() as config_output:
             conf.write_custom_config(
@@ -1077,6 +1137,7 @@ def update_config(args) -> None:
                 modifications=modifications,
             )
             new_config = config_output.getvalue()
+            autoapi_log.debug("update_config(args=%s): new_config → %s", args, new_config)
         console.print(new_config)
     else:
         with open(AIRFLOW_CONFIG, "w") as config_file:
@@ -1100,4 +1161,5 @@ def update_config(args) -> None:
         console.print("[green]No updates needed. Your configuration is already up-to-date.[/green]")
 
     if args.verbose:
+        autoapi_log.debug("<<< Exiting update_config(args=%s)", args)
         console.print("[blue]Configuration update completed with verbose output enabled.[/blue]")

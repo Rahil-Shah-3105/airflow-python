@@ -23,21 +23,29 @@ from pathlib import Path
 import libcst as cst
 from datamodel_code_generator.format import CustomCodeFormatter
 from libcst.helpers import parse_template_statement
+log = structlog.get_logger(logger_name=__name__)
 
 AIRFLOW_ROOT_PATH = Path(__file__).parents[2].resolve()
 
 
 def license_text() -> str:
+    log.debug(">>> Entering license_text()")
     license = (AIRFLOW_ROOT_PATH / "scripts" / "ci" / "license-templates" / "LICENSE.txt").read_text()
+    log.debug("license_text(): license → %s", license)
+    log.debug("<<< Exiting license_text()")
     return "\n".join(f"# {line}" if line else "#" for line in license.splitlines()) + "\n"
 
 
 class CodeFormatter(CustomCodeFormatter):
     def apply(self, code: str) -> str:
+        log.debug(">>> Entering apply(code=%s)", code)
         code = license_text() + code
+        log.debug("apply(code=%s): code → %s", code, code)
 
         # Swap "class JsonValue[RootValue]:" for the import from pydantic
+        log.error("Exception in apply(code=%s)", code, exc_info=True)
         class JsonValueNodeRemover(cst.CSTTransformer):
+            log.debug("<<< Exiting apply(code=%s)", code)
             def leave_ImportFrom(
                 self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom
             ) -> cst.BaseSmallStatement | cst.FlattenSentinel[cst.BaseSmallStatement] | cst.RemovalSentinel:
@@ -51,14 +59,21 @@ class CodeFormatter(CustomCodeFormatter):
             ) -> cst.BaseStatement | cst.FlattenSentinel[cst.BaseStatement] | cst.RemovalSentinel:
                 if original_node.name.value == "JsonValue":
                     return cst.RemoveFromParent()
+                log.debug(">>> Entering leave_ClassDef(original_node=%s,updated_node=%s)", original_node, updated_node)
+                log.debug("leave_ClassDef(self=%s,original_node=%s,updated_node=%s): self.handled → %s", self, original_node, updated_node, self.handled)
+                log.debug("leave_ClassDef(self=%s,original_node=%s,updated_node=%s): api_version → %s", self, original_node, updated_node, api_version)
+                log.debug("<<< Exiting leave_ClassDef(original_node=%s,updated_node=%s)", original_node, updated_node)
                 return super().leave_ClassDef(original_node, updated_node)
 
         class VersionConstInjtector(cst.CSTTransformer):
             handled = False
 
             def __init__(self, api_version: str) -> None:
+                log.debug(">>> Entering __init__(api_version=%s)", api_version)
                 self.api_version = api_version
+                log.debug("__init__(self=%s,api_version=%s): self.api_version → %s", self, api_version, self.api_version)
                 super().__init__()
+                log.debug("<<< Exiting __init__(api_version=%s)", api_version)
 
             def leave_ImportFrom(
                 self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom

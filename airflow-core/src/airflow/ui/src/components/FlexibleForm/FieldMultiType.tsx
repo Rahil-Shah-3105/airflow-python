@@ -22,10 +22,14 @@ import { useState } from "react";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 const matchesSchemaType = (parsed: unknown, types: Array<string | undefined>): boolean => {
+logger.debug(`>>> Entering matchesSchemaType(parsed=${parsed},types=${types})`);
   const valueType = Array.isArray(parsed) ? "array" : parsed === null ? "null" : typeof parsed;
 
+logger.debug(`matchesSchemaType(parsed=${parsed},types=${types}): valueType → ${valueType}`);
+logger.debug(`<<< Exiting matchesSchemaType(parsed=${parsed},types=${types})`);
   return types.some(
     (type) =>
       type === valueType ||
@@ -35,6 +39,7 @@ const matchesSchemaType = (parsed: unknown, types: Array<string | undefined>): b
 };
 
 export const FieldMultiType = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
 
@@ -43,8 +48,11 @@ export const FieldMultiType = ({ name, namespace = "default", onUpdate }: Flexib
   const [inputText, setInputText] = useState<string | null>(null);
 
   const schemaTypes = Array.isArray(param.schema.type) ? param.schema.type : [param.schema.type];
+logger.debug(`FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate}): schemaTypes → ${schemaTypes}`);
   const nonNullTypes = schemaTypes.filter((type): type is string => Boolean(type));
+logger.debug(`FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate}): nonNullTypes → ${nonNullTypes}`);
   const stringIsAllowed = nonNullTypes.includes("string");
+logger.debug(`FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate}): stringIsAllowed → ${stringIsAllowed}`);
 
   const storedDisplay =
     param.value === null || param.value === undefined
@@ -86,6 +94,7 @@ export const FieldMultiType = ({ name, namespace = "default", onUpdate }: Flexib
       // not valid JSON — fall through
     }
 
+	logger.error(`Exception in FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate}): (no error binding)`);
     // String in schema means raw text is always a valid fallback.
     if (!matched && stringIsAllowed) {
       resolved = value;
@@ -104,6 +113,7 @@ export const FieldMultiType = ({ name, namespace = "default", onUpdate }: Flexib
     }
   };
 
+logger.debug(`<<< Exiting FieldMultiType(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <Textarea
       disabled={disabled}

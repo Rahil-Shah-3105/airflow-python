@@ -25,6 +25,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { GridTISummaries, TaskInstanceState } from "openapi/requests";
+const logger = console;
 import { OpenAPI } from "openapi/requests/core/OpenAPI";
 import { isStatePending, useAutoRefresh } from "src/utils";
 
@@ -53,15 +54,20 @@ export const useGridTiSummariesStream = ({
   runIds: Array<string>;
   states?: Array<TaskInstanceState | null | undefined>;
 }) => {
+logger.debug(`>>> Entering useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states})`);
   const queryClient = useQueryClient();
   const [summariesByRunId, setSummariesByRunId] = useState<Map<string, GridTISummaries>>(new Map());
+logger.debug(`useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states}): queryClient → ${queryClient}`);
   const [refreshTick, setRefreshTick] = useState(0);
 
   const baseRefetchInterval = useAutoRefresh({ dagId });
+logger.debug(`useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states}): baseRefetchInterval → ${baseRefetchInterval}`);
   const hasActiveRuns = states?.some((state) => state !== undefined && isStatePending(state)) ?? false;
+logger.debug(`useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states}): hasActiveRuns → ${hasActiveRuns}`);
 
   // Stable key so the effect only re-fires when the run list actually changes.
   const runIdsKey = runIds.join(",");
+logger.debug(`useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states}): runIdsKey → ${runIdsKey}`);
 
   // Stream (or re-stream) whenever the run list or refresh tick changes.
   useEffect(() => {
@@ -73,6 +79,7 @@ export const useGridTiSummariesStream = ({
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
 
     const fetchStream = async () => {
+	logger.debug('>>> Entering fetchStream()'); const _start = Date.now();
       // Keep stale data visible while the new stream loads — columns update in
       // place as fresh lines arrive rather than flashing blank.
       try {
@@ -81,13 +88,18 @@ export const useGridTiSummariesStream = ({
           signal: abortController.signal,
         });
 
+		const _start = Date.now();
+		logger.info(`useGridTiSummariesStream(dagId=${dagId}, runIds=${runIds}, states=${states}): API call took ${Date.now() - _start} ms`);
         if (!response.ok || !response.body) {
+		logger.debug(`fetchStream(): response → ${response}`);
           return;
         }
 
         reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
+		logger.debug(`fetchStream(): decoder → ${decoder}`);
+		logger.debug(`fetchStream(): buffer → ${buffer}`);
 
         // eslint-disable-next-line no-await-in-loop -- sequential reads required; each chunk depends on the previous buffer state
         for (let result = await reader.read(); !result.done; result = await reader.read()) {
@@ -100,6 +112,7 @@ export const useGridTiSummariesStream = ({
           buffer += decoder.decode(value, { stream: true });
 
           const lines = buffer.split("\n");
+		logger.debug(`fetchStream(): lines → ${lines}`);
 
           buffer = lines.pop() ?? "";
 
@@ -113,16 +126,19 @@ export const useGridTiSummariesStream = ({
 
               newSummaries.forEach((summary) => next.set(summary.run_id, summary));
 
+			logger.info(`fetchStream(): API call took ${Date.now() - _start} ms`);
               return next;
             });
           }
         }
       } catch (error) {
+		logger.debug(`fetchStream(): result → ${result}`);
         if ((error as Error).name !== "AbortError") {
           // eslint-disable-next-line no-console
           console.error("TI summaries stream error:", error);
         }
       }
+	logger.debug('<<< Exiting fetchStream()');
     };
 
     void fetchStream();
@@ -138,6 +154,7 @@ export const useGridTiSummariesStream = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runIdsKey (stable join) intentionally replaces runIds array to avoid spurious re-streams
   }, [dagId, runIdsKey, refreshTick]);
 
+logger.error(`Exception in useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states}): ${(error as Error).message}`, error);
   // Trigger a re-stream periodically while active runs are in flight.
   useEffect(() => {
     if (!hasActiveRuns || typeof baseRefetchInterval !== "number") {
@@ -171,10 +188,12 @@ export const useGridTiSummariesStream = ({
           };
 
     const runScheduledRefresh = () => {
+	logger.debug('>>> Entering runScheduledRefresh()');
       if (isMounted) {
         setRefreshTick((tick) => tick + 1);
       }
       scheduleScheduled = false;
+	logger.debug('<<< Exiting runScheduledRefresh()');
     };
 
     const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
@@ -200,5 +219,6 @@ export const useGridTiSummariesStream = ({
     };
   }, [queryClient]);
 
+logger.debug(`<<< Exiting useGridTiSummariesStream(dagId=${dagId},runIds=${runIds},states=${states})`);
   return { summariesByRunId };
 };

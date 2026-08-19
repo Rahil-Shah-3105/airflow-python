@@ -36,8 +36,10 @@
 . "$( dirname "${BASH_SOURCE[0]}" )/common.sh"
 
 function install_from_sources() {
+	echo ">>> Entering install_from_sources()" >&2
     local extra_sync_flags
     extra_sync_flags=""
+	echo "install_from_sources(): extra_sync_flags → $extra_sync_flags" >&2
     if [[ ${VIRTUAL_ENV=} != "" ]]; then
         extra_sync_flags="--active"
     fi
@@ -72,6 +74,7 @@ function install_from_sources() {
         set -x
         if ! uv sync --all-packages --frozen --group ci-image \
             ${extra_sync_flags} --no-binary-package lxml --no-binary-package xmlsec \
+			echo "[ERROR] Exception in install_from_sources(): failed at line ${LINENO}" >&2
             --no-python-downloads --no-managed-python; then
             set +x
             if [[ ${AIRFLOW_FALLBACK_NO_CONSTRAINTS_INSTALLATION} != "true" ]]; then
@@ -92,12 +95,15 @@ function install_from_sources() {
             set +x
         fi
     fi
+	echo "<<< Exiting install_from_sources()" >&2
 }
 
 function install_from_external_spec() {
+	echo ">>> Entering install_from_external_spec()" >&2
      local installation_command_flags
     if [[ ${AIRFLOW_INSTALLATION_METHOD} == "apache-airflow" ]]; then
         installation_command_flags="apache-airflow[${AIRFLOW_EXTRAS}]${AIRFLOW_VERSION_SPECIFICATION}"
+		echo "install_from_external_spec(): installation_command_flags → $installation_command_flags" >&2
     else
         echo
         echo "${COLOR_RED}The '${AIRFLOW_INSTALLATION_METHOD}' installation method is not supported${COLOR_RESET}"
@@ -125,6 +131,7 @@ function install_from_external_spec() {
         echo
         set -x
         if ! ${PACKAGING_TOOL_CMD} install ${EXTRA_INSTALL_FLAGS} ${ADDITIONAL_PIP_INSTALL_FLAGS} ${installation_command_flags} --constraint "${HOME}/constraints.txt"; then
+			echo "[ERROR] Exception in install_from_external_spec(): failed at line ${LINENO}" >&2
             set +x
             if [[ ${AIRFLOW_FALLBACK_NO_CONSTRAINTS_INSTALLATION} != "true" ]]; then
                 echo
@@ -142,13 +149,16 @@ function install_from_external_spec() {
             set +x
         fi
     fi
+	echo "<<< Exiting install_from_external_spec()" >&2
 }
 
 
 function install_airflow_when_building_images() {
+	echo ">>> Entering install_airflow_when_building_images()" >&2
     # Remove mysql from extras if client is not going to be installed
     if [[ ${INSTALL_MYSQL_CLIENT} != "true" ]]; then
         AIRFLOW_EXTRAS=${AIRFLOW_EXTRAS/mysql,}
+		echo "install_airflow_when_building_images(): AIRFLOW_EXTRAS → $AIRFLOW_EXTRAS" >&2
         echo "${COLOR_YELLOW}MYSQL client installation is disabled. Extra 'mysql' installations were therefore omitted.${COLOR_RESET}"
     fi
     # Remove postgres from extras if client is not going to be installed
@@ -169,6 +179,7 @@ function install_airflow_when_building_images() {
     echo
     # We use pip check here to make sure that whatever `uv` installs, is also "correct" according to `pip`
     pip check
+	echo "<<< Exiting install_airflow_when_building_images()" >&2
 }
 
 common::get_colors

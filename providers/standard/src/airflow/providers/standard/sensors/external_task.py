@@ -63,6 +63,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExternalDagLink(BaseOperatorLink):
@@ -75,10 +77,19 @@ class ExternalDagLink(BaseOperatorLink):
     name = "External DAG"
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey) -> str:
+        log.debug(">>> Entering get_link(operator=%s,ti_key=%s)", operator, ti_key)
         if TYPE_CHECKING:
             assert isinstance(operator, (ExternalTaskMarker, ExternalTaskSensor))
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): map_index → %s", self, operator, ti_key, map_index)
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): try_number → %s", self, operator, ti_key, try_number)
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): run_id → %s", self, operator, ti_key, run_id)
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): task_id → %s", self, operator, ti_key, task_id)
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): dag_id → %s", self, operator, ti_key, dag_id)
+            log.debug("get_link(self=%s,operator=%s,ti_key=%s): core_ti_key → %s", self, operator, ti_key, core_ti_key)
 
         external_dag_id = operator.external_dag_id
+        log.debug("get_link(self=%s,operator=%s,ti_key=%s): external_dag_id → %s", self, operator, ti_key, external_dag_id)
+        log.debug("get_link(operator=%s,ti_key=%s): external_dag_id → %s", operator, ti_key, external_dag_id)
 
         if not AIRFLOW_V_3_0_PLUS:
             from airflow.models.renderedtifields import RenderedTaskInstanceFields
@@ -102,6 +113,8 @@ class ExternalDagLink(BaseOperatorLink):
         from airflow.utils.helpers import build_airflow_url_with_query  # type:ignore[attr-defined]
 
         query = {"dag_id": external_dag_id, "run_id": ti_key.run_id}
+        log.debug("get_link(self=%s,operator=%s,ti_key=%s): query → %s", self, operator, ti_key, query)
+        log.debug("<<< Exiting get_link(operator=%s,ti_key=%s)", operator, ti_key)
         return build_airflow_url_with_query(query)
 
 
@@ -267,28 +280,38 @@ class ExternalTaskSensor(BaseSensorOperator):
         self.external_dates_filter: str | None = None
 
     def _get_dttm_filter(self, context: Context) -> Sequence[datetime.datetime]:
+        log.debug(">>> Entering _get_dttm_filter(context=%s)", context)
         logical_date = self._get_logical_date(context)
+        log.debug("_get_dttm_filter(context=%s): logical_date → %s", context, logical_date)
+        log.debug("_get_dttm_filter(self=%s,context=%s): logical_date → %s", self, context, logical_date)
 
         if self.execution_delta:
             return [logical_date - self.execution_delta]
         if self.execution_date_fn:
             result = self._handle_execution_date_fn(context=context)
             return result if isinstance(result, list) else [result]
+        log.debug("<<< Exiting _get_dttm_filter(context=%s)", context)
         return [logical_date]
 
     @staticmethod
     def _serialize_dttm_filter(dttm_filter: Sequence[datetime.datetime]) -> str:
+        log.debug(">>> Entering _serialize_dttm_filter(dttm_filter=%s)", dttm_filter)
+        log.debug("<<< Exiting _serialize_dttm_filter(dttm_filter=%s)", dttm_filter)
         return ",".join(dt.isoformat() for dt in dttm_filter)
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         # delay check to poke rather than __init__ in case it was supplied as XComArgs
         if self.external_task_ids and len(self.external_task_ids) > len(set(self.external_task_ids)):
             raise ValueError("Duplicate task_ids passed in external_task_ids parameter")
 
         dttm_filter = self._get_dttm_filter(context)
+        log.debug("poke(self=%s,context=%s): dttm_filter → %s", self, context, dttm_filter)
         serialized_dttm_filter = self._serialize_dttm_filter(dttm_filter)
+        log.debug("poke(self=%s,context=%s): serialized_dttm_filter → %s", self, context, serialized_dttm_filter)
         # Save as attribute - to be used by listeners
         self.external_dates_filter = serialized_dttm_filter
+        log.debug("poke(self=%s,context=%s): self.external_dates_filter → %s", self, context, self.external_dates_filter)
 
         if self.external_task_ids:
             self.log.info(
@@ -315,16 +338,26 @@ class ExternalTaskSensor(BaseSensorOperator):
 
         if AIRFLOW_V_3_0_PLUS:
             return self._poke_af3(context, dttm_filter)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return self._poke_af2(dttm_filter)
 
     def _poke_af3(self, context: Context, dttm_filter: Sequence[datetime.datetime]) -> bool:
+        log.debug(">>> Entering _poke_af3(context=%s,dttm_filter=%s)", context, dttm_filter)
         from airflow.providers.standard.utils.sensor_helper import _get_count_by_matched_states
 
+        log.debug("<<< Exiting _poke_af3(context=%s,dttm_filter=%s)", context, dttm_filter)
         self._has_checked_existence = True
+        log.debug("_poke_af3(self=%s,context=%s,dttm_filter=%s): self._has_checked_existence → %s", self, context, dttm_filter, self._has_checked_existence)
         ti = context["ti"]
+        log.debug("_poke_af3(context=%s,dttm_filter=%s): ti → %s", context, dttm_filter, ti)
 
         def _get_count(states: list[str]) -> int:
+            log.debug(">>> Entering _get_count(states=%s)", states)
+            log.debug("_get_count(states=%s): dag_id → %s", states, dag_id)
             if self.external_task_ids:
+                log.debug("_get_count(states=%s): task_ids → %s", states, task_ids)
+                log.debug("_get_count(states=%s): logical_dates → %s", states, logical_dates)
+                log.debug("_get_count(states=%s): run_id_task_state_map → %s", states, run_id_task_state_map)
                 return ti.get_ti_count(
                     dag_id=self.external_dag_id,
                     task_ids=list(self.external_task_ids),
@@ -338,6 +371,8 @@ class ExternalTaskSensor(BaseSensorOperator):
                     logical_dates=list(dttm_filter),
                 )
                 return _get_count_by_matched_states(run_id_task_state_map, states)
+            log.debug("_get_count(states=%s): task_group_id → %s", states, task_group_id)
+            log.debug("<<< Exiting _get_count(states=%s)", states)
             return ti.get_dr_count(
                 dag_id=self.external_dag_id,
                 logical_dates=list(dttm_filter),
@@ -360,12 +395,15 @@ class ExternalTaskSensor(BaseSensorOperator):
 
     def _calculate_count(self, count: int, dttm_filter: Sequence[datetime.datetime]) -> float | int:
         """Calculate the normalized count based on the type of check."""
+        log.debug(">>> Entering _calculate_count(count=%s,dttm_filter=%s)", count, dttm_filter)
         if self.external_task_ids:
             return count / len(self.external_task_ids)
+        log.debug("<<< Exiting _calculate_count(count=%s,dttm_filter=%s)", count, dttm_filter)
         return count
 
     def _handle_failed_states(self, count_failed: float | int) -> None:
         """Handle failed states and raise appropriate exceptions."""
+        log.debug(">>> Entering _handle_failed_states(count_failed=%s)", count_failed)
         if count_failed > 0:
             if self.external_task_ids:
                 if self.soft_fail:
@@ -391,10 +429,12 @@ class ExternalTaskSensor(BaseSensorOperator):
                 raise AirflowSkipException(
                     f"The external DAG {self.external_dag_id} failed. Skipping due to soft_fail."
                 )
+            log.debug("<<< Exiting _handle_failed_states(count_failed=%s)", count_failed)
             raise ExternalDagFailedError(f"The external DAG {self.external_dag_id} failed.")
 
     def _handle_skipped_states(self, count_skipped: float | int) -> None:
         """Handle skipped states and raise appropriate exceptions."""
+        log.debug(">>> Entering _handle_skipped_states(count_skipped=%s)", count_skipped)
         if count_skipped > 0:
             if self.external_task_ids:
                 raise AirflowSkipException(
@@ -410,6 +450,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                 f"The external DAG {self.external_dag_id} reached a state in our states-to-skip-on list. "
                 "Skipping."
             )
+            log.debug("<<< Exiting _handle_skipped_states(count_skipped=%s)", count_skipped)
 
     if not AIRFLOW_V_3_0_PLUS:
 
@@ -433,6 +474,13 @@ class ExternalTaskSensor(BaseSensorOperator):
 
     def execute(self, context: Context) -> None:
         """Run on the worker and defer using the triggers if deferrable is set to True."""
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): external_task_group_id → %s", self, context, external_task_group_id)
+        log.debug("execute(self=%s,context=%s): external_dag_id → %s", self, context, external_dag_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(context=%s): timeout → %s", context, timeout)
+        log.debug("execute(context=%s): timeout_value → %s", context, timeout_value)
+        log.debug("execute(self=%s,context=%s): timeout_value → %s", self, context, timeout_value)
         if not self.deferrable:
             super().execute(context)
         else:
@@ -441,7 +489,10 @@ class ExternalTaskSensor(BaseSensorOperator):
             if not timeout_value and self.execution_timeout:
                 timeout_value = self.execution_timeout.total_seconds()
 
+                log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
             dttm_filter = self._get_dttm_filter(context)
+            log.debug("execute(self=%s,context=%s): dttm_filter → %s", self, context, dttm_filter)
+            log.debug("execute(context=%s): dttm_filter → %s", context, dttm_filter)
             if AIRFLOW_V_3_0_PLUS:
                 self.defer(
                     timeout=datetime.timedelta(seconds=timeout_value) if timeout_value else None,
@@ -460,6 +511,16 @@ class ExternalTaskSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.debug("execute(self=%s,context=%s): external_task_ids → %s", self, context, external_task_ids)
+                log.debug("execute(self=%s,context=%s): allowed_states → %s", self, context, allowed_states)
+                log.debug("execute(self=%s,context=%s): failed_states → %s", self, context, failed_states)
+                log.debug("execute(self=%s,context=%s): skipped_states → %s", self, context, skipped_states)
+                log.debug("execute(self=%s,context=%s): poke_interval → %s", self, context, poke_interval)
+                log.debug("execute(self=%s,context=%s): soft_fail → %s", self, context, soft_fail)
+                log.debug("execute(self=%s,context=%s): logical_dates → %s", self, context, logical_dates)
+                log.debug("execute(self=%s,context=%s): run_ids → %s", self, context, run_ids)
+                log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+                log.debug("execute(self=%s,context=%s): execution_dates → %s", self, context, execution_dates)
             else:
                 # TODO: Remove this block when Airflow 2 support is dropped
                 if self.check_existence and not self._has_checked_existence:
@@ -485,9 +546,12 @@ class ExternalTaskSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.debug("execute(context=%s): execution_dates → %s", context, execution_dates)
+                log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, typing.Any] | None = None) -> None:
         """Execute when the trigger fires - return immediately."""
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event is None:
             raise ExternalTaskNotFoundError("No event received from trigger")
 
@@ -509,19 +573,27 @@ class ExternalTaskSensor(BaseSensorOperator):
                 "Error occurred while trying to retrieve task status. Please, check the "
                 "name of executed task and Dag."
             )
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
     def _check_for_existence(self, session: Session) -> None:
+        log.debug(">>> Entering _check_for_existence(session=%s)", session)
         dag_to_wait = DagModel.get_current(self.external_dag_id, session=session)
+        log.debug("_check_for_existence(session=%s): dag_to_wait → %s", session, dag_to_wait)
+        log.debug("_check_for_existence(self=%s,session=%s): dag_to_wait → %s", self, session, dag_to_wait)
 
         if not dag_to_wait:
             raise ExternalDagNotFoundError(f"The external DAG {self.external_dag_id} does not exist.")
 
         path = correct_maybe_zipped(dag_to_wait.fileloc)
+        log.debug("_check_for_existence(self=%s,session=%s): path → %s", self, session, path)
+        log.debug("_check_for_existence(session=%s): path → %s", session, path)
         if not path or not os.path.exists(path):
             raise ExternalDagDeletedError(f"The external DAG {self.external_dag_id} was deleted.")
 
         if self.external_task_ids:
             refreshed_dag_info = DagBag(dag_to_wait.fileloc).get_dag(self.external_dag_id)
+            log.debug("_check_for_existence(self=%s,session=%s): refreshed_dag_info → %s", self, session, refreshed_dag_info)
+            log.debug("_check_for_existence(session=%s): refreshed_dag_info → %s", session, refreshed_dag_info)
             if not refreshed_dag_info:
                 raise ExternalDagNotFoundError(
                     f"The external DAG {self.external_dag_id} could not be loaded."
@@ -544,7 +616,9 @@ class ExternalTaskSensor(BaseSensorOperator):
                     f"DAG '{self.external_dag_id}' does not exist."
                 )
 
+                log.debug("<<< Exiting _check_for_existence(session=%s)", session)
         self._has_checked_existence = True
+        log.debug("_check_for_existence(self=%s,session=%s): self._has_checked_existence → %s", self, session, self._has_checked_existence)
 
     def get_count(self, dttm_filter: Sequence[datetime.datetime], session: Session, states: list[str]) -> int:
         """
@@ -555,9 +629,11 @@ class ExternalTaskSensor(BaseSensorOperator):
         :param states: task or dag states
         :return: count of record against the filters
         """
+        log.debug(">>> Entering get_count(dttm_filter=%s,session=%s,states=%s)", dttm_filter, session, states)
         warnings.warn(
             "This method is deprecated and will be removed in future.", DeprecationWarning, stacklevel=2
         )
+        log.debug("<<< Exiting get_count(dttm_filter=%s,session=%s,states=%s)", dttm_filter, session, states)
         return _get_count(
             dttm_filter,
             self.external_task_ids,
@@ -585,6 +661,11 @@ class ExternalTaskSensor(BaseSensorOperator):
 
         to pass as the positional argument to execution_date_fn.
         """
+        log.debug(">>> Entering _get_logical_date(context=%s)", context)
+        log.debug("_get_logical_date(context=%s): dag_run → %s", context, dag_run)
+        log.debug("_get_logical_date(context=%s): logical_date → %s", context, logical_date)
+        log.debug("_get_logical_date(self=%s,context=%s): logical_date → %s", self, context, logical_date)
+        log.debug("_get_logical_date(self=%s,context=%s): dag_run → %s", self, context, dag_run)
         # Airflow 3.x: contexts define "logical_date" (or fall back to dag_run.run_after).
         if AIRFLOW_V_3_0_PLUS:
             logical_date = context.get("logical_date")
@@ -597,6 +678,7 @@ class ExternalTaskSensor(BaseSensorOperator):
 
         # Airflow 2.x and earlier: contexts used "execution_date"
         execution_date = context.get("execution_date")
+        log.debug("_get_logical_date(self=%s,context=%s): execution_date → %s", self, context, execution_date)
         if not execution_date:
             raise ValueError("Either `execution_date` must be provided in the context`")
         if not isinstance(execution_date, datetime.datetime):
@@ -605,6 +687,7 @@ class ExternalTaskSensor(BaseSensorOperator):
 
     def _handle_execution_date_fn(self, context: Context) -> datetime.datetime | list[datetime.datetime]:
         """
+        log.debug(">>> Entering _handle_execution_date_fn(context=%s)", context)
         Handle backward compatibility.
 
         This function is to handle backwards compatibility with how this operator was

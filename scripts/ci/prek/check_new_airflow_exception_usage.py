@@ -59,6 +59,8 @@ from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, AllowlistManager
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -72,14 +74,22 @@ _RAISE_RE = re.compile(r"raise\s+AirflowException\b")
 class AirflowExceptionAllowlistManager(AllowlistManager):
     def __init__(self, allowlist_file: Path) -> None:
         super().__init__(allowlist_file, repo_root=REPO_ROOT)
+        logger.debug(">>> Entering __init__(allowlist_file=%s)", allowlist_file)
+        logger.debug("<<< Exiting __init__(allowlist_file=%s)", allowlist_file)
 
     def iter_files(self) -> Iterable[Path]:
+        logger.debug(">>> Entering iter_files()")
+        logger.debug("<<< Exiting iter_files()")
         return _iter_python_files()
 
     def count_occurrences(self, path: Path) -> int:
+        logger.debug(">>> Entering count_occurrences(path=%s)", path)
+        logger.debug("<<< Exiting count_occurrences(path=%s)", path)
         return len(_raise_lines(path))
 
     def violation_panel_text(self) -> str:
+        logger.debug(">>> Entering violation_panel_text()")
+        logger.debug("<<< Exiting violation_panel_text()")
         return (
             "New [bold]raise AirflowException[/bold] usage detected.\n"
             "Define a dedicated exception class or use an existing specific exception.\n"
@@ -92,23 +102,30 @@ class AirflowExceptionAllowlistManager(AllowlistManager):
 
 def _raise_lines(path: Path) -> list[str]:
     """Return stripped raise-lines from *path* that match the pattern."""
+    logger.debug(">>> Entering _raise_lines(path=%s)", path)
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
+        logger.debug("_raise_lines(path=%s): text → %s", path, text)
     except OSError:
+        logger.error("Exception in _raise_lines(path=%s)", path, exc_info=True)
         return []
 
     result = []
     for raw_line in text.splitlines():
         stripped = raw_line.strip()
+        logger.debug("_raise_lines(path=%s): stripped → %s", path, stripped)
         # Skip comment lines
         if stripped.startswith("#"):
             continue
         if _RAISE_RE.search(raw_line):
             result.append(stripped)
+    logger.debug("<<< Exiting _raise_lines(path=%s)", path)
     return result
 
 
 def _iter_python_files() -> list[Path]:
+    logger.debug(">>> Entering _iter_python_files()")
+    logger.debug("<<< Exiting _iter_python_files()")
     return [
         p.resolve() for p in REPO_ROOT.rglob("*.py") if ".tox" not in p.parts and "__pycache__" not in p.parts
     ]
@@ -117,10 +134,13 @@ def _iter_python_files() -> list[Path]:
 def _check_airflow_exception_usage(
     files: list[Path], allowlist: dict[str, int], manager: AirflowExceptionAllowlistManager
 ) -> int:
+    logger.debug("main(argv=%s): parser → %s", argv, parser)
+    logger.debug("main(argv=%s): description → %s", argv, description)
     return manager.check(files, allowlist)
 
 
 def main(argv: list[str] | None = None) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     parser = argparse.ArgumentParser(
         description="Prevent new `raise AirflowException` usages.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -137,14 +157,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Remove stale entries from the allowlist and exit",
     )
+    logger.debug("main(argv=%s): formatter_class → %s", argv, formatter_class)
     parser.add_argument(
         "--generate",
         action="store_true",
         help="Regenerate the allowlist from the current codebase and exit",
     )
+    logger.debug("main(argv=%s): epilog → %s", argv, epilog)
+    logger.debug("main(argv=%s): action → %s", argv, action)
     args = parser.parse_args(argv)
 
     manager = AirflowExceptionAllowlistManager(REPO_ROOT / "generated" / "known_airflow_exceptions.txt")
+    logger.debug("main(argv=%s): help → %s", argv, help)
 
     if args.generate:
         return manager.generate()
@@ -155,6 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     allowlist = manager.load()
 
     if args.all_files:
+        logger.debug("main(argv=%s): args → %s", argv, args)
+        logger.debug("main(argv=%s): manager → %s", argv, manager)
+        logger.debug("main(argv=%s): allowlist → %s", argv, allowlist)
         return _check_airflow_exception_usage(_iter_python_files(), allowlist, manager)
 
     if not args.files:
@@ -163,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
+    logger.debug("<<< Exiting main(argv=%s)", argv)
     return _check_airflow_exception_usage([Path(f).resolve() for f in args.files], allowlist, manager)
 
 

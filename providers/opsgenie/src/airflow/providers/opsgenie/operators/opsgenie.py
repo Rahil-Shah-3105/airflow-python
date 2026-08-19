@@ -25,6 +25,8 @@ from airflow.providers.opsgenie.hooks.opsgenie import OpsgenieAlertHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieCreateAlertOperator(BaseOperator):
@@ -109,7 +111,9 @@ class OpsgenieCreateAlertOperator(BaseOperator):
 
         :return: Opsgenie payload (dict) to send
         """
+        logger.debug(">>> Entering _build_opsgenie_payload()")
         payload = {}
+        logger.debug("_build_opsgenie_payload(self=%s): payload → %s", self, payload)
 
         for key in [
             "message",
@@ -127,8 +131,11 @@ class OpsgenieCreateAlertOperator(BaseOperator):
             "note",
         ]:
             val = getattr(self, key)
+            logger.debug("_build_opsgenie_payload(self=%s): val → %s", self, val)
+            logger.debug("_build_opsgenie_payload(): val → %s", val)
             if val:
                 payload[key] = val
+        logger.debug("<<< Exiting _build_opsgenie_payload()")
         return payload
 
     def execute(self, context: Context) -> None:
@@ -193,7 +200,9 @@ class OpsgenieCloseAlertOperator(BaseOperator):
 
         :return: Opsgenie close alert payload (dict) to send
         """
+        logger.debug(">>> Entering _build_opsgenie_close_alert_payload()")
         payload = {}
+        logger.debug("_build_opsgenie_close_alert_payload(self=%s): payload → %s", self, payload)
 
         for key in [
             "user",
@@ -201,8 +210,11 @@ class OpsgenieCloseAlertOperator(BaseOperator):
             "source",
         ]:
             val = getattr(self, key)
+            logger.debug("_build_opsgenie_close_alert_payload(self=%s): val → %s", self, val)
+            logger.debug("_build_opsgenie_close_alert_payload(): val → %s", val)
             if val:
                 payload[key] = val
+        logger.debug("<<< Exiting _build_opsgenie_close_alert_payload()")
         return payload
 
     def execute(self, context: Context) -> None:

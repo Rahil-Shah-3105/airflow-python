@@ -20,11 +20,13 @@ import { useTranslation } from "react-i18next";
 import { FiDatabase } from "react-icons/fi";
 
 import type { AssetResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { HeaderCard } from "src/components/HeaderCard";
 
 import { DependencyPopover } from "../AssetsList/DependencyPopover";
 
 export const Header = ({ asset }: { readonly asset?: AssetResponse }) => {
+logger.debug(`>>> Entering Header(asset=${asset})`);
   const { t: translate } = useTranslation("assets");
 
   const stats = [
@@ -43,5 +45,6 @@ export const Header = ({ asset }: { readonly asset?: AssetResponse }) => {
     },
   ];
 
+logger.debug(`<<< Exiting Header(asset=${asset})`);
   return <HeaderCard icon={<FiDatabase />} stats={stats} title={asset?.name} />;
 };

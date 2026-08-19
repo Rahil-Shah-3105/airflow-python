@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -18,6 +19,7 @@
  */
 
 module.exports = function(eleventyConfig) {
+logger.debug(`>>> Entering moduleExport(eleventyConfig=${eleventyConfig})`);
   // Copy static assets
   eleventyConfig.addPassthroughCopy("src/assets");
   eleventyConfig.addPassthroughCopy("src/css");
@@ -113,4 +115,5 @@ module.exports = function(eleventyConfig) {
     htmlTemplateEngine: "njk",
     markdownTemplateEngine: "njk"
   };
+logger.debug(`<<< Exiting moduleExport(eleventyConfig=${eleventyConfig})`);
 };

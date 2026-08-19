@@ -25,6 +25,8 @@ from airflow.providers.common.sql.hooks.handlers import fetch_one_handler
 from airflow.providers.teradata.hooks.teradata import TeradataHook
 from airflow.providers.teradata.utils.constants import Constants
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataComputeClusterSyncTrigger(BaseTrigger):
@@ -56,6 +58,7 @@ class TeradataComputeClusterSyncTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize TeradataComputeClusterSyncTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.teradata.triggers.teradata_compute_cluster.TeradataComputeClusterSyncTrigger",
             {
@@ -66,9 +69,11 @@ class TeradataComputeClusterSyncTrigger(BaseTrigger):
                 "poll_interval": self.poll_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Wait for Compute Cluster operation to complete."""
+        logger.debug(">>> Entering run()")
         try:
             while True:
                 status = await self.get_status()
@@ -137,19 +142,27 @@ class TeradataComputeClusterSyncTrigger(BaseTrigger):
             yield TriggerEvent({"status": "error", "message": str(e)})
         except asyncio.CancelledError:
             self.log.error(Constants.CC_OPR_TIMEOUT_ERROR, self.operation_type, self.compute_profile_name)
+            logger.debug("<<< Exiting run()")
 
     async def get_status(self) -> str:
         """Return compute cluster SUSPEND/RESUME operation status."""
+        logger.debug(">>> Entering get_status()")
         sql = (
             "SEL ComputeProfileState FROM DBC.ComputeProfilesVX WHERE UPPER(ComputeProfileName) = UPPER('"
             + self.compute_profile_name
             + "')"
         )
+        logger.debug("get_status(): result_set → %s", result_set)
         if self.compute_group_name:
             sql += " AND UPPER(ComputeGroupName) = UPPER('" + self.compute_group_name + "')"
         hook = TeradataHook(teradata_conn_id=self.teradata_conn_id)
+        logger.debug("get_status(): hook → %s", hook)
+        logger.debug("get_status(self=%s): hook → %s", self, hook)
         result_set = hook.run(sql, handler=fetch_one_handler)
+        logger.debug("get_status(self=%s): result_set → %s", self, result_set)
         status = ""
         if isinstance(result_set, list) and isinstance(result_set[0], str):
             status = str(result_set[0])
+            logger.debug("get_status(self=%s): status → %s", self, status)
+        logger.debug("<<< Exiting get_status()")
         return status

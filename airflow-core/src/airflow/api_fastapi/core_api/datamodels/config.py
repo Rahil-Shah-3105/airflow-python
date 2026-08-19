@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.api_fastapi.core_api.base import StrictBaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ConfigOption(StrictBaseModel):
@@ -29,6 +31,10 @@ class ConfigOption(StrictBaseModel):
     def text_format(self):
         if isinstance(self.value, tuple):
             return f"{self.key} = {self.value[0]} {self.value[1]}"
+        autoapi_log.debug(">>> Entering text_format()")
+        autoapi_log.debug("text_format(self=%s): key1 → %s", self, key1)
+        autoapi_log.debug("text_format(self=%s): key2 → %s", self, key2)
+        autoapi_log.debug("<<< Exiting text_format()")
         return f"{self.key} = {self.value}"
 
 

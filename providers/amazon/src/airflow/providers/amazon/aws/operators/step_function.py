@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
@@ -103,6 +105,7 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
         self.deferrable = deferrable
 
     def execute(self, context: Context):
+        log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
         StateMachineDetailsLink.persist(
             context=context,
             operator=self,
@@ -110,12 +113,15 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
             aws_partition=self.hook.conn_partition,
             state_machine_arn=self.state_machine_arn,
         )
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
 
         if not (
             execution_arn := self.hook.start_execution(
                 self.state_machine_arn, self.name, self.input, self.is_redrive_execution
             )
         ):
+            log.debug("execute(self=%s,context=%s): state_machine_arn → %s", self, context, state_machine_arn)
             raise AirflowException(f"Failed to start State Machine execution for: {self.state_machine_arn}")
 
         StateMachineExecutionsDetailsLink.persist(
@@ -126,8 +132,10 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
             execution_arn=execution_arn,
         )
 
+        log.debug("execute(self=%s,context=%s): execution_arn → %s", self, context, execution_arn)
         self.log.info("Started State Machine execution for %s: %s", self.state_machine_arn, execution_arn)
         if self.deferrable:
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             self.defer(
                 trigger=StepFunctionsExecutionCompleteTrigger(
                     execution_arn=execution_arn,
@@ -141,10 +149,16 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
                 method_name="execute_complete",
                 timeout=timedelta(seconds=self.waiter_max_attempts * self.waiter_delay),
             )
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+            log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return execution_arn
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
@@ -183,7 +197,10 @@ class StepFunctionGetExecutionOutputOperator(AwsBaseOperator[StepFunctionHook]):
 
     def __init__(self, *, execution_arn: str, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(execution_arn=%s)", execution_arn)
         self.execution_arn = execution_arn
+        log.debug("__init__(self=%s,execution_arn=%s): self.execution_arn → %s", self, execution_arn, self.execution_arn)
+        log.debug("<<< Exiting __init__(execution_arn=%s)", execution_arn)
 
     def execute(self, context: Context):
         StateMachineExecutionsDetailsLink.persist(

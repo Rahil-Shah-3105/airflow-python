@@ -20,6 +20,8 @@ import ast
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 RUNTIME_VARYING_CALLS: frozenset[tuple[str, str]] = frozenset(
     {
@@ -63,10 +65,13 @@ class DagVersionInflationCheckResult:
         self.check_level: DagVersionInflationCheckLevel = check_level
         self.warnings: dict[int, RuntimeVaryingValueWarning] = {}
         self.runtime_varying_values: dict = {}
+        autoapi_log.debug("<<< Exiting __init__(from_imports=%s)", from_imports)
 
     def format_warnings(self) -> str | None:
         """Return formatted string of warning list."""
+        autoapi_log.debug(">>> Entering format_warnings()")
         if not self.warnings:
+            autoapi_log.debug("format_warnings(self=%s): lines → %s", self, lines)
             return None
 
         lines = [
@@ -85,6 +90,7 @@ class DagVersionInflationCheckResult:
             )
 
         if self.runtime_varying_values:
+            autoapi_log.warning("format_warnings(self=%s): key → %s", self, key)
             lines.extend(
                 [
                     "️Don't use the variables as arguments in Dag/Task constructors:",
@@ -99,13 +105,16 @@ class DagVersionInflationCheckResult:
                 ]
             )
 
+        autoapi_log.debug("<<< Exiting format_warnings()")
         return "\n".join(lines)
 
     def get_formatted_warnings(self, dag_ids: list[str]) -> list[dict[str, str | None]]:
         """Convert warning statement to Dag warning format."""
+        autoapi_log.debug(">>> Entering get_formatted_warnings(dag_ids=%s)", dag_ids)
         from airflow.models.dagwarning import DagWarningType
 
         if not self.warnings or self.check_level != DagVersionInflationCheckLevel.warning:
+            autoapi_log.debug("<<< Exiting get_formatted_warnings(dag_ids=%s)", dag_ids)
             return []
         return [
             {
@@ -159,6 +168,7 @@ class RuntimeVaryingValueAnalyzer:
         self.varying_vars = varying_vars
         self.imports = imports
         self.from_imports = from_imports
+        autoapi_log.debug(">>> Entering __init__(from_imports=%s)", from_imports)
 
     def get_varying_source(self, node: ast.expr) -> str | None:
         """
@@ -170,6 +180,7 @@ class RuntimeVaryingValueAnalyzer:
         - Runtime-varying values in f-strings
         - Runtime-varying values in expressions/collections
         """
+        autoapi_log.debug(">>> Entering get_varying_source(node=%s)", node)
         if isinstance(node, ast.Call):
             # 1. Direct runtime-varying call
             if self.is_runtime_varying_call(node):
@@ -204,29 +215,36 @@ class RuntimeVaryingValueAnalyzer:
         if isinstance(node, ast.Dict):
             return self.get_varying_dict(node)
 
+        autoapi_log.debug("<<< Exiting get_varying_source(node=%s)", node)
         return None
 
     def get_varying_fstring(self, node: ast.JoinedStr) -> str | None:
         """Check for runtime-varying values inside f-strings."""
+        autoapi_log.debug(">>> Entering get_varying_fstring(node=%s)", node)
         for value in node.values:
             if isinstance(value, ast.FormattedValue) and (source := self.get_varying_source(value.value)):
                 return source
+        autoapi_log.debug("<<< Exiting get_varying_fstring(node=%s)", node)
         return None
 
     def get_varying_collection(self, elements: list) -> str | None:
         """Check for runtime-varying values in collection elements."""
+        autoapi_log.debug(">>> Entering get_varying_collection(elements=%s)", elements)
         for elt in elements:
             if source := self.get_varying_source(elt):
                 return source
+        autoapi_log.debug("<<< Exiting get_varying_collection(elements=%s)", elements)
         return None
 
     def get_varying_dict(self, node: ast.Dict) -> str | None:
         """Check for runtime-varying values in dictionary keys/values."""
+        autoapi_log.debug(">>> Entering get_varying_dict(node=%s)", node)
         for key, value in zip(node.keys, node.values):
             if key and (source := self.get_varying_source(key)):
                 return source
             if value and (source := self.get_varying_source(value)):
                 return source
+        autoapi_log.debug("<<< Exiting get_varying_dict(node=%s)", node)
         return None
 
     def is_runtime_varying_call(self, node: ast.Call) -> bool:
@@ -236,6 +254,7 @@ class RuntimeVaryingValueAnalyzer:
         1. Is the function itself runtime-varying?
         2. Do the arguments contain runtime-varying values?
         """
+        autoapi_log.debug(">>> Entering is_runtime_varying_call(node=%s)", node)
         # Check if the function itself is runtime-varying
         if isinstance(node.func, ast.Attribute) and self.is_runtime_varying_attribute_call(node.func):
             return True
@@ -244,10 +263,12 @@ class RuntimeVaryingValueAnalyzer:
             return True
 
         # Check if arguments contain runtime-varying values
+        autoapi_log.debug("<<< Exiting is_runtime_varying_call(node=%s)", node)
         return self.has_varying_arguments(node)
 
     def has_varying_arguments(self, node: ast.Call) -> bool:
         """Check if function arguments contain runtime-varying values."""
+        autoapi_log.debug(">>> Entering has_varying_arguments(node=%s)", node)
         for arg in node.args:
             if self.get_varying_source(arg):
                 return True
@@ -256,14 +277,19 @@ class RuntimeVaryingValueAnalyzer:
             if self.get_varying_source(kw.value):
                 return True
 
+        autoapi_log.debug("<<< Exiting has_varying_arguments(node=%s)", node)
         return False
 
     def is_runtime_varying_attribute_call(self, attr: ast.Attribute) -> bool:
         """Check for runtime-varying calls like datetime.now()."""
+        autoapi_log.debug(">>> Entering is_runtime_varying_attribute_call(attr=%s)", attr)
+        autoapi_log.debug("is_runtime_varying_attribute_call(self=%s,attr=%s): method_name → %s", self, attr, method_name)
         method_name = attr.attr
 
         if isinstance(attr.value, ast.Name):
             module_or_alias = attr.value.id
+            autoapi_log.debug("is_runtime_varying_attribute_call(self=%s,attr=%s): module_or_alias → %s", self, attr, module_or_alias)
+            autoapi_log.debug("is_runtime_varying_attribute_call(self=%s,attr=%s): actual_module → %s", self, attr, actual_module)
             actual_module = self.imports.get(module_or_alias, module_or_alias)
 
             # If imported via "from import"
@@ -276,23 +302,30 @@ class RuntimeVaryingValueAnalyzer:
         # Nested attribute (e.g., datetime.datetime.now)
         if isinstance(attr.value, ast.Attribute):
             inner_attr = attr.value
+            autoapi_log.debug("is_runtime_varying_attribute_call(self=%s,attr=%s): inner_attr → %s", self, attr, inner_attr)
             if isinstance(inner_attr.value, ast.Name):
                 return (inner_attr.attr, method_name) in RUNTIME_VARYING_CALLS
 
+        autoapi_log.debug("<<< Exiting is_runtime_varying_attribute_call(attr=%s)", attr)
         return False
 
     def is_runtime_varying_name_call(self, func: ast.Name) -> bool:
         """Check for runtime-varying calls like now() (when imported via 'from import')."""
+        autoapi_log.debug(">>> Entering is_runtime_varying_name_call(func=%s)", func)
+        autoapi_log.debug("is_runtime_varying_name_call(self=%s,func=%s): func_name → %s", self, func, func_name)
         func_name = func.id
 
         if func_name in self.from_imports:
             module, original_name = self.from_imports[func_name]
+            autoapi_log.debug("is_runtime_varying_name_call(func=%s): module_parts → %s", func, module_parts)
+            autoapi_log.debug("is_runtime_varying_name_call(self=%s,func=%s): module_parts → %s", self, func, module_parts)
             module_parts = module.split(".")
 
             for part in module_parts:
                 if (part, original_name) in RUNTIME_VARYING_CALLS:
                     return True
 
+        autoapi_log.debug("<<< Exiting is_runtime_varying_name_call(func=%s)", func)
         return False
 
 
@@ -309,9 +342,15 @@ class DagTaskDetector:
         self.dag_instances: set[str] = set()
         self.is_in_dag_context: bool = False
         self.function_def_context: str | None = None
+        autoapi_log.debug(">>> Entering __init__(check_level=%s)", check_level)
+        autoapi_log.debug("__init__(self=%s,check_level=%s): self.check_level → %s", self, check_level, self.check_level)
+        autoapi_log.debug("<<< Exiting __init__(check_level=%s)", check_level)
+        autoapi_log.debug("__init__(check_level=%s): self.value_analyzer → %s", check_level, self.value_analyzer)
+        autoapi_log.debug("__init__(check_level=%s): self.dag_detector → %s", check_level, self.dag_detector)
 
     def is_dag_constructor(self, node: ast.Call) -> bool:
         """Check if a call is a Dag constructor."""
+        autoapi_log.debug(">>> Entering is_dag_constructor(node=%s)", node)
         # to handle use case "from airflow import sdk" and "with sdk.DAG()"
         if isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
             if node.func.value.id in self.from_imports:
@@ -328,6 +367,7 @@ class DagTaskDetector:
             if (module == "airflow" or module.startswith("airflow.")) and original in ("DAG", "dag"):
                 return True
 
+        autoapi_log.debug("<<< Exiting is_dag_constructor(node=%s)", node)
         return False
 
     def is_task_constructor(self, node: ast.Call) -> bool:
@@ -338,6 +378,7 @@ class DagTaskDetector:
         1. All calls within a Dag with block
         2. Calls that receive a Dag instance as an argument (dag=...)
         """
+        autoapi_log.debug(">>> Entering is_task_constructor(node=%s)", node)
         # Check whether it is nside Dag with block and has task pattern name
         if self.is_in_dag_context and self.check_is_task_by_name(node.func):
             return True
@@ -352,19 +393,26 @@ class DagTaskDetector:
                 if keyword.value.id in self.dag_instances:
                     return True
 
+        autoapi_log.debug("<<< Exiting is_task_constructor(node=%s)", node)
         return False
 
     def is_task_decorator(self, node: ast.expr):
+        autoapi_log.debug(">>> Entering is_task_decorator(node=%s)", node)
         if isinstance(node, ast.Name) or isinstance(node, ast.Attribute):
             return self.check_is_task_by_name(node)
         if isinstance(node, ast.Call):
             return self.is_task_decorator(node.func)
+        autoapi_log.debug("<<< Exiting is_task_decorator(node=%s)", node)
         return False
 
     def check_is_task_by_name(self, node: ast.expr):
         """Check if task function has task name."""
+        autoapi_log.debug(">>> Entering check_is_task_by_name(node=%s)", node)
 
+        autoapi_log.debug("<<< Exiting check_is_task_by_name(node=%s)", node)
         def check_is_task_function_name(name):
+            autoapi_log.debug(">>> Entering check_is_task_function_name(name=%s)", name)
+            autoapi_log.debug("<<< Exiting check_is_task_function_name(name=%s)", name)
             return (
                 name.lower().endswith("operator")
                 or name.lower().endswith("task")
@@ -382,15 +430,23 @@ class DagTaskDetector:
 
     def register_dag_instance(self, var_name: str):
         """Register a Dag instance variable name."""
+        autoapi_log.debug(">>> Entering register_dag_instance(var_name=%s)", var_name)
         self.dag_instances.add(var_name)
+        autoapi_log.debug("<<< Exiting register_dag_instance(var_name=%s)", var_name)
 
     def enter_dag_context(self):
         """Enter a Dag with block."""
+        autoapi_log.debug(">>> Entering enter_dag_context()")
+        autoapi_log.debug("enter_dag_context(self=%s): self.is_in_dag_context → %s", self, self.is_in_dag_context)
         self.is_in_dag_context = True
+        autoapi_log.debug("<<< Exiting enter_dag_context()")
 
     def exit_dag_context(self):
         """Exit a Dag with block."""
+        autoapi_log.debug(">>> Entering exit_dag_context()")
+        autoapi_log.debug("exit_dag_context(self=%s): self.is_in_dag_context → %s", self, self.is_in_dag_context)
         self.is_in_dag_context = False
+        autoapi_log.debug("<<< Exiting exit_dag_context()")
 
 
 class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
@@ -419,16 +475,24 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import):
         """Process import statements."""
+        autoapi_log.debug(">>> Entering visit_Import(node=%s)", node)
+        autoapi_log.debug("visit_Import(node=%s): name → %s", node, name)
+        autoapi_log.debug("visit_Import(self=%s,node=%s): name → %s", self, node, name)
         for alias in node.names:
             name = alias.asname or alias.name
             self.imports[name] = alias.name
+            autoapi_log.debug("<<< Exiting visit_Import(node=%s)", node)
 
     def visit_ImportFrom(self, node: ast.ImportFrom):
         """Process from ... import statements."""
+        autoapi_log.debug(">>> Entering visit_ImportFrom(node=%s)", node)
         if node.module:
             for alias in node.names:
+                autoapi_log.debug("visit_ImportFrom(node=%s): name → %s", node, name)
+                autoapi_log.debug("visit_ImportFrom(self=%s,node=%s): name → %s", self, node, name)
                 name = alias.asname or alias.name
                 self.from_imports[name] = (node.module, alias.name)
+                autoapi_log.debug("<<< Exiting visit_ImportFrom(node=%s)", node)
 
     def visit_Assign(self, node: ast.Assign):
         """
@@ -439,6 +503,8 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
         2. Task instance assignment
         3. Runtime-varying value assignment
         """
+        autoapi_log.debug(">>> Entering visit_Assign(node=%s)", node)
+        autoapi_log.debug("visit_Assign(self=%s,node=%s): value → %s", self, node, value)
         value = node.value
 
         # Dag constructor
@@ -453,6 +519,7 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
         # Track runtime-varying values
         else:
             self._track_varying_assignment(node)
+            autoapi_log.debug("<<< Exiting visit_Assign(node=%s)", node)
 
     def visit_Call(self, node: ast.Call):
         """
@@ -460,6 +527,7 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
         Check not assign but just call the function or Dag definition via decorator.
         """
+        autoapi_log.debug(">>> Entering visit_Call(node=%s)", node)
         if isinstance(node.func, ast.Name) and (warning := self.varying_functions.get(node.func.id)):
             self.static_check_result.warnings[warning.line] = warning
 
@@ -468,6 +536,7 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
         elif self.dag_detector.is_task_constructor(node):
             self._check_and_warn(node, WarningContext.TASK_CONSTRUCTOR)
+            autoapi_log.debug("<<< Exiting visit_Call(node=%s)", node)
 
     def visit_For(self, node: ast.For):
         """
@@ -475,6 +544,7 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
         Check if iteration target contains runtime-varying values.
         """
+        autoapi_log.debug(">>> Entering visit_For(node=%s)", node)
         # check the iterator value is runtime-varying
         # iter is runtime-varying : for iter in [datetime.now(), 3]
         if varying_source := self.value_analyzer.get_varying_source(node.iter):
@@ -487,6 +557,7 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
         if varying_source:
             if isinstance(node.target, ast.Name):
                 self.varying_vars.pop(node.target.id)
+                autoapi_log.debug("<<< Exiting visit_For(node=%s)", node)
 
     def visit_With(self, node: ast.With):
         """
@@ -494,6 +565,8 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
         Detect Dag context manager.
         """
+        autoapi_log.debug(">>> Entering visit_With(node=%s)", node)
+        autoapi_log.debug("visit_With(self=%s,node=%s): is_with_dag_context → %s", self, node, is_with_dag_context)
         is_with_dag_context = False
         for item in node.items:
             # check if the Dag instance exists in with context
@@ -515,12 +588,15 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
         # Exit Dag with block
         self.dag_detector.exit_dag_context()
+        autoapi_log.debug("<<< Exiting visit_With(node=%s)", node)
 
     def visit_FunctionDef(self, node: ast.FunctionDef):
+        autoapi_log.debug(">>> Entering visit_FunctionDef(node=%s)", node)
         for decorator in node.decorator_list:
             if self.dag_detector.is_task_decorator(decorator):
                 if isinstance(decorator, ast.Call):
                     self._check_and_warn(decorator, WarningContext.TASK_DECORATOR)
+                autoapi_log.debug("<<< Exiting visit_FunctionDef(node=%s)", node)
                 return
             self.visit(decorator)
 
@@ -533,19 +609,26 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
 
     def _register_dag_instances(self, targets: list):
         """Register Dag instance variable names."""
+        autoapi_log.debug(">>> Entering _register_dag_instances(targets=%s)", targets)
         for target in targets:
             if isinstance(target, ast.Name):
                 self.dag_detector.register_dag_instance(target.id)
+                autoapi_log.debug("<<< Exiting _register_dag_instances(targets=%s)", targets)
 
     def _track_varying_assignment(self, node: ast.Assign):
         """Track variable assignments with runtime-varying values."""
+        autoapi_log.debug(">>> Entering _track_varying_assignment(node=%s)", node)
         if varying_source := self.value_analyzer.get_varying_source(node.value):
             for target in node.targets:
                 if isinstance(target, ast.Name):
                     self.varying_vars[target.id] = (node.lineno, varying_source)
+                    autoapi_log.debug("<<< Exiting _track_varying_assignment(node=%s)", node)
 
     def _check_and_warn(self, call: ast.Call, context: WarningContext):
         """Check function call arguments and generate warnings."""
+        autoapi_log.debug(">>> Entering _check_and_warn(call=%s,context=%s)", call, context)
+        autoapi_log.debug("_check_and_warn(self=%s,call=%s,context=%s): line → %s", self, call, context, line)
+        autoapi_log.debug("_check_and_warn(self=%s,call=%s,context=%s): warning → %s", self, call, context, warning)
         if self.value_analyzer.get_varying_source(call):
             warning = RuntimeVaryingValueWarning(
                 line=call.lineno,
@@ -553,20 +636,29 @@ class AirflowRuntimeVaryingValueChecker(ast.NodeVisitor):
                 code=ast.unparse(call),
                 message=self._get_warning_message(context),
             )
+            autoapi_log.debug("_check_and_warn(self=%s,call=%s,context=%s): col → %s", self, call, context, col)
+            autoapi_log.debug("_check_and_warn(self=%s,call=%s,context=%s): code → %s", self, call, context, code)
+            autoapi_log.debug("_check_and_warn(call=%s,context=%s): code → %s", call, context, code)
+            autoapi_log.debug("_check_and_warn(self=%s,call=%s,context=%s): message → %s", self, call, context, message)
+            autoapi_log.debug("_check_and_warn(call=%s,context=%s): message → %s", call, context, message)
 
             if self.dag_detector.function_def_context:
                 self.varying_functions[self.dag_detector.function_def_context] = warning
             else:
                 self.static_check_result.warnings[warning.line] = warning
+                autoapi_log.debug("<<< Exiting _check_and_warn(call=%s,context=%s)", call, context)
 
     def _get_warning_message(self, context: WarningContext) -> str:
         """Get appropriate warning message based on context."""
+        autoapi_log.debug(">>> Entering _get_warning_message(context=%s)", context)
         if self.dag_detector.is_in_dag_context and context == WarningContext.TASK_CONSTRUCTOR:
             return "Don't use runtime-varying values as arguments of task within with Dag block"
+        autoapi_log.debug("<<< Exiting _get_warning_message(context=%s)", context)
         return f"Don't use runtime-varying value as argument in {context.value}"
 
 
 def check_dag_file_stability(file_path) -> DagVersionInflationCheckResult:
+    autoapi_log.debug(">>> Entering check_dag_file_stability(file_path=%s)", file_path)
     from airflow.configuration import conf
 
     try:
@@ -574,6 +666,7 @@ def check_dag_file_stability(file_path) -> DagVersionInflationCheckResult:
             conf.get("dag_processor", "dag_version_inflation_check_level")
         )
     except ValueError:
+        autoapi_log.error("Exception in check_dag_file_stability(file_path=%s)", file_path, exc_info=True)
         check_level = DagVersionInflationCheckLevel.warning
 
     if check_level == DagVersionInflationCheckLevel.off:
@@ -581,10 +674,13 @@ def check_dag_file_stability(file_path) -> DagVersionInflationCheckResult:
 
     try:
         parsed = ast.parse(Path(file_path).read_bytes())
+        autoapi_log.debug("check_dag_file_stability(file_path=%s): parsed → %s", file_path, parsed)
     except (SyntaxError, ValueError, TypeError, FileNotFoundError):
         return DagVersionInflationCheckResult(check_level=check_level)
 
     checker = AirflowRuntimeVaryingValueChecker(check_level)
+    autoapi_log.debug("check_dag_file_stability(file_path=%s): checker → %s", file_path, checker)
     checker.visit(parsed)
     checker.static_check_result.runtime_varying_values = checker.varying_vars
+    autoapi_log.debug("<<< Exiting check_dag_file_stability(file_path=%s)", file_path)
     return checker.static_check_result

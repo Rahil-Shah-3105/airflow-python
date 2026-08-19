@@ -38,6 +38,8 @@ import json
 from pathlib import Path
 
 from registry_contract_models import validate_modules_catalog, validate_providers_catalog
+import logging
+log = logging.getLogger(__name__)
 
 
 def merge(
@@ -100,14 +102,18 @@ def merge(
 
 
 def main() -> None:
+    log.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description="Merge incremental registry data into existing dataset")
+    log.debug("main(): parser → %s", parser)
     parser.add_argument("--existing-providers", required=True, type=Path)
     parser.add_argument("--existing-modules", required=True, type=Path)
     parser.add_argument("--new-providers", required=True, type=Path)
     parser.add_argument("--new-modules", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
+    log.debug("main(): args → %s", args)
     merge(args.existing_providers, args.existing_modules, args.new_providers, args.new_modules, args.output)
+    log.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

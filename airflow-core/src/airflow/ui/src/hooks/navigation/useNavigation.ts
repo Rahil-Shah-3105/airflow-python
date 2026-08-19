@@ -21,6 +21,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 import type { GridRunsResponse } from "openapi/requests";
 import type { GridTask } from "src/layouts/Details/Grid/utils";
+const logger = console;
 import { buildTaskInstanceUrl } from "src/utils/links";
 
 import {
@@ -34,6 +35,7 @@ import {
 import { useKeyboardNavigation } from "./useKeyboardNavigation";
 
 const detectModeFromUrl = (pathname: string): NavigationMode => {
+logger.debug(`>>> Entering detectModeFromUrl(pathname=${pathname})`);
   if (pathname.includes("/runs/") && pathname.includes("/tasks/")) {
     return NavigationModes.TI;
   }
@@ -41,6 +43,7 @@ const detectModeFromUrl = (pathname: string): NavigationMode => {
     return NavigationModes.RUN;
   }
   if (pathname.includes("/tasks/") && !pathname.includes("/runs/")) {
+logger.debug(`<<< Exiting detectModeFromUrl(pathname=${pathname})`);
     return NavigationModes.TASK;
   }
 
@@ -71,6 +74,7 @@ const buildPath = (params: {
   run: GridRunsResponse;
   task: GridTask;
 }): string => {
+logger.debug(`>>> Entering buildPath(params=${params})`);
   const { dagId, mapIndex = "-1", mode, pathname, run, task } = params;
   const groupPath = task.isGroup ? "group/" : "";
 
@@ -78,6 +82,7 @@ const buildPath = (params: {
     case NavigationModes.RUN:
       return `/dags/${dagId}/runs/${run.run_id}`;
     case NavigationModes.TASK:
+	logger.debug(`buildPath(params=${params}): groupPath → ${groupPath}`);
       return `/dags/${dagId}/tasks/${groupPath}${task.id}`;
     case NavigationModes.TI:
       return buildTaskInstanceUrl({
@@ -90,13 +95,16 @@ const buildPath = (params: {
         taskId: task.id,
       });
     default:
+	logger.debug(`<<< Exiting buildPath(params=${params})`);
       return `/dags/${dagId}`;
   }
 };
 
 export const useNavigation = ({ onToggleGroup, runs, tasks }: UseNavigationProps): UseNavigationReturn => {
+logger.debug(`>>> Entering useNavigation(onToggleGroup=${onToggleGroup},runs=${runs},tasks=${tasks})`);
   const { dagId = "", groupId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const enabled = Boolean(dagId) && (Boolean(runId) || Boolean(taskId) || Boolean(groupId));
+logger.debug(`useNavigation(onToggleGroup=${onToggleGroup},runs=${runs},tasks=${tasks}): enabled → ${enabled}`);
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState<NavigationMode>(NavigationModes.TI);
@@ -108,7 +116,9 @@ export const useNavigation = ({ onToggleGroup, runs, tasks }: UseNavigationProps
   }, [dagId, groupId, runId, taskId]);
 
   const runMap = new Map(runs.map((run, index) => [run.run_id, index]));
+logger.debug(`useNavigation(onToggleGroup=${onToggleGroup},runs=${runs},tasks=${tasks}): runMap → ${runMap}`);
   const taskMap = new Map(tasks.map((task, index) => [task.id, index]));
+logger.debug(`useNavigation(onToggleGroup=${onToggleGroup},runs=${runs},tasks=${tasks}): taskMap → ${taskMap}`);
   const runIndex = runMap.get(runId) ?? 0;
   const currentTaskId = groupId || taskId;
   const taskIndex = taskMap.get(currentTaskId) ?? 0;
@@ -117,6 +127,7 @@ export const useNavigation = ({ onToggleGroup, runs, tasks }: UseNavigationProps
   const currentTask = tasks[currentIndices.taskIndex];
 
   const handleNavigation = (direction: NavigationDirection) => {
+	logger.debug(`>>> Entering handleNavigation(direction=${direction})`);
     if (!enabled || !dagId || !isValidDirection(direction, mode)) {
       return;
     }
@@ -167,16 +178,19 @@ export const useNavigation = ({ onToggleGroup, runs, tasks }: UseNavigationProps
 
     if (run && task) {
       const path = buildPath({ dagId, mapIndex, mode, pathname: location.pathname, run, task });
+	logger.debug(`handleNavigation(direction=${direction}): path → ${path}`);
 
       void Promise.resolve(navigate(path, { replace: true }));
 
       const grid = document.querySelector(`[id='grid-${run.run_id}-${task.id}']`);
+	logger.debug(`handleNavigation(direction=${direction}): grid → ${grid}`);
 
       // Set the focus to the grid link to allow a user to continue tabbing through with the keyboard
       if (grid) {
         (grid as HTMLLinkElement).focus();
       }
     }
+	logger.debug(`<<< Exiting handleNavigation(direction=${direction})`);
   };
 
   useKeyboardNavigation({
@@ -185,6 +199,7 @@ export const useNavigation = ({ onToggleGroup, runs, tasks }: UseNavigationProps
     onToggleGroup: currentTask?.isGroup && onToggleGroup ? () => onToggleGroup(currentTask.id) : undefined,
   });
 
+logger.debug(`<<< Exiting useNavigation(onToggleGroup=${onToggleGroup},runs=${runs},tasks=${tasks})`);
   return {
     currentIndices,
     currentTask,

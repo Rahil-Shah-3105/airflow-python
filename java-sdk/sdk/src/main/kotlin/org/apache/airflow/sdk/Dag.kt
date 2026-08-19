@@ -38,6 +38,7 @@ import kotlin.Throws
 class Dag(
   val id: String, // TODO: charset check?
 ) {
+private val logger = Logger(Dag::class)
   internal var tasks = mutableMapOf<String, Class<out Task>>()
 
   /**
@@ -57,9 +58,11 @@ class Dag(
     id: String,
     definition: Class<out Task>,
   ): Dag {
+	logger.debug(">>> Entering addTask(id={},definition={})", id, definition)
     require(tasks.putIfAbsent(id, definition) == null) {
       "Tasks in Dag have duplicate ID: $id"
     }
+	logger.debug("<<< Exiting addTask(id={},definition={})", id, definition)
     return this
   }
 }

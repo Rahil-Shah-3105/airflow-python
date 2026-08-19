@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,9 +28,11 @@ type DagNotFoundProps = {
 };
 
 export const DagNotFound = ({ dagId }: DagNotFoundProps) => {
+logger.debug(`>>> Entering DagNotFound(dagId=${dagId})`);
   const navigate = useNavigate();
   const { t: translate } = useTranslation("dag");
 
+logger.debug(`<<< Exiting DagNotFound(dagId=${dagId})`);
   return (
     <Box alignItems="center" display="flex" justifyContent="center" pt={36} px={4}>
       <Container maxW="lg">

@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from ray.dashboard.modules.job.common import JobStatus
     from ray.dashboard.modules.job.pydantic_models import JobDetails
+    log = structlog.get_logger(__name__)
 
 VERTEX_RAY_DOMAIN = "aiplatform-training.googleusercontent.com"
 
@@ -38,10 +39,15 @@ class RayJobHook(GoogleBaseHook):
 
     def _is_vertex_ray_address(self, address: str) -> bool:
         """Return True if address points to Vertex Ray dashboard host."""
+        log.debug(">>> Entering _is_vertex_ray_address(address=%s)", address)
         parsed = urlparse(address if "://" in address else f"https://{address}")
+        log.debug("_is_vertex_ray_address(self=%s,address=%s): parsed → %s", self, address, parsed)
+        log.debug("_is_vertex_ray_address(address=%s): parsed → %s", address, parsed)
         hostname = parsed.hostname
+        log.debug("_is_vertex_ray_address(self=%s,address=%s): hostname → %s", self, address, hostname)
         if not hostname:
             return False
+        log.debug("<<< Exiting _is_vertex_ray_address(address=%s)", address)
         return hostname.endswith(VERTEX_RAY_DOMAIN)
 
     def get_client(self, address: str) -> JobSubmissionClient:

@@ -43,6 +43,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { JsonEditor } from "src/components/JsonEditor";
 import TriggerDAGForm from "src/components/TriggerDag/TriggerDAGForm";
 import type { DagRunTriggerParams } from "src/components/TriggerDag/types";
+const logger = console;
 import { Dialog, toaster } from "src/components/ui";
 import { RadioCardItem, RadioCardRoot } from "src/components/ui/RadioCard";
 import { toNullablePartitionKey } from "src/utils";
@@ -54,6 +55,7 @@ type Props = {
 };
 
 export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
+logger.debug(`>>> Entering CreateAssetEventModal(asset=${asset},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation(["assets", "components"]);
   const [eventType, setEventType] = useState("manual");
   const [extraError, setExtraError] = useState<string | undefined>();
@@ -69,35 +71,44 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
     (edge) => edge.target_id === `asset:${asset.id}` && edge.source_id.startsWith("dag:"),
   );
   const hasUpstreamDag = upstreamDags.length === 1;
+logger.debug(`CreateAssetEventModal(asset=${asset},onClose=${onClose},open=${open}): queryClient → ${queryClient}`);
   const [upstreamDag] = upstreamDags;
   const upstreamDagId = hasUpstreamDag ? upstreamDag?.source_id.replace("dag:", "") : undefined;
+logger.debug(`CreateAssetEventModal(asset=${asset},onClose=${onClose},open=${open}): upstreamDagId → ${upstreamDagId}`);
 
   // TODO move validate + prettify into JsonEditor
   const validateAndPrettifyJson = (newValue: string) => {
+	logger.debug(`>>> Entering validateAndPrettifyJson(newValue=${newValue})`);
     try {
       const parsedJson = JSON.parse(newValue) as JSON;
+	logger.debug(`validateAndPrettifyJson(newValue=${newValue}): parsedJson → ${parsedJson}`);
 
       setExtraError(undefined);
 
       const formattedJson = JSON.stringify(parsedJson, undefined, 2);
+	logger.debug(`validateAndPrettifyJson(newValue=${newValue}): formattedJson → ${formattedJson}`);
 
       if (formattedJson !== extra) {
         setExtra(formattedJson); // Update only if the value is different
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : translate("common:error.unknown");
+	logger.debug(`validateAndPrettifyJson(newValue=${newValue}): errorMessage → ${errorMessage}`);
 
       setExtraError(errorMessage);
+	logger.debug(`<<< Exiting validateAndPrettifyJson(newValue=${newValue})`);
     }
   };
 
   const onSuccess = async (response: AssetEventResponse | DAGRunResponse) => {
+	logger.debug(`>>> Entering onSuccess(response=${response})`);
     setExtra("{}");
     setExtraError(undefined);
     setPartitionKey(undefined);
     onClose();
 
     let queryKeys = [UseAssetServiceGetAssetEventsKeyFn({ assetId: asset.id }, [{ assetId: asset.id }])];
+	logger.debug(`onSuccess(response=${response}): queryKeys → ${queryKeys}`);
 
     if ("dag_run_id" in response) {
       const dagId = response.dag_id;
@@ -123,6 +134,7 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
     }
 
     await Promise.all(queryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
+	logger.debug(`<<< Exiting onSuccess(response=${response})`);
   };
 
   const { data: dag } = useDagServiceGetDagDetails({ dagId: upstreamDagId ?? "" }, undefined, {
@@ -143,8 +155,10 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
   });
 
   const handleMaterializeSubmit = (dagRunRequestBody: DagRunTriggerParams) => {
+	logger.debug(`>>> Entering handleMaterializeSubmit(dagRunRequestBody=${dagRunRequestBody})`);
     const parsedConfig = JSON.parse(dagRunRequestBody.conf) as Record<string, unknown>;
     const logicalDate = dagRunRequestBody.logicalDate ? new Date(dagRunRequestBody.logicalDate) : undefined;
+	logger.debug(`handleMaterializeSubmit(dagRunRequestBody=${dagRunRequestBody}): parsedConfig → ${parsedConfig}`);
     const dataIntervalStart = dagRunRequestBody.dataIntervalStart
       ? new Date(dagRunRequestBody.dataIntervalStart)
       : undefined;
@@ -152,6 +166,7 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
       ? new Date(dagRunRequestBody.dataIntervalEnd)
       : undefined;
 
+	logger.debug(`<<< Exiting handleMaterializeSubmit(dagRunRequestBody=${dagRunRequestBody})`);
     const requestBody: MaterializeAssetBody = {
       conf: parsedConfig,
       dag_run_id: dagRunRequestBody.dagRunId === "" ? undefined : dagRunRequestBody.dagRunId,
@@ -177,6 +192,7 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
       },
     });
 
+logger.debug(`<<< Exiting CreateAssetEventModal(asset=${asset},onClose=${onClose},open=${open})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={open} unmountOnExit>
       <Dialog.Content backdrop>

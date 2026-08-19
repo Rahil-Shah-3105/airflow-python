@@ -25,6 +25,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { UseDagServiceGetDagsUiKeyFn } from "openapi/queries";
 import type { DAGWithLatestDagRunsCollectionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { useTogglePause } from "src/queries/useTogglePause";
 
 const DAG_ID = "dag_under_test";
@@ -76,6 +77,7 @@ const createWrapper =
   );
 
 const seedClient = (initialIsPaused: boolean) => {
+logger.debug(`>>> Entering seedClient(initialIsPaused=${initialIsPaused})`);
   const queryClient = new QueryClient({
     defaultOptions: {
       mutations: { retry: false },
@@ -83,6 +85,7 @@ const seedClient = (initialIsPaused: boolean) => {
     },
   });
   const dagsListKey = UseDagServiceGetDagsUiKeyFn({ dagRunsLimit: 1 });
+logger.debug(`seedClient(initialIsPaused=${initialIsPaused}): queryClient → ${queryClient}`);
   // A sibling list query with a different filter (paused=false), so tests can verify the
   // prefix-keyed optimistic write and invalidation reach every dags-list cache, not just one.
   const filteredListKey = UseDagServiceGetDagsUiKeyFn({ dagRunsLimit: 1, paused: false });
@@ -96,6 +99,8 @@ const seedClient = (initialIsPaused: boolean) => {
     buildDagsList(initialIsPaused),
   );
 
+logger.debug(`seedClient(initialIsPaused=${initialIsPaused}): dagsListKey → ${dagsListKey}`);
+logger.debug(`<<< Exiting seedClient(initialIsPaused=${initialIsPaused})`);
   return { dagsListKey, filteredListKey, queryClient };
 };
 

@@ -20,8 +20,11 @@
 set -euo pipefail
 
 function usage() {
+	echo ">>> Entering usage()" >&2
     CMDNAME="$(basename -- "$0")"
 
+	echo "usage(): CMDNAME → $CMDNAME" >&2
+	echo "<<< Exiting usage()" >&2
       echo """
 Usage: ${CMDNAME} <username> <password> <keytab_file>
 

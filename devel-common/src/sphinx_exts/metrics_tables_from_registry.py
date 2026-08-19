@@ -17,14 +17,20 @@
 from __future__ import annotations
 
 from airflow_shared.observability.metrics.metrics_registry import generate_metrics_rst_from_registry
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def generate_metrics(app):
+    autoapi_log.debug(">>> Entering generate_metrics(app=%s)", app)
     generate_metrics_rst_from_registry()
+    autoapi_log.debug("<<< Exiting generate_metrics(app=%s)", app)
 
 
 def setup(app):
     """Set up the extension."""
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     app.connect("builder-inited", generate_metrics)
 
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

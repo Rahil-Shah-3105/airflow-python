@@ -25,6 +25,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveToGCSOperator(BaseOperator):
@@ -84,27 +85,40 @@ class GoogleDriveToGCSOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context) -> list[str]:
+        log.debug(">>> Entering execute(context=%s)", context)
         gdrive_hook = GoogleDriveHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gdrive_hook → %s", self, context, gdrive_hook)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         file_metadata = gdrive_hook.get_file_id(
             folder_id=self.folder_id, file_name=self.file_name, drive_id=self.drive_id
         )
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         with gcs_hook.provide_file_and_upload(
             bucket_name=self.bucket_name, object_name=self.object_name
         ) as file:
+            log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
             gdrive_hook.download_file(file_id=file_metadata["id"], file_handle=file)
 
         gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
+        log.debug("execute(self=%s,context=%s): file_metadata → %s", self, context, file_metadata)
+        log.debug("execute(context=%s): file_metadata → %s", context, file_metadata)
+        log.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+        log.debug("execute(self=%s,context=%s): folder_id → %s", self, context, folder_id)
         result = [gcs_uri]
 
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result
 
     def dry_run(self):
         """Perform a dry run of the operator."""
+        log.debug(">>> Entering dry_run()")
+        log.debug("<<< Exiting dry_run()")
         return None

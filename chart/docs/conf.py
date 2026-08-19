@@ -187,7 +187,10 @@ airflow_version = parse_version(
 
 
 def _str_representer(dumper, data):
+    autoapi_log.debug(">>> Entering _str_representer(dumper=%s,data=%s)", dumper, data)
+    autoapi_log.debug("_str_representer(dumper=%s,data=%s): style → %s", dumper, data, style)
     style = "|" if "\n" in data else None  # show as a block scalar if we have more than 1 line
+    autoapi_log.debug("<<< Exiting _str_representer(dumper=%s,data=%s)", dumper, data)
     return dumper.represent_scalar("tag:yaml.org,2002:str", data, style)
 
 
@@ -195,22 +198,27 @@ yaml.add_representer(str, _str_representer)
 
 
 def _format_default(value: Any) -> str:
+    autoapi_log.debug(">>> Entering _format_default(value=%s)", value)
     if value == "":
         return '""'
     if value is None:
         return "~"
+    autoapi_log.debug("<<< Exiting _format_default(value=%s)", value)
     return str(value)
 
 
 def _format_examples(param_name: str, schema: dict) -> str | None:
+    autoapi_log.debug(">>> Entering _format_examples(param_name=%s,schema=%s)", param_name, schema)
     if not schema.get("examples"):
         return None
 
     # Nicer to have the parameter name shown as well
     out = ""
+    autoapi_log.debug("_format_examples(param_name=%s,schema=%s): out → %s", param_name, schema, out)
     for ex_data in schema["examples"]:
         ex = [ex_data] if schema["type"] == "array" else ex_data
         out += yaml.dump({param_name: ex})
+    autoapi_log.debug("<<< Exiting _format_examples(param_name=%s,schema=%s)", param_name, schema)
     return out
 
 
@@ -221,6 +229,11 @@ def _get_params(root_schema: dict, prefix: str = "", default_section: str = "") 
     Given an jsonschema objects properties dict, return a flattened list of all parameters
     from that object and any nested objects
     """
+    autoapi_log.debug(">>> Entering _get_params(root_schema=%s,prefix=%s,default_section=%s)", root_schema, prefix, default_section)
+    autoapi_log.debug("_get_params(root_schema=%s,prefix=%s,default_section=%s): common_out → %s", root_schema, prefix, default_section, common_out)
+    autoapi_log.debug("_get_params(root_schema=%s,prefix=%s,default_section=%s): out → %s", root_schema, prefix, default_section, out)
+    autoapi_log.debug("_get_params(root_schema=%s,prefix=%s,default_section=%s): prefixed_name → %s", root_schema, prefix, default_section, prefixed_name)
+    autoapi_log.debug("_get_params(root_schema=%s,prefix=%s,default_section=%s): section_name → %s", root_schema, prefix, default_section, section_name)
     out = []
     for param_name, schema in root_schema.items():
         prefixed_name = f"{prefix}.{param_name}" if prefix else param_name
@@ -241,13 +254,18 @@ def _get_params(root_schema: dict, prefix: str = "", default_section: str = "") 
         if schema.get("properties"):
             out += _get_params(schema["properties"], prefixed_name, section_name)
         items = schema.get("items")
+        autoapi_log.debug("_get_params(root_schema=%s,prefix=%s,default_section=%s): items → %s", root_schema, prefix, default_section, items)
         if items:
             out.extend(_process_array_items(items, prefixed_name, param_name, section_name))
+    autoapi_log.debug("<<< Exiting _get_params(root_schema=%s,prefix=%s,default_section=%s)", root_schema, prefix, default_section)
     return out
 
 
 def _process_array_items(items: dict, parent_name: str, param_name: str, default_section: str) -> list[dict]:
     """Extract parameters from array item schemas."""
+    autoapi_log.debug(">>> Entering _process_array_items(items=%s,parent_name=%s,param_name=%s,default_section=%s)", items, parent_name, param_name, default_section)
+    autoapi_log.debug("_process_array_items(items=%s,parent_name=%s,param_name=%s,default_section=%s): item_prefix → %s", items, parent_name, param_name, default_section, item_prefix)
+    autoapi_log.debug("_process_array_items(items=%s,parent_name=%s,param_name=%s,default_section=%s): section_name → %s", items, parent_name, param_name, default_section, section_name)
     item_prefix = f"{parent_name}[]"
     section_name = items.get("x-docsSection", default_section)
 
@@ -265,6 +283,7 @@ def _process_array_items(items: dict, parent_name: str, param_name: str, default
             }
         ]
 
+    autoapi_log.debug("<<< Exiting _process_array_items(items=%s,parent_name=%s,param_name=%s,default_section=%s)", items, parent_name, param_name, default_section)
     return []
 
 

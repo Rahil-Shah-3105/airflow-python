@@ -35,6 +35,8 @@ from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import ExtendedJSON, UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "4bc4d934e2bc"
@@ -46,6 +48,7 @@ airflow_version = "2.6.2"
 
 def upgrade() -> None:
     """Upgrade schema."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "ab_permission",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -53,6 +56,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="ab_permission_pkey"),
         sa.UniqueConstraint("name", name="ab_permission_name_uq"),
     )
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
     op.create_table(
         "ab_register_user",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -70,6 +74,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="ab_register_user_pkey"),
         sa.UniqueConstraint("username", name="ab_register_user_username_uq"),
     )
+    autoapi_log.debug("upgrade(): server_default → %s", server_default)
     op.create_table(
         "ab_role",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -175,6 +180,7 @@ def upgrade() -> None:
         sa.Column("next_dagrun_create_after", UtcDateTime(timezone=True), nullable=True),
         sa.PrimaryKeyConstraint("dag_id", name="dag_pkey"),
     )
+    autoapi_log.debug("upgrade(): unique → %s", unique)
     op.create_index(
         "idx_next_dagrun_create_after",
         "dag",
@@ -190,6 +196,7 @@ def upgrade() -> None:
         sa.Column("source_code", sa.Text().with_variant(MEDIUMTEXT(), "mysql"), nullable=False),
         sa.PrimaryKeyConstraint("fileloc_hash", name="dag_code_pkey"),
     )
+    autoapi_log.debug("upgrade(): collation → %s", collation)
     op.create_table(
         "dag_pickle",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -198,6 +205,7 @@ def upgrade() -> None:
         sa.Column("pickle_hash", sa.BigInteger(), nullable=True),
         sa.PrimaryKeyConstraint("id", name="dag_pickle_pkey"),
     )
+    autoapi_log.debug("upgrade(): length → %s", length)
     op.create_table(
         "dataset",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -226,6 +234,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="dataset_pkey"),
     )
     op.create_index("idx_uri_unique", "dataset", ["uri"], unique=True)
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     op.create_table(
         "dataset_event",
         sa.Column("id", sa.Integer(), nullable=False),
@@ -267,6 +276,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id", name="job_pkey"),
     )
     op.create_index("idx_job_dag_id", "job", ["dag_id"], unique=False)
+    autoapi_log.debug("upgrade(): name → %s", name)
     op.create_index("idx_job_state_heartbeat", "job", ["state", "latest_heartbeat"], unique=False)
     op.create_index("job_type_heart", "job", ["job_type", "latest_heartbeat"], unique=False)
     op.create_table(
@@ -749,6 +759,7 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("dag_run_id", "task_id", "map_index", "key", name="xcom_pkey"),
     )
     op.create_index("idx_xcom_key", "xcom", ["key"], unique=False)
+    autoapi_log.debug("upgrade(): onupdate → %s", onupdate)
     op.create_index(
         "idx_xcom_task_instance",
         "xcom",
@@ -792,11 +803,14 @@ def upgrade() -> None:
             },
         ],
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade() -> None:
     """Downgrade schema."""
+    autoapi_log.debug(">>> Entering downgrade()")
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("downgrade(): dialect_name → %s", dialect_name)
     op.drop_index("idx_xcom_task_instance", table_name="xcom")
     op.drop_index("idx_xcom_key", table_name="xcom")
     op.drop_table("xcom")
@@ -870,4 +884,5 @@ def downgrade() -> None:
     if dialect_name == "postgresql":
         op.drop_index("idx_ab_register_user_username", table_name="ab_register_user")
     op.drop_table("ab_register_user")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("ab_permission")

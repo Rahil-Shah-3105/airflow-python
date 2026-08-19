@@ -36,6 +36,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 DEFAULT_CONN_ID = "aws_default"
@@ -207,11 +209,16 @@ class EksFargateProfileStateSensor(EksBaseSensor):
         self.fargate_profile_name = fargate_profile_name
 
     def get_state(self) -> FargateProfileStates:
+        log.debug(">>> Entering get_state()")
+        log.debug("get_state(self=%s): clusterName → %s", self, clusterName)
+        log.debug("<<< Exiting get_state()")
         return self.hook.get_fargate_profile_state(
             clusterName=self.cluster_name, fargateProfileName=self.fargate_profile_name
         )
 
     def get_terminal_states(self) -> frozenset:
+        log.debug(">>> Entering get_terminal_states()")
+        log.debug("<<< Exiting get_terminal_states()")
         return FARGATE_TERMINAL_STATES
 
 

@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+import logging
+logger = logging.getLogger(__name__)
 
 providers_prefix = "apache-airflow-providers-"
 
@@ -36,7 +38,9 @@ class DocBuildParams:
 
     @property
     def args_doc_builder(self) -> list[str]:
+        logger.debug(">>> Entering args_doc_builder()")
         doc_args = []
+        logger.debug("args_doc_builder(self=%s): doc_args → %s", self, doc_args)
         if self.docs_only:
             doc_args.append("--docs-only")
         if self.spellcheck_only:
@@ -54,4 +58,5 @@ class DocBuildParams:
                 doc_args.extend(["--package-filter", filter])
         if self.short_doc_packages:
             doc_args.extend(self.short_doc_packages)
+        logger.debug("<<< Exiting args_doc_builder()")
         return doc_args

@@ -30,6 +30,8 @@ from time import time
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 CHART_DIR = AIRFLOW_ROOT_PATH / "chart"
 
@@ -41,17 +43,24 @@ CHART_REPRODUCIBLE_BUILD_FILE = CHART_DIR / "reproducible_build.yaml"
 
 
 def write_reproducible_build_file(release_notes_path: Path, reproducible_build_path: Path):
+    logger.debug(">>> Entering write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s)", release_notes_path, reproducible_build_path)
     hash_md5 = md5()
+    logger.debug("write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s): hash_md5 → %s", release_notes_path, reproducible_build_path, hash_md5)
     hash_md5.update(release_notes_path.read_bytes())
     release_notes_hash = hash_md5.hexdigest()
+    logger.debug("write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s): release_notes_hash → %s", release_notes_path, reproducible_build_path, release_notes_hash)
     reproducible_build_text = reproducible_build_path.read_text()
     reproducible_build = yaml.safe_load(reproducible_build_text)
+    logger.debug("write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s): reproducible_build_text → %s", release_notes_path, reproducible_build_path, reproducible_build_text)
     old_hash = reproducible_build["release-notes-hash"]
     if release_notes_hash != old_hash:
+        logger.debug("write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s): reproducible_build → %s", release_notes_path, reproducible_build_path, reproducible_build)
         # Replace the hash in the file
         reproducible_build["release-notes-hash"] = release_notes_hash
+        logger.debug("write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s): old_hash → %s", release_notes_path, reproducible_build_path, old_hash)
         reproducible_build["source-date-epoch"] = int(time())
     reproducible_build_path.write_text(yaml.dump(reproducible_build))
+    logger.debug("<<< Exiting write_reproducible_build_file(release_notes_path=%s,reproducible_build_path=%s)", release_notes_path, reproducible_build_path)
 
 
 if __name__ == "__main__":

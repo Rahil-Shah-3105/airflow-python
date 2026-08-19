@@ -36,7 +36,9 @@ def clean_state_store(args) -> None:
     dependencies live (the worker), not on the server-side CLI. Until that experience exists,
     the command skips custom backends rather than half-cleaning them.
     """
+    log.debug(">>> Entering clean_state_store(args=%s)", args)
     backend = get_state_backend()
+    log.debug("clean_state_store(args=%s): backend → %s", args, backend)
 
     if not isinstance(backend, MetastoreBackend):
         print(
@@ -47,13 +49,16 @@ def clean_state_store(args) -> None:
 
     if args.dry_run:
         summary = backend._summary_dry_run()
+        log.debug("clean_state_store(args=%s): summary → %s", args, summary)
         expired = summary["expired"]
+        log.debug("clean_state_store(args=%s): expired → %s", args, expired)
         if not expired:
             print("Nothing to delete.")
             return
         print(f"Would delete {len(expired)} task state store row(s):\n")
         for dag_id, run_id, task_id, map_index, key in expired:
             print(f"  Dag {dag_id!r}, run {run_id!r}, task {task_id!r}, map_index {map_index!r}, key {key!r}")
+        log.debug("<<< Exiting clean_state_store(args=%s)", args)
         return
 
     log.info("Running task state store cleanup")

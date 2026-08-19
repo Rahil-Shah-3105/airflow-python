@@ -20,6 +20,8 @@ from __future__ import annotations
 from airflow._shared.timezones import timezone
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class RunnableExecDateDep(BaseTIDep):
@@ -30,13 +32,19 @@ class RunnableExecDateDep(BaseTIDep):
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): logical_date → %s", self, ti, dep_context, session, logical_date)
+        autoapi_log.debug("_get_dep_statuses(ti=%s,dep_context=%s,session=%s): logical_date → %s", ti, dep_context, session, logical_date)
         logical_date = ti.get_dagrun(session=session).logical_date
         if logical_date is None:
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
 
         cur_date = timezone.utcnow()
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): cur_date → %s", self, ti, dep_context, session, cur_date)
 
         if logical_date > cur_date:
+            autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): reason → %s", self, ti, dep_context, session, reason)
             yield self._failing_status(
                 reason=(
                     f"Logical date {logical_date.isoformat()} is in the future "

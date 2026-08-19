@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "3bda03debd04"
@@ -40,13 +42,19 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Apply Add url and template params to DagBundleModel."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag_bundle", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("signed_url_template", sa.String(length=200), nullable=True))
         batch_op.add_column(sa.Column("template_params", sa.JSON(), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add url and template params to DagBundleModel."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_bundle", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("template_params")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("signed_url_template")

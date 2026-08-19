@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -31,12 +32,15 @@ type LanguageUtils = { getBestMatchFromCodes: (codes: ReadonlyArray<string>) => 
 // i18next picks the best match. Uses the production init options so the test
 // guards the real config rather than a copy.
 const resolveLanguage = async (navigatorLanguages: ReadonlyArray<string>): Promise<string> => {
+logger.debug(`>>> Entering resolveLanguage(navigatorLanguages=${navigatorLanguages})`);
   const instance = createInstance();
 
+logger.debug(`resolveLanguage(navigatorLanguages=${navigatorLanguages}): instance → ${instance}`);
   await instance.init({ ...i18nBaseOptions, initImmediate: false, resources: {} });
 
   const languageUtils = instance.services.languageUtils as LanguageUtils;
 
+logger.debug(`<<< Exiting resolveLanguage(navigatorLanguages=${navigatorLanguages})`);
   return languageUtils.getBestMatchFromCodes(navigatorLanguages.map(convertDetectedLanguage));
 };
 

@@ -78,6 +78,7 @@ logger = logging.getLogger(__name__)
 
 def _format_error_detail(error_detail: Any) -> str | None:
     """Render the structured ``error_detail`` written by the Airflow 3 supervisor as a traceback string."""
+    logger.debug(">>> Entering _format_error_detail(error_detail=%s)", error_detail)
     if not error_detail:
         return None
     if not isinstance(error_detail, list):
@@ -96,15 +97,20 @@ def _format_error_detail(error_detail: Any) -> str | None:
                 f'  File "{frame.get("filename", "<unknown>")}", line {frame.get("lineno", "?")}, in {frame.get("name", "<unknown>")}'
             )
         exc_type = exc_info.get("exc_type", "")
+        logger.debug("_format_error_detail(error_detail=%s): exc_type → %s", error_detail, exc_type)
         exc_value = exc_info.get("exc_value", "")
+        logger.debug("_format_error_detail(error_detail=%s): exc_value → %s", error_detail, exc_value)
         if exc_type:
             lines.append(f"{exc_type}: {exc_value}" if exc_value else exc_type)
+    logger.debug("<<< Exiting _format_error_detail(error_detail=%s)", error_detail)
     return "\n".join(lines)
 
 
 def _build_log_fields(hit_dict: dict[str, Any]) -> dict[str, Any]:
     """Filter an OpenSearch hit to ``TASK_LOG_FIELDS`` and ensure compatibility with StructuredLogMessage."""
+    logger.debug(">>> Entering _build_log_fields(hit_dict=%s)", hit_dict)
     fields = {k: v for k, v in hit_dict.items() if k.lower() in TASK_LOG_FIELDS or k == "@timestamp"}
+    logger.debug("_build_log_fields(hit_dict=%s): fields → %s", hit_dict, fields)
 
     # Map @timestamp to timestamp
     if "@timestamp" in fields and "timestamp" not in fields:
@@ -121,6 +127,7 @@ def _build_log_fields(hit_dict: dict[str, Any]) -> dict[str, Any]:
     # Clean up error_detail if it's empty
     if "error_detail" in fields and not fields["error_detail"]:
         fields.pop("error_detail")
+    logger.debug("<<< Exiting _build_log_fields(hit_dict=%s)", hit_dict)
     return fields
 
 
@@ -133,10 +140,14 @@ def _safe_build_structured_log_message(hit_dict: dict[str, Any]) -> StructuredLo
     log-fetch request. Fall back to a stringified event, mirroring the fallback used for
     unparsable raw log lines in ``_log_stream_to_parsed_log_stream``.
     """
+    logger.debug(">>> Entering _safe_build_structured_log_message(hit_dict=%s)", hit_dict)
     fields = _build_log_fields(hit_dict)
+    logger.debug("_safe_build_structured_log_message(hit_dict=%s): fields → %s", hit_dict, fields)
     try:
+        logger.debug("<<< Exiting _safe_build_structured_log_message(hit_dict=%s)", hit_dict)
         return StructuredLogMessage(**fields)
     except ValidationError:
+        logger.debug("_safe_build_structured_log_message(hit_dict=%s): event → %s", hit_dict, event)
         logger.debug(
             "Failed to parse stored log entry into StructuredLogMessage; falling back to "
             "stringified event. Offending fields: %s",
@@ -156,9 +167,12 @@ def getattr_nested(obj, item, default):
 
     :meta private:
     """
+    logger.debug(">>> Entering getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default)
     try:
         return attrgetter(item)(obj)
     except AttributeError:
+        logger.error("Exception in getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default, exc_info=True)
+        logger.debug("<<< Exiting getattr_nested(obj=%s,item=%s,default=%s)", obj, item, default)
         return default
 
 
@@ -168,9 +182,11 @@ def _ensure_ti(ti: TaskInstanceKey | TaskInstance, session) -> TaskInstance:
 
     Will raise exception if no TI is found in the database.
     """
+    logger.debug(">>> Entering _ensure_ti(ti=%s,session=%s)", ti, session)
     from airflow.models.taskinstance import TaskInstance, TaskInstanceKey
 
     if not isinstance(ti, TaskInstanceKey):
+        logger.debug("_ensure_ti(ti=%s,session=%s): val → %s", ti, session, val)
         return ti
     val = session.scalar(
         select(TaskInstance).where(
@@ -182,6 +198,8 @@ def _ensure_ti(ti: TaskInstanceKey | TaskInstance, session) -> TaskInstance:
     )
     if isinstance(val, TaskInstance):
         val.try_number = ti.try_number
+        logger.debug("_ensure_ti(ti=%s,session=%s): val.try_number → %s", ti, session, val.try_number)
+        logger.debug("<<< Exiting _ensure_ti(ti=%s,session=%s)", ti, session)
         return val
     raise AirflowException(f"Could not find TaskInstance for {ti}")
 
@@ -198,15 +216,19 @@ def _format_url(host: str) -> str:
 
     :params host: The host string to format and check.
     """
+    logger.debug(">>> Entering _format_url(host=%s)", host)
     parsed_url = urlparse(host)
+    logger.debug("_format_url(host=%s): parsed_url → %s", host, parsed_url)
 
     if parsed_url.scheme not in ("http", "https"):
         host = "http://" + host
+        logger.debug("_format_url(host=%s): host → %s", host, host)
         parsed_url = urlparse(host)
 
     if not parsed_url.netloc:
         raise ValueError(f"'{host}' is not a valid URL.")
 
+    logger.debug("<<< Exiting _format_url(host=%s)", host)
     return host
 
 

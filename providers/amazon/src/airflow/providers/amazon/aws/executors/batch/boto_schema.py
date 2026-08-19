@@ -19,6 +19,8 @@ from __future__ import annotations
 from marshmallow import EXCLUDE, Schema, fields, post_load
 
 from airflow.providers.amazon.aws.executors.batch.utils import BatchJob
+import logging
+log = logging.getLogger(__name__)
 
 
 class BatchSubmitJobResponseSchema(Schema):
@@ -47,6 +49,8 @@ class BatchJobDetailSchema(Schema):
     @post_load
     def make_job(self, data, **kwargs):
         """Overwrite marshmallow load() to return an instance of BatchJob instead of a dictionary."""
+        log.debug(">>> Entering make_job(data=%s)", data)
+        log.debug("<<< Exiting make_job(data=%s)", data)
         return BatchJob(**data)
 
     class Meta:

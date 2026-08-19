@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,6 +23,7 @@ const providersData = require("./providers.json");
 const { tryReadJson } = require("./utils");
 
 module.exports = function () {
+logger.debug('>>> Entering moduleExport()');
   const result = {};
   for (const provider of providersData.providers) {
     const vDir = path.join(__dirname, "versions", provider.id, provider.version);
@@ -30,5 +32,6 @@ module.exports = function () {
       connections: tryReadJson(path.join(vDir, "connections.json")),
     };
   }
+logger.debug('<<< Exiting moduleExport()');
   return result;
 };

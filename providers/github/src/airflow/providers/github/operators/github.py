@@ -27,6 +27,8 @@ from airflow.providers.github.hooks.github import GithubHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubOperator(BaseOperator):
@@ -63,18 +65,26 @@ class GithubOperator(BaseOperator):
         self.result_processor = result_processor
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
         try:
             # Default method execution is on the top level GitHub client
             hook = GithubHook(github_conn_id=self.github_conn_id)
+            logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            logger.debug("execute(context=%s): hook → %s", context, hook)
             resource = hook.client
+            logger.debug("execute(self=%s,context=%s): resource → %s", self, context, resource)
 
             github_result = getattr(resource, self.method_name)(**self.github_method_args)
+            logger.debug("execute(self=%s,context=%s): github_result → %s", self, context, github_result)
+            logger.debug("execute(context=%s): github_result → %s", context, github_result)
             if self.result_processor:
                 return self.result_processor(github_result)
 
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return github_result
 
         except GithubException as github_error:
+            logger.error("Exception in execute(context=%s): %s", context, str(github_error), exc_info=True)
             raise AirflowException(f"Failed to execute GithubOperator, error: {github_error}")
         except Exception as e:
             raise AirflowException(f"GitHub operator error: {e}")

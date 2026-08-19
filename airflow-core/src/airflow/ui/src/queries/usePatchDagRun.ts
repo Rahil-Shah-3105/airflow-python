@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -42,10 +43,13 @@ export const usePatchDagRun = ({
   dagRunId: string;
   onSuccess?: () => void;
 }) => {
+logger.debug(`>>> Entering usePatchDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccess=${onSuccess})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation();
+logger.debug(`usePatchDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccess=${onSuccess}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -54,9 +58,11 @@ export const usePatchDagRun = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccessFn = async () => {
+	logger.debug('>>> Entering onSuccessFn()');
     const queryKeys = [
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),
       [useDagRunServiceGetDagRunsKey],
@@ -75,9 +81,11 @@ export const usePatchDagRun = ({
 
     if (onSuccess) {
       onSuccess();
+	logger.debug('<<< Exiting onSuccessFn()');
     }
   };
 
+logger.debug(`<<< Exiting usePatchDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccess=${onSuccess})`);
   return useDagRunServicePatchDagRun({
     onError,
     onSuccess: onSuccessFn,

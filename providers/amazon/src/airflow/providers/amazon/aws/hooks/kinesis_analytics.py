@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class KinesisAnalyticsV2Hook(AwsBaseHook):
@@ -61,5 +63,7 @@ class KinesisAnalyticsV2Hook(AwsBaseHook):
     APPLICATION_STOP_SUCCESS_STATES: tuple[str, ...] = ("READY",)
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "kinesisanalyticsv2"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")

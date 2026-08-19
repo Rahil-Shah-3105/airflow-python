@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform_v1.types import PscInterfaceConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
@@ -174,20 +175,27 @@ class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any] | None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "error":
             raise AirflowException(event["message"])
         training_pipeline = event["job"]
+        log.debug("execute_complete(self=%s,context=%s,event=%s): training_pipeline → %s", self, context, event, training_pipeline)
         custom_job_id = self.hook.extract_custom_job_id_from_training_pipeline(training_pipeline)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): custom_job_id → %s", self, context, event, custom_job_id)
         context["ti"].xcom_push(key="custom_job_id", value=custom_job_id)
         try:
             model = training_pipeline["model_to_upload"]
+            log.debug("execute_complete(self=%s,context=%s,event=%s): model → %s", self, context, event, model)
             model_id = self.hook.extract_model_id(model)
+            log.debug("execute_complete(self=%s,context=%s,event=%s): model_id → %s", self, context, event, model_id)
             context["ti"].xcom_push(key="model_id", value=model_id)
             VertexAIModelLink.persist(context=context, model_id=model_id)
             return model
@@ -199,10 +207,14 @@ class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
                 "and 'model_display_name' parameters are passed in when creating a Training Pipeline, "
                 "and check that your training script saves the model to os.environ['AIP_MODEL_DIR']."
             )
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
             return None
 
     @cached_property
     def hook(self) -> CustomJobHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return CustomJobHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -210,8 +222,10 @@ class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
 
     def on_kill(self) -> None:
         """Act as a callback called when the operator is killed; cancel any running job."""
+        log.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.cancel_job()
+            log.debug("<<< Exiting on_kill()")
 
 
 class CreateCustomContainerTrainingJobOperator(CustomTrainingJobBaseOperator):

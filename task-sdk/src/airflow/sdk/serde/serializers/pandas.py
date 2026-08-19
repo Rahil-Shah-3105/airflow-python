@@ -31,11 +31,13 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.debug(">>> Entering serialize(o=%s)", o)
     import pandas as pd
     import pyarrow as pa
     from pyarrow import parquet as pq
@@ -47,13 +49,17 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     # until we have a generic backend that manages
     # sinks
     table = pa.Table.from_pandas(o)
+    log.debug("serialize(o=%s): table → %s", o, table)
     buf = pa.BufferOutputStream()
+    log.debug("serialize(o=%s): buf → %s", o, buf)
     pq.write_table(table, buf, compression="snappy")
 
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return buf.getvalue().hex().decode("utf-8"), qualname(o), __version__, True
 
 
 def deserialize(cls: type, version: int, data: object) -> pd.DataFrame:
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     if version > __version__:
         raise TypeError(f"serialized {version} of {qualname(cls)} > {__version__}")
 
@@ -70,6 +76,9 @@ def deserialize(cls: type, version: int, data: object) -> pd.DataFrame:
     from pyarrow import parquet as pq
 
     with BytesIO(bytes.fromhex(data)) as buf:
+        log.error("Exception in deserialize(version=%s,data=%s)", version, data, exc_info=True)
         df = pq.read_table(buf).to_pandas()
+        log.debug("deserialize(version=%s,data=%s): df → %s", version, data, df)
 
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return df

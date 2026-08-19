@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,6 +38,7 @@ type Props = {
 const ALL_VALUE = "all";
 
 export const RunStateSelect = ({ dataTestId, label, onChange, states, value }: Props) => {
+logger.debug(`>>> Entering RunStateSelect(dataTestId=${dataTestId},label=${label},onChange=${onChange},states=${states},value=${value})`);
   const { t: translate } = useTranslation(["dags", "common"]);
 
   const collection = createListCollection({
@@ -47,7 +49,9 @@ export const RunStateSelect = ({ dataTestId, label, onChange, states, value }: P
   });
 
   const current = collection.items.find((item) => item.value === (value ?? ALL_VALUE));
+logger.debug(`RunStateSelect(dataTestId=${dataTestId},label=${label},onChange=${onChange},states=${states},value=${value}): current → ${current}`);
 
+logger.debug(`<<< Exiting RunStateSelect(dataTestId=${dataTestId},label=${label},onChange=${onChange},states=${states},value=${value})`);
   return (
     <Select.Root
       collection={collection}

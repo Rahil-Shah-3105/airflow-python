@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AQLSensor(BaseSensorOperator):
@@ -44,12 +46,20 @@ class AQLSensor(BaseSensorOperator):
 
     def __init__(self, *, query: str, arangodb_conn_id: str = "arangodb_default", **kwargs) -> None:
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(query=%s,arangodb_conn_id=%s)", arangodb_conn_id)
         self.arangodb_conn_id = arangodb_conn_id
+        logger.debug("__init__(self=%s,query=%s,arangodb_conn_id=%s): self.arangodb_conn_id → %s", self, arangodb_conn_id, self.arangodb_conn_id)
         self.query = query
+        logger.debug("__init__(self=%s,query=%s,arangodb_conn_id=%s): self.query → %s", self, arangodb_conn_id, self.query)
+        logger.debug("<<< Exiting __init__(query=%s,arangodb_conn_id=%s)", query, arangodb_conn_id)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Sensor running the following query: %s", self.query)
         hook = ArangoDBHook(self.arangodb_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         records = hook.query(self.query, count=True).count()
+        logger.debug("poke(self=%s,context=%s): records → %s", self, context, records)
         self.log.info("Total records found: %d", records)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return records != 0

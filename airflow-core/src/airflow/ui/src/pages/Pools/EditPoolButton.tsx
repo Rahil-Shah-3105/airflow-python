@@ -25,12 +25,14 @@ import { IconButton, Dialog } from "src/components/ui";
 import { useEditPool } from "src/queries/useEditPool";
 
 import PoolForm, { type PoolBody } from "./PoolForm";
+const logger = console;
 
 type Props = {
   readonly pool: PoolResponse;
 };
 
 const EditPoolButton = ({ pool }: Props) => {
+logger.debug(`>>> Entering EditPoolButton(pool=${pool})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const initialPoolValue: PoolBody = {
@@ -45,10 +47,13 @@ const EditPoolButton = ({ pool }: Props) => {
   });
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setError(undefined);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug(`<<< Exiting EditPoolButton(pool=${pool})`);
   return (
     <>
       <IconButton label={translate("pools.edit")} onClick={onOpen}>

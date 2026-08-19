@@ -27,6 +27,8 @@ from aiohttp import ClientResponseError
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BatchState(Enum):
@@ -46,6 +48,8 @@ class BatchState(Enum):
 
 def sanitize_endpoint_prefix(endpoint_prefix: str | None) -> str:
     """Ensure that the endpoint prefix is prefixed with a slash."""
+    logger.debug(">>> Entering sanitize_endpoint_prefix(endpoint_prefix=%s)", endpoint_prefix)
+    logger.debug("<<< Exiting sanitize_endpoint_prefix(endpoint_prefix=%s)", endpoint_prefix)
     return f"/{endpoint_prefix.strip('/')}" if endpoint_prefix else ""
 
 
@@ -141,10 +145,16 @@ class LivyHook(HttpHook):
 
         :return: batch session id
         """
+        logger.debug(">>> Entering post_batch()")
         batch_submit_body = json.dumps(self.build_post_batch_body(*args, **kwargs))
+        logger.debug("post_batch(self=%s): batch_submit_body → %s", self, batch_submit_body)
 
         if not self.base_url:
             # need to init self.base_url
+            logger.debug("post_batch(self=%s): headers → %s", self, headers)
+            logger.info("post_batch(self=%s): endpoint → %s", self, endpoint)
+            logger.debug("post_batch(self=%s): method → %s", self, method)
+            logger.debug("post_batch(self=%s): response → %s", self, response)
             self.get_conn()
         self.log.info("Submitting job %s to %s", batch_submit_body, self.base_url)
 
@@ -165,10 +175,12 @@ class LivyHook(HttpHook):
             )
 
         batch_id = self._parse_post_response(response.json())
+        logger.debug("post_batch(self=%s): batch_id → %s", self, batch_id)
         if batch_id is None:
             raise AirflowException("Unable to parse the batch session id")
         self.log.info("Batch submitted with session id: %s", batch_id)
 
+        logger.debug("<<< Exiting post_batch()")
         return batch_id
 
     def get_batch(self, session_id: int | str) -> dict:
@@ -178,8 +190,11 @@ class LivyHook(HttpHook):
         :param session_id: identifier of the batch sessions
         :return: response body
         """
+        logger.debug(">>> Entering get_batch(session_id=<redacted>)")
         self._validate_session_id(session_id)
 
+        logger.info("get_batch(self=%s,session_id=<redacted>): endpoint → %s", self, endpoint)
+        logger.debug("get_batch(self=%s,session_id=<redacted>): response → %s", self, response)
         self.log.debug("Fetching info for batch session %s", session_id)
         response = self.run_method(
             endpoint=f"{self.endpoint_prefix}/batches/{session_id}", headers=self.extra_headers
@@ -193,6 +208,7 @@ class LivyHook(HttpHook):
                 f"Unable to fetch batch with id: {session_id}. Message: {err.response.text}"
             )
 
+        logger.debug("<<< Exiting get_batch(session_id=<redacted>)")
         return response.json()
 
     def get_batch_state(self, session_id: int | str, retry_args: dict[str, Any] | None = None) -> BatchState:
@@ -204,6 +220,10 @@ class LivyHook(HttpHook):
             See Tenacity documentation at https://github.com/jd/tenacity
         :return: batch state
         """
+        logger.debug(">>> Entering get_batch_state(session_id=<redacted>,retry_args=%s)", retry_args)
+        logger.debug("get_batch_state(self=%s,session_id=<redacted>,retry_args=%s): headers → %s", self, retry_args, headers)
+        logger.info("get_batch_state(self=%s,session_id=<redacted>,retry_args=%s): endpoint → %s", self, retry_args, endpoint)
+        logger.debug("get_batch_state(self=%s,session_id=<redacted>,retry_args=%s): response → %s", self, retry_args, response)
         self._validate_session_id(session_id)
 
         self.log.debug("Fetching info for batch session %s", session_id)
@@ -222,8 +242,14 @@ class LivyHook(HttpHook):
             )
 
         jresp = response.json()
+        logger.debug("get_batch_state(self=%s,session_id=<redacted>,retry_args=%s): jresp → %s", self, retry_args, jresp)
         if "state" not in jresp:
             raise AirflowException(f"Unable to get state for batch with id: {session_id}")
+        logger.debug("<<< Exiting get_batch_state(session_id=<redacted>,retry_args=%s)", retry_args)
+        logger.debug(">>> Entering get_batch_state(session_id=<redacted>)")
+        logger.debug("get_batch_state(self=%s,session_id=<redacted>): headers → %s", self, headers)
+        logger.info("get_batch_state(self=%s,session_id=<redacted>): endpoint → %s", self, endpoint)
+        logger.debug("<<< Exiting get_batch_state(session_id=<redacted>)")
         return BatchState(jresp["state"])
 
     def delete_batch(self, session_id: int | str) -> dict:
@@ -233,6 +259,11 @@ class LivyHook(HttpHook):
         :param session_id: identifier of the batch sessions
         :return: response body
         """
+        logger.debug(">>> Entering delete_batch(session_id=<redacted>)")
+        logger.debug("delete_batch(self=%s,session_id=<redacted>): headers → %s", self, headers)
+        logger.info("delete_batch(self=%s,session_id=<redacted>): endpoint → %s", self, endpoint)
+        logger.debug("delete_batch(self=%s,session_id=<redacted>): method → %s", self, method)
+        logger.debug("delete_batch(self=%s,session_id=<redacted>): response → %s", self, response)
         self._validate_session_id(session_id)
 
         self.log.info("Deleting batch session %s", session_id)
@@ -250,6 +281,7 @@ class LivyHook(HttpHook):
                 f"Could not kill the batch with session id: {session_id}. Message: {err.response.text}"
             )
 
+        logger.debug("<<< Exiting delete_batch(session_id=<redacted>)")
         return response.json()
 
     def get_batch_logs(self, session_id: int | str, log_start_position, log_batch_size) -> dict:
@@ -262,6 +294,11 @@ class LivyHook(HttpHook):
 
         :return: response body
         """
+        logger.debug(">>> Entering get_batch_logs(session_id=<redacted>,log_start_position=%s,log_batch_size=%s)", log_start_position, log_batch_size)
+        logger.info("get_batch_logs(self=%s,session_id=<redacted>,log_start_position=%s,log_batch_size=%s): endpoint → %s", self, log_start_position, log_batch_size, endpoint)
+        logger.debug("get_batch_logs(self=%s,session_id=<redacted>,log_start_position=%s,log_batch_size=%s): headers → %s", self, log_start_position, log_batch_size, headers)
+        logger.debug("get_batch_logs(self=%s,session_id=<redacted>,log_start_position=%s,log_batch_size=%s): response → %s", self, log_start_position, log_batch_size, response)
+        logger.debug("get_batch_logs(self=%s,session_id=<redacted>,log_start_position=%s,log_batch_size=%s): log_params → %s", self, log_start_position, log_batch_size, log_params)
         self._validate_session_id(session_id)
         log_params = {"from": log_start_position, "size": log_batch_size}
         response = self.run_method(
@@ -277,6 +314,7 @@ class LivyHook(HttpHook):
                 f"Could not fetch the logs for batch with session id: {session_id}. "
                 f"Message: {err.response.text}"
             )
+        logger.debug("<<< Exiting get_batch_logs(session_id=<redacted>,log_start_position=%s,log_batch_size=%s)", log_start_position, log_batch_size)
         return response.json()
 
     def dump_batch_logs(self, session_id: int | str) -> None:
@@ -300,6 +338,12 @@ class LivyHook(HttpHook):
             for log_line in log_lines:
                 self.log.info(log_line)
 
+    logger.debug(">>> Entering dump_batch_logs(session_id=<redacted>)")
+    logger.debug("dump_batch_logs(self=%s,session_id=<redacted>): log_start_line → %s", self, log_start_line)
+    logger.debug("dump_batch_logs(self=%s,session_id=<redacted>): log_total_lines → %s", self, log_total_lines)
+    logger.debug("dump_batch_logs(self=%s,session_id=<redacted>): log_batch_size → %s", self, log_batch_size)
+    logger.debug("dump_batch_logs(self=%s,session_id=<redacted>): log_lines → %s", self, log_lines)
+    logger.debug("<<< Exiting dump_batch_logs(session_id=<redacted>)")
     @staticmethod
     def _validate_session_id(session_id: int | str) -> None:
         """
@@ -307,9 +351,12 @@ class LivyHook(HttpHook):
 
         :param session_id: session id
         """
+        logger.debug(">>> Entering _validate_session_id(session_id=<redacted>)")
         try:
             int(session_id)
         except (TypeError, ValueError):
+            logger.error("Exception in _validate_session_id(session_id=<redacted>)", exc_info=True)
+            logger.debug("<<< Exiting _validate_session_id(session_id=<redacted>)")
             raise TypeError("'session_id' must be an integer")
 
     @staticmethod
@@ -320,6 +367,8 @@ class LivyHook(HttpHook):
         :param response: response body
         :return: session id
         """
+        logger.debug(">>> Entering _parse_post_response(response=%s)", response)
+        logger.debug("<<< Exiting _parse_post_response(response=%s)", response)
         return response.get("id")
 
     @staticmethod
@@ -332,6 +381,8 @@ class LivyHook(HttpHook):
         """
         return response.get(parameter, [])
 
+    logger.debug(">>> Entering _parse_request_response(response=%s,parameter=%s)", response, parameter)
+    logger.debug("<<< Exiting _parse_request_response(response=%s,parameter=%s)", response, parameter)
     @staticmethod
     def build_post_batch_body(
         file: str,
@@ -419,8 +470,10 @@ class LivyHook(HttpHook):
         :param size: size value
         :return: true if valid format
         """
+        logger.debug(">>> Entering _validate_size_format(size=%s)", size)
         if size and not (isinstance(size, str) and re.fullmatch(r"\d+[kmgt]b?", size, re.IGNORECASE)):
             raise ValueError(f"Invalid java size format for string'{size}'")
+        logger.debug("<<< Exiting _validate_size_format(size=%s)", size)
         return True
 
     @staticmethod
@@ -431,12 +484,14 @@ class LivyHook(HttpHook):
         :param vals: list to validate
         :return: true if valid
         """
+        logger.debug(">>> Entering _validate_list_of_stringables(vals=%s)", vals)
         if (
             vals is None
             or not isinstance(vals, (tuple, list))
             or not all(isinstance(val, (str, int, float)) for val in vals)
         ):
             raise ValueError("List of strings expected")
+        logger.debug("<<< Exiting _validate_list_of_stringables(vals=%s)", vals)
         return True
 
     @staticmethod
@@ -447,11 +502,13 @@ class LivyHook(HttpHook):
         :param conf: configuration variable
         :return: true if valid
         """
+        logger.debug(">>> Entering _validate_extra_conf(conf=%s)", conf)
         if conf:
             if not isinstance(conf, dict):
                 raise ValueError("'conf' argument must be a dict")
             if not all(isinstance(v, (str, int)) and v != "" for v in conf.values()):
                 raise ValueError("'conf' values must be either strings or ints")
+        logger.debug("<<< Exiting _validate_extra_conf(conf=%s)", conf)
         return True
 
 
@@ -600,6 +657,7 @@ class LivyAsyncHook(HttpAsyncHook):
         :param session_id: identifier of the batch sessions
         :return: response body
         """
+        logger.debug(">>> Entering dump_batch_logs(session_id=<redacted>)")
         self.log.info("Fetching the logs for batch session with id: %s", session_id)
         log_start_line = 0
         log_total_lines = 0
@@ -647,6 +705,7 @@ class LivyAsyncHook(HttpAsyncHook):
         :param response: response body
         :return: value of parameter
         """
+        logger.debug(">>> Entering _parse_request_response(response=%s,parameter=%s)", response, parameter)
         return response.get(parameter)
 
     @staticmethod

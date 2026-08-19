@@ -40,6 +40,8 @@ from airflow.providers.common.compat.standard.utils import prepare_virtualenv
 
 if TYPE_CHECKING:
     from airflow.sdk.types import Logger
+    import logging
+logger = logging.getLogger(__name__)
 
 _APACHE_BEAM_VERSION_SCRIPT = "import apache_beam; print(apache_beam.__version__)"
 
@@ -86,6 +88,7 @@ def beam_options_to_args(options: dict) -> list[str]:
     :param options: Dictionary with options
     :return: List of arguments
     """
+    logger.debug(">>> Entering beam_options_to_args(options=%s)", options)
     if not options:
         return []
 
@@ -100,11 +103,13 @@ def beam_options_to_args(options: dict) -> list[str]:
                 # Eg: no_use_public_ips, which has the dest=use_public_ips
                 # different from flag name
                 flag_that_disables_the_option = _FLAG_THAT_SETS_FALSE_VALUE[attr]
+                logger.debug("beam_options_to_args(options=%s): flag_that_disables_the_option → %s", options, flag_that_disables_the_option)
                 args.append(f"--{flag_that_disables_the_option}")
             elif attr in _FLAG_THAT_SETS_FALSE_VALUE_JAVA:
                 # Capture Java flags that should not be skipped by having
                 # False value
                 false_value_flag = _FLAG_THAT_SETS_FALSE_VALUE_JAVA[attr]
+                logger.debug("beam_options_to_args(options=%s): false_value_flag → %s", options, false_value_flag)
                 args.append(f"--{false_value_flag}")
         elif isinstance(value, list):
             args.extend([f"--{attr}={v}" for v in value])
@@ -116,6 +121,7 @@ def beam_options_to_args(options: dict) -> list[str]:
             continue
         else:
             args.append(f"--{attr}={value}")
+    logger.debug("<<< Exiting beam_options_to_args(options=%s)", options)
     return args
 
 
@@ -452,10 +458,15 @@ class BeamAsyncHook(BeamHook):
     @staticmethod
     async def _create_tmp_dir(prefix: str) -> str:
         """Create temporary directory."""
+        logger.debug(">>> Entering _create_tmp_dir(prefix=%s)", prefix)
         # Creating separate thread to create temporary directory
         loop = asyncio.get_running_loop()
+        logger.debug("_create_tmp_dir(prefix=%s): loop → %s", prefix, loop)
         partial_func = functools.partial(tempfile.mkdtemp, prefix=prefix)
+        logger.debug("_create_tmp_dir(prefix=%s): partial_func → %s", prefix, partial_func)
         tmp_dir = await loop.run_in_executor(None, partial_func)
+        logger.debug("_create_tmp_dir(prefix=%s): tmp_dir → %s", prefix, tmp_dir)
+        logger.debug("<<< Exiting _create_tmp_dir(prefix=%s)", prefix)
         return tmp_dir
 
     @staticmethod
@@ -465,23 +476,32 @@ class BeamAsyncHook(BeamHook):
 
         Is uses `rmtree` method to recursively remove the temporary directory.
         """
+        logger.debug(">>> Entering _cleanup_tmp_dir(tmp_dir=%s)", tmp_dir)
         shutil.rmtree(tmp_dir)
+        logger.debug("<<< Exiting _cleanup_tmp_dir(tmp_dir=%s)", tmp_dir)
 
     @staticmethod
     async def _beam_version(py_interpreter: str) -> str:
+        logger.debug(">>> Entering _beam_version(py_interpreter=%s)", py_interpreter)
         version_script_cmd = shlex.join([py_interpreter, "-c", _APACHE_BEAM_VERSION_SCRIPT])
+        logger.debug("_beam_version(py_interpreter=%s): version_script_cmd → %s", py_interpreter, version_script_cmd)
         proc = await asyncio.create_subprocess_shell(
             version_script_cmd,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
         stdout, stderr = await proc.communicate()
+        logger.debug("_beam_version(py_interpreter=%s): proc → %s", py_interpreter, proc)
+        logger.debug("_beam_version(py_interpreter=%s): stdout → %s", py_interpreter, stdout)
         if proc.returncode != 0:
             msg = (
                 f"Unable to retrieve Apache Beam version, return code {proc.returncode}."
                 f"\nstdout: {stdout.decode()}\nstderr: {stderr.decode()}"
             )
+            logger.debug("_beam_version(py_interpreter=%s): stderr → %s", py_interpreter, stderr)
+            logger.debug("_beam_version(py_interpreter=%s): msg → %s", py_interpreter, msg)
             raise AirflowException(msg)
+        logger.debug("<<< Exiting _beam_version(py_interpreter=%s)", py_interpreter)
         return stdout.decode().strip()
 
     async def start_python_pipeline_async(

@@ -17,20 +17,28 @@
  * under the License.
  */
 import type { Dayjs } from "dayjs";
+const logger = console;
 
 export const useCalendarSelect = (currentMonth: Dayjs) => {
+logger.debug(`>>> Entering useCalendarSelect(currentMonth=${currentMonth})`);
   const monthStart = currentMonth.startOf("month");
   const monthEnd = currentMonth.endOf("month");
+logger.debug(`useCalendarSelect(currentMonth=${currentMonth}): monthStart → ${monthStart}`);
+logger.debug(`useCalendarSelect(currentMonth=${currentMonth}): monthEnd → ${monthEnd}`);
   const startDate = monthStart.startOf("week");
   const endDate = monthEnd.endOf("week");
+logger.debug(`useCalendarSelect(currentMonth=${currentMonth}): startDate → ${startDate}`);
+logger.debug(`useCalendarSelect(currentMonth=${currentMonth}): endDate → ${endDate}`);
 
   const days = [];
   let day = startDate;
+logger.debug(`useCalendarSelect(currentMonth=${currentMonth}): day → ${day}`);
 
   while (day.isSame(endDate, "day") || day.isBefore(endDate, "day")) {
     days.push(day);
     day = day.add(1, "day");
   }
 
+logger.debug(`<<< Exiting useCalendarSelect(currentMonth=${currentMonth})`);
   return { days, monthEnd, monthStart };
 };

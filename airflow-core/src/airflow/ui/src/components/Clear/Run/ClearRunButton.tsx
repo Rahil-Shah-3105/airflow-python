@@ -26,6 +26,7 @@ import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 
 import ClearRunDialog from "./ClearRunDialog";
+const logger = console;
 
 type Props = {
   readonly dagRun: DAGRunResponse;
@@ -33,6 +34,7 @@ type Props = {
 };
 
 const ClearRunButton = ({ dagRun, isHotkeyEnabled = false }: Props) => {
+logger.debug(`>>> Entering ClearRunButton(dagRun=${dagRun},isHotkeyEnabled=${isHotkeyEnabled})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation();
 
@@ -44,6 +46,7 @@ const ClearRunButton = ({ dagRun, isHotkeyEnabled = false }: Props) => {
     options: { enabled: isHotkeyEnabled },
   });
 
+logger.debug(`<<< Exiting ClearRunButton(dagRun=${dagRun},isHotkeyEnabled=${isHotkeyEnabled})`);
   return (
     <>
       <IconButton

@@ -28,12 +28,15 @@ except ImportError:
 
 if TYPE_CHECKING:
     import click
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class BreezeCommand(_BaseCommand):
     """Breeze CLI command that automatically prints reproduction instructions in CI."""
 
     def invoke(self, ctx: click.Context) -> None:
+        logger.debug(">>> Entering invoke(ctx=%s)", ctx)
         try:
             return super().invoke(ctx)
         finally:
@@ -41,6 +44,7 @@ class BreezeCommand(_BaseCommand):
 
             maybe_print_reproduction(ctx)
 
+            logger.debug("<<< Exiting invoke(ctx=%s)", ctx)
 
 class BreezeGroup(_BaseGroup):
     command_class = BreezeCommand

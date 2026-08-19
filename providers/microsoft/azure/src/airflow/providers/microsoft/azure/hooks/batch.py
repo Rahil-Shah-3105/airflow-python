@@ -34,6 +34,8 @@ from airflow.utils import timezone
 
 if TYPE_CHECKING:
     from azure.batch.models import JobAddParameter, PoolAddParameter, TaskAddParameter
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchHook(BaseHook):
@@ -64,6 +66,7 @@ class AzureBatchHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -71,12 +74,19 @@ class AzureBatchHook(BaseHook):
                 "password": "Batch Account Access Key",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_batch_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_batch_conn_id=%s)", azure_batch_conn_id)
         self.conn_id = azure_batch_conn_id
+        logger.debug("__init__(self=%s,azure_batch_conn_id=%s): self.conn_id → %s", self, azure_batch_conn_id, self.conn_id)
+        logger.debug("<<< Exiting __init__(azure_batch_conn_id=%s)", azure_batch_conn_id)
 
     def _get_field(self, extras, name):
+        logger.debug(">>> Entering _get_field(extras=%s,name=%s)", extras, name)
+        logger.debug("_get_field(self=%s,extras=%s,name=%s): conn_id → %s", self, extras, name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,name=%s)", extras, name)
         return get_field(
             conn_id=self.conn_id,
             conn_type=self.conn_type,
@@ -87,6 +97,8 @@ class AzureBatchHook(BaseHook):
     @cached_property
     def connection(self) -> BatchServiceClient:
         """Get the Batch client connection (cached)."""
+        logger.debug(">>> Entering connection()")
+        logger.debug("<<< Exiting connection()")
         return self.get_conn()
 
     def get_conn(self) -> BatchServiceClient:
@@ -95,9 +107,19 @@ class AzureBatchHook(BaseHook):
 
         :return: Azure Batch client
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+        logger.debug("get_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
+        logger.debug("get_conn(): resource_id → %s", resource_id)
+        logger.debug("get_conn(self=%s): resource_id → %s", self, resource_id)
+        logger.debug("get_conn(self=%s): credentials → %s", self, credentials)
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): conn → %s", conn)
 
         batch_account_url = self._get_field(conn.extra_dejson, "account_url")
+        logger.debug("get_conn(self=%s): batch_account_url → %s", self, batch_account_url)
+        logger.debug("get_conn(): batch_account_url → %s", batch_account_url)
         if not batch_account_url:
             raise AirflowException("Batch Account URL parameter is missing.")
 
@@ -115,6 +137,9 @@ class AzureBatchHook(BaseHook):
             )
 
         batch_client = BatchServiceClient(credentials, batch_url=batch_account_url)
+        logger.debug("get_conn(self=%s): batch_client → %s", self, batch_client)
+        logger.debug("get_conn(): batch_client → %s", batch_client)
+        logger.debug("<<< Exiting get_conn()")
         return batch_client
 
     def configure_pool(
@@ -225,6 +250,7 @@ class AzureBatchHook(BaseHook):
         :param pool: the pool object to create
 
         """
+        logger.debug(">>> Entering create_pool(pool=%s)", pool)
         try:
             self.log.info("Attempting to create a pool: %s", pool.id)
             self.connection.pool.add(pool)
@@ -233,6 +259,7 @@ class AzureBatchHook(BaseHook):
             if not err.error or err.error.code != "PoolExists":
                 raise
             self.log.info("Pool %s already exists", pool.id)
+            logger.debug("<<< Exiting create_pool(pool=%s)", pool)
 
     def _get_latest_verified_image_vm_and_sku(
         self,
@@ -271,15 +298,20 @@ class AzureBatchHook(BaseHook):
         :param pool_id: A string that identifies the pool
         :param node_state: A set of batch_models.ComputeNodeState
         """
+        logger.debug(">>> Entering wait_for_all_node_state(pool_id=%s,node_state=%s)", pool_id, node_state)
         self.log.info("waiting for all nodes in pool %s to reach one of: %s", pool_id, node_state)
         while True:
             # refresh pool to ensure that there is no resize error
             pool = self.connection.pool.get(pool_id)
+            logger.debug("wait_for_all_node_state(self=%s,pool_id=%s,node_state=%s): pool → %s", self, pool_id, node_state, pool)
             if pool.resize_errors is not None:
                 resize_errors = "\n".join(repr(e) for e in pool.resize_errors)
+                logger.debug("wait_for_all_node_state(self=%s,pool_id=%s,node_state=%s): resize_errors → %s", self, pool_id, node_state, resize_errors)
                 raise RuntimeError(f"resize error encountered for pool {pool.id}:\n{resize_errors}")
             nodes = list(self.connection.compute_node.list(pool.id))
+            logger.debug("wait_for_all_node_state(self=%s,pool_id=%s,node_state=%s): nodes → %s", self, pool_id, node_state, nodes)
             if len(nodes) >= pool.target_dedicated_nodes and all(node.state in node_state for node in nodes):
+                logger.debug("<<< Exiting wait_for_all_node_state(pool_id=%s,node_state=%s)", pool_id, node_state)
                 return nodes
             # Allow the timeout to be controlled by the AzureBatchOperator
             # specified timeout. This way we don't interrupt a startTask inside
@@ -314,6 +346,7 @@ class AzureBatchHook(BaseHook):
 
         :param job: The job object to create
         """
+        logger.debug(">>> Entering create_job(job=%s)", job)
         try:
             self.connection.job.add(job)
             self.log.info("Job %s created", job.id)
@@ -321,6 +354,7 @@ class AzureBatchHook(BaseHook):
             if not err.error or err.error.code != "JobExists":
                 raise
             self.log.info("Job %s already exists", job.id)
+            logger.debug("<<< Exiting create_job(job=%s)", job)
 
     def configure_task(
         self,
@@ -358,12 +392,14 @@ class AzureBatchHook(BaseHook):
         :param job_id: A string that identifies the given job
         :param task: The task to add
         """
+        logger.debug(">>> Entering add_single_task_to_job(job_id=%s,task=%s)", job_id, task)
         try:
             self.connection.task.add(job_id=job_id, task=task)
         except batch_models.BatchErrorException as err:
             if not err.error or err.error.code != "TaskExists":
                 raise
             self.log.info("Task %s already exists", task.id)
+            logger.debug("<<< Exiting add_single_task_to_job(job_id=%s,task=%s)", job_id, task)
 
     def wait_for_job_tasks_to_complete(self, job_id: str, timeout: int) -> list[batch_models.CloudTask]:
         """
@@ -372,9 +408,12 @@ class AzureBatchHook(BaseHook):
         :param job_id: A string that identifies the job
         :param timeout: The amount of time to wait before timing out in minutes
         """
+        logger.debug(">>> Entering wait_for_job_tasks_to_complete(job_id=%s,timeout=%s)", job_id, timeout)
         timeout_time = timezone.utcnow() + timedelta(minutes=timeout)
+        logger.debug("wait_for_job_tasks_to_complete(self=%s,job_id=%s,timeout=%s): timeout_time → %s", self, job_id, timeout, timeout_time)
         while timezone.utcnow() < timeout_time:
             tasks = list(self.connection.task.list(job_id))
+            logger.debug("wait_for_job_tasks_to_complete(self=%s,job_id=%s,timeout=%s): tasks → %s", self, job_id, timeout, tasks)
 
             incomplete_tasks = [task for task in tasks if task.state != batch_models.TaskState.completed]
             if not incomplete_tasks:
@@ -384,6 +423,7 @@ class AzureBatchHook(BaseHook):
                     for task in tasks
                     if task.execution_info.result == batch_models.TaskExecutionResult.failure
                 ]
+                logger.debug("<<< Exiting wait_for_job_tasks_to_complete(job_id=%s,timeout=%s)", job_id, timeout)
                 return fail_tasks
             for task in incomplete_tasks:
                 self.log.info("Waiting for %s to complete, currently on %s state", task.id, task.state)
@@ -392,6 +432,7 @@ class AzureBatchHook(BaseHook):
 
     def test_connection(self):
         """Test a configured Azure Batch connection."""
+        logger.debug(">>> Entering test_connection()")
         try:
             # Attempt to list existing  jobs under the configured Batch account and retrieve
             # the first in the returned iterator. The Azure Batch API does allow for creation of a
@@ -400,5 +441,6 @@ class AzureBatchHook(BaseHook):
             # test the connection.
             next(self.get_conn().job.list(), None)
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             return False, str(e)
         return True, "Successfully connected to Azure Batch."

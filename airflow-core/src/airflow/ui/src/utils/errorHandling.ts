@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { TFunction } from "i18next";
+const logger = console;
 
 import { toaster } from "src/components/ui";
 
@@ -35,12 +36,14 @@ type ErrorWithStatus = {
  * Safely extracts the HTTP status code from an error object
  */
 export const getErrorStatus = (error: unknown): number | undefined => {
+logger.debug(`>>> Entering getErrorStatus(error=${error})`);
   if (typeof error !== "object" || error === null) {
     return undefined;
   }
 
   const errorObj = error as ErrorWithStatus;
 
+logger.debug(`<<< Exiting getErrorStatus(error=${error})`);
   return errorObj.status ?? errorObj.response?.status;
 };
 
@@ -48,12 +51,14 @@ export const getErrorStatus = (error: unknown): number | undefined => {
  * Safely extracts the error message from an error object
  */
 const getErrorMessage = (error: unknown): string => {
+logger.debug(`>>> Entering getErrorMessage(error=${error})`);
   if (typeof error !== "object" || error === null) {
     return String(error);
   }
 
   const errorObj = error as ErrorWithStatus;
 
+logger.debug(`<<< Exiting getErrorMessage(error=${error})`);
   return errorObj.message ?? "An error occurred";
 };
 
@@ -72,14 +77,17 @@ export const createErrorToaster = (
   options: { params?: Record<string, string>; titleKey: string },
   translate: TFunction,
 ): void => {
+logger.debug(`>>> Entering createErrorToaster(error=${error},options=${options},translate=${translate})`);
   const status = getErrorStatus(error);
 
+logger.debug(`createErrorToaster(error=${error},options=${options},translate=${translate}): status → ${status}`);
   // Skip 403 errors as they are handled by MutationCache
   if (status === 403) {
     return;
   }
 
   const message = getErrorMessage(error);
+logger.debug(`<<< Exiting createErrorToaster(error=${error},options=${options},translate=${translate})`);
   const title = translate(options.titleKey, options.params);
 
   toaster.create({

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -20,8 +21,10 @@
 import { useTheme } from "next-themes";
 
 export const useColorMode = () => {
+logger.debug('>>> Entering useColorMode()');
   const { resolvedTheme, setTheme, theme } = useTheme();
 
+logger.debug('<<< Exiting useColorMode()');
   return {
     colorMode: resolvedTheme as "dark" | "light" | undefined,
     selectedTheme: theme as "dark" | "light" | "system" | undefined,

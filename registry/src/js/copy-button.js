@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,6 +22,7 @@
 // Adds copy buttons to elements with data-copy-target attribute
 (function() {
   // Only add copy buttons if Clipboard API is available
+logger.debug('>>> Entering function()');
   if (!navigator.clipboard) return;
 
   // Find all elements that should have copy buttons
@@ -55,4 +57,5 @@
 
     container.appendChild(copyButton);
   });
+logger.debug('<<< Exiting function()');
 })();

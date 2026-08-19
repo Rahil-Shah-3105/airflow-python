@@ -46,12 +46,16 @@ if TYPE_CHECKING:
     from botocore.client import BaseClient
     from botocore.model import ServiceModel, Shape
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
 
 
 def _normalize_action(action: str) -> str:
     """Comparison key for actions: case- and underscore-insensitive."""
+    log.debug(">>> Entering _normalize_action(action=%s)", action)
+    log.debug("<<< Exiting _normalize_action(action=%s)", action)
     return action.replace("_", "").casefold()
 
 

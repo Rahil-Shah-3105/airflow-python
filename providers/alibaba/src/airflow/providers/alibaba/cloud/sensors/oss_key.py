@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OSSKeySensor(BaseSensorOperator):
@@ -71,12 +73,16 @@ class OSSKeySensor(BaseSensorOperator):
         :param context: the context of the object
         :returns: True if the object exists, False otherwise
         """
+        logger.debug(">>> Entering poke(context=%s)", context)
         parsed_url = urlsplit(self.bucket_key)
+        logger.debug("poke(self=%s,context=%s): parsed_url → %s", self, context, parsed_url)
         if self.bucket_name is None:
             if parsed_url.netloc == "":
                 message = "If key is a relative path from root, please provide a bucket_name"
+                logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
                 raise AirflowException(message)
             self.bucket_name = parsed_url.netloc
+            logger.debug("poke(self=%s,context=%s): self.bucket_name → %s", self, context, self.bucket_name)
             self.bucket_key = parsed_url.path.lstrip("/")
         else:
             if parsed_url.scheme != "" or parsed_url.netloc != "":
@@ -88,15 +94,20 @@ class OSSKeySensor(BaseSensorOperator):
                 raise AirflowException(message)
 
         self.log.info("Poking for key : oss://%s/%s", self.bucket_name, self.bucket_key)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return self.hook.object_exists(key=self.bucket_key, bucket_name=self.bucket_name)
 
     @property
     @deprecated(reason="use `hook` property instead.", category=AirflowProviderDeprecationWarning)
     def get_hook(self) -> OSSHook:
         """Create and return an OSSHook."""
+        logger.debug(">>> Entering get_hook()")
+        logger.debug("<<< Exiting get_hook()")
         return self.hook
 
     @cached_property
     def hook(self) -> OSSHook:
         """Create and return an OSSHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return OSSHook(oss_conn_id=self.oss_conn_id, region=self.region)

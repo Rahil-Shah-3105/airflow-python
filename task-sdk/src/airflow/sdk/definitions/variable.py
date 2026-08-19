@@ -47,22 +47,27 @@ class Variable:
 
     @classmethod
     def get(cls, key: str, default: Any = NOTSET, deserialize_json: bool = False):
+        log.debug(">>> Entering get(key=%s,default=%s,deserialize_json=%s)", key, default, deserialize_json)
         from airflow.sdk.exceptions import AirflowRuntimeError, ErrorType
         from airflow.sdk.execution_time.context import _get_variable
 
         try:
             return _get_variable(key, deserialize_json=deserialize_json)
         except AirflowRuntimeError as e:
+            log.error("Exception in get(key=%s,default=%s,deserialize_json=%s): %s", key, default, deserialize_json, str(e), exc_info=True)
             if e.error.error == ErrorType.VARIABLE_NOT_FOUND and default is not NOTSET:
                 mask_secret(default, name=key)
+                log.debug("<<< Exiting get(key=%s,default=%s,deserialize_json=%s)", key, default, deserialize_json)
                 return default
             raise
 
     @classmethod
     def set(cls, key: str, value: Any, description: str | None = None, serialize_json: bool = False) -> None:
+        log.debug(">>> Entering set(key=%s,value=%s,description=%s,serialize_json=%s)", key, value, description, serialize_json)
         from airflow.sdk.execution_time.context import _set_variable
 
         _set_variable(key, value, description, serialize_json=serialize_json)
+        log.debug("<<< Exiting set(key=%s,value=%s,description=%s,serialize_json=%s)", key, value, description, serialize_json)
 
     @classmethod
     def keys(cls, prefix: str | None = None) -> Sequence[str]:
@@ -82,14 +87,18 @@ class Variable:
 
         :param prefix: Optional key prefix to filter by. If None, all keys are returned.
         """
+        log.debug(">>> Entering keys(prefix=%s)", prefix)
         import lazy_object_proxy
 
         from airflow.sdk.execution_time.context import _get_variable_keys
 
+        log.debug("<<< Exiting keys(prefix=%s)", prefix)
         return lazy_object_proxy.Proxy(lambda: _get_variable_keys(prefix=prefix))
 
     @classmethod
     def delete(cls, key: str) -> None:
+        log.debug(">>> Entering delete(key=%s)", key)
         from airflow.sdk.execution_time.context import _delete_variable
 
+        log.debug("<<< Exiting delete(key=%s)", key)
         _delete_variable(key=key)

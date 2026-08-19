@@ -44,6 +44,8 @@ airflow_version = "3.0.0"
 if TYPE_CHECKING:
     from alembic.operations.base import BatchOperations
     from sqlalchemy.sql.elements import conv
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _rename_index(
@@ -100,14 +102,19 @@ def _rename_pk_constraint(
 
 
 def _drop_fkey_if_exists(table, constraint_name):
+    autoapi_log.debug(">>> Entering _drop_fkey_if_exists(table=%s,constraint_name=%s)", table, constraint_name)
+    autoapi_log.debug("_drop_fkey_if_exists(table=%s,constraint_name=%s): conn → %s", table, constraint_name, conn)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
 
     if dialect_name == "sqlite":
+        import time; __log_start = time.time()
         # SQLite requires foreign key constraints to be disabled during batch operations
         conn.execute(text("PRAGMA foreign_keys=OFF"))
+        autoapi_log.info("_drop_fkey_if_exists(table,constraint_name)=%s,%s: query operation took %s ms", table, constraint_name, int((time.time() - __log_start) * 1000))
         try:
             with op.batch_alter_table(table, schema=None) as batch_op:
+                autoapi_log.error("Exception in _drop_fkey_if_exists(table=%s,constraint_name=%s)", table, constraint_name, exc_info=True)
                 batch_op.drop_constraint(op.f(constraint_name), type_="foreignkey")
         except ValueError:
             pass
@@ -115,6 +122,7 @@ def _drop_fkey_if_exists(table, constraint_name):
     elif dialect_name == "mysql":
         mysql_drop_foreignkey_if_exists(constraint_name, table, op)
     else:
+        autoapi_log.debug("<<< Exiting _drop_fkey_if_exists(table=%s,constraint_name=%s)", table, constraint_name)
         op.execute(f"ALTER TABLE {table} DROP CONSTRAINT IF EXISTS {constraint_name}")
 
 
@@ -135,16 +143,23 @@ table_name_mappings = (
 
 def upgrade():
     """Rename dataset as asset."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): remote_cols → %s", remote_cols)
     _drop_fkey_if_exists("dataset_alias_dataset", "dataset_alias_dataset_dataset_id_fkey")
     _drop_fkey_if_exists("dataset_alias_dataset", "dataset_alias_dataset_alias_id_fkey")
     _drop_fkey_if_exists("dataset_alias_dataset", "ds_dsa_alias_id")
+    autoapi_log.debug("upgrade(): local_cols → %s", local_cols)
     _drop_fkey_if_exists("dataset_alias_dataset", "ds_dsa_dataset_id")
 
+    autoapi_log.debug("upgrade(): referent_table → %s", referent_table)
+    autoapi_log.debug("upgrade(): unique → %s", unique)
     _drop_fkey_if_exists("dataset_alias_dataset_event", "dataset_alias_dataset_dataset_id_fkey")
     _drop_fkey_if_exists("dataset_alias_dataset_event", "dataset_alias_dataset_event_alias_id_fkey")
     _drop_fkey_if_exists("dataset_alias_dataset_event", "dataset_alias_dataset_event_event_id_fkey")
+    autoapi_log.debug("upgrade(): columns → %s", columns)
 
     _drop_fkey_if_exists("dataset_alias_dataset_event", "dss_de_alias_id")
+    autoapi_log.debug("upgrade(): new_name → %s", new_name)
     _drop_fkey_if_exists("dataset_alias_dataset_event", "dss_de_event_id")
 
     _drop_fkey_if_exists("dag_schedule_dataset_alias_reference", "dsdar_dag_id_fkey")
@@ -152,10 +167,13 @@ def upgrade():
 
     _drop_fkey_if_exists("dag_schedule_dataset_reference", "dsdr_dag_id_fkey")
     _drop_fkey_if_exists("dag_schedule_dataset_reference", "dsdr_dataset_fkey")
+    autoapi_log.debug("upgrade(): alternative_name → %s", alternative_name)
 
     _drop_fkey_if_exists("task_outlet_dataset_reference", "todr_dataset_fkey")
+    autoapi_log.debug("upgrade(): original_name → %s", original_name)
 
     _drop_fkey_if_exists("dataset_dag_run_queue", "ddrq_dag_fkey")
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     _drop_fkey_if_exists("dataset_dag_run_queue", "ddrq_dataset_fkey")
 
     _drop_fkey_if_exists("dagrun_dataset_event", "dagrun_dataset_events_event_id_fkey")
@@ -169,8 +187,10 @@ def upgrade():
         op.rename_table(original_name, new_name)
 
     with op.batch_alter_table("asset_active", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_constraint("asset_active_asset_name_uri_fkey", type_="foreignkey")
 
+        autoapi_log.debug("upgrade(): batch_op → %s", batch_op)
     with op.batch_alter_table("asset", schema=None) as batch_op:
         _rename_index(
             batch_op=batch_op,
@@ -180,6 +200,7 @@ def upgrade():
             unique=True,
         )
 
+        autoapi_log.debug("upgrade(): constraint_name → %s", constraint_name)
     with op.batch_alter_table("asset_active", schema=None) as batch_op:
         batch_op.create_foreign_key(
             constraint_name="asset_active_asset_name_uri_fkey",
@@ -189,6 +210,7 @@ def upgrade():
             ondelete="CASCADE",
         )
 
+        autoapi_log.debug("upgrade(): table_name → %s", table_name)
     with op.batch_alter_table("asset_alias_asset", schema=None) as batch_op:
         batch_op.alter_column("dataset_id", new_column_name="asset_id", type_=sa.Integer(), nullable=False)
         _rename_pk_constraint_unknown(
@@ -454,15 +476,22 @@ def upgrade():
             new_column_name="asset_expression",
             type_=sa.JSON(),
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Rename dataset as asset."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): columns → %s", columns)
     # Rename tables
     for original_name, new_name in table_name_mappings:
         op.rename_table(new_name, original_name)
+        autoapi_log.debug("downgrade(): new_name → %s", new_name)
 
     with op.batch_alter_table("asset_active", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("downgrade(): original_name → %s", original_name)
+        autoapi_log.debug("downgrade(): batch_op → %s", batch_op)
         batch_op.drop_constraint("asset_active_asset_name_uri_fkey", type_="foreignkey")
 
     with op.batch_alter_table("dataset", schema=None) as batch_op:
@@ -473,6 +502,8 @@ def downgrade():
             columns=["name", "uri"],
             unique=True,
         )
+        autoapi_log.debug("downgrade(): unique → %s", unique)
+        autoapi_log.debug("downgrade(): constraint_name → %s", constraint_name)
 
     with op.batch_alter_table("asset_active", schema=None) as batch_op:
         batch_op.create_foreign_key(
@@ -483,10 +514,13 @@ def downgrade():
             ondelete="CASCADE",
         )
 
+        autoapi_log.debug("downgrade(): referent_table → %s", referent_table)
     with op.batch_alter_table("dataset_alias_dataset", schema=None) as batch_op:
         batch_op.alter_column("asset_id", new_column_name="dataset_id", type_=sa.Integer(), nullable=False)
+        autoapi_log.debug("downgrade(): local_cols → %s", local_cols)
 
     with op.batch_alter_table("dataset_alias_dataset", schema=None) as batch_op:
+        autoapi_log.debug("downgrade(): remote_cols → %s", remote_cols)
         batch_op.drop_constraint(op.f("asset_alias_asset_alias_id_fkey"), type_="foreignkey")
         _rename_index(
             batch_op=batch_op,
@@ -495,6 +529,7 @@ def downgrade():
             columns=["alias_id"],
             unique=False,
         )
+        autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
         batch_op.create_foreign_key(
             constraint_name=op.f("dataset_alias_dataset_alias_id_fkey"),
             referent_table="dataset_alias",

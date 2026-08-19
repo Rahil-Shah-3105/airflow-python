@@ -26,6 +26,7 @@ import { Wrapper } from "src/utils/Wrapper";
 import { TaskNode } from "./TaskNode";
 import { readableTextForFill } from "./nodeColors";
 import type { CustomNodeProps } from "./reactflowUtils";
+const logger = console;
 
 vi.mock("src/context/groups", () => ({
   useGroups: vi.fn(() => ({ toggleGroupId: vi.fn() })),
@@ -42,6 +43,7 @@ const TestWrapper = ({ children }: { readonly children: ReactNode }) => (
 // only in the prop under test: any markup difference is attributable to that prop (hashing is
 // deterministic), and identical markup proves the prop had no effect.
 const renderHtml = (data: Partial<CustomNodeProps>): string => {
+logger.debug(`>>> Entering renderHtml(data=${data})`);
   const { container } = render(
     // The xyflow NodeProps surface is large; the component only reads `data` and `id`.
     <TaskNode
@@ -52,6 +54,7 @@ const renderHtml = (data: Partial<CustomNodeProps>): string => {
     { wrapper: TestWrapper },
   );
 
+logger.debug(`<<< Exiting renderHtml(data=${data})`);
   return container.innerHTML;
 };
 

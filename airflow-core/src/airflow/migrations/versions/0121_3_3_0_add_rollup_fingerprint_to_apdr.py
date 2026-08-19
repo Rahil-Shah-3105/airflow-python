@@ -40,6 +40,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "dd5f3a8e2b91"
 down_revision = "c20871fbf23a"
@@ -50,17 +52,22 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add ``rollup_fingerprint`` to ``asset_partition_dag_run`` and index ``partitioned_asset_key_log.asset_partition_dag_run_id``."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
             batch_op.add_column(sa.Column("rollup_fingerprint", sa.JSON(), nullable=True))
         with op.batch_alter_table("partitioned_asset_key_log", schema=None) as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.create_index("idx_pakl_apdr_id", ["asset_partition_dag_run_id"], unique=False)
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop the ``partitioned_asset_key_log.asset_partition_dag_run_id`` index and the APDR ``rollup_fingerprint`` column."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("partitioned_asset_key_log", schema=None) as batch_op:
             batch_op.drop_index("idx_pakl_apdr_id")
         with op.batch_alter_table("asset_partition_dag_run", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("rollup_fingerprint")

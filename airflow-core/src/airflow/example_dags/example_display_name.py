@@ -21,6 +21,8 @@ import pendulum
 
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import dag, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # [START dag_decorator_usage]
@@ -32,14 +34,19 @@ from airflow.sdk import dag, task
     dag_display_name="Sample DAG with Display Name",
 )
 def example_display_name():
+    autoapi_log.debug(">>> Entering example_display_name()")
     sample_task_1 = EmptyOperator(
         task_id="sample_task_1",
         task_display_name="Sample Task 1",
     )
+    autoapi_log.debug("example_display_name(): sample_task_1 → %s", sample_task_1)
+    autoapi_log.debug("example_display_name(): task_id → %s", task_id)
 
     @task(task_display_name="Sample Task 2")
     def sample_task_2():
+        autoapi_log.debug(">>> Entering sample_task_2()")
         pass
+        autoapi_log.debug("<<< Exiting sample_task_2()")
 
     sample_task_1 >> sample_task_2()
 

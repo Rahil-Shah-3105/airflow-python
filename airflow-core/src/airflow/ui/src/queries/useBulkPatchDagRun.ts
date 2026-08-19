@@ -30,6 +30,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { BulkBody_BulkDAGRunBody_, BulkResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -41,11 +42,15 @@ type Props = {
 };
 
 export const useBulkPatchDagRun = ({ deselectKeys, onSuccessConfirm }: Props) => {
+logger.debug(`>>> Entering useBulkPatchDagRun(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const affectedDagIds = useRef<Set<string>>(new Set());
+logger.debug(`useBulkPatchDagRun(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
+logger.debug(`useBulkPatchDagRun(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): affectedDagIds → ${affectedDagIds}`);
   const { t: translate } = useTranslation(["common", "dags"]);
 
   const onSuccess = async (responseData: BulkResponse) => {
+	logger.debug(`>>> Entering onSuccess(responseData=${responseData})`);
     // Marking runs changes run + task instance states, so invalidate the same surfaces the
     // single-run mark (usePatchDagRun) does: run/TI lists, run + single/mapped TI details, gantt,
     // grid, and the clear dry-run preview.
@@ -92,13 +97,16 @@ export const useBulkPatchDagRun = ({ deselectKeys, onSuccessConfirm }: Props) =>
     if (actionErrors.length === 0) {
       onSuccessConfirm();
     }
+	logger.debug(`<<< Exiting onSuccess(responseData=${responseData})`);
   };
 
   const { data, error, isPending, mutate, reset } = useDagRunServiceBulkDagRuns({ onSuccess });
 
   const bulkAction = (requestBody: BulkBody_BulkDAGRunBody_) => {
+	logger.debug(`>>> Entering bulkAction(requestBody=${requestBody})`);
     reset();
     const dagIds = new Set<string>();
+	logger.debug(`bulkAction(requestBody=${requestBody}): dagIds → ${dagIds}`);
 
     for (const action of requestBody.actions) {
       for (const entity of action.entities) {
@@ -108,8 +116,11 @@ export const useBulkPatchDagRun = ({ deselectKeys, onSuccessConfirm }: Props) =>
       }
     }
     affectedDagIds.current = dagIds;
+	logger.debug(`useBulkPatchDagRun(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm}): affectedDagIds.current → ${affectedDagIds.current}`);
     mutate({ dagId: "~", requestBody });
+	logger.debug(`<<< Exiting bulkAction(requestBody=${requestBody})`);
   };
 
+logger.debug(`<<< Exiting useBulkPatchDagRun(deselectKeys=${deselectKeys},onSuccessConfirm=${onSuccessConfirm})`);
   return { bulkAction, data, error, isPending, reset };
 };

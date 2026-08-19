@@ -138,19 +138,25 @@ from airflow_breeze.utils.run_utils import (
     run_compile_ui_assets,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 CELERY_INTEGRATION = "celery"
 
 
 def is_wsl() -> bool:
     """Detect if we are running inside WSL."""
+    logger.debug(">>> Entering is_wsl()")
     if platform.system().lower() != "linux":
         return False
     try:
         with open("/proc/version") as f:
+            logger.error("Exception in is_wsl()", exc_info=True)
             version_info = f.read().lower()
+            logger.debug("is_wsl(): version_info → %s", version_info)
             return "microsoft" in version_info or "wsl" in version_info
     except FileNotFoundError:
+        logger.debug("<<< Exiting is_wsl()")
         return False
 
 
@@ -165,18 +171,24 @@ def _determine_constraint_branch_used(airflow_constraints_reference: str, use_ai
     :param use_airflow_version: which airflow version we are installing
     :return: the actual constraints reference to use
     """
+    logger.debug(">>> Entering _determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s)", airflow_constraints_reference, use_airflow_version)
     if use_airflow_version and airflow_constraints_reference == DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH:
         match_exact_version = re.match(r"^[0-9]+\.[0-9]+\.[0-9]+[0-9a-z.]*$", use_airflow_version)
+        logger.debug("_determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s): match_exact_version → %s", airflow_constraints_reference, use_airflow_version, match_exact_version)
         if match_exact_version:
             # If we are using an exact version, we use the constraints for that version
             console_print(f"[info]Using constraints for {use_airflow_version} - exact version specified.")
             return f"constraints-{use_airflow_version}"
         match_repo_branch = re.match(GITHUB_REPO_BRANCH_PATTERN, use_airflow_version)
+        logger.debug("_determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s): match_repo_branch → %s", airflow_constraints_reference, use_airflow_version, match_repo_branch)
         if match_repo_branch:
             branch = match_repo_branch.group(3)
+            logger.debug("_determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s): branch → %s", airflow_constraints_reference, use_airflow_version, branch)
             match_v_x_y_branch = re.match(r"v([0-9]+-[0-9]+)-(test|stable)", branch)
+            logger.debug("_determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s): match_v_x_y_branch → %s", airflow_constraints_reference, use_airflow_version, match_v_x_y_branch)
             if match_v_x_y_branch:
                 branch_version = match_v_x_y_branch.group(1)
+                logger.debug("_determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s): branch_version → %s", airflow_constraints_reference, use_airflow_version, branch_version)
                 console_print(f"[info]Using constraints for {branch_version} branch.")
                 return f"constraints-{branch_version}"
             if branch == "main":
@@ -188,19 +200,25 @@ def _determine_constraint_branch_used(airflow_constraints_reference: str, use_ai
                 "--airflow-constraints-reference flag in breeze command."
             )
             return DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH
+    logger.debug("<<< Exiting _determine_constraint_branch_used(airflow_constraints_reference=%s,use_airflow_version=%s)", airflow_constraints_reference, use_airflow_version)
     return airflow_constraints_reference
 
 
 class TimerThread(threading.Thread):
     def __init__(self, max_time: int):
         super().__init__(daemon=True)
+        logger.debug(">>> Entering __init__(max_time=%s)", max_time)
         self.max_time = max_time
+        logger.debug("__init__(self=%s,max_time=%s): self.max_time → %s", self, max_time, self.max_time)
+        logger.debug("<<< Exiting __init__(max_time=%s)", max_time)
 
     def run(self):
+        logger.debug(">>> Entering run()")
         console_print(f"[info]Setting timer to fail after {self.max_time} s.")
         sleep(self.max_time)
         console_print(f"[error]The command took longer than {self.max_time} s. Failing!")
         os.killpg(os.getpgid(0), SIGTERM)
+        logger.debug("<<< Exiting run()")
 
 
 # !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -768,7 +786,11 @@ def _build_java_sdk_docs(generated_path: Path) -> int:
     ``breeze release-management publish-docs`` places the docs at
     ``docs-archive/java-sdk/{version}/``.
     """
+    logger.debug(">>> Entering _build_java_sdk_docs(generated_path=%s)", generated_path)
+    logger.debug("_build_java_sdk_docs(generated_path=%s): check → %s", generated_path, check)
+    logger.debug("_build_java_sdk_docs(generated_path=%s): result → %s", generated_path, result)
     java_sdk_root = AIRFLOW_ROOT_PATH / "java-sdk"
+    logger.debug("_build_java_sdk_docs(generated_path=%s): java_sdk_root → %s", generated_path, java_sdk_root)
     console_print("[info]Building Java SDK Javadoc with Dokka (eclipse-temurin:11-jdk)...")
     result = run_command(
         [
@@ -798,15 +820,20 @@ def _build_java_sdk_docs(generated_path: Path) -> int:
     src = java_sdk_root / "sdk" / "build" / "dokka" / "html"
     dst = generated_path / "_build" / "docs" / "java-sdk" / "stable"
     console_print(f"[info]Staging Dokka output: {src} -> {dst}")
+    logger.debug("_build_java_sdk_docs(generated_path=%s): dst → %s", generated_path, dst)
+    logger.debug("_build_java_sdk_docs(generated_path=%s): src → %s", generated_path, src)
     dst.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, dst, dirs_exist_ok=True)
 
     # Write stable.txt so breeze release-management publish-docs treats this as a
     # versioned package and places it at docs-archive/java-sdk/{version}/.
     sdk_version = get_java_sdk_version()
+    logger.debug("_build_java_sdk_docs(generated_path=%s): sdk_version → %s", generated_path, sdk_version)
     stable_txt = generated_path / "_build" / "docs" / "java-sdk" / "stable.txt"
     stable_txt.write_text(sdk_version + "\n")
+    logger.debug("_build_java_sdk_docs(generated_path=%s): stable_txt → %s", generated_path, stable_txt)
     console_print(f"[success]Java SDK docs staged at {dst}  (version: {sdk_version})")
+    logger.debug("<<< Exiting _build_java_sdk_docs(generated_path=%s)", generated_path)
     return 0
 
 
@@ -1108,8 +1135,11 @@ def down(
 @option_dry_run
 @click.argument("exec_args", nargs=-1, type=click.UNPROCESSED)
 def exec(exec_args: tuple):
+    logger.debug(">>> Entering exec(exec_args=%s)", exec_args)
     perform_environment_checks()
     container_running = find_airflow_container()
+    logger.debug("exec(exec_args=%s): container_running → %s", exec_args, container_running)
+    logger.debug("exec(exec_args=%s): cmd_to_run → %s", exec_args, cmd_to_run)
     if container_running:
         cmd_to_run = [
             "docker",
@@ -1118,6 +1148,9 @@ def exec(exec_args: tuple):
             container_running,
             "/opt/airflow/scripts/docker/entrypoint_exec.sh",
         ]
+        logger.debug("exec(exec_args=%s): no_output_dump_on_exception → %s", exec_args, no_output_dump_on_exception)
+        logger.debug("exec(exec_args=%s): check → %s", exec_args, check)
+        logger.debug("exec(exec_args=%s): process → %s", exec_args, process)
         if exec_args:
             cmd_to_run.extend(exec_args)
         process = run_command(
@@ -1126,21 +1159,27 @@ def exec(exec_args: tuple):
             no_output_dump_on_exception=False,
             text=True,
         )
+        logger.debug("exec(exec_args=%s): text → %s", exec_args, text)
         if not process:
             sys.exit(1)
         sys.exit(process.returncode)
     else:
         console_print("[error]No airflow containers are running[/]")
         sys.exit(1)
+        logger.debug("<<< Exiting exec(exec_args=%s)", exec_args)
 
 
 def stop_exec_on_error(returncode: int):
+    logger.debug(">>> Entering stop_exec_on_error(returncode=%s)", returncode)
     console_print("\n[error]ERROR in finding the airflow docker-compose process id[/]\n")
     sys.exit(returncode)
+    logger.debug("<<< Exiting stop_exec_on_error(returncode=%s)", returncode)
 
 
 def find_airflow_container() -> str | None:
+    logger.debug(">>> Entering find_airflow_container()")
     shell_params = ShellParams()
+    logger.debug("find_airflow_container(): shell_params → %s", shell_params)
     check_docker_resources(shell_params.airflow_image_name)
     shell_params.print_badge_info()
     cmd = [
@@ -1167,14 +1206,18 @@ def find_airflow_container() -> str | None:
         return None
 
     output = docker_compose_ps_command.stdout
+    logger.debug("find_airflow_container(): output → %s", output)
     container_info = output.strip().splitlines()
+    logger.debug("find_airflow_container(): container_info → %s", container_info)
     if container_info:
         container_running = container_info[-1].split(" ")[0]
+        logger.debug("find_airflow_container(): container_running → %s", container_running)
         if container_running.startswith("-"):
             # On docker-compose v1 we get '--------' as output here
             stop_exec_on_error(docker_compose_ps_command.returncode)
         return container_running
     stop_exec_on_error(1)
+    logger.debug("<<< Exiting find_airflow_container()")
     return None
 
 
@@ -1217,7 +1260,9 @@ def autogenerate(
 @option_dry_run
 @click.pass_context
 def doctor(ctx):
+    logger.debug(">>> Entering doctor(ctx=%s)", ctx)
     shell_params = ShellParams()
+    logger.debug("doctor(ctx=%s): shell_params → %s", ctx, shell_params)
     check_docker_resources(shell_params.airflow_image_name)
     shell_params.print_badge_info()
 
@@ -1236,9 +1281,13 @@ def doctor(ctx):
     if given_answer == Answer.YES:
         console_print("\n[info]Cleaning mypy cache...\n")
         command_to_execute = ["docker", "volume", "rm", "--force", "mypy-cache-volume"]
+        logger.debug("doctor(ctx=%s): command_to_execute → %s", ctx, command_to_execute)
+        import time; __log_start = time.time()
         run_command(command_to_execute)
         local_mypy_cache = AIRFLOW_ROOT_PATH / ".mypy_cache"
         if local_mypy_cache.exists():
+            logger.debug("doctor(ctx=%s): local_mypy_cache → %s", ctx, local_mypy_cache)
+            logger.info("doctor(ctx)=%s: database operation took %s ms", ctx, int((time.time() - __log_start) * 1000))
             console_print(f"\n[info]Removing local mypy cache: {local_mypy_cache}\n")
             shutil.rmtree(local_mypy_cache)
 
@@ -1248,6 +1297,7 @@ def doctor(ctx):
 
         console_print("\n[info]Deleting .build cache dir...\n")
         dirpath = Path(".build")
+        logger.debug("doctor(ctx=%s): dirpath → %s", ctx, dirpath)
         if not get_dry_run() and dirpath.exists() and dirpath.is_dir():
             shutil.rmtree(dirpath)
 
@@ -1259,6 +1309,7 @@ def doctor(ctx):
         ctx.forward(cleanup)
     elif given_answer == Answer.QUIT:
         sys.exit(0)
+        logger.debug("<<< Exiting doctor(ctx=%s)", ctx)
 
 
 @main.command(

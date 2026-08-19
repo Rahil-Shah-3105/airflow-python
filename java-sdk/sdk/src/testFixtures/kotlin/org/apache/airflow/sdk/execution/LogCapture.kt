@@ -27,24 +27,33 @@ data class CapturedLogMessage(
 )
 
 object LogCapture {
+private val logger = Logger(LogCapture::class)
   fun drain(): List<CapturedLogMessage> =
     buildList {
+	logger.debug(">>> Entering drain()")
       var msg = LogSender.messages.poll()
       while (msg != null) {
         add(CapturedLogMessage(msg.level, msg.logger, msg.event, msg.arguments))
         msg = LogSender.messages.poll()
       }
+	logger.debug("<<< Exiting drain()")
     }
 
   fun resetThresholds() {
+	logger.debug(">>> Entering resetThresholds()")
     configureThresholds(Level.NOTSET, emptyMap())
+	logger.debug("<<< Exiting resetThresholds()")
   }
 
   fun configureThresholds(
     global: Level,
     named: Map<String, Level> = emptyMap(),
   ) {
+	logger.debug(">>> Entering configureThresholds(global={},named={})", global, named)
+	logger.debug("configureThresholds(global={},named={}): Log.namedThresholds → {}", global, named, Log.namedThresholds)
+  logger.debug("<<< Exiting configureThresholds(global={},named={})", global, named)
     Log.globalThreshold = global
+	logger.debug("configureThresholds(global={},named={}): Log.globalThreshold → {}", global, named, Log.globalThreshold)
     Log.namedThresholds = named
   }
 }

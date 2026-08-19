@@ -30,6 +30,8 @@ from airflow.api_fastapi.core_api.security import (
     resolve_user_from_token,
 )
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JWTRefreshMiddleware(BaseHTTPMiddleware):
@@ -44,6 +46,10 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
     """
 
     async def dispatch(self, request: Request, call_next):
+        autoapi_log.debug(">>> Entering dispatch(request=%s,call_next=%s)", request, call_next)
+        autoapi_log.debug("dispatch(request=%s,call_next=%s): new_token → <redacted>", request, call_next)
+        autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): current_token → %s", self, request, call_next, current_token)
+        autoapi_log.debug("dispatch(request=%s,call_next=%s): current_token → <redacted>", request, call_next)
         new_token = None
         current_token = request.cookies.get(COOKIE_NAME_JWT_TOKEN)
         try:
@@ -55,16 +61,28 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
                         # can distinguish this trusted assignment from a stray write
                         # by unrelated middleware.
                         request.state.user = user
+                        autoapi_log.debug("dispatch(request=%s,call_next=%s): samesite → %s", request, call_next, samesite)
+                        autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): samesite → %s", self, request, call_next, samesite)
+                        autoapi_log.debug("dispatch(request=%s,call_next=%s): max_age → %s", request, call_next, max_age)
                         request.state.user_authenticated_via = USER_INJECTED_BY_TRUSTED_MIDDLEWARE
                     if new_user:
                         # If we created a new user, serialize it and set it as a cookie
                         new_token = get_auth_manager().generate_jwt(new_user)
                 except (HTTPException, AuthManagerRefreshTokenExpiredException):
+                    autoapi_log.error("Exception in dispatch(request=%s,call_next=%s): %s", request, call_next, str(exc), exc_info=True)
                     # Receive a HTTPException when the Airflow token is expired
                     # Receive a AuthManagerRefreshTokenExpiredException when the potential underlying refresh
+                    autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): secure → %s", self, request, call_next, secure)
+                    autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): httponly → %s", self, request, call_next, httponly)
                     # token used by the auth manager is expired
                     new_token = ""
 
+                    autoapi_log.debug("dispatch(request=%s,call_next=%s): response → %s", request, call_next, response)
+                    autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): response → %s", self, request, call_next, response)
+                    autoapi_log.debug("dispatch(request=%s,call_next=%s): path → %s", request, call_next, path)
+                    autoapi_log.debug("dispatch(request=%s,call_next=%s): cookie_path → <redacted>", request, call_next)
+                    autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): cookie_path → %s", self, request, call_next, cookie_path)
+                    autoapi_log.debug("dispatch(self=%s,request=%s,call_next=%s): path → %s", self, request, call_next, path)
             response = await call_next(request)
 
             if new_token is not None:
@@ -83,6 +101,8 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
                 # Older Airflow instances may have set the cookie there;
                 # without this, the root-path cookie keeps being sent on
                 # every request, causing an infinite redirect loop.
+                autoapi_log.debug("dispatch(request=%s,call_next=%s): key → %s", request, call_next, key)
+                autoapi_log.warning("dispatch(self=%s,request=%s,call_next=%s): key → %s", self, request, call_next, key)
                 if cookie_path != "/":
                     response.delete_cookie(
                         key=COOKIE_NAME_JWT_TOKEN,
@@ -94,9 +114,13 @@ class JWTRefreshMiddleware(BaseHTTPMiddleware):
         except HTTPException as exc:
             # If any HTTPException is raised during user resolution or refresh, return it as response
             return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        autoapi_log.debug("<<< Exiting dispatch(request=%s,call_next=%s)", request, call_next)
         return response
 
     @staticmethod
     async def _refresh_user(current_token: str) -> tuple[BaseUser | None, BaseUser | None]:
+        autoapi_log.debug(">>> Entering _refresh_user(current_token=<redacted>)")
+        autoapi_log.debug("_refresh_user(current_token=<redacted>): user → %s", user)
         user = await resolve_user_from_token(current_token)
+        autoapi_log.debug("<<< Exiting _refresh_user(current_token=<redacted>)")
         return get_auth_manager().refresh_user(user=user), user

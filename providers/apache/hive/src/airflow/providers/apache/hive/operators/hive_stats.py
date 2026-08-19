@@ -28,6 +28,8 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveStatsCollectionOperator(BaseOperator):
@@ -112,37 +114,52 @@ class HiveStatsCollectionOperator(BaseOperator):
         return exp
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         metastore = HiveMetastoreHook(metastore_conn_id=self.metastore_conn_id)
+        logger.debug("execute(self=%s,context=%s): metastore → %s", self, context, metastore)
         table = metastore.get_table(table_name=self.table)
+        logger.debug("execute(self=%s,context=%s): table → %s", self, context, table)
         field_types = {col.name: col.type for col in table.sd.cols}
+        logger.debug("execute(self=%s,context=%s): field_types → %s", self, context, field_types)
 
         exprs: Any = {("", "count"): "COUNT(*)"}
+        import time; __log_start = time.time()
         for col, col_type in list(field_types.items()):
             if self.assignment_func:
                 assign_exprs = self.assignment_func(col, col_type)
+                logger.debug("execute(self=%s,context=%s): assign_exprs → %s", self, context, assign_exprs)
                 if assign_exprs is None:
                     assign_exprs = self.get_default_exprs(col, col_type)
             else:
                 assign_exprs = self.get_default_exprs(col, col_type)
             exprs.update(assign_exprs)
+            logger.info("execute(context)=%s: update operation took %s ms", context, int((time.time() - __log_start) * 1000))
         exprs.update(self.extra_exprs)
         exprs_str = ",\n        ".join(f"{v} AS {k[0]}__{k[1]}" for k, v in exprs.items())
+        logger.debug("execute(self=%s,context=%s): exprs_str → %s", self, context, exprs_str)
 
         where_clause_ = [f"{k} = '{v}'" for k, v in self.partition.items()]
+        logger.debug("execute(self=%s,context=%s): where_clause_ → %s", self, context, where_clause_)
         where_clause = " AND\n        ".join(where_clause_)
+        logger.debug("execute(self=%s,context=%s): where_clause → %s", self, context, where_clause)
+        logger.info("execute(context)=%s: find operation took %s ms", context, int((time.time() - __log_start) * 1000))
         sql = f"SELECT {exprs_str} FROM {self.table} WHERE {where_clause};"
 
         presto = PrestoHook(presto_conn_id=self.presto_conn_id)
+        logger.debug("execute(self=%s,context=%s): presto → %s", self, context, presto)
         self.log.info("Executing SQL check: %s", sql)
         row = presto.get_first(sql)
+        logger.debug("execute(self=%s,context=%s): row → %s", self, context, row)
         self.log.info("Record: %s", row)
         if not row:
             raise AirflowException("The query returned None")
 
         part_json = json.dumps(self.partition, sort_keys=True)
+        logger.debug("execute(self=%s,context=%s): part_json → %s", self, context, part_json)
 
         self.log.info("Deleting rows from previous runs if they exist")
         mysql = MySqlHook(self.mysql_conn_id)
+        logger.debug("execute(self=%s,context=%s): mysql → %s", self, context, mysql)
         sql = f"""
         SELECT 1 FROM hive_stats
         WHERE
@@ -151,6 +168,10 @@ class HiveStatsCollectionOperator(BaseOperator):
             dttm='{self.dttm}'
         LIMIT 1;
         """
+        logger.debug("execute(self=%s,context=%s): table_name → %s", self, context, table_name)
+        logger.debug("execute(self=%s,context=%s): partition_repr → %s", self, context, partition_repr)
+        logger.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
+        logger.debug("execute(self=%s,context=%s): dttm → %s", self, context, dttm)
         if mysql.get_records(sql):
             sql = f"""
             DELETE FROM hive_stats
@@ -160,6 +181,8 @@ class HiveStatsCollectionOperator(BaseOperator):
                 dttm='{self.dttm}';
             """
             mysql.run(sql)
+            logger.debug("execute(self=%s,context=%s): target_fields → %s", self, context, target_fields)
+            logger.debug("execute(self=%s,context=%s): rows → %s", self, context, rows)
 
         self.log.info("Pivoting and loading cells into the Airflow db")
         rows = [

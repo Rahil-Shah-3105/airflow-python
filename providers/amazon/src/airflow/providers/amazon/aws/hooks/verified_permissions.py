@@ -22,6 +22,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
 
 if TYPE_CHECKING:
     from mypy_boto3_verifiedpermissions.client import VerifiedPermissionsClient  # noqa: F401
+    import logging
+log = logging.getLogger(__name__)
 
 
 class VerifiedPermissionsHook(AwsGenericHook["VerifiedPermissionsClient"]):
@@ -40,5 +42,7 @@ class VerifiedPermissionsHook(AwsGenericHook["VerifiedPermissionsClient"]):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "verifiedpermissions"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")

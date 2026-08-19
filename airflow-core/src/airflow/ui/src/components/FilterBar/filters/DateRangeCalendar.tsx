@@ -23,6 +23,7 @@ import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useCalendarSelect } from "src/hooks/useCalendarSelect";
 
 import type { DateRangeValue } from "../types";
+const logger = console;
 import { isValidDateValue } from "../utils";
 
 type DateRangeCalendarProps = {
@@ -33,6 +34,7 @@ type DateRangeCalendarProps = {
 };
 
 const getDayState = (day: Dayjs, currentMonth: Dayjs, dateRange: { endDate?: Dayjs; startDate?: Dayjs }) => {
+logger.debug(`>>> Entering getDayState(day=${day},currentMonth=${currentMonth},dateRange=${dateRange})`);
   const isCurrentMonth = day.isSame(currentMonth, "month");
   const isEnd = Boolean(dateRange.endDate?.isSame(day, "day"));
   const isInRange = Boolean(
@@ -42,8 +44,12 @@ const getDayState = (day: Dayjs, currentMonth: Dayjs, dateRange: { endDate?: Day
     day.isBefore(dateRange.endDate, "day"),
   );
   const isStart = Boolean(dateRange.startDate?.isSame(day, "day"));
+logger.debug(`getDayState(day=${day},currentMonth=${currentMonth},dateRange=${dateRange}): isCurrentMonth → ${isCurrentMonth}`);
+logger.debug(`getDayState(day=${day},currentMonth=${currentMonth},dateRange=${dateRange}): isEnd → ${isEnd}`);
+logger.debug(`getDayState(day=${day},currentMonth=${currentMonth},dateRange=${dateRange}): isStart → ${isStart}`);
   const isToday = day.isSame(dayjs(), "day");
 
+logger.debug(`<<< Exiting getDayState(day=${day},currentMonth=${currentMonth},dateRange=${dateRange})`);
   return { isCurrentMonth, isEnd, isInRange, isStart, isToday };
 };
 
@@ -61,9 +67,11 @@ export const DateRangeCalendar = ({
   const weekdayHeaders = days.slice(0, 7).map((day) => day.format("dd"));
 
   const getDateStyles = (day: Dayjs) => {
+	logger.debug(`>>> Entering getDateStyles(day=${day})`);
     const state = getDayState(day, currentMonth, { endDate: endDateValue, startDate: startDateValue });
 
     const getBgColor = () => {
+	logger.debug('>>> Entering getBgColor()');
       if (state.isStart) {
         return "brand.solid";
       }
@@ -71,6 +79,7 @@ export const DateRangeCalendar = ({
         return "brand.muted";
       }
       if (state.isInRange) {
+	logger.debug('<<< Exiting getBgColor()');
         return "brand.subtle";
       }
 
@@ -78,13 +87,16 @@ export const DateRangeCalendar = ({
     };
 
     const getTextColor = () => {
+	logger.debug('>>> Entering getTextColor()');
       if (state.isStart || state.isEnd) {
         return "brand.contrast";
       }
       if (!state.isCurrentMonth) {
+	logger.debug('<<< Exiting getTextColor()');
         return "fg.muted";
       }
 
+	logger.debug(`<<< Exiting getDateStyles(day=${day})`);
       return "fg";
     };
 

@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.serialization.definitions.mappedoperator import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _SUCCESSFUL_STATES = (TaskInstanceState.SKIPPED, TaskInstanceState.SUCCESS)
 
@@ -51,8 +53,10 @@ class PrevDagrunDep(BaseTIDep):
 
     @staticmethod
     def _push_past_deps_met_xcom_if_needed(ti: TI, dep_context):
+        autoapi_log.debug(">>> Entering _push_past_deps_met_xcom_if_needed(ti=%s,dep_context=%s)", ti, dep_context)
         if dep_context.wait_for_past_depends_before_skipping:
             ti.xcom_push(key=PAST_DEPENDS_MET, value=True)
+            autoapi_log.debug("<<< Exiting _push_past_deps_met_xcom_if_needed(ti=%s,dep_context=%s)", ti, dep_context)
 
     @staticmethod
     def _has_tis(dagrun: DagRun, task_id: str, *, session: Session) -> bool:
@@ -61,6 +65,8 @@ class PrevDagrunDep(BaseTIDep):
 
         This function exists for easy mocking in tests.
         """
+        autoapi_log.debug(">>> Entering _has_tis(dagrun=%s,task_id=%s,session=%s)", dagrun, task_id, session)
+        autoapi_log.debug("<<< Exiting _has_tis(dagrun=%s,task_id=%s,session=%s)", dagrun, task_id, session)
         return exists_query(
             TI.dag_id == dagrun.dag_id,
             TI.task_id == task_id,
@@ -75,12 +81,15 @@ class PrevDagrunDep(BaseTIDep):
 
         This function exists for easy mocking in tests.
         """
+        autoapi_log.debug(">>> Entering _has_any_prior_tis(ti=%s,session=%s)", ti, session)
+        autoapi_log.debug("_has_any_prior_tis(ti=%s,session=%s): query → %s", ti, session)
         query = exists_query(
             TI.dag_id == ti.dag_id,
             TI.task_id == ti.task_id,
             TI.logical_date < ti.logical_date,
             session=session,
         )
+        autoapi_log.debug("<<< Exiting _has_any_prior_tis(ti=%s,session=%s)", ti, session)
         return query
 
     @staticmethod
@@ -94,6 +103,9 @@ class PrevDagrunDep(BaseTIDep):
 
         This function exists for easy mocking in tests.
         """
+        autoapi_log.debug(">>> Entering _count_unsuccessful_tis(dagrun=%s,task_id=%s,session=%s)", dagrun, task_id, session)
+        autoapi_log.debug("_count_unsuccessful_tis(dagrun=%s,task_id=%s,session=%s): unsuccessful_tis_count → %s", dagrun, task_id, session, unsuccessful_tis_count)
+        autoapi_log.info("_count_unsuccessful_tis(dagrun,task_id,session)=%s,%s,%s: count operation took %s ms", dagrun, task_id, session, int((time.time() - __log_start) * 1000))
         unsuccessful_tis_count = session.scalar(
             select(func.count()).where(
                 TI.dag_id == dagrun.dag_id,
@@ -102,6 +114,7 @@ class PrevDagrunDep(BaseTIDep):
                 or_(TI.state.is_(None), TI.state.not_in(_SUCCESSFUL_STATES)),
             )
         )
+        autoapi_log.debug("<<< Exiting _count_unsuccessful_tis(dagrun=%s,task_id=%s,session=%s)", dagrun, task_id, session)
         return 0 if unsuccessful_tis_count is None else unsuccessful_tis_count
 
     @staticmethod
@@ -115,7 +128,9 @@ class PrevDagrunDep(BaseTIDep):
 
         This function exists for easy mocking in tests.
         """
+        autoapi_log.debug(">>> Entering _has_unsuccessful_dependants(dagrun=%s,task=%s,session=%s)", dagrun, task, session)
         if not task.downstream_task_ids:
+            autoapi_log.debug("<<< Exiting _has_unsuccessful_dependants(dagrun=%s,task=%s,session=%s)", dagrun, task, session)
             return False
         return exists_query(
             TI.dag_id == dagrun.dag_id,
@@ -127,11 +142,13 @@ class PrevDagrunDep(BaseTIDep):
 
     @provide_session
     def _get_dep_statuses(self, ti: TI, dep_context, *, session: Session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if TYPE_CHECKING:
             assert ti.task
         if dep_context.ignore_depends_on_past:
             self._push_past_deps_met_xcom_if_needed(ti, dep_context)
             reason = "The context specified that the state of past DAGs could be ignored."
+            autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): reason → %s", self, ti, dep_context, session, reason)
             yield self._passing_status(reason=reason)
             return
 
@@ -142,6 +159,7 @@ class PrevDagrunDep(BaseTIDep):
 
         dr = ti.get_dagrun(session=session)
         if dr.backfill_id:
+            autoapi_log.info("_get_dep_statuses(ti,dep_context,session)=%s,%s,%s: database operation took %s ms", ti, dep_context, session, int((time.time() - __log_start) * 1000))
             sort_ordinal = session.scalar(
                 select(BackfillDagRun.sort_ordinal).where(
                     BackfillDagRun.backfill_id == dr.backfill_id,
@@ -159,8 +177,10 @@ class PrevDagrunDep(BaseTIDep):
 
         # Don't depend on the previous task instance if we are the first task.
         catchup = ti.task.dag and ti.task.dag.catchup
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): catchup → %s", self, ti, dep_context, session, catchup)
         if catchup:
             last_dagrun = DagRun.get_previous_scheduled_dagrun(dr.id, session=session)
+            autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): last_dagrun → %s", self, ti, dep_context, session, last_dagrun)
         else:
             last_dagrun = DagRun.get_previous_dagrun(dr, session=session)
         # First ever run for this DAG.
@@ -197,6 +217,7 @@ class PrevDagrunDep(BaseTIDep):
             return
 
         unsuccessful_tis_count = self._count_unsuccessful_tis(last_dagrun, ti.task_id, session=session)
+        autoapi_log.debug("_get_dep_statuses(self=%s,ti=%s,dep_context=%s,session=%s): unsuccessful_tis_count → %s", self, ti, dep_context, session, unsuccessful_tis_count)
         if unsuccessful_tis_count > 0:
             reason = (
                 f"depends_on_past is true for this task, but {unsuccessful_tis_count} "
@@ -214,6 +235,7 @@ class PrevDagrunDep(BaseTIDep):
                     "haven't completed, and wait_for_downstream is True."
                 )
             )
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
 
         self._push_past_deps_met_xcom_if_needed(ti, dep_context)

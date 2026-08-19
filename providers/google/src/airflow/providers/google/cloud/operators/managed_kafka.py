@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class ManagedKafkaBaseOperator(GoogleCloudBaseOperator):
@@ -94,6 +95,10 @@ class ManagedKafkaBaseOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> ManagedKafkaHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("<<< Exiting hook()")
         return ManagedKafkaHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -157,8 +162,13 @@ class ManagedKafkaCreateClusterOperator(ManagedKafkaBaseOperator):
             "cluster_id": self.cluster_id,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
         self.log.info("Creating an Apache Kafka cluster.")
         ApacheKafkaClusterLink.persist(context=context)
         try:
@@ -172,6 +182,12 @@ class ManagedKafkaCreateClusterOperator(ManagedKafkaBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("execute(self=%s,context=%s): cluster → %s", self, context, cluster)
+            log.debug("execute(self=%s,context=%s): cluster_id → %s", self, context, cluster_id)
+            log.debug("execute(self=%s,context=%s): request_id → %s", self, context, request_id)
+            log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+            log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
             self.log.info("Waiting for operation to complete...")
             cluster = self.hook.wait_for_operation(operation=operation, timeout=self.timeout)
             self.log.info("Apache Kafka cluster was created.")
@@ -186,6 +202,7 @@ class ManagedKafkaCreateClusterOperator(ManagedKafkaBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.debug("<<< Exiting execute(context=%s)", context)
             return types.Cluster.to_dict(cluster)
 
 
@@ -880,6 +897,7 @@ class ManagedKafkaListConsumerGroupsOperator(ManagedKafkaBaseOperator):
             "cluster_id": self.cluster_id,
             "project_id": self.project_id,
         }
+        log.debug(">>> Entering extra_links_params()")
 
     def execute(self, context: Context):
         ApacheKafkaClusterLink.persist(context=context)

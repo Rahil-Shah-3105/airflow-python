@@ -26,6 +26,8 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToMySqlOperator(BaseOperator):
@@ -80,6 +82,14 @@ class S3ToMySqlOperator(BaseOperator):
 
         :param context: The context that is being provided when executing.
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): extra_options → %s", self, context, extra_options)
+        logger.debug("execute(self=%s,context=%s): duplicate_key_handling → %s", self, context, duplicate_key_handling)
+        logger.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
+        logger.debug("execute(self=%s,context=%s): file → %s", self, context, file)
+        logger.debug("execute(self=%s,context=%s): tmp_file → %s", self, context, tmp_file)
+        logger.debug("execute(self=%s,context=%s): table → %s", self, context, table)
+        logger.debug("execute(self=%s,context=%s): mysql → %s", self, context, mysql)
         self.log.info("Loading %s to MySql table %s...", self.s3_source_key, self.mysql_table)
 
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
@@ -95,4 +105,5 @@ class S3ToMySqlOperator(BaseOperator):
             )
         finally:
             # Remove file downloaded from s3 to be idempotent.
+            logger.debug("<<< Exiting execute(context=%s)", context)
             os.remove(file)

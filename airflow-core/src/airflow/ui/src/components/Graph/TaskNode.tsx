@@ -32,6 +32,7 @@ import { TaskLink } from "./TaskLink";
 import { opacityStyle } from "./graphTypes";
 import { readableTextForFill } from "./nodeColors";
 import type { CustomNodeProps } from "./reactflowUtils";
+const logger = console;
 
 // A colored group is softened toward the surface and alternates between these two shares of the custom
 // color by nesting depth, so open nested groups stay visually distinct (like the bg.muted/bg stripes).
@@ -66,17 +67,21 @@ export const TaskNode = ({
   // valid CSS color for the group color-mix; raw hex/CSS names pass through unchanged.
   const [resolvedFill] = useToken("colors", [uiColor ?? "transparent"]);
   const onClick = () => {
+	logger.debug('>>> Entering onClick()');
     if (isGroup) {
       toggleGroupId(id);
+	logger.debug('<<< Exiting onClick()');
     }
   };
 
   // For task dependency nodes, parse dag_id from label (format: dag_id.task_id)
   const parseDagIdFromLabel = (nodeLabel: string): { dagId: string | undefined; taskId: string } => {
+	logger.debug(`>>> Entering parseDagIdFromLabel(nodeLabel=${nodeLabel})`);
     if (operator !== undefined) {
       return { dagId: undefined, taskId: nodeLabel };
     }
     const dotIndex = nodeLabel.indexOf(".");
+	logger.debug(`parseDagIdFromLabel(nodeLabel=${nodeLabel}): dotIndex → ${dotIndex}`);
 
     if (dotIndex > 0) {
       return {
@@ -85,6 +90,7 @@ export const TaskNode = ({
       };
     }
 
+	logger.debug(`<<< Exiting parseDagIdFromLabel(nodeLabel=${nodeLabel})`);
     return { dagId: undefined, taskId: nodeLabel };
   };
 

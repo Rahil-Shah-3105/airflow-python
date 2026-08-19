@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import context, op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "8812eb67b63c"
@@ -55,9 +57,12 @@ def _mysql_downgrade_interval_value_sql(table_name: str = "deadline_alert") -> s
 
 def upgrade():
     """Apply change deadline interval to JSON."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     dialect = conn.dialect.name
 
+    autoapi_log.debug("upgrade(): existing_nullable → %s", existing_nullable)
     if context.is_offline_mode():
         print(
             """
@@ -101,9 +106,14 @@ def upgrade():
                 || CAST(interval AS TEXT) || '}';
             """
         )
+        autoapi_log.debug("upgrade(): postgresql_using → %s", postgresql_using)
+        autoapi_log.debug("upgrade(): type_ → %s", type_)
+        autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
+        autoapi_log.debug("<<< Exiting upgrade()")
         return
 
     with op.batch_alter_table("deadline_alert") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         if dialect == "postgresql":
             batch_op.alter_column(
                 "interval",

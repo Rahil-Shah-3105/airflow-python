@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import type { DAGRunLightResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { RecentRuns } from "src/pages/DagsList/RecentRuns";
 
 type FavoriteDagProps = {
@@ -30,8 +31,10 @@ type FavoriteDagProps = {
 };
 
 export const FavoriteDagCard = ({ dagId, dagName, latestRuns }: FavoriteDagProps) => {
+logger.debug(`>>> Entering FavoriteDagCard(dagId=${dagId},dagName=${dagName},latestRuns=${latestRuns})`);
   const { t: translate } = useTranslation("dashboard");
 
+logger.debug(`<<< Exiting FavoriteDagCard(dagId=${dagId},dagName=${dagName},latestRuns=${latestRuns})`);
   return (
     <Box
       borderRadius="md"

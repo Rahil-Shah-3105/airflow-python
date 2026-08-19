@@ -66,6 +66,7 @@ if TYPE_CHECKING:
         SearchEntriesPager,
     )
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 PATH_DATA_SCAN = "projects/{project_id}/locations/{region}/dataScans/{data_scan_id}"
 
@@ -114,6 +115,9 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
 
     def get_dataplex_client(self) -> DataplexServiceClient:
         """Return DataplexServiceClient."""
+        log.debug(">>> Entering get_dataplex_client()")
+        log.debug("get_dataplex_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_dataplex_client()")
         return DataplexServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -127,9 +131,18 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.debug(">>> Entering get_dataplex_data_scan_client()")
+        log.debug("get_dataplex_data_scan_client(): sync_hook → %s", sync_hook)
+        log.debug("get_dataplex_data_scan_client(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("get_dataplex_data_scan_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_dataplex_data_scan_client()")
+        log.debug("get_dataplex_data_scan_client(self=%s): credentials → %s", self, credentials)
 
     def get_dataplex_catalog_client(self) -> CatalogServiceClient:
         """Return CatalogServiceClient."""
+        log.debug(">>> Entering get_dataplex_catalog_client()")
+        log.debug("get_dataplex_catalog_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_dataplex_catalog_client()")
         return CatalogServiceClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -138,9 +151,13 @@ class DataplexHook(GoogleBaseHook, OperationHelper):
 
     def wait_for_operation(self, operation: Operation, timeout: float | None = None):
         """Wait for long-lasting operation to complete."""
+        log.debug(">>> Entering wait_for_operation(operation=%s,timeout=%s)", operation, timeout)
         try:
+            log.debug("<<< Exiting wait_for_operation(operation=%s,timeout=%s)", operation, timeout)
+            log.debug("wait_for_operation(self=%s,operation=%s,timeout=%s): error → %s", self, operation, timeout, error)
             return operation.result(timeout=timeout)
         except Exception:
+            log.error("Exception in wait_for_operation(operation=%s,timeout=%s)", operation, timeout, exc_info=True)
             error = operation.exception(timeout=timeout)
             raise AirflowException(error)
 

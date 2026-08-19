@@ -22,6 +22,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 VERTEX_AI_BASE_LINK = "/vertex-ai"
 VERTEX_AI_MODEL_LINK = (
@@ -86,11 +87,18 @@ class VertexAIModelExportLink(BaseGoogleLink):
     @staticmethod
     def extract_bucket_name(config):
         """Return bucket name from output configuration."""
+        log.debug(">>> Entering extract_bucket_name(config=%s)", config)
+        log.debug("<<< Exiting extract_bucket_name(config=%s)", config)
         return config["artifact_destination"]["output_uri_prefix"].rpartition("gs://")[-1]
 
     @classmethod
     def persist(cls, context: Context, **value):
+        log.debug(">>> Entering persist(context=%s)", context)
+        log.debug("persist(context=%s): project_id → %s", context, project_id)
+        log.debug("persist(cls=%s,context=%s): project_id → %s", cls, context, project_id)
         output_config = value.get("output_config")
+        log.debug("persist(context=%s): output_config → %s", context, output_config)
+        log.debug("persist(cls=%s,context=%s): output_config → %s", cls, context, output_config)
         bucket_name = cls.extract_bucket_name(output_config)
         super().persist(
             context=context,
@@ -98,7 +106,9 @@ class VertexAIModelExportLink(BaseGoogleLink):
             model_id=value.get("model_id"),
             bucket_name=bucket_name,
         )
+        log.debug("persist(cls=%s,context=%s): bucket_name → %s", cls, context, bucket_name)
 
+        log.debug("<<< Exiting persist(context=%s)", context)
 
 class VertexAITrainingLink(BaseGoogleLink):
     """Helper class for constructing Vertex AI Training link."""

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
     from airflow.sdk import Context
+logger = logger or logging.getLogger(__name__)
 
 
 class DdlOperator(BaseOperator):
@@ -129,6 +130,7 @@ class DdlOperator(BaseOperator):
 
     def execute(self, context: Context) -> int | None:
         """Execute the DDL operations using the TptHook."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         # Validate the ddl parameter
         if (
             not self.ddl
@@ -141,9 +143,15 @@ class DdlOperator(BaseOperator):
 
         # Normalize error_list to a list of ints
         normalized_error_list = self._normalize_error_list(self.error_list)
+        logger.debug("execute(self=%s,context=%s): normalized_error_list → %s", self, context, normalized_error_list)
 
         self.log.info("Initializing Teradata connection using teradata_conn_id: %s", self.teradata_conn_id)
         self._hook = TptHook(teradata_conn_id=self.teradata_conn_id, ssh_conn_id=self.ssh_conn_id)
+        logger.debug("execute(self=%s,context=%s): job_name → %s", self, context, job_name)
+        logger.debug("execute(self=%s,context=%s): source_conn → %s", self, context, source_conn)
+        logger.debug("execute(self=%s,context=%s): error_list → %s", self, context, error_list)
+        logger.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
+        logger.debug("execute(self=%s,context=%s): tpt_ddl_script → %s", self, context, tpt_ddl_script)
         self._ssh_hook = SSHHook(ssh_conn_id=self.ssh_conn_id) if self.ssh_conn_id else None
 
         try:
@@ -163,7 +171,9 @@ class DdlOperator(BaseOperator):
             # Ensure remote_working_dir has a value even for local execution
             if not self.remote_working_dir:
                 self.remote_working_dir = "/tmp"
+                logger.debug("execute(self=%s,context=%s): self.remote_working_dir → %s", self, context, self.remote_working_dir)
 
+                logger.debug("<<< Exiting execute(context=%s)", context)
             return self._hook.execute_ddl(
                 tpt_ddl_script,
                 self.remote_working_dir,
@@ -185,11 +195,13 @@ class DdlOperator(BaseOperator):
         Raises:
             ValueError: If error_list is not of the expected type
         """
+        logger.debug(">>> Entering _normalize_error_list(error_list=%s)", error_list)
         if error_list is None:
             return []
         if isinstance(error_list, int):
             return [error_list]
         if isinstance(error_list, list) and all(isinstance(err, int) for err in error_list):
+            logger.debug("<<< Exiting _normalize_error_list(error_list=%s)", error_list)
             return error_list
         raise ValueError(
             f"error_list must be an int or a list of ints, got {type(error_list).__name__}. "
@@ -208,6 +220,9 @@ class DdlOperator(BaseOperator):
         else:
             self.log.warning("No TptHook initialized to clean up on task kill")
 
+            logger.debug(">>> Entering on_kill()")
+            logger.debug("on_kill(self=%s): cleanup_errors → %s", self, cleanup_errors)
+            logger.debug("<<< Exiting on_kill()")
 
 class TdLoadOperator(BaseOperator):
     """
@@ -388,6 +403,7 @@ class TdLoadOperator(BaseOperator):
         Raises:
             ValueError: If parameter combinations are invalid
         """
+        logger.debug(">>> Entering _validate_and_determine_mode()")
         if self.source_table and self.select_stmt:
             raise ValueError(
                 "Both source_table and select_stmt cannot be provided simultaneously. "
@@ -403,8 +419,10 @@ class TdLoadOperator(BaseOperator):
         # Determine the mode of operation based on provided parameters
         if self.source_file_name and self.target_table:
             mode = "file_to_table"
+            logger.debug("_validate_and_determine_mode(self=%s): mode → %s", self, mode)
             if self.target_teradata_conn_id is None:
                 self.target_teradata_conn_id = self.teradata_conn_id
+                logger.debug("_validate_and_determine_mode(self=%s): self.target_teradata_conn_id → %s", self, self.target_teradata_conn_id)
             self.log.info(
                 "Loading data from file '%s' to table '%s'", self.source_file_name, self.target_table
             )
@@ -436,6 +454,7 @@ class TdLoadOperator(BaseOperator):
             mode = "job_var_file"
             self.log.info("Using pre-configured job variable file: %s", self.tdload_job_var_file)
 
+        logger.debug("<<< Exiting _validate_and_determine_mode()")
         return mode
 
     def _initialize_hooks(self, mode: str) -> None:
@@ -445,6 +464,7 @@ class TdLoadOperator(BaseOperator):
         Args:
             mode: The operation mode ('file_to_table', 'table_to_file', 'table_to_table', etc.)
         """
+        logger.debug(">>> Entering _initialize_hooks(mode=%s)", mode)
         self.log.info("Initializing source connection using teradata_conn_id: %s", self.teradata_conn_id)
         self._src_hook = TptHook(teradata_conn_id=self.teradata_conn_id, ssh_conn_id=self.ssh_conn_id)
 
@@ -456,6 +476,7 @@ class TdLoadOperator(BaseOperator):
             self._dest_hook = TptHook(teradata_conn_id=self.target_teradata_conn_id)
 
         self._ssh_hook = SSHHook(ssh_conn_id=self.ssh_conn_id) if self.ssh_conn_id else None
+        logger.debug("<<< Exiting _initialize_hooks(mode=%s)", mode)
 
     def _prepare_job_var_content(self, mode: str) -> str:
         """
@@ -467,9 +488,22 @@ class TdLoadOperator(BaseOperator):
         Returns:
             The prepared job variable file content as a string
         """
+        logger.debug(">>> Entering _prepare_job_var_content(mode=%s)", mode)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): source_file_name → %s", self, mode, source_file_name)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): target_table → %s", self, mode, target_table)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): source_conn → %s", self, mode, source_conn)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): insert_stmt → %s", self, mode, insert_stmt)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): target_text_delimiter → %s", self, mode, target_text_delimiter)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): target_format → %s", self, mode, target_format)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): source_format → %s", self, mode, source_format)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): source_text_delimiter → %s", self, mode, source_text_delimiter)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): target_file_name → %s", self, mode, target_file_name)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): select_stmt → %s", self, mode, select_stmt)
+        logger.debug("_prepare_job_var_content(self=%s,mode=%s): source_table → %s", self, mode, source_table)
         if not self._src_hook:
             raise ValueError("Source hook not initialized")
 
+            logger.debug("<<< Exiting _prepare_job_var_content(mode=%s)", mode)
         return prepare_tdload_job_var_file(
             mode=mode,
             source_table=self.source_table,
@@ -611,6 +645,7 @@ class TdLoadOperator(BaseOperator):
 
     def on_kill(self):
         """Handle termination signals and ensure all hooks are properly cleaned up."""
+        logger.debug(">>> Entering on_kill()")
         self.log.info("Cleaning up TPT tdload connections on task kill")
 
         cleanup_errors = []

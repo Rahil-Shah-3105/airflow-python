@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from azure.core.credentials import AccessToken
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 _AZURE_CLOUD_ENVIRONMENTS: dict[str, dict[str, Any]] = {
     "AzurePublicCloud": {
@@ -114,9 +116,13 @@ class AzureBaseHook(BaseHook):
         }
 
     def __init__(self, sdk_client: Any = None, conn_id: str = "azure_default"):
+        logger.debug(">>> Entering __init__(sdk_client=%s,conn_id=%s)", sdk_client, conn_id)
         self.sdk_client = sdk_client
+        logger.debug("__init__(self=%s,sdk_client=%s,conn_id=%s): self.sdk_client → %s", self, sdk_client, conn_id, self.sdk_client)
         self.conn_id = conn_id
+        logger.debug("__init__(self=%s,sdk_client=%s,conn_id=%s): self.conn_id → %s", self, sdk_client, conn_id, self.conn_id)
         super().__init__()
+        logger.debug("<<< Exiting __init__(sdk_client=%s,conn_id=%s)", sdk_client, conn_id)
 
     def get_conn(self) -> Any:
         """
@@ -124,11 +130,15 @@ class AzureBaseHook(BaseHook):
 
         :return: the authenticated client.
         """
+        logger.debug(">>> Entering get_conn()")
         if not self.sdk_client:
             raise ValueError("`sdk_client` must be provided to AzureBaseHook to use `get_conn` method.")
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         subscription_id = conn.extra_dejson.get("subscriptionId")
+        logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
         key_path = conn.extra_dejson.get("key_path")
+        logger.debug("get_conn(self=%s): key_path → %s", self, key_path)
         if key_path:
             if not key_path.endswith(".json"):
                 raise AirflowException("Unrecognised extension for key file.")
@@ -136,12 +146,15 @@ class AzureBaseHook(BaseHook):
             return get_client_from_auth_file(client_class=self.sdk_client, auth_path=key_path)
 
         key_json = conn.extra_dejson.get("key_json")
+        logger.debug("get_conn(self=%s): key_json → %s", self, key_json)
         if key_json:
             self.log.info("Getting connection using a JSON config.")
+            logger.debug("get_conn(self=%s): credentials → %s", self, credentials)
             return get_client_from_json_dict(client_class=self.sdk_client, config_dict=key_json)
 
         credentials = self.get_credential(conn=conn)
 
+        logger.debug("<<< Exiting get_conn()")
         return self.sdk_client(
             credentials=credentials,
             subscription_id=subscription_id,
@@ -225,7 +238,10 @@ class AzureBaseHook(BaseHook):
         To use this method, set `use_azure_identity_object: True` in the connection extra field.
         ServicePrincipalCredentials and AzureIdentityCredentialAdapter don't support `get_token` method.
         """
+        logger.debug(">>> Entering get_token()")
         credential = self.get_credential()
+        logger.debug("get_token(self=%s): credential → %s", self, credential)
+        logger.debug("get_token(): credential → <redacted>")
         if isinstance(credential, ServicePrincipalCredentials) or isinstance(
             credential, AzureIdentityCredentialAdapter
         ):
@@ -233,4 +249,5 @@ class AzureBaseHook(BaseHook):
                 "ServicePrincipalCredentials and AzureIdentityCredentialAdapter don't support get_token method. "
                 "Please set `use_azure_identity_object: True` in the connection extra field to use credential that support get_token method."
             )
+        logger.debug("<<< Exiting get_token()")
         return credential.get_token(*scopes, **kwargs)

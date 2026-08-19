@@ -43,13 +43,17 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.lineage.entities import Table
     from airflow.providers.common.compat.sdk import BaseOperator
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _iter_extractor_types() -> Iterator[type[BaseExtractor]]:
+    log.debug(">>> Entering _iter_extractor_types()")
     if PythonExtractor is not None:
         yield PythonExtractor
     if BashExtractor is not None:
         yield BashExtractor
+        log.debug("<<< Exiting _iter_extractor_types()")
 
 
 class ExtractorManager(LoggingMixin):
@@ -57,8 +61,10 @@ class ExtractorManager(LoggingMixin):
 
     def __init__(self):
         super().__init__()
+        log.debug(">>> Entering __init__()")
         self.extractors: dict[str, type[BaseExtractor]] = {}
         self.default_extractor = DefaultExtractor
+        log.debug("__init__(self=%s): self.default_extractor → %s", self, self.default_extractor)
 
         # Built-in Extractors like Bash and Python
         for extractor in _iter_extractor_types():
@@ -88,9 +94,12 @@ class ExtractorManager(LoggingMixin):
                     extractor_path,
                     operator_class,
                 )
+                log.debug("<<< Exiting __init__()")
 
     def add_extractor(self, operator_class: str, extractor: type[BaseExtractor]):
+        log.debug(">>> Entering add_extractor(operator_class=%s,extractor=%s)", operator_class, extractor)
         self.extractors[operator_class] = extractor
+        log.debug("<<< Exiting add_extractor(operator_class=%s,extractor=%s)", operator_class, extractor)
 
     def extract_metadata(
         self,
@@ -196,10 +205,14 @@ class ExtractorManager(LoggingMixin):
         return OperatorLineage()
 
     def get_extractor_class(self, task: BaseOperator) -> type[BaseExtractor] | None:
+        log.debug(">>> Entering get_extractor_class(task=%s)", task)
         if task.task_type in self.extractors:
+            log.debug("<<< Exiting get_extractor_class(task=%s)", task)
             return self.extractors[task.task_type]
 
         def method_exists(method_name):
+            log.debug(">>> Entering method_exists(method_name=%s)", method_name)
+            log.debug("<<< Exiting method_exists(method_name=%s)", method_name)
             return callable(getattr(task, method_name, None))
 
         if method_exists(OL_METHOD_NAME_START) or method_exists(OL_METHOD_NAME_COMPLETE):
@@ -207,7 +220,9 @@ class ExtractorManager(LoggingMixin):
         return None
 
     def _get_extractor(self, task: BaseOperator, source_code_enabled: bool = True) -> BaseExtractor | None:
+        log.debug(">>> Entering _get_extractor(task=%s,source_code_enabled=%s)", task, source_code_enabled)
         extractor_cls = self.get_extractor_class(task)
+        log.debug("_get_extractor(self=%s,task=%s,source_code_enabled=%s): extractor_cls → %s", self, task, source_code_enabled, extractor_cls)
         self.log.debug("extractor for %s is %s", task.task_type, extractor_cls)
         if extractor_cls is None:
             return None
@@ -216,7 +231,10 @@ class ExtractorManager(LoggingMixin):
         # signature, which would raise TypeError on an unexpected keyword and drop the whole
         # task event. Built-in extractors read `source_code_enabled` at extraction time.
         extractor = extractor_cls(task)
+        log.debug("_get_extractor(self=%s,task=%s,source_code_enabled=%s): extractor → %s", self, task, source_code_enabled, extractor)
         extractor.source_code_enabled = source_code_enabled
+        log.debug("_get_extractor(self=%s,task=%s,source_code_enabled=%s): extractor.source_code_enabled → %s", self, task, source_code_enabled, extractor.source_code_enabled)
+        log.debug("<<< Exiting _get_extractor(task=%s,source_code_enabled=%s)", task, source_code_enabled)
         return extractor
 
     def extract_inlets_and_outlets(
@@ -316,6 +334,7 @@ class ExtractorManager(LoggingMixin):
 
     @staticmethod
     def convert_to_ol_dataset_from_object_storage_uri(uri: str) -> Dataset | None:
+        log.debug(">>> Entering convert_to_ol_dataset_from_object_storage_uri(uri=%s)", uri)
         from urllib.parse import urlparse
 
         from openlineage.client.event_v2 import Dataset
@@ -326,6 +345,8 @@ class ExtractorManager(LoggingMixin):
         try:
             scheme, netloc, path, params, _, _ = urlparse(uri)
         except Exception:
+            log.error("Exception in convert_to_ol_dataset_from_object_storage_uri(uri=%s)", uri, exc_info=True)
+            log.debug("convert_to_ol_dataset_from_object_storage_uri(uri=%s): common_schemas → %s", uri, common_schemas)
             return None
 
         common_schemas = {
@@ -338,10 +359,13 @@ class ExtractorManager(LoggingMixin):
         for found, final in common_schemas.items():
             if scheme.startswith(found):
                 return Dataset(namespace=f"{final}://{netloc}", name=path.lstrip("/"))
+        log.debug("<<< Exiting convert_to_ol_dataset_from_object_storage_uri(uri=%s)", uri)
+        log.debug("convert_to_ol_dataset_from_table(table=%s): type → %s", table, type)
         return Dataset(namespace=scheme, name=f"{netloc}{path}")
 
     @staticmethod
     def convert_to_ol_dataset_from_table(table: Table) -> Dataset:
+        log.debug(">>> Entering convert_to_ol_dataset_from_table(table=%s)", table)
         from openlineage.client.event_v2 import Dataset
         from openlineage.client.facet_v2 import (
             DatasetFacet,
@@ -351,6 +375,8 @@ class ExtractorManager(LoggingMixin):
         )
 
         facets: dict[str, DatasetFacet] = {}
+        log.debug("convert_to_ol_dataset_from_table(table=%s): name → %s", table, name)
+        log.debug("convert_to_ol_dataset_from_table(table=%s): fields → %s", table, fields)
         if table.columns:
             facets["schema"] = schema_dataset.SchemaDatasetFacet(
                 fields=[
@@ -362,6 +388,8 @@ class ExtractorManager(LoggingMixin):
                     for column in table.columns
                 ]
             )
+            log.debug("convert_to_ol_dataset_from_table(table=%s): description → %s", table, description)
+            log.debug("convert_to_ol_dataset_from_table(table=%s): owners → %s", table, owners)
         if table.owners:
             facets["ownership"] = ownership_dataset.OwnershipDatasetFacet(
                 owners=[
@@ -380,6 +408,7 @@ class ExtractorManager(LoggingMixin):
             facets["documentation"] = documentation_dataset.DocumentationDatasetFacet(
                 description=table.description
             )
+        log.debug("<<< Exiting convert_to_ol_dataset_from_table(table=%s)", table)
         return Dataset(
             namespace=f"{table.cluster}",
             name=f"{table.database}.{table.name}",
@@ -388,6 +417,7 @@ class ExtractorManager(LoggingMixin):
 
     @staticmethod
     def convert_to_ol_dataset(obj) -> Dataset | None:
+        log.debug(">>> Entering convert_to_ol_dataset(obj=%s)", obj)
         from openlineage.client.event_v2 import Dataset
 
         from airflow.providers.common.compat.assets import Asset
@@ -401,10 +431,16 @@ class ExtractorManager(LoggingMixin):
             return ExtractorManager.convert_to_ol_dataset_from_table(obj)
         if isinstance(obj, File):
             return ExtractorManager.convert_to_ol_dataset_from_object_storage_uri(obj.url)
+        log.debug("<<< Exiting convert_to_ol_dataset(obj=%s)", obj)
         return None
 
     def validate_task_metadata(self, task_metadata) -> OperatorLineage | None:
+        log.debug(">>> Entering validate_task_metadata(task_metadata=%s)", task_metadata)
+        log.debug("validate_task_metadata(self=%s,task_metadata=%s): inputs → %s", self, task_metadata, inputs)
         try:
+            log.debug("validate_task_metadata(self=%s,task_metadata=%s): outputs → %s", self, task_metadata, outputs)
+            log.debug("validate_task_metadata(self=%s,task_metadata=%s): run_facets → %s", self, task_metadata, run_facets)
+            log.debug("validate_task_metadata(self=%s,task_metadata=%s): job_facets → %s", self, task_metadata, job_facets)
             return OperatorLineage(
                 inputs=task_metadata.inputs,
                 outputs=task_metadata.outputs,
@@ -413,4 +449,5 @@ class ExtractorManager(LoggingMixin):
             )
         except AttributeError:
             self.log.warning("OpenLineage extractor returns non-valid metadata: `%s`", task_metadata)
+            log.debug("<<< Exiting validate_task_metadata(task_metadata=%s)", task_metadata)
             return None
