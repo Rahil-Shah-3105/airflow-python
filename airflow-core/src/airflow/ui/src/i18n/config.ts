@@ -19,6 +19,7 @@
 import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import Backend from "i18next-http-backend";
+const logger = console;
 import { initReactI18next } from "react-i18next";
 
 import { VersionService } from "openapi/requests/services.gen";
@@ -75,11 +76,13 @@ const supportedCodes: Array<string> = supportedLanguages.map((lang) => lang.code
 // load:"languageOnly", which strip the region from every code and so collapse
 // "zh-CN"/"zh-TW" to the unsupported "zh".
 export const convertDetectedLanguage = (lng: string): string => {
+logger.debug(`>>> Entering convertDetectedLanguage(lng=${lng})`);
   let locale: Intl.Locale;
 
   try {
     locale = new Intl.Locale(lng);
   } catch {
+	logger.error(`Exception in convertDetectedLanguage(lng=${lng}): (no error binding)`);
     // Not a well-formed BCP-47 tag (e.g. a stale "zh_TW" cache value). Leave it
     // for i18next to fall back rather than guess.
     return lng;
@@ -101,7 +104,9 @@ export const convertDetectedLanguage = (lng: string): string => {
   // "zh-TW" and "zh"/"zh-SG" (Hans) map to "zh-CN". A Chinese tag thus prefers
   // Chinese over a lower-priority language.
   const wanted = locale.maximize();
+logger.debug(`convertDetectedLanguage(lng=${lng}): wanted → ${wanted}`);
 
+logger.debug(`<<< Exiting convertDetectedLanguage(lng=${lng})`);
   return (
     supportedCodes.find((code) => {
       const candidate = new Intl.Locale(code).maximize();
@@ -130,8 +135,10 @@ export const i18nBaseOptions = {
 };
 
 const initI18n = (version: string) => {
+logger.debug(`>>> Entering initI18n(version=${version})`);
   const queryString = version ? `?v=${version}` : "";
 
+logger.debug(`initI18n(version=${version}): queryString → ${queryString}`);
   void i18n
     .use(Backend)
     .use(LanguageDetector)

@@ -19,6 +19,7 @@
 import { HStack, Text } from "@chakra-ui/react";
 import type { ApiError } from "openapi-gen/requests/core/ApiError";
 import type { HTTPExceptionResponse, HTTPValidationError } from "openapi-gen/requests/types.gen";
+const logger = console;
 
 import { Alert } from "./ui";
 
@@ -31,6 +32,7 @@ type Props = {
 };
 
 export const ErrorAlert = ({ error: err }: Props) => {
+logger.debug(`>>> Entering ErrorAlert(err=${err})`);
   const error = err as ExpandedApiError;
 
   if (!Boolean(error)) {
@@ -50,6 +52,8 @@ export const ErrorAlert = ({ error: err }: Props) => {
     }
   }
 
+logger.debug(`ErrorAlert(err=${err}): detailMessage → ${detailMessage}`);
+logger.debug(`<<< Exiting ErrorAlert(err=${err})`);
   return (
     <Alert data-testid="error-alert" status="error">
       <HStack align="start" flexDirection="column" gap={2} mt={-1}>

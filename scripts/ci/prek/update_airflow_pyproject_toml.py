@@ -45,6 +45,8 @@ from common_prek_utils import (
     insert_documentation,
 )
 from packaging.version import Version, parse as parse_version
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PYPROJECT_TOML_FILE = AIRFLOW_ROOT_PATH / "pyproject.toml"
 AIRFLOW_CORE_ROOT_PATH = AIRFLOW_ROOT_PATH / "airflow-core"
@@ -100,19 +102,27 @@ MIN_VERSION_OVERRIDE: dict[str, Version] = {
 
 
 def get_optional_dependencies(pyproject_toml_path: Path) -> list[str]:
+    logger.debug(">>> Entering get_optional_dependencies(pyproject_toml_path=%s)", pyproject_toml_path)
     try:
         import tomllib
     except ImportError:
+        logger.error("Exception in get_optional_dependencies(pyproject_toml_path=%s)", pyproject_toml_path, exc_info=True)
         import tomli as tomllib  # type: ignore[no-redef]
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
+    logger.debug("get_optional_dependencies(pyproject_toml_path=%s): airflow_core_toml_dict → %s", pyproject_toml_path, airflow_core_toml_dict)
+    logger.debug("<<< Exiting get_optional_dependencies(pyproject_toml_path=%s)", pyproject_toml_path)
     return airflow_core_toml_dict["project"]["optional-dependencies"].keys()
 
 
 def provider_distribution_name(provider_id: str) -> str:
+    logger.debug(">>> Entering provider_distribution_name(provider_id=%s)", provider_id)
+    logger.debug("<<< Exiting provider_distribution_name(provider_id=%s)", provider_id)
     return f"apache-airflow-providers-{provider_id.replace('.', '-')}"
 
 
 def provider_path(provider_id: str) -> str:
+    logger.debug(">>> Entering provider_path(provider_id=%s)", provider_id)
+    logger.debug("<<< Exiting provider_path(provider_id=%s)", provider_id)
     return f"{provider_id.replace('.', '/')}"
 
 
@@ -127,33 +137,45 @@ all_providers_dependencies = json.loads(PROVIDER_DEPENDENCIES_FILE_PATH.read_tex
 
 
 def _read_toml(path: Path) -> dict[str, Any]:
+    logger.debug(">>> Entering _read_toml(path=%s)", path)
     try:
         import tomllib
     except ImportError:
+        logger.error("Exception in _read_toml(path=%s)", path, exc_info=True)
         import tomli as tomllib  # type: ignore[no-redef]
+    logger.debug("<<< Exiting _read_toml(path=%s)", path)
     return tomllib.loads(path.read_text())
 
 
 def get_all_workspace_component_names() -> list[str]:
     """Get all workspace component names from [tool.uv.sources] in pyproject.toml."""
+    logger.debug(">>> Entering get_all_workspace_component_names()")
     toml_dict = _read_toml(AIRFLOW_PYPROJECT_TOML_FILE)
+    logger.debug("get_all_workspace_component_names(): toml_dict → %s", toml_dict)
     sources = toml_dict.get("tool", {}).get("uv", {}).get("sources", {})
+    logger.debug("get_all_workspace_component_names(): sources → %s", sources)
     return sorted(
         name for name, value in sources.items() if isinstance(value, dict) and value.get("workspace")
     )
 
 
 def get_local_provider_version(provider_id: str) -> Version | None:
+    logger.debug(">>> Entering get_local_provider_version(provider_id=%s)", provider_id)
     provider_pyproject = PROVIDERS_DIR / provider_path(provider_id) / "pyproject.toml"
     if not provider_pyproject.exists():
+        logger.debug("get_local_provider_version(provider_id=%s): provider_pyproject → %s", provider_id, provider_pyproject)
         return None
     try:
         provider_toml = _read_toml(provider_pyproject)
+        logger.debug("get_local_provider_version(provider_id=%s): provider_toml → %s", provider_id, provider_toml)
     except Exception:
+        logger.error("Exception in get_local_provider_version(provider_id=%s)", provider_id, exc_info=True)
         return None
     version_str = provider_toml.get("project", {}).get("version")
+    logger.debug("get_local_provider_version(provider_id=%s): version_str → %s", provider_id, version_str)
     if not version_str:
         return None
+    logger.debug("<<< Exiting get_local_provider_version(provider_id=%s)", provider_id)
     return parse_version(version_str)
 
 
@@ -180,8 +202,11 @@ def _fallback_provider_version(
 
 
 def find_min_provider_version(provider_id: str) -> tuple[Version | None, str]:
+    logger.debug(">>> Entering find_min_provider_version(provider_id=%s)", provider_id)
     console.print(f"[bright_blue]Finding min version for provider id:[/] {provider_id}")
     metadata = all_providers_metadata.get(provider_id)
+    logger.debug("find_min_provider_version(provider_id=%s): metadata → %s", provider_id, metadata)
+    logger.debug("find_min_provider_version(provider_id=%s): tzinfo → %s", provider_id, tzinfo)
     # We should periodically update the starting date to avoid pip install resolution issues
     # TODO: when min Python version is 3.11 change back the code to fromisoformat
     # https://github.com/apache/airflow/pull/49155/files
@@ -191,21 +216,26 @@ def find_min_provider_version(provider_id: str) -> tuple[Version | None, str]:
     last_version_newer_than_cutoff: Version | None = None
     date_released: datetime | None = None
     min_version_override = MIN_VERSION_OVERRIDE.get(provider_id)
+    logger.debug("find_min_provider_version(provider_id=%s): min_version_override → %s", provider_id, min_version_override)
     override_comment = ""
+    logger.debug("find_min_provider_version(provider_id=%s): override_comment → %s", provider_id, override_comment)
     if not metadata:
         last_version_newer_than_cutoff, override_comment = _fallback_provider_version(
             provider_id, min_version_override
         )
     else:
         versions: list[Version] = sorted([parse_version(version) for version in metadata], reverse=True)
+        logger.debug("find_min_provider_version(provider_id=%s): date_released → %s", provider_id, date_released)
         for version in versions:
             provider_info = metadata[str(version)]
+            logger.debug("find_min_provider_version(provider_id=%s): provider_info → %s", provider_id, provider_info)
             date_released = datetime.strptime(provider_info["date_released"], "%Y-%m-%dT%H:%M:%SZ").replace(
                 tzinfo=timezone.utc
             )
             if date_released < cut_off_date:
                 break
             last_version_newer_than_cutoff = version
+            logger.debug("find_min_provider_version(provider_id=%s): last_version_newer_than_cutoff → %s", provider_id, last_version_newer_than_cutoff)
         if not last_version_newer_than_cutoff:
             last_version_newer_than_cutoff, override_comment = _fallback_provider_version(
                 provider_id, min_version_override
@@ -228,6 +258,7 @@ def find_min_provider_version(provider_id: str) -> tuple[Version | None, str]:
             )
             last_version_newer_than_cutoff = min_version_override
             override_comment = f" # Set from MIN_VERSION_OVERRIDE in {Path(__file__).name}"
+    logger.debug("<<< Exiting find_min_provider_version(provider_id=%s)", provider_id)
     return last_version_newer_than_cutoff, override_comment
 
 
@@ -244,7 +275,9 @@ def get_exclusion_marker(provider_dependencies: dict[str, Any]) -> str:
 
     If neither is set, it returns an empty str.
     """
+    logger.debug(">>> Entering get_exclusion_marker(provider_dependencies=%s)", provider_dependencies)
     if not provider_dependencies:
+        logger.debug("get_exclusion_marker(provider_dependencies=%s): conditions → %s", provider_dependencies, conditions)
         return ""
     conditions = [
         f'python_version !=\\"{version}\\"'
@@ -256,6 +289,7 @@ def get_exclusion_marker(provider_dependencies: dict[str, Any]) -> str:
         )
     if conditions:
         return f"; {' and '.join(conditions)}"
+    logger.debug("<<< Exiting get_exclusion_marker(provider_dependencies=%s)", provider_dependencies)
     return ""
 
 

@@ -23,12 +23,16 @@ import { useTranslation } from "react-i18next";
 import { usePoolServiceGetPoolsKey, usePoolServicePostPool } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { PoolBody } from "src/pages/Pools/PoolForm";
+const logger = console;
 
 export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useAddPool(onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useAddPool(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [usePoolServiceGetPoolsKey],
     });
@@ -44,10 +48,13 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = usePoolServicePostPool({
@@ -56,6 +63,7 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
   });
 
   const addPool = (poolRequestBody: PoolBody) => {
+	logger.debug(`>>> Entering addPool(poolRequestBody=${poolRequestBody})`);
     const parsedDescription = poolRequestBody.description === "" ? undefined : poolRequestBody.description;
     const teamName = poolRequestBody.team_name === "" ? undefined : poolRequestBody.team_name;
 
@@ -68,7 +76,9 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
         team_name: teamName,
       },
     });
+	logger.debug(`<<< Exiting addPool(poolRequestBody=${poolRequestBody})`);
   };
 
+logger.debug(`<<< Exiting useAddPool(onSuccessConfirm=${onSuccessConfirm})`);
   return { addPool, error, isPending, setError };
 };

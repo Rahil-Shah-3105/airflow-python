@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,8 +22,10 @@ import { useContext, useEffect } from "react";
 import { DocumentTitleContext } from "./documentTitleContext";
 
 export const useDocumentTitle = (pageTitle?: string | null) => {
+logger.debug(`>>> Entering useDocumentTitle(pageTitle=${pageTitle})`);
   const setPageTitle = useContext(DocumentTitleContext);
 
+logger.debug(`useDocumentTitle(pageTitle=${pageTitle}): setPageTitle.id → ${setPageTitle?.id}`);
   useEffect(() => {
     if (setPageTitle === undefined || typeof pageTitle !== "string" || pageTitle.length === 0) {
       return undefined;
@@ -34,4 +37,5 @@ export const useDocumentTitle = (pageTitle?: string | null) => {
       setPageTitle(null);
     };
   }, [pageTitle, setPageTitle]);
+logger.debug(`<<< Exiting useDocumentTitle(pageTitle=${pageTitle})`);
 };

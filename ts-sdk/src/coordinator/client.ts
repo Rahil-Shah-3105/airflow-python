@@ -42,6 +42,8 @@ function resolveWireMapIndex(
 }
 
 function fromWireConnection(body: WireConnectionResult): ConnectionResult {
+logger.debug(`>>> Entering fromWireConnection(body=${body})`);
+logger.debug(`<<< Exiting fromWireConnection(body=${body})`);
   return {
     id: body.conn_id,
     type: body.conn_type,
@@ -92,19 +94,25 @@ export function createCoordinatorClient(
     // ---- Variables ----
 
     async getVariable(key: string): Promise<string | null> {
+	logger.debug(`>>> Entering getVariable(key=${key})`);
       const msg: GetVariable = { type: "GetVariable", key };
+	logger.debug(`<<< Exiting getVariable(key=${key})`);
       return rpc("GetVariable", "VariableResult", msg, (body) => (body!.value as string) ?? null);
     },
 
     async getVariableOrThrow(key: string): Promise<string> {
+	logger.debug(`>>> Entering getVariableOrThrow(key=${key})`);
       const value = await client.getVariable(key);
       if (value == null) throw new VariableNotFoundError(key);
+	logger.debug(`getVariableOrThrow(key=${key}): value → ${value}`);
+	logger.debug(`<<< Exiting getVariableOrThrow(key=${key})`);
       return value;
     },
 
     // ---- XCom ----
 
     async getXCom<T = unknown>(opts: GetXComOpts): Promise<T | null> {
+	logger.debug(`>>> Entering getXCom(opts=${opts})`);
       const msg: GetXCom = {
         type: "GetXCom",
         key: opts.key,
@@ -114,10 +122,12 @@ export function createCoordinatorClient(
         map_index: resolveWireMapIndex(opts.mapIndex, ctx.mapIndex),
         include_prior_dates: opts.includePriorDates ?? false,
       };
+	logger.debug(`<<< Exiting getXCom(opts=${opts})`);
       return rpc("GetXCom", "XComResult", msg, (body) => (body!.value as T) ?? null);
     },
 
     async setXCom(opts: SetXComOpts): Promise<void> {
+	logger.debug(`>>> Entering setXCom(opts=${opts})`);
       const msg: SetXCom = {
         type: "SetXCom",
         key: opts.key,
@@ -128,12 +138,15 @@ export function createCoordinatorClient(
         map_index: resolveWireMapIndex(opts.mapIndex, ctx.mapIndex),
       };
       await rpc("SetXCom", null, msg, () => undefined);
+	logger.debug(`<<< Exiting setXCom(opts=${opts})`);
     },
 
     // ---- Connections ----
 
     async getConnection(connId: string): Promise<ConnectionResult | null> {
+	logger.debug(`>>> Entering getConnection(connId=${connId})`);
       const msg: GetConnection = { type: "GetConnection", conn_id: connId };
+	logger.debug(`<<< Exiting getConnection(connId=${connId})`);
       return rpc("GetConnection", "ConnectionResult", msg, (body) =>
         fromWireConnection(body as unknown as WireConnectionResult),
       );
@@ -158,6 +171,7 @@ interface FrameError {
 function parseFrameError(frame: { body: unknown; error?: unknown }): FrameError | null {
   // Case 1: error field on the frame itself
   if (frame.error != null) {
+	logger.debug(`>>> Entering parseFrameError(frame=${frame})`);
     if (typeof frame.error === "string") return { code: frame.error };
     if (typeof frame.error === "object") {
       const e = frame.error as Record<string, unknown>;
@@ -165,6 +179,7 @@ function parseFrameError(frame: { body: unknown; error?: unknown }): FrameError 
         const detail = e.detail as { status_code?: number } | undefined;
         return { code: e.error, statusCode: detail?.status_code };
       }
+	logger.debug(`<<< Exiting parseFrameError(frame=${frame})`);
     }
   }
   // Case 2: ErrorResponse in body
@@ -182,6 +197,7 @@ const NOT_FOUND_CODES = new Set(["VARIABLE_NOT_FOUND", "XCOM_NOT_FOUND", "CONNEC
 /** Is this error a "not found" (caller should get null, not a throw)?
  *  Covers both dedicated NOT_FOUND codes and API_SERVER_ERROR with 404. */
 function isNotFound(err: FrameError): boolean {
+logger.debug(`>>> Entering isNotFound(err=${err})`);
   if (NOT_FOUND_CODES.has(err.code)) return true;
   // The supervisor wraps API server 404s as API_SERVER_ERROR with
   // detail.status_code=404 (supervisor.py: WatchedSubprocess.handle_requests).
@@ -189,5 +205,6 @@ function isNotFound(err: FrameError): boolean {
   // TODO: If the TS client adds APIs beyond variables, XCom, and connections,
   // make not-found handling operation-specific instead of treating every
   // API_SERVER_ERROR 404 as null.
+logger.debug(`<<< Exiting isNotFound(err=${err})`);
   return err.code === "API_SERVER_ERROR" && err.statusCode === 404;
 }

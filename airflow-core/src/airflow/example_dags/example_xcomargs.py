@@ -33,13 +33,17 @@ log = logging.getLogger(__name__)
 @task
 def generate_value():
     """Empty function"""
+    log.debug(">>> Entering generate_value()")
+    log.debug("<<< Exiting generate_value()")
     return "Bring me a shrubbery!"
 
 
 @task
 def print_value(value, ts=None):
     """Empty function"""
+    log.debug(">>> Entering print_value(value=%s,ts=%s)", value, ts)
     log.info("The knights of Ni say: %s (at %s)", value, ts)
+    log.debug("<<< Exiting print_value(value=%s,ts=%s)", value, ts)
 
 
 with DAG(

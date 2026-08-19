@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"encoding/json"
@@ -29,6 +30,7 @@ import (
 )
 
 func sampleManifest() airflowmetadata.Manifest {
+	logritelog.Default().Printf(">>> Entering sampleManifest()")
 	return airflowmetadata.Manifest{
 		// "1.0" and a task named "123" must survive a YAML round-trip as strings.
 		AirflowBundleMetadataVersion: "1.0",
@@ -45,6 +47,7 @@ func sampleManifest() airflowmetadata.Manifest {
 }
 
 func TestParseMetadataFormat(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestParseMetadataFormat(t=%v)", t)
 	tests := []struct {
 		in      string
 		want    MetadataFormat
@@ -68,9 +71,11 @@ func TestParseMetadataFormat(t *testing.T) {
 			assert.Equal(t, tc.want, got)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestParseMetadataFormat(t=%v)", t)
 }
 
 func TestEncodeManifest_JSON(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEncodeManifest_JSON(t=%v)", t)
 	meta := sampleManifest()
 	data, err := encodeManifest(meta, MetadataFormatJSON)
 	require.NoError(t, err)
@@ -88,9 +93,11 @@ func TestEncodeManifest_JSON(t *testing.T) {
 	var got airflowmetadata.Manifest
 	require.NoError(t, json.Unmarshal(data, &got))
 	assert.Equal(t, meta, got, "JSON must round-trip back to the manifest")
+	logritelog.Default().Printf("<<< Exiting TestEncodeManifest_JSON(t=%v)", t)
 }
 
 func TestEncodeManifest_YAML(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEncodeManifest_YAML(t=%v)", t)
 	meta := sampleManifest()
 	// The empty format is the default and must encode as YAML.
 	for _, format := range []MetadataFormat{MetadataFormatYAML, ""} {
@@ -111,9 +118,13 @@ func TestEncodeManifest_YAML(t *testing.T) {
 		require.NoError(t, yaml.Unmarshal(data, &got))
 		assert.Equal(t, meta, got, "YAML must round-trip back to the manifest")
 	}
+	logritelog.Default().Printf("<<< Exiting TestEncodeManifest_YAML(t=%v)", t)
 }
 
 func TestEncodeManifest_UnsupportedFormat(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEncodeManifest_UnsupportedFormat(t=%v)", t)
 	_, err := encodeManifest(sampleManifest(), MetadataFormat("xml"))
 	require.Error(t, err)
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
+	logritelog.Default().Printf("<<< Exiting TestEncodeManifest_UnsupportedFormat(t=%v)", t)
 }

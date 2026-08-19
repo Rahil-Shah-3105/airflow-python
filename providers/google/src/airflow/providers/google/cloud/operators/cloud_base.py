@@ -24,6 +24,7 @@ from typing import Any
 from google.api_core.gapic_v1.method import DEFAULT
 
 from airflow.providers.google.version_compat import BaseOperator
+log = structlog.get_logger(__name__)
 
 
 class GoogleCloudBaseOperator(BaseOperator):
@@ -36,6 +37,8 @@ class GoogleCloudBaseOperator(BaseOperator):
         This constant can be specified in operator parameters as a retry configuration to indicate a default.
         See https://github.com/apache/airflow/issues/28751 for details.
         """
+        log.debug(">>> Entering __deepcopy__(memo=%s)", memo)
+        log.debug("<<< Exiting __deepcopy__(memo=%s)", memo)
         memo[id(DEFAULT)] = DEFAULT
         return super().__deepcopy__(memo)
 
@@ -55,4 +58,6 @@ class GoogleCloudBaseOperator(BaseOperator):
             }
 
         """
+        log.debug(">>> Entering extra_links_params()")
+        log.debug("<<< Exiting extra_links_params()")
         return {}

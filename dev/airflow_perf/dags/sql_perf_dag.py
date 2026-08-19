@@ -20,6 +20,8 @@ from datetime import datetime, timedelta
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG
+import logging
+logger = logging.getLogger(__name__)
 
 default_args = {
     "owner": "Airflow",
@@ -38,7 +40,9 @@ def print_context(_, ti, **kwargs):
     """
     Print the task_id and logical date.
     """
+    logger.debug(">>> Entering print_context(_=%s,ti=%s)", _, ti)
     print(f"Running {ti.task_id} {ti.logical_date}")
+    logger.debug("<<< Exiting print_context(_=%s,ti=%s)", _, ti)
     return "Whatever you return gets printed in the logs"
 
 
@@ -47,7 +51,12 @@ def generate_parallel_tasks(name_prefix, num_of_tasks, deps):
     Generate a list of PythonOperator tasks. The generated tasks are set up to
     be dependent on the `deps` argument.
     """
+    logger.debug(">>> Entering generate_parallel_tasks(name_prefix=%s,num_of_tasks=%s,deps=%s)", name_prefix, num_of_tasks, deps)
+    logger.debug("generate_parallel_tasks(name_prefix=%s,num_of_tasks=%s,deps=%s): python_callable → %s", name_prefix, num_of_tasks, deps, python_callable)
+    logger.debug("generate_parallel_tasks(name_prefix=%s,num_of_tasks=%s,deps=%s): task_id → %s", name_prefix, num_of_tasks, deps, task_id)
+    logger.debug("generate_parallel_tasks(name_prefix=%s,num_of_tasks=%s,deps=%s): run_this → %s", name_prefix, num_of_tasks, deps, run_this)
     tasks = []
+    logger.debug("generate_parallel_tasks(name_prefix=%s,num_of_tasks=%s,deps=%s): tasks → %s", name_prefix, num_of_tasks, deps, tasks)
     for t_id in range(num_of_tasks):
         run_this = PythonOperator(
             task_id=f"{name_prefix}_{t_id}",

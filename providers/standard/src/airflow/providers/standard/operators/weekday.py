@@ -25,6 +25,8 @@ from airflow.providers.standard.utils.weekday import WeekDay
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BranchDayOfWeekOperator(BaseBranchOperator):
@@ -110,6 +112,11 @@ class BranchDayOfWeekOperator(BaseBranchOperator):
         self._week_day_num = WeekDay.validate_week_day(week_day)
 
     def choose_branch(self, context: Context) -> str | Iterable[str]:
+        log.debug(">>> Entering choose_branch(context=%s)", context)
+        log.debug("choose_branch(context=%s): now → %s", context, now)
+        log.debug("choose_branch(self=%s,context=%s): now → %s", self, context, now)
+        log.debug("choose_branch(context=%s): dag_run → %s", context, dag_run)
+        log.debug("choose_branch(self=%s,context=%s): dag_run → %s", self, context, dag_run)
         if self.use_task_logical_date:
             now = context.get("logical_date")
             if not now:

@@ -33,6 +33,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _LLMFileAnalysisDecoratedOperator(DecoratedOperator, LLMFileAnalysisOperator):
@@ -65,10 +67,14 @@ class _LLMFileAnalysisDecoratedOperator(DecoratedOperator, LLMFileAnalysisOperat
         )
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): kwargs → %s", context, kwargs)
+        log.debug("execute(self=%s,context=%s): kwargs → %s", self, context, kwargs)
         context_merge(context, self.op_kwargs)
         kwargs = determine_kwargs(self.python_callable, self.op_args, context)
 
         self.prompt = self.python_callable(*self.op_args, **kwargs)
+        log.debug("execute(context=%s): self.prompt → %s", context, self.prompt)
         # The string-only check is intentional here: the operator builds
         # request.user_content from prompt + files (see LLMFileAnalysisOperator.execute),
         # so multimodal inputs are supplied via the `files` parameter, not the prompt
@@ -80,6 +86,7 @@ class _LLMFileAnalysisDecoratedOperator(DecoratedOperator, LLMFileAnalysisOperat
             )
 
         self.render_template_fields(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return LLMFileAnalysisOperator.execute(self, context)
 
 

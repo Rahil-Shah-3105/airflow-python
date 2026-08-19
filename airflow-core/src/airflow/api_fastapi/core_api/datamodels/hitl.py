@@ -25,6 +25,8 @@ from pydantic import Field, field_validator
 from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.api_fastapi.core_api.datamodels.task_instance_history import TaskInstanceHistoryResponse
 from airflow.api_fastapi.core_api.datamodels.task_instances import TaskInstanceResponse
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class UpdateHITLDetailPayload(BaseModel):
@@ -88,6 +90,8 @@ class BaseHITLDetail(BaseModel):
 
     @staticmethod
     def _is_param(value: Any) -> bool:
+        autoapi_log.debug(">>> Entering _is_param(value=%s)", value)
+        autoapi_log.debug("<<< Exiting _is_param(value=%s)", value)
         return isinstance(value, dict) and all(key in value for key in ("description", "schema", "value"))
 
 

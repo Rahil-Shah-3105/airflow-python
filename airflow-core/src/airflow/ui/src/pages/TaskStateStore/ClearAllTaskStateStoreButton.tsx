@@ -26,6 +26,7 @@ import {
   useTaskStateStoreServiceListTaskStateStoreKey,
 } from "openapi/queries";
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { useStoreMutation } from "src/queries/useStoreMutation";
 
 type Props = {

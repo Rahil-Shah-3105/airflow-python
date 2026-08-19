@@ -21,6 +21,8 @@ from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_ver
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import DagRun, TIRunContext
 from airflow.api_fastapi.execution_api.routes.xcoms import GetXcomFilterParams, GetXComSliceFilterParams
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddDagRunStateFieldAndPreviousEndpoint(VersionChange):
@@ -36,8 +38,10 @@ class AddDagRunStateFieldAndPreviousEndpoint(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_state_from_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the `state` field from the dag_run object when converting to the previous version."""
+        autoapi_log.debug(">>> Entering remove_state_from_dag_run(response=%s)", response)
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
             response.body["dag_run"].pop("state", None)
+            autoapi_log.debug("<<< Exiting remove_state_from_dag_run(response=%s)", response)
 
 
 class AddIncludePriorDatesToGetXComSlice(VersionChange):

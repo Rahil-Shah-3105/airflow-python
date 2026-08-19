@@ -23,6 +23,8 @@ import pendulum
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, XComArg, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 value_1 = [1, 2, 3]
 value_2 = {"a": "b"}
@@ -31,35 +33,48 @@ value_2 = {"a": "b"}
 @task
 def push(ti=None):
     """Pushes an XCom without a specific target"""
+    autoapi_log.debug(">>> Entering push(ti=%s)", ti)
     ti.xcom_push(key="value from pusher 1", value=value_1)
+    autoapi_log.debug("<<< Exiting push(ti=%s)", ti)
 
 
 @task
 def push_by_returning():
     """Pushes an XCom without a specific target, just by returning it"""
+    autoapi_log.debug(">>> Entering push_by_returning()")
+    autoapi_log.debug("<<< Exiting push_by_returning()")
     return value_2
 
 
 def _compare_values(pulled_value, check_value):
+    autoapi_log.debug(">>> Entering _compare_values(pulled_value=%s,check_value=%s)", pulled_value, check_value)
     if pulled_value != check_value:
         raise ValueError(f"The two values differ {pulled_value} and {check_value}")
+        autoapi_log.debug("<<< Exiting _compare_values(pulled_value=%s,check_value=%s)", pulled_value, check_value)
 
 
 @task
 def puller(pulled_value_2, ti=None):
     """Pull all previously pushed XComs and check if the pushed values match the pulled values."""
+    autoapi_log.debug(">>> Entering puller(pulled_value_2=%s,ti=%s)", pulled_value_2, ti)
+    autoapi_log.debug("puller(pulled_value_2=%s,ti=%s): pulled_value_1 → %s", pulled_value_2, ti, pulled_value_1)
     pulled_value_1 = ti.xcom_pull(task_ids="push", key="value from pusher 1")
 
     _compare_values(pulled_value_1, value_1)
     _compare_values(pulled_value_2, value_2)
+    autoapi_log.debug("<<< Exiting puller(pulled_value_2=%s,ti=%s)", pulled_value_2, ti)
 
 
 @task
 def pull_value_from_bash_push(ti=None):
+    autoapi_log.debug(">>> Entering pull_value_from_bash_push(ti=%s)", ti)
+    autoapi_log.debug("pull_value_from_bash_push(ti=%s): bash_pushed_via_return_value → %s", ti, bash_pushed_via_return_value)
     bash_pushed_via_return_value = ti.xcom_pull(key="return_value", task_ids="bash_push")
     bash_manually_pushed_value = ti.xcom_pull(key="manually_pushed_value", task_ids="bash_push")
     print(f"The xcom value pushed by task push via return value is {bash_pushed_via_return_value}")
+    autoapi_log.debug("pull_value_from_bash_push(ti=%s): bash_manually_pushed_value → %s", ti, bash_manually_pushed_value)
     print(f"The xcom value pushed by task push manually is {bash_manually_pushed_value}")
+    autoapi_log.debug("<<< Exiting pull_value_from_bash_push(ti=%s)", ti)
 
 
 with DAG(

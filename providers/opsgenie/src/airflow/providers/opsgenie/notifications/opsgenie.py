@@ -27,6 +27,8 @@ from airflow.providers.opsgenie.hooks.opsgenie import OpsgenieAlertHook
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.opsgenie.typing.opsgenie import CreateAlertPayload
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieNotifier(BaseNotifier):
@@ -64,11 +66,15 @@ class OpsgenieNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> OpsgenieAlertHook:
         """Opsgenie alert Hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return OpsgenieAlertHook(self.opsgenie_conn_id)
 
     def notify(self, context: Context) -> None:
         """Call the OpsgenieAlertHook to post message."""
+        logger.debug(">>> Entering notify(context=%s)", context)
         self.hook.get_conn().create_alert(self.payload)
+        logger.debug("<<< Exiting notify(context=%s)", context)
 
 
 send_opsgenie_notification = OpsgenieNotifier

@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.sql.hooks.sql import DbApiHook
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FILE_FORMAT(enum.Enum):
@@ -179,10 +181,12 @@ class SqlToS3Operator(BaseOperator):
 
         Set dtype of object to str to allow for downstream transformations.
         """
+        log.debug(">>> Entering _fix_dtypes(df=%s,file_format=%s)", df, file_format)
         try:
             import numpy as np
             import pandas as pd
         except ImportError as e:
+            log.error("Exception in _fix_dtypes(df=%s,file_format=%s): %s", df, file_format, str(e), exc_info=True)
             from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 
             raise AirflowOptionalProviderFeatureException(e)
@@ -196,6 +200,7 @@ class SqlToS3Operator(BaseOperator):
             if "float" in df[col].dtype.name and df[col].hasnans:
                 # inspect values to determine if dtype of non-null values is int or float
                 notna_series: Any = df[col].dropna().values
+                log.debug("_fix_dtypes(df=%s,file_format=%s): notna_series → %s", df, file_format, notna_series)
                 if np.equal(notna_series, notna_series.astype(int)).all():
                     # set to dtype that retains integers and supports NaNs
                     # The type ignore can be removed here if https://github.com/numpy/numpy/pull/23690
@@ -208,6 +213,7 @@ class SqlToS3Operator(BaseOperator):
                     # is merged and released
                     df[col] = np.where(df[col].isnull(), None, df[col])  # type: ignore[call-overload]
                     df[col] = cast("pd.Series", df[col].astype(pd.Float64Dtype()))  # type: ignore[call-overload]
+                    log.debug("<<< Exiting _fix_dtypes(df=%s,file_format=%s)", df, file_format)
 
     @staticmethod
     def _strip_suffixes(
@@ -217,11 +223,16 @@ class SqlToS3Operator(BaseOperator):
         for suffix in sorted(suffixes, key=len, reverse=True):
             if path.endswith(suffix):
                 return path[: -len(suffix)]
+        log.debug("execute(self=%s,context=%s): data_df → %s", self, context, data_df)
+        log.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
         return path
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
         sql_hook = self._get_hook()
+        log.debug("execute(self=%s,context=%s): sql_hook → %s", self, context, sql_hook)
         s3_conn = S3Hook(aws_conn_id=self.aws_conn_id, verify=self.verify)
+        log.debug("execute(self=%s,context=%s): s3_conn → %s", self, context, s3_conn)
         data_df = sql_hook.get_df(
             sql=self.query, parameters=self.parameters, df_type=self.df_type, **self.read_kwargs
         )
@@ -230,9 +241,13 @@ class SqlToS3Operator(BaseOperator):
         if ("dtype_backend", "pyarrow") not in self.read_kwargs.items() and self.df_type == "pandas":
             self._fix_dtypes(data_df, self.file_format)  # type: ignore[arg-type]
         file_options = FILE_OPTIONS_MAP[self.file_format]
+        log.debug("execute(self=%s,context=%s): file_options → %s", self, context, file_options)
 
         for group_name, df in self._partition_dataframe(df=data_df):
             buf = io.BytesIO()
+            log.debug("execute(self=%s,context=%s): buf → %s", self, context, buf)
+            log.debug("execute(self=%s,context=%s): object_key → %s", self, context, object_key)
+            log.debug("execute(self=%s,context=%s): clean_key → %s", self, context, clean_key)
             self.log.info("Writing data to in-memory buffer")
             clean_key = self._strip_suffixes(self.s3_key)
             object_key = (
@@ -245,21 +260,25 @@ class SqlToS3Operator(BaseOperator):
                 object_key += ".gz"
                 df_kwargs = {k: v for k, v in self.df_kwargs.items() if k != "compression"}
                 with gzip.GzipFile(fileobj=buf, mode="wb", filename=object_key) as gz:
+                    log.error("Exception in execute(context=%s)", context, exc_info=True)
                     getattr(df, file_options.function)(gz, **df_kwargs)
             else:
                 if self.file_format == FILE_FORMAT.PARQUET:
                     getattr(df, file_options.function)(buf, **self.df_kwargs)
                 else:
                     text_buf = io.TextIOWrapper(buf, encoding="utf-8", write_through=True)
+                    log.debug("execute(self=%s,context=%s): text_buf → %s", self, context, text_buf)
                     getattr(df, file_options.function)(text_buf, **self.df_kwargs)
                     text_buf.flush()
 
             buf.seek(0)
 
             self.log.info("Uploading data to S3")
+            log.debug("execute(self=%s,context=%s): file_obj → %s", self, context, file_obj)
             s3_conn.load_file_obj(
                 file_obj=buf, key=object_key, bucket_name=self.s3_bucket, replace=self.replace
             )
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def _partition_dataframe(
         self, df: pd.DataFrame | pl.DataFrame

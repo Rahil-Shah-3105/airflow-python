@@ -26,6 +26,8 @@ import telegram
 import tenacity
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramHook(BaseHook):
@@ -79,10 +81,12 @@ class TelegramHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "extra", "login", "port", "extra"],
             "relabeling": {},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def get_conn(self) -> telegram.Bot:
         """
@@ -90,6 +94,8 @@ class TelegramHook(BaseHook):
 
         :return: telegram bot client
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return telegram.Bot(self.token)
 
     def __get_token(self, token: str | None, telegram_conn_id: str | None) -> str:
@@ -100,15 +106,18 @@ class TelegramHook(BaseHook):
         :param telegram_conn_id: telegram connection name
         :return: telegram API token
         """
+        logger.debug(">>> Entering __get_token(token=<redacted>,telegram_conn_id=%s)", telegram_conn_id)
         if token is not None:
             return token
 
         if telegram_conn_id is not None:
             conn = self.get_connection(telegram_conn_id)
+            logger.debug("__get_token(self=%s,token=<redacted>,telegram_conn_id=%s): conn → %s", self, telegram_conn_id, conn)
 
             if not conn.password:
                 raise AirflowException("Missing token(password) in Telegram connection")
 
+            logger.debug("<<< Exiting __get_token(token=<redacted>,telegram_conn_id=%s)", telegram_conn_id)
             return conn.password
 
         raise AirflowException("Cannot get token: No valid Telegram connection supplied.")
@@ -121,13 +130,16 @@ class TelegramHook(BaseHook):
         :param telegram_conn_id: telegram connection name
         :return: telegram chat ID
         """
+        logger.debug(">>> Entering __get_chat_id(chat_id=%s,telegram_conn_id=%s)", chat_id, telegram_conn_id)
         if chat_id is not None:
             return chat_id
 
         if telegram_conn_id is not None:
             conn = self.get_connection(telegram_conn_id)
+            logger.debug("__get_chat_id(self=%s,chat_id=%s,telegram_conn_id=%s): conn → %s", self, chat_id, telegram_conn_id, conn)
             return conn.host
 
+        logger.debug("<<< Exiting __get_chat_id(chat_id=%s,telegram_conn_id=%s)", chat_id, telegram_conn_id)
         return None
 
     @tenacity.retry(
@@ -141,6 +153,7 @@ class TelegramHook(BaseHook):
 
         :param api_params: params for telegram_instance.send_message. It can also be used to override chat_id
         """
+        logger.debug(">>> Entering send_message(api_params=%s)", api_params)
         kwargs: dict[str, Any] = {
             "parse_mode": telegram.constants.ParseMode.HTML,
             "disable_web_page_preview": True,
@@ -156,7 +169,9 @@ class TelegramHook(BaseHook):
             raise AirflowException("'chat_id' must be provided for telegram message")
 
         response = asyncio.run(self.connection.send_message(**kwargs))
+        logger.debug("send_message(self=%s,api_params=%s): response → %s", self, api_params, response)
         self.log.debug(response)
+        logger.debug("<<< Exiting send_message(api_params=%s)", api_params)
 
     @tenacity.retry(
         retry=tenacity.retry_if_exception_type(telegram.error.TelegramError),
@@ -169,6 +184,7 @@ class TelegramHook(BaseHook):
 
         :param api_params: params for telegram_instance.send_document. It can also be used to override chat_id
         """
+        logger.debug(">>> Entering send_file(api_params=%s)", api_params)
         kwargs: dict[str, Any] = {}
 
         if self.chat_id is not None:
@@ -186,4 +202,6 @@ class TelegramHook(BaseHook):
             raise AirflowException("'chat_id' must be provided for telegram document message")
 
         response = asyncio.run(self.connection.send_document(**kwargs))
+        logger.debug("send_file(self=%s,api_params=%s): response → %s", self, api_params, response)
+        logger.debug("<<< Exiting send_file(api_params=%s)", api_params)
         self.log.debug(response)

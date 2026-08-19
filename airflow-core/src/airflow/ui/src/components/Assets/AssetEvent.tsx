@@ -26,6 +26,7 @@ import Time from "src/components/Time";
 import { Tooltip } from "src/components/ui";
 
 import RenderedJsonField from "../RenderedJsonField";
+const logger = console;
 import { TriggeredRuns } from "./TriggeredRuns";
 
 export const AssetEvent = ({
@@ -35,9 +36,11 @@ export const AssetEvent = ({
   readonly assetId?: number;
   readonly event: AssetEventResponse;
 }) => {
+logger.debug(`>>> Entering AssetEvent(assetId=${assetId},event=${event})`);
   const { t: translate } = useTranslation("dashboard");
   const { t: rootTranslate } = useTranslation();
   let source = "";
+logger.debug(`AssetEvent(assetId=${assetId},event=${event}): source → ${source}`);
 
   const { from_rest_api: fromRestAPI, from_trigger: fromTrigger, ...extra } = event.extra ?? {};
 
@@ -47,6 +50,7 @@ export const AssetEvent = ({
     source = "Trigger";
   }
 
+logger.debug(`<<< Exiting AssetEvent(assetId=${assetId},event=${event})`);
   return (
     <Box borderBottomWidth={1} fontSize={13} pb={2}>
       <Text fontWeight="bold">

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,13 +38,17 @@ import { TaskLogHeader, type TaskLogHeaderProps } from "./TaskLogHeader";
 import { getDownloadText } from "./utils";
 
 export const Logs = () => {
+logger.debug('>>> Entering Logs()');
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t: translate } = useTranslation("dag");
 
   const tryNumberParam = searchParams.get(SearchParamsKeys.TRY_NUMBER);
+logger.debug(`Logs(): tryNumberParam → ${tryNumberParam}`);
   const logLevelFilters = searchParams.getAll(SearchParamsKeys.LOG_LEVEL);
+logger.debug(`Logs(): logLevelFilters → ${logLevelFilters}`);
   const sourceFilters = searchParams.getAll(SearchParamsKeys.SOURCE);
+logger.debug(`Logs(): sourceFilters → ${sourceFilters}`);
   const parsedMapIndex = parseInt(mapIndex, 10);
 
   const {
@@ -64,17 +69,21 @@ export const Logs = () => {
   );
 
   const onSelectTryNumber = (newTryNumber: number) => {
+	logger.debug(`>>> Entering onSelectTryNumber(newTryNumber=${newTryNumber})`);
     if (newTryNumber === taskInstance?.try_number) {
       searchParams.delete(SearchParamsKeys.TRY_NUMBER);
     } else {
       searchParams.set(SearchParamsKeys.TRY_NUMBER, newTryNumber.toString());
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting onSelectTryNumber(newTryNumber=${newTryNumber})`);
   };
 
   const tryNumber = tryNumberParam === null ? taskInstance?.try_number : parseInt(tryNumberParam, 10);
+logger.debug(`Logs(): tryNumber → ${tryNumber}`);
 
   const defaultWrap = Boolean(useConfig("default_wrap"));
+logger.debug(`Logs(): defaultWrap → ${defaultWrap}`);
 
   const [wrap, setWrap] = useLocalStorage<boolean>(LOG_WRAP_KEY, defaultWrap);
   const [showTimestamp, setShowTimestamp] = useLocalStorage<boolean>(LOG_SHOW_TIMESTAMP_KEY, true);
@@ -130,29 +139,40 @@ export const Logs = () => {
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
     setActiveSearchIndex(0);
+	logger.debug(`<<< Exiting handleSearchChange(query=${query})`);
   };
 
   const handleSearchNext = () => {
+	logger.debug('>>> Entering handleSearchNext()');
     if (searchMatchIndices.length > 0) {
       setActiveSearchIndex((prev) => (prev + 1) % searchMatchIndices.length);
+	logger.debug('<<< Exiting handleSearchNext()');
     }
   };
 
   const handleSearchPrevious = () => {
+	logger.debug('>>> Entering handleSearchPrevious()');
     if (searchMatchIndices.length > 0) {
       setActiveSearchIndex((prev) => (prev - 1 + searchMatchIndices.length) % searchMatchIndices.length);
+	logger.debug('<<< Exiting handleSearchPrevious()');
     }
   };
 
   const downloadLogs = () => {
+	logger.debug('>>> Entering downloadLogs()');
     const logContent = getLogString();
     const element = document.createElement("a");
+	logger.debug(`downloadLogs(): logContent → ${logContent}`);
+	logger.debug(`downloadLogs(): element → ${element}`);
 
     element.href = URL.createObjectURL(new Blob([logContent], { type: "text/plain" }));
     element.download = `logs_${taskInstance?.dag_id}_${taskInstance?.dag_run_id}_${taskInstance?.task_id}_${taskInstance?.map_index}_${taskInstance?.try_number}.txt`;
+	logger.debug(`Logs(): element.download → ${element.download}`);
     document.body.append(element);
+	logger.debug(`downloadLogs(): element.download → ${element.download}`);
     element.click();
     element.remove();
+	logger.debug('<<< Exiting downloadLogs()');
   };
 
   const toggleWrap = () => setWrap(!wrap);
@@ -187,11 +207,15 @@ export const Logs = () => {
   });
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setFullscreen(false);
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
   const externalLogName = useConfig("external_log_name") as string;
+logger.debug(`Logs(): externalLogName → ${externalLogName}`);
   const showExternalLogRedirect = Boolean(useConfig("show_external_log_redirect"));
+logger.debug(`Logs(): showExternalLogRedirect → ${showExternalLogRedirect}`);
 
   const logHeaderProps: TaskLogHeaderProps = {
     downloadLogs,
@@ -231,6 +255,7 @@ export const Logs = () => {
     wrap,
   };
 
+logger.debug('<<< Exiting Logs()');
   return (
     <Box display="flex" flexDirection="column" h="100%" p={2}>
       <TaskLogHeader {...logHeaderProps} />

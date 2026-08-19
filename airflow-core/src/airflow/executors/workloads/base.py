@@ -30,6 +30,8 @@ from airflow.configuration import conf
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.tokens import JWTGenerator
     from airflow.executors.workloads.types import WorkloadState
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseWorkload:
@@ -50,6 +52,8 @@ class BaseWorkload:
 
         Must be implemented by subclasses.
         """
+        autoapi_log.debug(">>> Entering get_dag_id()")
+        autoapi_log.debug("<<< Exiting get_dag_id()")
         raise NotImplementedError(f"{self.__class__.__name__} must implement get_dag_id()")
 
     def get_executor_name(self) -> str | None:
@@ -58,6 +62,8 @@ class BaseWorkload:
 
         Must be implemented by subclasses.
         """
+        autoapi_log.debug(">>> Entering get_executor_name()")
+        autoapi_log.debug("<<< Exiting get_executor_name()")
         raise NotImplementedError(f"{self.__class__.__name__} must implement get_executor_name()")
 
 
@@ -85,7 +91,11 @@ class BaseWorkloadSchema(BaseModel):
 
     @staticmethod
     def generate_token(sub_id: str, generator: JWTGenerator | None = None) -> str:
+        autoapi_log.debug(">>> Entering generate_token(sub_id=%s,generator=%s)", sub_id, generator)
+        autoapi_log.debug("generate_token(sub_id=%s,generator=%s): extras → %s", sub_id, generator, extras)
+        autoapi_log.debug("generate_token(sub_id=%s,generator=%s): valid_for → %s", sub_id, generator, valid_for)
         if not generator:
+            autoapi_log.debug("<<< Exiting generate_token(sub_id=%s,generator=%s)", sub_id, generator)
             return ""
         valid_for = conf.getfloat("scheduler", "task_queued_timeout")
         return generator.generate(
@@ -112,7 +122,9 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
 
         Must be implemented by subclasses.
         """
+        autoapi_log.debug(">>> Entering key()")
         ...
+        autoapi_log.debug("<<< Exiting key()")
 
     @property
     @abstractmethod
@@ -135,7 +147,9 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
             # Results in process titles like:
             # "airflow worker -- LocalExecutor: 4d828a62-a417-4936-a7a6-2b3fabacecab"
         """
+        autoapi_log.debug(">>> Entering display_name()")
         ...
+        autoapi_log.debug("<<< Exiting display_name()")
 
     @property
     @abstractmethod
@@ -145,7 +159,9 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
 
         Must be implemented by subclasses.
         """
+        autoapi_log.debug(">>> Entering success_state()")
         ...
+        autoapi_log.debug("<<< Exiting success_state()")
 
     @property
     @abstractmethod
@@ -155,7 +171,9 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
 
         Must be implemented by subclasses.
         """
+        autoapi_log.debug(">>> Entering failure_state()")
         ...
+        autoapi_log.debug("<<< Exiting failure_state()")
 
     @property
     def running_state(self) -> WorkloadState | None:
@@ -167,4 +185,6 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
         QUEUED → RUNNING → SUCCESS/FAILED). Returns ``None`` by default, meaning
         no intermediate state is emitted.
         """
+        autoapi_log.debug(">>> Entering running_state()")
+        autoapi_log.debug("<<< Exiting running_state()")
         return None

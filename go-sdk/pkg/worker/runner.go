@@ -16,6 +16,7 @@
 // under the License.
 
 package worker
+import logritelog "log"
 
 import (
 	"context"
@@ -68,6 +69,8 @@ type (
 var ErrTaskCancelledAfterFailedHeartbeat = errors.New("task cancelled after failed heartbeat")
 
 func NewWithBundle(bundle Bundle, logger *slog.Logger) Worker {
+	logritelog.Default().Printf(">>> Entering NewWithBundle(bundle=%v,logger=%v)", bundle, logger)
+	logritelog.Default().Printf(">>> Entering New(logger=%v)", logger)
 	return &worker{
 		logger:            logger,
 		heartbeatInterval: HeartbeatInterval,
@@ -90,22 +93,31 @@ const (
 )
 
 func (w *worker) WithHeartbeatInterval(interval time.Duration) Worker {
+	logritelog.Default().Printf(">>> Entering WithHeartbeatInterval(interval=%v)", interval)
 	newWorker := *w
 	newWorker.heartbeatInterval = interval
+	logritelog.Default().Printf("WithHeartbeatInterval(interval=%v): newWorker.heartbeatInterval → %v", interval, newWorker.heartbeatInterval)
+	logritelog.Default().Printf("<<< Exiting WithHeartbeatInterval(interval=%v)", interval)
 	return &newWorker
 }
 
 func (w *worker) WithClient(client api.ClientInterface) Worker {
+	logritelog.Default().Printf(">>> Entering WithClient(client=%v)", client)
 	newWorker := *w
 	newWorker.client = client
+	logritelog.Default().Printf("WithClient(client=%v): newWorker.client → %v", client, newWorker.client)
+	logritelog.Default().Printf("<<< Exiting WithClient(client=%v)", client)
 	return &newWorker
 }
 
 func (w *worker) WithServer(server string) (Worker, error) {
+	logritelog.Default().Printf(">>> Entering WithServer(server=%v)", server)
 	var err error
 	newWorker := *w
 	newWorker.client, err = api.NewDefaultClient(server)
 	if err != nil {
+		logritelog.Default().Printf("[ERROR] Exception in WithServer(server=%v): %v", server, err)
+	logritelog.Default().Printf("<<< Exiting WithServer(server=%v)", server)
 		return nil, err
 	}
 	return &newWorker, nil
@@ -179,6 +191,7 @@ func (h *heartbeater) Run(
 }
 
 func (w *worker) ExecuteTaskWorkload(ctx context.Context, workload api.ExecuteTaskWorkload) error {
+	logritelog.Default().Printf(">>> Entering ExecuteTaskWorkload(ctx=%v,workload=%v)", ctx, workload)
 	if hostname := viper.GetString("hostname"); hostname != "" {
 		Hostname = hostname
 	}
@@ -230,6 +243,8 @@ func (w *worker) ExecuteTaskWorkload(ctx context.Context, workload api.ExecuteTa
 	if err != nil {
 		logger.ErrorContext(taskContext, "Could not create logger", slog.Any("error", err))
 		_ = reportStateFailed(ctx)
+		logritelog.Default().Printf(">>> Entering setupTaskLogger()")
+		logritelog.Default().Printf("<<< Exiting setupTaskLogger()")
 		return err
 	}
 
@@ -378,6 +393,7 @@ func (w *worker) ExecuteTaskWorkload(ctx context.Context, workload api.ExecuteTa
 			"final_state",
 			finalState,
 		)
+	logritelog.Default().Printf("<<< Exiting ExecuteTaskWorkload(ctx=%v,workload=%v)", ctx, workload)
 		return err
 	}
 
@@ -392,19 +408,23 @@ var _ slog.Handler = (*taskJSONHandler)(nil)
 
 // Make the keys and predefined values (log level) in the same form that Airflow expects.
 func jsonAttrKeyReplacer(groups []string, a slog.Attr) slog.Attr {
+	logritelog.Default().Printf(">>> Entering jsonAttrKeyReplacer(groups=%v,a=%v)", groups, a)
 	if len(groups) == 0 {
 		if a.Key == slog.MessageKey {
 			a.Key = "event"
+			logritelog.Default().Printf("jsonAttrKeyReplacer(groups=%v,a=%v): a.Key → %v", groups, a, a.Key)
 		}
 		if a.Key == slog.LevelKey {
 			a.Value = slog.StringValue(strings.ToLower(a.Value.String()))
 		}
 	}
 	// TODO: mask secrets here
+	logritelog.Default().Printf("<<< Exiting jsonAttrKeyReplacer(groups=%v,a=%v)", groups, a)
 	return a
 }
 
 func newTaskJSONHandler(w io.Writer) slog.Handler {
+	logritelog.Default().Printf(">>> Entering newTaskJSONHandler(w=%v)", w)
 	return &taskJSONHandler{slog.NewJSONHandler(
 		w,
 		&slog.HandlerOptions{
@@ -415,6 +435,7 @@ func newTaskJSONHandler(w io.Writer) slog.Handler {
 }
 
 func (t *taskJSONHandler) Handle(ctx context.Context, r slog.Record) error {
+	logritelog.Default().Printf(">>> Entering Handle(ctx=%v,r=%v)", ctx, r)
 	// We want to change the "time" key to "timestamp". While we could achieve that with a ReplaceAttr hook in
 	// the opts, we can only do that based on attry name, so if something else tries to log an attr of "time",
 	// that would get replaced too. So we do it the slower way, by wrapping this handler
@@ -427,6 +448,7 @@ func (t *taskJSONHandler) Handle(ctx context.Context, r slog.Record) error {
 	}
 	r.Attrs(func(a slog.Attr) bool {
 		r2.AddAttrs(a)
+	logritelog.Default().Printf("<<< Exiting Handle(ctx=%v,r=%v)", ctx, r)
 		return true
 	})
 	return t.JSONHandler.Handle(ctx, r2)

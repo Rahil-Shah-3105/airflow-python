@@ -51,47 +51,63 @@ from __future__ import annotations
 from datetime import timedelta
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task()
 def python_task_1():
+    logger.debug(">>> Entering python_task_1()")
     print("python_task_1")
     print("Push Python Task 'python_task_1' XCom:")
+    logger.debug("<<< Exiting python_task_1()")
     return "value_from_python_task_1"
 
 
 @task.stub(queue="golang")
 def extract(): ...
+logger.debug(">>> Entering extract()")
 
 
+logger.debug("<<< Exiting extract()")
 @task.stub(queue="golang")
 def transform(): ...
+logger.debug(">>> Entering transform()")
 
 
+logger.debug("<<< Exiting transform()")
 # ``load`` fails on its first attempt and succeeds on the retry, exercising the
 # UP_FOR_RETRY path through the Go coordinator. The short ``retry_delay`` keeps
 # the end-to-end run fast.
 @task.stub(queue="golang", retries=1, retry_delay=timedelta(seconds=5))
 def load(): ...
+logger.debug(">>> Entering load()")
 
 
+logger.debug("<<< Exiting load()")
 @task()
 def python_task_2(extracted):
+    logger.debug(">>> Entering python_task_2(extracted=%s)", extracted)
     print("python_task_2")
     print("Pull Go Task 'extract' XCom:")
     print(extracted)
+    logger.debug("<<< Exiting python_task_2(extracted=%s)", extracted)
     return extracted
 
 
 @dag(dag_id="simple_dag")
 def simple_dag():
+    logger.debug(">>> Entering simple_dag()")
     extracted = extract()
+    logger.debug("simple_dag(): extracted → %s", extracted)
     transformed = transform()
     python_task_1() >> extracted >> transformed
+    logger.debug("simple_dag(): transformed → %s", transformed)
     # ``load`` fails once then succeeds on retry; keep it a leaf (not upstream
     # of python_task_2) so its retry is observable without affecting the Python
     # task that pulls the Go XCom.
     transformed >> [load(), python_task_2(extracted)]
+    logger.debug("<<< Exiting simple_dag()")
 
 
 simple_dag()
@@ -99,11 +115,15 @@ simple_dag()
 
 @task.stub(queue="golang")
 def pull_xcoms_concurrently(): ...
+logger.debug(">>> Entering pull_xcoms_concurrently()")
 
 
+logger.debug("<<< Exiting pull_xcoms_concurrently()")
 @dag(dag_id="concurrent_xcom_dag")
 def concurrent_xcom_dag():
+    logger.debug(">>> Entering concurrent_xcom_dag()")
     pull_xcoms_concurrently()
+    logger.debug("<<< Exiting concurrent_xcom_dag()")
 
 
 concurrent_xcom_dag()

@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from enum import Enum
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class CallbackState(str, Enum):
@@ -31,6 +33,8 @@ class CallbackState(str, Enum):
     FAILED = "failed"
 
     def __str__(self) -> str:
+        autoapi_log.debug(">>> Entering __str__()")
+        autoapi_log.debug("<<< Exiting __str__()")
         return self.value
 
 
@@ -166,14 +170,20 @@ class State:
     @classmethod
     def color(cls, state):
         """Return color for a state."""
+        autoapi_log.debug(">>> Entering color(state=%s)", state)
+        autoapi_log.debug("<<< Exiting color(state=%s)", state)
         return cls.state_color.get(state, "white")
 
     @classmethod
     def color_fg(cls, state):
         """Black&white colors for a state."""
+        autoapi_log.debug(">>> Entering color_fg(state=%s)", state)
+        autoapi_log.debug("color_fg(state=%s): color → %s", state, color)
+        autoapi_log.debug("color_fg(cls=%s,state=%s): color → %s", cls, state, color)
         color = cls.color(state)
         if color in ["green", "red"]:
             return "white"
+        autoapi_log.debug("<<< Exiting color_fg(state=%s)", state)
         return "black"
 
     finished: frozenset[TaskInstanceState] = frozenset(
@@ -237,17 +247,20 @@ class State:
 
 def __getattr__(name: str):
     """Provide backward compatibility for moved classes."""
+    autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
     if name == "JobState":
         import warnings
 
         from airflow.jobs.job import JobState
 
+        autoapi_log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
         warnings.warn(
             "The `airflow.utils.state.JobState` attribute is deprecated and will be removed in a future version. "
             "Please use `airflow.jobs.job.JobState` instead.",
             DeprecationWarning,
             stacklevel=2,
         )
+        autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
         return JobState
 
     raise AttributeError(f"module 'airflow.utils.state' has no attribute '{name}'")

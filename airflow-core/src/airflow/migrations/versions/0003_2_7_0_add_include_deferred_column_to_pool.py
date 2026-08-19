@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "405de8318b3a"
@@ -40,15 +42,23 @@ airflow_version = "2.7.0"
 
 def upgrade():
     """Apply add include_deferred column to pool."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     with op.batch_alter_table("slot_pool") as batch_op:
         batch_op.add_column(sa.Column("include_deferred", sa.Boolean))
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
     # Different databases support different literal for FALSE. This is fine.
     op.execute(sa.text(f"UPDATE slot_pool SET include_deferred = {sa.false().compile(op.get_bind())}"))
+    autoapi_log.info("upgrade()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
     with op.batch_alter_table("slot_pool") as batch_op:
         batch_op.alter_column("include_deferred", existing_type=sa.Boolean, nullable=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add include_deferred column to pool."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("slot_pool") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("include_deferred")

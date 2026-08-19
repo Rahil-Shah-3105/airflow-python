@@ -23,6 +23,8 @@ import os
 import re
 
 from airflow.secrets import BaseSecretsBackend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CONN_ENV_PREFIX = "AIRFLOW_CONN_"
 VAR_ENV_PREFIX = "AIRFLOW_VAR_"
@@ -32,6 +34,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
     """Retrieves Connection object and Variable from environment variable."""
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
+        autoapi_log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
             return None
 
@@ -41,6 +44,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             # Format to set a team specific connection: AIRFLOW_CONN__<TEAM_ID>___<CONN_ID>
             return team_var
 
+        autoapi_log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return os.environ.get(CONN_ENV_PREFIX + conn_id.upper())
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -51,6 +55,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        autoapi_log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
@@ -60,8 +65,11 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             # Format to set a team specific variable: AIRFLOW_VAR__<TEAM_ID>___<VAR_KEY>
             return team_var
 
+        autoapi_log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return os.environ.get(VAR_ENV_PREFIX + key.upper())
 
     @staticmethod
     def _is_team_specific_accessed_as_global(secret_id: str, team_name: str | None = None) -> bool:
+        autoapi_log.debug(">>> Entering _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
+        autoapi_log.debug("<<< Exiting _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
         return team_name is None and bool(re.fullmatch(r"_[^_]+___.+", secret_id))

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,20 +30,24 @@ type ExtraLinksProps = {
 };
 
 const getTarget = (url: string) => {
+logger.debug(`>>> Entering getTarget(url=${url})`);
   try {
     return new URL(url, globalThis.location.origin).origin === globalThis.location.origin
       ? "_self"
       : "_blank";
   } catch {
+	logger.debug(`<<< Exiting getTarget(url=${url})`);
     return "_blank";
   }
 };
 
 export const ExtraLinks = ({ refetchInterval }: ExtraLinksProps) => {
+logger.debug(`>>> Entering ExtraLinks(refetchInterval=${refetchInterval})`);
   const { t: translate } = useTranslation("dag");
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const tryNumberParam = searchParams.get(SearchParamsKeys.TRY_NUMBER);
+logger.debug(`ExtraLinks(refetchInterval=${refetchInterval}): tryNumberParam → ${tryNumberParam}`);
   const tryNumber = tryNumberParam === null ? undefined : parseInt(tryNumberParam, 10);
 
   const { data } = useTaskInstanceServiceGetExtraLinks(
@@ -59,6 +64,7 @@ export const ExtraLinks = ({ refetchInterval }: ExtraLinksProps) => {
     },
   );
 
+logger.debug(`<<< Exiting ExtraLinks(refetchInterval=${refetchInterval})`);
   return data && Object.keys(data.extra_links).length > 0 ? (
     <Box py={1}>
       <Heading size="sm">{translate("extraLinks")}</Heading>

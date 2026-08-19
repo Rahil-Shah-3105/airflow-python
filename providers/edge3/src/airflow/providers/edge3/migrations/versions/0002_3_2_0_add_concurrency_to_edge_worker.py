@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "b3c4d5e6f7a8"
@@ -38,12 +40,19 @@ edge3_version = "3.2.0"
 
 
 def upgrade() -> None:
+    log.debug(">>> Entering upgrade()")
     bind = op.get_bind()
+    log.debug("upgrade(): bind → %s", bind)
     inspector = sa.inspect(bind)
     existing_columns = {col["name"] for col in inspector.get_columns("edge_worker")}
+    log.debug("upgrade(): inspector → %s", inspector)
+    log.debug("upgrade(): existing_columns → %s", existing_columns)
     if "concurrency" not in existing_columns:
+        log.debug("<<< Exiting upgrade()")
         op.add_column("edge_worker", sa.Column("concurrency", sa.Integer(), nullable=True))
 
 
 def downgrade() -> None:
+    log.debug(">>> Entering downgrade()")
+    log.debug("<<< Exiting downgrade()")
     op.drop_column("edge_worker", "concurrency")

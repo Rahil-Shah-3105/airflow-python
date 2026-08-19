@@ -22,6 +22,8 @@ from typing import Any
 
 from aiohttp import ClientResponseError, RequestInfo
 from yarl import URL
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MockAiohttpClientResponse:
@@ -50,14 +52,21 @@ class MockAiohttpClientResponse:
 
     @property
     def reason(self) -> str:
+        autoapi_log.debug(">>> Entering reason()")
         if self._reason is not None:
             return self._reason
         try:
             return HTTPStatus(self.status).phrase
         except ValueError:
+            autoapi_log.error("Exception in reason()", exc_info=True)
+            autoapi_log.debug("<<< Exiting reason()")
+            autoapi_log.debug("raise_for_status(): request_info → %s", request_info)
             return ""
 
     def raise_for_status(self) -> None:
+        autoapi_log.debug(">>> Entering raise_for_status()")
+        autoapi_log.debug("raise_for_status(self=%s): history → %s", self, history)
+        autoapi_log.debug("raise_for_status(self=%s): request_info → %s", self, request_info)
         if self.status >= HTTPStatus.BAD_REQUEST:
             raise ClientResponseError(
                 request_info=RequestInfo(url=URL(self._url), method=self._method, headers=None),  # type: ignore[arg-type]
@@ -67,6 +76,7 @@ class MockAiohttpClientResponse:
             )
 
     async def json(self, content_type: str | None = None) -> Any:
+        autoapi_log.debug(">>> Entering json(content_type=%s)", content_type)
         del content_type
         if self._payload is None:
             return {}
@@ -76,9 +86,11 @@ class MockAiohttpClientResponse:
             return json.loads(self._payload.decode())
         if isinstance(self._payload, str):
             return json.loads(self._payload)
+        autoapi_log.debug("<<< Exiting json(content_type=%s)", content_type)
         return self._payload
 
     async def text(self) -> str:
+        autoapi_log.debug(">>> Entering text()")
         if self._text_payload is not None:
             return self._text_payload
         if self._payload is None:

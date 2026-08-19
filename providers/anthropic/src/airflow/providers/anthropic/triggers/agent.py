@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.anthropic.hooks.anthropic import MAX_CONSECUTIVE_POLL_FAILURES, AnthropicHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionTrigger(BaseTrigger):
@@ -60,6 +62,7 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize AnthropicAgentSessionTrigger arguments and class path."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.anthropic.triggers.agent.AnthropicAgentSessionTrigger",
             {
@@ -71,6 +74,7 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
                 "kickoff_event_id": self.kickoff_event_id,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def on_kill(self) -> None:
         """
@@ -80,19 +84,27 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
         versions, which never call it). Closes the gap the operator's ``on_kill`` leaves
         for deferred tasks, which have released their worker slot.
         """
+        logger.debug(">>> Entering on_kill()")
         hook = AnthropicHook(conn_id=self.conn_id)
+        logger.debug("on_kill(self=%s): hook → %s", self, hook)
         try:
             await asyncio.to_thread(hook.archive_session, self.session_id)
             self.log.info("on_kill: archived Anthropic session %s", self.session_id)
         except Exception as e:
             self.log.warning("on_kill: failed to archive session %s: %s", self.session_id, e)
+            logger.debug("<<< Exiting on_kill()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll the session and yield exactly one terminal event."""
+        logger.debug(">>> Entering run()")
         hook = AnthropicHook(conn_id=self.conn_id)
+        logger.debug("run(self=%s): hook → %s", self, hook)
         consecutive_failures = 0
+        logger.debug("run(self=%s): consecutive_failures → %s", self, consecutive_failures)
         while True:
             try:
+                logger.debug("run(self=%s): kickoff_event_id → %s", self, kickoff_event_id)
+                logger.debug("run(self=%s): expect_outcome → %s", self, expect_outcome)
                 # poll_session_completion does blocking SDK HTTP calls; run off the event loop.
                 done, error_message = await asyncio.to_thread(
                     hook.poll_session_completion,
@@ -136,5 +148,6 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
                         ),
                     }
                 )
+                logger.debug("<<< Exiting run()")
                 return
             await asyncio.sleep(self.poll_interval)

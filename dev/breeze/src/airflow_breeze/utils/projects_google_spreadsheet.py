@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from googleapiclient.discovery import Resource
 
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 INTERESTING_OPSF_FIELDS = [
     "Score",
@@ -57,6 +59,8 @@ metadata_from_spreadsheet: dict[MetadataFromSpreadsheet, list[str]] = {}
 
 
 def get_project_metadata(metadata_type: MetadataFromSpreadsheet) -> list[str]:
+    logger.debug(">>> Entering get_project_metadata(metadata_type=%s)", metadata_type)
+    logger.debug("<<< Exiting get_project_metadata(metadata_type=%s)", metadata_type)
     return metadata_from_spreadsheet[metadata_type]
 
 
@@ -67,11 +71,13 @@ METADATA_RANGE_NAME = "SpreadsheetMetadata"
 
 
 def read_metadata_from_google_spreadsheet(sheets: Resource):
+    logger.debug(">>> Entering read_metadata_from_google_spreadsheet(sheets=%s)", sheets)
     console_print(
         "[info]Reading metadata from Google Spreadsheet: "
         f"https://docs.google.com/spreadsheets/d/{METADATA_SPREADSHEET_ID}"
     )
     range = sheets.values().get(spreadsheetId=METADATA_SPREADSHEET_ID, range=METADATA_RANGE_NAME).execute()
+    logger.debug("read_metadata_from_google_spreadsheet(sheets=%s): range → %s", sheets, range)
     metadata_types: list[MetadataFromSpreadsheet] = []
     for metadata_field in range["values"][0]:
         metadata_types.append(MetadataFromSpreadsheet[metadata_field])
@@ -79,19 +85,24 @@ def read_metadata_from_google_spreadsheet(sheets: Resource):
     for row in range["values"][1:]:
         for index, value_raw in enumerate(row):
             value = value_raw.strip()
+            logger.debug("read_metadata_from_google_spreadsheet(sheets=%s): value → %s", sheets, value)
             if value:
                 metadata_from_spreadsheet[metadata_types[index]].append(value)
     console_print("[success]Metadata read from Google Spreadsheet.")
+    logger.debug("<<< Exiting read_metadata_from_google_spreadsheet(sheets=%s)", sheets)
 
 
 def authorize_google_spreadsheets(json_credentials_file: Path, token_path: Path) -> Resource:
+    logger.debug(">>> Entering authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>)")
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
     from googleapiclient.discovery import build
 
     SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+    logger.debug("authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>): SCOPES → %s", SCOPES)
     creds = None
+    logger.debug("authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>): creds → %s", creds)
     if token_path.exists():
         creds = Credentials.from_authorized_user_file(token_path.as_posix(), SCOPES)
     if not creds or not creds.valid:
@@ -99,17 +110,26 @@ def authorize_google_spreadsheets(json_credentials_file: Path, token_path: Path)
             creds.refresh(Request())
         else:
             flow = InstalledAppFlow.from_client_secrets_file(json_credentials_file.as_posix(), SCOPES)
+            logger.debug("authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>): flow → %s", flow)
             creds = flow.run_local_server(port=0)
             # Save the credentials for the next run
         token_path.write_text(creds.to_json())
     service = build("sheets", "v4", credentials=creds)
+    logger.debug("authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>): service → %s", service)
     sheets = service.spreadsheets()
+    logger.debug("authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>): sheets → %s", sheets)
+    logger.debug("<<< Exiting authorize_google_spreadsheets(json_credentials_file=<redacted>,token_path=<redacted>)")
     return sheets
 
 
 def get_sheets(json_credentials_file: Path) -> Resource:
+    logger.debug(">>> Entering get_sheets(json_credentials_file=<redacted>)")
     token_path = Path.home() / ".config" / "gsheet" / "token.json"
     sheets = authorize_google_spreadsheets(json_credentials_file, token_path)
+    logger.debug("get_sheets(json_credentials_file=<redacted>): token_path → <redacted>")
+    logger.debug("get_sheets(json_credentials_file=<redacted>): token_path → %s", token_path)
+    logger.debug("get_sheets(json_credentials_file=<redacted>): sheets → %s", sheets)
+    logger.debug("<<< Exiting get_sheets(json_credentials_file=<redacted>)")
     return sheets
 
 
@@ -180,17 +200,23 @@ def update_opsf_detailed_comments(
 
 
 def calculate_range(num_columns: int, row: int) -> str:
+    logger.debug(">>> Entering calculate_range(num_columns=%s,row=%s)", num_columns, row)
     # Generate column letters
     columns = list(string.ascii_uppercase)
+    logger.debug("calculate_range(num_columns=%s,row=%s): columns → %s", num_columns, row, columns)
     if num_columns > 26:
         columns += [f"{a}{b}" for a in string.ascii_uppercase for b in string.ascii_uppercase]
 
     # Calculate the range
     end_column = columns[num_columns - 1]
+    logger.debug("calculate_range(num_columns=%s,row=%s): end_column → %s", num_columns, row, end_column)
+    logger.debug("<<< Exiting calculate_range(num_columns=%s,row=%s)", num_columns, row)
     return f"A{row}:{end_column}{row}"
 
 
 def convert_sbom_dict_to_spreadsheet_data(headers: list[str], value_dict: dict[str, Any]):
+    logger.debug(">>> Entering convert_sbom_dict_to_spreadsheet_data(headers=%s,value_dict=%s)", headers, value_dict)
+    logger.debug("<<< Exiting convert_sbom_dict_to_spreadsheet_data(headers=%s,value_dict=%s)", headers, value_dict)
     return [value_dict.get(header, "") for header in headers]
 
 
@@ -236,8 +262,10 @@ def update_field_values(
 
 
 def simplify_field_names(fieldname: str):
+    logger.debug(">>> Entering simplify_field_names(fieldname=%s)", fieldname)
     if fieldname.startswith("OPSF-"):
         return fieldname[5:]
+    logger.debug("<<< Exiting simplify_field_names(fieldname=%s)", fieldname)
     return fieldname
 
 

@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Literal
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @dataclass(frozen=True, order=True)
@@ -113,9 +115,13 @@ class DagDependency:
     @property
     def node_id(self):
         """Node ID for graph rendering."""
+        autoapi_log.debug(">>> Entering node_id()")
+        autoapi_log.debug("node_id(): val → %s", val)
+        autoapi_log.debug("node_id(self=%s): val → %s", self, val)
         val = f"{self.dependency_type}"
         if self.dependency_type not in ("asset", "asset-alias", "asset-name-ref", "asset-uri-ref"):
             val = f"{val}:{self.source}:{self.target}"
         if self.dependency_id:
             val = f"{val}:{self.dependency_id}"
+        autoapi_log.debug("<<< Exiting node_id()")
         return val

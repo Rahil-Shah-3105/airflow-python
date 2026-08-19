@@ -34,6 +34,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigtableTableReplicationCompletedSensor(BaseSensorOperator, BigtableValidationMixin):
@@ -91,23 +92,31 @@ class BigtableTableReplicationCompletedSensor(BaseSensorOperator, BigtableValida
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "instance_id": self.instance_id,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = BigtableHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         instance = hook.get_instance(project_id=self.project_id, instance_id=self.instance_id)
+        log.debug("poke(self=%s,context=%s): instance → %s", self, context, instance)
         if not instance:
             self.log.info("Dependency: instance '%s' does not exist.", self.instance_id)
             return False
 
         try:
             cluster_states = hook.get_cluster_states_for_table(instance=instance, table_id=self.table_id)
+            log.debug("poke(self=%s,context=%s): cluster_states → %s", self, context, cluster_states)
         except google.api_core.exceptions.NotFound:
             self.log.info(
                 "Dependency: table '%s' does not exist in instance '%s'.", self.table_id, self.instance_id
@@ -115,8 +124,10 @@ class BigtableTableReplicationCompletedSensor(BaseSensorOperator, BigtableValida
             return False
 
         ready_state = ClusterState(enums.Table.ReplicationState.READY)
+        log.debug("poke(self=%s,context=%s): ready_state → %s", self, context, ready_state)
 
         is_table_replicated = True
+        log.debug("poke(self=%s,context=%s): is_table_replicated → %s", self, context, is_table_replicated)
         for cluster_id in cluster_states.keys():
             if cluster_states[cluster_id] != ready_state:
                 self.log.info("Table '%s' is not yet replicated on cluster '%s'.", self.table_id, cluster_id)
@@ -127,4 +138,5 @@ class BigtableTableReplicationCompletedSensor(BaseSensorOperator, BigtableValida
 
         self.log.info("Table '%s' is replicated.", self.table_id)
         BigtableTablesLink.persist(context=context)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return True

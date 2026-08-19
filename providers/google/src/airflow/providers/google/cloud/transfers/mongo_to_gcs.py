@@ -32,6 +32,7 @@ from bson.decimal128 import Decimal128
 
 from airflow.providers.google.cloud.transfers.sql_to_gcs import BaseSQLToGCSOperator
 from airflow.providers.mongo.hooks.mongo import MongoHook
+log = structlog.get_logger(__name__)
 
 
 class _MongoCursorAdapter:
@@ -50,12 +51,18 @@ class _MongoCursorAdapter:
     """
 
     def __init__(self, cursor: Any) -> None:
+        log.debug(">>> Entering __init__(cursor=%s)", cursor)
+        log.debug("__init__(cursor=%s): self._first → %s", cursor, self._first)
         self._cursor = iter(cursor)
+        log.debug("__init__(cursor=%s): self._cursor → %s", cursor, self._cursor)
         self._first: dict | None = None
         self._description: list[tuple] = []
         try:
+            log.debug("__init__(self=%s,cursor=%s): self._description → %s", self, cursor, self._description)
             self._first = next(self._cursor)
         except StopIteration:
+            log.error("Exception in __init__(cursor=%s)", cursor, exc_info=True)
+            log.debug("<<< Exiting __init__(cursor=%s)", cursor)
             return
         self._description = [
             (name, type(value), None, None, None, None, True) for name, value in self._first.items()
@@ -63,10 +70,15 @@ class _MongoCursorAdapter:
 
     @property
     def description(self) -> list[tuple]:
+        log.debug(">>> Entering description()")
+        log.debug("<<< Exiting description()")
         return self._description
 
     def __iter__(self) -> Iterator[tuple]:
+        log.debug(">>> Entering __iter__()")
         if self._first is None:
+            log.debug("<<< Exiting __iter__()")
+            log.debug("__iter__(self=%s): names → %s", self, names)
             return
         names = [d[0] for d in self._description]
         yield tuple(self._first.get(n) for n in names)
@@ -164,15 +176,20 @@ class MongoToGCSOperator(BaseSQLToGCSOperator):
 
     @cached_property
     def db_hook(self) -> MongoHook:
+        log.debug(">>> Entering db_hook()")
+        log.debug("<<< Exiting db_hook()")
         return MongoHook(mongo_conn_id=self.mongo_conn_id)
 
     def query(self) -> _MongoCursorAdapter:
         """Execute the configured find/aggregate and return a DB-API style cursor."""
+        log.debug(">>> Entering query()")
         coll = self.db_hook.get_conn()[self.mongo_db][self.mongo_collection]
+        log.debug("query(self=%s): coll → %s", self, coll)
         cursor: Any
         if isinstance(self.mongo_query, list):
             self.log.info("Executing aggregate: %s", self.mongo_query)
             cursor = coll.aggregate(self.mongo_query, allowDiskUse=self.allow_disk_use)
+            log.debug("query(self=%s): cursor → %s", self, cursor)
         else:
             self.log.info(
                 "Executing find: filter=%s projection=%s",
@@ -180,14 +197,17 @@ class MongoToGCSOperator(BaseSQLToGCSOperator):
                 self.mongo_projection,
             )
             cursor = coll.find(self.mongo_query, projection=self.mongo_projection)
+        log.debug("<<< Exiting query()")
         return _MongoCursorAdapter(cursor)
 
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.debug(">>> Entering field_to_bigquery(field=%s)", field)
         return {
             "name": field[0],
             "type": self.type_map.get(field[1], "STRING"),
             "mode": "NULLABLE",
         }
+        log.debug("<<< Exiting field_to_bigquery(field=%s)", field)
 
     def convert_type(self, value: Any, schema_type: str | None, **kwargs: Any) -> Any:
         """
@@ -202,6 +222,7 @@ class MongoToGCSOperator(BaseSQLToGCSOperator):
           combined ``datetime`` string.
         * ``list`` / ``dict`` / ``tuple`` -> JSON string.
         """
+        log.debug(">>> Entering convert_type(value=%s,schema_type=%s)", value, schema_type)
         if value is None:
             return value
         if isinstance(value, ObjectId):

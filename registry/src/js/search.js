@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -38,8 +39,10 @@
   }
 
   function escapeHtml(str) {
+	logger.debug(`>>> Entering escapeHtml(str=${str})`);
     const div = document.createElement('div');
     div.appendChild(document.createTextNode(str));
+	logger.debug(`<<< Exiting escapeHtml(str=${str})`);
     return div.innerHTML;
   }
 
@@ -50,14 +53,17 @@
   const filterTabs = document.querySelectorAll('#search-modal nav button');
 
   async function initPagefind() {
+	logger.debug('>>> Entering initPagefind()');
     if (pagefind === null) {
       const base = window.__REGISTRY_BASE__ || '/';
       pagefind = await import(base + 'pagefind/pagefind.js');
     }
+	logger.debug('<<< Exiting initPagefind()');
     return pagefind;
   }
 
   async function performSearch(query) {
+	logger.debug(`>>> Entering performSearch(query=${query})`);
     const pf = await initPagefind();
 
     if (!query.trim()) {
@@ -73,10 +79,12 @@
 
     const results = await Promise.all(search.results.map(r => r.data()));
 
+	logger.debug(`<<< Exiting performSearch(query=${query})`);
     return results;
   }
 
   function renderResults(results, resetSelection) {
+	logger.debug(`>>> Entering renderResults(results=${results},resetSelection=${resetSelection})`);
     currentResults = results;
     if (resetSelection) {
       selectedIndex = 0;
@@ -137,9 +145,11 @@
     if (selected) {
       selected.scrollIntoView({ block: 'nearest' });
     }
+	logger.debug(`<<< Exiting renderResults(results=${results},resetSelection=${resetSelection})`);
   }
 
   function updateCountsFromResults(results) {
+	logger.debug(`>>> Entering updateCountsFromResults(results=${results})`);
     let providerCount = 0;
     let moduleCount = 0;
 
@@ -154,14 +164,17 @@
 
     document.getElementById('provider-count').textContent = providerCount;
     document.getElementById('module-count').textContent = moduleCount;
+	logger.debug(`<<< Exiting updateCountsFromResults(results=${results})`);
   }
 
   async function initializeCounts() {
+	logger.debug('>>> Entering initializeCounts()');
     const pf = await initPagefind();
     const providerSearch = await pf.search('', { filters: { type: ['provider'] } });
     const moduleSearch = await pf.search('', { filters: { type: ['module'] } });
     document.getElementById('provider-count').textContent = providerSearch.results.length;
     document.getElementById('module-count').textContent = moduleSearch.results.length;
+	logger.debug('<<< Exiting initializeCounts()');
   }
 
   input.addEventListener('input', async (e) => {
@@ -218,6 +231,7 @@
   });
 
   function openModal() {
+	logger.debug('>>> Entering openModal()');
     modal.classList.add('active');
     input.value = '';
     input.focus();
@@ -233,13 +247,16 @@
     `;
 
     initializeCounts();
+	logger.debug('<<< Exiting openModal()');
   }
 
   function closeModal() {
+	logger.debug('>>> Entering closeModal()');
     modal.classList.remove('active');
     input.value = '';
     currentResults = [];
     selectedIndex = 0;
+	logger.debug('<<< Exiting closeModal()');
   }
 
   document.addEventListener('keydown', (e) => {

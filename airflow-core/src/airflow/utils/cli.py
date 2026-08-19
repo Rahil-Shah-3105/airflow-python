@@ -51,15 +51,18 @@ logger = logging.getLogger(__name__)
 
 
 def _check_cli_args(args):
+    logger.debug(">>> Entering _check_cli_args(args=%s)", args)
     if not args:
         raise ValueError("Args should be set")
     if not isinstance(args[0], Namespace):
         raise ValueError(
             f"1st positional argument should be argparse.Namespace instance, but is {type(args[0])}"
         )
+        logger.debug("<<< Exiting _check_cli_args(args=%s)", args)
 
 
 def action_cli(func=None, check_db=True):
+    logger.debug(">>> Entering action_cli(func=%s,check_db=%s)", func, check_db)
     def action_logging(f: T) -> T:
         """
         Decorate function to execute function at the same time submitting action_logging but in CLI context.
@@ -82,7 +85,9 @@ def action_cli(func=None, check_db=True):
         :param f: function instance
         :return: wrapped function
         """
+        logger.debug(">>> Entering action_logging(f=%s)", f)
 
+        logger.error("Exception in action_logging(f=%s)", f, exc_info=True)
         @functools.wraps(f)
         def wrapper(*args, **kwargs):
             """
@@ -92,15 +97,20 @@ def action_cli(func=None, check_db=True):
                 at 1st positional argument
             :param kwargs: A passthrough keyword argument
             """
+            logger.debug(">>> Entering wrapper()")
             _check_cli_args(args)
             metrics = _build_metrics(f.__name__, args[0])
+            logger.debug("wrapper(): metrics → %s", metrics)
             cli_action_loggers.on_pre_execution(**metrics)
             verbose = getattr(args[0], "verbose", False)
+            logger.debug("wrapper(): verbose → %s", verbose)
             root_logger = logging.getLogger()
+            logger.debug("wrapper(): root_logger → %s", root_logger)
             if verbose:
                 root_logger.setLevel(logging.DEBUG)
                 for handler in root_logger.handlers:
                     handler.setLevel(logging.DEBUG)
+                    logger.debug("wrapper(): handler → %s", handler)
             try:
                 # Check and run migrations if necessary
                 if check_db:
@@ -112,6 +122,7 @@ def action_cli(func=None, check_db=True):
                     synchronize_log_template()
                     # Set server context so validation logic (e.g. DagBundlesManager) runs correctly
                     original_ctx = os.environ.pop("_AIRFLOW_PROCESS_CONTEXT", None)
+                    logger.debug("wrapper(): original_ctx → %s", original_ctx)
                     try:
                         os.environ["_AIRFLOW_PROCESS_CONTEXT"] = "server"
                         return f(*args, **kwargs)
@@ -121,8 +132,10 @@ def action_cli(func=None, check_db=True):
                         else:
                             os.environ["_AIRFLOW_PROCESS_CONTEXT"] = original_ctx
                 else:
+                    logger.debug("<<< Exiting wrapper()")
                     return f(*args, **kwargs)
             except Exception as e:
+                logger.error("Exception in wrapper(): %s", str(e), exc_info=True)
                 metrics["error"] = e
                 raise
             finally:
@@ -148,16 +161,24 @@ def _build_metrics(func_name, namespace):
     :param namespace: Namespace instance from argparse
     :return: dict with metrics
     """
+    logger.debug(">>> Entering _build_metrics(func_name=%s,namespace=%s)", func_name, namespace)
     from airflow._shared.secrets_masker import _secrets_masker
 
     sub_commands_to_check_for_sensitive_fields = {"users", "connections"}
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): sub_commands_to_check_for_sensitive_fields → %s", func_name, namespace, sub_commands_to_check_for_sensitive_fields)
     sub_commands_to_check_for_sensitive_key = {"variables"}
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): sub_commands_to_check_for_sensitive_key → %s", func_name, namespace, sub_commands_to_check_for_sensitive_key)
     sensitive_fields = {"-p", "--password", "--conn-password"}
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): sensitive_fields → %s", func_name, namespace, sensitive_fields)
     full_command = list(sys.argv)
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): full_command → %s", func_name, namespace, full_command)
     sub_command = full_command[1] if len(full_command) > 1 else None
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): sub_command → %s", func_name, namespace, sub_command)
     # For cases when value under sub_commands_to_check_for_sensitive_key have sensitive info
     if sub_command in sub_commands_to_check_for_sensitive_key:
+        logger.warning("_build_metrics(func_name=%s,namespace=%s): key → %s", func_name, namespace, key)
         key = full_command[-2] if len(full_command) > 3 else None
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): key → %s", func_name, namespace, key)
         if key and _secrets_masker().should_hide_value_for_key(key):
             # Mask the sensitive value since key contain sensitive keyword
             full_command[-1] = "*" * 8
@@ -177,7 +198,9 @@ def _build_metrics(func_name, namespace):
         import json
 
         json_index = full_command.index("--conn-json") + 1
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): json_index → %s", func_name, namespace, json_index)
         conn_json = json.loads(full_command[json_index])
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): conn_json → %s", func_name, namespace, conn_json)
         for k in conn_json:
             if k and _secrets_masker().should_hide_value_for_key(k):
                 conn_json[k] = "*" * 8
@@ -187,9 +210,15 @@ def _build_metrics(func_name, namespace):
         from urllib.parse import urlparse, urlunparse
 
         uri_index = full_command.index("--conn-uri") + 1
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): uri_index → %s", func_name, namespace, uri_index)
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): password → <redacted>", func_name, namespace)
+        logger.warning("_build_metrics(func_name=%s,namespace=%s): password → %s", func_name, namespace, password)
         conn_uri = full_command[uri_index]
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): conn_uri → %s", func_name, namespace, conn_uri)
         parsed_uri = urlparse(conn_uri)
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): parsed_uri → %s", func_name, namespace, parsed_uri)
         netloc = parsed_uri.netloc
+        logger.debug("_build_metrics(func_name=%s,namespace=%s): netloc → %s", func_name, namespace, netloc)
         if parsed_uri.password:
             password = "*" * 8
             netloc = f"{parsed_uri.username}:{password}@{parsed_uri.hostname}"
@@ -219,38 +248,47 @@ def _build_metrics(func_name, namespace):
             f"namespace argument should be argparse.Namespace instance, but is {type(namespace)}"
         )
     tmp_dic = vars(namespace)
+    logger.debug("_build_metrics(func_name=%s,namespace=%s): tmp_dic → %s", func_name, namespace, tmp_dic)
     metrics["dag_id"] = tmp_dic.get("dag_id")
     metrics["task_id"] = tmp_dic.get("task_id")
     metrics["logical_date"] = tmp_dic.get("logical_date")
     metrics["host_name"] = socket.gethostname()
 
+    logger.debug("<<< Exiting _build_metrics(func_name=%s,namespace=%s)", func_name, namespace)
     return metrics
 
 
 def process_subdir(subdir: str | None):
     """Expand path to absolute by replacing 'DAGS_FOLDER', '~', '.', etc."""
+    logger.debug(">>> Entering process_subdir(subdir=%s)", subdir)
     if subdir:
         if not settings.DAGS_FOLDER:
             raise ValueError("DAGS_FOLDER variable in settings should be filled.")
         subdir = subdir.replace("DAGS_FOLDER", settings.DAGS_FOLDER)
         subdir = os.path.abspath(os.path.expanduser(subdir))
+        logger.debug("process_subdir(subdir=%s): subdir → %s", subdir, subdir)
+    logger.debug("<<< Exiting process_subdir(subdir=%s)", subdir)
     return subdir
 
 
 def get_dag_by_file_location(dag_id: str):
     """Return DAG of a given dag_id by looking up file location."""
+    logger.debug(">>> Entering get_dag_by_file_location(dag_id=%s)", dag_id)
     # TODO: AIP-66 - investigate more, can we use serdag?
     from airflow.dag_processing.dagbag import DagBag
     from airflow.models import DagModel
 
     # Benefit is that logging from other dags in dagbag will not appear
     dag_model = DagModel.get_current(dag_id)
+    logger.debug("get_dag_by_file_location(dag_id=%s): dag_model → %s", dag_id, dag_model)
     if dag_model is None:
         raise AirflowException(
             f"Dag {dag_id!r} could not be found; either it does not exist or it failed to parse."
         )
     # This method is called only when we explicitly do not have a bundle name
     dagbag = DagBag(dag_folder=dag_model.fileloc)
+    logger.debug("get_dag_by_file_location(dag_id=%s): dagbag → %s", dag_id, dagbag)
+    logger.debug("<<< Exiting get_dag_by_file_location(dag_id=%s)", dag_id)
     return dagbag.dags[dag_id]
 
 
@@ -268,10 +306,13 @@ def _search_for_dag_file(val: str | None) -> str | None:
     And if the paths are different between worker and dag processor / scheduler, then we won't find
     the dag at the given location.
     """
+    logger.debug(">>> Entering _search_for_dag_file(val=%s)", val)
     if val and Path(val).suffix in (".zip", ".py"):
         matches = list(Path(settings.DAGS_FOLDER).rglob(Path(val).name))
+        logger.debug("_search_for_dag_file(val=%s): matches → %s", val, matches)
         if len(matches) == 1:
             return matches[0].as_posix()
+    logger.debug("<<< Exiting _search_for_dag_file(val=%s)", val)
     return None
 
 

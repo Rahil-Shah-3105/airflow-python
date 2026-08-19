@@ -33,6 +33,7 @@ from airflow.providers.microsoft.winrm.triggers.winrm import WinRMCommandOutputT
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+logger = logging.getLogger(__name__)
 
 # Hide the following error message in urllib3 when making WinRM connections:
 # requests.packages.urllib3.exceptions.HeaderParsingError: [StartBoundaryNotFoundDefect(),
@@ -115,6 +116,7 @@ class WinRMOperator(BaseOperator):
 
     @property
     def hook(self) -> WinRMHook:
+        logger.debug(">>> Entering hook()")
         if not self.winrm_hook:
             if self.ssh_conn_id:
                 self.log.info("Hook not found, creating...")
@@ -122,9 +124,18 @@ class WinRMOperator(BaseOperator):
             else:
                 raise AirflowException("Cannot operate without winrm_hook.")
 
+        logger.debug("<<< Exiting hook()")
         return self.winrm_hook
 
     def execute(self, context: Context) -> list | str:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): return_output → %s", self, context, return_output)
+        logger.debug("execute(self=%s,context=%s): command_id → %s", self, context, command_id)
+        logger.debug("execute(self=%s,context=%s): shell_id → %s", self, context, shell_id)
+        logger.debug("execute(self=%s,context=%s): ssh_conn_id → %s", self, context, ssh_conn_id)
+        logger.debug("execute(self=%s,context=%s): working_directory → %s", self, context, working_directory)
+        logger.debug("execute(self=%s,context=%s): ps_path → %s", self, context, ps_path)
+        logger.debug("execute(self=%s,context=%s): command → %s", self, context, command)
         if not self.command:
             raise AirflowException("No command specified so nothing to execute here.")
 
@@ -137,6 +148,9 @@ class WinRMOperator(BaseOperator):
                 ps_path=self.ps_path,
                 working_directory=self.working_directory,
             )
+            logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+            logger.debug("execute(self=%s,context=%s): max_output_chunks → %s", self, context, max_output_chunks)
+            logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
             return self.defer(
                 trigger=WinRMCommandOutputTrigger(
                     ssh_conn_id=self.hook.ssh_conn_id,
@@ -157,14 +171,19 @@ class WinRMOperator(BaseOperator):
             return_output=self.do_xcom_push,
             working_directory=self.working_directory,
         )
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self.evaluate_result(return_code, stdout_buffer, stderr_buffer)
 
     def validate_return_code(self, return_code: int | None) -> bool:
+        logger.debug(">>> Entering validate_return_code(return_code=%s)", return_code)
         if return_code is not None:
             if isinstance(self.expected_return_code, int):
                 return return_code == self.expected_return_code
             if isinstance(self.expected_return_code, list) or isinstance(self.expected_return_code, range):
                 return return_code in self.expected_return_code
+        logger.debug("<<< Exiting validate_return_code(return_code=%s)", return_code)
         return False
 
     def evaluate_result(
@@ -194,15 +213,18 @@ class WinRMOperator(BaseOperator):
         raise AirflowException(error_msg)
 
     def _decode(self, output: str) -> bytes:
+        logger.debug(">>> Entering _decode(output=%s)", output)
         # The trigger emits base64 text which MUST be ASCII. Encode to ASCII
         # bytes before decoding. Provide a clear error if the string contains
         # non-ASCII characters so users can diagnose mismatched encodings.
         try:
             if isinstance(output, str):
                 output_bytes = output.encode("ascii")
+                logger.debug("_decode(self=%s,output=%s): output_bytes → %s", self, output, output_bytes)
             else:
                 output_bytes = output
         except UnicodeEncodeError as e:
+            logger.error("Exception in _decode(output=%s): %s", output, str(e), exc_info=True)
             raise AirflowException(
                 "Failed to decode base64 output from trigger: base64 text contains non-ASCII characters. "
                 "This likely means the trigger encoded the base64 text using the wrong text encoding."
@@ -210,12 +232,15 @@ class WinRMOperator(BaseOperator):
 
         try:
             decoded_output = base64.standard_b64decode(output_bytes)
+            logger.debug("_decode(self=%s,output=%s): decoded_output → %s", self, output, decoded_output)
+            logger.debug("_decode(output=%s): decoded_output → %s", output, decoded_output)
         except Exception as e:
             raise AirflowException(
                 f"Failed to base64-decode trigger output: {e}. Ensure the trigger returns ASCII base64 strings."
             ) from e
 
         self.hook.log_output(decoded_output, output_encoding=self.output_encoding)
+        logger.debug("<<< Exiting _decode(output=%s)", output)
         return decoded_output
 
     def execute_complete(

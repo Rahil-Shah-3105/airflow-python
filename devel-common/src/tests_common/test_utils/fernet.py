@@ -19,9 +19,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def generate_fernet_key_string(string_key: str = "AIRFLOW_INTEGRATION_TEST") -> str:
     """Generate always the same Fernet key value as a URL-safe base64-encoded 32-byte key."""
+    autoapi_log.debug(">>> Entering generate_fernet_key_string(string_key=%s)", string_key)
+    autoapi_log.debug("generate_fernet_key_string(string_key=%s): raw → %s", string_key, raw)
     raw = hashlib.sha256(string_key.encode()).digest()  # 32 bytes
+    autoapi_log.debug("<<< Exiting generate_fernet_key_string(string_key=%s)", string_key)
     return base64.urlsafe_b64encode(raw).decode()

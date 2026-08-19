@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     import paramiko
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToSFTPOperator(BaseOperator):
@@ -104,7 +106,10 @@ class S3ToSFTPOperator(BaseOperator):
     @staticmethod
     def get_s3_key(s3_key: str) -> str:
         """Parse the correct format for S3 keys regardless of how the S3 url is passed."""
+        log.debug(">>> Entering get_s3_key(s3_key=%s)", s3_key)
         parsed_s3_key = urlsplit(s3_key)
+        log.debug("get_s3_key(s3_key=%s): parsed_s3_key → %s", s3_key, parsed_s3_key)
+        log.debug("<<< Exiting get_s3_key(s3_key=%s)", s3_key)
         return parsed_s3_key.path.lstrip("/")
 
     def _download_from_s3(
@@ -125,20 +130,27 @@ class S3ToSFTPOperator(BaseOperator):
             sftp_client.put(f.name, sftp_path, confirm=self.confirm)
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.s3_key = self.get_s3_key(self.s3_key)
 
         # SSHHook will handle a None/"" sftp_remote_host
         ssh_hook = SSHHook(ssh_conn_id=self.sftp_conn_id, remote_host=self.sftp_remote_host)
+        log.debug("execute(self=%s,context=%s): ssh_hook → %s", self, context, ssh_hook)
         s3_hook = S3Hook(self.aws_conn_id)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         sftp_client = ssh_hook.get_conn().open_sftp()
+        log.debug("execute(self=%s,context=%s): sftp_client → %s", self, context, sftp_client)
 
         if self.s3_filenames:
             if isinstance(self.s3_filenames, str):
                 self.log.info("Getting files in s3://%s/%s", self.s3_bucket, self.s3_key)
                 all_keys = s3_hook.list_keys(bucket_name=self.s3_bucket, prefix=self.s3_key) or []
+                log.debug("execute(self=%s,context=%s): all_keys → %s", self, context, all_keys)
                 filenames = [k[len(self.s3_key) :] for k in all_keys]
+                log.debug("execute(self=%s,context=%s): filenames → %s", self, context, filenames)
                 if self.s3_filenames == "*":
                     files = filenames
+                    log.debug("execute(self=%s,context=%s): files → %s", self, context, files)
                 else:
                     s3_prefix: str = self.s3_filenames
                     files = [f for f in filenames if s3_prefix in f]
@@ -147,6 +159,7 @@ class S3ToSFTPOperator(BaseOperator):
                     self.log.info("Moving file %s", file)
                     if self.sftp_filenames and isinstance(self.sftp_filenames, str):
                         sftp_filename = file.replace(self.s3_filenames, self.sftp_filenames)
+                        log.debug("execute(self=%s,context=%s): sftp_filename → %s", self, context, sftp_filename)
                     else:
                         sftp_filename = file
                     self._download_from_s3(
@@ -173,4 +186,5 @@ class S3ToSFTPOperator(BaseOperator):
                             self.sftp_path + s3_file,
                         )
         else:
+            log.debug("<<< Exiting execute(context=%s)", context)
             self._download_from_s3(sftp_client, s3_hook, self.s3_key, self.sftp_path)

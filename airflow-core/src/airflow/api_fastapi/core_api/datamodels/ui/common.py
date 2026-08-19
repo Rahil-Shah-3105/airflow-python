@@ -28,6 +28,8 @@ from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.api_fastapi.core_api.datamodels.dag_versions import DagVersionResponse
 from airflow.utils.state import DagRunState
 from airflow.utils.types import DagRunType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseEdgeResponse(BaseModel):
@@ -75,8 +77,10 @@ class GridNodeResponse(BaseModel):
     @classmethod
     def get_doc_md(cls, doc_md: str | None) -> str | None:
         """Clean indentation in doc md."""
+        autoapi_log.debug(">>> Entering get_doc_md(doc_md=%s)", doc_md)
         if doc_md is None:
             return None
+        autoapi_log.debug("<<< Exiting get_doc_md(doc_md=%s)", doc_md)
         return inspect.cleandoc(doc_md)
 
 
@@ -97,9 +101,13 @@ class GridRunsResponse(BaseModel):
 
     @computed_field
     def duration(self) -> float:
+        autoapi_log.debug(">>> Entering duration()")
+        autoapi_log.debug("duration(): end_date → %s", end_date)
+        autoapi_log.debug("duration(self=%s): end_date → %s", self, end_date)
         if self.start_date:
             end_date = self.end_date or timezone.utcnow()
             return (end_date - self.start_date).total_seconds()
+        autoapi_log.debug("<<< Exiting duration()")
         return 0
 
 

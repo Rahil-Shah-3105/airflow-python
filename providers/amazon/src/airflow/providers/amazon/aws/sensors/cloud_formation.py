@@ -28,6 +28,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class CloudFormationCreateStackSensor(AwsBaseSensor[CloudFormationHook]):
@@ -57,13 +59,19 @@ class CloudFormationCreateStackSensor(AwsBaseSensor[CloudFormationHook]):
 
     def __init__(self, *, stack_name, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(stack_name=%s)", stack_name)
         self.stack_name = stack_name
+        log.debug("__init__(self=%s,stack_name=%s): self.stack_name → %s", self, stack_name, self.stack_name)
+        log.debug("<<< Exiting __init__(stack_name=%s)", stack_name)
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         stack_status = self.hook.get_stack_status(self.stack_name)
+        log.debug("poke(context=%s): stack_status → %s", context, stack_status)
         if stack_status == "CREATE_COMPLETE":
             return True
         if stack_status in ("CREATE_IN_PROGRESS", None):
+            log.debug("<<< Exiting poke(context=%s)", context)
             return False
 
         raise ValueError(f"Stack {self.stack_name} in bad state: {stack_status}")

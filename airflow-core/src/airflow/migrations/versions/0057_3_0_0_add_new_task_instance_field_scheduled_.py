@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "33b04e4bfa19"
@@ -42,17 +44,23 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply add new task_instance field scheduled_dttm."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("scheduled_dttm", UtcDateTime(timezone=True), nullable=True))
 
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
         batch_op.add_column(sa.Column("scheduled_dttm", UtcDateTime(timezone=True), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add new task_instance field scheduled_dttm."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("task_instance_history", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("scheduled_dttm")
 
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("scheduled_dttm")

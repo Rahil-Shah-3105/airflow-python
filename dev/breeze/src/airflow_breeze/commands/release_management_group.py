@@ -19,6 +19,8 @@ from __future__ import annotations
 import click
 
 from airflow_breeze.utils.click_utils import BreezeGroup
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
@@ -27,4 +29,6 @@ from airflow_breeze.utils.click_utils import BreezeGroup
     help="Tools that release managers can use to prepare and manage Airflow releases",
 )
 def release_management_group():
+    logger.debug(">>> Entering release_management_group()")
+    logger.debug("<<< Exiting release_management_group()")
     pass

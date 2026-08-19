@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchSensor(BaseSensorOperator):
@@ -80,10 +82,17 @@ class AnthropicBatchSensor(BaseSensorOperator):
     @cached_property
     def hook(self) -> AnthropicHook:
         """Return an instance of the AnthropicHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AnthropicHook(conn_id=self.conn_id)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): batch_id → %s", self, context, batch_id)
+        logger.debug("poke(self=%s,context=%s): counts → %s", self, context, counts)
         batch = self.hook.get_batch(self.batch_id)
+        logger.debug("poke(context=%s): batch → %s", context, batch)
+        logger.debug("poke(self=%s,context=%s): batch → %s", self, context, batch)
         if BatchStatus.is_in_progress(batch.processing_status):
             return False
         counts = batch.request_counts
@@ -95,10 +104,13 @@ class AnthropicBatchSensor(BaseSensorOperator):
             succeeded=counts.succeeded,
             fail_on_partial_error=self.fail_on_partial_error,
         )
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return True
 
     def execute(self, context: Context) -> None:
         if self.deferrable:
+            logger.debug(">>> Entering execute(context=%s)", context)
+            logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
             self.defer(
                 timeout=timedelta(seconds=self.timeout),
                 trigger=AnthropicBatchTrigger(
@@ -110,6 +122,9 @@ class AnthropicBatchSensor(BaseSensorOperator):
                 method_name="execute_complete",
             )
         super().execute(context)
+        logger.debug("execute(context=%s): timeout → %s", context, timeout)
+        logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         event = validate_execute_complete_event(event)

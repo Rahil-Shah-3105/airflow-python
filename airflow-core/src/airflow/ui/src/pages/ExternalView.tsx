@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,6 +29,7 @@ import { Iframe } from "./Iframe";
 import { ReactPlugin } from "./ReactPlugin";
 
 export const ExternalView = () => {
+logger.debug('>>> Entering ExternalView()');
   const { t: translate } = useTranslation();
   const { page } = useParams();
   const { data: pluginData, isLoading } = usePluginServiceGetPlugins();
@@ -77,6 +79,7 @@ export const ExternalView = () => {
   }
 
   if (reactApp) {
+logger.debug('<<< Exiting ExternalView()');
     return (
       <Box
         flexGrow={1}

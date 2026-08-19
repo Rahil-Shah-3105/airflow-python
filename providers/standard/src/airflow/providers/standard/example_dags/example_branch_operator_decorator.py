@@ -33,6 +33,8 @@ import pendulum
 from airflow.providers.common.compat.sdk import TriggerRule
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import DAG, Label, task
+import logging
+log = logging.getLogger(__name__)
 
 PATH_TO_PYTHON_BINARY = sys.executable
 
@@ -52,6 +54,8 @@ with DAG(
     # [START howto_operator_branch_python]
     @task.branch()
     def branching(choices: list[str]) -> str:
+        log.debug(">>> Entering branching(choices=%s)", choices)
+        log.debug("<<< Exiting branching(choices=%s)", choices)
         return f"branch_{random.choice(choices)}"
 
     # [END howto_operator_branch_python]
@@ -66,7 +70,9 @@ with DAG(
 
         @task(task_id=f"branch_{option}")
         def some_task():
+            log.debug(">>> Entering some_task()")
             print("doing something in Python")
+            log.debug("<<< Exiting some_task()")
 
         t = some_task()
         empty = EmptyOperator(task_id=f"follow_{option}")
@@ -79,8 +85,10 @@ with DAG(
     # [START howto_operator_branch_ext_py]
     @task.branch_external_python(python=PATH_TO_PYTHON_BINARY)
     def branching_ext_python(choices) -> str:
+        log.debug(">>> Entering branching_ext_python(choices=%s)", choices)
         import random
 
+        log.debug("<<< Exiting branching_ext_python(choices=%s)", choices)
         return f"ext_py_{random.choice(choices)}"
 
     # [END howto_operator_branch_ext_py]
@@ -95,7 +103,9 @@ with DAG(
 
         @task.external_python(task_id=f"ext_py_{option}", python=PATH_TO_PYTHON_BINARY)
         def some_ext_py_task():
+            log.debug(">>> Entering some_ext_py_task()")
             print("doing something in external Python")
+            log.debug("<<< Exiting some_ext_py_task()")
 
         t = some_ext_py_task()
 
@@ -111,11 +121,13 @@ with DAG(
 
     @task.branch_virtualenv(requirements=["numpy~=1.26.0"], venv_cache_path=VENV_CACHE_PATH)
     def branching_virtualenv(choices) -> str:
+        log.debug(">>> Entering branching_virtualenv(choices=%s)", choices)
         import random
 
         import numpy as np
 
         print(f"Some numpy stuff: {np.arange(6)}")
+        log.debug("<<< Exiting branching_virtualenv(choices=%s)", choices)
         return f"venv_{random.choice(choices)}"
 
     # [END howto_operator_branch_virtualenv]
@@ -132,9 +144,11 @@ with DAG(
             task_id=f"venv_{option}", requirements=["numpy~=1.26.0"], venv_cache_path=VENV_CACHE_PATH
         )
         def some_venv_task():
+            log.debug(">>> Entering some_venv_task()")
             import numpy as np
 
             print(f"Some numpy stuff: {np.arange(6)}")
+            log.debug("<<< Exiting some_venv_task()")
 
         t = some_venv_task()
 

@@ -27,6 +27,8 @@ from airflow.cli.cli_config import (
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 ############
 # # ARGS # #
@@ -67,8 +69,12 @@ AWS_AUTH_MANAGER_COMMANDS = (
 
 def get_aws_cli_commands():
     """Return CLI commands for AWS auth manager."""
+    log.debug(">>> Entering get_aws_cli_commands()")
+    log.debug("get_aws_cli_commands(): help → %s", help)
+    log.debug("get_aws_cli_commands(): name → %s", name)
     from airflow.cli.cli_config import GroupCommand
 
+    log.debug("<<< Exiting get_aws_cli_commands()")
     return [
         GroupCommand(
             name="aws-auth-manager",
@@ -84,10 +90,14 @@ def get_parser() -> argparse.ArgumentParser:
 
     :meta private:
     """
+    log.debug(">>> Entering get_parser()")
     from airflow.cli.cli_parser import AirflowHelpFormatter, DefaultHelpParser, _add_command
 
     parser = DefaultHelpParser(prog="airflow", formatter_class=AirflowHelpFormatter)
+    log.debug("get_parser(): parser → %s", parser)
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
+    log.debug("get_parser(): subparsers → %s", subparsers)
     for group_command in get_aws_cli_commands():
         _add_command(subparsers, group_command)
+    log.debug("<<< Exiting get_parser()")
     return parser

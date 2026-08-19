@@ -19,10 +19,15 @@ from __future__ import annotations
 
 import json
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_input():
+    logger.debug(">>> Entering read_input()")
     input_data = sys.stdin.read()
+    logger.debug("read_input(): input_data → %s", input_data)
+    logger.debug("<<< Exiting read_input()")
     return input_data
 
 
@@ -30,10 +35,15 @@ DEPS_DEPTH: dict[str, int] = {}
 
 
 def get_dep_level(line: str):
+    logger.debug(">>> Entering get_dep_level(line=%s)", line)
     split_line = line.split()
+    logger.debug("get_dep_level(line=%s): split_line → %s", line, split_line)
     level = len(split_line) - 2
     package = split_line[level]
+    logger.debug("get_dep_level(line=%s): level → %s", line, level)
+    logger.debug("get_dep_level(line=%s): package → %s", line, package)
     if package not in DEPS_DEPTH:
+        logger.debug("<<< Exiting get_dep_level(line=%s)", line)
         DEPS_DEPTH[package] = level
 
 

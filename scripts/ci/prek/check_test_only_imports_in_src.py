@@ -43,6 +43,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 # Top-level modules that are dev-only and must never be imported at runtime.
 FORBIDDEN_MODULES = ("tests_common",)
@@ -54,6 +56,7 @@ _TESTS_PATH_RE = re.compile(r"(^|\.)(tests)(\..*|$)")
 
 def _is_forbidden(module: str) -> bool:
     """Return True if *module* is a forbidden import for production code."""
+    logger.debug(">>> Entering _is_forbidden(module=%s)", module)
     # Check top-level forbidden modules (e.g. tests_common).
     if module.split(".")[0] in FORBIDDEN_MODULES:
         return True
@@ -61,15 +64,20 @@ def _is_forbidden(module: str) -> bool:
     # or a path starting with ``tests.`` / equal to ``tests``.
     if _TESTS_PATH_RE.search(module):
         return True
+    logger.debug("<<< Exiting _is_forbidden(module=%s)", module)
     return False
 
 
 def check_file(file_path: Path) -> list[tuple[int, str]]:
     """Return list of ``(line_number, import_statement)`` violations."""
+    logger.debug(">>> Entering check_file(file_path=%s)", file_path)
     try:
         source = file_path.read_text(encoding="utf-8")
+        logger.debug("check_file(file_path=%s): source → %s", file_path, source)
         tree = ast.parse(source, filename=str(file_path))
+        logger.debug("check_file(file_path=%s): tree → %s", file_path, tree)
     except (OSError, UnicodeDecodeError, SyntaxError):
+        logger.error("Exception in check_file(file_path=%s)", file_path, exc_info=True)
         return []
 
     violations: list[tuple[int, str]] = []
@@ -78,33 +86,43 @@ def check_file(file_path: Path) -> list[tuple[int, str]]:
         if isinstance(node, ast.ImportFrom) and node.module:
             if _is_forbidden(node.module):
                 names = ", ".join(alias.name for alias in node.names)
+                logger.debug("check_file(file_path=%s): names → %s", file_path, names)
                 violations.append((node.lineno, f"from {node.module} import {names}"))
 
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if _is_forbidden(alias.name):
                     stmt = f"import {alias.name}"
+                    logger.debug("check_file(file_path=%s): stmt → %s", file_path, stmt)
                     if alias.asname:
                         stmt += f" as {alias.asname}"
                     violations.append((node.lineno, stmt))
 
+    logger.debug("<<< Exiting check_file(file_path=%s)", file_path)
+    logger.debug("main(): parser → %s", parser)
+    logger.debug("main(): description → %s", description)
     return violations
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Check that production source files do not import test-only modules at runtime"
     )
     parser.add_argument("files", nargs="*", help="Files to check")
     args = parser.parse_args()
 
+    logger.debug("main(): args → %s", args)
     if not args.files:
+        logger.debug("<<< Exiting main()")
         return
 
     total_violations = 0
+    logger.debug("main(): total_violations → %s", total_violations)
 
     for file_path in [Path(f) for f in args.files]:
         violations = check_file(file_path)
+        logger.debug("main(): violations → %s", violations)
         if violations:
             if console:
                 console.print(f"[red]{file_path}[/red]:")

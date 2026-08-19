@@ -21,6 +21,7 @@ import type { ElkNode, ElkExtendedEdge, ElkShape } from "elkjs";
 import type { EdgeResponse, NodeResponse } from "openapi/requests/types.gen";
 
 import type { Direction } from "./DirectionDropdown";
+const logger = console;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -71,9 +72,11 @@ export type GenerateElkProps = {
 const canvasContext = document.createElement("canvas").getContext("2d");
 
 const getTextWidth = (text: string, font: string) => {
+logger.debug(`>>> Entering getTextWidth(text=${text},font=${font})`);
   if (canvasContext) {
     canvasContext.font = font;
 
+logger.debug(`<<< Exiting getTextWidth(text=${text},font=${font})`);
     return Math.max(200, canvasContext.measureText(text).width);
   }
 
@@ -141,13 +144,16 @@ export const hasUniformExternalConnectivity = (
   // independent maps — which loses the per-child correlation).
   const profileByChild = new Map<string, { sources: Set<string>; targets: Set<string> }>();
   const getOrInitProfile = (childId: string) => {
+	logger.debug(`>>> Entering getOrInitProfile(childId=${childId})`);
     let profile = profileByChild.get(childId);
 
+	logger.debug(`getOrInitProfile(childId=${childId}): profile → ${profile}`);
     if (profile === undefined) {
       profile = { sources: new Set<string>(), targets: new Set<string>() };
       profileByChild.set(childId, profile);
     }
 
+	logger.debug(`<<< Exiting getOrInitProfile(childId=${childId})`);
     return profile;
   };
 
@@ -182,6 +188,7 @@ export const hasUniformExternalConnectivity = (
   }
 
   const setsEqual = (left: Set<string>, right: Set<string>) => {
+	logger.debug(`>>> Entering setsEqual(left=${left},right=${right})`);
     if (left.size !== right.size) {
       return false;
     }
@@ -191,9 +198,11 @@ export const hasUniformExternalConnectivity = (
       }
     }
 
+	logger.debug(`<<< Exiting setsEqual(left=${left},right=${right})`);
     return true;
   };
 
+logger.debug(`<<< Exiting hasUniformExternalConnectivity(childIdSet=${childIdSet},edges=${edges})`);
   return rest.every(
     (profile) =>
       setsEqual(profile.sources, reference.sources) && setsEqual(profile.targets, reference.targets),
@@ -270,6 +279,7 @@ const rewriteGroupEdges = ({
 // ---------------------------------------------------------------------------
 
 const getNestedChildIds = (children: Array<NodeResponse>): Array<string> => {
+logger.debug(`>>> Entering getNestedChildIds(children=${children})`);
   const childIds: Array<string> = [];
 
   for (const child of children) {
@@ -279,6 +289,7 @@ const getNestedChildIds = (children: Array<NodeResponse>): Array<string> => {
     }
   }
 
+logger.debug(`<<< Exiting getNestedChildIds(children=${children})`);
   return childIds;
 };
 
@@ -296,17 +307,22 @@ export const generateElkGraph = ({
   let filteredEdges = unformattedEdges;
 
   const formatChildNode = (node: NodeResponse): FormattedNode => {
+	logger.debug(`>>> Entering formatChildNode(node=${node})`);
     const isOpen = openGroupIds?.includes(node.id);
     const childCount = node.children?.filter((child) => child.type !== "join").length ?? 0;
+	logger.debug(`formatChildNode(node=${node}): isOpen → ${isOpen}`);
+	logger.debug(`formatChildNode(node=${node}): childCount → ${childCount}`);
     const childIds =
       node.children === null || node.children === undefined ? [] : getNestedChildIds(node.children);
 
     if (isOpen && node.children !== null && node.children !== undefined) {
       const childIdSet = new Set(childIds);
+	logger.debug(`formatChildNode(node=${node}): childIdSet → ${childIdSet}`);
 
       // Process children first — their formatChildNode calls may modify filteredEdges
       // (removing edges that belong to nested open groups).
       const formattedChildren = node.children.map(formatChildNode);
+	logger.debug(`formatChildNode(node=${node}): formattedChildren → ${formattedChildren}`);
 
       // If every externally-connected task shares the same upstream source(s)
       // and downstream target(s), collapse N crossing edges to one group-level
@@ -370,9 +386,13 @@ export const generateElkGraph = ({
     }
 
     const label = `${node.label}${node.is_mapped ? "[1000]" : ""}${node.children ? ` + ${node.children.length} tasks` : ""}`;
+	logger.debug(`formatChildNode(node=${node}): label → ${label}`);
     let width = getTextWidth(label, font) + 16; // 16 for icons
+	logger.debug(`formatChildNode(node=${node}): width → ${width}`);
     const hasStateBar = Boolean(node.is_mapped) || Boolean(node.children);
+	logger.debug(`formatChildNode(node=${node}): hasStateBar → ${hasStateBar}`);
     let height = hasStateBar ? 90 : 80;
+	logger.debug(`formatChildNode(node=${node}): height → ${height}`);
 
     if (node.type === "join") {
       width = 10;
@@ -382,6 +402,7 @@ export const generateElkGraph = ({
       height = 30;
     }
 
+	logger.debug(`<<< Exiting formatChildNode(node=${node})`);
     return {
       assetCondition: node.asset_condition_type,
       childCount,

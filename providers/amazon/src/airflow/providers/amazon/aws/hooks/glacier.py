@@ -20,6 +20,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierHook(AwsBaseHook):
@@ -37,8 +39,10 @@ class GlacierHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs.update({"client_type": "glacier", "resource_type": None})
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def retrieve_inventory(self, vault_name: str) -> dict[str, Any]:
         """
@@ -49,11 +53,15 @@ class GlacierHook(AwsBaseHook):
 
         :param vault_name: the Glacier vault on which job is executed
         """
+        log.debug(">>> Entering retrieve_inventory(vault_name=%s)", vault_name)
         job_params = {"Type": "inventory-retrieval"}
+        log.debug("retrieve_inventory(self=%s,vault_name=%s): job_params → %s", self, vault_name, job_params)
         self.log.info("Retrieving inventory for vault: %s", vault_name)
         response = self.get_conn().initiate_job(vaultName=vault_name, jobParameters=job_params)
+        log.debug("retrieve_inventory(self=%s,vault_name=%s): response → %s", self, vault_name, response)
         self.log.info("Initiated inventory-retrieval job for: %s", vault_name)
         self.log.info("Retrieval Job ID: %s", response["jobId"])
+        log.debug("<<< Exiting retrieve_inventory(vault_name=%s)", vault_name)
         return response
 
     def retrieve_inventory_results(self, vault_name: str, job_id: str) -> dict[str, Any]:
@@ -66,8 +74,11 @@ class GlacierHook(AwsBaseHook):
         :param vault_name: the Glacier vault on which job is executed
         :param job_id: the job ID was returned by retrieve_inventory()
         """
+        log.debug(">>> Entering retrieve_inventory_results(vault_name=%s,job_id=%s)", vault_name, job_id)
         self.log.info("Retrieving the job results for vault: %s...", vault_name)
         response = self.get_conn().get_job_output(vaultName=vault_name, jobId=job_id)
+        log.debug("retrieve_inventory_results(self=%s,vault_name=%s,job_id=%s): response → %s", self, vault_name, job_id, response)
+        log.debug("<<< Exiting retrieve_inventory_results(vault_name=%s,job_id=%s)", vault_name, job_id)
         return response
 
     def describe_job(self, vault_name: str, job_id: str) -> dict[str, Any]:
@@ -80,7 +91,10 @@ class GlacierHook(AwsBaseHook):
         :param vault_name: the Glacier vault on which job is executed
         :param job_id: the job ID was returned by retrieve_inventory()
         """
+        log.debug(">>> Entering describe_job(vault_name=%s,job_id=%s)", vault_name, job_id)
         self.log.info("Retrieving status for vault: %s and job %s", vault_name, job_id)
         response = self.get_conn().describe_job(vaultName=vault_name, jobId=job_id)
+        log.debug("describe_job(self=%s,vault_name=%s,job_id=%s): response → %s", self, vault_name, job_id, response)
         self.log.info("Job status: %s, code status: %s", response["Action"], response["StatusCode"])
+        log.debug("<<< Exiting describe_job(vault_name=%s,job_id=%s)", vault_name, job_id)
         return response

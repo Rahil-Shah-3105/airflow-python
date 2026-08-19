@@ -22,14 +22,18 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger(__name__)
 
 schemes = ["sftp", "ssh"]
 
 
 def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -> AbstractFileSystem:
+    logger.debug(">>> Entering get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     try:
         from sshfs import SSHFileSystem
     except ImportError:
+        logger.error("Exception in get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options, exc_info=True)
         raise ImportError(
             "Airflow FS SFTP/SSH protocol requires the sshfs library. "
             "Install with: pip install apache-airflow-providers-sftp[sshfs]"
@@ -39,7 +43,9 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
         return SSHFileSystem(**(storage_options or {}))
 
     conn = BaseHook.get_connection(conn_id)
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn → %s", conn_id, storage_options, conn)
     extras = conn.extra_dejson
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): extras → %s", conn_id, storage_options, extras)
 
     options: dict[str, Any] = {
         "host": conn.host,
@@ -62,4 +68,5 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
         options["known_hosts"] = None
 
     options.update(storage_options or {})
+    logger.debug("<<< Exiting get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     return SSHFileSystem(**options)

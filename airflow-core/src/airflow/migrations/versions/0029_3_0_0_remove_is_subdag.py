@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d0f1c55954fa"
@@ -42,15 +44,21 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Remove ``is_subdag`` column from DAGs table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_column("is_subdag")
         batch_op.drop_index("idx_root_dag_id")
         batch_op.drop_column("root_dag_id")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Add ``is_subdag`` column in DAGs table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("is_subdag", sa.BOOLEAN(), nullable=True))
         batch_op.add_column(sa.Column("root_dag_id", StringID(), nullable=True))
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.create_index("idx_root_dag_id", ["root_dag_id"], unique=False)

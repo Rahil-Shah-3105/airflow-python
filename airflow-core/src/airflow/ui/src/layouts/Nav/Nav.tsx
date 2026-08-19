@@ -42,6 +42,7 @@ import { NavButton } from "./NavButton";
 import { PluginMenus } from "./PluginMenus";
 import { SecurityButton } from "./SecurityButton";
 import TimezoneModal from "./TimezoneModal";
+const logger = console;
 import { UserSettingsButton } from "./UserSettingsButton";
 
 // Define existing button categories to filter out
@@ -93,6 +94,7 @@ const categorizeNavItems = (
 };
 
 export const Nav = () => {
+logger.debug('>>> Entering Nav()');
   const { data } = useVersionServiceGetVersion();
   const { data: authLinks } = useAuthLinksServiceGetAuthMenus();
   const { data: pluginData } = usePluginServiceGetPlugins();
@@ -100,9 +102,13 @@ export const Nav = () => {
   const { onClose: onCloseTimezone, onOpen: onOpenTimezone, open: isOpenTimezone } = useDisclosure();
   const { selectedTimezone } = useTimezone();
   const offset = getTimezoneOffsetString(selectedTimezone);
+logger.debug(`Nav(): offset → ${offset}`);
   const tooltipLabel = getTimezoneTooltipLabel(selectedTimezone);
+logger.debug(`Nav(): tooltipLabel → ${tooltipLabel}`);
   const theme = useConfig("theme") as unknown as { icon?: string; icon_dark_mode?: string } | undefined;
+logger.debug(`Nav(): theme → ${theme}`);
   const hasCustomLogo = Boolean(theme?.icon) || Boolean(theme?.icon_dark_mode);
+logger.debug(`Nav(): hasCustomLogo → ${hasCustomLogo}`);
 
   // Get both external views and react apps with nav destination
   const navItems: Array<NavItemResponse> =
@@ -136,6 +142,7 @@ export const Nav = () => {
       ]
     : topNavItems;
 
+logger.debug('<<< Exiting Nav()');
   return (
     <VStack
       _ltr={{

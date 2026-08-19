@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { TaskInstanceCollectionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Tooltip } from "src/components/ui";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
@@ -33,11 +34,14 @@ const FailedLogs = ({
 }: {
   readonly failedTasks: TaskInstanceCollectionResponse | undefined;
 }) => {
+logger.debug(`>>> Entering FailedLogs(failedTasks=${failedTasks})`);
   const { t: translate } = useTranslation(["dag", "common"]);
   const defaultWrap = Boolean(useConfig("default_wrap"));
+logger.debug(`FailedLogs(failedTasks=${failedTasks}): defaultWrap → ${defaultWrap}`);
   const [wrap, setWrap] = useState(defaultWrap);
 
   const taskLogs = failedTasks?.task_instances.slice(0, 5);
+logger.debug(`FailedLogs(failedTasks=${failedTasks}): taskLogs → ${taskLogs}`);
 
   const toggleWrap = () => setWrap(!wrap);
 

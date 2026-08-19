@@ -24,6 +24,8 @@ import warnings
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.firehose import FirehoseHook as _FirehoseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FirehoseHook(_FirehoseHook):
@@ -46,6 +48,7 @@ class FirehoseHook(_FirehoseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         warnings.warn(
             "Importing FirehoseHook from kinesis.py is deprecated "
             "and will be removed in a future release. "
@@ -54,7 +57,9 @@ class FirehoseHook(_FirehoseHook):
             stacklevel=2,
         )
         super().__init__(*args, **kwargs)
+        log.debug("__init__(self=%s): stacklevel → %s", self, stacklevel)
 
+        log.debug("<<< Exiting __init__()")
 
 class KinesisHook(AwsBaseHook):
     """

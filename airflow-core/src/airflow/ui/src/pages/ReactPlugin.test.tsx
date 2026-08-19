@@ -72,6 +72,7 @@ const reactApp = {
 let capturedProps: PluginProps | undefined;
 
 const renderPlugin = () => {
+logger.debug('>>> Entering renderPlugin()');
   capturedProps = undefined;
   // Pre-register the component so ReactPlugin renders it directly instead of lazy-loading a bundle.
   (globalThis as Record<string, unknown>)[reactApp.name] = (props: PluginProps) => {
@@ -81,6 +82,7 @@ const renderPlugin = () => {
   };
 
   render(<ReactPlugin reactApp={reactApp} />, { wrapper: Wrapper });
+logger.debug('<<< Exiting renderPlugin()');
 };
 
 describe("ReactPlugin context props", () => {

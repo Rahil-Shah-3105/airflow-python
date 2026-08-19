@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDiscoveryApiHook(GoogleBaseHook):
@@ -66,6 +67,13 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
 
         :return: the authenticated api service.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): cache_discovery → %s", self, cache_discovery)
+        log.debug("get_conn(self=%s): http → %s", self, http)
+        log.debug("get_conn(self=%s): version → %s", self, version)
+        log.debug("get_conn(self=%s): serviceName → %s", self, serviceName)
+        log.debug("get_conn(self=%s): http_authorized → %s", self, http_authorized)
         self.log.info("Authenticating Google API Client")
 
         if not self._conn:
@@ -77,6 +85,7 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._conn
 
     def query(self, endpoint: str, data: dict, paginate: bool = False, num_retries: int = 0) -> dict:
@@ -93,13 +102,23 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
         :param num_retries: Define the number of retries for the requests being made if it fails.
         :return: the API response from the passed endpoint.
         """
+        log.debug(">>> Entering query(endpoint=%s,data=%s,paginate=%s,num_retries=%s)", endpoint, data, paginate, num_retries)
         google_api_conn_client = self.get_conn()
+        log.debug("query(self=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s): google_api_conn_client → %s", self, endpoint, data, paginate, num_retries, google_api_conn_client)
+        log.debug("query(endpoint=%s,data=%s,paginate=%s,num_retries=%s): google_api_conn_client → %s", endpoint, data, paginate, num_retries, google_api_conn_client)
 
         api_response = self._call_api_request(google_api_conn_client, endpoint, data, paginate, num_retries)
+        log.debug("query(self=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s): api_response → %s", self, endpoint, data, paginate, num_retries, api_response)
+        log.debug("query(endpoint=%s,data=%s,paginate=%s,num_retries=%s): api_response → %s", endpoint, data, paginate, num_retries, api_response)
+        log.debug("<<< Exiting query(endpoint=%s,data=%s,paginate=%s,num_retries=%s)", endpoint, data, paginate, num_retries)
+        log.debug("_call_api_request(self=%s,google_api_conn_client=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s): google_api_endpoint_instance → %s", self, google_api_conn_client, endpoint, data, paginate, num_retries, google_api_endpoint_instance)
         return api_response
 
     def _call_api_request(self, google_api_conn_client, endpoint, data, paginate, num_retries):
+        log.debug(">>> Entering _call_api_request(google_api_conn_client=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s)", google_api_conn_client, endpoint, data, paginate, num_retries)
         api_endpoint_parts = endpoint.split(".")
+        log.debug("_call_api_request(google_api_conn_client=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s): api_endpoint_parts → %s", google_api_conn_client, endpoint, data, paginate, num_retries, api_endpoint_parts)
+        log.debug("_call_api_request(self=%s,google_api_conn_client=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s): api_endpoint_parts → %s", self, google_api_conn_client, endpoint, data, paginate, num_retries, api_endpoint_parts)
 
         google_api_endpoint_instance = self._build_api_request(
             google_api_conn_client, api_sub_functions=api_endpoint_parts[1:], api_endpoint_params=data
@@ -110,16 +129,20 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
                 google_api_endpoint_instance, google_api_conn_client, api_endpoint_parts, num_retries
             )
 
+        log.debug("<<< Exiting _call_api_request(google_api_conn_client=%s,endpoint=%s,data=%s,paginate=%s,num_retries=%s)", google_api_conn_client, endpoint, data, paginate, num_retries)
         return google_api_endpoint_instance.execute(num_retries=num_retries)
 
     def _build_api_request(self, google_api_conn_client, api_sub_functions, api_endpoint_params):
+        log.debug(">>> Entering _build_api_request(google_api_conn_client=%s,api_sub_functions=%s,api_endpoint_params=%s)", google_api_conn_client, api_sub_functions, api_endpoint_params)
         for sub_function in api_sub_functions:
             google_api_conn_client = getattr(google_api_conn_client, sub_function)
+            log.debug("_build_api_request(google_api_conn_client=%s,api_sub_functions=%s,api_endpoint_params=%s): google_api_conn_client → %s", google_api_conn_client, api_sub_functions, api_endpoint_params, google_api_conn_client)
             if sub_function != api_sub_functions[-1]:
                 google_api_conn_client = google_api_conn_client()
             else:
                 google_api_conn_client = google_api_conn_client(**api_endpoint_params)
 
+        log.debug("<<< Exiting _build_api_request(google_api_conn_client=%s,api_sub_functions=%s,api_endpoint_params=%s)", google_api_conn_client, api_sub_functions, api_endpoint_params)
         return google_api_conn_client
 
     def _paginate_api(

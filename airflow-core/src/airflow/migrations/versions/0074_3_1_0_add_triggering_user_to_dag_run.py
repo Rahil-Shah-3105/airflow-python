@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "66a7743fe20e"
@@ -40,17 +42,23 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Add triggering user to dag_run."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("backfill", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("triggering_user_name", sa.String(length=512), nullable=True))
 
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
         batch_op.add_column(sa.Column("triggering_user_name", sa.String(length=512), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply triggering user to dag_run."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("triggering_user_name")
 
     with op.batch_alter_table("backfill", schema=None) as batch_op:
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("triggering_user_name")

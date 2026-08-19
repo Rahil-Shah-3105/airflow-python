@@ -1541,6 +1541,8 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
             )
         if with_dagrun_type is not None:
             dag_maker.create_dagrun(run_type=with_dagrun_type)
+        dag_logger.debug(">>> Entering create_dag(dag_id=%s)", dag_id)
+        dag_logger.debug("<<< Exiting create_dag(dag_id=%s)", dag_id)
         return dag, op
 
     return create_dag
@@ -2351,15 +2353,19 @@ def cap_structlog(monkeypatch, request):
 
 @pytest.fixture(scope="session", autouse=True)
 def _ensure_configured_logging(request):
+    dag_logger.debug(">>> Entering _ensure_configured_logging(request=%s)", request)
     try:
         from airflow.sdk._shared.logging import configure_logging
     except ModuleNotFoundError:
+        dag_logger.error("Exception in _ensure_configured_logging(request=%s)", request, exc_info=True)
         try:
             from airflow.sdk._shared.logging import configure_logging
         except ModuleNotFoundError:
+            dag_logger.debug("<<< Exiting _ensure_configured_logging(request=%s)", request)
             return
 
     log_level = logging.INFO
+    dag_logger.debug("_ensure_configured_logging(request=%s): log_level → %s", request, log_level)
     for setting_name in ("log_cli_level", "log_level"):
         log_level = request.config.getoption(setting_name)
         if log_level is None:
@@ -2377,10 +2383,12 @@ def override_caplog(request):
     This is in an effort to reduce flakiness from caplog related tests where one test file can change log
     behaviour and bleed in to affecting other test files
     """
+    dag_logger.debug(">>> Entering override_caplog(request=%s)", request)
 
     try:
         import airflow.sdk._shared.logging
     except ModuleNotFoundError:
+        dag_logger.error("Exception in override_caplog(request=%s)", request, exc_info=True)
         try:
             import airflow.sdk._shared.logging
         except ModuleNotFoundError:
@@ -2388,6 +2396,7 @@ def override_caplog(request):
 
             # We need this `_ispytest` so it doesn't warn about using private
             fixture = pytest.LogCaptureFixture(request.node, _ispytest=True)
+            dag_logger.debug("override_caplog(request=%s): fixture → %s", request, fixture)
             yield fixture
             fixture._finalize()
 
@@ -2398,16 +2407,19 @@ def override_caplog(request):
             return
 
     yield request.getfixturevalue("cap_structlog")
+    dag_logger.debug("<<< Exiting override_caplog(request=%s)", request)
     return
 
 
 @pytest.fixture
 def mock_supervisor_comms(monkeypatch):
+    dag_logger.debug(">>> Entering mock_supervisor_comms(monkeypatch=%s)", monkeypatch)
     # for back-compat
     from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
     if not AIRFLOW_V_3_0_PLUS:
         yield None
+        dag_logger.debug("<<< Exiting mock_supervisor_comms(monkeypatch=%s)", monkeypatch)
         return
 
     from airflow.sdk.execution_time import comms, task_runner
@@ -2416,11 +2428,15 @@ def mock_supervisor_comms(monkeypatch):
     # core and TaskSDK is finished
     if CommsDecoder := getattr(comms, "CommsDecoder", None):
         comms = mock.create_autospec(CommsDecoder)
+        dag_logger.debug("mock_supervisor_comms(monkeypatch=%s): comms → %s", monkeypatch, comms)
+        dag_logger.debug("mock_supervisor_comms(monkeypatch=%s): monkeypatch → %s", monkeypatch, monkeypatch)
         monkeypatch.setattr(task_runner, "SUPERVISOR_COMMS", comms, raising=False)
     else:
         CommsDecoder = getattr(task_runner, "CommsDecoder")
+        dag_logger.debug("mock_supervisor_comms(monkeypatch=%s): CommsDecoder → %s", monkeypatch, CommsDecoder)
         comms = mock.create_autospec(CommsDecoder)
         comms.send = comms.get_message
+        dag_logger.debug("mock_supervisor_comms(monkeypatch=%s): comms.send → %s", monkeypatch, comms.send)
         monkeypatch.setattr(task_runner, "SUPERVISOR_COMMS", comms, raising=False)
     yield comms
 
@@ -2484,21 +2500,33 @@ def mocked_parse(spy_agency):
                 CustomOperator(task_id="hello"),
             )
     """
+    dag_logger.debug(">>> Entering mocked_parse(spy_agency=%s)", spy_agency)
+    dag_logger.debug("mocked_parse(spy_agency=%s): id → %s", spy_agency, id)
+    dag_logger.debug("mocked_parse(spy_agency=%s): file → %s", spy_agency, file)
 
     def set_dag(what: StartupDetails, dag_id: str, task: BaseOperator) -> RuntimeTaskInstance:
         from airflow.sdk import DAG
+        dag_logger.debug("<<< Exiting mocked_parse(spy_agency=%s)", spy_agency)
         from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance, parse
+        dag_logger.debug(">>> Entering set_dag(what=%s,dag_id=%s,task=%s)", what, dag_id, task)
 
         timezone = _import_timezone()
+        dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): timezone → %s", what, dag_id, task, timezone)
 
         if not task.has_dag():
             dag = DAG(dag_id=dag_id, start_date=timezone.datetime(2024, 12, 3))
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): dag → %s", what, dag_id, task, dag)
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): task.dag → %s", what, dag_id, task, task.dag)
             task.dag = dag
             # Fixture only helps in regular base operator tasks, so mypy is wrong here
             task = dag.task_dict[task.task_id]  # type: ignore[assignment]
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): start_date → %s", what, dag_id, task, start_date)
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): max_tries → %s", what, dag_id, task, max_tries)
         else:
             dag = task.dag
         if what.ti_context.dag_run.conf:
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): _ti_context_from_server → %s", what, dag_id, task, _ti_context_from_server)
+            dag_logger.debug("set_dag(what=%s,dag_id=%s,task=%s): dag.params → %s", what, dag_id, task, dag.params)
             dag.params = what.ti_context.dag_run.conf  # type: ignore[assignment]
         ti = RuntimeTaskInstance.model_construct(
             **what.ti.model_dump(exclude_unset=True),
@@ -2510,6 +2538,7 @@ def mocked_parse(spy_agency):
         if hasattr(parse, "spy"):
             spy_agency.unspy(parse)
         spy_agency.spy_on(parse, call_fake=lambda _, log: ti)
+        dag_logger.debug("<<< Exiting set_dag(what=%s,dag_id=%s,task=%s)", what, dag_id, task)
         return ti
 
     return set_dag
@@ -2779,12 +2808,18 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
     def _get_one_from_set_calls(*args, **kwargs) -> Any | None:
         """Get the most recent value from XCom.set calls that matches the criteria."""
+        dag_logger.debug(">>> Entering _get_one_from_set_calls()")
+        dag_logger.debug("_get_one_from_set_calls(): key → %s", key)
+        dag_logger.warning("_get_one_from_set_calls(): key → %s", key)
+        dag_logger.debug("_get_one_from_set_calls(): task_id → %s", task_id)
+        dag_logger.debug("_get_one_from_set_calls(): dag_id → %s", dag_id)
         key = kwargs.get("key")
         task_id = kwargs.get("task_id")
         dag_id = kwargs.get("dag_id")
         run_id = kwargs.get("run_id")
         map_index = kwargs.get("map_index") or -1
 
+        dag_logger.debug("_get_one_from_set_calls(): run_id → %s", run_id)
         for call in reversed(XCom.set.calls):
             if (
                 call.kwargs.get("task_id") == task_id
@@ -2792,15 +2827,27 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
                 and call.kwargs.get("run_id") == run_id
                 and call.kwargs.get("map_index") == map_index
             ):
+                dag_logger.debug("_get_one_from_set_calls(): map_index → %s", map_index)
                 if call.args and len(call.args) >= 2:
                     call_key, value = call.args
                     if call_key == key:
                         return value
+        dag_logger.debug("<<< Exiting _get_one_from_set_calls()")
         return None
 
     class XComHelper:
         def __init__(self):
             self._ti = None
+            dag_logger.debug(">>> Entering __init__(create_runtime_ti=%s)", create_runtime_ti)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self.create_runtime_ti → %s", self, create_runtime_ti, self.create_runtime_ti)
+            dag_logger.debug("__init__(create_runtime_ti=%s): self.xcom → %s", create_runtime_ti, self.xcom)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._state → %s", self, create_runtime_ti, self._state)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._msg → %s", self, create_runtime_ti, self._msg)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._error → %s", self, create_runtime_ti, self._error)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._ti → %s", self, create_runtime_ti, self._ti)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._dagrun → %s", self, create_runtime_ti, self._dagrun)
+            dag_logger.debug("<<< Exiting __init__(create_runtime_ti=%s)", create_runtime_ti)
+            dag_logger.debug("__init__(self=%s,create_runtime_ti=%s): self._context → %s", self, create_runtime_ti, self._context)
 
         def get(
             self,
@@ -2853,10 +2900,12 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
         def clear(self):
             """Clear all XCom calls."""
+            dag_logger.debug(">>> Entering clear()")
             if hasattr(XCom.set, "spy"):
                 spy_agency.unspy(XCom.set)
             if hasattr(XCom.get_one, "spy"):
                 spy_agency.unspy(XCom.get_one)
+                dag_logger.debug("<<< Exiting clear()")
 
     class RunTaskWithXCom(RunTaskCallable):
         def __init__(self, create_runtime_ti):
@@ -2872,28 +2921,40 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
         @property
         def state(self) -> TIState:
             """Get the task state."""
+            dag_logger.debug(">>> Entering state()")
+            dag_logger.debug("<<< Exiting state()")
             return self._state
 
         @property
         def msg(self) -> ToSupervisor | None:
             """Get the task message to send to supervisor."""
+            dag_logger.debug(">>> Entering msg()")
+            dag_logger.debug("<<< Exiting msg()")
             return self._msg
 
         @property
         def error(self) -> BaseException | None:
             """Get the error message if there was any."""
+            dag_logger.debug(">>> Entering error()")
+            dag_logger.debug("<<< Exiting error()")
             return self._error
 
         @property
         def ti(self) -> RuntimeTaskInstance:
+            dag_logger.debug(">>> Entering ti()")
+            dag_logger.debug("<<< Exiting ti()")
             return self._ti
 
         @property
         def dagrun(self) -> DagRunProtocol:
+            dag_logger.debug(">>> Entering dagrun()")
+            dag_logger.debug("<<< Exiting dagrun()")
             return self._dagrun
 
         @property
         def context(self) -> Context:
+            dag_logger.debug(">>> Entering context()")
+            dag_logger.debug("<<< Exiting context()")
             return self._context
 
         def __call__(
@@ -2954,23 +3015,32 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
 @pytest.fixture
 def mock_xcom_backend():
+    dag_logger.debug(">>> Entering mock_xcom_backend()")
     with mock.patch("airflow.sdk.execution_time.task_runner.XCom", create=True) as xcom_backend:
+        dag_logger.error("Exception in mock_xcom_backend()", exc_info=True)
         yield xcom_backend
+        dag_logger.debug("<<< Exiting mock_xcom_backend()")
 
 
 @pytest.fixture
 def testing_dag_bundle():
+    dag_logger.debug(">>> Entering testing_dag_bundle()")
     from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
     if not AIRFLOW_V_3_0_PLUS:
         yield
+        dag_logger.debug("<<< Exiting testing_dag_bundle()")
         return
 
     from sqlalchemy import func, select
 
     from airflow.models.dagbundle import DagBundleModel
+    import time; __log_start = time.time()
     from airflow.utils.session import create_session
+    dag_logger.info("testing_dag_bundle()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
+    dag_logger.debug("testing_dag_bundle(): created → %s", created)
 
+    dag_logger.error("Exception in testing_dag_bundle()", exc_info=True)
     created = False
     with create_session() as session:
         if (
@@ -2980,6 +3050,7 @@ def testing_dag_bundle():
             == 0
         ):
             session.add(DagBundleModel(name="testing"))
+            dag_logger.info("testing_dag_bundle()=: save operation took %s ms", int((time.time() - __log_start) * 1000))
             created = True
 
     yield
@@ -2991,10 +3062,12 @@ def testing_dag_bundle():
 
 @pytest.fixture
 def testing_team():
+    dag_logger.debug(">>> Entering testing_team()")
     from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
     if not AIRFLOW_V_3_0_PLUS:
         yield None
+        dag_logger.debug("<<< Exiting testing_team()")
         return
 
     from sqlalchemy import delete, select
@@ -3002,11 +3075,14 @@ def testing_team():
     from airflow.models.team import Team
     from airflow.utils.session import create_session
 
+    dag_logger.debug("testing_team(): created → %s", created)
     created = False
     with create_session() as session:
+        dag_logger.error("Exception in testing_team()", exc_info=True)
         team = session.scalar(select(Team).where(Team.name == "testing"))
         if not team:
             team = Team(name="testing")
+            dag_logger.debug("testing_team(): team → %s", team)
             session.add(team)
             session.commit()
             created = True
@@ -3028,7 +3104,11 @@ def create_connection_without_db(monkeypatch):
 
     def _create_conn(connection, session=None):
         """Create connection using environment variable."""
+        dag_logger.debug(">>> Entering _create_conn(connection=%s,session=%s)", connection, session)
+        dag_logger.debug("_create_conn(connection=%s,session=%s): env_var_name → %s", connection, session, env_var_name)
+        dag_logger.debug("_create_conn(connection=%s,session=%s): monkeypatch → %s", connection, session, monkeypatch)
 
+        dag_logger.debug("<<< Exiting _create_conn(connection=%s,session=%s)", connection, session)
         env_var_name = f"AIRFLOW_CONN_{connection.conn_id.upper()}"
         monkeypatch.setenv(env_var_name, connection.as_json())
 
@@ -3036,18 +3116,22 @@ def create_connection_without_db(monkeypatch):
 
 
 def _import_timezone():
+    dag_logger.debug(">>> Entering _import_timezone()")
     try:
         from airflow.sdk import timezone
     except ImportError:
+        dag_logger.error("Exception in _import_timezone()", exc_info=True)
         try:
             from airflow._shared.timezones import timezone
         except ImportError:
             from airflow.utils import timezone
+    dag_logger.debug("<<< Exiting _import_timezone()")
     return timezone
 
 
 @pytest.fixture
 def create_dag_without_db():
+    dag_logger.debug(">>> Entering create_dag_without_db()")
     def create_dag(dag_id: str):
         from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
@@ -3063,6 +3147,7 @@ def create_dag_without_db():
 
 @pytest.fixture
 def mock_task_instance():
+    dag_logger.debug(">>> Entering mock_task_instance()")
     def _create_mock_task_instance(
         task_id: str = "test_task",
         dag_id: str = "test_dag",
@@ -3114,9 +3199,11 @@ def listener_manager():
         sdk_lm.clear()
 
     def add_listener(listener):
+        dag_logger.debug(">>> Entering add_listener(listener=%s)", listener)
         core_lm.add_listener(listener)
         if sdk_lm:
             sdk_lm.add_listener(listener)
+            dag_logger.debug("<<< Exiting add_listener(listener=%s)", listener)
 
     yield add_listener
 

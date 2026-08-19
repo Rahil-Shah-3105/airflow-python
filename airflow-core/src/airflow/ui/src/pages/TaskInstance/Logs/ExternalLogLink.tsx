@@ -22,6 +22,7 @@ import { useParams } from "react-router-dom";
 
 import { useTaskInstanceServiceGetExternalLogUrl } from "openapi/queries";
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Props = {
   readonly externalLogName: string;
@@ -30,6 +31,7 @@ type Props = {
 };
 
 export const ExternalLogLink = ({ externalLogName, taskInstance, tryNumber }: Props) => {
+logger.debug(`>>> Entering ExternalLogLink(externalLogName=${externalLogName},taskInstance=${taskInstance},tryNumber=${tryNumber})`);
   const { t: translate } = useTranslation("dag");
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
 
@@ -53,6 +55,7 @@ export const ExternalLogLink = ({ externalLogName, taskInstance, tryNumber }: Pr
   );
 
   if (Boolean(error) || isLoading || externalLogData?.url === undefined) {
+logger.debug(`<<< Exiting ExternalLogLink(externalLogName=${externalLogName},taskInstance=${taskInstance},tryNumber=${tryNumber})`);
     return undefined;
   }
 

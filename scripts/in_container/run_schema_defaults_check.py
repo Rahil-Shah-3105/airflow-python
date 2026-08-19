@@ -32,38 +32,50 @@ import traceback
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+import logging
+logger = logging.getLogger(__name__)
 
 
 def load_schema_defaults(object_type: str = "operator") -> dict[str, Any]:
     """Load default values from the JSON schema."""
+    logger.debug(">>> Entering load_schema_defaults(object_type=%s)", object_type)
     schema_path = Path("airflow-core/src/airflow/serialization/schema.json")
+    logger.debug("load_schema_defaults(object_type=%s): schema_path → %s", object_type, schema_path)
 
     if not schema_path.exists():
         print(f"Error: Schema file not found at {schema_path}")
         sys.exit(1)
 
     with open(schema_path) as f:
+        logger.error("Exception in load_schema_defaults(object_type=%s)", object_type, exc_info=True)
         schema = json.load(f)
+        logger.debug("load_schema_defaults(object_type=%s): schema → %s", object_type, schema)
 
     # Extract defaults from the specified object type definition
     object_def = schema.get("definitions", {}).get(object_type, {})
+    logger.debug("load_schema_defaults(object_type=%s): object_def → %s", object_type, object_def)
     properties = object_def.get("properties", {})
+    logger.debug("load_schema_defaults(object_type=%s): properties → %s", object_type, properties)
 
     defaults = {}
+    logger.debug("load_schema_defaults(object_type=%s): defaults → %s", object_type, defaults)
     for field_name, field_def in properties.items():
         if "default" in field_def:
             defaults[field_name] = field_def["default"]
 
+    logger.debug("<<< Exiting load_schema_defaults(object_type=%s)", object_type)
     return defaults
 
 
 def get_server_side_operator_defaults() -> dict[str, Any]:
     """Get default values from server-side SerializedBaseOperator class."""
+    logger.debug(">>> Entering get_server_side_operator_defaults()")
     try:
         from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
 
         # Get all serializable fields
         serialized_fields = SerializedBaseOperator.get_serialized_fields()
+        logger.debug("get_server_side_operator_defaults(): serialized_fields → %s", serialized_fields)
 
         # Field name mappings from external API names to internal class attribute names
         field_mappings = {
@@ -71,12 +83,15 @@ def get_server_side_operator_defaults() -> dict[str, Any]:
         }
 
         server_defaults = {}
+        logger.debug("get_server_side_operator_defaults(): server_defaults → %s", server_defaults)
         for field_name in serialized_fields:
             # Use the mapped internal name if it exists, otherwise use the field name
             attr_name = field_mappings.get(field_name, field_name)
+            logger.debug("get_server_side_operator_defaults(): attr_name → %s", attr_name)
 
             if hasattr(SerializedBaseOperator, attr_name):
                 default_value = getattr(SerializedBaseOperator, attr_name)
+                logger.debug("get_server_side_operator_defaults(): default_value → %s", default_value)
                 # Only include actual default values, not methods/properties/descriptors
                 if not callable(default_value) and not isinstance(default_value, (property, type)):
                     if isinstance(default_value, (set, tuple)):
@@ -86,6 +101,7 @@ def get_server_side_operator_defaults() -> dict[str, Any]:
                         default_value = default_value.total_seconds()
                     server_defaults[field_name] = default_value
 
+        logger.debug("<<< Exiting get_server_side_operator_defaults()")
         return server_defaults
 
     except ImportError as e:
@@ -100,19 +116,24 @@ def get_server_side_operator_defaults() -> dict[str, Any]:
 
 def get_server_side_dag_defaults() -> dict[str, Any]:
     """Get default values from server-side SerializedDAG class."""
+    logger.debug(">>> Entering get_server_side_dag_defaults()")
     try:
         from airflow.serialization.definitions.dag import SerializedDAG
 
         # DAG defaults are set in __init__, so we create a temporary instance
         temp_dag = SerializedDAG(dag_id="temp")
+        logger.debug("get_server_side_dag_defaults(): temp_dag → %s", temp_dag)
 
         # Get all serializable DAG fields from the server-side class
         serialized_fields = SerializedDAG.get_serialized_fields()
+        logger.debug("get_server_side_dag_defaults(): serialized_fields → %s", serialized_fields)
 
         server_defaults = {}
+        logger.debug("get_server_side_dag_defaults(): server_defaults → %s", server_defaults)
         for field_name in serialized_fields:
             if hasattr(temp_dag, field_name):
                 default_value = getattr(temp_dag, field_name)
+                logger.debug("get_server_side_dag_defaults(): default_value → %s", default_value)
                 # Only include actual default values that are not None, callables, or descriptors
                 if not callable(default_value) and not isinstance(default_value, (property, type)):
                     if isinstance(default_value, (set, tuple)):
@@ -120,6 +141,7 @@ def get_server_side_dag_defaults() -> dict[str, Any]:
                         default_value = list(default_value)
                     server_defaults[field_name] = default_value
 
+        logger.debug("<<< Exiting get_server_side_dag_defaults()")
         return server_defaults
 
     except ImportError as e:
@@ -134,16 +156,21 @@ def get_server_side_dag_defaults() -> dict[str, Any]:
 
 def compare_operator_defaults() -> list[str]:
     """Compare operator schema defaults with server-side defaults and return discrepancies."""
+    logger.debug(">>> Entering compare_operator_defaults()")
     schema_defaults = load_schema_defaults("operator")
+    logger.debug("compare_operator_defaults(): schema_defaults → %s", schema_defaults)
     server_defaults = get_server_side_operator_defaults()
+    logger.debug("compare_operator_defaults(): server_defaults → %s", server_defaults)
     errors = []
 
+    logger.debug("compare_operator_defaults(): errors → %s", errors)
     print(f"Found {len(schema_defaults)} operator schema defaults")
     print(f"Found {len(server_defaults)} operator server-side defaults")
 
     # Check each server default against schema
     for field_name, server_value in server_defaults.items():
         schema_value = schema_defaults.get(field_name)
+        logger.debug("compare_operator_defaults(): schema_value → %s", schema_value)
 
         # Check if field exists in schema
         if field_name not in schema_defaults:
@@ -178,21 +205,27 @@ def compare_operator_defaults() -> list[str]:
                     f"Schema has default for '{field_name}' = {schema_value!r} but no corresponding server default"
                 )
 
+    logger.debug("<<< Exiting compare_operator_defaults()")
     return errors
 
 
 def compare_dag_defaults() -> list[str]:
     """Compare DAG schema defaults with server-side defaults and return discrepancies."""
+    logger.debug(">>> Entering compare_dag_defaults()")
     schema_defaults = load_schema_defaults("dag")
+    logger.debug("compare_dag_defaults(): schema_defaults → %s", schema_defaults)
     server_defaults = get_server_side_dag_defaults()
+    logger.debug("compare_dag_defaults(): server_defaults → %s", server_defaults)
     errors = []
 
+    logger.debug("compare_dag_defaults(): errors → %s", errors)
     print(f"Found {len(schema_defaults)} DAG schema defaults")
     print(f"Found {len(server_defaults)} DAG server-side defaults")
 
     # Check each server default against schema
     for field_name, server_value in server_defaults.items():
         schema_value = schema_defaults.get(field_name)
+        logger.debug("compare_dag_defaults(): schema_value → %s", schema_value)
 
         # Check if field exists in schema
         if field_name not in schema_defaults:
@@ -236,22 +269,27 @@ def compare_dag_defaults() -> list[str]:
                     f"DAG schema has default for '{field_name}' = {schema_value!r} but no corresponding server default"
                 )
 
+    logger.debug("<<< Exiting compare_dag_defaults()")
     return errors
 
 
 def main():
     """Main function to run the schema defaults check."""
+    logger.debug(">>> Entering main()")
     print("Checking schema defaults against server-side serialization classes...")
 
     # Check Operator defaults
     print("\n1. Checking Operator defaults...")
     operator_errors = compare_operator_defaults()
+    logger.debug("main(): operator_errors → %s", operator_errors)
 
     # Check Dag defaults
     print("\n2. Checking Dag defaults...")
     dag_errors = compare_dag_defaults()
+    logger.debug("main(): dag_errors → %s", dag_errors)
 
     all_errors = operator_errors + dag_errors
+    logger.debug("main(): all_errors → %s", all_errors)
 
     if all_errors:
         print("\n❌ Found discrepancies between schema and server defaults:")
@@ -266,6 +304,7 @@ def main():
         sys.exit(1)
     else:
         print("\n✅ All schema defaults match server-side defaults!")
+        logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

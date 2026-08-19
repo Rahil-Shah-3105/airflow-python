@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from mypy_boto3_rds.type_defs import TagTypeDef
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RdsBaseOperator(AwsBaseOperator[RdsHook]):
@@ -65,6 +67,8 @@ class RdsBaseOperator(AwsBaseOperator[RdsHook]):
 
     def on_kill(self) -> None:
         """Different implementations for snapshots, tasks and events."""
+        log.debug(">>> Entering on_kill()")
+        log.debug("<<< Exiting on_kill()")
         raise NotImplementedError
 
 
@@ -144,6 +148,23 @@ class RdsCreateDbSnapshotOperator(RdsBaseOperator):
                 self.hook.wait_for_db_cluster_snapshot_state(
                     self.db_snapshot_identifier, target_state="available"
                 )
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): TargetDBSnapshotIdentifier → %s", self, context, TargetDBSnapshotIdentifier)
+        log.debug("execute(self=%s,context=%s): SourceDBSnapshotIdentifier → %s", self, context, SourceDBSnapshotIdentifier)
+        log.debug("execute(self=%s,context=%s): formatted_tags → %s", self, context, formatted_tags)
+        log.debug("execute(self=%s,context=%s): copy_instance_snap → %s", self, context, copy_instance_snap)
+        log.debug("execute(self=%s,context=%s): KmsKeyId → %s", self, context, KmsKeyId)
+        log.debug("execute(self=%s,context=%s): Tags → %s", self, context, Tags)
+        log.debug("execute(self=%s,context=%s): CopyTags → %s", self, context, CopyTags)
+        log.debug("execute(self=%s,context=%s): PreSignedUrl → %s", self, context, PreSignedUrl)
+        log.debug("execute(self=%s,context=%s): OptionGroupName → %s", self, context, OptionGroupName)
+        log.debug("execute(self=%s,context=%s): TargetCustomAvailabilityZone → %s", self, context, TargetCustomAvailabilityZone)
+        log.debug("execute(self=%s,context=%s): SourceRegion → %s", self, context, SourceRegion)
+        log.debug("execute(self=%s,context=%s): copy_response → %s", self, context, copy_response)
+        log.debug("execute(self=%s,context=%s): copy_cluster_snap → %s", self, context, copy_cluster_snap)
+        log.debug("execute(self=%s,context=%s): TargetDBClusterSnapshotIdentifier → %s", self, context, TargetDBClusterSnapshotIdentifier)
+        log.debug("execute(self=%s,context=%s): SourceDBClusterSnapshotIdentifier → %s", self, context, SourceDBClusterSnapshotIdentifier)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return create_response
 
 
@@ -672,11 +693,15 @@ class RdsCreateDbInstanceOperator(RdsBaseOperator):
         return json.dumps(create_db_instance, default=str)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(context=%s,event=%s): validated_event → %s", context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"DB instance creation failed: {validated_event}")
 
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return json.dumps(validated_event["response"], default=str)
 
 
@@ -843,15 +868,21 @@ class RdsStartDbOperator(RdsBaseOperator):
 
     def _start_db(self):
         self.log.info("Starting DB %s '%s'", self.db_type.value, self.db_identifier)
+        log.debug("_start_db(self=%s): DBInstanceIdentifier → %s", self, DBInstanceIdentifier)
+        log.debug("_start_db(self=%s): response → %s", self, response)
         if self.db_type == RdsDbType.INSTANCE:
             response = self.hook.conn.start_db_instance(
                 DBInstanceIdentifier=self.db_identifier,
             )
         else:
             response = self.hook.conn.start_db_cluster(DBClusterIdentifier=self.db_identifier)
+            log.debug("_wait_until_db_available(self=%s): max_attempts → %s", self, max_attempts)
         return response
 
     def _wait_until_db_available(self):
+        log.debug(">>> Entering _wait_until_db_available()")
+        log.debug("_wait_until_db_available(self=%s): check_interval → %s", self, check_interval)
+        log.debug("_wait_until_db_available(self=%s): target_state → %s", self, target_state)
         self.log.info("Waiting for DB %s to reach 'available' state", self.db_type.value)
         if self.db_type == RdsDbType.INSTANCE:
             self.hook.wait_for_db_instance_state(
@@ -861,6 +892,7 @@ class RdsStartDbOperator(RdsBaseOperator):
                 max_attempts=self.waiter_max_attempts,
             )
         else:
+            log.debug("<<< Exiting _wait_until_db_available()")
             self.hook.wait_for_db_cluster_state(
                 self.db_identifier,
                 target_state="available",
@@ -959,14 +991,17 @@ class RdsStopDbOperator(RdsBaseOperator):
         return json.dumps(validated_event["response"], default=str)
 
     def _stop_db(self):
+        log.debug(">>> Entering _stop_db()")
         self.log.info("Stopping DB %s '%s'", self.db_type.value, self.db_identifier)
         if self.db_type == RdsDbType.INSTANCE:
             conn_params = {"DBInstanceIdentifier": self.db_identifier}
+            log.debug("_stop_db(self=%s): conn_params → %s", self, conn_params)
             # The db snapshot parameter is optional, but the AWS SDK raises an exception
             # if passed a null value. Only set snapshot id if value is present.
             if self.db_snapshot_identifier:
                 conn_params["DBSnapshotIdentifier"] = self.db_snapshot_identifier
             response = self.hook.conn.stop_db_instance(**conn_params)
+            log.debug("_stop_db(self=%s): response → %s", self, response)
         else:
             if self.db_snapshot_identifier:
                 self.log.warning(
@@ -974,6 +1009,7 @@ class RdsStopDbOperator(RdsBaseOperator):
                     "Remove it to silence this warning."
                 )
             response = self.hook.conn.stop_db_cluster(DBClusterIdentifier=self.db_identifier)
+        log.debug("<<< Exiting _stop_db()")
         return response
 
 

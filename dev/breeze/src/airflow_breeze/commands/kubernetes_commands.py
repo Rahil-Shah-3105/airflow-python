@@ -101,6 +101,8 @@ from airflow_breeze.utils.run_utils import (
     run_command,
 )
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 KUBERNETES_PYTEST_ARGS = [
     "--strict-markers",
@@ -132,7 +134,9 @@ PARALLEL_KUBERNETES_PYTEST_ARGS = [
 
 @click.group(cls=BreezeGroup, name="k8s", help="Tools that developers use to run Kubernetes tests")
 def kubernetes_group():
+    logger.debug(">>> Entering kubernetes_group()")
     pass
+    logger.debug("<<< Exiting kubernetes_group()")
 
 
 option_copy_local_sources = click.option(

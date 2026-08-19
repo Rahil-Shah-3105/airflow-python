@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,8 +25,10 @@ import { NavTabs } from "src/layouts/Details/NavTabs";
 
 /** Sub-nav tabs shared by the task-store and xcom routes. */
 export const StorageLayout = () => {
+logger.debug('>>> Entering StorageLayout()');
   const { t: translate } = useTranslation("dag");
 
+logger.debug('<<< Exiting StorageLayout()');
   return (
     <>
       <NavTabs

@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from odps.models import Instance
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MaxComputeSQLOperator(BaseOperator):
@@ -110,7 +112,9 @@ class MaxComputeSQLOperator(BaseOperator):
         self.instance: Instance | None = None
 
     def execute(self, context: Context) -> str:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.hook = MaxComputeHook(maxcompute_conn_id=self.maxcompute_conn_id)
+        logger.debug("execute(context=%s): self.hook → %s", context, self.hook)
 
         self.instance = self.hook.run_sql(
             sql=self.sql,
@@ -123,15 +127,28 @@ class MaxComputeSQLOperator(BaseOperator):
             default_schema=self.default_schema,
             quota_name=self.quota_name,
         )
+        logger.debug("execute(self=%s,context=%s): project → %s", self, context, project)
+        logger.info("execute(self=%s,context=%s): endpoint → %s", self, context, endpoint)
+        logger.debug("execute(self=%s,context=%s): priority → %s", self, context, priority)
+        logger.debug("execute(self=%s,context=%s): running_cluster → %s", self, context, running_cluster)
+        logger.debug("execute(self=%s,context=%s): hints → %s", self, context, hints)
+        logger.debug("execute(self=%s,context=%s): aliases → %s", self, context, aliases)
+        logger.debug("execute(self=%s,context=%s): quota_name → %s", self, context, quota_name)
+        logger.debug("execute(self=%s,context=%s): default_schema → %s", self, context, default_schema)
 
         MaxComputeLogViewLink.persist(context=context, log_view_url=self.instance.get_logview_address())
 
         self.instance.wait_for_success()
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
+        logger.info("on_kill(self=%s): endpoint → %s", self, endpoint)
         return self.instance.id
 
     def on_kill(self) -> None:
         instance_id = self.instance.id if self.instance else None
+        logger.debug(">>> Entering on_kill()")
+        logger.debug("on_kill(self=%s): instance_id → %s", self, instance_id)
+        logger.debug("on_kill(self=%s): project → %s", self, project)
 
         if instance_id and self.hook and self.cancel_on_kill:
             self.hook.stop_instance(
@@ -140,4 +157,5 @@ class MaxComputeSQLOperator(BaseOperator):
                 endpoint=self.endpoint,
             )
         else:
+            logger.debug("<<< Exiting on_kill()")
             self.log.info("Skipping to stop instance: %s:%s.%s", self.project, self.endpoint, instance_id)

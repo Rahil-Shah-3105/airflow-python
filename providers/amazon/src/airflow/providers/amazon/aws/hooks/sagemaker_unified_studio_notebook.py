@@ -74,13 +74,21 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
     """
 
     def __init__(self, *args: Any, **kwargs: Any):
+        log.debug(">>> Entering __init__()")
+        log.debug("__init__(self=%s): kwargs → %s", self, kwargs)
         self._endpoint_url = kwargs.pop("endpoint_url", None)
+        log.debug("__init__(): self._endpoint_url → %s", self._endpoint_url)
         kwargs.setdefault("client_type", "datazone")
+        log.debug("<<< Exiting __init__()")
         super().__init__(*args, **kwargs)
 
     @cached_property
     def conn(self):
         """Get the underlying boto3 DataZone client, optionally with a custom endpoint URL."""
+        log.debug(">>> Entering conn()")
+        log.debug("conn(self=%s): endpoint_url → %s", self, endpoint_url)
+        log.debug("conn(): session → %s", session)
+        log.debug("conn(self=%s): session → %s", self, session)
         if self._endpoint_url:
             session = self.get_session()
             return session.client(
@@ -89,6 +97,8 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                 config=self.config,
                 verify=self.verify,
             )
+        log.debug("conn(self=%s): verify → %s", self, verify)
+        log.debug("<<< Exiting conn()")
         return super().conn
 
     def _validate_api_availability(self) -> None:
@@ -97,7 +107,10 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
 
         :raises RuntimeError: If the required APIs are not available.
         """
+        log.debug(">>> Entering _validate_api_availability()")
         required_methods = ("start_notebook_run", "get_notebook_run")
+        log.debug("_validate_api_availability(self=%s): required_methods → %s", self, required_methods)
+        log.debug("_validate_api_availability(): required_methods → %s", required_methods)
         for method_name in required_methods:
             if not hasattr(self.conn, method_name):
                 raise RuntimeError(
@@ -105,6 +118,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                     f"Please upgrade botocore to version {MIN_BOTOCORE_VERSION} or later to use the "
                     f"DataZone NotebookRun APIs: pip install 'botocore>={MIN_BOTOCORE_VERSION}'"
                 )
+                log.debug("<<< Exiting _validate_api_availability()")
 
     def start_notebook_run(
         self,
@@ -161,7 +175,11 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
         :param domain_identifier: The ID of the DataZone domain.
         :return: The GetNotebookRun API response dict.
         """
+        log.debug(">>> Entering get_notebook_run(notebook_run_id=%s,domain_identifier=%s)", notebook_run_id, domain_identifier)
+        log.debug("get_notebook_run(self=%s,notebook_run_id=%s,domain_identifier=%s): identifier → %s", self, notebook_run_id, domain_identifier, identifier)
+        log.debug("get_notebook_run(self=%s,notebook_run_id=%s,domain_identifier=%s): domainIdentifier → %s", self, notebook_run_id, domain_identifier, domainIdentifier)
         self._validate_api_availability()
+        log.debug("<<< Exiting get_notebook_run(notebook_run_id=%s,domain_identifier=%s)", notebook_run_id, domain_identifier)
         return self.conn.get_notebook_run(
             domainIdentifier=domain_identifier,
             identifier=notebook_run_id,
@@ -266,9 +284,18 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
         :raises RuntimeError: If the default tooling environment or the
             ``s3BucketPath`` provisioned resource cannot be found.
         """
+        log.debug(">>> Entering get_project_s3_path(domain_identifier=%s,project_id=%s)", domain_identifier, project_id)
+        log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): value → %s", domain_identifier, project_id, value)
+        log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): value → %s", self, domain_identifier, project_id, value)
         environment = self._get_default_tooling_environment(domain_identifier, project_id)
+        log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): environment → %s", self, domain_identifier, project_id, environment)
+        log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): environment → %s", domain_identifier, project_id, environment)
         environment_id = environment.get("id")
+        log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): environment_id → %s", self, domain_identifier, project_id, environment_id)
+        log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): environment_id → %s", domain_identifier, project_id, environment_id)
         provisioned_resources = environment.get("provisionedResources", []) or []
+        log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): provisioned_resources → %s", self, domain_identifier, project_id, provisioned_resources)
+        log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): provisioned_resources → %s", domain_identifier, project_id, provisioned_resources)
         for resource in provisioned_resources:
             if resource.get("name") == "s3BucketPath":
                 value = resource.get("value")
@@ -282,7 +309,10 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                 # "s3://<bucket>/<domain>/<project>/dev/<suffix>" (IDC). Return both
                 # parts so callers can construct project-scoped keys.
                 parts = urlparse(value, allow_fragments=False)
+                log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): parts → %s", self, domain_identifier, project_id, parts)
+                log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): parts → %s", domain_identifier, project_id, parts)
                 bucket = parts.netloc
+                log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): bucket → %s", self, domain_identifier, project_id, bucket)
                 if not bucket:
                     raise RuntimeError(
                         f"s3BucketPath provisioned resource has unexpected format "
@@ -290,6 +320,9 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                         f"project {project_id} in domain {domain_identifier}"
                     )
                 prefix = parts.path.strip("/")
+                log.debug("get_project_s3_path(self=%s,domain_identifier=%s,project_id=%s): prefix → %s", self, domain_identifier, project_id, prefix)
+                log.debug("get_project_s3_path(domain_identifier=%s,project_id=%s): prefix → %s", domain_identifier, project_id, prefix)
+                log.debug("<<< Exiting get_project_s3_path(domain_identifier=%s,project_id=%s)", domain_identifier, project_id)
                 return bucket, prefix
 
         raise RuntimeError(
@@ -317,6 +350,10 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
         :raises RuntimeError: If no default Tooling/ToolingLite environment is
             found or the DataZone APIs return an error.
         """
+        log.debug(">>> Entering _get_default_tooling_environment(domain_identifier=%s,project_id=%s)", domain_identifier, project_id)
+        log.debug("_get_default_tooling_environment(domain_identifier=%s,project_id=%s): blueprint_name → %s", domain_identifier, project_id, blueprint_name)
+        log.debug("_get_default_tooling_environment(self=%s,domain_identifier=%s,project_id=%s): blueprint_name → %s", self, domain_identifier, project_id, blueprint_name)
+        log.debug("_get_default_tooling_environment(self=%s,domain_identifier=%s,project_id=%s): default_env_summary → %s", self, domain_identifier, project_id, default_env_summary)
         try:
             default_env_summary = self._find_default_tooling_environment_summary(
                 domain_identifier=domain_identifier,
@@ -330,16 +367,20 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                     blueprint_name="ToolingLite",
                 )
             if default_env_summary is None:
+                log.debug("_get_default_tooling_environment(self=%s,domain_identifier=%s,project_id=%s): identifier → %s", self, domain_identifier, project_id, identifier)
                 raise RuntimeError(
                     f"No default Tooling or ToolingLite environment found for project "
                     f"{project_id} in domain {domain_identifier}"
                 )
+                log.debug("_get_default_tooling_environment(self=%s,domain_identifier=%s,project_id=%s): domainIdentifier → %s", self, domain_identifier, project_id, domainIdentifier)
 
+                log.debug("<<< Exiting _get_default_tooling_environment(domain_identifier=%s,project_id=%s)", domain_identifier, project_id)
             return self.conn.get_environment(
                 domainIdentifier=domain_identifier,
                 identifier=default_env_summary["id"],
             )
         except ClientError as e:
+            log.error("Exception in _get_default_tooling_environment(domain_identifier=%s,project_id=%s): %s", domain_identifier, project_id, str(e), exc_info=True)
             raise RuntimeError(
                 f"Failed to resolve default tooling environment for project {project_id} "
                 f"in domain {domain_identifier}: {e}"

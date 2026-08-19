@@ -22,6 +22,7 @@ import { MdPlayArrow, MdOutlineSchedule } from "react-icons/md";
 import { RiArrowGoBackFill } from "react-icons/ri";
 
 import type { DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Props = {
   readonly runType: DAGRunResponse["run_type"];
@@ -33,6 +34,7 @@ const iconStyle = {
 };
 
 export const RunTypeIcon = ({ runType, ...rest }: Props) => {
+logger.debug(`>>> Entering RunTypeIcon(runType=${runType},rest=${rest})`);
   switch (runType) {
     case "asset_materialization":
     case "asset_triggered":
@@ -46,6 +48,7 @@ export const RunTypeIcon = ({ runType, ...rest }: Props) => {
     case "scheduled":
       return <MdOutlineSchedule style={iconStyle} {...rest} />;
     default:
+	logger.debug(`<<< Exiting RunTypeIcon(runType=${runType},rest=${rest})`);
       return undefined;
   }
 };

@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 
 import type { ParsedLogEntry } from "src/queries/useLogs";
+const logger = console;
 
 type VisibleItem = { entry: ParsedLogEntry; originalIndex: number };
 
@@ -38,12 +39,14 @@ export const useLogGroups = ({
   parsedLogs: Array<ParsedLogEntry>;
   searchMatchIndices?: Set<number>;
 }) => {
+logger.debug(`>>> Entering useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices})`);
   // Build parent map for nested visibility checks
   const groupHeaders = parsedLogs.filter(
     (entry): entry is { group: NonNullable<ParsedLogEntry["group"]> } & ParsedLogEntry =>
       entry.group?.type === "header",
   );
   const allGroupIds = new Set(groupHeaders.map((entry) => entry.group.id));
+logger.debug(`useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices}): allGroupIds → ${allGroupIds}`);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- React Compiler auto-memoizes this
   const groupParentMap = new Map<number, number | undefined>(
     groupHeaders.map((entry) => [entry.group.id, entry.group.parentId]),
@@ -52,6 +55,7 @@ export const useLogGroups = ({
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(() =>
     expanded ? new Set(allGroupIds) : new Set<number>(),
   );
+logger.debug(`useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices}): groupParentMap → ${groupParentMap}`);
 
   // Sync expandedGroups when expanded prop changes (toggle all)
   useEffect(() => {
@@ -65,6 +69,7 @@ export const useLogGroups = ({
   }, [expanded]);
 
   const toggleGroup = (groupId: number) => {
+	logger.debug(`>>> Entering toggleGroup(groupId=${groupId})`);
     setExpandedGroups((prev) => {
       const next = new Set(prev);
 
@@ -74,15 +79,19 @@ export const useLogGroups = ({
         next.add(groupId);
       }
 
+	logger.debug(`<<< Exiting toggleGroup(groupId=${groupId})`);
       return next;
     });
   };
 
   // Check if all ancestors of a group are expanded
   const isGroupAncestryExpanded = (groupId: number): boolean => {
+	logger.debug(`>>> Entering isGroupAncestryExpanded(groupId=${groupId})`);
     const parentId = groupParentMap.get(groupId);
 
+	logger.debug(`isGroupAncestryExpanded(groupId=${groupId}): parentId → ${parentId}`);
     if (parentId === undefined) {
+	logger.debug(`<<< Exiting isGroupAncestryExpanded(groupId=${groupId})`);
       return true;
     }
 
@@ -90,11 +99,13 @@ export const useLogGroups = ({
   };
 
   const isEntryVisible = (entry: ParsedLogEntry): boolean => {
+	logger.debug(`>>> Entering isEntryVisible(entry=${entry})`);
     if (!entry.group) {
       return true;
     }
 
     if (entry.group.type === "header") {
+	logger.debug(`<<< Exiting isEntryVisible(entry=${entry})`);
       return isGroupAncestryExpanded(entry.group.id);
     }
 
@@ -104,7 +115,9 @@ export const useLogGroups = ({
   // Build visible items list with index mapping
   const visibleItems: Array<VisibleItem> = [];
   const originalToVisibleIndex = new Map<number, number>();
+logger.debug(`useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices}): originalToVisibleIndex → ${originalToVisibleIndex}`);
   const lineNumberToVisibleIndex = new Map<number, number>();
+logger.debug(`useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices}): lineNumberToVisibleIndex → ${lineNumberToVisibleIndex}`);
 
   for (let idx = 0; idx < parsedLogs.length; idx += 1) {
     const entry = parsedLogs[idx];
@@ -164,6 +177,7 @@ export const useLogGroups = ({
     }
   }, [currentMatchLineIndex, parsedLogs, expandedGroups, groupParentMap]);
 
+logger.debug(`<<< Exiting useLogGroups(currentMatchLineIndex=${currentMatchLineIndex},expanded=${expanded},parsedLogs=${parsedLogs},searchMatchIndices=${searchMatchIndices})`);
   return {
     expandedGroups,
     lineNumberToVisibleIndex,

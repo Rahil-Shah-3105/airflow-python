@@ -283,11 +283,13 @@ def get_email_address_list(addresses: str | Iterable[str]) -> list[str]:
     :return: A list of email addresses.
     :raises TypeError: If the input is not a string or iterable of strings.
     """
+    log.debug(">>> Entering get_email_address_list(addresses=%s)", addresses)
     if isinstance(addresses, str):
         return _get_email_list_from_str(addresses)
     if isinstance(addresses, collections.abc.Iterable):
         if not all(isinstance(item, str) for item in addresses):
             raise TypeError("The items in your iterable must be strings.")
+        log.debug("<<< Exiting get_email_address_list(addresses=%s)", addresses)
         return list(addresses)
     raise TypeError(f"Unexpected argument type: Received '{type(addresses).__name__}'.")
 
@@ -301,10 +303,13 @@ def _get_ssl_context() -> ssl.SSLContext | None:
     validation (for example, against a self-signed SMTP server in a
     lab environment) can still do so.
     """
+    log.debug(">>> Entering _get_ssl_context()")
     ssl_context_string = conf.get("email", "SSL_CONTEXT")
+    log.debug("_get_ssl_context(): ssl_context_string → %s", ssl_context_string)
     if ssl_context_string == "default":
         return ssl.create_default_context()
     if ssl_context_string == "none":
+        log.debug("<<< Exiting _get_ssl_context()")
         return None
     raise RuntimeError(
         f"The email.ssl_context configuration variable must "
@@ -322,8 +327,10 @@ def _get_smtp_connection(host: str, port: int, timeout: int, with_ssl: bool) -> 
     :param with_ssl: Whether to use SSL encryption for the connection.
     :return: An SMTP connection to the specified host and port.
     """
+    log.debug(">>> Entering _get_smtp_connection(host=%s,port=%s,timeout=%s,with_ssl=%s)", host, port, timeout, with_ssl)
     if not with_ssl:
         return smtplib.SMTP(host=host, port=port, timeout=timeout)
+    log.debug("<<< Exiting _get_smtp_connection(host=%s,port=%s,timeout=%s,with_ssl=%s)", host, port, timeout, with_ssl)
     return smtplib.SMTP_SSL(host=host, port=port, timeout=timeout, context=_get_ssl_context())
 
 
@@ -337,5 +344,8 @@ def _get_email_list_from_str(addresses: str) -> list[str]:
     :param addresses: A string containing one or more email addresses.
     :return: A list of email addresses.
     """
+    log.debug(">>> Entering _get_email_list_from_str(addresses=%s)", addresses)
     pattern = r"\s*[,;]\s*"
+    log.debug("_get_email_list_from_str(addresses=%s): pattern → %s", addresses, pattern)
+    log.debug("<<< Exiting _get_email_list_from_str(addresses=%s)", addresses)
     return re.split(pattern, addresses)

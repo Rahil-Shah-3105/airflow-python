@@ -36,7 +36,10 @@ log = logging.getLogger(__name__)
 
 
 def assert_equal_ignore_multiple_spaces(first, second, msg=None):
+    log.debug(">>> Entering assert_equal_ignore_multiple_spaces(first=%s,second=%s,msg=%s)", first, second, msg)
     def _trim(s):
+        log.debug(">>> Entering _trim(s=%s)", s)
+        log.debug("<<< Exiting _trim(s=%s)", s)
         return re.sub(r"\s+", " ", s.strip())
 
     first_trim = _trim(first)
@@ -54,6 +57,9 @@ class QueriesTraceRecord(NamedTuple):
 
     @classmethod
     def from_frame(cls, frame_summary: traceback.FrameSummary):
+        log.debug(">>> Entering from_frame(frame_summary=%s)", frame_summary)
+        log.debug("from_frame(cls=%s,frame_summary=%s): module → %s", cls, frame_summary, module)
+        log.debug("<<< Exiting from_frame(frame_summary=%s)", frame_summary)
         return cls(
             module=frame_summary.filename.rsplit(os.sep, 1)[-1],
             name=frame_summary.name,
@@ -61,6 +67,8 @@ class QueriesTraceRecord(NamedTuple):
         )
 
     def __str__(self):
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return f"{self.module}:{self.name}:{self.lineno}"
 
 
@@ -71,6 +79,7 @@ class QueriesTraceInfo(NamedTuple):
 
     @classmethod
     def from_traceback(cls, trace: traceback.StackSummary) -> QueriesTraceInfo:
+        log.debug(">>> Entering from_traceback(trace=%s)", trace)
         records = [
             QueriesTraceRecord.from_frame(f)
             for f in trace
@@ -78,15 +87,19 @@ class QueriesTraceInfo(NamedTuple):
             and __file__ != f.filename
             and ("session.py" not in f.filename and f.name != "wrapper")
         ]
+        log.debug("from_traceback(cls=%s,trace=%s): records → %s", cls, trace, records)
+        log.debug("<<< Exiting from_traceback(trace=%s)", trace)
         return cls(traces=tuple(records))
 
     def module_level(self, module: str) -> int:
+        log.debug(">>> Entering module_level(module=%s)", module)
         stacklevel = 0
         for ix, record in enumerate(reversed(self.traces), start=1):
             if record.module == module:
                 stacklevel = ix
         if stacklevel == 0:
             raise LookupError(f"Unable to find module {stacklevel} in traceback")
+        log.debug("<<< Exiting module_level(module=%s)", module)
         return stacklevel
 
 
@@ -111,28 +124,40 @@ class CountQueries:
         self.session = session
 
     def __enter__(self):
+        log.debug(">>> Entering __enter__()")
         if self.session:
             event.listen(self.session, "do_orm_execute", self.after_cursor_execute)
         else:
             event.listen(airflow.settings.engine, "after_cursor_execute", self.after_cursor_execute)
+        log.debug("<<< Exiting __enter__()")
         return self.result
 
     def __exit__(self, type_, value, tb):
+        log.debug(">>> Entering __exit__(type_=%s,value=%s,tb=%s)", type_, value, tb)
         if self.session:
             event.remove(self.session, "do_orm_execute", self.after_cursor_execute)
         else:
             event.remove(airflow.settings.engine, "after_cursor_execute", self.after_cursor_execute)
         log.debug("Queries count: %d", sum(self.result.values()))
+        log.debug("<<< Exiting __exit__(type_=%s,value=%s,tb=%s)", type_, value, tb)
 
     def after_cursor_execute(self, *args, **kwargs):
+        log.debug(">>> Entering after_cursor_execute()")
         stack = QueriesTraceInfo.from_traceback(traceback.extract_stack())
+        log.debug("after_cursor_execute(): stack → %s", stack)
+        log.debug("after_cursor_execute(self=%s): stack → %s", self, stack)
         if not self.stacklevel_from_module:
             stacklevel = self.stacklevel
+            log.debug("after_cursor_execute(self=%s): stacklevel → %s", self, stacklevel)
+            log.debug("after_cursor_execute(): stacklevel → %s", stacklevel)
         else:
             stacklevel = stack.module_level(self.stacklevel_from_module)
 
         stack_info = " > ".join(map(str, stack.traces[-stacklevel:]))
+        log.debug("after_cursor_execute(self=%s): stack_info → %s", self, stack_info)
+        log.debug("after_cursor_execute(): stack_info → %s", stack_info)
         self.result[stack_info] += 1
+        log.debug("<<< Exiting after_cursor_execute()")
 
 
 count_queries = CountQueries

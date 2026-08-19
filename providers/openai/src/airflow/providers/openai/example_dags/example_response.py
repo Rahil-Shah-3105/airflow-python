@@ -21,16 +21,22 @@ from __future__ import annotations
 # This is for Airflow 2.11. For Airflow 3+, use `from airflow.sdk import dag`
 from airflow.providers.common.compat.sdk import dag
 from airflow.providers.openai.operators.openai import OpenAIResponseOperator
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dag(tags=["example"])
 def quickstart_openai():
+    logger.debug(">>> Entering quickstart_openai()")
+    logger.debug("quickstart_openai(): conn_id → %s", conn_id)
     OpenAIResponseOperator(
         task_id="generate_response",
         conn_id="openai_default",
         input_text="Write a one-sentence summary of Apache Airflow.",
     )
+    logger.debug("quickstart_openai(): task_id → %s", task_id)
 
+    logger.debug("<<< Exiting quickstart_openai()")
 
 quickstart_openai()
 # [END quickstart_response]

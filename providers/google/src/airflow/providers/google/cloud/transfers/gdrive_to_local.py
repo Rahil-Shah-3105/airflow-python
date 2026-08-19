@@ -24,6 +24,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveToLocalOperator(BaseOperator):
@@ -77,14 +78,22 @@ class GoogleDriveToLocalOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): gdrive_hook → %s", self, context, gdrive_hook)
         self.log.info("Executing download: %s into %s", self.file_name, self.output_file)
         gdrive_hook = GoogleDriveHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         file_metadata = gdrive_hook.get_file_id(
             folder_id=self.folder_id, file_name=self.file_name, drive_id=self.drive_id
         )
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): file_metadata → %s", self, context, file_metadata)
+        log.debug("execute(self=%s,context=%s): folder_id → %s", self, context, folder_id)
 
         with open(self.output_file, "wb") as file:
+            log.debug("<<< Exiting execute(context=%s)", context)
             gdrive_hook.download_file(file_id=file_metadata["id"], file_handle=file)
+            log.error("Exception in execute(context=%s)", context, exc_info=True)

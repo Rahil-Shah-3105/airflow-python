@@ -27,6 +27,7 @@ import { DataTable } from "src/components/DataTable";
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 const getColumns = (translate: (key: string) => string): Array<ColumnDef<BackfillResponse>> => [
@@ -104,6 +105,7 @@ const getColumns = (translate: (key: string) => string): Array<ColumnDef<Backfil
 ];
 
 export const Backfills = () => {
+logger.debug('>>> Entering Backfills()');
   const { t: translate } = useTranslation();
   const { setTableURLState, tableURLState } = useTableURLState();
 
@@ -119,6 +121,7 @@ export const Backfills = () => {
 
   const columns = getColumns(translate);
 
+logger.debug('<<< Exiting Backfills()');
   return (
     <Box>
       <ErrorAlert error={error} />

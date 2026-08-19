@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ec62e120484d"
@@ -42,6 +44,7 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply add new otel span fields."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.add_column("dag_run", sa.Column("scheduled_by_job_id", sa.Integer, nullable=True))
     op.add_column("dag_run", sa.Column("context_carrier", ExtendedJSON, nullable=True))
     op.add_column(
@@ -58,11 +61,14 @@ def upgrade():
         "task_instance_history",
         sa.Column("span_status", sa.String(250), nullable=False, server_default="not_started"),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add new otel span fields."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_run") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("scheduled_by_job_id")
         batch_op.drop_column("context_carrier")
         batch_op.drop_column("span_status")
@@ -73,4 +79,5 @@ def downgrade():
 
     with op.batch_alter_table("task_instance_history") as batch_op:
         batch_op.drop_column("context_carrier")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("span_status")

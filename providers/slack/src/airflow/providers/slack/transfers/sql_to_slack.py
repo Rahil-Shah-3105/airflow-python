@@ -30,6 +30,8 @@ from airflow.providers.slack.utils import parse_filename
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
@@ -119,6 +121,10 @@ class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
     @cached_property
     def slack_hook(self):
         """Slack API Hook."""
+        logger.debug(">>> Entering slack_hook()")
+        logger.debug("slack_hook(self=%s): base_url → %s", self, base_url)
+        logger.debug("<<< Exiting slack_hook()")
+        logger.debug("execute(self=%s,context=%s): supported_file_formats → %s", self, context, supported_file_formats)
         return SlackHook(
             slack_conn_id=self.slack_conn_id,
             base_url=self.slack_base_url,
@@ -128,6 +134,8 @@ class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
         )
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
         # Parse file format from filename
         output_file_format, _ = parse_filename(
             filename=self.slack_filename,
@@ -135,14 +143,19 @@ class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
         )
 
         with NamedTemporaryFile(mode="w+", suffix=f"_{self.slack_filename}") as fp:
+            logger.error("Exception in execute(context=%s)", context, exc_info=True)
             # tempfile.NamedTemporaryFile used only for create and remove temporary file,
             # pandas will open file in correct mode itself depend on file type.
             # So we close file descriptor here for avoid incidentally write anything.
             fp.close()
 
             output_file_name = fp.name
+            logger.debug("execute(self=%s,context=%s): output_file_name → %s", self, context, output_file_name)
             output_file_format = output_file_format.upper()
+            logger.debug("execute(context=%s): output_file_format → %s", context, output_file_format)
             df_result = self._get_query_results()
+            logger.debug("execute(self=%s,context=%s): df_result → %s", self, context, df_result)
+            logger.debug("execute(context=%s): df_result → %s", context, df_result)
             if df_result.empty:
                 if self.action_on_empty_df == "skip":
                     raise AirflowSkipException("SQL output df is empty. Skipping.")
@@ -157,8 +170,12 @@ class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
             elif output_file_format == "HTML":
                 df_result.to_html(output_file_name, **self.df_kwargs)
             else:
+                logger.debug("execute(self=%s,context=%s): title → %s", self, context, title)
+                logger.debug("execute(self=%s,context=%s): initial_comment → %s", self, context, initial_comment)
                 # Not expected that this error happen. This only possible
                 # if SUPPORTED_FILE_FORMATS extended and no actual implementation for specific format.
+                logger.debug("execute(self=%s,context=%s): file → %s", self, context, file)
+                logger.debug("execute(self=%s,context=%s): channels → %s", self, context, channels)
                 raise AirflowException(f"Unexpected output file format: {output_file_format}")
 
             self.slack_hook.send_file_v1_to_v2(

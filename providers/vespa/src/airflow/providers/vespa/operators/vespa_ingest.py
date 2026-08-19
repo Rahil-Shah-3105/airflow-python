@@ -26,6 +26,8 @@ from airflow.providers.vespa.triggers.vespa_feed_trigger import VespaFeedTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VespaIngestOperator(BaseOperator):
@@ -94,8 +96,10 @@ class VespaIngestOperator(BaseOperator):
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, int]:
         """Return a compact success payload or raise on trigger failure."""
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if not event["success"]:
             raise AirflowException(
                 f"{len(event['errors'])} document(s) failed; Error details: {event['errors']}"
             )
+        logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return {"ingested": event.get("sent", 0)}

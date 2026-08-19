@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "375a816bbbf4"
@@ -40,9 +42,15 @@ airflow_version = "2.8.0"
 
 def upgrade():
     """Apply add cleared column to dagrun."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     if conn.dialect.name == "mssql":
         with op.batch_alter_table("dag_run") as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
+            autoapi_log.debug("upgrade(): server_default → %s", server_default)
+            autoapi_log.debug("upgrade(): nullable → %s", nullable)
+            autoapi_log.debug("upgrade(): default → %s", default)
             batch_op.add_column(sa.Column("clear_number", sa.Integer, default=0))
             batch_op.alter_column("clear_number", existing_type=sa.Integer, nullable=False)
     else:
@@ -56,9 +64,13 @@ def upgrade():
                     server_default="0",
                 )
             )
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add cleared column to pool."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_run") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("clear_number")

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,8 +29,10 @@ const searchParamKeys: Array<FilterableSearchParamsKeys> = [
 ];
 
 export const GridFilters = () => {
+logger.debug('>>> Entering GridFilters()');
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+logger.debug('<<< Exiting GridFilters()');
   return (
     <FilterBar
       configs={filterConfigs}

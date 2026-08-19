@@ -26,6 +26,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { Checkbox, Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useBulkClearDryRun } from "src/queries/useBulkClearDryRun";
 import { useBulkClearTaskInstances } from "src/queries/useBulkClearTaskInstances";
 
@@ -35,6 +36,7 @@ type Props = {
 };
 
 const BulkClearTaskInstancesButton = ({ clearSelections, selectedTaskInstances }: Props) => {
+logger.debug(`>>> Entering BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances})`);
   const { t: translate } = useTranslation();
   const { onClose, onOpen, open } = useDisclosure();
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(["downstream"]);
@@ -46,15 +48,22 @@ const BulkClearTaskInstancesButton = ({ clearSelections, selectedTaskInstances }
   });
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(null);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
   const past = selectedOptions.includes("past");
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): downstream → ${downstream}`);
   const onlyFailed = selectedOptions.includes("onlyFailed");
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): onlyFailed → ${onlyFailed}`);
 
   const hasLogicalDate = selectedTaskInstances.some((ti) => ti.logical_date !== null);
 
@@ -66,6 +75,8 @@ const BulkClearTaskInstancesButton = ({ clearSelections, selectedTaskInstances }
     includeUpstream: upstream,
   });
 
+logger.debug(`BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances}): hasLogicalDate → ${hasLogicalDate}`);
+logger.debug(`<<< Exiting BulkClearTaskInstancesButton(clearSelections=${clearSelections},selectedTaskInstances=${selectedTaskInstances})`);
   return (
     <>
       <Button onClick={onOpen} variant="outline">

@@ -28,6 +28,8 @@ from datetime import timedelta
 
 # [START retry_policy_definition]
 from airflow.sdk import DAG, ExceptionRetryPolicy, RetryAction, RetryRule, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 API_RETRY_POLICY = ExceptionRetryPolicy(
     rules=[
@@ -61,10 +63,15 @@ with DAG(
 
     @task(retries=5, retry_delay=timedelta(minutes=1), retry_policy=API_RETRY_POLICY)
     def call_external_api():
+        autoapi_log.debug(">>> Entering call_external_api()")
         import requests
 
+        autoapi_log.debug("call_external_api(): response → %s", response)
+        import time; __log_start = time.time()
         response = requests.get("https://api.example.com/data")
         response.raise_for_status()
+        autoapi_log.info("call_external_api()=: external service call took %s ms", int((time.time() - __log_start) * 1000))
+        autoapi_log.debug("<<< Exiting call_external_api()")
         return response.json()
 
     call_external_api()

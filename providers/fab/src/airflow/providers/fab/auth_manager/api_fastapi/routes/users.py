@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.security import requires_fab
 from airflow.providers.fab.auth_manager.api_fastapi.services.users import FABAuthManagerUsers
 from airflow.providers.fab.auth_manager.cli_commands.utils import get_application_builder
 from airflow.providers.fab.www.security import permissions
+import logging
+log = logging.getLogger(__name__)
 
 
 @fab_router.post(
@@ -47,7 +49,10 @@ from airflow.providers.fab.www.security import permissions
     dependencies=[Depends(requires_fab_custom_view("POST", permissions.RESOURCE_USER))],
 )
 def create_user(body: UserBody) -> UserResponse:
+    log.debug(">>> Entering create_user(body=%s)", body)
     with get_application_builder():
+        log.error("Exception in create_user(body=%s)", body, exc_info=True)
+        log.debug("<<< Exiting create_user(body=%s)", body)
         return FABAuthManagerUsers.create_user(body=body)
 
 
@@ -86,7 +91,10 @@ def get_users(
 )
 def get_user(username: str = Path(..., min_length=1)) -> UserResponse:
     """Get a user by username."""
+    log.debug(">>> Entering get_user(username=%s)", username)
     with get_application_builder():
+        log.error("Exception in get_user(username=%s)", username, exc_info=True)
+        log.debug("<<< Exiting get_user(username=%s)", username)
         return FABAuthManagerUsers.get_user(username=username)
 
 
@@ -127,5 +135,8 @@ def update_user(
 )
 def delete_user(username: str = Path(..., min_length=1)):
     """Delete a user by username."""
+    log.debug(">>> Entering delete_user(username=%s)", username)
     with get_application_builder():
+        log.error("Exception in delete_user(username=%s)", username, exc_info=True)
+        log.debug("<<< Exiting delete_user(username=%s)", username)
         FABAuthManagerUsers.delete_user(username=username)

@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class WorkflowExecutionSensor(BaseSensorOperator):
@@ -87,7 +88,10 @@ class WorkflowExecutionSensor(BaseSensorOperator):
         self.impersonation_chain = impersonation_chain
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): workflow_id → %s", self, context, workflow_id)
         hook = WorkflowsHook(gcp_conn_id=self.gcp_conn_id, impersonation_chain=self.impersonation_chain)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Checking state of execution %s for workflow %s", self.execution_id, self.workflow_id)
         execution: Execution = hook.get_execution(
             workflow_id=self.workflow_id,
@@ -98,6 +102,10 @@ class WorkflowExecutionSensor(BaseSensorOperator):
             timeout=self.request_timeout,
             metadata=self.metadata,
         )
+        log.debug("poke(self=%s,context=%s): execution_id → %s", self, context, execution_id)
+        log.debug("poke(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("poke(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("poke(self=%s,context=%s): retry → %s", self, context, retry)
 
         state = execution.state
         if state in self.failure_states:
@@ -105,6 +113,10 @@ class WorkflowExecutionSensor(BaseSensorOperator):
                 f"Execution {self.execution_id} for workflow {self.execution_id} "
                 f"failed and is in `{state}` state"
             )
+            log.info("poke(self=%s,context=%s): timeout → %s", self, context, timeout)
+            log.debug("poke(self=%s,context=%s): metadata → %s", self, context, metadata)
+            log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
+            log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(message)
 
         if state in self.success_states:

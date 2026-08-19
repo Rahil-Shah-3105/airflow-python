@@ -35,6 +35,8 @@ from airflow.utils.strings import to_boolean
 if TYPE_CHECKING:
     import hvac
     from requests import Response
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VaultHook(BaseHook):
@@ -314,6 +316,8 @@ class VaultHook(BaseHook):
 
         :return: connection used.
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.vault_client.client
 
     def get_secret(self, secret_path: str, secret_version: int | None = None) -> dict | None:
@@ -329,6 +333,8 @@ class VaultHook(BaseHook):
         :param secret_path: Path of the secret
         :return: secret stored in the vault as a dictionary
         """
+        logger.debug(">>> Entering get_secret(secret_path=<redacted>,secret_version=<redacted>)")
+        logger.debug("<<< Exiting get_secret(secret_path=<redacted>,secret_version=<redacted>)")
         return self.vault_client.get_secret(secret_path=secret_path, secret_version=secret_version)
 
     def get_secret_metadata(self, secret_path: str) -> dict | None:
@@ -341,6 +347,8 @@ class VaultHook(BaseHook):
         See https://hvac.readthedocs.io/en/stable/usage/secrets_engines/kv_v2.html for details.
 
         """
+        logger.debug(">>> Entering get_secret_metadata(secret_path=<redacted>)")
+        logger.debug("<<< Exiting get_secret_metadata(secret_path=<redacted>)")
         return self.vault_client.get_secret_metadata(secret_path=secret_path)
 
     def get_secret_including_metadata(
@@ -428,15 +436,20 @@ class VaultHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["extra"],
             "relabeling": {},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def test_connection(self) -> tuple[bool, str]:
         """Test Vault connectivity from UI."""
+        logger.debug(">>> Entering test_connection()")
         try:
             self.get_conn()
             return True, "Connection successfully tested"
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)

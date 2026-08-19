@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,8 +28,10 @@ type Props = {
 };
 
 export const RequiredActionFilter = ({ needsReview, onToggle }: Props) => {
+logger.debug(`>>> Entering RequiredActionFilter(needsReview=${needsReview},onToggle=${onToggle})`);
   const { t: translate } = useTranslation("hitl");
 
+logger.debug(`<<< Exiting RequiredActionFilter(needsReview=${needsReview},onToggle=${onToggle})`);
   return (
     <Button
       data-testid="dags-needs-review-filter"

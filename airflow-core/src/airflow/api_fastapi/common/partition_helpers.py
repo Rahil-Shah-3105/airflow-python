@@ -33,9 +33,12 @@ log = structlog.get_logger(logger_name=__name__)
 
 def _extract_partitioned_timetable(serdag: SerializedDagModel) -> PartitionedAssetTimetable | None:
     """Return the ``PartitionedAssetTimetable`` carried by *serdag*, or ``None``."""
+    log.debug(">>> Entering _extract_partitioned_timetable(serdag=%s)", serdag)
     try:
         timetable = serdag.dag.timetable
+        log.debug("_extract_partitioned_timetable(serdag=%s): timetable → %s", serdag, timetable)
     except (DeserializationError, TypeError):
+        log.error("Exception in _extract_partitioned_timetable(serdag=%s)", serdag, exc_info=True)
         # ``DeserializationError`` covers structural serialization failures so
         # a corrupted serialized Dag silently degrades to non-partitioned
         # rather than 500-ing the read-only UI page. ``TypeError`` covers the
@@ -53,6 +56,7 @@ def _extract_partitioned_timetable(serdag: SerializedDagModel) -> PartitionedAss
         return None
     if TYPE_CHECKING:
         assert isinstance(timetable, PartitionedAssetTimetable)
+    log.debug("<<< Exiting _extract_partitioned_timetable(serdag=%s)", serdag)
     return timetable
 
 
@@ -64,9 +68,12 @@ def load_partitioned_timetable(dag_id: str, session: Session) -> PartitionedAsse
     populated for ``PartitionedAssetTimetable``. The ``TYPE_CHECKING`` assert
     narrows the type for mypy without a runtime ``isinstance`` cost.
     """
+    log.debug(">>> Entering load_partitioned_timetable(dag_id=%s,session=%s)", dag_id, session)
     serdag = SerializedDagModel.get(dag_id=dag_id, session=session)
+    log.debug("load_partitioned_timetable(dag_id=%s,session=%s): serdag → %s", dag_id, session, serdag)
     if serdag is None:
         return None
+    log.debug("<<< Exiting load_partitioned_timetable(dag_id=%s,session=%s)", dag_id, session)
     return _extract_partitioned_timetable(serdag)
 
 

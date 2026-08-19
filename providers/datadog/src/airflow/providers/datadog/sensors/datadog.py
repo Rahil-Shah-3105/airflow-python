@@ -27,6 +27,8 @@ from airflow.providers.datadog.hooks.datadog import DatadogHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DatadogSensor(BaseSensorOperator):
@@ -73,6 +75,13 @@ class DatadogSensor(BaseSensorOperator):
         self.response_check = response_check
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(self=%s,context=%s): tags → %s", self, context, tags)
+        logger.debug("poke(self=%s,context=%s): sources → %s", self, context, sources)
+        logger.debug("poke(self=%s,context=%s): priority → %s", self, context, priority)
+        logger.debug("poke(self=%s,context=%s): end → %s", self, context, end)
+        logger.debug("poke(self=%s,context=%s): start → %s", self, context, start)
+        logger.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         # This instantiates the hook, but doesn't need it further,
         # because the API authenticates globally (unfortunately),
         # but for airflow this shouldn't matter too much, because each
@@ -90,6 +99,7 @@ class DatadogSensor(BaseSensorOperator):
         if isinstance(response, dict) and response.get("status", "ok") != "ok":
             self.log.error("Unexpected Datadog result: %s", response)
             message = "Datadog returned unexpected result"
+            logger.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(message)
 
         if self.response_check:

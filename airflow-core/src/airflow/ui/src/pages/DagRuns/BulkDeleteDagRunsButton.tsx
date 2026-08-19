@@ -27,6 +27,7 @@ import { ActionErrors } from "src/components/ActionErrors";
 import { DataTable } from "src/components/DataTable";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { Accordion, Dialog } from "src/components/ui";
 import { useBulkDeleteDagRuns } from "src/queries/useBulkDeleteDagRuns";
 
@@ -59,6 +60,7 @@ const getColumns = (translate: TFunction): Array<ColumnDef<DAGRunResponse>> => [
 ];
 
 const BulkDeleteDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
+logger.debug(`>>> Entering BulkDeleteDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   const { t: translate } = useTranslation(["common", "dags"]);
   const { onClose, onOpen, open } = useDisclosure();
   const { bulkAction, data, error, isPending } = useBulkDeleteDagRuns({
@@ -67,11 +69,14 @@ const BulkDeleteDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
   });
 
   const columns = getColumns(translate);
+logger.debug(`BulkDeleteDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns}): columns → ${columns}`);
 
   const byDagId = new Map<string, Array<DAGRunResponse>>();
+logger.debug(`BulkDeleteDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns}): byDagId → ${byDagId}`);
 
   for (const dagRun of selectedDagRuns) {
     const group = byDagId.get(dagRun.dag_id) ?? [];
+	logger.debug(`BulkDeleteDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns}): group → ${group}`);
 
     group.push(dagRun);
     byDagId.set(dagRun.dag_id, group);
@@ -79,6 +84,7 @@ const BulkDeleteDagRunsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
 
   const isGrouped = byDagId.size > 1;
 
+logger.debug(`<<< Exiting BulkDeleteDagRunsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   return (
     <>
       <Button colorPalette="danger" onClick={onOpen} size="sm" variant="outline">

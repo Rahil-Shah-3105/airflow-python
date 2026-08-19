@@ -37,6 +37,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImapHook(BaseHook):
@@ -57,14 +59,24 @@ class ImapHook(BaseHook):
 
     def __init__(self, imap_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(imap_conn_id=%s)", imap_conn_id)
         self.imap_conn_id = imap_conn_id
+        logger.debug("__init__(self=%s,imap_conn_id=%s): self.imap_conn_id → %s", self, imap_conn_id, self.imap_conn_id)
         self.mail_client: imaplib.IMAP4_SSL | imaplib.IMAP4 | None = None
+        logger.debug("<<< Exiting __init__(imap_conn_id=%s)", imap_conn_id)
+        logger.debug(">>> Entering __init__(mail_body=%s)", mail_body)
+        logger.debug("<<< Exiting __init__(mail_body=%s)", mail_body)
+        logger.debug("__init__(mail_body=%s): self.mail → %s", mail_body, self.mail)
 
     def __enter__(self) -> ImapHook:
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self.get_conn()
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         self.mail_client.logout()
+        logger.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     def get_conn(self) -> ImapHook:
         """
@@ -75,15 +87,25 @@ class ImapHook(BaseHook):
 
         :return: an authorized ImapHook object.
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): self.mail_client → %s", self.mail_client)
         if not self.mail_client:
             conn = self.get_connection(self.imap_conn_id)
             self.mail_client = self._build_client(conn)  # type: ignore[arg-type]
             if conn.login and conn.password:
                 self.mail_client.login(conn.login, conn.password)
 
+        logger.debug("<<< Exiting get_conn()")
         return self
 
     def _build_client(self, conn: Connection) -> imaplib.IMAP4_SSL | imaplib.IMAP4:
+        logger.debug(">>> Entering _build_client(conn=%s)", conn)
+        logger.debug("_build_client(conn=%s): host → %s", conn, host)
+        logger.info("_build_client(self=%s,conn=%s): host → %s", self, conn, host)
+        logger.debug("_build_client(self=%s,conn=%s): use_ssl → %s", self, conn, use_ssl)
+        logger.debug("_build_client(conn=%s): use_ssl → %s", conn, use_ssl)
         mail_client: imaplib.IMAP4_SSL | imaplib.IMAP4
         host = conn.host or ""
         use_ssl = conn.extra_dejson.get("use_ssl", True)
@@ -91,8 +113,11 @@ class ImapHook(BaseHook):
             from airflow.providers.common.compat.sdk import conf
 
             extra_ssl_context = conn.extra_dejson.get("ssl_context", None)
+            logger.debug("_build_client(self=%s,conn=%s): extra_ssl_context → %s", self, conn, extra_ssl_context)
+            logger.debug("_build_client(conn=%s): extra_ssl_context → %s", conn, extra_ssl_context)
             if extra_ssl_context:
                 ssl_context_string = extra_ssl_context
+                logger.debug("_build_client(conn=%s): ssl_context_string → %s", conn, ssl_context_string)
             else:
                 ssl_context_string = conf.get("imap", "SSL_CONTEXT", fallback=None)
             if ssl_context_string is None:
@@ -101,6 +126,7 @@ class ImapHook(BaseHook):
                 ssl_context_string = "default"
             if ssl_context_string == "default":
                 ssl_context = ssl.create_default_context()
+                logger.debug("_build_client(self=%s,conn=%s): ssl_context → %s", self, conn, ssl_context)
             elif ssl_context_string == "none":
                 ssl_context = None
             else:
@@ -110,6 +136,8 @@ class ImapHook(BaseHook):
                 )
             if conn.port:
                 mail_client = imaplib.IMAP4_SSL(host, conn.port, ssl_context=ssl_context)
+                logger.debug("_build_client(self=%s,conn=%s): mail_client → %s", self, conn, mail_client)
+                logger.debug("_build_client(conn=%s): mail_client → %s", conn, mail_client)
             else:
                 mail_client = imaplib.IMAP4_SSL(host, ssl_context=ssl_context)
         else:
@@ -118,6 +146,7 @@ class ImapHook(BaseHook):
             else:
                 mail_client = imaplib.IMAP4(host)
 
+        logger.debug("<<< Exiting _build_client(conn=%s)", conn)
         return mail_client
 
     def has_mail_attachment(
@@ -225,12 +254,14 @@ class ImapHook(BaseHook):
         self._create_files(mail_attachments, local_output_directory, overwrite=overwrite)
 
     def _handle_not_found_mode(self, not_found_mode: str) -> None:
+        logger.debug(">>> Entering _handle_not_found_mode(not_found_mode=%s)", not_found_mode)
         if not_found_mode not in ("raise", "warn", "ignore"):
             self.log.error('Invalid "not_found_mode" %s', not_found_mode)
         elif not_found_mode == "raise":
             raise AirflowException("No mail attachments found!")
         elif not_found_mode == "warn":
             self.log.warning("No mail attachments found!")
+            logger.debug("<<< Exiting _handle_not_found_mode(not_found_mode=%s)", not_found_mode)
 
     def _retrieve_mails_attachments_by_name(
         self,
@@ -265,21 +296,29 @@ class ImapHook(BaseHook):
         return all_matching_attachments
 
     def _list_mail_ids_desc(self, mail_filter: str, max_mails: int | None = None) -> Iterable[str]:
+        logger.debug(">>> Entering _list_mail_ids_desc(mail_filter=%s,max_mails=%s)", mail_filter, max_mails)
         if not self.mail_client:
             raise RuntimeError("The 'mail_client' should be initialized before!")
         _, data = self.mail_client.search(None, mail_filter)
         mail_ids = data[0].split()
+        logger.debug("_list_mail_ids_desc(self=%s,mail_filter=%s,max_mails=%s): mail_ids → %s", self, mail_filter, max_mails, mail_ids)
         if max_mails is not None:
             mail_ids = mail_ids[-max_mails:]
 
+        logger.debug("<<< Exiting _list_mail_ids_desc(mail_filter=%s,max_mails=%s)", mail_filter, max_mails)
         return reversed(mail_ids)
 
     def _fetch_mail_body(self, mail_id: str) -> str:
+        logger.debug(">>> Entering _fetch_mail_body(mail_id=%s)", mail_id)
         if not self.mail_client:
             raise RuntimeError("The 'mail_client' should be initialized before!")
         _, data = self.mail_client.fetch(mail_id, "(RFC822)")
         mail_body = data[0][1]  # type: ignore # The mail body is always in this specific location
+        logger.debug("_fetch_mail_body(self=%s,mail_id=%s): mail_body → %s", self, mail_id, mail_body)
         mail_body_str = mail_body.decode("utf-8")  # type: ignore
+        logger.debug("_fetch_mail_body(self=%s,mail_id=%s): mail_body_str → %s", self, mail_id, mail_body_str)
+        logger.debug("_fetch_mail_body(mail_id=%s): mail_body_str → %s", mail_id, mail_body_str)
+        logger.debug("<<< Exiting _fetch_mail_body(mail_id=%s)", mail_id)
         return mail_body_str
 
     def _check_mail_body(
@@ -317,14 +356,20 @@ class ImapHook(BaseHook):
             file.write(payload)
 
     def _is_symlink(self, name: str) -> bool:
+        logger.debug(">>> Entering _is_symlink(name=%s)", name)
         # IMPORTANT NOTE: os.path.islink is not working for windows symlinks
         # See: https://stackoverflow.com/a/11068434
+        logger.debug("<<< Exiting _is_symlink(name=%s)", name)
         return os.path.islink(name)
 
     def _is_escaping_current_directory(self, name: str) -> bool:
+        logger.debug(">>> Entering _is_escaping_current_directory(name=%s)", name)
+        logger.debug("<<< Exiting _is_escaping_current_directory(name=%s)", name)
         return f"..{os.sep}" in name
 
     def _correct_path(self, name: str, local_output_directory: str) -> str:
+        logger.debug(">>> Entering _correct_path(name=%s,local_output_directory=%s)", name, local_output_directory)
+        logger.debug("<<< Exiting _correct_path(name=%s,local_output_directory=%s)", name, local_output_directory)
         return (
             local_output_directory + name
             if local_output_directory.endswith(os.sep)
@@ -342,6 +387,8 @@ class Mail(LoggingMixin):
     def __init__(self, mail_body: str) -> None:
         super().__init__()
         self.mail = email.message_from_string(mail_body)
+        logger.debug(">>> Entering __init__(part=%s)", part)
+        logger.debug("<<< Exiting __init__(part=%s)", part)
 
     def has_attachments(self) -> bool:
         """
@@ -349,6 +396,8 @@ class Mail(LoggingMixin):
 
         :returns: True if it has attachments and False if not.
         """
+        logger.debug(">>> Entering has_attachments()")
+        logger.debug("<<< Exiting has_attachments()")
         return self.mail.get_content_maintype() == "multipart"
 
     def get_attachments_by_name(
@@ -379,10 +428,14 @@ class Mail(LoggingMixin):
         return attachments
 
     def _iterate_attachments(self) -> Iterable[MailPart]:
+        logger.debug(">>> Entering _iterate_attachments()")
+        logger.debug("_iterate_attachments(): mail_part → %s", mail_part)
+        logger.debug("_iterate_attachments(self=%s): mail_part → %s", self, mail_part)
         for part in self.mail.walk():
             mail_part = MailPart(part)
             if mail_part.is_attachment():
                 yield mail_part
+                logger.debug("<<< Exiting _iterate_attachments()")
 
 
 class MailPart:
@@ -394,6 +447,7 @@ class MailPart:
 
     def __init__(self, part: Any) -> None:
         self.part = part
+        logger.debug("__init__(self=%s,part=%s): self.part → %s", self, part, self.part)
 
     def is_attachment(self) -> bool:
         """
@@ -401,6 +455,8 @@ class MailPart:
 
         :returns: True if it is an attachment and False if not.
         """
+        logger.debug(">>> Entering is_attachment()")
+        logger.debug("<<< Exiting is_attachment()")
         return self.part.get_content_maintype() != "multipart" and self.part.get("Content-Disposition")
 
     @staticmethod
@@ -412,8 +468,10 @@ class MailPart:
             plain text, RFC 2047 encoded text, or a mix of both.
         :returns: The decoded Unicode filename, or the original value if decoding fails.
         """
+        logger.debug(">>> Entering _decode_filename(filename=%s)", filename)
         if filename is None:
             return ""
+        logger.debug("<<< Exiting _decode_filename(filename=%s)", filename)
         return str(make_header(decode_header(filename)))
 
     def has_matching_name(self, name: str) -> tuple[Any, Any] | None:
@@ -423,6 +481,8 @@ class MailPart:
         :param name: The name to look for.
         :returns: True if it matches the name (including regular expression).
         """
+        logger.debug(">>> Entering has_matching_name(name=%s)", name)
+        logger.debug("<<< Exiting has_matching_name(name=%s)", name)
         return re.match(name, self._decode_filename(self.part.get_filename()))  # type: ignore
 
     def has_equal_name(self, name: str) -> bool:
@@ -432,6 +492,8 @@ class MailPart:
         :param name: The name to look for.
         :returns: True if it is equal to the given name.
         """
+        logger.debug(">>> Entering has_equal_name(name=%s)", name)
+        logger.debug("<<< Exiting has_equal_name(name=%s)", name)
         return self._decode_filename(self.part.get_filename()) == name
 
     def get_file(self) -> tuple:
@@ -440,4 +502,6 @@ class MailPart:
 
         :returns: the part's name and payload.
         """
+        logger.debug(">>> Entering get_file()")
+        logger.debug("<<< Exiting get_file()")
         return self._decode_filename(self.part.get_filename()), self.part.get_payload(decode=True)

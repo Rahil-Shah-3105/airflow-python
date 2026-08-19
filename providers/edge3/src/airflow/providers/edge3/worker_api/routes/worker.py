@@ -39,6 +39,8 @@ from airflow.providers.edge3.worker_api.datamodels import (
     WorkerStateBody,
 )
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 worker_router = AirflowRouter(
     tags=["Worker"],
@@ -55,15 +57,22 @@ worker_router = AirflowRouter(
 
 def _version(version_str: str) -> tuple[int, int, int]:
     """Convert a version string into a tuple of integers for comparison."""
+    log.debug(">>> Entering _version(version_str=%s)", version_str)
     version = Version(version_str)
+    log.debug("_version(version_str=%s): version → %s", version_str, version)
+    log.debug("<<< Exiting _version(version_str=%s)", version_str)
     return version.major, version.minor, version.micro
 
 
 def _assert_version(sysinfo: dict[str, str | int | float | datetime]) -> bool:
     """Check if the Edge Worker version matches the central API site."""
+    log.debug(">>> Entering _assert_version(sysinfo=%s)", sysinfo)
     versions_match = True
+    log.debug("_assert_version(sysinfo=%s): versions_match → %s", sysinfo, versions_match)
     if "airflow_version" in sysinfo:
         airflow_on_worker: str = sysinfo["airflow_version"]  # type: ignore
+        log.debug("_assert_version(sysinfo=%s): airflow_on_worker → %s", sysinfo, airflow_on_worker)
+        log.debug("_assert_version(sysinfo=%s): minimum_acceptable_core_version_for_workers → %s", sysinfo, minimum_acceptable_core_version_for_workers)
         if airflow_on_worker != airflow_version:
             versions_match = False
             minimum_acceptable_core_version_for_workers = conf.get(
@@ -84,6 +93,8 @@ def _assert_version(sysinfo: dict[str, str | int | float | datetime]) -> bool:
 
     if "edge_provider_version" in sysinfo:
         provider_on_worker: str = sysinfo["edge_provider_version"]  # type: ignore
+        log.debug("_assert_version(sysinfo=%s): provider_on_worker → %s", sysinfo, provider_on_worker)
+        log.debug("_assert_version(sysinfo=%s): minimum_acceptable_edge_version_for_workers → %s", sysinfo, minimum_acceptable_edge_version_for_workers)
         if provider_on_worker != edge_provider_version:
             versions_match = False
             minimum_acceptable_edge_version_for_workers = conf.get(
@@ -101,6 +112,7 @@ def _assert_version(sysinfo: dict[str, str | int | float | datetime]) -> bool:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "Edge Worker does not specify the provider version it is running on."
         )
+    log.debug("<<< Exiting _assert_version(sysinfo=%s)", sysinfo)
     return versions_match
 
 
@@ -130,6 +142,7 @@ _worker_queue_doc = Body(
 
 def redefine_state(worker_state: EdgeWorkerState, body_state: EdgeWorkerState) -> EdgeWorkerState:
     """Redefine the state of the worker based on maintenance or shutdown request."""
+    log.debug(">>> Entering redefine_state(worker_state=%s,body_state=%s)", worker_state, body_state)
     if (
         worker_state == EdgeWorkerState.MAINTENANCE_REQUEST
         and body_state
@@ -161,6 +174,7 @@ def redefine_state(worker_state: EdgeWorkerState, body_state: EdgeWorkerState) -
         ):
             return EdgeWorkerState.SHUTDOWN_REQUEST
 
+    log.debug("<<< Exiting redefine_state(worker_state=%s,body_state=%s)", worker_state, body_state)
     return body_state
 
 

@@ -22,8 +22,10 @@ import { Text } from "@chakra-ui/react";
 
 import type { JsonValue } from "openapi/requests";
 import RenderedJsonField from "src/components/RenderedJsonField";
+const logger = console;
 
 export const resolveStoreValue = (value: JsonValue): { json: object } | { text: string } => {
+logger.debug(`>>> Entering resolveStoreValue(value=${value})`);
   if (typeof value === "object" && value !== null) {
     return { json: value };
   }
@@ -40,12 +42,17 @@ export const resolveStoreValue = (value: JsonValue): { json: object } | { text: 
     }
   }
 
+logger.error(`Exception in resolveStoreValue(value=${value}): (no error binding)`);
+logger.debug(`<<< Exiting resolveStoreValue(value=${value})`);
   return { text: String(value) };
 };
 
 export const StoreValueCell = ({ value }: { readonly value: JsonValue }) => {
+logger.debug(`>>> Entering StoreValueCell(value=${value})`);
   const resolved = resolveStoreValue(value);
 
+logger.debug(`StoreValueCell(value=${value}): resolved → ${resolved}`);
+logger.debug(`<<< Exiting StoreValueCell(value=${value})`);
   return "json" in resolved ? (
     <RenderedJsonField content={resolved.json} enableClipboard={false} />
   ) : (

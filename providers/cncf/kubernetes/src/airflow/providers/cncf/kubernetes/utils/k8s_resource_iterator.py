@@ -21,14 +21,18 @@ from collections.abc import Callable, Iterator
 from kubernetes.utils import FailToCreateError
 
 from airflow.providers.cncf.kubernetes.utils.delete_from import FailToDeleteError
+import logging
+log = logging.getLogger(__name__)
 
 
 def k8s_resource_iterator(callback: Callable[[dict], None], resources: Iterator) -> None:
+    log.debug(">>> Entering k8s_resource_iterator(callback=%s,resources=%s)", callback, resources)
     failures: list = []
     for data in resources:
         if data is not None:
             if "List" in data["kind"]:
                 kind = data["kind"].replace("List", "")
+                log.debug("k8s_resource_iterator(callback=%s,resources=%s): kind → %s", callback, resources, kind)
                 for yml_doc in data["items"]:
                     if kind != "":
                         yml_doc["apiVersion"] = data["apiVersion"]
@@ -36,6 +40,7 @@ def k8s_resource_iterator(callback: Callable[[dict], None], resources: Iterator)
                     try:
                         callback(yml_doc)
                     except (FailToCreateError, FailToDeleteError) as failure:
+                        log.error("Exception in k8s_resource_iterator(callback=%s,resources=%s): %s", callback, resources, str(failure), exc_info=True)
                         failures.extend(failure.api_exceptions)
             else:
                 try:
@@ -43,4 +48,5 @@ def k8s_resource_iterator(callback: Callable[[dict], None], resources: Iterator)
                 except (FailToCreateError, FailToDeleteError) as failure:
                     failures.extend(failure.api_exceptions)
     if failures:
+        log.debug("<<< Exiting k8s_resource_iterator(callback=%s,resources=%s)", callback, resources)
         raise FailToCreateError(failures)

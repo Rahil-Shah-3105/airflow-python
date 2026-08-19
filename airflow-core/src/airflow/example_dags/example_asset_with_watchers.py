@@ -38,6 +38,8 @@ from airflow.providers.standard.triggers.file import (
     FileDeleteTrigger,
 )
 from airflow.sdk import DAG, Asset, AssetWatcher, chain, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Independent single-file watcher — has its own poll loop in the triggerer.
 single_file_trigger = FileDeleteTrigger(filepath="/tmp/test")
@@ -70,6 +72,8 @@ with DAG(
 
     @task
     def test_task():
+        autoapi_log.debug(">>> Entering test_task()")
         print("Hello world")
+        autoapi_log.debug("<<< Exiting test_task()")
 
     chain(test_task())

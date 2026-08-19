@@ -56,16 +56,21 @@ def return_on_error(return_value: RT):
     :param return_value: Return value if decorated function/method raise any ``Exception``.
     :meta: private
     """
+    log.debug(">>> Entering return_on_error(return_value=%s)", return_value)
 
+    log.debug("<<< Exiting return_on_error(return_value=%s)", return_value)
     def decorator(func: Callable[PS, RT]) -> Callable[PS, RT]:
+        log.debug(">>> Entering decorator(func=%s)", func)
         @wraps(func)
         def wrapper(*args, **kwargs) -> RT:
+            log.debug(">>> Entering wrapper()")
             try:
                 return func(*args, **kwargs)
             except Exception:
                 log.debug(
                     "Encountered error during execution function/method %r", func.__name__, exc_info=True
                 )
+                log.debug("<<< Exiting wrapper()")
                 return return_value
 
         return wrapper

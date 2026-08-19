@@ -21,11 +21,15 @@ from __future__ import annotations
 from airflow.providers.common.ai.operators.agent import AgentOperator
 from airflow.providers.common.ai.toolsets.aws import AWSToolset
 from airflow.providers.common.compat.sdk import dag
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_agent_aws]
 @dag(tags=["example"])
 def example_agent_aws_toolset():
+    log.debug(">>> Entering example_agent_aws_toolset()")
+    log.debug("example_agent_aws_toolset(): prompt → %s", prompt)
     AgentOperator(
         task_id="s3_auditor",
         prompt="Which buckets exist, and roughly how much data is in 'data-lake-raw'?",
@@ -47,7 +51,9 @@ def example_agent_aws_toolset():
             )
         ],
     )
+    log.debug("example_agent_aws_toolset(): task_id → %s", task_id)
 
+    log.debug("<<< Exiting example_agent_aws_toolset()")
 
 # [END howto_operator_agent_aws]
 

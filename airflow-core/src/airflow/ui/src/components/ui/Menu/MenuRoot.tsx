@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -31,9 +32,13 @@ type MenuRootProps = {
 } & ChakraMenu.RootProps;
 
 export const Root = ({ children, ids, tooltipLabel, ...rest }: MenuRootProps) => {
+logger.debug(`>>> Entering Root(children=${children},ids=${ids},tooltipLabel=${tooltipLabel},rest=${rest})`);
   const generatedId = useId();
   const triggerId = Boolean(tooltipLabel) ? generatedId : undefined;
+logger.debug(`Root(children=${children},ids=${ids},tooltipLabel=${tooltipLabel},rest=${rest}): generatedId → ${generatedId}`);
+logger.debug(`Root(children=${children},ids=${ids},tooltipLabel=${tooltipLabel},rest=${rest}): triggerId → ${triggerId}`);
 
+logger.debug(`<<< Exiting Root(children=${children},ids=${ids},tooltipLabel=${tooltipLabel},rest=${rest})`);
   return (
     <MenuContext.Provider value={{ tooltipLabel, triggerId }}>
       <ChakraMenu.Root ids={{ trigger: triggerId, ...ids }} {...rest}>

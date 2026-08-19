@@ -52,6 +52,9 @@ console = Console(width=400, color_system="standard")
 
 def get_github_token_from_gh_cli() -> str | None:
     """Retrieve GitHub token from gh CLI tool."""
+    logger.debug(">>> Entering get_github_token_from_gh_cli()")
+    logger.debug("get_github_token_from_gh_cli(): capture_output → %s", capture_output)
+    logger.debug("get_github_token_from_gh_cli(): result → %s", result)
     try:
         result = subprocess.run(
             ["gh", "auth", "token"],
@@ -60,28 +63,39 @@ def get_github_token_from_gh_cli() -> str | None:
             check=True,
             timeout=5,
         )
+        logger.debug("get_github_token_from_gh_cli(): text → %s", text)
+        logger.debug("get_github_token_from_gh_cli(): check → %s", check)
+        logger.info("get_github_token_from_gh_cli(): timeout → %s", timeout)
+        logger.warning("get_github_token_from_gh_cli(): token → %s", token)
         token = result.stdout.strip()
+        logger.debug("get_github_token_from_gh_cli(): token → <redacted>")
         if token:
             return token
     except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         pass
+        logger.error("Exception in get_github_token_from_gh_cli()", exc_info=True)
+    logger.debug("<<< Exiting get_github_token_from_gh_cli()")
     return None
 
 
 def get_github_token(token: str | None) -> str:
     """Get GitHub token from parameter, env var, or gh CLI."""
+    logger.debug(">>> Entering get_github_token(token=<redacted>)")
     if token:
         return token
 
     # Try environment variable
     env_token = os.environ.get("GITHUB_TOKEN")
+    logger.debug("get_github_token(token=<redacted>): env_token → %s", env_token)
     if env_token:
         return env_token
 
     # Try gh CLI
     gh_token = get_github_token_from_gh_cli()
+    logger.debug("get_github_token(token=<redacted>): gh_token → %s", gh_token)
     if gh_token:
         console.print("[blue]Using GitHub token from gh CLI[/]")
+        logger.debug("<<< Exiting get_github_token(token=<redacted>)")
         return gh_token
 
     raise click.ClickException(
@@ -106,17 +120,25 @@ option_github_token = click.option(
 
 class PRFetcher:
     def __init__(self, token: str):
+        logger.debug(">>> Entering __init__(token=<redacted>)")
         self.token = token
+        logger.debug("__init__(self=%s,token=<redacted>): self.token → %s", self, self.token)
         self.headers = {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
         }
+        logger.debug("__init__(token=<redacted>): self.token → <redacted>")
+        logger.debug("__init__(self=%s,token=<redacted>): self.headers → %s", self, self.headers)
         self.base_url = "https://api.github.com/graphql"
+        logger.debug("__init__(self=%s,token=<redacted>): self.base_url → %s", self, self.base_url)
+        logger.debug("<<< Exiting __init__(token=<redacted>)")
 
     def fetch_prs_bulk(self, pr_numbers: list[int], batch_size: int = 10) -> list[dict]:
         """Fetch multiple PRs with COMPLETE data and proper pagination."""
+        logger.debug(">>> Entering fetch_prs_bulk(pr_numbers=%s,batch_size=%s)", pr_numbers, batch_size)
 
         pr_queries = []
+        logger.debug("fetch_prs_bulk(self=%s,pr_numbers=%s,batch_size=%s): pr_queries → %s", self, pr_numbers, batch_size, pr_queries)
         for i, pr_num in enumerate(pr_numbers[:batch_size]):
             pr_queries.append(f"""
             pr{i}: pullRequest(number: {pr_num}) {{

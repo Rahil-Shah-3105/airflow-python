@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "10b52ebd31f7"
@@ -40,16 +42,23 @@ airflow_version = "2.8.0"
 
 def upgrade():
     """Apply Add processor_subdir to ImportError."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
 
     with op.batch_alter_table("import_error") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         if conn.dialect.name == "mysql":
             batch_op.add_column(sa.Column("processor_subdir", sa.Text(length=2000), nullable=True))
         else:
             batch_op.add_column(sa.Column("processor_subdir", sa.String(length=2000), nullable=True))
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add processor_subdir to ImportError."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("import_error", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("processor_subdir")

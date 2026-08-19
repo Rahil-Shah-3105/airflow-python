@@ -59,13 +59,17 @@ if k8s:
             task_id="task_with_kubernetes_executor",
         )
         def task_with_template():
+            log.debug(">>> Entering task_with_template()")
             print_stuff()
+            log.debug("<<< Exiting task_with_template()")
 
         @task(task_id="task_with_local_executor")
         def task_with_local(ds=None, **kwargs):
             """Print the Airflow context and ds variable from the context."""
+            log.debug(">>> Entering task_with_local(ds=%s)", ds)
             print(kwargs)
             print(ds)
+            log.debug("<<< Exiting task_with_local(ds=%s)", ds)
             return "Whatever you return gets printed in the logs"
 
         task_with_local() >> task_with_template()

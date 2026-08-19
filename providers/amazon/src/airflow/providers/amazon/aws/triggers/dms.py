@@ -24,6 +24,8 @@ from airflow.providers.amazon.aws.triggers.base import AwsBaseWaiterTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DmsReplicationTerminalStatusTrigger(AwsBaseWaiterTrigger):
@@ -58,6 +60,10 @@ class DmsReplicationTerminalStatusTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): verify → %s", self, verify)
+        log.info("hook(self=%s): config → %s", self, config)
+        log.debug("<<< Exiting hook()")
         return DmsHook(
             self.aws_conn_id,
             verify=self.verify,

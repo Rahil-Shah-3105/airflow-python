@@ -23,6 +23,7 @@ import {
   useUiServiceRequestWorkerShutdown,
 } from "openapi/queries";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useCallback, useMemo, useState } from "react";
 
 import { toaster } from "src/components/ui";
@@ -60,12 +61,15 @@ type BulkActionConfig = {
 const getFailureDescription = (
   failedWorkers: Array<string>,
 ): string => {
+logger.debug(`>>> Entering getFailureDescription(failedWorkers=${failedWorkers})`);
   const maxFailuresToDisplay = 5;
   const displayedFailedWorkers = failedWorkers.slice(0, maxFailuresToDisplay);
+logger.debug(`getFailureDescription(failedWorkers=${failedWorkers}): displayedFailedWorkers → ${displayedFailedWorkers}`);
   const additionalFailedWorkersCount = failedWorkers.length - displayedFailedWorkers.length;
   const additionalFailuresMessage =
     additionalFailedWorkersCount > 0 ? ` and ${additionalFailedWorkersCount} more` : "";
 
+logger.debug(`<<< Exiting getFailureDescription(failedWorkers=${failedWorkers})`);
   return `Failed for ${failedWorkers.length} worker(s): ${displayedFailedWorkers.join(", ")}${additionalFailuresMessage}.`;
 };
 
@@ -73,6 +77,7 @@ const getBulkActionResult = (
   workers: Array<Worker>,
   results: Array<PromiseSettledResult<unknown>>,
 ): BulkActionResult => {
+logger.debug(`>>> Entering getBulkActionResult(workers=${workers},results=${results})`);
   const failedWorkers = results.flatMap((result, index) =>
     result.status === "rejected" ? [workers[index]?.worker_name ?? "unknown"] : [],
   );
@@ -81,21 +86,26 @@ const getBulkActionResult = (
     failedWorkers,
     successCount: workers.length - failedWorkers.length,
   };
+logger.debug(`<<< Exiting getBulkActionResult(workers=${workers},results=${results})`);
 };
 
 const runMutationsInBatches = async (
   workers: Array<Worker>,
   workerMutation: (worker: Worker) => Promise<unknown>,
 ): Promise<Array<PromiseSettledResult<unknown>>> => {
+logger.debug(`>>> Entering runMutationsInBatches(workers=${workers},workerMutation=${workerMutation})`);
   const results: Array<PromiseSettledResult<unknown>> = [];
 
   for (let index = 0; index < workers.length; index += bulkWorkerActionBatchSize) {
     const batchWorkers = workers.slice(index, index + bulkWorkerActionBatchSize);
+	logger.debug(`runMutationsInBatches(workers=${workers},workerMutation=${workerMutation}): batchWorkers → ${batchWorkers}`);
     const batchResults = await Promise.allSettled(batchWorkers.map((worker) => workerMutation(worker)));
+	logger.debug(`runMutationsInBatches(workers=${workers},workerMutation=${workerMutation}): batchResults → ${batchResults}`);
 
     results.push(...batchResults);
   }
 
+logger.debug(`<<< Exiting runMutationsInBatches(workers=${workers},workerMutation=${workerMutation})`);
   return results;
 };
 

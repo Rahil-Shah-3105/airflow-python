@@ -23,6 +23,7 @@ import { MdClose } from "react-icons/md";
 
 import { getDefaultFilterIcon } from "./defaultIcons";
 import type { FilterState } from "./types";
+const logger = console;
 import { isEmptyFilterValue } from "./utils";
 
 export type FilterPillInputProps = {
@@ -41,10 +42,14 @@ type FilterPillProps = {
 };
 
 export const FilterPill = ({ displayValue, filter, hasValue, onRemove, renderInput }: FilterPillProps) => {
+logger.debug(`>>> Entering FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput})`);
   const isEmpty = isEmptyFilterValue(filter.value);
   const [isEditing, setIsEditing] = useState(isEmpty);
+logger.debug(`FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput}): isEmpty → ${isEmpty}`);
   const inputRef = useRef<HTMLInputElement>(null);
+logger.debug(`FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput}): inputRef → ${inputRef}`);
   const blurTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+logger.debug(`FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput}): blurTimeoutRef → ${blurTimeoutRef}`);
 
   const handlePillClick = () => setIsEditing(true);
 
@@ -65,14 +70,17 @@ export const FilterPill = ({ displayValue, filter, hasValue, onRemove, renderInp
     }
   };
 
+logger.debug(`FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput}): blurTimeoutRef.current → ${blurTimeoutRef.current}`);
   useEffect(() => {
     if (isEditing && inputRef.current) {
       const input = inputRef.current;
       const focusInput = () => {
+		logger.debug('>>> Entering focusInput()');
         input.focus();
         try {
           input.select();
         } catch {
+		logger.debug('<<< Exiting focusInput()');
           // NumberInputField doesn't support select()
         }
       };
@@ -84,6 +92,7 @@ export const FilterPill = ({ displayValue, filter, hasValue, onRemove, renderInp
   useEffect(
     () => () => {
       if (blurTimeoutRef.current !== undefined) {
+		logger.error(`Exception in FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput}): (no error binding)`);
         clearTimeout(blurTimeoutRef.current);
       }
     },
@@ -91,6 +100,7 @@ export const FilterPill = ({ displayValue, filter, hasValue, onRemove, renderInp
   );
 
   if (isEditing) {
+logger.debug(`<<< Exiting FilterPill(displayValue=${displayValue},filter=${filter},hasValue=${hasValue},onRemove=${onRemove},renderInput=${renderInput})`);
     return renderInput({
       onBlur: handleBlur,
       onFocus: handleFocus,

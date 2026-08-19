@@ -27,6 +27,7 @@ import type {
 import { toaster } from "src/components/ui";
 
 import type { ParamsSpec } from "./useDagParams";
+const logger = console;
 
 type StandardFieldSchema = {
   hidden?: boolean | undefined;
@@ -60,6 +61,8 @@ const convertField = (
   defaultValue: StandardFieldSchema,
 ): StandardFieldSchema => {
   if (fieldBehavior === null) {
+	logger.debug(`>>> Entering convertField(fieldBehavior=${fieldBehavior},defaultValue=${defaultValue})`);
+	logger.debug(`<<< Exiting convertField(fieldBehavior=${fieldBehavior},defaultValue=${defaultValue})`);
     return { ...defaultValue };
   }
 
@@ -77,6 +80,7 @@ const convertStandardFields = (
   apiFields: StandardHookFields | null,
   defaultFields: StandardFieldSpec,
 ): StandardFieldSpec => {
+logger.debug(`>>> Entering convertStandardFields(apiFields=${apiFields},defaultFields=${defaultFields})`);
   if (apiFields === null) {
     const { url_schema: urlSchema, ...rest } = defaultFields;
 
@@ -93,10 +97,12 @@ const convertStandardFields = (
     schema: convertField(apiFields.url_schema, defaultFields.url_schema ?? {}),
   };
 
+logger.debug(`<<< Exiting convertStandardFields(apiFields=${apiFields},defaultFields=${defaultFields})`);
   return result;
 };
 
 export const useConnectionTypeMeta = () => {
+logger.debug('>>> Entering useConnectionTypeMeta()');
   const { t: translate } = useTranslation("admin");
   const { data, error, isPending } = useConnectionServiceHookMetaData();
 
@@ -152,6 +158,7 @@ export const useConnectionTypeMeta = () => {
 
   // Filter to only items with valid connection_type and transform
   const validItems = data?.filter(hasValidConnectionType) ?? [];
+logger.debug(`useConnectionTypeMeta(): validItems → ${validItems}`);
 
   validItems.forEach((item) => {
     const key = item.connection_type;
@@ -175,5 +182,6 @@ export const useConnectionTypeMeta = () => {
 
   keysList.sort((first, second) => (hookNames[first] ?? first).localeCompare(hookNames[second] ?? second));
 
+logger.debug('<<< Exiting useConnectionTypeMeta()');
   return { formattedData, hookNames, isPending, keysList };
 };

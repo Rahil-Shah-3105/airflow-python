@@ -25,18 +25,22 @@ import { FiClock } from "react-icons/fi";
 
 import { useDeadlinesServiceGetDagDeadlineAlerts } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Popover } from "src/components/ui";
 
 dayjs.extend(duration);
 dayjs.extend(relativeTime);
 
 const AlertRow = ({ alert }: { readonly alert: DeadlineAlertResponse }) => {
+logger.debug(`>>> Entering AlertRow(alert=${alert})`);
   const { t: translate } = useTranslation("dag");
   const reference = translate(`deadlineAlerts.referenceType.${alert.reference_type}`, {
     defaultValue: alert.reference_type,
   });
   const interval = dayjs.duration(alert.interval, "seconds").humanize();
+logger.debug(`AlertRow(alert=${alert}): interval → ${interval}`);
 
+logger.debug(`<<< Exiting AlertRow(alert=${alert})`);
   return (
     <Box py={2} width="100%">
       <Text color="fg.muted" fontSize="xs">
@@ -53,6 +57,7 @@ const AlertRow = ({ alert }: { readonly alert: DeadlineAlertResponse }) => {
 };
 
 export const DeadlineAlertsBadge = ({ dagId }: { readonly dagId: string }) => {
+logger.debug(`>>> Entering DeadlineAlertsBadge(dagId=${dagId})`);
   const { t: translate } = useTranslation("dag");
 
   const { data } = useDeadlinesServiceGetDagDeadlineAlerts({ dagId });
@@ -60,6 +65,7 @@ export const DeadlineAlertsBadge = ({ dagId }: { readonly dagId: string }) => {
   const alerts = data?.deadline_alerts ?? [];
 
   if (alerts.length === 0) {
+logger.debug(`<<< Exiting DeadlineAlertsBadge(dagId=${dagId})`);
     return undefined;
   }
 

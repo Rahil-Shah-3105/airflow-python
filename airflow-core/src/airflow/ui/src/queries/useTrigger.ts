@@ -24,20 +24,24 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDagRunServiceTriggerDagRun, useDagServiceGetDagsUiKey } from "openapi/queries";
 import type { TriggerDagRunResponse } from "openapi/requests/types.gen";
 import type { DagRunTriggerParams } from "src/components/TriggerDag/types";
+const logger = console;
 import { toaster } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { gridQueryKeys } from "src/queries/gridViewQueryKeys";
 import { createErrorToaster, toNullablePartitionKey } from "src/utils";
 
 export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useTrigger(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useTrigger(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation("components");
   const navigate = useNavigate();
   const location = useLocation();
   const { dagId: selectedDagId } = useParams();
 
   const onSuccess = async (dagRun: TriggerDagRunResponse) => {
+	logger.debug(`>>> Entering onSuccess(dagRun=${dagRun})`);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [useDagServiceGetDagsUiKey] }),
       ...gridQueryKeys(dagId).map((key) => queryClient.invalidateQueries({ queryKey: key })),
@@ -59,6 +63,7 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
 
       params.delete(SearchParamsKeys.RUN_AFTER_LTE);
       params.delete(SearchParamsKeys.RUN_AFTER_GTE);
+	logger.debug(`<<< Exiting onSuccess(dagRun=${dagRun})`);
       const search = params.toString();
 
       void Promise.resolve(
@@ -71,8 +76,10 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
   };
 
   const onError = (apiError: unknown) => {
+	logger.debug(`>>> Entering onError(apiError=${apiError})`);
     createErrorToaster(apiError, { titleKey: "components:triggerDag.toaster.error.title" }, translate);
     setError(apiError);
+	logger.debug(`<<< Exiting onError(apiError=${apiError})`);
   };
 
   const { isPending, mutate } = useDagRunServiceTriggerDagRun({
@@ -81,22 +88,31 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
   });
 
   const triggerDagRun = (dagRunRequestBody: DagRunTriggerParams) => {
+	logger.debug(`>>> Entering triggerDagRun(dagRunRequestBody=${dagRunRequestBody})`);
     const parsedConfig = JSON.parse(dagRunRequestBody.conf) as Record<string, unknown>;
 
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): parsedConfig → ${parsedConfig}`);
     const logicalDate = dagRunRequestBody.logicalDate ? new Date(dagRunRequestBody.logicalDate) : undefined;
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): logicalDate → ${logicalDate}`);
     const formattedLogicalDate = logicalDate?.toISOString() ?? null;
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): formattedLogicalDate → ${formattedLogicalDate}`);
 
     const dataIntervalStart = dagRunRequestBody.dataIntervalStart
       ? new Date(dagRunRequestBody.dataIntervalStart)
       : undefined;
     const formattedDataIntervalStart = dataIntervalStart?.toISOString() ?? null;
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): dataIntervalStart → ${dataIntervalStart}`);
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): formattedDataIntervalStart → ${formattedDataIntervalStart}`);
 
     const dataIntervalEnd = dagRunRequestBody.dataIntervalEnd
       ? new Date(dagRunRequestBody.dataIntervalEnd)
       : undefined;
     const formattedDataIntervalEnd = dataIntervalEnd?.toISOString() ?? null;
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): dataIntervalEnd → ${dataIntervalEnd}`);
+	logger.debug(`triggerDagRun(dagRunRequestBody=${dagRunRequestBody}): formattedDataIntervalEnd → ${formattedDataIntervalEnd}`);
 
     const checkDagRunId = dagRunRequestBody.dagRunId === "" ? undefined : dagRunRequestBody.dagRunId;
+	logger.debug(`<<< Exiting triggerDagRun(dagRunRequestBody=${dagRunRequestBody})`);
     const checkNote = dagRunRequestBody.note === "" ? undefined : dagRunRequestBody.note;
 
     mutate({
@@ -118,4 +134,5 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
     isPending,
     triggerDagRun,
   };
+logger.debug(`<<< Exiting useTrigger(dagId=${dagId},onSuccessConfirm=${onSuccessConfirm})`);
 };

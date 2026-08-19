@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+log = logging.getLogger(__name__)
 
 
 @attrs.define(kw_only=True)
@@ -48,7 +49,13 @@ class HdfsRemoteLogIO(LoggingMixin):  # noqa: D101
 
     def upload(self, path: os.PathLike | str, ti: RuntimeTI | None = None) -> None:
         """Upload the given log path to the remote storage."""
+        log.debug(">>> Entering upload(path=%s,ti=%s)", path, ti)
+        log.debug("upload(path=%s,ti=%s): remote_loc → %s", path, ti, remote_loc)
+        log.debug("upload(path=%s,ti=%s): local_loc → %s", path, ti, local_loc)
+        log.debug("upload(self=%s,path=%s,ti=%s): local_loc → %s", self, path, ti, local_loc)
+        log.debug("upload(self=%s,path=%s,ti=%s): remote_loc → %s", self, path, ti, remote_loc)
         path = Path(path)
+        log.debug("upload(path=%s,ti=%s): path → %s", path, ti, path)
         if path.is_absolute():
             local_loc = path
             remote_loc = os.path.join(self.remote_base, path.relative_to(self.base_log_folder))
@@ -60,20 +67,29 @@ class HdfsRemoteLogIO(LoggingMixin):  # noqa: D101
             self.hook.load_file(local_loc, remote_loc)
             if self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
+                log.debug("<<< Exiting upload(path=%s,ti=%s)", path, ti)
 
     @cached_property
     def hook(self):
         """Returns WebHDFSHook."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return WebHDFSHook(webhdfs_conn_id=conf.get("logging", "REMOTE_LOG_CONN_ID"))
 
     def read(self, relative_path: str, ti: RuntimeTI) -> tuple[LogSourceInfo, LogMessages]:
+        log.debug(">>> Entering read(relative_path=%s,ti=%s)", relative_path, ti)
         logs = []
+        log.debug("read(self=%s,relative_path=%s,ti=%s): logs → %s", self, relative_path, ti, logs)
         messages = []
+        log.debug("read(self=%s,relative_path=%s,ti=%s): messages → %s", self, relative_path, ti, messages)
         file_path = os.path.join(self.remote_base, relative_path)
+        log.debug("read(relative_path=%s,ti=%s): file_path → %s", relative_path, ti, file_path)
+        log.debug("read(self=%s,relative_path=%s,ti=%s): file_path → %s", self, relative_path, ti, file_path)
         if self.hook.check_for_path(file_path):
             logs.append(self.hook.read_file(file_path).decode("utf-8"))
         else:
             messages.append(f"No logs found on hdfs for ti={ti}")
+        log.debug("<<< Exiting read(relative_path=%s,ti=%s)", relative_path, ti)
         return messages, logs
 
 
@@ -114,12 +130,19 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
 
     def set_context(self, ti: TaskInstance, *, identifier: str | None = None) -> None:
         super().set_context(ti)
+        log.debug(">>> Entering set_context(ti=%s,identifier=%s)", ti, identifier)
         # Local location and remote location is needed to open and
         # upload local log file to HDFS storage.
         if TYPE_CHECKING:
             assert self.handler is not None
 
+            log.debug("set_context(ti=%s,identifier=%s): is_trigger_log_context → %s", ti, identifier, is_trigger_log_context)
+            log.debug("set_context(ti=%s,identifier=%s): self.log_relative_path → %s", ti, identifier, self.log_relative_path)
+            log.debug("set_context(self=%s,ti=%s,identifier=%s): is_trigger_log_context → %s", self, ti, identifier, is_trigger_log_context)
+            log.debug("set_context(self=%s,ti=%s,identifier=%s): self.upload_on_close → %s", self, ti, identifier, self.upload_on_close)
+            log.debug("set_context(self=%s,ti=%s,identifier=%s): self.ti → %s", self, ti, identifier, self.ti)
         full_path = self.handler.baseFilename
+        log.debug("set_context(self=%s,ti=%s,identifier=%s): full_path → %s", self, ti, identifier, full_path)
         self.log_relative_path = Path(full_path).relative_to(self.local_base).as_posix()
         is_trigger_log_context = getattr(ti, "is_trigger_log_context", False)
         self.upload_on_close = is_trigger_log_context or not ti.raw
@@ -128,10 +151,13 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
         # when reusing the same path (e.g. with rescheduled sensors)
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
+                log.error("Exception in set_context(ti=%s,identifier=%s)", ti, identifier, exc_info=True)
                 pass
+                log.debug("<<< Exiting set_context(ti=%s,identifier=%s)", ti, identifier)
 
     def close(self):
         """Close and upload local log file to HDFS."""
+        log.debug(">>> Entering close()")
         # When application exit, system shuts down all handlers by
         # calling close method. Here we check if logger is already
         # closed to prevent uploading the log to remote storage multiple
@@ -142,6 +168,7 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
         super().close()
 
         if not self.upload_on_close:
+            log.debug("<<< Exiting close()")
             return
 
         if hasattr(self, "ti"):
@@ -149,11 +176,16 @@ class HdfsTaskHandler(FileTaskHandler, LoggingMixin):
 
         # Mark closed so we don't double write if close is called twice
         self.closed = True
+        log.debug("close(self=%s): self.closed → %s", self, self.closed)
 
     def _read_remote_logs(self, ti, try_number, metadata=None) -> tuple[LogSourceInfo, LogMessages]:
+        log.debug(">>> Entering _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         # Explicitly getting log relative path is necessary as the given
         # task instance might be different from task instance passed
         # in set_context method.
         worker_log_rel_path = self._render_filename(ti, try_number)
+        log.debug("_read_remote_logs(self=%s,ti=%s,try_number=%s,metadata=%s): worker_log_rel_path → %s", self, ti, try_number, metadata, worker_log_rel_path)
+        log.debug("_read_remote_logs(ti=%s,try_number=%s,metadata=%s): worker_log_rel_path → %s", ti, try_number, metadata, worker_log_rel_path)
         messages, logs = self.io.read(worker_log_rel_path, ti)
+        log.debug("<<< Exiting _read_remote_logs(ti=%s,try_number=%s,metadata=%s)", ti, try_number, metadata)
         return messages, logs

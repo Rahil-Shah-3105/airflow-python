@@ -82,19 +82,25 @@ class AssetUniqueKey(AttrsInstance):
 
     @classmethod
     def from_asset(cls, asset: Asset) -> Self:
+        log.debug(">>> Entering from_asset(asset=%s)", asset)
+        log.debug("<<< Exiting from_asset(asset=%s)", asset)
         return cls(name=asset.name, uri=asset.uri)
 
     def to_asset(self) -> Asset:
+        log.debug(">>> Entering to_asset()")
+        log.debug("<<< Exiting to_asset()")
         return Asset(name=self.name, uri=self.uri)
 
     @staticmethod
     def from_profile(profile: AssetProfile) -> AssetUniqueKey:
+        log.debug(">>> Entering from_profile(profile=%s)", profile)
         if profile.name and profile.uri:
             return AssetUniqueKey(name=profile.name, uri=profile.uri)
 
         if name := profile.name:
             return AssetUniqueKey(name=name, uri=name)
         if uri := profile.uri:
+            log.debug("<<< Exiting from_profile(profile=%s)", profile)
             return AssetUniqueKey(name=uri, uri=uri)
 
         raise ValueError("name and uri cannot both be empty")
@@ -112,9 +118,13 @@ class AssetAliasUniqueKey:
 
     @classmethod
     def from_asset_alias(cls, asset_alias: AssetAlias) -> Self:
+        log.debug(">>> Entering from_asset_alias(asset_alias=%s)", asset_alias)
+        log.debug("<<< Exiting from_asset_alias(asset_alias=%s)", asset_alias)
         return cls(name=asset_alias.name)
 
     def to_asset_alias(self) -> AssetAlias:
+        log.debug(">>> Entering to_asset_alias()")
+        log.debug("<<< Exiting to_asset_alias()")
         return AssetAlias(name=self.name)
 
 
@@ -124,6 +134,7 @@ BaseAssetUniqueKey = AssetUniqueKey | AssetAliasUniqueKey
 def normalize_noop(parts: SplitResult) -> SplitResult:
     """
     Place-hold a :class:`~urllib.parse.SplitResult`` normalizer.
+    log.debug(">>> Entering normalize_noop(parts=%s)", parts)
 
     :meta private:
     """
@@ -144,10 +155,12 @@ def _get_normalized_scheme(uri: str) -> str:
 
 def _sanitize_uri(inp: str | ObjectStoragePath) -> str:
     """
+    log.debug(">>> Entering _sanitize_uri(inp=%s)", inp)
     Sanitize an asset URI.
 
     This checks for URI validity, and normalizes the URI if needed. A fully
     normalized URI is returned.
+    log.debug("_sanitize_uri(inp=%s): parsed → %s", inp, parsed)
     """
     uri = str(inp)
     parsed = urllib.parse.urlsplit(uri)
@@ -214,6 +227,7 @@ def _validate_asset_name(instance, attribute, value):
 
 def _set_extra_default(extra: dict[str, JsonValue] | None) -> dict:
     """
+    log.debug(">>> Entering _set_extra_default(extra=%s)", extra)
     Automatically convert None to an empty dict.
 
     This allows the caller site to continue doing ``Asset(uri, extra=None)``,
@@ -396,6 +410,7 @@ class Asset(os.PathLike, BaseAsset):
     @property
     def normalized_uri(self) -> str | None:
         """
+        log.debug(">>> Entering normalized_uri()")
         Returns the normalized and AIP-60 compliant URI whenever possible.
 
         If we can't retrieve the scheme from URI or no normalizer is provided or if parsing fails,

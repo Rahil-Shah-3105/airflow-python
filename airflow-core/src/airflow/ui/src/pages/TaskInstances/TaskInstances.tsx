@@ -52,6 +52,7 @@ import BulkDeleteTaskInstancesButton from "./BulkDeleteTaskInstancesButton";
 import BulkMarkTaskInstancesAsButton from "./BulkMarkTaskInstancesAsButton";
 import DeleteTaskInstanceButton from "./DeleteTaskInstanceButton";
 import TaskInstanceNoteButton from "./TaskInstanceNoteButton";
+const logger = console;
 import { TaskInstancesFilter } from "./TaskInstancesFilter";
 
 type TaskInstanceRow = { row: { original: TaskInstanceResponse } };
@@ -251,6 +252,7 @@ const taskInstanceColumns = ({
 ];
 
 export const TaskInstances = () => {
+logger.debug('>>> Entering TaskInstances()');
   const { t: translate } = useTranslation();
   const { dagId, groupId, runId, taskId } = useParams();
 
@@ -272,25 +274,41 @@ export const TaskInstances = () => {
   const { cursor, pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : ["-id"];
+logger.debug(`TaskInstances(): orderBy → ${orderBy}`);
 
   const filteredState = searchParams.getAll(STATE_PARAM);
+logger.debug(`TaskInstances(): filteredState → ${filteredState}`);
   const filteredDagVersion = searchParams.get(DAG_VERSION_PARAM);
+logger.debug(`TaskInstances(): filteredDagVersion → ${filteredDagVersion}`);
   const durationGte = searchParams.get(DURATION_GTE_PARAM);
+logger.debug(`TaskInstances(): durationGte → ${durationGte}`);
   const durationLte = searchParams.get(DURATION_LTE_PARAM);
+logger.debug(`TaskInstances(): durationLte → ${durationLte}`);
   const logicalDateGte = searchParams.get(LOGICAL_DATE_GTE_PARAM);
+logger.debug(`TaskInstances(): logicalDateGte → ${logicalDateGte}`);
   const logicalDateLte = searchParams.get(LOGICAL_DATE_LTE_PARAM);
+logger.debug(`TaskInstances(): logicalDateLte → ${logicalDateLte}`);
   const tryNumberFilter = searchParams.get(TRY_NUMBER_PARAM);
+logger.debug(`TaskInstances(): tryNumberFilter → ${tryNumberFilter}`);
   const mapIndexFilter = searchParams.get(MAP_INDEX_PARAM);
   const startDate = searchParams.get(START_DATE_PARAM);
+logger.debug(`TaskInstances(): startDate → ${startDate}`);
   const endDate = searchParams.get(END_DATE_PARAM);
+logger.debug(`TaskInstances(): endDate → ${endDate}`);
   const poolNamePattern = searchParams.get(POOL_NAME_PATTERN_PARAM);
+logger.debug(`TaskInstances(): poolNamePattern → ${poolNamePattern}`);
   const queueNamePattern = searchParams.get(QUEUE_NAME_PATTERN_PARAM);
+logger.debug(`TaskInstances(): queueNamePattern → ${queueNamePattern}`);
   const operatorNamePattern = searchParams.get(OPERATOR_NAME_PATTERN_PARAM);
+logger.debug(`TaskInstances(): operatorNamePattern → ${operatorNamePattern}`);
   const renderedMapIndexFilter = searchParams.get(RENDERED_MAP_INDEX_PARAM);
   const filteredDagIdPattern = searchParams.get(DAG_ID_PATTERN_PARAM);
+logger.debug(`TaskInstances(): filteredDagIdPattern → ${filteredDagIdPattern}`);
   const filteredRunId = searchParams.get(RUN_ID_PATTERN_PARAM);
+logger.debug(`TaskInstances(): filteredRunId → ${filteredRunId}`);
   const hasFilteredState = filteredState.length > 0;
   const taskDisplayNamePattern = searchParams.get(NAME_PATTERN_PARAM);
+logger.debug(`TaskInstances(): taskDisplayNamePattern → ${taskDisplayNamePattern}`);
 
   const refetchInterval = useAutoRefresh({});
 
@@ -392,6 +410,7 @@ export const TaskInstances = () => {
     translate,
   });
 
+logger.debug('<<< Exiting TaskInstances()');
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

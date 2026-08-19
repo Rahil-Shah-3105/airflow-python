@@ -36,13 +36,17 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 errors: list[Any] = []
 
 
 def check_system_test_entry_hidden(provider_index: Path):
+    logger.debug(">>> Entering check_system_test_entry_hidden(provider_index=%s)", provider_index)
     console.print(f"[bright_blue]Checking {provider_index}")
     provider_path = provider_index.parents[1].resolve().relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)
+    logger.debug("check_system_test_entry_hidden(provider_index=%s): provider_path → %s", provider_index, provider_path)
     expected_text = f"""
 .. toctree::
     :hidden:

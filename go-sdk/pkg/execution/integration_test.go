@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -37,55 +38,68 @@ import (
 
 // assertSucceedTask asserts RunTask produced a terminal SucceedTask body.
 func assertSucceedTask(t *testing.T, result any) {
+	logritelog.Default().Printf(">>> Entering assertSucceedTask(t=%v,result=%v)", t, result)
 	t.Helper()
 	_, ok := result.(genmodels.SucceedTask)
 	assert.True(t, ok, "expected SucceedTask, got %T", result)
+	logritelog.Default().Printf("<<< Exiting assertSucceedTask(t=%v,result=%v)", t, result)
 }
 
 // assertTaskState asserts RunTask produced a terminal TaskState body in the
 // expected state.
 func assertTaskState(t *testing.T, result any, want genmodels.TaskStateState) {
+	logritelog.Default().Printf(">>> Entering assertTaskState(t=%v,result=%v,want=%v)", t, result, want)
 	t.Helper()
 	ts, ok := result.(genmodels.TaskState)
 	require.True(t, ok, "expected TaskState, got %T", result)
 	assert.Equal(t, want, ts.State)
+	logritelog.Default().Printf("<<< Exiting assertTaskState(t=%v,result=%v,want=%v)", t, result, want)
 }
 
 // assertRetryTask asserts RunTask produced a RetryTask body whose retry_reason
 // contains reasonSubstr.
 func assertRetryTask(t *testing.T, result any, reasonSubstr string) {
+	logritelog.Default().Printf(">>> Entering assertRetryTask(t=%v,result=%v,reasonSubstr=%v)", t, result, reasonSubstr)
 	t.Helper()
 	rt, ok := result.(genmodels.RetryTask)
 	require.True(t, ok, "expected RetryTask, got %T", result)
 	assert.Contains(t, ifaceString(rt.RetryReason), reasonSubstr)
+	logritelog.Default().Printf("<<< Exiting assertRetryTask(t=%v,result=%v,reasonSubstr=%v)", t, result, reasonSubstr)
 }
 
 // --- Test task functions ---
 
 func failingTask() error {
+	logritelog.Default().Printf(">>> Entering failingTask()")
 	return errors.New("task failed intentionally")
 }
 
 func panicTask() error {
+	logritelog.Default().Printf(">>> Entering panicTask()")
 	panic("something went wrong")
+	logritelog.Default().Printf("<<< Exiting panicTask()")
 }
 
 func simpleTask() error {
+	logritelog.Default().Printf(">>> Entering simpleTask()")
 	return nil
 }
 
 // buildBundle wires a bundlev1.Registry from a closure and returns it as a
 // bundlev1.Bundle (the materialised registry).
 func buildBundle(t *testing.T, register func(bundlev1.Registry)) bundlev1.Bundle {
+	logritelog.Default().Printf(">>> Entering buildBundle(t=%v,register=%v)", t, register)
 	t.Helper()
 	reg := bundlev1.New()
 	register(reg)
+	logritelog.Default().Printf("<<< Exiting buildBundle(t=%v,register=%v)", t, register)
 	return reg
 }
 
 // --- Tests ---
 
 func TestTaskRunnerSuccess(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerSuccess(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(simpleTask)
 	})
@@ -106,9 +120,11 @@ func TestTaskRunnerSuccess(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertSucceedTask(t, result)
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerSuccess(t=%v)", t)
 }
 
 func TestTaskRunnerFailure(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerFailure(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(failingTask)
 	})
@@ -129,9 +145,11 @@ func TestTaskRunnerFailure(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertTaskState(t, result, genmodels.TaskStateStateFailed)
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerFailure(t=%v)", t)
 }
 
 func TestTaskRunnerRetry(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerRetry(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(failingTask)
 	})
@@ -156,9 +174,11 @@ func TestTaskRunnerRetry(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertRetryTask(t, result, "task failed intentionally")
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerRetry(t=%v)", t)
 }
 
 func TestTaskRunnerTaskNotFound(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerTaskNotFound(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(simpleTask)
 	})
@@ -178,9 +198,11 @@ func TestTaskRunnerTaskNotFound(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertTaskState(t, result, genmodels.TaskStateStateRemoved)
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerTaskNotFound(t=%v)", t)
 }
 
 func TestTaskRunnerPanic(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerPanic(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(panicTask)
 	})
@@ -201,9 +223,11 @@ func TestTaskRunnerPanic(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertTaskState(t, result, genmodels.TaskStateStateFailed)
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerPanic(t=%v)", t)
 }
 
 func TestTaskRunnerPanicRetry(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTaskRunnerPanicRetry(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTask(panicTask)
 	})
@@ -228,9 +252,11 @@ func TestTaskRunnerPanicRetry(t *testing.T) {
 
 	result := RunTask(context.Background(), bundle, details, comm, logger)
 	assertRetryTask(t, result, "panic: something went wrong")
+	logritelog.Default().Printf("<<< Exiting TestTaskRunnerPanicRetry(t=%v)", t)
 }
 
 func TestRunTaskHonorsContextCancellation(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunTaskHonorsContextCancellation(t=%v)", t)
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTaskWithName("ctxcheck",
 			func(ctx context.Context) error { return ctx.Err() })
@@ -257,9 +283,11 @@ func TestRunTaskHonorsContextCancellation(t *testing.T) {
 
 	result := RunTask(ctx, bundle, details, comm, logger)
 	assertTaskState(t, result, genmodels.TaskStateStateFailed)
+	logritelog.Default().Printf("<<< Exiting TestRunTaskHonorsContextCancellation(t=%v)", t)
 }
 
 func TestRunTaskInjectsRuntimeContext(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunTaskInjectsRuntimeContext(t=%v)", t)
 	logical := time.Date(2026, 6, 9, 12, 0, 0, 0, time.UTC)
 	start := logical
 	end := logical.Add(time.Hour)
@@ -269,6 +297,7 @@ func TestRunTaskInjectsRuntimeContext(t *testing.T) {
 		r.AddDag("test_dag").AddTaskWithName("ctxgrab",
 			func(ctx sdk.TIRunContext) error {
 				got = ctx
+				logritelog.Default().Printf("TestRunTaskInjectsRuntimeContext(t=%v): got → %v", t, got)
 				return nil
 			})
 	})
@@ -321,14 +350,17 @@ func TestRunTaskInjectsRuntimeContext(t *testing.T) {
 	assert.Equal(t, start, *dagRun.DataIntervalStart)
 	require.NotNil(t, dagRun.DataIntervalEnd)
 	assert.Equal(t, end, *dagRun.DataIntervalEnd)
+	logritelog.Default().Printf("<<< Exiting TestRunTaskInjectsRuntimeContext(t=%v)", t)
 }
 
 func TestRunTaskRuntimeContextMappedIndex(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunTaskRuntimeContextMappedIndex(t=%v)", t)
 	var got sdk.TIRunContext
 	bundle := buildBundle(t, func(r bundlev1.Registry) {
 		r.AddDag("test_dag").AddTaskWithName("ctxgrab",
 			func(ctx sdk.TIRunContext) error {
 				got = ctx
+				logritelog.Default().Printf("TestRunTaskRuntimeContextMappedIndex(t=%v): got → %v", t, got)
 				return nil
 			})
 	})
@@ -352,6 +384,7 @@ func TestRunTaskRuntimeContextMappedIndex(t *testing.T) {
 
 	require.NotNil(t, got.TaskInstance().MapIndex, "a mapped task must surface its index")
 	assert.Equal(t, 5, *got.TaskInstance().MapIndex)
+	logritelog.Default().Printf("<<< Exiting TestRunTaskRuntimeContextMappedIndex(t=%v)", t)
 }
 
 // --- End-to-end Serve test against a fake supervisor ---
@@ -363,12 +396,16 @@ type fakeProvider struct {
 }
 
 func (f *fakeProvider) GetBundleVersion() bundlev1.BundleInfo {
+	logritelog.Default().Printf(">>> Entering GetBundleVersion()")
 	v := "1.0"
+	logritelog.Default().Printf("<<< Exiting GetBundleVersion()")
 	return bundlev1.BundleInfo{Name: "fake", Version: &v}
 }
 
 func (f *fakeProvider) RegisterDags(reg bundlev1.Registry) error {
+	logritelog.Default().Printf(">>> Entering RegisterDags(reg=%v)", reg)
 	if f.register == nil {
+	logritelog.Default().Printf("<<< Exiting RegisterDags(reg=%v)", reg)
 		return nil
 	}
 	return f.register(reg)
@@ -377,6 +414,7 @@ func (f *fakeProvider) RegisterDags(reg bundlev1.Registry) error {
 func startSupervisor(
 	t *testing.T,
 ) (commAddr, logsAddr string, commCh, logsCh chan net.Conn, cleanup func()) {
+	logritelog.Default().Printf(">>> Entering startSupervisor(t=%v)", t)
 	t.Helper()
 	commLn, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -386,6 +424,9 @@ func startSupervisor(
 	commCh = make(chan net.Conn, 1)
 	logsCh = make(chan net.Conn, 1)
 	go func() {
+	logritelog.Default().Printf("startSupervisor(t=%v): commCh → %v", t, commCh)
+	logritelog.Default().Printf("startSupervisor(t=%v): logsCh → %v", t, logsCh)
+	logritelog.Default().Printf("<<< Exiting startSupervisor(t=%v)", t)
 		c, err := commLn.Accept()
 		if err == nil {
 			commCh <- c
@@ -407,6 +448,7 @@ func startSupervisor(
 }
 
 func TestServeStartupDetailsEndToEnd(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestServeStartupDetailsEndToEnd(t=%v)", t)
 	commAddr, logsAddr, commCh, logsCh, cleanup := startSupervisor(t)
 	defer cleanup()
 
@@ -447,9 +489,11 @@ func TestServeStartupDetailsEndToEnd(t *testing.T) {
 	select {
 	case err := <-done:
 		require.NoError(t, err)
+		slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 	case <-time.After(2 * time.Second):
 		t.Fatal("Serve did not return after task completion")
 	}
+	logritelog.Default().Printf("<<< Exiting TestServeStartupDetailsEndToEnd(t=%v)", t)
 }
 
 // TestServeClientRoundTripEndToEnd drives a task that calls back into the
@@ -460,6 +504,7 @@ func TestServeStartupDetailsEndToEnd(t *testing.T) {
 // supervisor must answer both runtime-initiated requests before the terminal
 // SucceedTask frame is sent.
 func TestServeClientRoundTripEndToEnd(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestServeClientRoundTripEndToEnd(t=%v)", t)
 	commAddr, logsAddr, commCh, logsCh, cleanup := startSupervisor(t)
 	defer cleanup()
 
@@ -474,9 +519,11 @@ func TestServeClientRoundTripEndToEnd(t *testing.T) {
 				func(ctx context.Context, c sdk.Client) (string, error) {
 					v, err := c.GetVariable(ctx, varKey)
 					if err != nil {
+						logritelog.Default().Printf("[ERROR] Exception in TestServeClientRoundTripEndToEnd(t=%v): %v", t, err)
 						return "", err
 					}
 					gotVar = v
+					logritelog.Default().Printf("TestServeClientRoundTripEndToEnd(t=%v): gotVar → %v", t, gotVar)
 					return "xval", nil
 				})
 			return nil
@@ -557,6 +604,7 @@ func TestServeClientRoundTripEndToEnd(t *testing.T) {
 	}
 
 	assert.Equal(t, "hello", gotVar)
+	logritelog.Default().Printf("<<< Exiting TestServeClientRoundTripEndToEnd(t=%v)", t)
 }
 
 // TestServeRegisterDagsFailureClosesComm asserts the failure-signaling
@@ -565,6 +613,7 @@ func TestServeClientRoundTripEndToEnd(t *testing.T) {
 // terminal frame. The supervisor observes the failure as the comm socket
 // closing rather than as a TaskState message.
 func TestServeRegisterDagsFailureClosesComm(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestServeRegisterDagsFailureClosesComm(t=%v)", t)
 	commAddr, logsAddr, commCh, logsCh, cleanup := startSupervisor(t)
 	defer cleanup()
 
@@ -573,6 +622,7 @@ func TestServeRegisterDagsFailureClosesComm(t *testing.T) {
 		register: func(bundlev1.Registry) error { return wantErr },
 	}
 
+	logritelog.Default().Printf("<<< Exiting TestServeRegisterDagsFailureClosesComm(t=%v)", t)
 	done := make(chan error, 1)
 	go func() { done <- Serve(provider, commAddr, logsAddr) }()
 

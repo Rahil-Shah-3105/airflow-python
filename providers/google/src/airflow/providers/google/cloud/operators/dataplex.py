@@ -74,6 +74,7 @@ from airflow.providers.google.cloud.links.dataplex import (
     DataplexTasksLink,
 )
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+log = structlog.get_logger(__name__)
 
 
 class DataplexCreateTaskOperator(GoogleCloudBaseOperator):
@@ -152,12 +153,14 @@ class DataplexCreateTaskOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "lake_id": self.lake_id,
             "task_id": self.dataplex_task_id,
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context) -> dict:
         hook = DataplexHook(
@@ -774,9 +777,16 @@ class DataplexCreateOrUpdateDataQualityScanOperator(GoogleCloudBaseOperator):
             except GoogleAPICallError as e:
                 raise AirflowException(f"Error creating Data Quality scan {self.data_scan_id}", e)
 
+        log.debug("_update_data_scan(self=%s,hook=%s): project_id → %s", self, hook, project_id)
+        log.debug("_update_data_scan(self=%s,hook=%s): region → %s", self, hook, region)
+        log.debug("_update_data_scan(self=%s,hook=%s): body → %s", self, hook, body)
+        log.debug("_update_data_scan(self=%s,hook=%s): update_mask → %s", self, hook, update_mask)
+        log.debug("_update_data_scan(self=%s,hook=%s): data_scan_id → %s", self, hook, data_scan_id)
         return self.data_scan_id
 
     def _update_data_scan(self, hook: DataplexHook):
+        log.debug(">>> Entering _update_data_scan(hook=%s)", hook)
+        log.debug("_update_data_scan(self=%s,hook=%s): operation → %s", self, hook, operation)
         self.log.info("Dataplex Data Quality scan already exists: %s", {self.data_scan_id})
         operation = hook.update_data_scan(
             project_id=self.project_id,
@@ -791,6 +801,7 @@ class DataplexCreateOrUpdateDataQualityScanOperator(GoogleCloudBaseOperator):
         hook.wait_for_operation(timeout=self.timeout, operation=operation)
         self.log.info("Dataplex Data Quality scan %s updated successfully!", self.data_scan_id)
 
+        log.debug("<<< Exiting _update_data_scan(hook=%s)", hook)
 
 class DataplexGetDataQualityScanOperator(GoogleCloudBaseOperator):
     """
@@ -1071,6 +1082,26 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
             else:
                 self.log.info("Data Quality job execution returned status: %s", job.status)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): jobs → %s", self, context, jobs)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): data_scan_id → %s", self, context, data_scan_id)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("execute(self=%s,context=%s): job_ids → %s", self, context, job_ids)
+        log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): polling_interval_seconds → %s", self, context, polling_interval_seconds)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): job → %s", self, context, job)
+        log.debug("execute(self=%s,context=%s): result_timeout → %s", self, context, result_timeout)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return job_id
 
     def execute_complete(self, context, event=None) -> None:
@@ -1096,6 +1127,10 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
                     )
             else:
                 self.log.info("Data Quality job executed successfully.")
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job_id → %s", self, context, event, job_id)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job → %s", self, context, event, job)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return job_id
 
 
@@ -2213,6 +2248,9 @@ class DataplexCatalogBaseOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> DataplexHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return DataplexHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -3548,14 +3586,20 @@ class DataplexCatalogCreateEntryOperator(DataplexCatalogBaseOperator):
         self.entry_configuration = entry_configuration
 
     def _validate_fields(self, entry_configuration):
+        log.debug(">>> Entering _validate_fields(entry_configuration=%s)", entry_configuration)
         required_fields = ["name", "entry_type"]
+        log.debug("_validate_fields(entry_configuration=%s): required_fields → %s", entry_configuration, required_fields)
+        log.debug("_validate_fields(self=%s,entry_configuration=%s): required_fields → %s", self, entry_configuration, required_fields)
 
         missing_fields = [field for field in required_fields if not entry_configuration.get(field)]
+        log.debug("_validate_fields(entry_configuration=%s): missing_fields → %s", entry_configuration, missing_fields)
+        log.debug("_validate_fields(self=%s,entry_configuration=%s): missing_fields → %s", self, entry_configuration, missing_fields)
 
         if missing_fields:
             raise AirflowException(
                 f"Missing required fields in Entry configuration: {', '.join(missing_fields)}. "
             )
+            log.debug("<<< Exiting _validate_fields(entry_configuration=%s)", entry_configuration)
 
     @property
     def extra_links_params(self) -> dict[str, Any]:

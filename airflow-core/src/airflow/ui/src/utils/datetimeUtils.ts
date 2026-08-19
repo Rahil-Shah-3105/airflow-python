@@ -20,6 +20,7 @@ import dayjs from "dayjs";
 import dayjsDuration from "dayjs/plugin/duration";
 import relativeTime from "dayjs/plugin/relativeTime";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 
 dayjs.extend(dayjsDuration);
 dayjs.extend(relativeTime);
@@ -33,6 +34,7 @@ export const renderDuration = (
   durationSeconds: dayjsDuration.Duration | number | null | undefined,
   withMilliseconds: boolean = true,
 ): string | undefined => {
+logger.debug(`>>> Entering renderDuration(durationSeconds=${durationSeconds},withMilliseconds=${withMilliseconds})`);
   if (durationSeconds === null || durationSeconds === undefined) {
     return undefined;
   }
@@ -42,6 +44,7 @@ export const renderDuration = (
     ? dayjs.duration(Math.round(durationSeconds.asMilliseconds()))
     : dayjs.duration(Number(durationSeconds.toFixed(3)), "seconds");
 
+logger.debug(`renderDuration(durationSeconds=${durationSeconds},withMilliseconds=${withMilliseconds}): duration → ${duration}`);
   if (duration.asMilliseconds() < 1) {
     return undefined;
   }
@@ -52,12 +55,14 @@ export const renderDuration = (
   }
 
   // If under 1 day, render as HH:mm:ss otherwise include the number of days
+logger.debug(`<<< Exiting renderDuration(durationSeconds=${durationSeconds},withMilliseconds=${withMilliseconds})`);
   return duration.asSeconds() < 86_400 ? duration.format("HH:mm:ss") : duration.format("D[d]HH:mm:ss");
 };
 
 // Chart axes need whole units at a glance; HH:mm:ss forces the reader to decode
 // every tick to work out the magnitude.
 export const renderCompactDuration = (durationSeconds: number): string => {
+logger.debug(`>>> Entering renderCompactDuration(durationSeconds=${durationSeconds})`);
   if (!Number.isFinite(durationSeconds) || durationSeconds <= 0) {
     return "0s";
   }
@@ -67,10 +72,15 @@ export const renderCompactDuration = (durationSeconds: number): string => {
   }
 
   const duration = dayjs.duration(Math.round(durationSeconds), "seconds");
+logger.debug(`renderCompactDuration(durationSeconds=${durationSeconds}): duration → ${duration}`);
   const days = Math.floor(duration.asDays());
+logger.debug(`renderCompactDuration(durationSeconds=${durationSeconds}): days → ${days}`);
   const hours = duration.hours();
+logger.debug(`renderCompactDuration(durationSeconds=${durationSeconds}): hours → ${hours}`);
   const minutes = duration.minutes();
+logger.debug(`renderCompactDuration(durationSeconds=${durationSeconds}): minutes → ${minutes}`);
   const seconds = duration.seconds();
+logger.debug(`renderCompactDuration(durationSeconds=${durationSeconds}): seconds → ${seconds}`);
 
   if (days > 0) {
     return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
@@ -81,6 +91,7 @@ export const renderCompactDuration = (durationSeconds: number): string => {
   }
 
   if (minutes > 0) {
+logger.debug(`<<< Exiting renderCompactDuration(durationSeconds=${durationSeconds})`);
     return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
   }
 
@@ -95,7 +106,9 @@ const DURATION_TICK_STEPS_SECONDS = [
 ];
 
 export const getDurationTickStep = (maxSeconds: number, maxTicks = 8): number => {
+logger.debug(`>>> Entering getDurationTickStep(maxSeconds=${maxSeconds},maxTicks=${maxTicks})`);
   if (!Number.isFinite(maxSeconds) || maxSeconds <= 0) {
+logger.debug(`<<< Exiting getDurationTickStep(maxSeconds=${maxSeconds},maxTicks=${maxTicks})`);
     return 1;
   }
 
@@ -110,13 +123,17 @@ export const getDuration = (
   endDate?: string | null,
   withMilliseconds: boolean = true,
 ) => {
+logger.debug(`>>> Entering getDuration(startDate=${startDate},endDate=${endDate},withMilliseconds=${withMilliseconds})`);
   if (startDate === undefined || startDate === null) {
     return undefined;
   }
 
   const end = endDate ?? dayjs().toISOString();
+logger.debug(`getDuration(startDate=${startDate},endDate=${endDate},withMilliseconds=${withMilliseconds}): end → ${end}`);
   const milliseconds = dayjs.duration(dayjs(end).diff(startDate));
+logger.debug(`getDuration(startDate=${startDate},endDate=${endDate},withMilliseconds=${withMilliseconds}): milliseconds → ${milliseconds}`);
 
+logger.debug(`<<< Exiting getDuration(startDate=${startDate},endDate=${endDate},withMilliseconds=${withMilliseconds})`);
   return renderDuration(milliseconds, withMilliseconds);
 };
 
@@ -125,15 +142,19 @@ export const formatDate = (
   timezone: string,
   format: string = DEFAULT_DATETIME_FORMAT,
 ) => {
+logger.debug(`>>> Entering formatDate(date=${date},timezone=${timezone},format=${format})`);
   if (date === null || date === undefined || !dayjs(date).isValid()) {
     return dayjs().tz(timezone).format(format);
   }
 
+logger.debug(`<<< Exiting formatDate(date=${date},timezone=${timezone},format=${format})`);
   return dayjs(date).tz(timezone).format(format);
 };
 
 export const getRelativeTime = (date: string | null | undefined): string => {
+logger.debug(`>>> Entering getRelativeTime(date=${date})`);
   if (date === null || date === "" || date === undefined) {
+logger.debug(`<<< Exiting getRelativeTime(date=${date})`);
     return "";
   }
 
@@ -143,7 +164,10 @@ export const getRelativeTime = (date: string | null | undefined): string => {
 export const getTimezoneOffsetString = (timezone: string): string => dayjs().tz(timezone).format("Z");
 
 export const getTimezoneTooltipLabel = (timezone: string): string => {
+logger.debug(`>>> Entering getTimezoneTooltipLabel(timezone=${timezone})`);
   const now = dayjs().tz(timezone);
 
+logger.debug(`getTimezoneTooltipLabel(timezone=${timezone}): now → ${now}`);
+logger.debug(`<<< Exiting getTimezoneTooltipLabel(timezone=${timezone})`);
   return `${timezone} — ${now.format(DEFAULT_DATETIME_FORMAT_WITH_TZ)}`;
 };

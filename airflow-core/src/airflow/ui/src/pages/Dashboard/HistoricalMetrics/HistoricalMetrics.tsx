@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -36,6 +37,7 @@ type HistoricalMetricsProps = {
 };
 
 export const HistoricalMetrics = ({ endDate, startDate }: HistoricalMetricsProps) => {
+logger.debug(`>>> Entering HistoricalMetrics(endDate=${endDate},startDate=${startDate})`);
   const { t: translate } = useTranslation("dashboard");
   const [assetSortBy, setAssetSortBy] = useState("-timestamp");
 
@@ -58,6 +60,7 @@ export const HistoricalMetrics = ({ endDate, startDate }: HistoricalMetricsProps
     timestampLte: endDate,
   });
 
+logger.debug(`<<< Exiting HistoricalMetrics(endDate=${endDate},startDate=${startDate})`);
   return (
     <Box width="100%">
       <Flex color="fg.muted" my={2}>

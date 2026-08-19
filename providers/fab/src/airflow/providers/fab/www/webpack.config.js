@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -38,6 +39,7 @@ const BUILD_DIR = path.resolve(__dirname, "./static/dist");
 
 // Convert licenses json into a standard format for LICENSES.txt
 const formatLicenses = (packages) => {
+logger.debug(`>>> Entering formatLicenses(packages=${packages})`);
   let text = `Apache Airflow
 Copyright 2016-2023 The Apache Software Foundation
 
@@ -51,6 +53,7 @@ Foundation (http://www.apache.org/).
       p.licenseText || p.author
     }\n${p.repository || ""}\n\n\n`;
   });
+logger.debug(`<<< Exiting formatLicenses(packages=${packages})`);
   return text;
 };
 

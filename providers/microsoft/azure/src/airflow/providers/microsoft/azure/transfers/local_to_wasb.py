@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class LocalFilesystemToWasbOperator(BaseOperator):
@@ -66,13 +68,17 @@ class LocalFilesystemToWasbOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Upload a file to Azure Blob Storage."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): container_name → %s", self, context, container_name)
         hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info(
             "Uploading %s to wasb://%s as %s",
             self.file_path,
             self.container_name,
             self.blob_name,
         )
+        logger.debug("execute(self=%s,context=%s): file_path → %s", self, context, file_path)
         hook.load_file(
             file_path=self.file_path,
             container_name=self.container_name,

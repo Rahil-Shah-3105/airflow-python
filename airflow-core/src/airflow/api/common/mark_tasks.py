@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.serialization.definitions.mappedoperator import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @provide_session
@@ -208,11 +210,17 @@ def _set_dag_run_state(dag_id: str, run_id: str, state: DagRunState, session: SA
     :param state: target state
     :param session: database session
     """
+    autoapi_log.debug(">>> Entering _set_dag_run_state(dag_id=%s,run_id=%s,state=%s,session=%s)", dag_id, run_id, state, session)
+    autoapi_log.debug("_set_dag_run_state(dag_id=%s,run_id=%s,state=%s,session=%s): dag_run → %s", dag_id, run_id, state, session, dag_run)
+    import time; __log_start = time.time()
     dag_run = session.execute(
         select(DagRun).where(DagRun.dag_id == dag_id, DagRun.run_id == run_id)
     ).scalar_one()
+    autoapi_log.debug("<<< Exiting _set_dag_run_state(dag_id=%s,run_id=%s,state=%s,session=%s)", dag_id, run_id, state, session)
     dag_run.state = state
     session.merge(dag_run)
+    autoapi_log.debug("_set_dag_run_state(dag_id=%s,run_id=%s,state=%s,session=%s): dag_run.state → %s", dag_id, run_id, state, session, dag_run.state)
+    autoapi_log.info("_set_dag_run_state(dag_id,run_id,state,session)=%s,%s,%s,%s: update operation took %s ms", dag_id, run_id, state, session, int((time.time() - __log_start) * 1000))
 
 
 def _set_dag_run_terminal_state(
@@ -274,7 +282,10 @@ def _set_dag_run_terminal_state(
     killed_tis = [ti for ti in running_tis if ti.task_id in task_ids_of_running_tis]
 
     def _set_running_task(task: Operator) -> Operator:
+        autoapi_log.debug(">>> Entering _set_running_task(task=%s)", task)
+        autoapi_log.debug("_set_running_task(task=%s): task.dag → %s", task, task.dag)
         task.dag = dag
+        autoapi_log.debug("<<< Exiting _set_running_task(task=%s)", task)
         return task
 
     running_tasks = [_set_running_task(task) for task in dag.tasks if task.task_id in task_ids_of_running_tis]

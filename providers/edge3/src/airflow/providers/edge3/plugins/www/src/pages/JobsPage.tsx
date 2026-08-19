@@ -29,8 +29,10 @@ import { Select } from "src/components/ui";
 import { jobStateOptions } from "src/constants";
 import { autoRefreshInterval } from "src/utils";
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 
 export const JobsPage = () => {
+logger.debug('>>> Entering JobsPage()');
   const [searchParams] = useSearchParams();
   const [dagIdPattern, setDagIdPattern] = useState(searchParams.get("dagId") || "");
   const [runIdPattern, setRunIdPattern] = useState(searchParams.get("runId") || "");
@@ -68,26 +70,37 @@ export const JobsPage = () => {
   );
 
   const handleDagIdSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleDagIdSearchChange(value=${value})`);
     setDagIdPattern(value);
+	logger.debug(`<<< Exiting handleDagIdSearchChange(value=${value})`);
   };
 
   const handleRunIdSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleRunIdSearchChange(value=${value})`);
     setRunIdPattern(value);
+	logger.debug(`<<< Exiting handleRunIdSearchChange(value=${value})`);
   };
 
   const handleTaskIdSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleTaskIdSearchChange(value=${value})`);
     setTaskIdPattern(value);
+	logger.debug(`<<< Exiting handleTaskIdSearchChange(value=${value})`);
   };
 
   const handleQueueSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleQueueSearchChange(value=${value})`);
     setQueuePattern(value);
+	logger.debug(`<<< Exiting handleQueueSearchChange(value=${value})`);
   };
 
   const handleWorkerSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleWorkerSearchChange(value=${value})`);
     setWorkerNamePattern(value);
+	logger.debug(`<<< Exiting handleWorkerSearchChange(value=${value})`);
   };
 
   const handleStateChange = useCallback(({ value }: SelectValueChangeDetails<string>) => {
+	logger.debug(`JobsPage: handleStateChange → ${handleStateChange}`);
     const [val, ...rest] = value;
 
     if ((val === undefined || val === "all") && rest.length === 0) {
@@ -97,6 +110,7 @@ export const JobsPage = () => {
     }
   }, []);
 
+logger.debug('<<< Exiting JobsPage()');
   return (
     <Box p={2}>
       <HStack gap={4} mb={4}>

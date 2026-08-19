@@ -51,6 +51,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudMemorystoreCreateInstanceOperator(GoogleCloudBaseOperator):
@@ -139,6 +140,7 @@ class CloudMemorystoreCreateInstanceOperator(GoogleCloudBaseOperator):
             "instance_id": self.instance_id,
             "location_id": self.location,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
         hook = CloudMemorystoreHook(
@@ -599,6 +601,7 @@ class CloudMemorystoreImportOperator(GoogleCloudBaseOperator):
             "instance_id": self.instance,
             "location_id": self.location,
         }
+        log.debug(">>> Entering extra_links_params()")
 
     def execute(self, context: Context) -> None:
         hook = CloudMemorystoreHook(
@@ -1024,6 +1027,15 @@ class CloudMemorystoreCreateInstanceAndImportOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): instance → %s", self, context, instance)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): output_config → %s", self, context, output_config)
 
 class CloudMemorystoreExportAndDeleteInstanceOperator(GoogleCloudBaseOperator):
     """

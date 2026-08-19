@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -33,10 +34,14 @@ export const useRefreshOnNewDagRuns = (
   hasPendingRuns: boolean | undefined,
   isPaused?: boolean,
 ) => {
+logger.debug(`>>> Entering useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused})`);
   const queryClient = useQueryClient();
   const hasSyncedLatestRunRef = useRef(false);
+logger.debug(`useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused}): queryClient → ${queryClient}`);
+logger.debug(`useRefreshOnNewDagRuns: hasSyncedLatestRunRef → ${hasSyncedLatestRunRef}`);
   const previousLatestRunSignatureRef = useRef<string>("");
   const autoRefreshInterval = useConfig("auto_refresh_interval") as number;
+logger.debug(`useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused}): autoRefreshInterval → ${autoRefreshInterval}`);
 
   const pollIntervalMs = Boolean(autoRefreshInterval) ? autoRefreshInterval * 1000 : 5000;
 
@@ -45,11 +50,14 @@ export const useRefreshOnNewDagRuns = (
     refetchInterval: Boolean(dagId) && !hasPendingRuns && !isPaused ? pollIntervalMs : false,
   });
 
+logger.debug(`useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused}): pollIntervalMs → ${pollIntervalMs}`);
   useEffect(() => {
     hasSyncedLatestRunRef.current = false;
     previousLatestRunSignatureRef.current = "";
   }, [dagId]);
 
+logger.debug(`useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused}): hasSyncedLatestRunRef.current → ${hasSyncedLatestRunRef.current}`);
+logger.debug(`useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused}): previousLatestRunSignatureRef.current → ${previousLatestRunSignatureRef.current}`);
   useEffect(() => {
     if (!dagId) {
       return;
@@ -80,4 +88,5 @@ export const useRefreshOnNewDagRuns = (
       ...gridQueryKeys(dagId).map((key) => queryClient.invalidateQueries({ queryKey: key })),
     ]);
   }, [dagId, latestDagRun, queryClient]);
+logger.debug(`<<< Exiting useRefreshOnNewDagRuns(dagId=${dagId},hasPendingRuns=${hasPendingRuns},isPaused=${isPaused})`);
 };

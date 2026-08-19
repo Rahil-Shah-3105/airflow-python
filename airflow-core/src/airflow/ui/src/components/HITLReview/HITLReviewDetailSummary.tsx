@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
 import Time from "src/components/Time.tsx";
+const logger = console;
 import { RouterLink } from "src/components/ui/RouterLink.tsx";
 import { getRelativeTime } from "src/utils/datetimeUtils.ts";
 import { getTaskInstanceLink } from "src/utils/links.ts";
@@ -40,10 +41,13 @@ export const HITLReviewDetailSummary = ({
   readonly detail: HITLDetail;
   readonly onOpenTask: () => void;
 }) => {
+logger.debug(`>>> Entering HITLReviewDetailSummary(detail=${detail},onOpenTask=${onOpenTask})`);
   const { t: translate } = useTranslation(["hitl", "common"]);
   const ti = detail.task_instance;
   const mappedIndex = ti.rendered_map_index ?? (ti.map_index >= 0 ? ti.map_index : undefined);
+logger.debug(`HITLReviewDetailSummary(detail=${detail},onOpenTask=${onOpenTask}): mappedIndex → ${mappedIndex}`);
 
+logger.debug(`<<< Exiting HITLReviewDetailSummary(detail=${detail},onOpenTask=${onOpenTask})`);
   return (
     <Table.Root>
       <Table.Body>

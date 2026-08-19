@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancehistory import TaskInstanceHistory
     from airflow.utils.log.file_task_handler import LogHandlerOutputStream, LogMetadata
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 LogReaderOutputStream: TypeAlias = Generator[str, None, None]
 
@@ -53,19 +54,24 @@ class TaskLogReader:
     @staticmethod
     def get_no_log_state_message(ti: TaskInstance | TaskInstanceHistory) -> Iterator[StructuredLogMessage]:
         """Yield standardized no-log messages for a given TI state."""
+        autoapi_log.debug(">>> Entering get_no_log_state_message(ti=%s)", ti)
         if ti.state == TaskInstanceState.SKIPPED:
             msg = "Task was skipped — no logs available."
+            autoapi_log.debug("get_no_log_state_message(ti=%s): msg → %s", ti, msg)
         elif ti.state == TaskInstanceState.UPSTREAM_FAILED:
             msg = "Task did not run because upstream task(s) failed."
         else:
             msg = "No logs available for this task."
 
+            autoapi_log.debug("get_no_log_state_message(ti=%s): event → %s", ti, event)
         yield StructuredLogMessage(timestamp=None, event="::group::Log message source details")
         yield StructuredLogMessage(timestamp=None, event="::endgroup::")
+        autoapi_log.debug("get_no_log_state_message(ti=%s): timestamp → %s", ti, timestamp)
         yield StructuredLogMessage(
             timestamp=ti.updated_at or datetime.now(timezone.utc),
             event=msg,
         )
+        autoapi_log.debug("<<< Exiting get_no_log_state_message(ti=%s)", ti)
 
     def read_log_chunks(
         self,
@@ -154,31 +160,42 @@ class TaskLogReader:
     @cached_property
     def log_handler(self):
         """Get the log handler which is configured to read logs."""
+        autoapi_log.debug(">>> Entering log_handler()")
+        autoapi_log.debug("log_handler(): task_log_reader → %s", task_log_reader)
+        autoapi_log.debug("log_handler(self=%s): task_log_reader → %s", self, task_log_reader)
         task_log_reader = conf.get("logging", "task_log_reader")
 
         def handlers():
+            autoapi_log.debug("<<< Exiting log_handler()")
             """
             Yield all handlers first from airflow.task logger then root logger.
 
             Depending on whether we're in a running task, it could be in either of these locations.
             """
+            autoapi_log.debug(">>> Entering handlers()")
             yield from logging.getLogger("airflow.task").handlers
             yield from logging.getLogger().handlers
 
             fallback = FileTaskHandler(os.devnull)
+            autoapi_log.debug("handlers(): fallback → %s", fallback)
+            autoapi_log.debug("handlers(): fallback.name → %s", fallback.name)
             fallback.name = task_log_reader
             yield fallback
+            autoapi_log.debug("<<< Exiting handlers()")
 
         return next((h for h in handlers() if h.name == task_log_reader), None)
 
     @property
     def supports_read(self):
         """Checks if a read operation is supported by a current log handler."""
+        autoapi_log.debug(">>> Entering supports_read()")
+        autoapi_log.debug("<<< Exiting supports_read()")
         return hasattr(self.log_handler, "read")
 
     @property
     def supports_external_link(self) -> bool:
         """Check if the logging handler supports external links (e.g. to Elasticsearch, Stackdriver, etc)."""
+        autoapi_log.debug(">>> Entering supports_external_link()")
         if not isinstance(self.log_handler, ExternalLoggingMixin):
             return False
 

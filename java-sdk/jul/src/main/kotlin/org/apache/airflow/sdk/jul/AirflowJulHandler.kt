@@ -36,6 +36,7 @@ import java.util.logging.Level as JLevel
  */
 private fun JLevel.convert() =
   intValue().let {
+	root.debug(">>> Entering convert()")
     if (it > JLevel.SEVERE.intValue()) {
       Level.CRITICAL
     } else if (it > JLevel.WARNING.intValue()) {
@@ -49,6 +50,7 @@ private fun JLevel.convert() =
     } else {
       Level.NOTSET
     }
+	root.debug("<<< Exiting convert()")
   }
 
 /**
@@ -62,6 +64,7 @@ class AirflowJulHandler : Handler() {
   private val formatter = SimpleFormatter()
 
   override fun publish(record: LogRecord) {
+	root.debug(">>> Entering publish(record={})", record)
     if (!isLoggable(record)) return
     val level = record.level.convert()
     val logger = record.loggerName
@@ -69,6 +72,7 @@ class AirflowJulHandler : Handler() {
     Log.send(level, logger ?: "", formatter.formatMessage(record)) {
       record.thrown?.run { put("exception", stackTraceToString()) }
     }
+	root.debug("<<< Exiting publish(record={})", record)
   }
 
   override fun flush() = Unit
@@ -76,6 +80,7 @@ class AirflowJulHandler : Handler() {
   override fun close() = Unit
 
   companion object {
+	root.debug(">>> Entering close()")
     /**
      * Route java.util.logging through Airflow by installing a single
      * [AirflowJulHandler] on the root logger. Call this in the Dag bundle's
@@ -94,8 +99,10 @@ class AirflowJulHandler : Handler() {
      * @param clean remove the root logger's existing handlers first (default `true`).
      */
     @JvmStatic
+	root.debug(">>> Entering flush()")
     @JvmOverloads
     fun setup(clean: Boolean = true) {
+	root.debug(">>> Entering setup(clean={})", clean)
       val root = Logger.getLogger("")
       if (clean) {
         root.handlers.forEach { root.removeHandler(it) }
@@ -103,6 +110,7 @@ class AirflowJulHandler : Handler() {
       if (root.handlers.none { it is AirflowJulHandler }) {
         root.addHandler(AirflowJulHandler())
       }
+	root.debug("<<< Exiting setup(clean={})", clean)
     }
   }
 }

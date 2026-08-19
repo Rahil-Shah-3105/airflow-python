@@ -23,6 +23,7 @@ import {
   UseDependenciesServiceGetDependenciesKeyFn,
 } from "openapi/queries";
 import type { BaseGraphResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 export const useDependencyGraph = (
   nodeId: string,
@@ -30,6 +31,7 @@ export const useDependencyGraph = (
     dependencyType?: "data" | "scheduling";
   } & Omit<UseQueryOptions<BaseGraphResponse, unknown>, "queryFn" | "queryKey">,
 ) => {
+logger.debug(`>>> Entering useDependencyGraph(nodeId=${nodeId},options=${options})`);
   const queryClient = useQueryClient();
   const { dependencyType, ...queryOptions } = options ?? {};
 
@@ -42,6 +44,7 @@ export const useDependencyGraph = (
     queryOptions,
   );
 
+logger.debug(`useDependencyGraph(nodeId=${nodeId},options=${options}): queryClient → ${queryClient}`);
   // Update the queries for all connected assets and dags so we save an API request
   // Include dependencyType in the cache key to handle scheduling vs data dependencies separately
   query.data?.nodes.forEach((node) => {
@@ -53,5 +56,6 @@ export const useDependencyGraph = (
     }
   });
 
+logger.debug(`<<< Exiting useDependencyGraph(nodeId=${nodeId},options=${options})`);
   return query;
 };

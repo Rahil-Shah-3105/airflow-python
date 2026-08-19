@@ -29,6 +29,7 @@ import {
   useXcomServiceUpdateXcomEntry,
 } from "openapi/queries";
 import type { XComResponseNative } from "openapi/requests/types.gen";
+const logger = console;
 import { JsonEditor } from "src/components/JsonEditor";
 import { Dialog, ProgressBar, toaster } from "src/components/ui";
 
@@ -130,6 +131,7 @@ const XComModal = ({ dagId, isOpen, mapIndex, mode, onClose, runId, taskId, xcom
   });
 
   const onSave = () => {
+	logger.debug('>>> Entering onSave()');
     let parsedValue: unknown = value;
 
     try {
@@ -139,6 +141,7 @@ const XComModal = ({ dagId, isOpen, mapIndex, mode, onClose, runId, taskId, xcom
     }
 
     if (isEditMode && xcomKey !== undefined) {
+	logger.error('Exception in onSave()');
       updateXCom({
         dagId,
         dagRunId: runId,
@@ -150,6 +153,7 @@ const XComModal = ({ dagId, isOpen, mapIndex, mode, onClose, runId, taskId, xcom
         xcomKey,
       });
     } else {
+	logger.debug('<<< Exiting onSave()');
       createXCom({
         dagId,
         dagRunId: runId,

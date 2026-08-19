@@ -28,6 +28,8 @@ try:
     from airflow.sdk import task
 except ImportError:
     from airflow.decorators import task  # type: ignore[attr-defined,no-redef]
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task(trigger_rule=TriggerRule.ONE_FAILED, retries=0)
@@ -38,4 +40,6 @@ def watcher():
     Watcher task raises an AirflowException and is used to 'watch' tasks for failures
     and propagates fail status to the whole DAG Run.
     """
+    autoapi_log.debug(">>> Entering watcher()")
+    autoapi_log.debug("<<< Exiting watcher()")
     raise AirflowException("Failing task because one or more upstream tasks failed.")

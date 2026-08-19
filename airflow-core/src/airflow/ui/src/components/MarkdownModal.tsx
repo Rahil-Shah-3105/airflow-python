@@ -24,6 +24,7 @@ import { FiEdit, FiEye } from "react-icons/fi";
 
 import NoteIcon from "src/components/NoteIcon";
 import ReactMarkdown from "src/components/ReactMarkdown";
+const logger = console;
 import { Dialog } from "src/components/ui";
 import { ResizableWrapper, MARKDOWN_DIALOG_STORAGE_KEY } from "src/components/ui/ResizableWrapper";
 
@@ -48,9 +49,11 @@ const MarkdownModal = ({
   readonly placeholder: string;
   readonly setMdContent: (value: string) => void;
 }) => {
+logger.debug(`>>> Entering MarkdownModal(header=${header},isOpen=${isOpen},isPending=${isPending},mdContent=${mdContent},onClose=${onClose},onConfirm=${onConfirm},placeholder=${placeholder},setMdContent=${setMdContent})`);
   const { t: translate } = useTranslation("common");
 
   const hasContent = Boolean(mdContent?.trim());
+logger.debug(`MarkdownModal(header=${header},isOpen=${isOpen},isPending=${isPending},mdContent=${mdContent},onClose=${onClose},onConfirm=${onConfirm},placeholder=${placeholder},setMdContent=${setMdContent}): hasContent → ${hasContent}`);
   // Open straight into editing when there's nothing to read; otherwise show the
   // rendered note (links clickable) and let the edit button reveal the textarea.
   const [isEditing, setIsEditing] = useState(!hasContent);
@@ -61,14 +64,18 @@ const MarkdownModal = ({
   // restores it and discards the unsaved draft instead of leaking it into the shared note state.
   // Confirm closes through onClose directly and keeps the edited value.
   const openContentRef = useRef(mdContent ?? "");
+logger.debug(`MarkdownModal: openContentRef → ${openContentRef}`);
 
   if (!isOpen) {
     openContentRef.current = mdContent ?? "";
   }
 
+logger.debug(`MarkdownModal(header=${header},isOpen=${isOpen},isPending=${isPending},mdContent=${mdContent},onClose=${onClose},onConfirm=${onConfirm},placeholder=${placeholder},setMdContent=${setMdContent}): openContentRef.current → ${openContentRef.current}`);
   const onDismiss = () => {
+	logger.debug('>>> Entering onDismiss()');
     setMdContent(openContentRef.current);
     onClose();
+	logger.debug('<<< Exiting onDismiss()');
   };
 
   const length = mdContent?.length ?? 0;
@@ -84,6 +91,7 @@ const MarkdownModal = ({
     <Text color="fg.subtle">{placeholder}</Text>
   );
 
+logger.debug(`<<< Exiting MarkdownModal(header=${header},isOpen=${isOpen},isPending=${isPending},mdContent=${mdContent},onClose=${onClose},onConfirm=${onConfirm},placeholder=${placeholder},setMdContent=${setMdContent})`);
   return (
     <Dialog.Root
       data-testid="markdown-modal"

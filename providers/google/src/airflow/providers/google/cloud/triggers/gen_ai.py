@@ -26,6 +26,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from google.genai.types import CreateBatchJobConfig
+    log = structlog.get_logger(__name__)
 
 
 class GenAIGeminiCreateBatchJobTrigger(BaseTrigger):
@@ -82,6 +83,8 @@ class GenAIGeminiCreateBatchJobTrigger(BaseTrigger):
         self.results_folder = results_folder
 
     def _get_async_hook(self) -> GenAIGeminiAPIAsyncHook:
+        log.debug(">>> Entering _get_async_hook()")
+        log.debug("<<< Exiting _get_async_hook()")
         return GenAIGeminiAPIAsyncHook(gemini_api_key=self.gemini_api_key)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
@@ -102,6 +105,8 @@ class GenAIGeminiCreateBatchJobTrigger(BaseTrigger):
                 "results_folder": self.results_folder,
             },
         )
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
 
     async def run(self):
         """
@@ -155,6 +160,12 @@ class GenAIGeminiCreateBatchJobTrigger(BaseTrigger):
             self.log.exception("Exception occurred while checking for job completion.")
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            log.debug(">>> Entering run()")
+            log.debug("run(self=%s): model → %s", self, model)
+            log.debug("run(self=%s): create_embeddings_config → %s", self, create_embeddings_config)
+            log.debug("run(self=%s): source → %s", self, source)
+            log.debug("run(self=%s): job → %s", self, job)
+            log.debug("run(self=%s): hook → %s", self, hook)
 
 class GenAIGeminiCreateEmbeddingsBatchJobTrigger(BaseTrigger):
     """
@@ -243,6 +254,7 @@ class GenAIGeminiCreateEmbeddingsBatchJobTrigger(BaseTrigger):
         In any other case the Trigger will wait for a specified amount of time
         stored in self.polling_interval variable.
         """
+        log.debug(">>> Entering run()")
         try:
             hook = self._get_async_hook()
             job = await hook.create_embeddings_batch_job(

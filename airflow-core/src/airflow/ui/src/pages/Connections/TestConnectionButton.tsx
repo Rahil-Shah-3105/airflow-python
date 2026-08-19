@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiActivity, FiWifi, FiWifiOff } from "react-icons/fi";
 
 import type { ConnectionResponse, ConnectionBody } from "openapi/requests/types.gen";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useConfig } from "src/queries/useConfig";
 import { useTestConnection } from "src/queries/useTestConnection";
@@ -35,9 +36,11 @@ const connectedIcon = <FiWifi color="green" />;
 const disconnectedIcon = <FiWifiOff color="red" />;
 
 const TestConnectionButton = ({ connection }: Props) => {
+logger.debug(`>>> Entering TestConnectionButton(connection=${connection})`);
   const { t: translate } = useTranslation("admin");
   const [icon, setIcon] = useState(defaultIcon);
   const testConnection = useConfig("test_connection");
+logger.debug(`TestConnectionButton(connection=${connection}): testConnection → ${testConnection}`);
   let option: TestConnectionOption;
 
   if (testConnection === "Enabled") {
@@ -71,7 +74,9 @@ const TestConnectionButton = ({ connection }: Props) => {
   });
 
   const label = option === "Enabled" ? translate("connections.test") : translate("connections.testDisabled");
+logger.debug(`TestConnectionButton(connection=${connection}): label → ${label}`);
 
+logger.debug(`<<< Exiting TestConnectionButton(connection=${connection})`);
   return (
     <IconButton
       disabled={option === "Disabled"}

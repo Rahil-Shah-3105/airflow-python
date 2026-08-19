@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "c6b3c3d093fd"
@@ -38,17 +40,22 @@ edge3_version = "3.5.0"
 
 
 def upgrade() -> None:
+    log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("edge_worker", schema=None) as batch_op:
+        log.error("Exception in upgrade()", exc_info=True)
         # Can not easuly convert old sysinfo string to new JSON structure, just clear and re-populate by workers on next heartbeat
         batch_op.drop_column("sysinfo")
         batch_op.add_column(sa.Column("sysinfo", sa.JSON(), nullable=True))
         batch_op.drop_column("jobs_failed")
         batch_op.drop_column("jobs_taken")
         batch_op.drop_column("jobs_success")
+        log.debug("<<< Exiting upgrade()")
 
 
 def downgrade() -> None:
+    log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("edge_worker", schema=None) as batch_op:
+        log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column("jobs_success", sa.INTEGER(), autoincrement=False, default=0, nullable=False)
         )
@@ -59,4 +66,5 @@ def downgrade() -> None:
             sa.Column("jobs_failed", sa.INTEGER(), autoincrement=False, default=0, nullable=False)
         )
         batch_op.drop_column("sysinfo")
+        log.debug("<<< Exiting downgrade()")
         batch_op.add_column(sa.Column("sysinfo", sa.VARCHAR(length=256), nullable=True))

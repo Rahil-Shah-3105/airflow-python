@@ -21,6 +21,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UIAlert } from "openapi/requests/types.gen";
+const logger = console;
 import { Wrapper } from "src/utils/Wrapper";
 
 import { AlertContent } from "./AlertContent";
@@ -39,17 +40,21 @@ const CLAMPED_HEIGHT = 100;
 const OVERFLOW_HEIGHT = 200;
 
 const stubScrollHeight = (height: number) => {
+logger.debug(`>>> Entering stubScrollHeight(height=${height})`);
   Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
     configurable: true,
     get: () => height,
   });
+logger.debug(`<<< Exiting stubScrollHeight(height=${height})`);
 };
 
 const stubClientHeight = (height: number) => {
+logger.debug(`>>> Entering stubClientHeight(height=${height})`);
   Object.defineProperty(HTMLElement.prototype, "clientHeight", {
     configurable: true,
     get: () => height,
   });
+logger.debug(`<<< Exiting stubClientHeight(height=${height})`);
 };
 
 const renderAlert = (alert: UIAlert) => render(<AlertContent alert={alert} />, { wrapper: Wrapper });
@@ -61,11 +66,15 @@ describe("AlertContent", () => {
       class MockResizeObserver {
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this
         public disconnect() {
+		logger.debug('>>> Entering disconnect()');
           /* empty */
+		logger.debug('<<< Exiting disconnect()');
         }
         // eslint-disable-next-line @typescript-eslint/class-methods-use-this
         public observe() {
+		logger.debug('>>> Entering observe()');
           /* empty */
+		logger.debug('<<< Exiting observe()');
         }
       },
     );

@@ -27,6 +27,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { useRerunWithLatestVersion } from "src/components/Clear/useRerunWithLatestVersion";
 import { Checkbox, Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useClearDagRunDryRun } from "src/queries/useClearDagRunDryRun";
 import { useClearDagRun } from "src/queries/useClearRun";
 import { isStatePending, useAutoRefresh } from "src/utils";
@@ -38,6 +39,7 @@ type Props = {
 };
 
 const ClearRunDialog = ({ dagRun, onClose, open }: Props) => {
+logger.debug(`>>> Entering ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open})`);
   const dagId = dagRun.dag_id;
   const dagRunId = dagRun.dag_run_id;
   const { t: translate } = useTranslation();
@@ -51,11 +53,14 @@ const ClearRunDialog = ({ dagRun, onClose, open }: Props) => {
   }, [dagRun.note, open]);
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setNote(dagRun.note);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(["existingTasks"]);
   const onlyFailed = selectedOptions.includes("onlyFailed");
+logger.debug(`ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open}): onlyFailed → ${onlyFailed}`);
   const onlyNew = selectedOptions.includes("newTasks");
 
   const { data: dagDetails } = useDagServiceGetDagDetails({
@@ -66,6 +71,7 @@ const ClearRunDialog = ({ dagRun, onClose, open }: Props) => {
     dagLevelConfig: dagDetails?.rerun_with_latest_version,
   });
 
+logger.debug(`ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open}): onlyNew → ${onlyNew}`);
   const refetchInterval = useAutoRefresh({ dagId });
 
   const { data: affectedTasks = { task_instances: [], total_entries: 0 } } = useClearDagRunDryRun({
@@ -91,15 +97,18 @@ const ClearRunDialog = ({ dagRun, onClose, open }: Props) => {
     onSuccessConfirm: handleClose,
   });
 
+logger.debug(`ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open}): refetchInterval → ${refetchInterval}`);
   // Check if DAG versions differ (works for both bundle-versioned and local bundles)
   const latestDagVersionNumber = dagDetails?.latest_dag_version?.version_number;
   const dagRunVersionNumber = dagRun.dag_versions.at(-1)?.version_number;
+logger.debug(`ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open}): dagRunVersionNumber → ${dagRunVersionNumber}`);
   const versionsDiffer =
     latestDagVersionNumber !== undefined &&
     dagRunVersionNumber !== undefined &&
     latestDagVersionNumber !== dagRunVersionNumber;
   const shouldShowBundleVersionOption = versionsDiffer && !onlyNew;
 
+logger.debug(`<<< Exiting ClearRunDialog(dagRun=${dagRun},onClose=${onClose},open=${open})`);
   return (
     <Dialog.Root
       lazyMount

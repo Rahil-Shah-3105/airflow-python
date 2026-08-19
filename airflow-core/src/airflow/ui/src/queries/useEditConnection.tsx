@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useConnectionServiceGetConnectionsKey, useConnectionServicePatchConnection } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { ConnectionBody } from "src/pages/Connections/Connections";
+const logger = console;
 
 export const useEditConnection = (
   initialConnection: ConnectionBody,
@@ -34,8 +35,10 @@ export const useEditConnection = (
 ) => {
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useEditConnection(initialConnection=${initialConnection},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useConnectionServiceGetConnectionsKey],
     });
@@ -51,10 +54,13 @@ export const useEditConnection = (
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useConnectionServicePatchConnection({
@@ -63,6 +69,7 @@ export const useEditConnection = (
   });
 
   const editConnection = (requestBody: ConnectionBody) => {
+	logger.debug(`>>> Entering editConnection(requestBody=${requestBody})`);
     const updateMask: Array<string> = [];
 
     if (requestBody.extra !== initialConnection.extra) {
@@ -93,6 +100,7 @@ export const useEditConnection = (
       updateMask.push("team_name");
     }
 
+	logger.debug(`<<< Exiting editConnection(requestBody=${requestBody})`);
     const teamName = requestBody.team_name === "" ? undefined : requestBody.team_name;
 
     mutate({

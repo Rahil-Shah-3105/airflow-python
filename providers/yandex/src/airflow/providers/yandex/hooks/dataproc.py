@@ -25,6 +25,8 @@ from airflow.providers.yandex.hooks.yandex import YandexCloudBaseHook
 
 if TYPE_CHECKING:
     from yandexcloud._wrappers.dataproc import Dataproc
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DataprocHook(YandexCloudBaseHook):
@@ -36,11 +38,15 @@ class DataprocHook(YandexCloudBaseHook):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("__init__(self=%s): default_folder_id → %s", self, default_folder_id)
         self.cluster_id = None
+        log.debug("__init__(self=%s): self.cluster_id → %s", self, self.cluster_id)
         self.dataproc_client: Dataproc = self.sdk.wrappers.Dataproc(
             default_folder_id=self.default_folder_id,
             default_public_ssh_key=self.default_public_ssh_key,
         )
+        log.debug("<<< Exiting __init__()")
 
     @property
     @deprecated(
@@ -48,8 +54,13 @@ class DataprocHook(YandexCloudBaseHook):
         category=AirflowProviderDeprecationWarning,
     )
     def client(self):
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.dataproc_client
 
+    log.debug(">>> Entering client(value=%s)", value)
     @client.setter
     def client(self, value):
         self.dataproc_client = value
+        log.debug("<<< Exiting client(value=%s)", value)
+        log.debug("client(value=%s): self.dataproc_client → %s", value, self.dataproc_client)

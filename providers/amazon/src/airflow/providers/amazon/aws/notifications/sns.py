@@ -23,6 +23,8 @@ from functools import cached_property
 from airflow.providers.amazon.aws.hooks.sns import SnsHook
 from airflow.providers.amazon.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnsNotifier(BaseNotifier):
@@ -78,10 +80,16 @@ class SnsNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> SnsHook:
         """Amazon SNS Hook (cached)."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
+        log.debug("notify(self=%s,context=%s): message → %s", self, context, message)
         return SnsHook(aws_conn_id=self.aws_conn_id, region_name=self.region_name)
 
     def notify(self, context):
         """Publish the notification message to Amazon SNS."""
+        log.debug(">>> Entering notify(context=%s)", context)
+        log.debug("notify(self=%s,context=%s): subject → %s", self, context, subject)
+        log.debug("notify(self=%s,context=%s): target_arn → %s", self, context, target_arn)
         self.hook.publish_to_target(
             target_arn=self.target_arn,
             message=self.message,
@@ -91,12 +99,18 @@ class SnsNotifier(BaseNotifier):
 
     async def async_notify(self, context):
         """Publish the notification message to Amazon SNS (async)."""
+        log.debug(">>> Entering async_notify(context=%s)", context)
+        log.debug("async_notify(self=%s,context=%s): target_arn → %s", self, context, target_arn)
+        log.debug("async_notify(self=%s,context=%s): subject → %s", self, context, subject)
+        log.debug("async_notify(self=%s,context=%s): message_attributes → %s", self, context, message_attributes)
         await self.hook.apublish_to_target(
             target_arn=self.target_arn,
             message=self.message,
             subject=self.subject,
             message_attributes=self.message_attributes,
         )
+        log.debug("async_notify(self=%s,context=%s): message → %s", self, context, message)
 
+        log.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_sns_notification = SnsNotifier

@@ -40,33 +40,44 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def _read(path: Path) -> str:
+    logger.debug(">>> Entering _read(path=%s)", path)
+    logger.debug("<<< Exiting _read(path=%s)", path)
     return path.read_text()
 
 
 def _write(path: Path, content: str) -> None:
+    logger.debug(">>> Entering _write(path=%s,content=%s)", path, content)
     path.write_text(content)
+    logger.debug("<<< Exiting _write(path=%s,content=%s)", path, content)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # dependabot.yml
 # ──────────────────────────────────────────────────────────────────────────────
 def update_dependabot(new_branch: str, prev_branch: str, new_dash: str) -> None:
+    logger.debug(">>> Entering update_dependabot(new_branch=%s,prev_branch=%s,new_dash=%s)", new_branch, prev_branch, new_dash)
     path = REPO_ROOT / ".github" / "dependabot.yml"
     content = _read(path)
+    logger.debug("update_dependabot(new_branch=%s,prev_branch=%s,new_dash=%s): path → %s", new_branch, prev_branch, new_dash, path)
+    logger.debug("update_dependabot(new_branch=%s,prev_branch=%s,new_dash=%s): content → %s", new_branch, prev_branch, new_dash, content)
 
     if f"target-branch: {new_branch}" in content:
         print(f"dependabot.yml: {new_branch} already present, skipping.")
+        logger.debug("<<< Exiting update_dependabot(new_branch=%s,prev_branch=%s,new_dash=%s)", new_branch, prev_branch, new_dash)
         return
 
     print(f"dependabot.yml: adding {new_branch} entries...")
 
     # 1. Add github-actions entry before the existing entry for prev_branch
     gh_actions_new_entry = f"""\
+    logger.debug("update_dependabot(new_branch=%s,prev_branch=%s,new_dash=%s): gh_actions_new_entry → %s", new_branch, prev_branch, new_dash, gh_actions_new_entry)
   - package-ecosystem: "github-actions"
     directory: "/"
     cooldown:
@@ -167,11 +178,15 @@ def update_dependabot(new_branch: str, prev_branch: str, new_dash: str) -> None:
 # milestone-tag-assistant.yml
 # ──────────────────────────────────────────────────────────────────────────────
 def update_milestone_tag_assistant(new_branch: str, prev_branch: str) -> None:
+    logger.debug(">>> Entering update_milestone_tag_assistant(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
     path = REPO_ROOT / ".github" / "workflows" / "milestone-tag-assistant.yml"
     content = _read(path)
+    logger.debug("update_milestone_tag_assistant(new_branch=%s,prev_branch=%s): path → %s", new_branch, prev_branch, path)
+    logger.debug("update_milestone_tag_assistant(new_branch=%s,prev_branch=%s): content → %s", new_branch, prev_branch, content)
 
     if f"- {new_branch}" in content:
         print(f"milestone-tag-assistant.yml: {new_branch} already present, skipping.")
+        logger.debug("<<< Exiting update_milestone_tag_assistant(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
         return
 
     print(f"milestone-tag-assistant.yml: adding {new_branch}...")
@@ -239,8 +254,11 @@ def update_basic_tests(
 # ci-notification.yml
 # ──────────────────────────────────────────────────────────────────────────────
 def update_ci_notification(new_branch: str, prev_branch: str) -> None:
+    logger.debug(">>> Entering update_ci_notification(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
     path = REPO_ROOT / ".github" / "workflows" / "ci-notification.yml"
     content = _read(path)
+    logger.debug("update_ci_notification(new_branch=%s,prev_branch=%s): path → %s", new_branch, prev_branch, path)
+    logger.debug("update_ci_notification(new_branch=%s,prev_branch=%s): content → %s", new_branch, prev_branch, content)
 
     print(f"ci-notification.yml: switching branch to {new_branch}...")
     content = content.replace(
@@ -248,6 +266,7 @@ def update_ci_notification(new_branch: str, prev_branch: str) -> None:
         f'branch: ["{new_branch}"]',
     )
     _write(path, content)
+    logger.debug("<<< Exiting update_ci_notification(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -271,16 +290,23 @@ BORING_CYBORG_BACKPORT_BLOCK = """\
 
 
 def update_boring_cyborg(new_branch: str, prev_branch: str) -> None:
+    logger.debug(">>> Entering update_boring_cyborg(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
     path = REPO_ROOT / ".github" / "boring-cyborg.yml"
     content = _read(path)
+    logger.debug("update_boring_cyborg(new_branch=%s,prev_branch=%s): path → %s", new_branch, prev_branch, path)
+    logger.debug("update_boring_cyborg(new_branch=%s,prev_branch=%s): content → %s", new_branch, prev_branch, content)
 
     if f"backport-to-{new_branch}:" in content:
         print(f"boring-cyborg.yml: backport-to-{new_branch} already present, skipping.")
+        logger.debug("<<< Exiting update_boring_cyborg(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
         return
 
     print(f"boring-cyborg.yml: adding backport-to-{new_branch}...")
     new_block = BORING_CYBORG_BACKPORT_BLOCK.format(new_branch=new_branch)
+    logger.debug("update_boring_cyborg(new_branch=%s,prev_branch=%s): new_block → %s", new_branch, prev_branch, new_block)
+    logger.debug("update_boring_cyborg(new_branch=%s,prev_branch=%s): prev_comment → %s", new_branch, prev_branch, prev_comment)
     anchor = f"  backport-to-{prev_branch}:"
+    logger.debug("update_boring_cyborg(new_branch=%s,prev_branch=%s): anchor → %s", new_branch, prev_branch, anchor)
     # Find the comment block preceding the previous backport entry
     prev_comment = f"""\
   # This should be copy of the "area:dev-tools" above minus contributing docs and some files that should
@@ -298,8 +324,11 @@ def update_boring_cyborg(new_branch: str, prev_branch: str) -> None:
 # README.md — build status badge
 # ──────────────────────────────────────────────────────────────────────────────
 def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, prev_version: str) -> None:
+    logger.debug(">>> Entering update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s)", new_branch, prev_branch, new_version, prev_version)
     path = REPO_ROOT / "README.md"
     content = _read(path)
+    logger.debug("update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s): path → %s", new_branch, prev_branch, new_version, prev_version, path)
+    logger.debug("update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s): content → %s", new_branch, prev_branch, new_version, prev_version, content)
 
     old_badge = (
         f"[![GitHub Build {prev_version}"
@@ -311,6 +340,8 @@ def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, pre
         f"](https://github.com/apache/airflow/actions/workflows/ci-amd.yml/badge.svg"
         f"?branch={new_branch})](https://github.com/apache/airflow/actions)"
     )
+    logger.debug("update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s): old_badge → %s", new_branch, prev_branch, new_version, prev_version, old_badge)
+    logger.debug("update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s): new_badge → %s", new_branch, prev_branch, new_version, prev_version, new_badge)
 
     if new_branch in content:
         print(f"README.md: {new_branch} badge already present, skipping.")
@@ -318,6 +349,7 @@ def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, pre
 
     if old_badge not in content:
         print(f"README.md: could not find existing {prev_branch} badge, skipping.")
+        logger.debug("<<< Exiting update_readme_badge(new_branch=%s,prev_branch=%s,new_version=%s,prev_version=%s)", new_branch, prev_branch, new_version, prev_version)
         return
 
     print(f"README.md: updating 3.x build status badge to {new_branch}...")
@@ -329,11 +361,15 @@ def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, pre
 # dev/README_RELEASE_AIRFLOW.md
 # ──────────────────────────────────────────────────────────────────────────────
 def update_release_readme(new_branch: str, prev_branch: str) -> None:
+    logger.debug(">>> Entering update_release_readme(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
     path = REPO_ROOT / "dev" / "README_RELEASE_AIRFLOW.md"
     content = _read(path)
+    logger.debug("update_release_readme(new_branch=%s,prev_branch=%s): path → %s", new_branch, prev_branch, path)
+    logger.debug("update_release_readme(new_branch=%s,prev_branch=%s): content → %s", new_branch, prev_branch, content)
 
     print(f"README_RELEASE_AIRFLOW.md: updating apache/{prev_branch} references to apache/{new_branch}...")
     content = content.replace(f"apache/{prev_branch}", f"apache/{new_branch}")
+    logger.debug("<<< Exiting update_release_readme(new_branch=%s,prev_branch=%s)", new_branch, prev_branch)
     _write(path, content)
 
 
@@ -341,22 +377,32 @@ def update_release_readme(new_branch: str, prev_branch: str) -> None:
 # main
 # ──────────────────────────────────────────────────────────────────────────────
 def main() -> None:
+    logger.debug(">>> Entering main()")
     if len(sys.argv) != 3:
         print(f"Usage: {sys.argv[0]} <NEW_MAJOR> <NEW_MINOR>")
         print(f"Example: {sys.argv[0]} 3 3   (for v3-3-test branch)")
         sys.exit(1)
 
     new_major = int(sys.argv[1])
+    logger.debug("main(): new_major → %s", new_major)
     new_minor = int(sys.argv[2])
+    logger.debug("main(): new_minor → %s", new_minor)
     prev_minor = new_minor - 1
+    logger.debug("main(): prev_minor → %s", prev_minor)
 
     new_branch = f"v{new_major}-{new_minor}-test"
+    logger.debug("main(): new_branch → %s", new_branch)
     prev_branch = f"v{new_major}-{prev_minor}-test"
+    logger.debug("main(): prev_branch → %s", prev_branch)
     new_version = f"{new_major}.{new_minor}"
+    logger.debug("main(): new_version → %s", new_version)
     prev_version = f"{new_major}.{prev_minor}"
+    logger.debug("main(): prev_version → %s", prev_version)
     new_dash = f"{new_major}-{new_minor}"
+    logger.debug("main(): new_dash → %s", new_dash)
     prev_dash = f"{new_major}-{prev_minor}"
 
+    logger.debug("main(): prev_dash → %s", prev_dash)
     print(f"Updating .github/ configs: adding {new_branch} (previous: {prev_branch})")
     print(f"Repository root: {REPO_ROOT}")
     print()
@@ -380,6 +426,7 @@ def main() -> None:
     )
     print("  - Update test references in dev/breeze/tests/test_set_milestone.py if needed")
     print("  - Update dev/README_AIRFLOW3_DEV.md references if needed")
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

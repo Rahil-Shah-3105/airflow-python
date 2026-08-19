@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,9 +22,12 @@ import { useContext } from "react";
 import { GroupsContext, type GroupsContextType } from "./Context";
 
 export const useGroups = (): GroupsContextType => {
+logger.debug('>>> Entering useGroups()');
   const context = useContext(GroupsContext);
 
+logger.debug(`useGroups(): context.id → ${context?.id}`);
   if (context === undefined) {
+logger.debug('<<< Exiting useGroups()');
     throw new Error("useGroups must be used within a GroupsProvider");
   }
 

@@ -1,3 +1,4 @@
+const logger = console;
 
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
@@ -21,10 +22,13 @@
 import { coerce, lte } from "semver";
 
 export const getLegacyRouterNavigation = (version: string): boolean | undefined => {
+logger.debug(`>>> Entering getLegacyRouterNavigation(version=${version})`);
   const coercedVersion = coerce(version);
   const airflowCoreVersion = coercedVersion?.version ?? null;
+logger.debug(`getLegacyRouterNavigation(version=${version}): coercedVersion → ${coercedVersion}`);
 
   if (airflowCoreVersion) {
+logger.debug(`<<< Exiting getLegacyRouterNavigation(version=${version})`);
     return lte(airflowCoreVersion, "3.1.6");
   }
   return undefined;

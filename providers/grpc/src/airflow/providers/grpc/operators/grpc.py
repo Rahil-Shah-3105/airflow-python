@@ -25,6 +25,8 @@ from airflow.providers.grpc.hooks.grpc import GrpcHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcOperator(BaseOperator):
@@ -74,6 +76,9 @@ class GrpcOperator(BaseOperator):
         self.response_callback = response_callback
 
     def _get_grpc_hook(self) -> GrpcHook:
+        logger.debug(">>> Entering _get_grpc_hook()")
+        logger.debug("_get_grpc_hook(self=%s): interceptors → %s", self, interceptors)
+        logger.debug("<<< Exiting _get_grpc_hook()")
         return GrpcHook(
             self.grpc_conn_id,
             interceptors=self.interceptors,
@@ -81,17 +86,23 @@ class GrpcOperator(BaseOperator):
         )
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = self._get_grpc_hook()
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Calling gRPC service")
 
         # grpc hook always yield
         responses = hook.run(self.stub_class, self.call_func, streaming=self.streaming, data=self.data)
+        logger.debug("execute(self=%s,context=%s): responses → %s", self, context, responses)
 
         for response in responses:
             self._handle_response(response, context)
+            logger.debug("<<< Exiting execute(context=%s)", context)
 
     def _handle_response(self, response: Any, context: Context) -> None:
+        logger.debug(">>> Entering _handle_response(response=%s,context=%s)", response, context)
         if self.log_response:
             self.log.info("%r", response)
         if self.response_callback:
+            logger.debug("<<< Exiting _handle_response(response=%s,context=%s)", response, context)
             self.response_callback(response, context)

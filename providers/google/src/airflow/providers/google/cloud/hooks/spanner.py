@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.longrunning.operations_grpc_pb2 import Operation
 
     from airflow.models.connection import Connection
+    log = structlog.get_logger(__name__)
 
 
 class SpannerConnectionParams(NamedTuple):
@@ -84,6 +85,13 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         :param project_id: The ID of the Google Cloud project.
         :return: Client
         """
+        log.debug(">>> Entering _get_client(project_id=%s)", project_id)
+        log.debug("_get_client(project_id=%s): client_options → %s", project_id, client_options)
+        log.debug("_get_client(project_id=%s): credentials → <redacted>", project_id)
+        log.debug("_get_client(self=%s,project_id=%s): credentials → %s", self, project_id, credentials)
+        log.debug("_get_client(self=%s,project_id=%s): client_options → %s", self, project_id, client_options)
+        log.debug("_get_client(self=%s,project_id=%s): client_info → %s", self, project_id, client_info)
+        log.debug("_get_client(self=%s,project_id=%s): project → %s", self, project_id, project)
         if not self._client:
             self._client = Client(
                 project=project_id,
@@ -91,21 +99,33 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting _get_client(project_id=%s)", project_id)
         return self._client
 
     def _get_conn_params(self) -> SpannerConnectionParams:
         """Extract spanner database connection parameters."""
+        log.debug(">>> Entering _get_conn_params()")
         extras = self.get_connection(self.gcp_conn_id).extra_dejson
+        log.debug("_get_conn_params(self=%s): extras → %s", self, extras)
+        log.debug("_get_conn_params(): extras → %s", extras)
         project_id = get_field(extras, "project_id") or self.project_id
+        log.debug("_get_conn_params(): project_id → %s", project_id)
+        log.debug("_get_conn_params(self=%s): project_id → %s", self, project_id)
         instance_id = get_field(extras, "instance_id")
+        log.debug("_get_conn_params(): instance_id → %s", instance_id)
+        log.debug("_get_conn_params(self=%s): instance_id → %s", self, instance_id)
         database_id = get_field(extras, "database_id")
+        log.debug("_get_conn_params(self=%s): database_id → %s", self, database_id)
+        log.debug("<<< Exiting _get_conn_params()")
         return SpannerConnectionParams(project_id, instance_id, database_id)
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
         project_id, instance_id, database_id = self._get_conn_params()
+        log.debug(">>> Entering get_uri()")
         if not all([instance_id, database_id]):
             raise AirflowException("The instance_id or database_id were not specified")
+        log.debug("<<< Exiting get_uri()")
         return f"spanner+spanner:///projects/{project_id}/instances/{instance_id}/databases/{database_id}"
 
     def get_sqlalchemy_engine(self, engine_kwargs=None):
@@ -115,10 +135,14 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         :param engine_kwargs: Kwargs used in :func:`~sqlalchemy.create_engine`.
         :return: the created engine.
         """
+        log.debug(">>> Entering get_sqlalchemy_engine(engine_kwargs=%s)", engine_kwargs)
         if engine_kwargs is None:
             engine_kwargs = {}
         project_id, _, _ = self._get_conn_params()
         spanner_client = self._get_client(project_id=project_id)
+        log.debug("get_sqlalchemy_engine(self=%s,engine_kwargs=%s): spanner_client → %s", self, engine_kwargs, spanner_client)
+        log.debug("get_sqlalchemy_engine(engine_kwargs=%s): spanner_client → %s", engine_kwargs, spanner_client)
+        log.debug("<<< Exiting get_sqlalchemy_engine(engine_kwargs=%s)", engine_kwargs)
         return create_engine(self.get_uri(), connect_args={"client": spanner_client}, **engine_kwargs)
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -250,9 +274,13 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             is used.
         :return: None
         """
+        log.debug(">>> Entering delete_instance(instance_id=%s,project_id=%s)", instance_id, project_id)
+        import time; __log_start = time.time()
         instance = self._get_client(project_id=project_id).instance(instance_id)
+        log.debug("delete_instance(self=%s,instance_id=%s,project_id=%s): instance → %s", self, instance_id, project_id, instance)
         try:
             instance.delete()
+            log.info("delete_instance(instance_id,project_id)=%s,%s: delete operation took %s ms", instance_id, project_id, int((time.time() - __log_start) * 1000))
             return
         except GoogleAPICallError as e:
             self.log.error("An error occurred: %s. Exiting.", e.message)
@@ -372,10 +400,13 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             is used.
         :return: True if everything succeeded
         """
+        log.debug(">>> Entering delete_database(instance_id=%s,database_id=%s,project_id=%s)", instance_id, database_id, project_id)
         instance = self._get_client(project_id=project_id).instance(instance_id=instance_id)
+        log.debug("delete_database(self=%s,instance_id=%s,database_id=%s,project_id=%s): instance → %s", self, instance_id, database_id, project_id, instance)
         if not instance.exists():
             raise AirflowException(f"The instance {instance_id} does not exist in project {project_id} !")
         database = instance.database(database_id=database_id)
+        log.debug("delete_database(self=%s,instance_id=%s,database_id=%s,project_id=%s): database → %s", self, instance_id, database_id, project_id, database)
         if not database.exists():
             self.log.info(
                 "The database %s is already deleted from instance %s. Exiting.", database_id, instance_id
@@ -415,6 +446,8 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         )
 
         def _tx_runner(tx: Transaction) -> dict[str, int]:
+            log.debug(">>> Entering _tx_runner(tx=%s)", tx)
+            log.debug("<<< Exiting _tx_runner(tx=%s)", tx)
             return self._execute_sql_in_transaction(tx, queries)
 
         result = db.run_in_transaction(_tx_runner)
@@ -434,32 +467,50 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
 
     @staticmethod
     def _execute_sql_in_transaction(transaction: Transaction, queries: list[str]) -> dict[str, int]:
+        log.debug(">>> Entering _execute_sql_in_transaction(transaction=%s,queries=%s)", transaction, queries)
         counts: OrderedDict[str, int] = OrderedDict()
         for sql in queries:
             rc = transaction.execute_update(sql)
+            log.debug("_execute_sql_in_transaction(transaction=%s,queries=%s): rc → %s", transaction, queries, rc)
             counts[sql] = rc
+        log.debug("<<< Exiting _execute_sql_in_transaction(transaction=%s,queries=%s)", transaction, queries)
         return counts
 
     def _get_openlineage_authority_part(self, connection: Connection) -> str | None:
         """Build Spanner-specific authority part for OpenLineage. Returns {project}/{instance}."""
+        log.debug(">>> Entering _get_openlineage_authority_part(connection=%s)", connection)
         extras = connection.extra_dejson
+        log.debug("_get_openlineage_authority_part(self=%s,connection=%s): extras → %s", self, connection, extras)
         project_id = extras.get("project_id")
+        log.debug("_get_openlineage_authority_part(self=%s,connection=%s): project_id → %s", self, connection, project_id)
+        log.debug("_get_openlineage_authority_part(connection=%s): project_id → %s", connection, project_id)
         instance_id = extras.get("instance_id")
+        log.debug("_get_openlineage_authority_part(connection=%s): instance_id → %s", connection, instance_id)
+        log.debug("_get_openlineage_authority_part(self=%s,connection=%s): instance_id → %s", self, connection, instance_id)
 
         if not project_id or not instance_id:
             return None
 
+        log.debug("<<< Exiting _get_openlineage_authority_part(connection=%s)", connection)
         return f"{project_id}/{instance_id}"
 
     def get_openlineage_database_dialect(self, connection: Connection) -> str:
         """Return database dialect for OpenLineage."""
+        log.debug(">>> Entering get_openlineage_database_dialect(connection=%s)", connection)
+        log.debug("<<< Exiting get_openlineage_database_dialect(connection=%s)", connection)
         return "spanner"
 
     def get_openlineage_database_info(self, connection: Connection) -> DatabaseInfo:
         """Return Spanner specific information for OpenLineage."""
+        log.debug(">>> Entering get_openlineage_database_info(connection=%s)", connection)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): authority → %s", self, connection, authority)
         extras = connection.extra_dejson
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): extras → %s", self, connection, extras)
         database_id = extras.get("database_id")
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): database_id → %s", self, connection, database_id)
+        log.debug("get_openlineage_database_info(connection=%s): database_id → %s", connection, database_id)
 
+        log.debug("<<< Exiting get_openlineage_database_info(connection=%s)", connection)
         return DatabaseInfo(
             scheme=self.get_openlineage_database_dialect(connection),
             authority=self._get_openlineage_authority_part(connection),
@@ -480,4 +531,6 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         SQLAlchemy dialect for Spanner does not expose default schema, so we return None
         to follow the same approach.
         """
+        log.debug(">>> Entering get_openlineage_default_schema()")
+        log.debug("<<< Exiting get_openlineage_default_schema()")
         return None

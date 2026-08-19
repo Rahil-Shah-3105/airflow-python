@@ -20,6 +20,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.partition_mappers.base import PartitionMapper
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AllowedKeyMapper(PartitionMapper):
@@ -27,19 +29,28 @@ class AllowedKeyMapper(PartitionMapper):
 
     def __init__(self, allowed_keys: list[str], *, max_downstream_keys: int | None = None) -> None:
         super().__init__(max_downstream_keys=max_downstream_keys)
+        autoapi_log.debug(">>> Entering __init__(allowed_keys=%s,max_downstream_keys=%s)", allowed_keys, max_downstream_keys)
+        autoapi_log.debug("__init__(self=%s,allowed_keys=%s,max_downstream_keys=%s): self.allowed_keys → %s", self, allowed_keys, max_downstream_keys, self.allowed_keys)
         self.allowed_keys = allowed_keys
+        autoapi_log.debug("<<< Exiting __init__(allowed_keys=%s,max_downstream_keys=%s)", allowed_keys, max_downstream_keys)
 
     def to_downstream(self, key: str) -> str:
+        autoapi_log.debug(">>> Entering to_downstream(key=%s)", key)
         if key not in self.allowed_keys:
             raise ValueError(f"Key {key!r} not in allowed keys {self.allowed_keys}")
+        autoapi_log.debug("<<< Exiting to_downstream(key=%s)", key)
         return key
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         data: dict[str, Any] = {"allowed_keys": self.allowed_keys}
         if self.max_downstream_keys is not None:
             data["max_downstream_keys"] = self.max_downstream_keys
+        autoapi_log.debug("<<< Exiting serialize()")
         return data
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> PartitionMapper:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(allowed_keys=data["allowed_keys"], max_downstream_keys=data.get("max_downstream_keys"))

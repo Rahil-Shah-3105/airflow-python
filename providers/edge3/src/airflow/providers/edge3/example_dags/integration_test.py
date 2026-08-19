@@ -52,6 +52,8 @@ except ImportError:
     from airflow.operators.bash import BashOperator  # type: ignore[no-redef]
     from airflow.operators.empty import EmptyOperator  # type: ignore[no-redef]
     from airflow.operators.python import PythonOperator  # type: ignore[no-redef]
+    import logging
+log = logging.getLogger(__name__)
 
 with DAG(
     dag_id="integration_test",
@@ -82,66 +84,97 @@ with DAG(
 
     @task
     def my_setup():
+        log.debug(">>> Entering my_setup()")
         print("Assume this is a setup task")
+        log.debug("<<< Exiting my_setup()")
 
     @task
     def mapping_from_params(**context) -> list[int]:
+        log.debug(">>> Entering mapping_from_params()")
+        log.debug("mapping_from_params(): mapping_count → %s", mapping_count)
         mapping_count: int = context["params"]["mapping_count"]
+        log.debug("<<< Exiting mapping_from_params()")
         return list(range(1, mapping_count + 1))
 
     @task
     def add_one(x: int):
+        log.debug(">>> Entering add_one(x=%s)", x)
+        log.debug("<<< Exiting add_one(x=%s)", x)
         return x + 1
 
     @task
     def sum_it(values):
+        log.debug(">>> Entering sum_it(values=%s)", values)
         total = sum(values)
+        log.debug("sum_it(values=%s): total → %s", values, total)
         print(f"Total was {total}")
+        log.debug("<<< Exiting sum_it(values=%s)", values)
 
     @task_group(prefix_group_id=False)
     def mapping_task_group():
+        log.debug(">>> Entering mapping_task_group()")
         added_values = add_one.expand(x=mapping_from_params())
+        log.debug("mapping_task_group(): added_values → %s", added_values)
         sum_it(added_values)
+        log.debug("<<< Exiting mapping_task_group()")
 
     @task.branch
     def branching():
+        log.debug(">>> Entering branching()")
+        log.debug("<<< Exiting branching()")
         return ["bash", "virtualenv", "variable", "connection", "classic_bash", "classic_python"]
 
     @task.bash
     def bash():
+        log.debug(">>> Entering bash()")
+        log.debug("<<< Exiting bash()")
         return "echo hello world"
 
     @task.virtualenv(requirements="numpy")
     def virtualenv():
+        log.debug(">>> Entering virtualenv()")
         import numpy
 
         print(f"Welcome to virtualenv with numpy version {numpy.__version__}.")
+        log.debug("<<< Exiting virtualenv()")
 
     @task
     def variable():
+        log.debug(">>> Entering variable()")
         Variable.set("integration_test_key", "value")
         if Variable.get("integration_test_key") != "value":
             raise ValueError("Variable not set as expected.")
         Variable.delete("integration_test_key")
+        log.debug("<<< Exiting variable()")
 
     @task
     def connection():
+        log.debug(">>> Entering connection()")
         try:
             conn = BaseHook.get_connection("integration_test")
+            log.debug("connection(): conn → %s", conn)
             print(f"Got connection {conn}")
         except AirflowNotFoundException:
             print("Connection not found... but also OK.")
+            log.debug("<<< Exiting connection()")
 
     @task_group(prefix_group_id=False)
     def standard_tasks_group():
+        log.debug(">>> Entering standard_tasks_group()")
         classic_bash = BashOperator(
             task_id="classic_bash", bash_command="echo Parameter is {{ params.mapping_count }}"
         )
+        log.debug("standard_tasks_group(): classic_bash → %s", classic_bash)
+        log.debug("standard_tasks_group(): task_id → %s", task_id)
 
         empty = EmptyOperator(task_id="not_executed")
+        log.debug("standard_tasks_group(): empty → %s", empty)
+        log.debug("<<< Exiting standard_tasks_group()")
 
         def python_call():
+            log.debug(">>> Entering python_call()")
             print("Hello world")
+            log.debug("<<< Exiting python_call()")
 
         classic_py = PythonOperator(task_id="classic_python", python_callable=python_call)
 
@@ -149,35 +182,48 @@ with DAG(
 
     @task
     def plan_to_fail():
+        log.debug(">>> Entering plan_to_fail()")
         print("This task is supposed to fail")
+        log.debug("<<< Exiting plan_to_fail()")
         raise ValueError("This task is supposed to fail")
 
     @task(retries=1, retry_delay=5.0)
     def needs_retry(**context):
+        log.debug(">>> Entering needs_retry()")
         print("This task is supposed to fail on the first attempt")
         if context["ti"].try_number == 1:
             raise ValueError("This task is supposed to fail")
+            log.debug("<<< Exiting needs_retry()")
 
     @task(trigger_rule=TriggerRule.ONE_SUCCESS)
     def capture_fail():
+        log.debug(">>> Entering capture_fail()")
         print("all good, we accept the fail and report OK")
+        log.debug("<<< Exiting capture_fail()")
 
     @task_group(prefix_group_id=False)
     def failure_tests_group():
+        log.debug(">>> Entering failure_tests_group()")
         [plan_to_fail(), needs_retry()] >> capture_fail()
+        log.debug("<<< Exiting failure_tests_group()")
 
     @task
     def long_running(**context):
+        log.debug(">>> Entering long_running()")
+        log.debug("long_running(): minutes_to_run → %s", minutes_to_run)
         minutes_to_run: int = context["params"]["minutes_to_run"]
         print(f"This task runs for {minutes_to_run} minute{'s' if minutes_to_run > 1 else ''}.")
         for i in range(minutes_to_run):
             sleep(60)
             print(f"Running for {i + 1} minutes now.")
         print("Long running task completed.")
+        log.debug("<<< Exiting long_running()")
 
     @task
     def my_teardown():
+        log.debug(">>> Entering my_teardown()")
         print("Assume this is a teardown task")
+        log.debug("<<< Exiting my_teardown()")
 
     (
         my_setup().as_setup()

@@ -29,6 +29,8 @@ from airflow.providers.openai.triggers.openai import OpenAIBatchTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpenAIEmbeddingOperator(BaseOperator):
@@ -67,6 +69,8 @@ class OpenAIEmbeddingOperator(BaseOperator):
     @cached_property
     def hook(self) -> OpenAIHook:
         """Return an instance of the OpenAIHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return OpenAIHook(conn_id=self.conn_id)
 
     def execute(self, context: Context) -> list[float]:
@@ -132,6 +136,16 @@ class OpenAIResponseOperator(BaseOperator):
                 response.status,
             )
         self.log.info("Generated response %s", response.id)
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): batch → %s", self, context, batch)
+        logger.debug("execute(self=%s,context=%s): self.batch_id → %s", self, context, self.batch_id)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+        logger.debug("execute(self=%s,context=%s): batch_id → %s", self, context, batch_id)
+        logger.debug("execute(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+        logger.debug("execute(self=%s,context=%s): end_time → %s", self, context, end_time)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return response.output_text
 
 
@@ -198,6 +212,7 @@ class OpenAITriggerBatchOperator(BaseOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
             else:
                 self.log.info("Waiting for batch %s to complete", self.batch_id)
                 self.hook.wait_for_batch(self.batch_id, wait_seconds=self.wait_seconds, timeout=self.timeout)
@@ -210,6 +225,7 @@ class OpenAITriggerBatchOperator(BaseOperator):
         Relies on trigger to throw an exception, otherwise it assumes execution was
         successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] == "error":
             raise OpenAIBatchJobException(event["message"])
 
@@ -218,6 +234,8 @@ class OpenAITriggerBatchOperator(BaseOperator):
 
     def on_kill(self) -> None:
         """Cancel the batch if task is cancelled."""
+        logger.debug(">>> Entering on_kill()")
         if self.batch_id:
             self.log.info("on_kill: cancel the OpenAI Batch %s", self.batch_id)
+            logger.debug("<<< Exiting on_kill()")
             self.hook.cancel_batch(self.batch_id)

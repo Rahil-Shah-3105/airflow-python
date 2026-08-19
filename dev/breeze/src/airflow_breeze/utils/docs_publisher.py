@@ -30,6 +30,8 @@ from airflow_breeze.utils.helm_chart_utils import chart_version
 from airflow_breeze.utils.packages import get_provider_distributions_metadata, get_short_package_name
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.publish_docs_helpers import pretty_format_path
+import logging
+logger = logging.getLogger(__name__)
 
 PROCESS_TIMEOUT = 15 * 60
 
@@ -40,26 +42,39 @@ class DocsPublisher:
     """Documentation builder for Airflow Docs Publishing."""
 
     def __init__(self, package_name: str, output: Output | None, verbose: bool):
+        logger.debug(">>> Entering __init__(package_name=%s,output=%s,verbose=%s)", package_name, output, verbose)
         self.package_name = package_name
+        logger.debug("__init__(self=%s,package_name=%s,output=%s,verbose=%s): self.package_name → %s", self, package_name, output, verbose, self.package_name)
         self.output = output
+        logger.debug("__init__(self=%s,package_name=%s,output=%s,verbose=%s): self.output → %s", self, package_name, output, verbose, self.output)
         self.verbose = verbose
+        logger.debug("__init__(self=%s,package_name=%s,output=%s,verbose=%s): self.verbose → %s", self, package_name, output, verbose, self.verbose)
+        logger.debug("<<< Exiting __init__(package_name=%s,output=%s,verbose=%s)", package_name, output, verbose)
 
     @property
     def is_versioned(self):
         """Is current documentation package versioned?"""
+        logger.debug(">>> Entering is_versioned()")
         # Disable versioning. This documentation does not apply to any released product and we can update
         # it as needed, i.e. with each new package of providers.
+        logger.debug("<<< Exiting is_versioned()")
         return self.package_name not in ("apache-airflow-providers", "docker-stack")
 
     @property
     def _build_dir(self) -> str:
+        logger.debug(">>> Entering _build_dir()")
+        logger.debug("_build_dir(): version → %s", version)
+        logger.debug("_build_dir(self=%s): version → %s", self, version)
         if self.is_versioned:
             version = "stable"
             return f"{GENERATED_PATH}/_build/docs/{self.package_name}/{version}"
+        logger.debug("<<< Exiting _build_dir()")
         return f"{GENERATED_PATH}/_build/docs/{self.package_name}"
 
     @property
     def _current_version(self):
+        logger.debug(">>> Entering _current_version()")
+        logger.debug("_current_version(self=%s): msg → %s", self, msg)
         if not self.is_versioned:
             msg = (
                 "This documentation package is not versioned. "
@@ -69,8 +84,11 @@ class DocsPublisher:
 
         # Read version from stable.txt file
         stable_txt_path = f"{GENERATED_PATH}/_build/docs/{self.package_name}/stable.txt"
+        logger.debug("_current_version(self=%s): stable_txt_path → %s", self, stable_txt_path)
+        logger.debug("_current_version(): stable_txt_path → %s", stable_txt_path)
         if os.path.exists(stable_txt_path):
             with open(stable_txt_path) as f:
+                logger.error("Exception in _current_version()", exc_info=True)
                 return f.read().strip()
 
         # Fallback to reading from source files if stable.txt doesn't exist
@@ -78,6 +96,7 @@ class DocsPublisher:
             return get_airflow_version()
         if self.package_name.startswith("apache-airflow-providers-"):
             provider = get_provider_distributions_metadata().get(get_short_package_name(self.package_name))
+            logger.debug("_current_version(self=%s): provider → %s", self, provider)
             return provider["versions"][0]
         if self.package_name == "task-sdk":
             return get_task_sdk_version()
@@ -86,23 +105,33 @@ class DocsPublisher:
         if self.package_name == "apache-airflow-ctl":
             return get_airflowctl_version()
         if self.package_name == "java-sdk":
+            logger.debug("<<< Exiting _current_version()")
             return get_java_sdk_version()
         raise SystemExit(f"Unsupported package: {self.package_name}")
 
     @property
     def _publish_dir(self) -> str:
+        logger.debug(">>> Entering _publish_dir()")
         if self.is_versioned:
             return f"docs-archive/{self.package_name}/{self._current_version}"
+        logger.debug("<<< Exiting _publish_dir()")
         return f"docs-archive/{self.package_name}"
 
     def publish(self, override_versioned: bool, airflow_site_dir: str):
         """Copy documentation packages files to airflow-site repository."""
+        logger.debug(">>> Entering publish(override_versioned=%s,airflow_site_dir=%s)", override_versioned, airflow_site_dir)
         get_console(output=self.output).print(f"Publishing docs for {self.package_name}")
         # Nothing staged for this package: skip before _publish_dir resolves a version
         # that may not be resolvable, and before an existing output dir is deleted below
         # with nothing to replace it.
         if not os.path.exists(self._build_dir):
             get_console(output=self.output).print(f"Build directory {self._build_dir} does not exist!")
+            logger.debug("publish(override_versioned=%s,airflow_site_dir=%s): pretty_target → %s", override_versioned, airflow_site_dir, pretty_target)
+            logger.debug("publish(override_versioned=%s,airflow_site_dir=%s): pretty_source → %s", override_versioned, airflow_site_dir, pretty_source)
+            logger.debug("publish(override_versioned=%s,airflow_site_dir=%s): output_dir → %s", override_versioned, airflow_site_dir, output_dir)
+            logger.debug("publish(self=%s,override_versioned=%s,airflow_site_dir=%s): output_dir → %s", self, override_versioned, airflow_site_dir, output_dir)
+            logger.debug("publish(self=%s,override_versioned=%s,airflow_site_dir=%s): pretty_source → %s", self, override_versioned, airflow_site_dir, pretty_source)
+            logger.debug("publish(self=%s,override_versioned=%s,airflow_site_dir=%s): pretty_target → %s", self, override_versioned, airflow_site_dir, pretty_target)
             get_console(output=self.output).print()
             return 0, f"Skipping {self.package_name}: Build directory does not exist"
         output_dir = os.path.join(airflow_site_dir, self._publish_dir)
@@ -127,4 +156,5 @@ class DocsPublisher:
             with open(os.path.join(output_dir, "..", "stable.txt"), "w") as stable_file:
                 stable_file.write(self._current_version + "\n")
         get_console(output=self.output).print()
+        logger.debug("<<< Exiting publish(override_versioned=%s,airflow_site_dir=%s)", override_versioned, airflow_site_dir)
         return 0, f"Docs published: {self.package_name}"

@@ -45,6 +45,8 @@ WATCHER_APPEND_INSTRUCTION_SHORT = " >> watcher()"
 
 PYTEST_FUNCTION = """
 from tests_common.test_utils.system_tests import get_test_run  # noqa: E402
+import logging
+logger = logging.getLogger(__name__)
 
 # Needed to run the example DAG with pytest (see: contributing-docs/testing/system_tests.rst)
 test_run = get_test_run(dag)
@@ -73,10 +75,13 @@ REQUIRES_SCHEDULE_ERROR = (
 
 
 def _check_file(file: Path):
+    logger.debug(">>> Entering _check_file(file=%s)", file)
     content = file.read_text()
+    logger.debug("_check_file(file=%s): content → %s", file, content)
     console.print("----------file path: ", file)
     for m in DAG_WITH_ARGS.finditer(content):
         args = m.group("args")
+        logger.debug("_check_file(file=%s): args → %s", file, args)
         if "schedule" not in args:
             errors.append(
                 f"In {file}: System test DAG must include the 'schedule' parameter "
@@ -99,7 +104,9 @@ def _check_file(file: Path):
             )
         else:
             operator_leftshift_index = content.find("<<", index + len(WATCHER_APPEND_INSTRUCTION))
+            logger.debug("_check_file(file=%s): operator_leftshift_index → %s", file, operator_leftshift_index)
             operator_rightshift_index = content.find(">>", index + len(WATCHER_APPEND_INSTRUCTION))
+            logger.debug("_check_file(file=%s): operator_rightshift_index → %s", file, operator_rightshift_index)
             if operator_leftshift_index != -1 or operator_rightshift_index != -1:
                 errors.append(
                     f"[red]In the example {file} "
@@ -116,6 +123,7 @@ def _check_file(file: Path):
             "[yellow]Automatically adding it now![/]\n"
         )
         file.write_text(content + "\n" + PYTEST_FUNCTION)
+        logger.debug("<<< Exiting _check_file(file=%s)", file)
 
 
 if __name__ == "__main__":

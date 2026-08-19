@@ -20,6 +20,8 @@ import contextlib
 import platform
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_normalized_platform(single_platform: str) -> str:
@@ -27,17 +29,23 @@ def get_normalized_platform(single_platform: str) -> str:
     Replace different platform variants of the platform provided platforms with the two canonical ones we
     are using: linux/amd64 and linux/arm64.
     """
+    logger.debug(">>> Entering get_normalized_platform(single_platform=%s)", single_platform)
+    logger.debug("<<< Exiting get_normalized_platform(single_platform=%s)", single_platform)
     return single_platform.replace("x86_64", "amd64").replace("aarch64", "arm64")
 
 
 def _exists_no_permission_error(p: str) -> bool:
+    logger.debug(">>> Entering _exists_no_permission_error(p=%s)", p)
     try:
         return Path(p).exists()
     except PermissionError:
+        logger.error("Exception in _exists_no_permission_error(p=%s)", p, exc_info=True)
+        logger.debug("<<< Exiting _exists_no_permission_error(p=%s)", p)
         return False
 
 
 def message_on_wsl1_detected(release_name: str | None, kernel_version: tuple[int, ...] | None):
+    logger.debug(">>> Entering message_on_wsl1_detected(release_name=%s,kernel_version=%s)", release_name, kernel_version)
     from airflow_breeze.utils.console import console_print
 
     console_print("[error]You are running WSL1 - Breeze requires WSL2! Quitting.\n")
@@ -52,6 +60,7 @@ def message_on_wsl1_detected(release_name: str | None, kernel_version: tuple[int
         "You can also try to run the command with `--uv-http-timeout 900` or "
         "`--no-use-uv` flag to skip the WSL1 check.\n"
     )
+    logger.debug("<<< Exiting message_on_wsl1_detected(release_name=%s,kernel_version=%s)", release_name, kernel_version)
 
 
 def is_wsl2() -> bool:

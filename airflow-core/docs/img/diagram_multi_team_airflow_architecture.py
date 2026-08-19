@@ -30,6 +30,8 @@ from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from diagrams.onprem.identity import Dex
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -54,6 +56,8 @@ edge_attr = {
 
 
 def generate_dag_processor_airflow_diagram():
+    autoapi_log.debug(">>> Entering generate_dag_processor_airflow_diagram()")
+    autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_processor_architecture_image_file → %s", dag_processor_architecture_image_file)
     dag_processor_architecture_image_file = (MY_DIR / MY_FILENAME).with_suffix(".png")
     console.print(f"[bright_blue]Generating architecture image {dag_processor_architecture_image_file}")
     with Diagram(
@@ -65,27 +69,38 @@ def generate_dag_processor_airflow_diagram():
         graph_attr=graph_attr,
         edge_attr=edge_attr,
     ):
+        autoapi_log.error("Exception in generate_dag_processor_airflow_diagram()", exc_info=True)
         with Cluster(
             "Common Organization Airflow Deployment", graph_attr={"bgcolor": "lightgrey", "fontsize": "22"}
         ):
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): name → %s", name)
             with Cluster("Scheduling\n\n"):
                 executor_1 = Custom("Executor\nTeam 1", PYTHON_MULTIPROCESS_LOGO.as_posix())
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): show → %s", show)
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): direction → %s", direction)
                 executor_2 = Custom("Executor\nTeam 2", PYTHON_MULTIPROCESS_LOGO.as_posix())
                 schedulers = Custom("Scheduler(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
                 executor_1 - Edge(color="black", style="dashed", reverse=True) - schedulers
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): filename → %s", filename)
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): outformat → %s", outformat)
                 executor_2 - Edge(color="black", style="dashed", reverse=True) - schedulers
 
             with Cluster("Organization DB", graph_attr={"bgcolor": "#D0BBCC", "fontsize": "22"}):
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): graph_attr → %s", graph_attr)
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): edge_attr → %s", edge_attr)
                 metadata_db = Custom("Metadata DB", DATABASE_IMAGE.as_posix())
 
             with Cluster("UI"):
                 webservers = Custom("API Server(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): executor_1 → %s", executor_1)
                 auth_manager = Custom("Auth\nManager", PYTHON_MULTIPROCESS_LOGO.as_posix())
 
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): executor_2 → %s", executor_2)
             organization_plugins_and_packages = Custom(
                 "Common\nOrganization\nPlugins &\nPackages", PACKAGES_IMAGE.as_posix()
             )
 
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): schedulers → %s", schedulers)
             internal_api = Custom("Task SDK\nGRPC API", PYTHON_MULTIPROCESS_LOGO.as_posix())
             (
                 internal_api
@@ -93,15 +108,20 @@ def generate_dag_processor_airflow_diagram():
                 >> metadata_db
             )
 
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): metadata_db → %s", metadata_db)
         organization_deployment_manager = User("Deployment Manager\nOrganization")
 
         with Cluster(
             "Organization UI access Management", graph_attr={"bgcolor": "lightgrey", "fontsize": "22"}
         ):
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): webservers → %s", webservers)
             organization_admin = User("Organization Admin")
             external_organization_identity_system = Dex("Identity System")
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): auth_manager → %s", auth_manager)
             external_organization_identity_system >> auth_manager
 
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): organization_plugins_and_packages → %s", organization_plugins_and_packages)
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): internal_api → %s", internal_api)
         auth_manager >> Edge(color="black", style="solid", reverse=True) >> webservers
 
         (
@@ -109,35 +129,48 @@ def generate_dag_processor_airflow_diagram():
             >> Edge(color="black", style="solid", reverse=True, label="manages\n\n")
             >> organization_admin
         )
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): organization_deployment_manager → %s", organization_deployment_manager)
 
         deployment_manager_1 = User("Deployment\nManager\nTeam 1")
         dag_author_1 = User("DAG Author\nTeam 1")
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): organization_admin → %s", organization_admin)
 
         with Cluster("Team 1 Airflow Deployment", graph_attr={"bgcolor": "#AAAABB", "fontsize": "22"}):
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): external_organization_identity_system → %s", external_organization_identity_system)
             with Cluster("No DB access"):
                 with Cluster("Execution"):
+                    autoapi_log.debug("generate_dag_processor_airflow_diagram(): deployment_manager_1 → %s", deployment_manager_1)
                     workers_1 = Custom("Worker(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
                     triggerer_1 = Custom("Triggerer(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
+                    autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_author_1 → %s", dag_author_1)
                 with Cluster("Parsing"):
                     dag_processors_1 = Custom("DAG\nProcessor(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
                 dag_files_1 = Custom("DAG Bundles\nTeam 1", MULTIPLE_FILES_IMAGE.as_posix())
                 plugins_and_packages_1 = Custom("Plugins\n& Packages\nTenant 1", PACKAGES_IMAGE.as_posix())
         operations_user_1 = User("Operations User\nTeam 1")
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): workers_1 → %s", workers_1)
 
         deployment_manager_2 = User("Deployment\nManager\nTeam 2")
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): triggerer_1 → %s", triggerer_1)
         dag_author_2 = User("DAG Author\nTeam 2")
 
         with Cluster("Team 2 Airflow Deployment", graph_attr={"fontsize": "22"}):
+            autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_processors_1 → %s", dag_processors_1)
             with Cluster("No DB access"):
                 with Cluster("Execution"):
+                    autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_files_1 → %s", dag_files_1)
                     workers_2 = Custom("Worker(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
                     triggerer_2 = Custom("Triggerer(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
+                    autoapi_log.debug("generate_dag_processor_airflow_diagram(): plugins_and_packages_1 → %s", plugins_and_packages_1)
                 with Cluster("Parsing"):
                     dag_processors_2 = Custom("DAG\nProcessor(s)", PYTHON_MULTIPROCESS_LOGO.as_posix())
+                    autoapi_log.debug("generate_dag_processor_airflow_diagram(): operations_user_1 → %s", operations_user_1)
                 dag_files_2 = Custom("DAG Bundles\nTeam 2", MULTIPLE_FILES_IMAGE.as_posix())
                 plugins_and_packages_2 = Custom("Plugins\n& Packages\nTeam 2", PACKAGES_IMAGE.as_posix())
+                autoapi_log.debug("generate_dag_processor_airflow_diagram(): deployment_manager_2 → %s", deployment_manager_2)
         operations_user_2 = User("Operations User\nTeam 2")
 
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_author_2 → %s", dag_author_2)
         (
             operations_user_1
             >> Edge(color="black", style="solid", reverse=True, label="operates\nTeam 1 Only\n\n")
@@ -151,8 +184,10 @@ def generate_dag_processor_airflow_diagram():
 
         workers_1 - Edge(color="black", style="dashed", reverse=True) - executor_1
         workers_2 - Edge(color="black", style="dashed", reverse=True) - executor_2
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): workers_2 → %s", workers_2)
 
         dag_author_1 >> Edge(color="brown", style="dashed", reverse=False, label="author\n\n") >> dag_files_1
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): triggerer_2 → %s", triggerer_2)
         (
             deployment_manager_1
             >> Edge(color="blue", style="dashed", reverse=False, label="install\n\n")
@@ -160,20 +195,24 @@ def generate_dag_processor_airflow_diagram():
         )
 
         dag_author_2 >> Edge(color="brown", style="dashed", reverse=False, label="author\n\n") >> dag_files_2
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_processors_2 → %s", dag_processors_2)
         (
             deployment_manager_2
             >> Edge(color="blue", style="solid", reverse=False, label="install\n\n")
             >> plugins_and_packages_2
         )
 
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): dag_files_2 → %s", dag_files_2)
         (
             organization_plugins_and_packages
             - Edge(color="blue", style="solid", reverse=True, label="install\n\n")
             - organization_deployment_manager
         )
 
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): plugins_and_packages_2 → %s", plugins_and_packages_2)
         plugins_and_packages_1 >> Edge(style="invis") >> workers_1
         plugins_and_packages_1 >> Edge(style="invis") >> dag_processors_1
+        autoapi_log.debug("generate_dag_processor_airflow_diagram(): operations_user_2 → %s", operations_user_2)
         plugins_and_packages_1 >> Edge(style="invis") >> triggerer_1
 
         plugins_and_packages_2 >> Edge(style="invis") >> workers_2
@@ -233,6 +272,7 @@ def generate_dag_processor_airflow_diagram():
         external_organization_identity_system - Edge(style="invis") - organization_admin
 
     console.print(f"[green]Generating architecture image {dag_processor_architecture_image_file}")
+    autoapi_log.debug("<<< Exiting generate_dag_processor_airflow_diagram()")
 
 
 if __name__ == "__main__":

@@ -30,6 +30,7 @@ import { useShortcut } from "src/hooks/useShortcut";
 
 import { allowedStates } from "../utils";
 import MarkTaskInstanceAsDialog from "./MarkTaskInstanceAsDialog";
+const logger = console;
 
 type Props = {
   readonly isHotkeyEnabled?: boolean;
@@ -37,6 +38,7 @@ type Props = {
 };
 
 const MarkTaskInstanceAsButton = ({ isHotkeyEnabled = false, taskInstance }: Props) => {
+logger.debug(`>>> Entering MarkTaskInstanceAsButton(isHotkeyEnabled=${isHotkeyEnabled},taskInstance=${taskInstance})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation();
 
@@ -64,6 +66,7 @@ const MarkTaskInstanceAsButton = ({ isHotkeyEnabled = false, taskInstance }: Pro
     type: translate("taskInstance_one"),
   });
 
+logger.debug(`<<< Exiting MarkTaskInstanceAsButton(isHotkeyEnabled=${isHotkeyEnabled},taskInstance=${taskInstance})`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "bottom" }} tooltipLabel={label}>

@@ -25,6 +25,7 @@ import { FiAlertTriangle, FiClock } from "react-icons/fi";
 
 import type { DeadlineAlertResponse, DeadlineResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { RouterLink } from "src/components/ui";
 
 dayjs.extend(duration);
@@ -36,6 +37,7 @@ type DeadlineRowProps = {
 };
 
 export const DeadlineRow = ({ alert, deadline }: DeadlineRowProps) => {
+logger.debug(`>>> Entering DeadlineRow(alert=${alert},deadline=${deadline})`);
   const { t: translate } = useTranslation("dag");
 
   const reference = alert
@@ -44,7 +46,9 @@ export const DeadlineRow = ({ alert, deadline }: DeadlineRowProps) => {
       })
     : undefined;
   const interval = alert ? dayjs.duration(alert.interval, "seconds").humanize() : undefined;
+logger.debug(`DeadlineRow(alert=${alert},deadline=${deadline}): interval → ${interval}`);
 
+logger.debug(`<<< Exiting DeadlineRow(alert=${alert},deadline=${deadline})`);
   return (
     <HStack justifyContent="space-between" px={2} py={1.5} width="100%">
       <VStack alignItems="flex-start" gap={0}>

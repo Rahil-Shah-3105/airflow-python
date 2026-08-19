@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,12 +36,17 @@ type Props = {
 };
 
 export const NavTabs = ({ tabs }: Props) => {
+logger.debug(`>>> Entering NavTabs(tabs=${tabs})`);
   const containerRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(containerRef);
+logger.debug(`NavTabs(tabs=${tabs}): containerRef → ${containerRef}`);
+logger.debug(`NavTabs(tabs=${tabs}): containerWidth → ${containerWidth}`);
   const { pathname } = useLocation();
   // Last path segment, e.g. "task-store" or "xcom"
   const lastSegment = pathname.split("/").pop() ?? "";
+logger.debug(`NavTabs(tabs=${tabs}): lastSegment → ${lastSegment}`);
 
+logger.debug(`<<< Exiting NavTabs(tabs=${tabs})`);
   return (
     <Flex
       alignItems="center"

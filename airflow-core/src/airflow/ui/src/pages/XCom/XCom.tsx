@@ -38,6 +38,7 @@ import { getTaskInstanceLink } from "src/utils/links";
 import AddXComButton from "./AddXComButton";
 import DeleteXComButton from "./DeleteXComButton";
 import EditXComButton from "./EditXComButton";
+const logger = console;
 import { XComEntry } from "./XComEntry";
 import { XComFilters } from "./XComFilters";
 
@@ -149,11 +150,15 @@ const getColumns = ({
 ];
 
 export const XCom = () => {
+logger.debug('>>> Entering XCom()');
   const { dagId = "~", mapIndex = "-1", runId = "~", taskId = "~" } = useParams();
   const { t: translate } = useTranslation(["browse", "common"]);
+logger.debug(`XCom(): dagId → ${dagId}`);
+logger.debug(`XCom(): runId → ${runId}`);
 
   // Only the standalone list page owns the tab title; the task-instance tab inherits that page's title.
   useDocumentTitle(dagId === "~" ? translate("common:browse.xcoms") : undefined);
+logger.debug(`XCom(): taskId → ${taskId}`);
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
@@ -164,15 +169,22 @@ export const XCom = () => {
   const { onClose, onOpen, open } = useDisclosure();
 
   const filteredKey = searchParams.get(KEY_PATTERN_PARAM);
+logger.debug(`XCom(): filteredKey → ${filteredKey}`);
   const filteredDagDisplayName = searchParams.get(DAG_DISPLAY_NAME_PATTERN_PARAM);
+logger.debug(`XCom(): filteredDagDisplayName → ${filteredDagDisplayName}`);
   const filteredMapIndex = searchParams.get(MAP_INDEX_PARAM);
   const filteredRunId = searchParams.get(RUN_ID_PATTERN_PARAM);
+logger.debug(`XCom(): filteredRunId → ${filteredRunId}`);
   const filteredTaskId = searchParams.get(TASK_ID_PATTERN_PARAM);
+logger.debug(`XCom(): filteredTaskId → ${filteredTaskId}`);
 
   const { LOGICAL_DATE_GTE, LOGICAL_DATE_LTE, RUN_AFTER_GTE, RUN_AFTER_LTE } = SearchParamsKeys;
   const logicalDateGte = searchParams.get(LOGICAL_DATE_GTE);
+logger.debug(`XCom(): logicalDateGte → ${logicalDateGte}`);
   const logicalDateLte = searchParams.get(LOGICAL_DATE_LTE);
+logger.debug(`XCom(): logicalDateLte → ${logicalDateLte}`);
   const runAfterGte = searchParams.get(RUN_AFTER_GTE);
+logger.debug(`XCom(): runAfterGte → ${runAfterGte}`);
   const runAfterLte = searchParams.get(RUN_AFTER_LTE);
 
   const dagDisplayNameArg = useAdvancedSearchArg({
@@ -200,6 +212,7 @@ export const XCom = () => {
     value: filteredKey,
   });
 
+logger.debug(`XCom(): runAfterLte → ${runAfterLte}`);
   const apiParams = {
     ...dagDisplayNameArg,
     dagId,
@@ -233,6 +246,8 @@ export const XCom = () => {
     translate,
   });
 
+logger.debug(`XCom(): isTaskInstancePage → ${isTaskInstancePage}`);
+logger.debug('<<< Exiting XCom()');
   return (
     <Box>
       {dagId === "~" && runId === "~" && taskId === "~" ? (

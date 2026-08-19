@@ -28,6 +28,7 @@ declare -a packages
 
 
 function install_mssql_client() {
+	echo ">>> Entering install_mssql_client()" >&2
     # Install MsSQL client from Microsoft repositories
     if [[ ${INSTALL_MSSQL_CLIENT:="true"} != "true" ]]; then
         echo
@@ -37,6 +38,7 @@ function install_mssql_client() {
     fi
     packages=("msodbcsql18")
 
+	echo "install_mssql_client(): packages → $packages" >&2
     common::import_trusted_gpg "EB3E94ADBE1229CF" "microsoft"
 
     echo

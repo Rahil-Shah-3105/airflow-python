@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -30,6 +31,7 @@ import (
 )
 
 func TestEncodeRequest(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEncodeRequest(t=%v)", t)
 	body := map[string]any{
 		"type": "GetVariable",
 		"key":  "my_var",
@@ -53,6 +55,8 @@ func TestEncodeRequest(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "GetVariable", decodedBody["type"])
 	assert.Equal(t, "my_var", decodedBody["key"])
+	logritelog.Default().Printf("TestEncodeRequest(t=%v): err → %v", t, err)
+	logritelog.Default().Printf("<<< Exiting TestEncodeRequest(t=%v)", t)
 }
 
 // TestEncodeRequestStampsType verifies encodeRequest stamps the "type"
@@ -61,6 +65,7 @@ func TestEncodeRequest(t *testing.T) {
 // whose discriminator matches the model. This is the guarantee that keeps the
 // type<->model binding from drifting.
 func TestEncodeRequestStampsType(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEncodeRequestStampsType(t=%v)", t)
 	t.Run("unset Type is stamped", func(t *testing.T) {
 		data, err := encodeRequest(1, genmodels.GetConnection{ConnID: "c"})
 		require.NoError(t, err)
@@ -79,9 +84,11 @@ func TestEncodeRequestStampsType(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, genmodels.TypeSetXCom, peekBodyType(frame.Body))
 	})
+	logritelog.Default().Printf("<<< Exiting TestEncodeRequestStampsType(t=%v)", t)
 }
 
 func TestWriteAndReadFrame(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestWriteAndReadFrame(t=%v)", t)
 	body := map[string]any{
 		"type":    "GetConnection",
 		"conn_id": "my_db",
@@ -95,6 +102,7 @@ func TestWriteAndReadFrame(t *testing.T) {
 	err = writeFrame(&buf, payload)
 	require.NoError(t, err)
 
+	logritelog.Default().Printf("TestWriteAndReadFrame(t=%v): err → %v", t, err)
 	// Verify length prefix.
 	prefix := buf.Bytes()[:4]
 	expectedLen := uint32(len(payload))
@@ -108,9 +116,11 @@ func TestWriteAndReadFrame(t *testing.T) {
 	assert.Equal(t, "GetConnection", bodyMap["type"])
 	assert.Equal(t, "my_db", bodyMap["conn_id"])
 	assert.True(t, isNilRaw(frame.Err))
+	logritelog.Default().Printf("<<< Exiting TestWriteAndReadFrame(t=%v)", t)
 }
 
 func TestDecodeResponseFrame(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestDecodeResponseFrame(t=%v)", t)
 	// Encode a 3-element response frame: [id, body, error]
 	var buf bytes.Buffer
 	enc := msgpack.NewEncoder(&buf)
@@ -132,9 +142,11 @@ func TestDecodeResponseFrame(t *testing.T) {
 	assert.Equal(t, "ConnectionResult", bodyMap["type"])
 	assert.Equal(t, "localhost", bodyMap["host"])
 	assert.True(t, isNilRaw(frame.Err))
+	logritelog.Default().Printf("<<< Exiting TestDecodeResponseFrame(t=%v)", t)
 }
 
 func TestDecodeResponseFrameWithError(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestDecodeResponseFrameWithError(t=%v)", t)
 	var buf bytes.Buffer
 	enc := msgpack.NewEncoder(&buf)
 	enc.UseCompactInts(true)
@@ -154,9 +166,11 @@ func TestDecodeResponseFrameWithError(t *testing.T) {
 	assert.True(t, isNilRaw(frame.Body))
 	assert.False(t, isNilRaw(frame.Err))
 	assert.Equal(t, "not_found", rawToMap(t, frame.Err)["error"])
+	logritelog.Default().Printf("<<< Exiting TestDecodeResponseFrameWithError(t=%v)", t)
 }
 
 func TestRoundTripMultipleFrames(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRoundTripMultipleFrames(t=%v)", t)
 	var buf bytes.Buffer
 
 	// Write two frames.
@@ -174,7 +188,9 @@ func TestRoundTripMultipleFrames(t *testing.T) {
 	for i, expected := range bodies {
 		frame, err := readFrame(&buf)
 		require.NoError(t, err)
+		slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 		assert.Equal(t, int64(i), frame.ID)
 		assert.Equal(t, expected["key"], rawToMap(t, frame.Body)["key"])
 	}
+	logritelog.Default().Printf("<<< Exiting TestRoundTripMultipleFrames(t=%v)", t)
 }

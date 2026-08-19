@@ -22,12 +22,19 @@ from black import Mode, TargetVersion, format_str, parse_pyproject_toml
 
 from airflow_breeze.utils.functools_cache import clearable_cache
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 @clearable_cache
 def _black_mode() -> Mode:
+    logger.debug(">>> Entering _black_mode()")
     config = parse_pyproject_toml(os.path.join(AIRFLOW_ROOT_PATH, "pyproject.toml"))
+    logger.debug("_black_mode(): config → %s", config)
+    logger.info("_black_mode(): config → %s", config)
     target_versions = {TargetVersion[val.upper()] for val in config.get("target_version", ())}
+    logger.debug("_black_mode(): target_versions → %s", target_versions)
+    logger.debug("<<< Exiting _black_mode()")
     return Mode(
         target_versions=target_versions,
         line_length=config.get("line_length", Mode.line_length),
@@ -35,4 +42,6 @@ def _black_mode() -> Mode:
 
 
 def black_format(content) -> str:
+    logger.debug(">>> Entering black_format(content=%s)", content)
+    logger.debug("<<< Exiting black_format(content=%s)", content)
     return format_str(content, mode=_black_mode())

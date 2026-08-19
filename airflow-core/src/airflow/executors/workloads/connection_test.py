@@ -28,6 +28,8 @@ from airflow.models.connection_test import ConnectionTestKey, ConnectionTestStat
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.tokens import JWTGenerator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TestConnection(BaseWorkloadSchema):
@@ -43,23 +45,33 @@ class TestConnection(BaseWorkloadSchema):
     @property
     def key(self) -> ConnectionTestKey:
         """Return the connection-test key (str UUID) for this workload."""
+        autoapi_log.debug(">>> Entering key()")
+        autoapi_log.debug("<<< Exiting key()")
         return ConnectionTestKey(id=str(self.connection_test_id))
 
     @property
     def display_name(self) -> str:
         """Return a human-readable name for logging and process titles."""
+        autoapi_log.debug(">>> Entering display_name()")
+        autoapi_log.debug("<<< Exiting display_name()")
         return f"connection-test {self.connection_id}"
 
     @property
     def success_state(self) -> ConnectionTestState:
+        autoapi_log.debug(">>> Entering success_state()")
+        autoapi_log.debug("<<< Exiting success_state()")
         return ConnectionTestState.SUCCESS
 
     @property
     def failure_state(self) -> ConnectionTestState:
+        autoapi_log.debug(">>> Entering failure_state()")
+        autoapi_log.debug("<<< Exiting failure_state()")
         return ConnectionTestState.FAILED
 
     @property
     def running_state(self) -> ConnectionTestState:
+        autoapi_log.debug(">>> Entering running_state()")
+        autoapi_log.debug("<<< Exiting running_state()")
         return ConnectionTestState.RUNNING
 
     @classmethod

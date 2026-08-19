@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 LOAD_CHECK_INTERVAL = 5
 DEFAULT_TARGET_PARTITION_SIZE = 5000000
@@ -109,12 +111,17 @@ class HiveToDruidOperator(BaseOperator):
         self.job_properties = job_properties
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         hive = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id)
+        logger.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
         self.log.info("Extracting data from Hive")
         hive_table = "druid." + context["task_instance_key_str"].replace(".", "_")
+        logger.debug("execute(self=%s,context=%s): hive_table → %s", self, context, hive_table)
         sql = self.sql.strip().strip(";")
         tblproperties = "".join(f", '{k}' = '{v}'" for k, v in self.hive_tblproperties.items())
+        logger.debug("execute(self=%s,context=%s): tblproperties → %s", self, context, tblproperties)
         hql = f"""\
+        logger.debug("execute(self=%s,context=%s): hql → %s", self, context, hql)
         SET mapred.output.compress=false;
         SET hive.exec.compress.output=false;
         DROP TABLE IF EXISTS {hive_table};
@@ -129,15 +136,20 @@ class HiveToDruidOperator(BaseOperator):
         hive.run_cli(hql)
 
         meta_hook = HiveMetastoreHook(self.metastore_conn_id)
+        logger.debug("execute(self=%s,context=%s): meta_hook → %s", self, context, meta_hook)
 
         # Get the Hive table and extract the columns
         table = meta_hook.get_table(hive_table)
+        logger.debug("execute(self=%s,context=%s): table → %s", self, context, table)
         columns = [col.name for col in table.sd.cols]
+        logger.debug("execute(self=%s,context=%s): columns → %s", self, context, columns)
 
         # Get the path on hdfs
         static_path = meta_hook.get_table(hive_table).sd.location
+        logger.debug("execute(self=%s,context=%s): static_path → %s", self, context, static_path)
 
         druid = DruidHook(druid_ingest_conn_id=self.druid_ingest_conn_id)
+        logger.debug("execute(self=%s,context=%s): druid → %s", self, context, druid)
 
         try:
             index_spec = self.construct_ingest_query(
@@ -154,6 +166,7 @@ class HiveToDruidOperator(BaseOperator):
             self.log.info("Cleaning up by dropping the temp Hive table %s", hive_table)
             hql = f"DROP TABLE IF EXISTS {hive_table}"
             hive.run_cli(hql)
+            logger.debug("<<< Exiting execute(context=%s)", context)
 
     def construct_ingest_query(self, static_path: str, columns: list[str]) -> dict[str, Any]:
         """
@@ -162,11 +175,14 @@ class HiveToDruidOperator(BaseOperator):
         :param static_path: The path on hdfs where the data is
         :param columns: List of all the columns that are available
         """
+        logger.debug(">>> Entering construct_ingest_query(static_path=%s,columns=%s)", static_path, columns)
         # backward compatibility for num_shards,
         # but target_partition_size is the default setting
         # and overwrites the num_shards
         num_shards = self.num_shards
+        logger.debug("construct_ingest_query(self=%s,static_path=%s,columns=%s): num_shards → %s", self, static_path, columns, num_shards)
         target_partition_size = self.target_partition_size
+        logger.debug("construct_ingest_query(self=%s,static_path=%s,columns=%s): target_partition_size → %s", self, static_path, columns, target_partition_size)
         if self.target_partition_size == -1:
             if self.num_shards == -1:
                 target_partition_size = DEFAULT_TARGET_PARTITION_SIZE
@@ -174,6 +190,7 @@ class HiveToDruidOperator(BaseOperator):
             num_shards = -1
 
         metric_names = [m["fieldName"] for m in self.metric_spec if m["type"] != "count"]
+        logger.debug("construct_ingest_query(static_path=%s,columns=%s): metric_names → %s", static_path, columns, metric_names)
 
         # Take all the columns, which are not the time dimension
         # or a metric, as the dimension columns
@@ -228,4 +245,5 @@ class HiveToDruidOperator(BaseOperator):
         if self.hadoop_dependency_coordinates:
             ingest_query_dict["hadoopDependencyCoordinates"] = self.hadoop_dependency_coordinates
 
+        logger.debug("<<< Exiting construct_ingest_query(static_path=%s,columns=%s)", static_path, columns)
         return ingest_query_dict

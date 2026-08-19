@@ -20,15 +20,22 @@ from __future__ import annotations
 import ast
 import pathlib
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_test_file(file: str) -> int:
+    logger.debug(">>> Entering check_test_file(file=%s)", file)
     node = ast.parse(pathlib.Path(file).read_text("utf-8"), file)
+    logger.debug("check_test_file(file=%s): node → %s", file, node)
 
     found = 0
+    logger.debug("check_test_file(file=%s): found → %s", file, found)
     classes = [c for c in node.body if isinstance(c, ast.ClassDef)]
+    logger.debug("check_test_file(file=%s): classes → %s", file, classes)
     known_classes = {"TestCase"}
     for c in classes:
+        logger.debug("check_test_file(file=%s): known_classes → %s", file, known_classes)
         # Some classes are returned as an ast.Attribute, some as an ast.Name object. Not quite sure why
         if any(
             (isinstance(base, ast.Attribute) and base.attr in known_classes)
@@ -37,16 +44,21 @@ def check_test_file(file: str) -> int:
         ):
             found += 1
             prefix = f"{file}:{c.lineno}:"
+            logger.debug("check_test_file(file=%s): prefix → %s", file, prefix)
             print(f"{prefix} The class {c.name!r} inherits from TestCase, please use pytest instead")
             known_classes.add(c.name)  # Also use to found inherited classes in the same module
+    logger.debug("<<< Exiting check_test_file(file=%s)", file)
     return found
 
 
 def main(*args: str) -> int:
+    logger.debug(">>> Entering main()")
     errors = sum(check_test_file(file) for file in args[1:])
+    logger.debug("main(): errors → %s", errors)
     if not errors:
         return 0
     print(f"Found {errors} error{'s' if errors > 1 else ''}.")
+    logger.debug("<<< Exiting main()")
     return 1
 
 

@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform import HyperparameterTuningJob, gapic, hyperparameter_tuning
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
@@ -217,11 +218,14 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
         self.poll_interval = poll_interval
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         self.log.info("Creating Hyperparameter Tuning job")
         self.hook = HyperparameterTuningJobHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         hyperparameter_tuning_job: HyperparameterTuningJob = self.hook.create_hyperparameter_tuning_job(
             project_id=self.project_id,
             region=self.region,
@@ -251,6 +255,16 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
             sync=False,
             wait_job_completed=False,
         )
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("execute(self=%s,context=%s): display_name → %s", self, context, display_name)
+        log.debug("execute(self=%s,context=%s): metric_spec → %s", self, context, metric_spec)
+        log.debug("execute(self=%s,context=%s): parameter_spec → %s", self, context, parameter_spec)
+        log.debug("execute(self=%s,context=%s): max_trial_count → %s", self, context, max_trial_count)
+        log.debug("execute(self=%s,context=%s): parallel_trial_count → %s", self, context, parallel_trial_count)
+        log.debug("execute(self=%s,context=%s): worker_pool_specs → %s", self, context, worker_pool_specs)
+        log.debug("execute(self=%s,context=%s): base_output_dir → %s", self, context, base_output_dir)
+        log.debug("execute(self=%s,context=%s): custom_job_labels → %s", self, context, custom_job_labels)
 
         hyperparameter_tuning_job.wait_for_resource_creation()
         hyperparameter_tuning_job_id = hyperparameter_tuning_job.name
@@ -271,17 +285,27 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): custom_job_encryption_spec_key_name → %s", self, context, custom_job_encryption_spec_key_name)
+            log.debug("execute(self=%s,context=%s): staging_bucket → %s", self, context, staging_bucket)
+            log.debug("execute(self=%s,context=%s): max_failed_trial_count → %s", self, context, max_failed_trial_count)
+            log.debug("execute(self=%s,context=%s): hyperparameter_tuning_job_labels → %s", self, context, hyperparameter_tuning_job_labels)
+            log.debug("execute(self=%s,context=%s): search_algorithm → %s", self, context, search_algorithm)
+            log.debug("execute(self=%s,context=%s): measurement_selection → %s", self, context, measurement_selection)
             return
 
         hyperparameter_tuning_job.wait_for_completion()
+        log.debug("<<< Exiting execute(context=%s)", context)
         return hyperparameter_tuning_job.to_dict()
 
     def on_kill(self) -> None:
         """Act as a callback called when the operator is killed; cancel any running job."""
+        log.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.cancel_hyperparameter_tuning_job()
+            log.debug("<<< Exiting on_kill()")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event and event["status"] == "error":
             raise AirflowException(event["message"])
         job: dict[str, Any] = event["job"]
@@ -484,9 +508,11 @@ class ListHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
         hook = HyperparameterTuningJobHook(

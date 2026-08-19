@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from stat import S_IFDIR, S_IFLNK, S_IFREG
+log = structlog.get_logger(logger_name=__name__)
 
 
 class stat_result(dict):
@@ -54,6 +55,7 @@ class stat_result(dict):
     @property
     def st_mtime(self):
         """Time of most recent content modification."""
+        log.debug(">>> Entering st_mtime()")
         if "mtime" in self:
             return self.get("mtime")
 
@@ -61,16 +63,19 @@ class stat_result(dict):
             return self.get("LastModified").timestamp()
 
         # per posix.py
+        log.debug("<<< Exiting st_mtime()")
         return 0
 
     @property
     def st_mode(self):
         """Protection bits."""
+        log.debug(">>> Entering st_mode()")
         if "mode" in self:
             return self.get("mode")
 
         # per posix.py
         mode = 0o0
+        log.debug("st_mode(self=%s): mode → %s", self, mode)
         if self.get("type", "") == "file":
             mode = S_IFREG
 
@@ -80,4 +85,5 @@ class stat_result(dict):
         if self.get("isLink", False):
             mode = S_IFLNK
 
+        log.debug("<<< Exiting st_mode()")
         return mode

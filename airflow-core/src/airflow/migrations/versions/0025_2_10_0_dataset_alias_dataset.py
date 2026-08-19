@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "8684e37832e6"
@@ -40,6 +42,8 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Add dataset_alias_dataset association table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): name → %s", name)
     op.create_table(
         "dataset_alias_dataset",
         sa.Column("alias_id", sa.Integer(), nullable=False),
@@ -61,9 +65,14 @@ def upgrade():
     op.create_index(
         "idx_dataset_alias_dataset_alias_dataset_id", "dataset_alias_dataset", ["dataset_id"], unique=False
     )
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     op.create_index("idx_dataset_alias_dataset_alias_id", "dataset_alias_dataset", ["alias_id"], unique=False)
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop dataset_alias_dataset association table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dataset_alias_dataset")

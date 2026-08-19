@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -34,12 +35,15 @@ export type VariableBody = {
 };
 
 const isJsonString = (string: string) => {
+logger.debug(`>>> Entering isJsonString(string=${string})`);
   try {
     JSON.parse(string);
   } catch {
     return false;
   }
 
+logger.error(`Exception in isJsonString(string=${string}): (no error binding)`);
+logger.debug(`<<< Exiting isJsonString(string=${string})`);
   return true;
 };
 
@@ -52,6 +56,7 @@ type VariableFormProps = {
 };
 
 const VariableForm = ({ error, initialVariable, isPending, manageMutate, setError }: VariableFormProps) => {
+logger.debug(`>>> Entering VariableForm(error=${error},initialVariable=${initialVariable},isPending=${isPending},manageMutate=${manageMutate},setError=${setError})`);
   const { t: translate } = useTranslation(["admin", "common"]);
   const {
     control,
@@ -63,14 +68,19 @@ const VariableForm = ({ error, initialVariable, isPending, manageMutate, setErro
     mode: "onChange",
   });
   const multiTeamEnabled = Boolean(useConfig("multi_team"));
+logger.debug(`VariableForm(error=${error},initialVariable=${initialVariable},isPending=${isPending},manageMutate=${manageMutate},setError=${setError}): multiTeamEnabled → ${multiTeamEnabled}`);
 
   const onSubmit = (data: VariableBody) => {
+	logger.debug(`>>> Entering onSubmit(data=${data})`);
     manageMutate(data);
+	logger.debug(`<<< Exiting onSubmit(data=${data})`);
   };
 
   const handleReset = () => {
+	logger.debug('>>> Entering handleReset()');
     setError(undefined);
     reset();
+	logger.debug('<<< Exiting handleReset()');
   };
 
   return (
@@ -97,6 +107,7 @@ const VariableForm = ({ error, initialVariable, isPending, manageMutate, setErro
         control={control}
         name="value"
         render={({ field, fieldState }) => {
+		logger.debug(`<<< Exiting VariableForm(error=${error},initialVariable=${initialVariable},isPending=${isPending},manageMutate=${manageMutate},setError=${setError})`);
           const showJsonWarning =
             field.value.startsWith("{") || field.value.startsWith("[") ? !isJsonString(field.value) : false;
 

@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EC2StartInstanceOperator(AwsBaseOperator[EC2Hook]):
@@ -147,6 +149,18 @@ class EC2StopInstanceOperator(AwsBaseOperator[EC2Hook]):
             check_interval=self.check_interval,
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): instances → %s", self, context, instances)
+        log.debug("execute(self=%s,context=%s): ImageId → %s", self, context, ImageId)
+        log.debug("execute(self=%s,context=%s): MinCount → %s", self, context, MinCount)
+        log.debug("execute(self=%s,context=%s): MaxCount → %s", self, context, MaxCount)
+        log.debug("execute(self=%s,context=%s): instance_ids → %s", self, context, instance_ids)
+        log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
+        log.debug("execute(self=%s,context=%s): InstanceIds → %s", self, context, InstanceIds)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): WaiterConfig → %s", self, context, WaiterConfig)
 
 class EC2CreateInstanceOperator(AwsBaseOperator[EC2Hook]):
     """
@@ -215,6 +229,8 @@ class EC2CreateInstanceOperator(AwsBaseOperator[EC2Hook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "api_type": "client_type"}
 
     def execute(self, context: Context):
@@ -273,7 +289,12 @@ class EC2CreateInstanceOperator(AwsBaseOperator[EC2Hook]):
             raise
 
     def on_kill(self) -> None:
+        log.debug(">>> Entering on_kill()")
+        log.debug("on_kill(self=%s): api_type → %s", self, api_type)
+        log.debug("on_kill(self=%s): region_name → %s", self, region_name)
+        log.debug("on_kill(self=%s): aws_conn_id → %s", self, aws_conn_id)
         instance_ids = getattr(self, "_on_kill_instance_ids", [])
+        log.debug("on_kill(self=%s): instance_ids → %s", self, instance_ids)
 
         if instance_ids:
             self.log.info("on_kill: Terminating instance/s %s", ", ".join(instance_ids))
@@ -285,6 +306,7 @@ class EC2CreateInstanceOperator(AwsBaseOperator[EC2Hook]):
             self.hook.terminate_instances(instance_ids=instance_ids)
         super().on_kill()
 
+        log.debug("<<< Exiting on_kill()")
 
 class EC2TerminateInstanceOperator(AwsBaseOperator[EC2Hook]):
     """

@@ -34,35 +34,43 @@ from typing import TYPE_CHECKING, Any, BinaryIO, TextIO, cast
 
 if TYPE_CHECKING:
     from yaml.error import MarkedYAMLError, YAMLError  # noqa: F401
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def safe_load(stream: bytes | str | BinaryIO | TextIO) -> Any:
     """Like yaml.safe_load, but use the C libyaml for speed where we can."""
+    log.debug(">>> Entering safe_load(stream=%s)", stream)
     # delay import until use.
     from yaml import load as orig
 
     try:
         from yaml import CSafeLoader as SafeLoader
     except ImportError:
+        log.error("Exception in safe_load(stream=%s)", stream, exc_info=True)
         from yaml import SafeLoader  # type: ignore[assignment]
 
+    log.debug("<<< Exiting safe_load(stream=%s)", stream)
     return orig(stream, SafeLoader)
 
 
 def dump(data: Any, **kwargs) -> str:
     """Like yaml.safe_dump, but use the C libyaml for speed where we can."""
+    log.debug(">>> Entering dump(data=%s)", data)
     # delay import until use.
     from yaml import dump as orig
 
     try:
         from yaml import CSafeDumper as SafeDumper
     except ImportError:
+        log.error("Exception in dump(data=%s)", data, exc_info=True)
         from yaml import SafeDumper  # type: ignore[assignment]
 
+    log.debug("<<< Exiting dump(data=%s)", data)
     return cast("str", orig(data, Dumper=SafeDumper, **kwargs))
 
 
 def __getattr__(name):
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     # Delegate anything else to the yaml module
     import yaml
 
@@ -70,4 +78,5 @@ def __getattr__(name):
         # Try to use CFullLoader by default
         getattr(yaml, "CFullLoader", yaml.FullLoader)
 
+    log.debug("<<< Exiting __getattr__(name=%s)", name)
     return getattr(yaml, name)

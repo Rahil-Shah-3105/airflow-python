@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ee1467d4aa35"
@@ -40,11 +42,15 @@ airflow_version = "2.9.0"
 
 def upgrade():
     """Apply add display name for dag and task instance."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.add_column("dag", sa.Column("dag_display_name", sa.String(2000), nullable=True))
     op.add_column("task_instance", sa.Column("task_display_name", sa.String(2000), nullable=True))
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add display name for dag and task instance."""
+    autoapi_log.debug(">>> Entering downgrade()")
     op.drop_column("dag", "dag_display_name")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_column("task_instance", "task_display_name")

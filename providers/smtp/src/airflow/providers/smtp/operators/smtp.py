@@ -26,6 +26,8 @@ from airflow.providers.smtp.hooks.smtp import SmtpHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class EmailOperator(BaseOperator):
@@ -94,21 +96,32 @@ class EmailOperator(BaseOperator):
 
     @staticmethod
     def _read_template(template_path: str) -> str:
+        logger.debug(">>> Entering _read_template(template_path=%s)", template_path)
+        logger.debug("<<< Exiting _read_template(template_path=%s)", template_path)
         return Path(template_path).read_text().replace("\n", "").strip()
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): fields_to_re_render → %s", self, context, fields_to_re_render)
         with SmtpHook(smtp_conn_id=self.conn_id) as smtp_hook:
+            logger.error("Exception in execute(context=%s)", context, exc_info=True)
             fields_to_re_render = []
             if self.from_email is None:
                 if smtp_hook.from_email is None:
                     raise AirflowException("You should provide `from_email` or define it in the connection.")
                 self.from_email = smtp_hook.from_email
+                logger.debug("execute(self=%s,context=%s): self.from_email → %s", self, context, self.from_email)
                 fields_to_re_render.append("from_email")
             if self.subject is None:
                 if smtp_hook.subject_template is None:
                     raise AirflowException(
                         "You should provide `subject` or define `subject_template` in the connection."
                     )
+                    logger.debug("execute(self=%s,context=%s): custom_headers → %s", self, context, custom_headers)
+                    logger.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+                    logger.debug("execute(self=%s,context=%s): mime_charset → %s", self, context, mime_charset)
+                    logger.debug("execute(self=%s,context=%s): mime_subtype → %s", self, context, mime_subtype)
+                    logger.debug("execute(self=%s,context=%s): bcc → %s", self, context, bcc)
                 self.subject = self._read_template(smtp_hook.subject_template)
                 fields_to_re_render.append("subject")
             if self.html_content is None:
@@ -116,12 +129,17 @@ class EmailOperator(BaseOperator):
                     raise AirflowException(
                         "You should provide `html_content` or define `html_content_template` in the connection."
                     )
+                    logger.debug("execute(self=%s,context=%s): files → %s", self, context, files)
+                    logger.debug("execute(self=%s,context=%s): from_email → %s", self, context, from_email)
+                    logger.debug("execute(self=%s,context=%s): html_content → %s", self, context, html_content)
+                    logger.debug("execute(self=%s,context=%s): subject → %s", self, context, subject)
                 self.html_content = self._read_template(smtp_hook.html_content_template)
                 fields_to_re_render.append("html_content")
             if fields_to_re_render:
                 self._do_render_template_fields(
                     self, fields_to_re_render, context, self.get_template_env(), set()
                 )
+                logger.debug("<<< Exiting execute(context=%s)", context)
             return smtp_hook.send_email_smtp(
                 to=self.to,
                 subject=self.subject,

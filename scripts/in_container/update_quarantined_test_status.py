@@ -30,6 +30,8 @@ from bs4 import BeautifulSoup
 from github3 import login
 from jinja2 import StrictUndefined
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TestResult(NamedTuple):
@@ -67,6 +69,8 @@ reverse_status_map: dict[bool, str] = {val: key for key, val in status_map.items
 
 
 def get_url(result: TestResult) -> str:
+    logger.debug(">>> Entering get_url(result=%s)", result)
+    logger.debug("<<< Exiting get_url(result=%s)", result)
     return (
         f"[{result.name}](https://github.com/{user}/{repo}/blob/"
         f"main/{result.file}?test_id={result.test_id}#L{result.line})"
@@ -74,28 +78,41 @@ def get_url(result: TestResult) -> str:
 
 
 def parse_state_history(history_string: str) -> list[bool]:
+    logger.debug(">>> Entering parse_state_history(history_string=%s)", history_string)
     history_array = history_string.split(" ")
+    logger.debug("parse_state_history(history_string=%s): history_array → %s", history_string, history_array)
     status_array: list[bool] = []
     for value in history_array:
         if value:
             status_array.append(status_map[value])
+    logger.debug("<<< Exiting parse_state_history(history_string=%s)", history_string)
     return status_array
 
 
 def parse_test_history(line: str) -> TestHistory | None:
+    logger.debug(">>> Entering parse_test_history(line=%s)", line)
     values = line.split("|")
+    logger.debug("parse_test_history(line=%s): values → %s", line, values)
     match_url = url_pattern.match(values[1].strip())
     if match_url:
+        logger.debug("parse_test_history(line=%s): match_url → %s", line, match_url)
         name = match_url.group(1)
         url = match_url.group(0)
+        logger.debug("parse_test_history(line=%s): name → %s", line, name)
         http_url = match_url.group(2)
         parsed_url = urlsplit(http_url)
+        logger.info("parse_test_history(line=%s): url → %s", line, url)
+        logger.debug("parse_test_history(line=%s): http_url → %s", line, http_url)
         the_id = parsed_url[3].split("=")[1]
         comment = values[5] if len(values) >= 6 else ""
         try:
+            logger.debug("parse_test_history(line=%s): parsed_url → %s", line, parsed_url)
             states = parse_state_history(values[3])
         except Exception:
+            logger.debug("parse_test_history(line=%s): the_id → %s", line, the_id)
             states = []
+        logger.debug("parse_test_history(line=%s): states → %s", line, states)
+        logger.debug("parse_test_history(line=%s): test_id → %s", line, test_id)
         return TestHistory(
             test_id=the_id,
             name=name,
@@ -103,11 +120,15 @@ def parse_test_history(line: str) -> TestHistory | None:
             url=url,
             comment=comment,
         )
+    logger.error("Exception in parse_test_history(line=%s)", line, exc_info=True)
+    logger.debug("<<< Exiting parse_test_history(line=%s)", line)
     return None
 
 
 def parse_body(body: str) -> dict[str, TestHistory]:
+    logger.debug(">>> Entering parse_body(body=%s)", body)
     parse = False
+    logger.debug("parse_body(body=%s): parse → %s", body, parse)
     test_history_map: dict[str, TestHistory] = {}
     for line in body.splitlines(keepends=False):
         if line.startswith("|-"):
@@ -117,16 +138,23 @@ def parse_body(body: str) -> dict[str, TestHistory]:
                 break
             try:
                 status = parse_test_history(line)
+                logger.debug("parse_body(body=%s): status → %s", body, status)
             except Exception:
+                logger.error("Exception in parse_body(body=%s)", body, exc_info=True)
                 continue
             else:
                 if status:
                     test_history_map[status.test_id] = status
+    logger.debug("<<< Exiting parse_body(body=%s)", body)
     return test_history_map
 
 
 def update_test_history(history: TestHistory, last_status: bool):
+    logger.debug(">>> Entering update_test_history(history=%s,last_status=%s)", history, last_status)
+    logger.info("update_test_history(history=%s,last_status=%s): url → %s", history, last_status, url)
+    logger.debug("update_test_history(history=%s,last_status=%s): name → %s", history, last_status, name)
     print(f"Adding status to test history: {history}, {last_status}")
+    logger.debug("<<< Exiting update_test_history(history=%s,last_status=%s)", history, last_status)
     return TestHistory(
         test_id=history.test_id,
         name=history.name,
@@ -137,13 +165,17 @@ def update_test_history(history: TestHistory, last_status: bool):
 
 
 def create_test_history(result: TestResult) -> TestHistory:
+    logger.debug(">>> Entering create_test_history(result=%s)", result)
     print(f"Creating test history {result}")
+    logger.debug("<<< Exiting create_test_history(result=%s)", result)
+    logger.debug("create_test_history(result=%s): test_id → %s", result, test_id)
     return TestHistory(
         test_id=result.test_id, name=result.name, url=get_url(result), states=[result.result], comment=""
     )
 
 
 def get_history_status(history: TestHistory):
+    logger.debug(">>> Entering get_history_status(history=%s)", history)
     if len(history.states) < num_runs:
         if all(history.states):
             return "So far, so good"

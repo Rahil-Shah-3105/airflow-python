@@ -20,6 +20,8 @@ from __future__ import annotations
 from kylinpy import exceptions, kylinpy
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class KylinHook(BaseHook):
@@ -48,10 +50,17 @@ class KylinHook(BaseHook):
         self.dsn = dsn
 
     def get_conn(self):
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(self=%s): self.project → %s", self, self.project)
+        logger.warning("get_conn(self=%s): password → %s", self, password)
         conn = self.get_connection(self.kylin_conn_id)
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         if self.dsn:
+            logger.debug("<<< Exiting get_conn()")
             return kylinpy.create_kylin(self.dsn)
         self.project = self.project or conn.schema
+        logger.debug("get_conn(self=%s): username → %s", self, username)
         return kylinpy.Kylin(
             conn.host,
             username=conn.login,
@@ -70,10 +79,15 @@ class KylinHook(BaseHook):
         :param op_args: command args
         :return: response
         """
+        logger.debug(">>> Entering cube_run(datasource_name=%s,op=%s)", datasource_name, op)
         cube_source = self.get_conn().get_datasource(datasource_name)
+        logger.debug("cube_run(self=%s,datasource_name=%s,op=%s): cube_source → %s", self, datasource_name, op, cube_source)
+        logger.debug("cube_run(datasource_name=%s,op=%s): cube_source → %s", datasource_name, op, cube_source)
         try:
+            logger.debug("<<< Exiting cube_run(datasource_name=%s,op=%s)", datasource_name, op)
             return cube_source.invoke_command(op, **op_args)
         except exceptions.KylinError as err:
+            logger.error("Exception in cube_run(datasource_name=%s,op=%s): %s", datasource_name, op, str(err), exc_info=True)
             raise AirflowException(f"Cube operation {op} error , Message: {err}")
 
     def get_job_status(self, job_id):
@@ -83,4 +97,6 @@ class KylinHook(BaseHook):
         :param job_id: kylin job id
         :return: job status
         """
+        logger.debug(">>> Entering get_job_status(job_id=%s)", job_id)
+        logger.debug("<<< Exiting get_job_status(job_id=%s)", job_id)
         return self.get_conn().get_job(job_id).status

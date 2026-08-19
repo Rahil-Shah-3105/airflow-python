@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DmsTaskBaseSensor(AwsBaseSensor[DmsHook]):
@@ -66,8 +68,11 @@ class DmsTaskBaseSensor(AwsBaseSensor[DmsHook]):
         self.replication_task_arn = replication_task_arn
         self.target_statuses: Iterable[str] = target_statuses or []
         self.termination_statuses: Iterable[str] = termination_statuses or []
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         if not (status := self.hook.get_task_status(self.replication_task_arn)):
             raise AirflowException(
                 f"Failed to read task status, task with ARN {self.replication_task_arn} not found"
@@ -81,6 +86,7 @@ class DmsTaskBaseSensor(AwsBaseSensor[DmsHook]):
         if status in self.termination_statuses:
             raise AirflowException(f"Unexpected status: {status}")
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
 

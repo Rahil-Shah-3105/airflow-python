@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from airflow.sdk.configuration import conf
+log = structlog.get_logger(logger_name=__name__)
 
 # Constants for resources (megabytes are the base unit)
 MB = 1
@@ -39,40 +40,59 @@ class Resource:
     """
 
     def __init__(self, name, units_str, qty):
+        log.debug(">>> Entering __init__(name=%s,units_str=%s,qty=%s)", name, units_str, qty)
         if qty < 0:
             raise ValueError(
                 f"Received resource quantity {qty} for resource {name}, "
                 f"but resource quantity must be non-negative."
             )
 
+            log.debug("<<< Exiting __init__(name=%s,units_str=%s,qty=%s)", name, units_str, qty)
+            log.debug("__init__(self=%s,name=%s,units_str=%s,qty=%s): self._units_str → %s", self, name, units_str, qty, self._units_str)
+            log.debug("__init__(self=%s,name=%s,units_str=%s,qty=%s): self._qty → %s", self, name, units_str, qty, self._qty)
         self._name = name
+        log.debug("__init__(self=%s,name=%s,units_str=%s,qty=%s): self._name → %s", self, name, units_str, qty, self._name)
         self._units_str = units_str
         self._qty = qty
+        log.debug(">>> Entering __init__(qty=%s)", qty)
+        log.debug("<<< Exiting __init__(qty=%s)", qty)
 
     def __eq__(self, other: object) -> bool:
+        log.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, self.__class__):
             return NotImplemented
+        log.debug("<<< Exiting __eq__(other=%s)", other)
         return self.__dict__ == other.__dict__
 
     def __hash__(self):
+        log.debug(">>> Entering __hash__()")
+        log.debug("<<< Exiting __hash__()")
         return hash(self.__dict__)
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return str(self.__dict__)
 
     @property
     def name(self):
         """Name of the resource."""
+        log.debug(">>> Entering name()")
+        log.debug("<<< Exiting name()")
         return self._name
 
     @property
     def units_str(self):
         """The string representing the units of a resource."""
+        log.debug(">>> Entering units_str()")
+        log.debug("<<< Exiting units_str()")
         return self._units_str
 
     @property
     def qty(self):
         """The number of units of the specified resource that are required for execution of the operator."""
+        log.debug(">>> Entering qty()")
+        log.debug("<<< Exiting qty()")
         return self._qty
 
     def to_dict(self):
@@ -82,6 +102,8 @@ class Resource:
             "units_str": self.units_str,
         }
 
+        log.debug(">>> Entering to_dict()")
+        log.debug("<<< Exiting to_dict()")
 
 class CpuResource(Resource):
     """Represents a CPU requirement in an execution environment for an operator."""
@@ -158,8 +180,15 @@ class Resources:
     def from_dict(cls, resources_dict: dict):
         """Create resources from resources dict."""
         cpus = resources_dict["cpus"]["qty"]
+        log.debug("from_dict(cls=%s,resources_dict=%s): cpus → %s", cls, resources_dict, cpus)
+        log.debug("from_dict(resources_dict=%s): cpus → %s", resources_dict, cpus)
         ram = resources_dict["ram"]["qty"]
+        log.debug("from_dict(resources_dict=%s): ram → %s", resources_dict, ram)
+        log.debug("from_dict(cls=%s,resources_dict=%s): ram → %s", cls, resources_dict, ram)
         disk = resources_dict["disk"]["qty"]
+        log.debug("from_dict(cls=%s,resources_dict=%s): disk → %s", cls, resources_dict, disk)
         gpus = resources_dict["gpus"]["qty"]
 
+        log.debug("<<< Exiting from_dict(resources_dict=%s)", resources_dict)
+        log.debug("from_dict(cls=%s,resources_dict=%s): gpus → %s", cls, resources_dict, gpus)
         return cls(cpus=cpus, ram=ram, disk=disk, gpus=gpus)

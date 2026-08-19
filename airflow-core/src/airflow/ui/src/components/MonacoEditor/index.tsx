@@ -25,9 +25,12 @@ import EditorComponent, {
 import { useMonacoReady } from "./useMonacoReady";
 
 export const MonacoEditor = (props: EditorProps) => {
+logger.debug(`>>> Entering MonacoEditor(props=${props})`);
   const isMonacoReady = useMonacoReady();
 
+logger.debug(`MonacoEditor(props=${props}): isMonacoReady → ${isMonacoReady}`);
   if (!isMonacoReady) {
+logger.debug(`<<< Exiting MonacoEditor(props=${props})`);
     return null;
   }
 
@@ -35,9 +38,12 @@ export const MonacoEditor = (props: EditorProps) => {
 };
 
 export const MonacoDiffEditor = (props: DiffEditorProps) => {
+logger.debug(`>>> Entering MonacoDiffEditor(props=${props})`);
   const isMonacoReady = useMonacoReady();
 
+logger.debug(`MonacoDiffEditor(props=${props}): isMonacoReady → ${isMonacoReady}`);
   if (!isMonacoReady) {
+logger.debug(`<<< Exiting MonacoDiffEditor(props=${props})`);
     return null;
   }
 

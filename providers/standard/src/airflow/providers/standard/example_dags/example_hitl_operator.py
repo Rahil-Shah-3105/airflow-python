@@ -33,6 +33,8 @@ from airflow.sdk.bases.notifier import BaseNotifier
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # [START hitl_tutorial]
 
@@ -44,15 +46,22 @@ class LocalLogNotifier(BaseNotifier):
     template_fields = ("message",)
 
     def __init__(self, message: str) -> None:
+        log.debug(">>> Entering __init__(message=%s)", message)
         self.message = message
+        log.debug("__init__(self=%s,message=%s): self.message → %s", self, message, self.message)
+        log.debug("<<< Exiting __init__(message=%s)", message)
 
     def notify(self, context: Context) -> None:
+        log.debug(">>> Entering notify(context=%s)", context)
         url = HITLOperator.generate_link_to_ui_from_context(
             context=context,
             base_url="http://localhost:28080",
         )
+        log.info("notify(self=%s,context=%s): url → %s", self, context, url)
+        log.debug("notify(self=%s,context=%s): base_url → %s", self, context, base_url)
         self.log.info(self.message)
         self.log.info("Url to respond %s", url)
+        log.debug("<<< Exiting notify(context=%s)", context)
 
 
 hitl_request_callback = LocalLogNotifier(
@@ -158,12 +167,15 @@ with DAG(
     # [START howto_hitl_workflow]
     @task
     def task_1(): ...
+    log.debug(">>> Entering task_1()")
 
     @task
     def task_2(): ...
+    log.debug(">>> Entering task_2()")
 
     @task
     def task_3(): ...
+    log.debug(">>> Entering task_3()")
 
     (
         [wait_for_input, wait_for_option, wait_for_default_option, wait_for_multiple_options]

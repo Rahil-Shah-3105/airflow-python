@@ -24,6 +24,8 @@ import ast
 import json
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parents[3].resolve()
 TYPES_PY = AIRFLOW_ROOT / "dev" / "registry" / "registry_tools" / "types.py"
@@ -32,21 +34,27 @@ TYPES_JSON = AIRFLOW_ROOT / "registry" / "src" / "_data" / "types.json"
 
 def _extract_string(node: ast.expr) -> str | None:
     """Extract a string value from an AST constant node."""
+    logger.debug(">>> Entering _extract_string(node=%s)", node)
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
+    logger.debug("<<< Exiting _extract_string(node=%s)", node)
     return None
 
 
 def load_types_from_py() -> list[dict]:
     """Parse MODULE_TYPES from types.py using AST and build the expected JSON list."""
+    logger.debug(">>> Entering load_types_from_py()")
     tree = ast.parse(TYPES_PY.read_text(), filename=str(TYPES_PY))
+    logger.debug("load_types_from_py(): tree → %s", tree)
 
     for node in ast.walk(tree):
         target: ast.expr
         # MODULE_TYPES uses annotated assignment: MODULE_TYPES: dict[str, dict] = {...}
         if isinstance(node, ast.AnnAssign):
             target = node.target
+            logger.debug("load_types_from_py(): target → %s", target)
             value = node.value
+            logger.debug("load_types_from_py(): value → %s", value)
         elif isinstance(node, ast.Assign) and len(node.targets) == 1:
             target = node.targets[0]
             value = node.value
@@ -57,21 +65,26 @@ def load_types_from_py() -> list[dict]:
             if not isinstance(value, ast.Dict):
                 continue
             result = []
+            logger.debug("load_types_from_py(): result → %s", result)
             for key_node, value_node in zip(value.keys, value.values):
                 if key_node is None:
                     continue
                 type_id = _extract_string(key_node)
+                logger.debug("load_types_from_py(): type_id → %s", type_id)
                 if type_id is None or not isinstance(value_node, ast.Dict):
                     continue
                 info = {}
+                logger.debug("load_types_from_py(): info → %s", info)
                 for k, v in zip(value_node.keys, value_node.values):
                     if k is None:
                         continue
                     field_name = _extract_string(k)
+                    logger.debug("load_types_from_py(): field_name → %s", field_name)
                     if field_name in ("label", "icon"):
                         info[field_name] = _extract_string(v)
                 if "label" in info and "icon" in info:
                     result.append({"id": type_id, "label": info["label"], "icon": info["icon"]})
+            logger.debug("<<< Exiting load_types_from_py()")
             return result
 
     print(f"ERROR: Could not find MODULE_TYPES in {TYPES_PY}", file=sys.stderr)
@@ -79,13 +92,16 @@ def load_types_from_py() -> list[dict]:
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     if not TYPES_JSON.exists():
         print(f"ERROR: {TYPES_JSON} does not exist.", file=sys.stderr)
         print("Run: uv run python dev/registry/generate_types_json.py", file=sys.stderr)
         sys.exit(1)
 
     expected = load_types_from_py()
+    logger.debug("main(): expected → %s", expected)
     actual = json.loads(TYPES_JSON.read_text())
+    logger.debug("main(): actual → %s", actual)
 
     if expected == actual:
         sys.exit(0)
@@ -95,6 +111,7 @@ def main() -> None:
     print("", file=sys.stderr)
     print("Run: uv run python dev/registry/generate_types_json.py", file=sys.stderr)
     sys.exit(1)
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

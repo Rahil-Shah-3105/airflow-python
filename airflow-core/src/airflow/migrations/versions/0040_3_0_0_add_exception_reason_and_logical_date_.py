@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "3a8972ecb8f9"
 down_revision = "fb2d4922cd79"
@@ -41,17 +43,23 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Add exception_reason and logical_date to BackfillDagRun."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("backfill", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("reprocess_behavior", sa.String(length=250), nullable=False))
     with op.batch_alter_table("backfill_dag_run", schema=None) as batch_op:
         batch_op.add_column(sa.Column("exception_reason", sa.String(length=250), nullable=True))
         batch_op.add_column(sa.Column("logical_date", UtcDateTime(timezone=True), nullable=False))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add exception_reason and logical_date to BackfillDagRun."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("backfill", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("reprocess_behavior")
     with op.batch_alter_table("backfill_dag_run", schema=None) as batch_op:
         batch_op.drop_column("logical_date")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("exception_reason")

@@ -25,16 +25,23 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
+    logger.debug(">>> Entering sanitize_uri(uri=%s)", uri)
     if not uri.netloc:
         raise ValueError("URI format mongodb:// must contain a host")
     if uri.port is None:
         host = uri.netloc.rstrip(":")
+        logger.info("sanitize_uri(uri=%s): host → %s", uri, host)
+        logger.debug("sanitize_uri(uri=%s): host → %s", uri, host)
         uri = uri._replace(netloc=f"{host}:27017")
+        logger.debug("sanitize_uri(uri=%s): uri → %s", uri, uri)
     if len(uri.path.split("/")) != 3:  # Leading slash, database and collection.
         raise ValueError("URI format mongodb:// must contain a database and collection")
+    logger.debug("<<< Exiting sanitize_uri(uri=%s)", uri)
     return uri
 
 
@@ -46,10 +53,13 @@ def create_asset(
 
 def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDataset:
     """Translate Asset with valid AIP-60 uri to OpenLineage with assistance from the hook."""
+    logger.debug(">>> Entering convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     from urllib.parse import urlsplit
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
     parsed = urlsplit(asset.uri)
+    logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): parsed → %s", asset, lineage_context, parsed)
     _, database, collection = parsed.path.split("/")  # Leading slash, database and collection.
+    logger.debug("<<< Exiting convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     return OpenLineageDataset(namespace=f"mongodb://{parsed.netloc}", name=f"{database}.{collection}")

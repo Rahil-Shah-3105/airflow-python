@@ -31,6 +31,8 @@ from airflow.providers.papermill.hooks.kernel import REMOTE_KERNEL_ENGINE, Kerne
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attr.s(auto_attribs=True)
@@ -105,6 +107,14 @@ class PapermillOperator(BaseOperator):
         self.nbconvert_args = nbconvert_args
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): engine_name → %s", self, context, engine_name)
+        logger.debug("execute(context=%s): self.input_nb → %s", context, self.input_nb)
+        logger.debug("execute(self=%s,context=%s): language → %s", self, context, language)
+        logger.debug("execute(context=%s): self.output_nb → %s", context, self.output_nb)
+        logger.debug("execute(self=%s,context=%s): kernel_name → %s", self, context, kernel_name)
+        logger.debug("execute(self=%s,context=%s): log_output → %s", self, context, log_output)
+        logger.debug("execute(self=%s,context=%s): remote_kernel_kwargs → %s", self, context, remote_kernel_kwargs)
         if not isinstance(self.input_nb, NoteBook):
             self.input_nb = NoteBook(url=self.input_nb, parameters=self.parameters)
         if not isinstance(self.output_nb, NoteBook):
@@ -114,9 +124,12 @@ class PapermillOperator(BaseOperator):
             self.outlets.append(self.output_nb)
         remote_kernel_kwargs = {}
         kernel_hook = self.hook
+        logger.debug("execute(self=%s,context=%s): kernel_hook → %s", self, context, kernel_hook)
+        logger.debug("execute(context=%s): kernel_connection → %s", context, kernel_connection)
         if kernel_hook:
             engine_name = REMOTE_KERNEL_ENGINE
             kernel_connection = kernel_hook.get_conn()
+            logger.debug("execute(self=%s,context=%s): kernel_connection → %s", self, context, kernel_connection)
             remote_kernel_kwargs = {
                 "kernel_ip": kernel_connection.ip,
                 "kernel_shell_port": kernel_connection.shell_port,
@@ -127,8 +140,10 @@ class PapermillOperator(BaseOperator):
                 "kernel_session_key": kernel_connection.session_key,
             }
         else:
+            logger.debug("execute(self=%s,context=%s): progress_bar → %s", self, context, progress_bar)
             engine_name = None
 
+            logger.debug("execute(self=%s,context=%s): parameters → %s", self, context, parameters)
         pm.execute_notebook(
             self.input_nb.url,
             self.output_nb.url,
@@ -142,11 +157,13 @@ class PapermillOperator(BaseOperator):
             **remote_kernel_kwargs,
         )
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self.output_nb
 
     @cached_property
     def hook(self) -> KernelHook | None:
         """Get valid hook."""
+        logger.debug(">>> Entering hook()")
         if self.kernel_conn_id:
             return KernelHook(kernel_conn_id=self.kernel_conn_id)
         return None

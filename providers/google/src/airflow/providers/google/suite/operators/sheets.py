@@ -21,6 +21,7 @@ from typing import Any
 
 from airflow.providers.google.suite.hooks.sheets import GSheetsHook
 from airflow.providers.google.version_compat import BaseOperator
+log = structlog.get_logger(__name__)
 
 
 class GoogleSheetsCreateSpreadsheetOperator(BaseOperator):
@@ -67,12 +68,19 @@ class GoogleSheetsCreateSpreadsheetOperator(BaseOperator):
         self.api_endpoint = api_endpoint
 
     def execute(self, context: Any) -> dict[str, Any]:
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = GSheetsHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
             api_endpoint=self.api_endpoint,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): api_endpoint → %s", self, context, api_endpoint)
         spreadsheet = hook.create_spreadsheet(spreadsheet=self.spreadsheet)
         context["task_instance"].xcom_push(key="spreadsheet_id", value=spreadsheet["spreadsheetId"])
         context["task_instance"].xcom_push(key="spreadsheet_url", value=spreadsheet["spreadsheetUrl"])
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(context=%s): spreadsheet → %s", context, spreadsheet)
         return spreadsheet

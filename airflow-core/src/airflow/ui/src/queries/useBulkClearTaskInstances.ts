@@ -27,6 +27,7 @@ import {
 } from "openapi/queries";
 import { TaskInstanceService } from "openapi/requests/services.gen";
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -47,12 +48,15 @@ export type BulkClearOptions = {
 };
 
 export const useBulkClearTaskInstances = ({ clearSelections, onSuccessConfirm }: Props) => {
+logger.debug(`>>> Entering useBulkClearTaskInstances(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useBulkClearTaskInstances(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const [isPending, setIsPending] = useState(false);
   const { t: translate } = useTranslation(["common", "dags"]);
 
   const invalidateQueries = async (dagIds: ReadonlySet<string>) => {
+	logger.debug(`>>> Entering invalidateQueries(dagIds=${dagIds})`);
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [useTaskInstanceServiceGetTaskInstancesKey] }),
       queryClient.invalidateQueries({ queryKey: [useDagRunServiceGetDagRunsKey] }),
@@ -62,19 +66,24 @@ export const useBulkClearTaskInstances = ({ clearSelections, onSuccessConfirm }:
         gridQueryKeys(dagId).map((key) => queryClient.invalidateQueries({ queryKey: key })),
       ),
     ]);
+	logger.debug(`<<< Exiting invalidateQueries(dagIds=${dagIds})`);
   };
 
   const bulkClear = async (taskInstances: Array<TaskInstanceResponse>, options: BulkClearOptions) => {
+	logger.debug(`>>> Entering bulkClear(taskInstances=${taskInstances},options=${options})`);
     setError(undefined);
     setIsPending(true);
 
     // Group by (dag_id, dag_run_id) — clear endpoint requires a specific dag_id
     // and dag_run_id scopes the clear to the specific run
     const byDagRun = new Map<string, { dagId: string; dagRunId: string; tis: Array<TaskInstanceResponse> }>();
+	logger.debug(`bulkClear(taskInstances=${taskInstances},options=${options}): byDagRun → ${byDagRun}`);
 
     for (const ti of taskInstances) {
       const key = `${ti.dag_id}::${ti.dag_run_id}`;
+	logger.warn(`bulkClear(taskInstances=${taskInstances},options=${options}): key → ${key}`);
       const group = byDagRun.get(key) ?? { dagId: ti.dag_id, dagRunId: ti.dag_run_id, tis: [] };
+	logger.debug(`bulkClear(taskInstances=${taskInstances},options=${options}): group → ${group}`);
 
       group.tis.push(ti);
       byDagRun.set(key, group);
@@ -123,7 +132,10 @@ export const useBulkClearTaskInstances = ({ clearSelections, onSuccessConfirm }:
       setError(_error);
     }
     setIsPending(false);
+	logger.debug(`<<< Exiting bulkClear(taskInstances=${taskInstances},options=${options})`);
   };
 
+logger.error(`Exception in useBulkClearTaskInstances(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm}): ${(_error as Error).message}`, _error);
+logger.debug(`<<< Exiting useBulkClearTaskInstances(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm})`);
   return { bulkClear, error, isPending, setError };
 };

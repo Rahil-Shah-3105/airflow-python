@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,6 +27,7 @@ import { Menu } from "src/components/ui";
 import { NavButton } from "./NavButton";
 
 export const SecurityButton = () => {
+logger.debug('>>> Entering SecurityButton()');
   const { data: authLinks } = useAuthLinksServiceGetAuthMenus();
   const { t: translate } = useTranslation("common");
 
@@ -36,6 +38,8 @@ export const SecurityButton = () => {
   const securityItems = authLinks.extra_menu_items.map(({ text }) => {
     const securityKey = text.toLowerCase().replace(" ", "-");
 
+logger.debug(`SecurityButton(): securityItems → ${securityItems}`);
+logger.debug('<<< Exiting SecurityButton()');
     return { path: `security/${securityKey}`, securityKey, text };
   });
 

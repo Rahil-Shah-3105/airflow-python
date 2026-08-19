@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,8 +28,11 @@ type UseDeadlinesParams = {
 };
 
 export const useDeadlines = ({ dagId, enabled, limit, offset = 0 }: UseDeadlinesParams) => {
+logger.debug(`>>> Entering useDeadlines(dagId=${dagId},enabled=${enabled},limit=${limit},offset=${offset})`);
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true, dagId });
 
+logger.debug(`useDeadlines(dagId=${dagId},enabled=${enabled},limit=${limit},offset=${offset}): refetchInterval → ${refetchInterval}`);
+logger.debug(`<<< Exiting useDeadlines(dagId=${dagId},enabled=${enabled},limit=${limit},offset=${offset})`);
   return useDeadlinesServiceGetDeadlines(
     {
       dagId,

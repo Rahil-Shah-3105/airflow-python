@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -40,10 +41,13 @@ export const usePatchTaskGroup = ({
   groupId: string;
   onSuccess?: () => void;
 }) => {
+logger.debug(`>>> Entering usePatchTaskGroup(dagId=${dagId},dagRunId=${dagRunId},groupId=${groupId},onSuccess=${onSuccess})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation();
+logger.debug(`usePatchTaskGroup(dagId=${dagId},dagRunId=${dagRunId},groupId=${groupId},onSuccess=${onSuccess}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -52,9 +56,11 @@ export const usePatchTaskGroup = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccessFn = async () => {
+	logger.debug('>>> Entering onSuccessFn()');
     const queryKeys = [
       [useTaskInstanceServiceGetTaskInstancesKey],
       [usePatchTaskGroupDryRunKey, dagId, dagRunId, groupId],
@@ -69,9 +75,11 @@ export const usePatchTaskGroup = ({
 
     if (onSuccess) {
       onSuccess();
+	logger.debug('<<< Exiting onSuccessFn()');
     }
   };
 
+logger.debug(`<<< Exiting usePatchTaskGroup(dagId=${dagId},dagRunId=${dagRunId},groupId=${groupId},onSuccess=${onSuccess})`);
   return useTaskInstanceServicePatchTaskGroupInstances({
     onError,
     onSuccess: onSuccessFn,
