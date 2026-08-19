@@ -18,6 +18,7 @@
  */
 import { createListCollection } from "@chakra-ui/react";
 import type { SelectValueChangeDetails, CollectionItem } from "@chakra-ui/react";
+const logger = console;
 
 import { Select } from "src/components/ui";
 
@@ -41,8 +42,10 @@ export const AttrSelectFilterMulti = ({
   const thingCollection = createListCollection({ items: values ?? [] });
 
   const handleValueChange = (details: SelectValueChangeDetails) => {
+	logger.debug(`>>> Entering handleValueChange(details=${details})`);
     if (Array.isArray(details.value)) {
       handleSelect(details.value);
+	logger.debug(`<<< Exiting handleValueChange(details=${details})`);
     }
   };
   let displayValue = selectedValues?.join(", ") ?? undefined;

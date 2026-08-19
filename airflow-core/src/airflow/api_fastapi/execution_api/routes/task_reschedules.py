@@ -26,6 +26,8 @@ from airflow.api_fastapi.common.db.common import SessionDep
 from airflow.api_fastapi.common.types import UtcDateTime
 from airflow.api_fastapi.execution_api.security import require_auth
 from airflow.models.taskreschedule import TaskReschedule
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 router = APIRouter(
     dependencies=[
@@ -42,6 +44,8 @@ router = APIRouter(
 @router.get("/{task_instance_id}/start_date")
 def get_start_date(task_instance_id: UUID, session: SessionDep) -> UtcDateTime | None:
     """Get the first reschedule date if found, None if no records exist."""
+    autoapi_log.debug(">>> Entering get_start_date(task_instance_id=%s,session=%s)", task_instance_id, session)
+    autoapi_log.debug("get_start_date(task_instance_id=%s,session=%s): start_date → %s", task_instance_id, session, start_date)
     start_date = session.scalar(
         select(TaskReschedule.start_date)
         .where(TaskReschedule.ti_id == task_instance_id)
@@ -49,4 +53,5 @@ def get_start_date(task_instance_id: UUID, session: SessionDep) -> UtcDateTime |
         .limit(1)
     )
 
+    autoapi_log.debug("<<< Exiting get_start_date(task_instance_id=%s,session=%s)", task_instance_id, session)
     return start_date

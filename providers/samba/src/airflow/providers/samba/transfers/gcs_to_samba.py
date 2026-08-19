@@ -32,6 +32,8 @@ WILDCARD = "*"
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToSambaOperator(BaseOperator):
@@ -134,15 +136,21 @@ class GCSToSambaOperator(BaseOperator):
         self.buffer_size = buffer_size
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        logger.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        logger.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        logger.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
 
         samba_hook = SambaHook(samba_conn_id=self.samba_conn_id)
+        logger.debug("execute(self=%s,context=%s): samba_hook → %s", self, context, samba_hook)
 
         if WILDCARD in self.source_object:
             total_wildcards = self.source_object.count(WILDCARD)
+            logger.debug("execute(self=%s,context=%s): total_wildcards → %s", self, context, total_wildcards)
             if total_wildcards > 1:
                 raise AirflowException(
                     "Only one wildcard '*' is allowed in source_object parameter. "
@@ -151,7 +159,9 @@ class GCSToSambaOperator(BaseOperator):
 
             prefix, delimiter = self.source_object.split(WILDCARD, 1)
             prefix_dirname = os.path.dirname(prefix)
+            logger.debug("execute(self=%s,context=%s): prefix_dirname → %s", self, context, prefix_dirname)
             objects = gcs_hook.list(self.source_bucket, prefix=prefix, delimiter=delimiter)
+            logger.debug("execute(self=%s,context=%s): objects → %s", self, context, objects)
             # TODO: After deprecating delimiter and wildcards in source objects,
             #       remove the previous line and uncomment the following:
             # match_glob = f"**/*{delimiter}" if delimiter else None
@@ -159,6 +169,7 @@ class GCSToSambaOperator(BaseOperator):
 
             for source_object in objects:
                 destination_path = self._resolve_destination_path(source_object, prefix=prefix_dirname)
+                logger.debug("execute(self=%s,context=%s): destination_path → %s", self, context, destination_path)
                 self._copy_single_object(
                     gcs_hook, samba_hook, source_object, destination_path, self.buffer_size
                 )
@@ -170,15 +181,22 @@ class GCSToSambaOperator(BaseOperator):
                 gcs_hook, samba_hook, self.source_object, destination_path, self.buffer_size
             )
             self.log.info("Done. Uploaded '%s' file to %s", self.source_object, destination_path)
+            logger.debug("<<< Exiting execute(context=%s)", context)
 
     def _resolve_destination_path(self, source_object: str, prefix: str | None = None) -> str:
+        logger.debug(">>> Entering _resolve_destination_path(source_object=%s,prefix=%s)", source_object, prefix)
         if not self.keep_directory_structure:
             if prefix:
                 source_object = os.path.relpath(source_object, start=prefix)
+                logger.debug("_resolve_destination_path(source_object=%s,prefix=%s): source_object → %s", source_object, prefix, source_object)
             else:
                 source_object = os.path.basename(source_object)
         # Source object names come from the GCS bucket and may contain ".." segments.
         # Normalize the joined path and make sure it stays within destination_path so a
+        logger.debug("_resolve_destination_path(source_object=%s,prefix=%s): base → %s", source_object, prefix, base)
+        logger.debug("_resolve_destination_path(source_object=%s,prefix=%s): resolved → %s", source_object, prefix, resolved)
+        logger.debug("_resolve_destination_path(self=%s,source_object=%s,prefix=%s): resolved → %s", self, source_object, prefix, resolved)
+        logger.debug("_resolve_destination_path(self=%s,source_object=%s,prefix=%s): base → %s", self, source_object, prefix, base)
         # crafted object name cannot resolve a write target outside the configured directory.
         resolved = os.path.normpath(os.path.join(self.destination_path, source_object))
         base = os.path.normpath(self.destination_path)
@@ -187,6 +205,7 @@ class GCSToSambaOperator(BaseOperator):
                 f"Resolved destination path {resolved!r} is outside the configured "
                 f"destination_path {base!r}; refusing to write outside it."
             )
+        logger.debug("<<< Exiting _resolve_destination_path(source_object=%s,prefix=%s)", source_object, prefix)
         return resolved
 
     def _copy_single_object(

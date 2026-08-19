@@ -26,6 +26,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudFirestoreExportDatabaseOperator(BaseOperator):
@@ -82,13 +83,19 @@ class CloudFirestoreExportDatabaseOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def _validate_inputs(self) -> None:
+        log.debug(">>> Entering _validate_inputs()")
         if not self.body:
             raise AirflowException("The required parameter 'body' is missing")
+            log.debug("<<< Exiting _validate_inputs()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = CloudFirestoreHook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): api_version → %s", self, context, api_version)
         return hook.export_documents(database_id=self.database_id, body=self.body, project_id=self.project_id)

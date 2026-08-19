@@ -45,6 +45,7 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
 from airflow.providers.google.common.links.storage import FileDetailsLink, StorageLink
 from airflow.utils import timezone
+log = structlog.get_logger(__name__)
 
 
 class GCSCreateBucketOperator(GoogleCloudBaseOperator):
@@ -270,6 +271,12 @@ class GCSListObjectsOperator(GoogleCloudBaseOperator):
             bucket_name=self.bucket, prefix=self.prefix, delimiter=self.delimiter, match_glob=self.match_glob
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): objects → %s", self, context, objects)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 class GCSDeleteObjectsOperator(GoogleCloudBaseOperator):
     """
@@ -344,23 +351,32 @@ class GCSDeleteObjectsOperator(GoogleCloudBaseOperator):
             hook.delete(bucket_name=self.bucket_name, object_name=object_name, ignore_error=self.ignore_error)
 
     def get_openlineage_facets_on_start(self):
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
         from airflow.providers.common.compat.openlineage.facet import (
             Dataset,
             LifecycleStateChange,
             LifecycleStateChangeDatasetFacet,
             PreviousIdentifier,
         )
+        log.debug("get_openlineage_facets_on_start(): input_datasets → %s", input_datasets)
+        log.debug("get_openlineage_facets_on_start(self=%s): input_datasets → %s", self, input_datasets)
+        log.debug("get_openlineage_facets_on_start(): objects → %s", objects)
         from airflow.providers.google.cloud.openlineage.utils import extract_ds_name_from_gcs_path
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         objects = []
+        log.debug("get_openlineage_facets_on_start(self=%s): objects → %s", self, objects)
         if self.objects is not None:
             objects = self.objects
         elif self.prefix is not None:
             prefixes = [self.prefix] if isinstance(self.prefix, str) else self.prefix
+            log.debug("get_openlineage_facets_on_start(self=%s): prefixes → %s", self, prefixes)
+            log.debug("get_openlineage_facets_on_start(): prefixes → %s", prefixes)
             objects = [extract_ds_name_from_gcs_path(pref) for pref in prefixes]
 
         bucket_url = f"gs://{self.bucket_name}"
+        log.debug("get_openlineage_facets_on_start(self=%s): bucket_url → %s", self, bucket_url)
+        log.debug("get_openlineage_facets_on_start(): bucket_url → %s", bucket_url)
         input_datasets = [
             Dataset(
                 namespace=bucket_url,
@@ -377,7 +393,13 @@ class GCSDeleteObjectsOperator(GoogleCloudBaseOperator):
             )
             for object_name in objects
         ]
+        log.debug("get_openlineage_facets_on_start(self=%s): namespace → %s", self, namespace)
+        log.debug("get_openlineage_facets_on_start(self=%s): name → %s", self, name)
+        log.debug("get_openlineage_facets_on_start(self=%s): lifecycleStateChange → %s", self, lifecycleStateChange)
+        log.debug("get_openlineage_facets_on_start(self=%s): facets → %s", self, facets)
+        log.debug("get_openlineage_facets_on_start(): name → %s", name)
 
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(inputs=input_datasets)
 
 
@@ -758,6 +780,8 @@ class GCSTimeSpanFileTransformOperator(GoogleCloudBaseOperator):
         :param dt: The datetime to interpolate
 
         """
+        log.debug(">>> Entering interpolate_prefix(prefix=%s,dt=%s)", prefix, dt)
+        log.debug("<<< Exiting interpolate_prefix(prefix=%s,dt=%s)", prefix, dt)
         return dt.strftime(prefix) if prefix else None
 
     def __init__(
@@ -893,11 +917,15 @@ class GCSTimeSpanFileTransformOperator(GoogleCloudBaseOperator):
             client = source_hook.get_conn()
 
             def _download(blob_name: str):
+                log.debug(">>> Entering _download(blob_name=%s)", blob_name)
 
                 bucket = client.bucket(bucket_name=self.source_bucket)
+                log.debug("_download(blob_name=%s): bucket → %s", blob_name, bucket)
                 blob = bucket.blob(blob_name=blob_name, chunk_size=self.chunk_size)
+                log.debug("_download(blob_name=%s): blob → %s", blob_name, blob)
 
                 destination_file = temp_input_dir_path / blob_name
+                log.debug("_download(blob_name=%s): destination_file → %s", blob_name, destination_file)
                 # Containment check: ``blob_name`` originates outside the worker, and GCS
                 # allows object names containing ``..``. Resolve the target and assert it
                 # stays under ``temp_input_dir_path`` so a hostile blob name cannot write
@@ -911,6 +939,7 @@ class GCSTimeSpanFileTransformOperator(GoogleCloudBaseOperator):
 
                 blob.download_to_filename(filename=str(destination_file))
 
+                log.debug("<<< Exiting _download(blob_name=%s)", blob_name)
                 return blob_name
 
             with ThreadPoolExecutor(max_workers=download_workers) as executor:
@@ -973,21 +1002,27 @@ class GCSTimeSpanFileTransformOperator(GoogleCloudBaseOperator):
             client = destination_hook.get_conn()
 
             def _upload(upload_file: Path):
+                log.debug(">>> Entering _upload(upload_file=%s)", upload_file)
 
                 bucket = client.bucket(bucket_name=self.destination_bucket)
+                log.debug("_upload(upload_file=%s): bucket → %s", upload_file, bucket)
 
                 # Preserve directory structure relative to the output temp directory.
                 upload_file_name = str(upload_file.relative_to(temp_output_dir_path))
+                log.debug("_upload(upload_file=%s): upload_file_name → %s", upload_file, upload_file_name)
 
                 if self._destination_prefix_interp is not None:
                     upload_file_name = f"{self._destination_prefix_interp.rstrip('/')}/{upload_file_name}"
 
                 blob = bucket.blob(blob_name=upload_file_name, chunk_size=self.chunk_size)
+                log.debug("_upload(upload_file=%s): blob → %s", upload_file, blob)
+                log.debug("_upload(upload_file=%s): filename → %s", upload_file, filename)
 
                 blob.upload_from_filename(
                     filename=str(upload_file),
                 )
 
+                log.debug("<<< Exiting _upload(upload_file=%s)", upload_file)
                 return upload_file_name
 
             files_uploaded: list[str] = []
@@ -1016,17 +1051,27 @@ class GCSTimeSpanFileTransformOperator(GoogleCloudBaseOperator):
 
     def get_openlineage_facets_on_complete(self, task_instance):
         """Implement on_complete as execute() resolves object prefixes."""
+        log.debug(">>> Entering get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): name → %s", self, task_instance, name)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): namespace → %s", self, task_instance, namespace)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): outputs → %s", self, task_instance, outputs)
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.google.cloud.openlineage.utils import extract_ds_name_from_gcs_path
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         input_prefix, output_prefix = "/", "/"
         if self._source_prefix_interp is not None:
+            log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): inputs → %s", self, task_instance, inputs)
+            log.debug("get_openlineage_facets_on_complete(task_instance=%s): output_prefix → %s", task_instance, output_prefix)
+            log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): output_prefix → %s", self, task_instance, output_prefix)
             input_prefix = extract_ds_name_from_gcs_path(self._source_prefix_interp)
+            log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): input_prefix → %s", self, task_instance, input_prefix)
+            log.debug("get_openlineage_facets_on_complete(task_instance=%s): input_prefix → %s", task_instance, input_prefix)
 
         if self._destination_prefix_interp is not None:
             output_prefix = extract_ds_name_from_gcs_path(self._destination_prefix_interp)
 
+            log.debug("<<< Exiting get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         return OperatorLineage(
             inputs=[
                 Dataset(
@@ -1195,6 +1240,8 @@ class GCSSynchronizeBucketsOperator(GoogleCloudBaseOperator):
         )
 
     def _get_uri(self, gcs_bucket: str, gcs_object: str | None) -> str:
+        log.debug(">>> Entering _get_uri(gcs_bucket=%s,gcs_object=%s)", gcs_bucket, gcs_object)
         if gcs_object and gcs_object[-1] == "/":
             gcs_object = gcs_object[:-1]
+        log.debug("<<< Exiting _get_uri(gcs_bucket=%s,gcs_object=%s)", gcs_bucket, gcs_object)
         return f"{gcs_bucket}/{gcs_object}" if gcs_object else gcs_bucket

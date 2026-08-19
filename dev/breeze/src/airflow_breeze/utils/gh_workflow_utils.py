@@ -26,6 +26,8 @@ from shutil import which
 from airflow_breeze.global_constants import MIN_GH_VERSION
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.github import run_gh_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwargs):
@@ -37,13 +39,16 @@ def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwarg
     :param branch: The branch to run the workflow on.
     :param kwargs: Additional parameters to pass to the workflow.
     """
+    logger.debug(">>> Entering tigger_workflow(workflow_name=%s,repo=%s,branch=%s)", workflow_name, repo, branch)
     command = ["gh", "workflow", "run", workflow_name, "--ref", branch, "--repo", repo]
+    logger.debug("tigger_workflow(workflow_name=%s,repo=%s,branch=%s): command → %s", workflow_name, repo, branch, command)
 
     # These are the input parameters to workflow
     for key, value_raw in kwargs.items():
         # GH cli requires bool inputs to be converted to string format
         if isinstance(value_raw, bool):
             value = "true" if value_raw else "false"
+            logger.debug("tigger_workflow(workflow_name=%s,repo=%s,branch=%s): value → %s", workflow_name, repo, branch, value)
         else:
             value = value_raw
 
@@ -51,6 +56,7 @@ def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwarg
 
     console_print(f"[blue]Running command: {' '.join(command)}[/blue]")
     result = run_gh_command(command, capture_output=True)
+    logger.debug("tigger_workflow(workflow_name=%s,repo=%s,branch=%s): result → %s", workflow_name, repo, branch, result)
 
     if result.returncode != 0:
         console_print(f"[red]Error running workflow: {result.stderr}[/red]")
@@ -58,9 +64,11 @@ def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwarg
 
     # Wait for a few seconds to start the workflow run
     time.sleep(5)
+    logger.debug("<<< Exiting tigger_workflow(workflow_name=%s,repo=%s,branch=%s)", workflow_name, repo, branch)
 
 
 def make_sure_gh_is_installed():
+    logger.debug(">>> Entering make_sure_gh_is_installed()")
     if not which("gh"):
         console_print(
             "[red]Error! The `gh` tool is not installed.[/]\n\n"
@@ -69,9 +77,12 @@ def make_sure_gh_is_installed():
         )
         sys.exit(1)
     version_string = subprocess.check_output(["gh", "version"]).decode("utf-8")
+    logger.debug("make_sure_gh_is_installed(): version_string → %s", version_string)
     match = re.search(r"gh version (\d+\.\d+\.\d+)", version_string)
+    logger.debug("make_sure_gh_is_installed(): match → %s", match)
     if match:
         version = match.group(1)
+        logger.debug("make_sure_gh_is_installed(): version → %s", version)
         from packaging.version import Version
 
         if Version(version) < Version(MIN_GH_VERSION):
@@ -85,6 +96,7 @@ def make_sure_gh_is_installed():
             "[red]Error! Could not determine the version of the `gh` tool. Please ensure it is installed correctly.[/]"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting make_sure_gh_is_installed()")
 
 
 def get_workflow_run_id(workflow_name: str, repo: str) -> int:
@@ -94,6 +106,8 @@ def get_workflow_run_id(workflow_name: str, repo: str) -> int:
     :param workflow_name: The name of the workflow to check.
     :param repo: The repository in the format 'owner/repo'.
     """
+    logger.debug(">>> Entering get_workflow_run_id(workflow_name=%s,repo=%s)", workflow_name, repo)
+    logger.debug("get_workflow_run_id(workflow_name=%s,repo=%s): command → %s", workflow_name, repo, command)
     make_sure_gh_is_installed()
     command = [
         "gh",
@@ -110,21 +124,25 @@ def get_workflow_run_id(workflow_name: str, repo: str) -> int:
     ]
 
     result = run_gh_command(command, capture_output=True)
+    logger.debug("get_workflow_run_id(workflow_name=%s,repo=%s): result → %s", workflow_name, repo, result)
     if result.returncode != 0:
         console_print(f"[red]Error fetching workflow run ID: {result.stderr}[/red]")
         sys.exit(1)
 
     runs_data = result.stdout.strip()
+    logger.debug("get_workflow_run_id(workflow_name=%s,repo=%s): runs_data → %s", workflow_name, repo, runs_data)
     if not runs_data:
         console_print("[red]No workflow runs found.[/red]")
         sys.exit(1)
 
     run_id = json.loads(runs_data)[0].get("databaseId")
+    logger.debug("get_workflow_run_id(workflow_name=%s,repo=%s): run_id → %s", workflow_name, repo, run_id)
 
     console_print(
         f"[blue]Running workflow {workflow_name} at https://github.com/{repo}/actions/runs/{run_id}[/blue]",
     )
 
+    logger.debug("<<< Exiting get_workflow_run_id(workflow_name=%s,repo=%s)", workflow_name, repo)
     return run_id
 
 
@@ -136,14 +154,18 @@ def get_workflow_run_info(run_id: str, repo: str, fields: str) -> dict:
     :param repo: Workflow repository example: 'apache/airflow'
     :param fields: Comma-separated fields to retrieve from the workflow run to fetch. eg: "status,conclusion,name,jobs"
     """
+    logger.debug(">>> Entering get_workflow_run_info(run_id=%s,repo=%s,fields=%s)", run_id, repo, fields)
     make_sure_gh_is_installed()
     command = ["gh", "run", "view", run_id, "--json", fields, "--repo", repo]
+    logger.debug("get_workflow_run_info(run_id=%s,repo=%s,fields=%s): command → %s", run_id, repo, fields, command)
 
     result = run_gh_command(command, capture_output=True)
+    logger.debug("get_workflow_run_info(run_id=%s,repo=%s,fields=%s): result → %s", run_id, repo, fields, result)
     if result.returncode != 0:
         console_print(f"[red]Error fetching workflow run status: {result.stderr}[/red]")
         sys.exit(1)
 
+    logger.debug("<<< Exiting get_workflow_run_info(run_id=%s,repo=%s,fields=%s)", run_id, repo, fields)
     return json.loads(result.stdout.strip())
 
 
@@ -154,16 +176,22 @@ def monitor_workflow_run(run_id: str, repo: str):
     :param run_id: The ID of the workflow run to monitor.
     :param repo: Workflow repository example: 'apache/airflow'
     """
+    logger.debug(">>> Entering monitor_workflow_run(run_id=%s,repo=%s)", run_id, repo)
 
     completed_jobs = []
+    logger.debug("monitor_workflow_run(run_id=%s,repo=%s): completed_jobs → %s", run_id, repo, completed_jobs)
 
     while True:
         jobs_data = get_workflow_run_info(run_id, repo, "jobs")
+        logger.debug("monitor_workflow_run(run_id=%s,repo=%s): jobs_data → %s", run_id, repo, jobs_data)
 
         for job in jobs_data.get("jobs", []):
             name = job["name"]
+            logger.debug("monitor_workflow_run(run_id=%s,repo=%s): name → %s", run_id, repo, name)
             status = job["status"]
+            logger.debug("monitor_workflow_run(run_id=%s,repo=%s): status → %s", run_id, repo, status)
             conclusion = job["conclusion"]
+            logger.debug("monitor_workflow_run(run_id=%s,repo=%s): conclusion → %s", run_id, repo, conclusion)
 
             if name not in completed_jobs and status != "completed":
                 console_print(f"[yellow]- Job: {name} | Status: {status} | Conclusion: {conclusion}[/yellow]")
@@ -174,6 +202,7 @@ def monitor_workflow_run(run_id: str, repo: str):
                 completed_jobs.append(name)
 
         workflow_run_status_conclusion = get_workflow_run_info(run_id, repo, "status,conclusion,name")
+        logger.debug("monitor_workflow_run(run_id=%s,repo=%s): workflow_run_status_conclusion → %s", run_id, repo, workflow_run_status_conclusion)
 
         status = workflow_run_status_conclusion.get("status")
         conclusion = workflow_run_status_conclusion.get("conclusion")
@@ -191,6 +220,7 @@ def monitor_workflow_run(run_id: str, repo: str):
 
         # Check status of jobs every 30 seconds
         time.sleep(30)
+        logger.debug("<<< Exiting monitor_workflow_run(run_id=%s,repo=%s)", run_id, repo)
 
 
 def trigger_workflow_and_monitor(

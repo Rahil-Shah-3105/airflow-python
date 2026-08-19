@@ -29,12 +29,15 @@ from rich.console import Console
 from rich.theme import Theme
 
 from airflow_breeze.utils.functools_cache import clearable_cache
+import logging
+logger = logging.getLogger(__name__)
 
 recording_width = os.environ.get("RECORD_BREEZE_WIDTH")
 recording_file = os.environ.get("RECORD_BREEZE_OUTPUT_FILE")
 
 
 def get_theme() -> Theme:
+    logger.debug(">>> Entering get_theme()")
     try:
         from airflow_breeze.utils.cache import read_from_cache_file
 
@@ -49,10 +52,12 @@ def get_theme() -> Theme:
                 }
             )
     except ImportError:
+        logger.error("Exception in get_theme()", exc_info=True)
         # sometimes we might want to use console before the cache folder is determined
         # and in this case we will get an import error due to partial initialization.
         # in this case we switch to default theme
         pass
+        logger.debug("<<< Exiting get_theme()")
     return Theme(
         {
             "success": "green",
@@ -73,8 +78,10 @@ class MessageType(Enum):
 
 
 def message_type_from_return_code(return_code: int) -> MessageType:
+    logger.debug(">>> Entering message_type_from_return_code(return_code=%s)", return_code)
     if return_code == 0:
         return MessageType.SUCCESS
+    logger.debug("<<< Exiting message_type_from_return_code(return_code=%s)", return_code)
     return MessageType.ERROR
 
 
@@ -84,10 +91,14 @@ class Output(NamedTuple):
 
     @property
     def file(self) -> TextIO:
+        logger.debug(">>> Entering file()")
+        logger.debug("<<< Exiting file()")
         return open(self.file_name, "a+")
 
     @property
     def escaped_title(self) -> str:
+        logger.debug(">>> Entering escaped_title()")
+        logger.debug("<<< Exiting escaped_title()")
         return self.title.replace("[", "\\[")
 
 
@@ -96,6 +107,10 @@ CONSOLE_WIDTH: int | None = int(os.environ.get("CI_WIDTH", "202")) if os.environ
 
 @clearable_cache
 def get_console(output: Output | None = None) -> Console:
+    logger.debug(">>> Entering get_console(output=%s)", output)
+    logger.debug("get_console(output=%s): force_terminal → %s", output, force_terminal)
+    logger.debug("get_console(output=%s): color_system → %s", output, color_system)
+    logger.debug("<<< Exiting get_console(output=%s)", output)
     return Console(
         force_terminal=True,
         color_system="standard",
@@ -108,6 +123,10 @@ def get_console(output: Output | None = None) -> Console:
 
 @clearable_cache
 def get_stderr_console(output: Output | None = None) -> Console:
+    logger.debug(">>> Entering get_stderr_console(output=%s)", output)
+    logger.debug("get_stderr_console(output=%s): force_terminal → %s", output, force_terminal)
+    logger.debug("get_stderr_console(output=%s): color_system → %s", output, color_system)
+    logger.debug("<<< Exiting get_stderr_console(output=%s)", output)
     return Console(
         force_terminal=True,
         color_system="standard",
@@ -120,4 +139,6 @@ def get_stderr_console(output: Output | None = None) -> Console:
 
 
 def console_print(*message, **kwargs) -> None:
+    logger.debug(">>> Entering console_print()")
+    logger.debug("<<< Exiting console_print()")
     return get_console().print(*message, **kwargs)

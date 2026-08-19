@@ -30,6 +30,8 @@ from airflow.providers.vertica.hooks.vertica import VerticaHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VerticaToHiveOperator(BaseOperator):
@@ -103,6 +105,7 @@ class VerticaToHiveOperator(BaseOperator):
         Reference:
         https://github.com/uber/vertica-python/blob/master/vertica_python/vertica/column.py
         """
+        logger.debug(">>> Entering type_map(vertica_type=%s)", vertica_type)
         type_map = {
             5: "BOOLEAN",
             6: "INT",
@@ -111,23 +114,39 @@ class VerticaToHiveOperator(BaseOperator):
             9: "STRING",
             16: "FLOAT",
         }
+        logger.debug("<<< Exiting type_map(vertica_type=%s)", vertica_type)
         return type_map.get(vertica_type, "STRING")
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         hive = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id, auth=self.hive_auth)
+        logger.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
         vertica = VerticaHook(vertica_conn_id=self.vertica_conn_id)
+        logger.debug("execute(self=%s,context=%s): vertica → %s", self, context, vertica)
 
         self.log.info("Dumping Vertica query results to local file")
         conn = vertica.get_conn()
+        logger.debug("execute(self=%s,context=%s): conn → %s", self, context, conn)
         cursor = conn.cursor()
+        logger.debug("execute(self=%s,context=%s): cursor → %s", self, context, cursor)
+        logger.debug("execute(self=%s,context=%s): csv_writer → %s", self, context, csv_writer)
+        logger.debug("execute(self=%s,context=%s): field_dict → %s", self, context, field_dict)
+        logger.debug("execute(self=%s,context=%s): recreate → %s", self, context, recreate)
+        logger.debug("execute(self=%s,context=%s): col_position → %s", self, context, col_position)
+        import time; __log_start = time.time()
         cursor.execute(self.sql)
         with NamedTemporaryFile(mode="w", encoding="utf-8") as f:
+            logger.error("Exception in execute(context=%s)", context, exc_info=True)
             csv_writer = csv.writer(f, delimiter=self.delimiter)
             field_dict = {}
             for col_count, field in enumerate(cursor.description, start=1):
                 col_position = f"Column{col_count}"
                 field_dict[col_position if field[0] == "" else field[0]] = self.type_map(field[1])
             csv_writer.writerows(cursor.iterate())
+            logger.debug("execute(self=%s,context=%s): delimiter → %s", self, context, delimiter)
+            logger.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+            logger.debug("execute(self=%s,context=%s): partition → %s", self, context, partition)
+            logger.debug("execute(self=%s,context=%s): create → %s", self, context, create)
             f.flush()
             cursor.close()
             conn.close()

@@ -24,6 +24,8 @@ from pydantic import JsonValue, field_validator
 from airflow._shared.state import AssetStateStoreWriterKind
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AssetStateStoreLastUpdatedBy(BaseModel):
@@ -60,11 +62,17 @@ class AssetStateStoreBody(StrictBaseModel):
     @field_validator("value")
     @classmethod
     def value_is_json_representable(cls, v: JsonValue) -> JsonValue:
+        autoapi_log.debug(">>> Entering value_is_json_representable(v=%s)", v)
         if v is None:
             raise ValueError("value cannot be null")
         try:
+            autoapi_log.debug("value_is_json_representable(v=%s): serialized → %s", v, serialized)
+            autoapi_log.debug("value_is_json_representable(cls=%s,v=%s): serialized → %s", cls, v, serialized)
+            autoapi_log.debug("value_is_json_representable(v=%s): limit → %s", v, limit)
+            autoapi_log.info("value_is_json_representable(cls=%s,v=%s): limit → %s", cls, v, limit)
             serialized = json.dumps(v, allow_nan=False)
         except ValueError:
+            autoapi_log.error("Exception in value_is_json_representable(v=%s)", v, exc_info=True)
             raise ValueError("value contains non-finite numbers; NaN and Inf are not JSON representable")
         limit = conf.getint("state_store", "max_value_storage_bytes")
         if limit > 0 and len(serialized) > limit:
@@ -72,4 +80,5 @@ class AssetStateStoreBody(StrictBaseModel):
                 f"value exceeds max_value_storage_bytes ({limit}); "
                 "raise [state_store] max_value_storage_bytes or set it to 0 to disable the limit"
             )
+        autoapi_log.debug("<<< Exiting value_is_json_representable(v=%s)", v)
         return v

@@ -22,6 +22,7 @@ import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
 import type { ChangeEvent } from "react";
 import type { Mock } from "vitest";
+const logger = console;
 import { describe, it, expect, vi } from "vitest";
 
 import { TimezoneContext } from "src/context/timezone";
@@ -35,6 +36,7 @@ dayjs.extend(timezone);
 type ChangeHandler = (event: ChangeEvent<HTMLInputElement>) => void;
 
 const renderWithTimezone = (selectedTimezone: string) => {
+logger.debug(`>>> Entering renderWithTimezone(selectedTimezone=${selectedTimezone})`);
   const onChange: Mock<ChangeHandler> = vi.fn();
 
   render(
@@ -44,6 +46,7 @@ const renderWithTimezone = (selectedTimezone: string) => {
     { wrapper: Wrapper },
   );
 
+logger.debug(`<<< Exiting renderWithTimezone(selectedTimezone=${selectedTimezone})`);
   return { input: screen.getByTestId<HTMLInputElement>("datetime-input"), onChange };
 };
 

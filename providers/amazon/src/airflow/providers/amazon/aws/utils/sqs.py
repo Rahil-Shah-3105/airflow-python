@@ -77,6 +77,8 @@ def filter_messages(
 
 
 def filter_messages_literal(messages, message_filtering_match_values) -> list[Any]:
+    log.debug(">>> Entering filter_messages_literal(messages=%s,message_filtering_match_values=%s)", messages, message_filtering_match_values)
+    log.debug("<<< Exiting filter_messages_literal(messages=%s,message_filtering_match_values=%s)", messages, message_filtering_match_values)
     return [message for message in messages if message["Body"] in message_filtering_match_values]
 
 

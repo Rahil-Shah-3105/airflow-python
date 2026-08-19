@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.security import permissions
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _resource_name(dag_id: str, resource_name: str) -> str:
@@ -26,8 +28,10 @@ def _resource_name(dag_id: str, resource_name: str) -> str:
     This method is to keep compatibility with new FAB versions
     running with old airflow versions.
     """
+    autoapi_log.debug(">>> Entering _resource_name(dag_id=%s,resource_name=%s)", dag_id, resource_name)
     if hasattr(permissions, "resource_name"):
         return getattr(permissions, "resource_name")(dag_id, resource_name)
     if resource_name == permissions.RESOURCE_DAG:
+        autoapi_log.debug("<<< Exiting _resource_name(dag_id=%s,resource_name=%s)", dag_id, resource_name)
         return getattr(permissions, "resource_name_for_dag")(dag_id)
     raise Exception("Only DAG resource is supported in this Airflow version.")

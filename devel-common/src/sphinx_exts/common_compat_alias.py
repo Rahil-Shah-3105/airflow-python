@@ -42,12 +42,15 @@ if TYPE_CHECKING:
     from sphinx.addnodes import pending_xref
     from sphinx.application import Sphinx
     from sphinx.environment import BuildEnvironment
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PREFIX = "airflow.providers.common.compat.sdk."
 
 
 def _canonical_targets(name: str) -> list[str]:
     """Return the ordered list of intersphinx reftarget candidates for a short name."""
+    autoapi_log.debug(">>> Entering _canonical_targets(name=%s)", name)
     from airflow.providers.common.compat.sdk import (
         _IMPORT_MAP,
         _MODULE_MAP,
@@ -67,13 +70,16 @@ def _canonical_targets(name: str) -> list[str]:
 
     if name in _MODULE_MAP:
         paths = _MODULE_MAP[name]
+        autoapi_log.debug("_canonical_targets(name=%s): paths → %s", name, paths)
         targets.extend(paths if isinstance(paths, tuple) else (paths,))
 
     if name in _IMPORT_MAP:
         paths = _IMPORT_MAP[name]
         path_tuple = paths if isinstance(paths, tuple) else (paths,)
+        autoapi_log.debug("_canonical_targets(name=%s): path_tuple → %s", name, path_tuple)
         targets.extend(f"{path}.{name}" for path in path_tuple)
 
+    autoapi_log.debug("<<< Exiting _canonical_targets(name=%s)", name)
     return targets
 
 
@@ -116,7 +122,9 @@ def resolve_compat_sdk_xref(
 
 
 def setup(app: Sphinx) -> dict[str, object]:
+    autoapi_log.debug(">>> Entering setup(app=%s)", app)
     app.connect("missing-reference", resolve_compat_sdk_xref)
+    autoapi_log.debug("<<< Exiting setup(app=%s)", app)
     return {
         "version": "1.0",
         "parallel_read_safe": True,

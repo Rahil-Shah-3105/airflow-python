@@ -38,6 +38,7 @@ from airflow.providers.google.cloud.triggers.bigquery import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryTableExistenceSensor(BaseSensorOperator):
@@ -134,6 +135,15 @@ class BigQueryTableExistenceSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.debug(">>> Entering execute(context=%s)", context)
+                log.debug("execute(context=%s): dataset_id → %s", context, dataset_id)
+                log.debug("execute(self=%s,context=%s): dataset_id → %s", self, context, dataset_id)
+                log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+                log.debug("execute(context=%s): timeout → %s", context, timeout)
+                log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+                log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+                log.debug("execute(self=%s,context=%s): table_id → %s", self, context, table_id)
+                log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: dict[str, Any], event: dict[str, str] | None = None) -> str:
         """
@@ -149,6 +159,10 @@ class BigQueryTableExistenceSensor(BaseSensorOperator):
             raise AirflowException(event["message"])
 
         message = "No event received in trigger callback"
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): table_uri → %s", self, context, event, table_uri)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): message → %s", self, context, event, message)
         raise AirflowException(message)
 
 
@@ -282,9 +296,19 @@ class BigQueryTablePartitionExistenceSensor(BaseSensorOperator):
             table_id=self.table_id,
             partition_id=self.partition_id,
         )
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): table_uri → %s", self, context, table_uri)
+        log.debug("poke(self=%s,context=%s): table_id → %s", self, context, table_id)
+        log.debug("poke(self=%s,context=%s): dataset_ref → %s", self, context, dataset_ref)
+        log.debug("poke(self=%s,context=%s): table_ref → %s", self, context, table_ref)
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): table → %s", self, context, table)
+        log.debug("<<< Exiting poke(context=%s)", context)
+        log.error("Exception in poke(context=%s): %s", context, str(err), exc_info=True)
 
     def execute(self, context: Context) -> None:
         """Airflow runs this method on the worker and defers using the triggers if deferrable is True."""
+        log.debug(">>> Entering execute(context=%s)", context)
         if not self.deferrable:
             super().execute(context)
         else:

@@ -16,6 +16,7 @@
 // under the License.
 
 package bundlefooter
+import logritelog "log"
 
 import (
 	"errors"
@@ -28,14 +29,17 @@ import (
 )
 
 func writeTempBinary(t *testing.T, contents []byte) string {
+	logritelog.Default().Printf(">>> Entering writeTempBinary(t=%v,contents=%v)", t, contents)
 	t.Helper()
 	dir := t.TempDir()
 	path := filepath.Join(dir, "fake-binary")
 	require.NoError(t, os.WriteFile(path, contents, 0o755))
+	logritelog.Default().Printf("<<< Exiting writeTempBinary(t=%v,contents=%v)", t, contents)
 	return path
 }
 
 func TestAppendAndRead_RoundTrip(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestAppendAndRead_RoundTrip(t=%v)", t)
 	binary := []byte("\x7FELFnot-really-an-elf-but-good-enough")
 	source := []byte("package main\n\nfunc main() {}\n")
 	metadata := []byte("airflow_bundle_metadata_version: \"1.0\"\nsdk:\n  language: go\n")
@@ -54,9 +58,11 @@ func TestAppendAndRead_RoundTrip(t *testing.T) {
 	ok, err := IsBundle(path)
 	require.NoError(t, err)
 	assert.True(t, ok)
+	logritelog.Default().Printf("<<< Exiting TestAppendAndRead_RoundTrip(t=%v)", t)
 }
 
 func TestAppend_ZeroLengthSource(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestAppend_ZeroLengthSource(t=%v)", t)
 	binary := []byte("\x7FELFstub")
 	metadata := []byte("manifest")
 
@@ -67,9 +73,11 @@ func TestAppend_ZeroLengthSource(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, source)
 	assert.Equal(t, metadata, gotMetadata)
+	logritelog.Default().Printf("<<< Exiting TestAppend_ZeroLengthSource(t=%v)", t)
 }
 
 func TestAppend_DeterministicOutput(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestAppend_DeterministicOutput(t=%v)", t)
 	binary := []byte("\x7FELFstub-binary-bytes")
 	source := []byte("source")
 	metadata := []byte("manifest")
@@ -84,9 +92,11 @@ func TestAppend_DeterministicOutput(t *testing.T) {
 	b, err := os.ReadFile(pathB)
 	require.NoError(t, err)
 	assert.Equal(t, a, b)
+	logritelog.Default().Printf("<<< Exiting TestAppend_DeterministicOutput(t=%v)", t)
 }
 
 func TestRead_NotBundle(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRead_NotBundle(t=%v)", t)
 	path := writeTempBinary(t, []byte("just a regular file with no footer"))
 
 	_, _, err := Read(path)
@@ -95,16 +105,20 @@ func TestRead_NotBundle(t *testing.T) {
 	ok, err := IsBundle(path)
 	require.NoError(t, err)
 	assert.False(t, ok)
+	logritelog.Default().Printf("<<< Exiting TestRead_NotBundle(t=%v)", t)
 }
 
 func TestRead_TooShort(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRead_TooShort(t=%v)", t)
 	path := writeTempBinary(t, []byte("hi"))
 
 	_, _, err := Read(path)
 	require.ErrorIs(t, err, ErrNotBundle)
+	logritelog.Default().Printf("<<< Exiting TestRead_TooShort(t=%v)", t)
 }
 
 func TestRead_UnknownVersion(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRead_UnknownVersion(t=%v)", t)
 	binary := []byte("\x7FELFstub")
 	source := []byte("src")
 	metadata := []byte("md")
@@ -125,9 +139,11 @@ func TestRead_UnknownVersion(t *testing.T) {
 	_, _, err = Read(path)
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, ErrUnknownVersion))
+	logritelog.Default().Printf("<<< Exiting TestRead_UnknownVersion(t=%v)", t)
 }
 
 func TestRead_HashMismatch(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRead_HashMismatch(t=%v)", t)
 	binary := []byte("\x7FELFstub-binary-bytes")
 	source := []byte("src")
 	metadata := []byte("md")
@@ -144,6 +160,7 @@ func TestRead_HashMismatch(t *testing.T) {
 
 	_, _, err = Read(path)
 	require.ErrorIs(t, err, ErrHashMismatch)
+	logritelog.Default().Printf("<<< Exiting TestRead_HashMismatch(t=%v)", t)
 }
 
 type bundleStat struct {
@@ -151,8 +168,11 @@ type bundleStat struct {
 }
 
 func mustRead(t *testing.T, path string) bundleStat {
+	logritelog.Default().Printf(">>> Entering mustRead(t=%v,path=%v)", t, path)
 	t.Helper()
 	stat, err := os.Stat(path)
 	require.NoError(t, err)
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
+	logritelog.Default().Printf("<<< Exiting mustRead(t=%v,path=%v)", t, path)
 	return bundleStat{size: int(stat.Size())}
 }

@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 from airflow.exceptions import AirflowBadRequest
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException, AirflowTaskTimeout
+import logging
+log = logging.getLogger(__name__)
 
 
 class DataSyncHook(AwsBaseHook):
@@ -56,12 +58,15 @@ class DataSyncHook(AwsBaseHook):
 
     def __init__(self, wait_interval_seconds: int = 30, *args, **kwargs) -> None:
         super().__init__(client_type="datasync", *args, **kwargs)  # type: ignore[misc]
+        log.debug(">>> Entering __init__(wait_interval_seconds=%s)", wait_interval_seconds)
         self.locations: list = []
         self.tasks: list = []
         # wait_interval_seconds = 0 is used during unit tests
         if 0 <= wait_interval_seconds <= 15 * 60:
             self.wait_interval_seconds = wait_interval_seconds
+            log.debug("__init__(self=%s,wait_interval_seconds=%s): self.wait_interval_seconds → %s", self, wait_interval_seconds, self.wait_interval_seconds)
         else:
+            log.debug("<<< Exiting __init__(wait_interval_seconds=%s)", wait_interval_seconds)
             raise ValueError(f"Invalid wait_interval_seconds {wait_interval_seconds}")
 
     def create_location(self, location_uri: str, **create_location_kwargs) -> str:
@@ -79,7 +84,11 @@ class DataSyncHook(AwsBaseHook):
         :return: LocationArn of the created Location.
         :raises AirflowException: If location type (prefix from ``location_uri``) is invalid.
         """
+        log.debug(">>> Entering create_location(location_uri=%s)", location_uri)
+        log.debug("create_location(location_uri=%s): location → %s", location_uri, location)
+        log.debug("create_location(self=%s,location_uri=%s): location → %s", self, location_uri, location)
         schema = urlsplit(location_uri).scheme
+        log.debug("create_location(location_uri=%s): schema → %s", location_uri, schema)
         if schema == "smb":
             location = self.get_conn().create_location_smb(**create_location_kwargs)
         elif schema == "s3":
@@ -91,6 +100,7 @@ class DataSyncHook(AwsBaseHook):
         else:
             raise AirflowException(f"Invalid/Unsupported location type: {schema}")
         self._refresh_locations()
+        log.debug("<<< Exiting create_location(location_uri=%s)", location_uri)
         return location["LocationArn"]
 
     def get_location_arns(
@@ -128,10 +138,15 @@ class DataSyncHook(AwsBaseHook):
 
     def _refresh_locations(self) -> None:
         """Refresh the local list of Locations."""
+        log.debug(">>> Entering _refresh_locations()")
         locations = self.get_conn().list_locations()
+        log.debug("_refresh_locations(self=%s): locations → %s", self, locations)
+        log.debug("_refresh_locations(): locations → %s", locations)
         self.locations = locations["Locations"]
+        log.debug("_refresh_locations(self=%s): self.locations → %s", self, self.locations)
         while "NextToken" in locations:
             locations = self.get_conn().list_locations(NextToken=locations["NextToken"])
+            log.debug("<<< Exiting _refresh_locations()")
             self.locations.extend(locations["Locations"])
 
     def create_task(
@@ -166,7 +181,9 @@ class DataSyncHook(AwsBaseHook):
         :param task_arn: The TaskArn to update.
         :param update_task_kwargs: Passed to ``boto.update_task()``, See AWS boto3 datasync documentation.
         """
+        log.debug(">>> Entering update_task(task_arn=%s)", task_arn)
         self.get_conn().update_task(TaskArn=task_arn, **update_task_kwargs)
+        log.debug("<<< Exiting update_task(task_arn=%s)", task_arn)
 
     def delete_task(self, task_arn: str) -> None:
         """
@@ -177,14 +194,21 @@ class DataSyncHook(AwsBaseHook):
 
         :param task_arn: The TaskArn to delete.
         """
+        log.debug(">>> Entering delete_task(task_arn=%s)", task_arn)
         self.get_conn().delete_task(TaskArn=task_arn)
+        log.debug("<<< Exiting delete_task(task_arn=%s)", task_arn)
 
     def _refresh_tasks(self) -> None:
         """Refresh the local list of Tasks."""
+        log.debug(">>> Entering _refresh_tasks()")
         tasks = self.get_conn().list_tasks()
+        log.debug("_refresh_tasks(self=%s): tasks → %s", self, tasks)
+        log.debug("_refresh_tasks(): tasks → %s", tasks)
         self.tasks = tasks["Tasks"]
+        log.debug("_refresh_tasks(self=%s): self.tasks → %s", self, self.tasks)
         while "NextToken" in tasks:
             tasks = self.get_conn().list_tasks(NextToken=tasks["NextToken"])
+            log.debug("<<< Exiting _refresh_tasks()")
             self.tasks.extend(tasks["Tasks"])
 
     def get_task_arns_for_location_arns(
@@ -230,9 +254,13 @@ class DataSyncHook(AwsBaseHook):
         :raises ClientError: If a TaskExecution is already busy running for this ``task_arn``.
         :raises AirflowBadRequest: If ``task_arn`` is empty.
         """
+        log.debug(">>> Entering start_task_execution(task_arn=%s)", task_arn)
         if not task_arn:
             raise AirflowBadRequest("task_arn not specified")
         task_execution = self.get_conn().start_task_execution(TaskArn=task_arn, **kwargs)
+        log.debug("start_task_execution(self=%s,task_arn=%s): task_execution → %s", self, task_arn, task_execution)
+        log.debug("start_task_execution(task_arn=%s): task_execution → %s", task_arn, task_execution)
+        log.debug("<<< Exiting start_task_execution(task_arn=%s)", task_arn)
         return task_execution["TaskExecutionArn"]
 
     def cancel_task_execution(self, task_execution_arn: str) -> None:
@@ -245,9 +273,11 @@ class DataSyncHook(AwsBaseHook):
         :param task_execution_arn: TaskExecutionArn.
         :raises AirflowBadRequest: If ``task_execution_arn`` is empty.
         """
+        log.debug(">>> Entering cancel_task_execution(task_execution_arn=%s)", task_execution_arn)
         if not task_execution_arn:
             raise AirflowBadRequest("task_execution_arn not specified")
         self.get_conn().cancel_task_execution(TaskExecutionArn=task_execution_arn)
+        log.debug("<<< Exiting cancel_task_execution(task_execution_arn=%s)", task_execution_arn)
 
     def get_task_description(self, task_arn: str) -> dict:
         """
@@ -260,8 +290,10 @@ class DataSyncHook(AwsBaseHook):
         :return: AWS metadata about a task.
         :raises AirflowBadRequest: If ``task_arn`` is empty.
         """
+        log.debug(">>> Entering get_task_description(task_arn=%s)", task_arn)
         if not task_arn:
             raise AirflowBadRequest("task_arn not specified")
+        log.debug("<<< Exiting get_task_description(task_arn=%s)", task_arn)
         return self.get_conn().describe_task(TaskArn=task_arn)
 
     def describe_task_execution(self, task_execution_arn: str) -> dict:
@@ -275,6 +307,8 @@ class DataSyncHook(AwsBaseHook):
         :return: AWS metadata about a task execution.
         :raises AirflowBadRequest: If ``task_execution_arn`` is empty.
         """
+        log.debug(">>> Entering describe_task_execution(task_execution_arn=%s)", task_execution_arn)
+        log.debug("<<< Exiting describe_task_execution(task_execution_arn=%s)", task_execution_arn)
         return self.get_conn().describe_task_execution(TaskExecutionArn=task_execution_arn)
 
     def get_current_task_execution_arn(self, task_arn: str) -> str | None:
@@ -285,11 +319,15 @@ class DataSyncHook(AwsBaseHook):
         :return: CurrentTaskExecutionArn for this ``task_arn`` or None.
         :raises AirflowBadRequest: if ``task_arn`` is empty.
         """
+        log.debug(">>> Entering get_current_task_execution_arn(task_arn=%s)", task_arn)
         if not task_arn:
             raise AirflowBadRequest("task_arn not specified")
         task_description = self.get_task_description(task_arn)
+        log.debug("get_current_task_execution_arn(self=%s,task_arn=%s): task_description → %s", self, task_arn, task_description)
+        log.debug("get_current_task_execution_arn(task_arn=%s): task_description → %s", task_arn, task_description)
         if "CurrentTaskExecutionArn" in task_description:
             return task_description["CurrentTaskExecutionArn"]
+        log.debug("<<< Exiting get_current_task_execution_arn(task_arn=%s)", task_arn)
         return None
 
     def wait_for_task_execution(self, task_execution_arn: str, max_iterations: int = 60) -> bool:
@@ -304,16 +342,20 @@ class DataSyncHook(AwsBaseHook):
         :raises AirflowTaskTimeout: If maximum iterations is exceeded.
         :raises AirflowBadRequest: If ``task_execution_arn`` is empty.
         """
+        log.debug(">>> Entering wait_for_task_execution(task_execution_arn=%s,max_iterations=%s)", task_execution_arn, max_iterations)
         if not task_execution_arn:
             raise AirflowBadRequest("task_execution_arn not specified")
 
         for _ in range(max_iterations):
             task_execution = self.get_conn().describe_task_execution(TaskExecutionArn=task_execution_arn)
+            log.debug("wait_for_task_execution(self=%s,task_execution_arn=%s,max_iterations=%s): task_execution → %s", self, task_execution_arn, max_iterations, task_execution)
             status = task_execution["Status"]
+            log.debug("wait_for_task_execution(self=%s,task_execution_arn=%s,max_iterations=%s): status → %s", self, task_execution_arn, max_iterations, status)
             self.log.info("status=%s", status)
             if status in self.TASK_EXECUTION_SUCCESS_STATES:
                 return True
             if status in self.TASK_EXECUTION_FAILURE_STATES:
+                log.debug("<<< Exiting wait_for_task_execution(task_execution_arn=%s,max_iterations=%s)", task_execution_arn, max_iterations)
                 return False
             if status is None or status in self.TASK_EXECUTION_INTERMEDIATE_STATES:
                 time.sleep(self.wait_interval_seconds)

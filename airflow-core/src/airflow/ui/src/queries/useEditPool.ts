@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import { usePoolServiceGetPoolsKey, usePoolServicePatchPool } from "openapi/queries";
 import type { PoolBody } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 export const useEditPool = (
@@ -34,9 +35,11 @@ export const useEditPool = (
 ) => {
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useEditPool(initialPool=${initialPool},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [usePoolServiceGetPoolsKey],
     });
@@ -52,10 +55,13 @@ export const useEditPool = (
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = usePoolServicePatchPool({
@@ -64,8 +70,10 @@ export const useEditPool = (
   });
 
   const editPool = (editPoolRequestBody: PoolBody) => {
+	logger.debug(`>>> Entering editPool(editPoolRequestBody=${editPoolRequestBody})`);
     const updateMask: Array<string> = [];
     let parsedDescription = undefined;
+	logger.debug(`editPool(editPoolRequestBody=${editPoolRequestBody}): parsedDescription → ${parsedDescription}`);
 
     if (editPoolRequestBody.slots !== initialPool.slots) {
       updateMask.push("slots");
@@ -81,6 +89,7 @@ export const useEditPool = (
       updateMask.push("team_name");
     }
 
+	logger.debug(`<<< Exiting editPool(editPoolRequestBody=${editPoolRequestBody})`);
     const teamName = editPoolRequestBody.team_name === "" ? undefined : editPoolRequestBody.team_name;
 
     mutate({

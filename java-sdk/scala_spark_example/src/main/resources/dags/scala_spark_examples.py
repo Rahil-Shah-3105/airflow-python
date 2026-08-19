@@ -18,23 +18,33 @@
 from __future__ import annotations
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task.stub(queue="scala")
 def spark_extract(): ...
+logger.debug(">>> Entering spark_extract()")
 
 
+logger.debug("<<< Exiting spark_extract()")
 @task.stub(queue="scala")
 def spark_transform(): ...
+logger.debug(">>> Entering spark_transform()")
 
 
+logger.debug("<<< Exiting spark_transform()")
 @task.stub(queue="scala")
 def spark_load(): ...
+logger.debug(">>> Entering spark_load()")
 
 
+logger.debug("<<< Exiting spark_load()")
 @dag(dag_id="scala_spark_example")
 def scala_spark_example():
+    logger.debug(">>> Entering scala_spark_example()")
     spark_extract() >> spark_transform() >> spark_load()
+    logger.debug("<<< Exiting scala_spark_example()")
 
 
 scala_spark_example()

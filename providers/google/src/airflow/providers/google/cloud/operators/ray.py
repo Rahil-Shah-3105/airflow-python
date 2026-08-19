@@ -34,6 +34,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 TERMINAL_STATUSES = {JobStatus.SUCCEEDED.value, JobStatus.FAILED.value, JobStatus.STOPPED.value}
@@ -78,6 +79,10 @@ class RayJobBaseOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> RayJobHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return RayJobHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,

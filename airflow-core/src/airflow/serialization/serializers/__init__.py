@@ -24,10 +24,14 @@ import importlib
 import warnings
 
 from airflow.utils.deprecation_tools import DeprecatedImportWarning
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def __getattr__(name: str):
     """Redirect all submodule imports to airflow.sdk.serde.serializers with deprecation warning."""
+    autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
+    autoapi_log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
     warnings.warn(
         f"`airflow.serialization.serializers.{name}` is deprecated. "
         f"Please use `airflow.sdk.serde.serializers.{name}` instead.",
@@ -35,6 +39,8 @@ def __getattr__(name: str):
         stacklevel=2,
     )
     try:
+        autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
         return importlib.import_module(f"airflow.sdk.serde.serializers.{name}")
     except ModuleNotFoundError:
+        autoapi_log.error("Exception in __getattr__(name=%s)", name, exc_info=True)
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

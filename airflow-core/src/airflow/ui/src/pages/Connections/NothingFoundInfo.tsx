@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,10 +23,12 @@ import { useTranslation } from "react-i18next";
 import { useVersionServiceGetVersion } from "openapi/queries";
 
 export const NothingFoundInfo = () => {
+logger.debug('>>> Entering NothingFoundInfo()');
   const { t: translate } = useTranslation("admin");
   const { data } = useVersionServiceGetVersion();
   const docsLink = `https://airflow.apache.org/docs/apache-airflow/${data?.version}/howto/connection.html#visibility-in-ui-and-cli`;
 
+logger.debug('<<< Exiting NothingFoundInfo()');
   return (
     <Box textAlign="center">
       <Stack>

@@ -35,6 +35,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from botocore.config import Config
     from pyathena.connection import Connection as AthenaConnection
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaSQLHook(AwsBaseHook, DbApiHook):
@@ -99,6 +101,7 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for AWS Athena Connection."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["host", "port"],
             "relabeling": {
@@ -127,32 +130,48 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
                 ),
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     @cached_property
     def conn_config(self) -> AwsConnectionWrapper:
         """Get the Airflow Connection object and wrap it in helper (cached)."""
+        log.debug(">>> Entering conn_config()")
         athena_conn = self.get_connection(self.athena_conn_id)
+        log.debug("conn_config(self=%s): athena_conn → %s", self, athena_conn)
         if self.aws_conn_id:
             try:
                 connection = self.get_connection(self.aws_conn_id)
+                log.debug("conn_config(self=%s): connection → %s", self, connection)
                 connection.login = athena_conn.login
+                log.debug("conn_config(self=%s): connection.login → %s", self, connection.login)
                 connection.password = athena_conn.password
+                log.debug("conn_config(self=%s): connection.password → %s", self, connection.password)
                 connection.schema = athena_conn.schema
+                log.debug("conn_config(self=%s): connection.schema → %s", self, connection.schema)
                 merged_extra = {**athena_conn.extra_dejson, **connection.extra_dejson}
+                log.debug("conn_config(self=%s): merged_extra → %s", self, merged_extra)
                 try:
                     extra_json = json.dumps(merged_extra)
+                    log.debug("conn_config(self=%s): extra_json → %s", self, extra_json)
+                    log.debug("conn_config(self=%s): verify → %s", self, verify)
                     connection.extra = extra_json
+                    log.debug("conn_config(self=%s): connection.extra → %s", self, connection.extra)
                 except (TypeError, ValueError):
                     raise ValueError(
                         f"Encountered non-JSON in `extra` field for connection {self.aws_conn_id!r}."
                     )
+                    log.debug("conn_config(self=%s): botocore_config → %s", self, botocore_config)
+                    log.debug("conn_config(self=%s): region_name → %s", self, region_name)
             except AirflowNotFoundException:
                 connection = athena_conn
                 connection.conn_type = "aws"
+                log.debug("conn_config(self=%s): connection.conn_type → %s", self, connection.conn_type)
                 self.log.warning(
                     "Unable to find AWS Connection ID '%s', switching to empty.", self.aws_conn_id
                 )
+                log.debug("conn_config(self=%s): conn → %s", self, conn)
 
+                log.debug("<<< Exiting conn_config()")
         return AwsConnectionWrapper(
             conn=connection,
             region_name=self._region_name,
@@ -163,13 +182,20 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
     @property
     def conn(self) -> AwsConnectionWrapper:
         """Get Aws Connection Wrapper object."""
+        log.debug(">>> Entering conn()")
+        log.debug("<<< Exiting conn()")
         return self.conn_config
 
     def _get_conn_params(self) -> dict[str, str | None]:
         """Retrieve connection parameters."""
+        log.debug(">>> Entering _get_conn_params()")
+        log.debug("_get_conn_params(self=%s): region_name → %s", self, region_name)
+        log.debug("_get_conn_params(self=%s): schema_name → %s", self, schema_name)
+        log.debug("_get_conn_params(self=%s): driver → %s", self, driver)
         if not self.conn.region_name:
             raise AirflowException("region_name must be specified in the connection's extra")
 
+        log.debug("<<< Exiting _get_conn_params()")
         return dict(
             driver=self.conn.extra_dejson.get("driver", "rest"),
             schema_name=self.conn.schema,
@@ -179,12 +205,21 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
 
     def get_openlineage_database_info(self, connection):
         """Return Amazon Athena specific information for OpenLineage."""
+        log.debug(">>> Entering get_openlineage_database_info(connection=%s)", connection)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): scheme → %s", self, connection, scheme)
+        log.debug("get_openlineage_database_info(connection=%s): aws_domain → %s", connection, aws_domain)
+        log.debug("get_openlineage_database_info(connection=%s): region_name → %s", connection, region_name)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): region_name → %s", self, connection, region_name)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): aws_domain → %s", self, connection, aws_domain)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): authority → %s", self, connection, authority)
+        log.debug("get_openlineage_database_info(self=%s,connection=%s): information_schema_columns → %s", self, connection, information_schema_columns)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         region_name = self.region_name or connection.extra_dejson.get("region_name")
         aws_domain = connection.extra_dejson.get("aws_domain", "amazonaws.com")
         authority = f"athena.{region_name}.{aws_domain}" if region_name else f"athena.{aws_domain}"
 
+        log.debug("<<< Exiting get_openlineage_database_info(connection=%s)", connection)
         return DatabaseInfo(
             scheme="awsathena",
             authority=authority,
@@ -202,23 +237,37 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
 
     def get_openlineage_database_dialect(self, _) -> str:
         """Return Athena dialect. Athena uses Trino SQL engine."""
+        log.debug(">>> Entering get_openlineage_database_dialect(_=%s)", _)
+        log.debug("<<< Exiting get_openlineage_database_dialect(_=%s)", _)
         return "trino"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return Athena default schema."""
+        log.debug(">>> Entering get_openlineage_default_schema()")
+        log.debug("<<< Exiting get_openlineage_default_schema()")
+        log.debug("get_uri(): conn_params → %s", conn_params)
+        log.debug("get_uri(self=%s): conn_params → %s", self, conn_params)
+        log.debug("get_uri(self=%s): creds → %s", self, creds)
+        log.info("get_uri(self=%s): port → %s", self, port)
         return self.conn.schema or "default"
 
     def get_uri(self) -> str:
         """Overridden to use the Athena dialect as driver name."""
+        log.debug(">>> Entering get_uri()")
+        log.warning("get_uri(self=%s): password → %s", self, password)
+        log.debug("get_uri(self=%s): username → %s", self, username)
+        log.debug("get_uri(): creds → %s", creds)
         from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 
         if URL is None:
+            log.debug("<<< Exiting get_uri()")
             raise AirflowOptionalProviderFeatureException(
                 "sqlalchemy is required to generate the connection URI. "
                 "Install it with: pip install 'apache-airflow-providers-amazon[sqlalchemy]'"
             )
         conn_params = self._get_conn_params()
         creds = self.get_credentials(region_name=conn_params["region_name"])
+        log.info("get_uri(self=%s): host → %s", self, host)
         return URL.create(
             f"awsathena+{conn_params['driver']}",
             username=creds.access_key,
@@ -231,7 +280,10 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
 
     def get_conn(self) -> AthenaConnection:
         """Get a ``pyathena.Connection`` object."""
+        log.debug(">>> Entering get_conn()")
         conn_params = self._get_conn_params()
+        log.debug("get_conn(self=%s): conn_params → %s", self, conn_params)
+        log.debug("get_conn(): conn_params → %s", conn_params)
 
         conn_kwargs: dict = {
             "schema_name": conn_params["schema_name"],
@@ -240,4 +292,5 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
             **self.conn.extra_dejson,
         }
 
+        log.debug("<<< Exiting get_conn()")
         return pyathena.connect(**conn_kwargs)

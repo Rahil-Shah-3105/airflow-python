@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
@@ -38,6 +39,7 @@ type AllDeadlinesModalProps = {
 };
 
 export const AllDeadlinesModal = ({ alertMap, dagId, onClose, open }: AllDeadlinesModalProps) => {
+logger.debug(`>>> Entering AllDeadlinesModal(alertMap=${alertMap},dagId=${dagId},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation("dag");
   const [page, setPage] = useState(1);
   const offset = (page - 1) * PAGE_LIMIT;
@@ -49,6 +51,7 @@ export const AllDeadlinesModal = ({ alertMap, dagId, onClose, open }: AllDeadlin
     offset,
   });
 
+logger.debug(`AllDeadlinesModal(alertMap=${alertMap},dagId=${dagId},onClose=${onClose},open=${open}): offset → ${offset}`);
   const deadlines = data?.deadlines ?? [];
   const totalEntries = data?.total_entries ?? 0;
 
@@ -56,10 +59,13 @@ export const AllDeadlinesModal = ({ alertMap, dagId, onClose, open }: AllDeadlin
     alertId !== undefined && alertId !== null ? alertMap.get(alertId) : undefined;
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setPage(1);
     onClose();
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
+logger.debug(`<<< Exiting AllDeadlinesModal(alertMap=${alertMap},dagId=${dagId},onClose=${onClose},open=${open})`);
   return (
     <Dialog.Root onOpenChange={onOpenChange} open={open} scrollBehavior="inside">
       <Dialog.Content backdrop p={4}>

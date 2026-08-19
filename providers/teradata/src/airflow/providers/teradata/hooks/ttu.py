@@ -22,6 +22,8 @@ from abc import ABC
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TtuHook(BaseHook, ABC):
@@ -46,15 +48,23 @@ class TtuHook(BaseHook, ABC):
 
     def __init__(self, teradata_conn_id: str = "teradata_default", *args, **kwargs) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(teradata_conn_id=%s)", teradata_conn_id)
+        logger.debug("__init__(teradata_conn_id=%s): teradata_conn_id → %s", teradata_conn_id, teradata_conn_id)
         self.teradata_conn_id = teradata_conn_id
+        logger.debug("__init__(self=%s,teradata_conn_id=%s): self.teradata_conn_id → %s", self, teradata_conn_id, self.teradata_conn_id)
         self.conn: dict[str, Any] | None = None
+        logger.debug("<<< Exiting __init__(teradata_conn_id=%s)", teradata_conn_id)
 
     def __enter__(self):
+        logger.debug(">>> Entering __enter__()")
+        logger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        logger.debug(">>> Entering __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         if self.conn is not None:
             self.close_conn()
+            logger.debug("<<< Exiting __exit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     def get_conn(self) -> dict[str, Any]:
         """
@@ -65,6 +75,14 @@ class TtuHook(BaseHook, ABC):
 
         :return: Dictionary with connection details.
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(): database → %s", database)
+        logger.debug("get_conn(self=%s): database → %s", self, database)
+        logger.debug("get_conn(): connection → %s", connection)
+        logger.debug("get_conn(self=%s): connection → %s", self, connection)
+        logger.info("get_conn(self=%s): host → %s", self, host)
+        logger.warning("get_conn(self=%s): password → %s", self, password)
+        logger.debug("get_conn(self=%s): login → %s", self, login)
         if not self.conn:
             connection = self.get_connection(self.teradata_conn_id)
             if not connection.login or not connection.password or not connection.host:
@@ -77,16 +95,22 @@ class TtuHook(BaseHook, ABC):
                 database=connection.schema,
                 sp=None,  # Subprocess placeholder
             )
+        logger.debug("<<< Exiting get_conn()")
         return self.conn
 
     def close_conn(self):
         """Terminate any active TTU subprocess and clear the connection."""
+        logger.debug(">>> Entering close_conn()")
+        import time; __log_start = time.time()
         if self.conn:
             if self.conn.get("sp") and self.conn["sp"].poll() is None:
+                logger.info("close_conn()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
                 self.conn["sp"].terminate()
                 try:
                     self.conn["sp"].wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     self.log.warning("Subprocess did not terminate in time. Forcing kill...")
                     self.conn["sp"].kill()
+                    logger.debug("<<< Exiting close_conn()")
             self.conn = None
+            logger.debug("close_conn(self=%s): self.conn → %s", self, self.conn)

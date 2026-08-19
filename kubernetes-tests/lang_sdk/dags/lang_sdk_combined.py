@@ -37,36 +37,50 @@ so each coordinator can locate its artifact by dag_id and look up the task by id
 from __future__ import annotations
 
 from airflow.sdk import dag, task
+log = structlog.get_logger(logger_name=__name__)
 
 
 @task()
 def python_task_1():
+    log.debug(">>> Entering python_task_1()")
+    log.debug("<<< Exiting python_task_1()")
     return "value_from_python_task_1"
 
 
 @task.stub(queue="golang")
 def go_extract(): ...
+log.debug(">>> Entering go_extract()")
 
 
+log.debug("<<< Exiting go_extract()")
 @task.stub(queue="golang")
 def go_transform(): ...
+log.debug(">>> Entering go_transform()")
 
 
+log.debug("<<< Exiting go_transform()")
 @task.stub(queue="java")
 def java_extract(): ...
+log.debug(">>> Entering java_extract()")
 
 
+log.debug("<<< Exiting java_extract()")
 @task.stub(queue="java")
 def java_transform(): ...
+log.debug(">>> Entering java_transform()")
 
 
+log.debug("<<< Exiting java_transform()")
 @task()
 def python_task_2():
+    log.debug(">>> Entering python_task_2()")
     print("python_task_2")
+    log.debug("<<< Exiting python_task_2()")
 
 
 @dag(dag_id="lang_sdk_combined")
 def lang_sdk_combined():
+    log.debug(">>> Entering lang_sdk_combined()")
     (
         python_task_1()
         >> go_extract()
@@ -75,6 +89,7 @@ def lang_sdk_combined():
         >> java_transform()
         >> python_task_2()
     )
+    log.debug("<<< Exiting lang_sdk_combined()")
 
 
 lang_sdk_combined()

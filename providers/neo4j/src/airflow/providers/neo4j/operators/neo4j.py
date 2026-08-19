@@ -27,6 +27,8 @@ from airflow.providers.neo4j.hooks.neo4j import Neo4jHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class Neo4jOperator(BaseOperator):
@@ -73,6 +75,9 @@ class Neo4jOperator(BaseOperator):
         self.parameters = parameters
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing: %s", self.cypher)
         hook = Neo4jHook(conn_id=self.neo4j_conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         hook.run(self.cypher, self.parameters)

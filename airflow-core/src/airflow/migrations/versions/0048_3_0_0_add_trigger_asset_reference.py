@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import Integer
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "9fc3fc5de720"
@@ -40,6 +42,7 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "asset_trigger",
         sa.Column("trigger_id", Integer, primary_key=True, nullable=False),
@@ -55,9 +58,15 @@ def upgrade():
             ondelete="CASCADE",
         ),
     )
+    autoapi_log.debug("upgrade(): columns → %s", columns)
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
+    autoapi_log.debug("upgrade(): refcolumns → %s", refcolumns)
     op.create_index("idx_asset_trigger_asset_id", "asset_trigger", ["asset_id"])
     op.create_index("idx_asset_trigger_trigger_id", "asset_trigger", ["trigger_id"])
 
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("asset_trigger")

@@ -20,6 +20,7 @@ import { HStack } from "@chakra-ui/react";
 import type { AxiosError } from "axios";
 
 import type { HttpExceptionResponse, HttpValidationError } from "openapi/requests/types.gen";
+const logger = console;
 
 import { Alert } from "./Alert";
 
@@ -28,6 +29,7 @@ type Props = {
 };
 
 export const ErrorAlert = ({ error: err }: Props) => {
+logger.debug(`>>> Entering ErrorAlert(err=${err})`);
   if (err === undefined || err === null) {
     return undefined;
   }
@@ -45,6 +47,7 @@ export const ErrorAlert = ({ error: err }: Props) => {
     detailMessage = detail.map((entry) => `${entry.loc.join(".")} ${entry.msg}`).join(", ");
   }
 
+logger.debug(`<<< Exiting ErrorAlert(err=${err})`);
   return (
     <Alert status="error">
       <HStack align="start" flexDirection="column" gap={2} mt={-1}>

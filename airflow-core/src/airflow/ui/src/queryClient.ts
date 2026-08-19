@@ -21,6 +21,7 @@ import { MutationCache, QueryClient } from "@tanstack/react-query";
 import { OpenAPI } from "openapi/requests/core/OpenAPI";
 import { toaster } from "src/components/ui";
 import i18n from "src/i18n/config";
+const logger = console;
 import { getErrorStatus } from "src/utils";
 
 // Dynamically set the base URL for XHR requests based on the meta tag.
@@ -38,10 +39,12 @@ OpenAPI.ENCODE_PATH = encodeURIComponent;
 const RETRY_COUNT = 3;
 
 const retryFunction = (failureCount: number, error: unknown) => {
+logger.debug(`>>> Entering retryFunction(failureCount=${failureCount},error=${error})`);
   const { status } = error as { status?: number };
 
   // Do not retry for client errors (4xx). 429 should be eventually retried though.
   if (status !== undefined && status >= 400 && status < 500 && status !== 429) {
+logger.debug(`<<< Exiting retryFunction(failureCount=${failureCount},error=${error})`);
     return false;
   }
 
@@ -53,13 +56,16 @@ let active403ToastId: string | undefined;
 
 // Error handler for 403 (Forbidden) responses on user-initiated actions
 const handle403Error = (error: unknown) => {
+logger.debug(`>>> Entering handle403Error(error=${error})`);
   // Check for 403 (Forbidden) only to avoid interfering with 401 (Auth) logic
   const status = getErrorStatus(error);
+logger.debug(`handle403Error(error=${error}): status → ${status}`);
 
   if (status === 403) {
     // Only show one 403 toast at a time to prevent toast spam
     // when multiple mutations fail simultaneously
     if (active403ToastId === undefined || !toaster.isActive(active403ToastId)) {
+	logger.debug(`<<< Exiting handle403Error(error=${error})`);
       active403ToastId = toaster.create({
         description: i18n.t("errors.forbidden.description"),
         title: i18n.t("errors.forbidden.title"),

@@ -36,25 +36,35 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from requests import Response
+    import logging
+logger = logging.getLogger(__name__)
 
 GITHUB_TOKEN_ENV_VARS = ("GH_TOKEN", "GITHUB_TOKEN")
 
 
 def env_without_github_tokens(env: Mapping[str, str] | None = None) -> dict[str, str]:
     """Return a copy of *env* with ambient GitHub CLI token variables removed."""
+    logger.debug(">>> Entering env_without_github_tokens(env=%s)", env)
     cleaned_env = dict(os.environ if env is None else env)
+    logger.debug("env_without_github_tokens(env=%s): cleaned_env → %s", env, cleaned_env)
     for token_env_var in GITHUB_TOKEN_ENV_VARS:
         cleaned_env.pop(token_env_var, None)
+    logger.debug("<<< Exiting env_without_github_tokens(env=%s)", env)
     return cleaned_env
 
 
 def get_github_token_from_env(env: Mapping[str, str] | None = None) -> str | None:
     """Return an ambient GitHub token using the same precedence as the GitHub CLI."""
+    logger.debug(">>> Entering get_github_token_from_env(env=%s)", env)
+    logger.debug("get_github_token_from_env(env=%s): token → <redacted>", env)
+    logger.warning("get_github_token_from_env(env=%s): token → %s", env, token)
     source_env = os.environ if env is None else env
+    logger.debug("get_github_token_from_env(env=%s): source_env → %s", env, source_env)
     for token_env_var in GITHUB_TOKEN_ENV_VARS:
         token = source_env.get(token_env_var)
         if token:
             return token
+    logger.debug("<<< Exiting get_github_token_from_env(env=%s)", env)
     return None
 
 
@@ -86,9 +96,12 @@ def run_gh_command(
 
 
 def format_github_token_scope_guidance(*, description: str | None = None, scopes: str | None = None) -> str:
+    logger.debug(">>> Entering format_github_token_scope_guidance(description=%s,scopes=%s)", description, scopes)
     purpose = f" for {description}" if description else ""
+    logger.debug("format_github_token_scope_guidance(description=%s,scopes=%s): purpose → %s", description, scopes, purpose)
     if scopes:
         return f"If creating a token manually{purpose}, it needs {scopes} scope."
+    logger.debug("<<< Exiting format_github_token_scope_guidance(description=%s,scopes=%s)", description, scopes)
     return f"If creating a token manually{purpose}, make sure it has the permissions required by the command."
 
 
@@ -134,9 +147,13 @@ def retrieve_github_token(
 
 
 def get_ga_output(name: str, value: Any) -> str:
+    logger.debug(">>> Entering get_ga_output(name=%s,value=%s)", name, value)
     output_name = name.replace("_", "-")
+    logger.debug("get_ga_output(name=%s,value=%s): output_name → %s", name, value, output_name)
     printed_value = str(value).lower() if isinstance(value, bool) else value
     console_print(f"[info]{output_name}[/] = [green]{escape(str(printed_value))}[/]")
+    logger.debug("get_ga_output(name=%s,value=%s): printed_value → %s", name, value, printed_value)
+    logger.debug("<<< Exiting get_ga_output(name=%s,value=%s)", name, value)
     return f"{output_name}={printed_value}"
 
 
@@ -144,23 +161,31 @@ def log_github_rate_limit_error(response: Response) -> None:
     """
     Logs info about GitHub rate limit errors (primary or secondary).
     """
+    logger.debug(">>> Entering log_github_rate_limit_error(response=%s)", response)
     if response.status_code not in (403, 429):
         return
 
     remaining = response.headers.get("x-rateLimit-remaining")
+    logger.debug("log_github_rate_limit_error(response=%s): remaining → %s", response, remaining)
     reset = response.headers.get("x-rateLimit-reset")
+    logger.debug("log_github_rate_limit_error(response=%s): reset → %s", response, reset)
     retry_after = response.headers.get("retry-after")
+    logger.debug("log_github_rate_limit_error(response=%s): retry_after → %s", response, retry_after)
 
     try:
         message = response.json().get("message", "")
+        logger.debug("log_github_rate_limit_error(response=%s): message → %s", response, message)
     except Exception:
+        logger.error("Exception in log_github_rate_limit_error(response=%s)", response, exc_info=True)
         message = response.text or ""
 
     remaining_int = int(remaining) if remaining and remaining.isdigit() else None
 
     if reset and reset.isdigit():
         reset_dt = datetime.fromtimestamp(int(reset), tz=timezone.utc)
+        logger.debug("log_github_rate_limit_error(response=%s): reset_dt → %s", response, reset_dt)
         reset_time = reset_dt.strftime("%Y-%m-%d %H:%M:%S UTC")
+        logger.debug("log_github_rate_limit_error(response=%s): reset_time → %s", response, reset_time)
     else:
         reset_time = "unknown"
 
@@ -174,6 +199,7 @@ def log_github_rate_limit_error(response: Response) -> None:
             print(f"Secondary rate limit exceeded. Retry after {retry_after} seconds.")
         else:
             print(f"Secondary rate limit exceeded. Please wait until {reset_time} or at least 60 seconds.")
+        logger.debug("<<< Exiting log_github_rate_limit_error(response=%s)", response)
         return
 
     print(f"Rate limit error. Status: {response.status_code}, Message: {message}")

@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
 from airflow.providers.google.common.hooks.operation_helpers import OperationHelper
+log = structlog.get_logger(__name__)
 
 
 class CloudComposerHook(GoogleBaseHook, OperationHelper):
@@ -68,9 +69,17 @@ class CloudComposerHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.debug(">>> Entering get_environment_client()")
+        log.debug("get_environment_client(): sync_hook → %s", sync_hook)
+        log.debug("get_environment_client(self=%s): credentials → %s", self, credentials)
+        log.debug("get_environment_client(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("<<< Exiting get_environment_client()")
 
     def get_image_versions_client(self) -> ImageVersionsClient:
         """Retrieve client library object that allow access Image Versions service."""
+        log.debug(">>> Entering get_image_versions_client()")
+        log.debug("get_image_versions_client(self=%s): client_info → %s", self, client_info)
+        log.debug("<<< Exiting get_image_versions_client()")
         return ImageVersionsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -106,20 +115,31 @@ class CloudComposerHook(GoogleBaseHook, OperationHelper):
         return resp
 
     def get_operation(self, operation_name):
+        log.debug(">>> Entering get_operation(operation_name=%s)", operation_name)
+        log.debug("get_operation(self=%s,operation_name=%s): client → %s", self, operation_name, client)
+        log.debug("<<< Exiting get_operation(operation_name=%s)", operation_name)
+        log.debug("get_operation(operation_name=%s): client → %s", operation_name, client)
         return self.get_environment_client().transport.operations_client.get_operation(name=operation_name)
 
     def get_environment_name(self, project_id, region, environment_id):
+        log.debug(">>> Entering get_environment_name(project_id=%s,region=%s,environment_id=%s)", project_id, region, environment_id)
+        log.debug("<<< Exiting get_environment_name(project_id=%s,region=%s,environment_id=%s)", project_id, region, environment_id)
         return f"projects/{project_id}/locations/{region}/environments/{environment_id}"
 
     def get_parent(self, project_id, region):
+        log.debug(">>> Entering get_parent(project_id=%s,region=%s)", project_id, region)
+        log.debug("<<< Exiting get_parent(project_id=%s,region=%s)", project_id, region)
         return f"projects/{project_id}/locations/{region}"
 
     @staticmethod
     def get_airflow_rest_api_version(composer_airflow_version: int):
+        log.debug(">>> Entering get_airflow_rest_api_version(composer_airflow_version=%s)", composer_airflow_version)
         if composer_airflow_version < 3:
             api_version = "v1"
+            log.debug("get_airflow_rest_api_version(composer_airflow_version=%s): api_version → %s", composer_airflow_version, api_version)
         else:
             api_version = "v2"
+        log.debug("<<< Exiting get_airflow_rest_api_version(composer_airflow_version=%s)", composer_airflow_version)
         return api_version
 
     @GoogleBaseHook.fallback_to_default_project_id

@@ -51,6 +51,8 @@ class SqlJobHookLineageExtra(str, Enum):
     @classmethod
     def value_keys(cls) -> tuple[SqlJobHookLineageExtra, ...]:
         """Value-dict keys only (KEY excluded). Use when iterating or validating the value dict."""
+        log.debug(">>> Entering value_keys()")
+        log.debug("<<< Exiting value_keys()")
         return (
             cls.VALUE__SQL_STATEMENT,
             cls.VALUE__SQL_STATEMENT_PARAMETERS,

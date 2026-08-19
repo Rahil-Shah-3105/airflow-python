@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DeleteModelOperator(GoogleCloudBaseOperator):
@@ -110,6 +111,7 @@ class DeleteModelOperator(GoogleCloudBaseOperator):
         except NotFound:
             self.log.info("The Model ID %s does not exist.", self.model_id)
 
+            log.debug("<<< Exiting execute(context=%s)", context)
 
 class GetModelOperator(GoogleCloudBaseOperator):
     """
@@ -163,10 +165,12 @@ class GetModelOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
         hook = ModelServiceHook(
@@ -192,6 +196,18 @@ class GetModelOperator(GoogleCloudBaseOperator):
         except NotFound:
             self.log.info("The Model ID %s does not exist.", self.model_id)
 
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+            log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+            log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
+            log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+            log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
+            log.debug("execute(self=%s,context=%s): model → %s", self, context, model)
+            log.debug("execute(self=%s,context=%s): output_config → %s", self, context, output_config)
+            log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+            log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+            log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
 
 class ExportModelOperator(GoogleCloudBaseOperator):
     """
@@ -247,6 +263,7 @@ class ExportModelOperator(GoogleCloudBaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = ModelServiceHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,

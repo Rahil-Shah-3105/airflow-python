@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridNodeResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 /**
  * Finds a task node by its ID in a tree of nodes
@@ -28,6 +29,7 @@ export const getGroupTask = (
   nodes: Array<GridNodeResponse> | undefined,
   targetId: string | undefined,
 ): GridNodeResponse | undefined => {
+logger.debug(`>>> Entering getGroupTask(nodes=${nodes},targetId=${targetId})`);
   if (nodes === undefined || targetId === undefined || !nodes.length || !targetId) {
     return undefined;
   }
@@ -37,6 +39,7 @@ export const getGroupTask = (
 
   while (queue.length > 0) {
     const node = queue.shift();
+	logger.debug(`getGroupTask(nodes=${nodes},targetId=${targetId}): node → ${node}`);
 
     if (node) {
       if (node.id === targetId) {
@@ -54,5 +57,6 @@ export const getGroupTask = (
     }
   }
 
+logger.debug(`<<< Exiting getGroupTask(nodes=${nodes},targetId=${targetId})`);
   return undefined;
 };

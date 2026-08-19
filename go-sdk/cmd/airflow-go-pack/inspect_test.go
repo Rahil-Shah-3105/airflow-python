@@ -16,6 +16,7 @@
 // under the License.
 
 package main
+import logritelog "log"
 
 import (
 	"bytes"
@@ -30,6 +31,7 @@ import (
 // inspect reads a bundle through bundlefooter.Read and prints the embedded
 // manifest, prefixing the source too under --source.
 func TestInspectCmd(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestInspectCmd(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "input-bin")
 	require.NoError(t, os.WriteFile(exe, []byte("binary-bytes"), 0o755))
@@ -68,7 +70,9 @@ func TestInspectCmd(t *testing.T) {
 			cmd.SetErr(&out)
 			cmd.SetArgs(tc.args)
 			require.NoError(t, cmd.Execute())
+			slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 			assert.Equal(t, tc.expect, out.String())
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestInspectCmd(t=%v)", t)
 }

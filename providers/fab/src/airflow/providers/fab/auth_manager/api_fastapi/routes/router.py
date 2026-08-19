@@ -19,6 +19,8 @@ from __future__ import annotations
 from enum import Enum
 
 from airflow.api_fastapi.common.router import AirflowRouter
+import logging
+log = logging.getLogger(__name__)
 
 FAB_AUTH_TAGS: list[str | Enum] = ["FabAuthManager"]
 FAB_AUTH_PREFIX = "/fab/v1"
@@ -29,8 +31,10 @@ fab_router = AirflowRouter(prefix=FAB_AUTH_PREFIX, tags=FAB_AUTH_TAGS)
 
 def register_routes() -> None:
     """Register FastAPI routes by importing modules for side effects."""
+    log.debug(">>> Entering register_routes()")
     import importlib
 
     importlib.import_module("airflow.providers.fab.auth_manager.api_fastapi.routes.login")
     importlib.import_module("airflow.providers.fab.auth_manager.api_fastapi.routes.roles")
+    log.debug("<<< Exiting register_routes()")
     importlib.import_module("airflow.providers.fab.auth_manager.api_fastapi.routes.users")

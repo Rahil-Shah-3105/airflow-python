@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -48,14 +50,18 @@ def create_asset(
 
 def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDataset:
     """Translate Asset with valid AIP-60 uri to OpenLineage with assistance from the hook."""
+    logger.debug(">>> Entering convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     from urllib.parse import urlsplit
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
     parsed = sanitize_uri(urlsplit(asset.uri))
+    logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): parsed → %s", asset, lineage_context, parsed)
     path_parts = parsed.path.split("/")
+    logger.debug("convert_asset_to_openlineage(asset=%s,lineage_context=%s): path_parts → %s", asset, lineage_context, path_parts)
     if len(path_parts) == 4:
         _, database, schema, table = path_parts  # Leading slash, database, schema, and table names.
     else:
         _, _instance, database, schema, table = path_parts
+    logger.debug("<<< Exiting convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     return OpenLineageDataset(namespace=f"mssql://{parsed.netloc}", name=f"{database}.{schema}.{table}")

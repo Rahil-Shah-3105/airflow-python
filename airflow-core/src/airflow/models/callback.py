@@ -51,6 +51,8 @@ class CallbackKey:
     id: str
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return self.id
 
 
@@ -84,7 +86,9 @@ class CallbackDefinitionProtocol(Protocol):
 
     def serialize(self) -> dict[str, Any]:
         """Serialize to a dictionary."""
+        log.debug(">>> Entering serialize()")
         ...
+        log.debug("<<< Exiting serialize()")
 
 
 @runtime_checkable
@@ -148,17 +152,38 @@ class Callback(Base, BaseWorkload):
         :param prefix: Optional prefix for metric names
         :param kwargs: Additional data emitted in metric tags
         """
+        log.debug(">>> Entering __init__(priority_weight=%s,prefix=%s)", priority_weight, prefix)
         self.state = CallbackState.SCHEDULED
+        log.debug("__init__(self=%s,priority_weight=%s,prefix=%s): self.state → %s", self, priority_weight, prefix, self.state)
+        log.debug("__init__(priority_weight=%s,prefix=%s): self.state → %s", priority_weight, prefix, self.state)
         self.priority_weight = priority_weight
+        log.debug("__init__(self=%s,priority_weight=%s,prefix=%s): self.priority_weight → %s", self, priority_weight, prefix, self.priority_weight)
         self.data = kwargs  # kwargs can be used to include additional info in metric tags
+        log.debug("__init__(self=%s,priority_weight=%s,prefix=%s): self.data → %s", self, priority_weight, prefix, self.data)
+        log.debug("__init__(priority_weight=%s,prefix=%s): self.data → %s", priority_weight, prefix, self.data)
         if prefix:
             self.data["prefix"] = prefix
+            log.debug("<<< Exiting __init__(priority_weight=%s,prefix=%s)", priority_weight, prefix)
+            log.debug(">>> Entering __init__(callback_def=%s)", callback_def)
+            log.debug("__init__(self=%s,callback_def=%s): self.fetch_method → %s", self, callback_def, self.fetch_method)
+            log.debug("<<< Exiting __init__(callback_def=%s)", callback_def)
 
     def queue(self, *, session: Session) -> None:
         self.state = CallbackState.QUEUED
+        log.debug(">>> Entering queue(session=%s)", session)
+        log.debug("queue(session=%s): callback_kwargs → %s", session, callback_kwargs)
+        log.debug("queue(self=%s,session=%s): callback_kwargs → %s", self, session, callback_kwargs)
+        log.debug("queue(session=%s): callback_path → %s", session, callback_path)
+        log.debug("queue(session=%s): team_name → %s", session, team_name)
+        log.debug("queue(self=%s,session=%s): team_name → %s", self, session, team_name)
+        log.debug("queue(self=%s,session=%s): callback_path → %s", self, session, callback_path)
+        log.debug("<<< Exiting queue(session=%s)", session)
 
     def get_metric_info(self, status: CallbackState, result: Any, team_name: str | None = None) -> dict:
+        log.debug(">>> Entering get_metric_info(status=%s,result=%s,team_name=%s)", status, result, team_name)
         tags = {"result": result, **self.data}
+        log.debug("get_metric_info(status=%s,result=%s,team_name=%s): tags → %s", status, result, team_name, tags)
+        log.debug("get_metric_info(self=%s,status=%s,result=%s,team_name=%s): tags → %s", self, status, result, team_name, tags)
         tags.pop("prefix", None)
 
         if "kwargs" in tags:
@@ -179,24 +204,34 @@ class Callback(Base, BaseWorkload):
         }
 
         # team_name is omitted entirely when not in a multi-team deployment or when the
+        log.debug("get_metric_info(status=%s,result=%s,team_name=%s): name → %s", status, result, team_name, name)
         # callback's bundle is not mapped to a team.
         tags = prune_dict({**tags, "team_name": team_name})
 
         prefix = self.data.get("prefix", "")
+        log.debug("get_metric_info(self=%s,status=%s,result=%s,team_name=%s): prefix → %s", self, status, result, team_name, prefix)
+        log.debug("get_metric_info(status=%s,result=%s,team_name=%s): prefix → %s", status, result, team_name, prefix)
         name = f"{prefix}.callback_{status}" if prefix else f"callback_{status}"
+        log.debug("get_metric_info(self=%s,status=%s,result=%s,team_name=%s): name → %s", self, status, result, team_name, name)
 
+        log.debug("<<< Exiting get_metric_info(status=%s,result=%s,team_name=%s)", status, result, team_name)
         return {"stat": name, "tags": tags}
 
     def get_dag_id(self) -> str | None:
         """Return the DAG ID for scheduler routing."""
+        log.debug(">>> Entering get_dag_id()")
+        log.debug("<<< Exiting get_dag_id()")
         return self.data.get("dag_id")
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.debug(">>> Entering get_executor_name()")
+        log.debug("<<< Exiting get_executor_name()")
         return self.data.get("executor")
 
     @staticmethod
     def create_from_sdk_def(callback_def: CallbackDefinitionProtocol, **kwargs) -> Callback:
+        log.debug(">>> Entering create_from_sdk_def(callback_def=%s)", callback_def)
         # Cannot check actual type using isinstance() because that would require SDK import
         match type(callback_def).__name__:
             case "AsyncCallback":
@@ -207,6 +242,7 @@ class Callback(Base, BaseWorkload):
             case "SyncCallback":
                 if TYPE_CHECKING:
                     assert isinstance(callback_def, ImportPathExecutorCallbackDefProtocol)
+                log.debug("<<< Exiting create_from_sdk_def(callback_def=%s)", callback_def)
                 return ExecutorCallback(callback_def, fetch_method=CallbackFetchMethod.IMPORT_PATH, **kwargs)
 
             case _:
@@ -226,10 +262,14 @@ class TriggererCallback(Callback):
         :param kwargs: Passed to parent Callback.__init__ (see base class for details)
         """
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(callback_def=%s)", callback_def)
         self.fetch_method = CallbackFetchMethod.IMPORT_PATH
         self.data |= callback_def.serialize()
+        log.debug("<<< Exiting __init__(callback_def=%s)", callback_def)
 
     def __repr__(self):
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return f"{self.data['path']}({self.data['kwargs'] or ''}) on a triggerer"
 
     def queue(self, *, session: Session) -> None:
@@ -250,21 +290,26 @@ class TriggererCallback(Callback):
         super().queue(session=session)
 
     def handle_event(self, event: TriggerEvent, session: Session):
+        log.debug(">>> Entering handle_event(event=%s,session=%s)", event, session)
         from airflow.triggers.callback import PAYLOAD_BODY_KEY, PAYLOAD_STATUS_KEY
 
         if (status := event.payload.get(PAYLOAD_STATUS_KEY)) and status in (ACTIVE_STATES | TERMINAL_STATES):
             self.state = status
+            log.debug("handle_event(self=%s,event=%s,session=%s): self.state → %s", self, event, session, self.state)
             if status in TERMINAL_STATES:
                 team_name: str | None = None
                 if self.bundle_name and conf.getboolean("core", "multi_team"):
                     team_name = DagBundleModel.get_team_name(self.bundle_name, session=session)
+                    log.debug("handle_event(self=%s,event=%s,session=%s): team_name → %s", self, event, session, team_name)
                 self.trigger = None
+                log.debug("handle_event(self=%s,event=%s,session=%s): self.trigger → %s", self, event, session, self.trigger)
                 self.output = event.payload.get(PAYLOAD_BODY_KEY)
                 stats.incr(**self.get_metric_info(status, self.output, team_name=team_name))
 
             session.add(self)
         else:
             log.error("Unexpected event received: %s", event.payload)
+            log.debug("<<< Exiting handle_event(event=%s,session=%s)", event, session)
 
 
 class ExecutorCallback(Callback):
@@ -285,6 +330,12 @@ class ExecutorCallback(Callback):
         super().__init__(**kwargs)
         self.fetch_method = fetch_method
         self.data |= callback_def.serialize()
+        log.debug(">>> Entering __init__(priority_weight=%s,callback=%s)", priority_weight, callback)
+        log.debug("__init__(priority_weight=%s,callback=%s): self.state → %s", priority_weight, callback, self.state)
+        log.debug("__init__(self=%s,priority_weight=%s,callback=%s): self.fetch_method → %s", self, priority_weight, callback, self.fetch_method)
+        log.debug("__init__(self=%s,priority_weight=%s,callback=%s): self.state → %s", self, priority_weight, callback, self.state)
+        log.debug("__init__(self=%s,priority_weight=%s,callback=%s): self.bundle_name → %s", self, priority_weight, callback, self.bundle_name)
+        log.debug("<<< Exiting __init__(priority_weight=%s,callback=%s)", priority_weight, callback)
 
     def __repr__(self):
         return f"{self.data['path']}({self.data['kwargs'] or ''}) on {self.data.get('executor', 'default')} executor"
@@ -305,8 +356,15 @@ class DagProcessorCallback(Callback):
         self.data |= {"req_class": callback.__class__.__name__, "req_data": callback.to_json()}
 
     def get_callback_request(self) -> CallbackRequest:
+        log.debug(">>> Entering get_callback_request()")
         module = import_module("airflow.callbacks.callback_requests")
+        log.debug("get_callback_request(): module → %s", module)
+        log.debug("get_callback_request(self=%s): module → %s", self, module)
         callback_request_class = getattr(module, self.data["req_class"])
+        log.debug("get_callback_request(): callback_request_class → %s", callback_request_class)
+        log.debug("get_callback_request(self=%s): callback_request_class → %s", self, callback_request_class)
         # Get the function (from the instance) that we need to call
         from_json = getattr(callback_request_class, "from_json")
+        log.debug("<<< Exiting get_callback_request()")
+        log.debug("get_callback_request(): from_json → %s", from_json)
         return from_json(self.data["req_data"])

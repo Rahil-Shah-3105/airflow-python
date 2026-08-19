@@ -29,6 +29,7 @@ import { RollupKeyChecklistPopover } from "src/components/RollupKeyChecklist";
 import { RouterLink } from "src/components/ui";
 
 import Time from "../Time";
+const logger = console;
 
 export const AssetNode = ({
   asset,
@@ -37,11 +38,13 @@ export const AssetNode = ({
   readonly asset: AssetExpressionAlias | AssetExpressionAsset;
   readonly event?: NextRunAssetEventResponse;
 }) => {
+logger.debug(`>>> Entering AssetNode(asset=${asset},event=${event})`);
   const isFullyReceived = Boolean(event?.last_update);
   const isPartial =
     !isFullyReceived &&
     (event?.received_count ?? 0) > 0 &&
     (event?.received_count ?? 0) < (event?.required_count ?? 1);
+	logger.debug(`AssetNode(asset=${asset},event=${event}): isFullyReceived → ${isFullyReceived}`);
   // In a partitioned Dag with a pending partition, `last_update` is the last
   // asset event, not the pending partition key's arrival — so suppress it for
   // non-rollup partitioned nodes. We detect that case via `required_keys`,
@@ -49,10 +52,12 @@ export const AssetNode = ({
   // populates. Plain non-partitioned events leave `required_keys` empty and
   // must keep showing their timestamp.
   const isPartitionedNonRollup = event?.is_rollup === false && (event.required_keys?.length ?? 0) > 0;
+logger.debug(`AssetNode(asset=${asset},event=${event}): isPartitionedNonRollup → ${isPartitionedNonRollup}`);
   const showTime = isFullyReceived && !isPartitionedNonRollup;
   const showRollupChecklist =
     (event?.is_rollup ?? false) && (event?.required_keys?.length ?? 0) > 0 && (isPartial || isFullyReceived);
 
+logger.debug(`<<< Exiting AssetNode(asset=${asset},event=${event})`);
   return (
     <Box
       bg="bg.muted"

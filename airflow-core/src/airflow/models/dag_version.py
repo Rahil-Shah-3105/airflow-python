@@ -86,11 +86,14 @@ class DagVersion(Base):
 
     def __repr__(self):
         """Represent the object as a string."""
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return f"<DagVersion {self.dag_id} {self.version}>"
 
     @property
     def bundle_url(self) -> str | None:
         """Render the bundle URL using the joined bundle metadata if available."""
+        log.debug(">>> Entering bundle_url()")
         # Prefer using the joined bundle relationship when present to avoid extra queries
         if getattr(self, "bundle", None) is not None and hasattr(self.bundle, "signed_url_template"):
             return self.bundle.render_url(self.bundle_version)
@@ -102,6 +105,8 @@ class DagVersion(Base):
         try:
             return DagBundlesManager().view_url(self.bundle_name, self.bundle_version)
         except ValueError:
+            log.error("Exception in bundle_url()", exc_info=True)
+            log.debug("<<< Exiting bundle_url()")
             return None
 
     @classmethod
@@ -241,6 +246,8 @@ class DagVersion(Base):
     @property
     def version(self) -> str:
         """A human-friendly representation of the version."""
+        log.debug(">>> Entering version()")
+        log.debug("<<< Exiting version()")
         return f"{self.dag_id}-{self.version_number}"
 
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -39,6 +40,7 @@ type Props = {
 };
 
 const isJsonValid = (val: string) => {
+logger.debug(`>>> Entering isJsonValid(val=${val})`);
   if (!val.trim()) {
     return false;
   }
@@ -48,15 +50,18 @@ const isJsonValid = (val: string) => {
 
     return true;
   } catch {
+	logger.debug(`<<< Exiting isJsonValid(val=${val})`);
     return false;
   }
 };
 
 export const AssetStateStoreModal = ({ assetId, isOpen, mode, onClose, storeKey }: Props) => {
+logger.debug(`>>> Entering AssetStateStoreModal(assetId=${assetId},isOpen=${isOpen},mode=${mode},onClose=${onClose},storeKey=${storeKey})`);
   const { t: translate } = useTranslation(["assets", "common"]);
   const [key, setKey] = useState("");
   const [value, setValue] = useState("");
   const isEditMode = mode === "edit";
+logger.debug(`AssetStateStoreModal(assetId=${assetId},isOpen=${isOpen},mode=${mode},onClose=${onClose},storeKey=${storeKey}): isEditMode → ${isEditMode}`);
   const isValueValid = isJsonValid(value);
 
   const { data: existingState, isLoading: isFetchingExisting } = useAssetStateStoreServiceGetAssetStateStore(
@@ -65,6 +70,7 @@ export const AssetStateStoreModal = ({ assetId, isOpen, mode, onClose, storeKey 
     { enabled: isEditMode && Boolean(storeKey) },
   );
 
+logger.debug(`AssetStateStoreModal(assetId=${assetId},isOpen=${isOpen},mode=${mode},onClose=${onClose},storeKey=${storeKey}): isValueValid → ${isValueValid}`);
   useEffect(() => {
     if (isEditMode && existingState !== undefined) {
       setValue(JSON.stringify(existingState.value, null, 2));
@@ -84,13 +90,16 @@ export const AssetStateStoreModal = ({ assetId, isOpen, mode, onClose, storeKey 
   );
 
   const onSave = () => {
+	logger.debug('>>> Entering onSave()');
     setAssetStore({
       assetId,
       key: isEditMode ? (storeKey ?? "") : key,
       requestBody: { value: JSON.parse(value) },
     });
+	logger.debug('<<< Exiting onSave()');
   };
 
+logger.debug(`<<< Exiting AssetStateStoreModal(assetId=${assetId},isOpen=${isOpen},mode=${mode},onClose=${onClose},storeKey=${storeKey})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={isOpen} unmountOnExit>
       <Dialog.Content backdrop>

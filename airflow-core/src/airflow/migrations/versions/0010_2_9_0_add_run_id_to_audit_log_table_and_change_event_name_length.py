@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d75389605139"
@@ -42,20 +44,26 @@ airflow_version = "2.9.0"
 
 def upgrade():
     """Apply Add run_id to Log and increase Log event name length."""
+    autoapi_log.debug(">>> Entering upgrade()")
     # Note: we could repopulate the run_id of old runs via a join with DagRun on date + dag_id,
     # But this would incur a potentially heavy migration for non-essential changes.
     # Instead, we've chosen to only populate this column from 2.9.0 onwards.
     with op.batch_alter_table("log") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("run_id", StringID(), nullable=True))
         batch_op.alter_column("event", type_=sa.String(60))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add run_id to Log and increase Log event name length."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("log") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_column("run_id")
 
     conn = op.get_bind()
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     if conn.dialect.name == "mssql":
         with op.batch_alter_table("log") as batch_op:
             batch_op.drop_index("idx_log_event")
@@ -63,4 +71,5 @@ def downgrade():
             batch_op.create_index("idx_log_event", ["event"])
     else:
         with op.batch_alter_table("log") as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.alter_column("event", type_=sa.String(30))

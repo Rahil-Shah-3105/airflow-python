@@ -25,6 +25,7 @@ import { Link as RouterLink } from "react-router-dom";
 import type { StructuredLogMessage, TaskInstancesLogResponse } from "openapi/requests/types.gen";
 import AnsiRenderer from "src/components/AnsiRenderer";
 import Time from "src/components/Time";
+const logger = console;
 import { urlRegex } from "src/constants/urlRegex";
 import { LogLevel, logLevelColorMapping } from "src/utils/logs";
 
@@ -56,13 +57,16 @@ type RenderStructuredLogProps = {
 };
 
 const addAnsiWithLinks = (line: string) => {
+logger.debug(`>>> Entering addAnsiWithLinks(line=${line})`);
   const urlMatches = [...line.matchAll(urlRegex)];
 
+logger.debug(`addAnsiWithLinks(line=${line}): urlMatches → ${urlMatches}`);
   if (!urlMatches.length) {
     return <AnsiRenderer linkify={false}>{line}</AnsiRenderer>;
   }
 
   let currentIndex = 0;
+logger.debug(`addAnsiWithLinks(line=${line}): currentIndex → ${currentIndex}`);
   const elements: Array<React.ReactNode> = [];
 
   urlMatches.forEach((match) => {
@@ -102,8 +106,10 @@ const addAnsiWithLinks = (line: string) => {
         {textAfterUrl}
       </AnsiRenderer>,
     );
+	logger.debug(`addAnsiWithLinks(line=${line}): textAfterUrl → ${textAfterUrl}`);
   }
 
+logger.debug(`<<< Exiting addAnsiWithLinks(line=${line})`);
   return elements;
 };
 
@@ -118,14 +124,18 @@ export const renderTIContextPreamble = (
   renderingMode: "jsx" | "text" = "jsx",
   label?: string,
 ): JSX.Element | string => {
+logger.debug(`>>> Entering renderTIContextPreamble(context=${context},renderingMode=${renderingMode},label=${label})`);
   const fields = tiContextFields.filter((field) => field in context);
 
+logger.debug(`renderTIContextPreamble(context=${context},renderingMode=${renderingMode},label=${label}): fields → ${fields}`);
   if (renderingMode === "text") {
     const prefix = label === undefined ? "" : `${label} `;
+	logger.debug(`renderTIContextPreamble(context=${context},renderingMode=${renderingMode},label=${label}): prefix → ${prefix}`);
 
     return prefix + fields.map((field) => `${field}=${String(context[field])}`).join(" ");
   }
 
+logger.debug(`<<< Exiting renderTIContextPreamble(context=${context},renderingMode=${renderingMode},label=${label})`);
   return (
     <chakra.span lineHeight={1.5} opacity={0.7}>
       {label === undefined ? undefined : <chakra.span fontWeight="medium">{label}</chakra.span>}
@@ -144,6 +154,7 @@ export const renderTIContextPreamble = (
 const extractFromStructuredDatum = (
   line: string | StructuredLogMessage,
 ): Record<string, unknown> | undefined => {
+logger.debug(`>>> Entering extractFromStructuredDatum(line=${line})`);
   if (typeof line === "string") {
     return undefined;
   }
@@ -155,20 +166,24 @@ const extractFromStructuredDatum = (
     }
   }
 
+logger.debug(`<<< Exiting extractFromStructuredDatum(line=${line})`);
   return Object.keys(ctx).length > 0 ? ctx : undefined;
 };
 
 export const extractTIContext = (
   data: TaskInstancesLogResponse["content"],
 ): Record<string, unknown> | undefined => {
+logger.debug(`>>> Entering extractTIContext(data=${data})`);
   for (const datum of data) {
     const ctx = extractFromStructuredDatum(datum);
+	logger.debug(`extractTIContext(data=${data}): ctx → ${ctx}`);
 
     if (ctx !== undefined) {
       return ctx;
     }
   }
 
+logger.debug(`<<< Exiting extractTIContext(data=${data})`);
   return undefined;
 };
 

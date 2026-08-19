@@ -30,6 +30,7 @@ from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class MSSQLToGCSOperator(BaseSQLToGCSOperator):
@@ -82,6 +83,8 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
 
     @cached_property
     def db_hook(self) -> MsSqlHook:
+        log.debug(">>> Entering db_hook()")
+        log.debug("<<< Exiting db_hook()")
         return MsSqlHook(mssql_conn_id=self.mssql_conn_id)
 
     def query(self):
@@ -90,15 +93,24 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
 
         :return: mssql cursor
         """
+        log.debug(">>> Entering query()")
         conn = self.db_hook.get_conn()
+        log.debug("query(self=%s): conn → %s", self, conn)
+        log.debug("query(): conn → %s", conn)
         cursor = conn.cursor()
+        log.debug("query(self=%s): cursor → %s", self, cursor)
+        log.debug("query(): cursor → %s", cursor)
         cursor.execute(self.sql)
+        log.debug("<<< Exiting query()")
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.debug(">>> Entering field_to_bigquery(field=%s)", field)
         if field[0] in self.bit_fields:
             field = (field[0], 2)
+            log.debug("field_to_bigquery(field=%s): field → %s", field, field)
 
+            log.debug("<<< Exiting field_to_bigquery(field=%s)", field)
         return {
             "name": field[0].replace(" ", "_"),
             "type": self.type_map.get(field[1], "STRING"),
@@ -112,13 +124,20 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
 
         Datetime, Date and Time are converted to ISO formatted strings.
         """
+        log.debug(">>> Entering convert_type(value=%s,schema_type=%s)", value, schema_type)
         if isinstance(value, decimal.Decimal):
             return float(value)
         if isinstance(value, (datetime.date, datetime.time)):
             return value.isoformat()
+        log.debug("<<< Exiting convert_type(value=%s,schema_type=%s)", value, schema_type)
         return value
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage | None:
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(self=%s): sql → %s", self, sql)
+        log.debug("get_openlineage_facets_on_start(self=%s): hook → %s", self, hook)
+        log.debug("get_openlineage_facets_on_start(): sql_parsing_result → %s", sql_parsing_result)
+        log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result → %s", self, sql_parsing_result)
         from airflow.providers.common.compat.openlineage.facet import SQLJobFacet
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
         from airflow.providers.openlineage.extractors import OperatorLineage
@@ -129,8 +148,14 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
             conn_id=self.mssql_conn_id,
             database=None,
         )
+        log.debug("get_openlineage_facets_on_start(self=%s): conn_id → %s", self, conn_id)
+        log.debug("get_openlineage_facets_on_start(self=%s): database → %s", self, database)
+        log.debug("get_openlineage_facets_on_start(): database → %s", database)
         gcs_output_datasets = self._get_openlineage_output_datasets()
+        log.debug("get_openlineage_facets_on_start(): gcs_output_datasets → %s", gcs_output_datasets)
+        log.debug("get_openlineage_facets_on_start(self=%s): gcs_output_datasets → %s", self, gcs_output_datasets)
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result.outputs → %s", self, sql_parsing_result.outputs)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

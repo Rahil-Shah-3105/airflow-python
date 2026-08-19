@@ -28,6 +28,8 @@ from airflow.settings import json
 
 if TYPE_CHECKING:
     import jsonschema
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Validator(Protocol):
@@ -43,19 +45,28 @@ class Validator(Protocol):
 
     def is_valid(self, instance) -> bool:
         """Check if the instance is valid under the current schema."""
+        autoapi_log.debug(">>> Entering is_valid(instance=%s)", instance)
         ...
+        autoapi_log.debug("<<< Exiting is_valid(instance=%s)", instance)
 
     def validate(self, instance) -> None:
         """Check if the instance is valid under the current schema, raising validation error if not."""
+        autoapi_log.debug(">>> Entering validate(instance=%s)", instance)
         ...
+        autoapi_log.debug("<<< Exiting validate(instance=%s)", instance)
 
     def iter_errors(self, instance) -> Iterable[jsonschema.exceptions.ValidationError]:
         """Lazily yield each of the validation errors in the given instance."""
+        autoapi_log.debug(">>> Entering iter_errors(instance=%s)", instance)
         ...
+        autoapi_log.debug("<<< Exiting iter_errors(instance=%s)", instance)
 
 
 def load_dag_schema_dict() -> dict:
     """Load & return Json Schema for DAG as Python dict."""
+    autoapi_log.debug(">>> Entering load_dag_schema_dict()")
+    autoapi_log.debug("load_dag_schema_dict(): schema_file_name → %s", schema_file_name)
+    autoapi_log.debug("load_dag_schema_dict(): schema_file → %s", schema_file)
     schema_file_name = "schema.json"
     schema_file = pkgutil.get_data(__name__, schema_file_name)
 
@@ -63,12 +74,17 @@ def load_dag_schema_dict() -> dict:
         raise AirflowException(f"Schema file {schema_file_name} does not exists")
 
     schema = json.loads(schema_file.decode())
+    autoapi_log.debug("load_dag_schema_dict(): schema → %s", schema)
+    autoapi_log.debug("<<< Exiting load_dag_schema_dict()")
     return schema
 
 
 def load_dag_schema() -> Validator:
     """Load & Validate Json Schema for DAG."""
+    autoapi_log.debug(">>> Entering load_dag_schema()")
     import jsonschema
 
     schema = load_dag_schema_dict()
+    autoapi_log.debug("load_dag_schema(): schema → %s", schema)
+    autoapi_log.debug("<<< Exiting load_dag_schema()")
     return jsonschema.Draft7Validator(schema)

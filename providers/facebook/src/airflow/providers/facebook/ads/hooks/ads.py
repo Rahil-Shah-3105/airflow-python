@@ -32,6 +32,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 
 if TYPE_CHECKING:
     from facebook_business.adobjects.adsinsights import AdsInsights
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JobStatus(Enum):
@@ -75,7 +77,12 @@ class FacebookAdsReportingHook(BaseHook):
 
     def _get_service(self) -> FacebookAdsApi:
         """Return Facebook Ads Client using a service account."""
+        logger.debug(">>> Entering _get_service()")
+        logger.debug("_get_service(self=%s): app_id → %s", self, app_id)
         config = self.facebook_ads_config
+        logger.info("_get_service(self=%s): config → %s", self, config)
+        logger.debug("_get_service(): config → %s", config)
+        logger.debug("<<< Exiting _get_service()")
         return FacebookAdsApi.init(
             app_id=config["app_id"],
             app_secret=config["app_secret"],
@@ -86,6 +93,8 @@ class FacebookAdsReportingHook(BaseHook):
     @cached_property
     def multiple_accounts(self) -> bool:
         """Check whether provided account_id in the Facebook Ads Connection is provided as a list."""
+        logger.debug(">>> Entering multiple_accounts()")
+        logger.debug("<<< Exiting multiple_accounts()")
         return isinstance(self.facebook_ads_config["account_id"], list)
 
     @cached_property
@@ -96,13 +105,19 @@ class FacebookAdsReportingHook(BaseHook):
         This fetches Facebook Ads connection from meta database, and sets the
         ``facebook_ads_config`` attribute with returned config file.
         """
+        logger.debug(">>> Entering facebook_ads_config()")
         self.log.info("Fetching fb connection: %s", self.facebook_conn_id)
         conn = self.get_connection(self.facebook_conn_id)
+        logger.debug("facebook_ads_config(self=%s): conn → %s", self, conn)
         config = conn.extra_dejson
+        logger.info("facebook_ads_config(self=%s): config → %s", self, config)
         missing_keys = self.client_required_fields - config.keys()
+        logger.debug("facebook_ads_config(self=%s): missing_keys → %s", self, missing_keys)
         if missing_keys:
             message = f"{missing_keys} fields are missing"
+            logger.debug("facebook_ads_config(self=%s): message → %s", self, message)
             raise AirflowException(message)
+        logger.debug("<<< Exiting facebook_ads_config()")
         return config
 
     def bulk_facebook_report(

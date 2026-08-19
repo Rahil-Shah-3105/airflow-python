@@ -29,6 +29,8 @@ from itertools import groupby
 from pathlib import Path
 from typing import Any
 from uuid import NAMESPACE_OID, uuid5
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -61,6 +63,8 @@ ALWAYS_SHOW_WARNINGS = {
 
 
 def warnings_filename(suffix: str) -> str:
+    logger.debug(">>> Entering warnings_filename(suffix=%s)", suffix)
+    logger.debug("<<< Exiting warnings_filename(suffix=%s)", suffix)
     return f"warn-summary-{suffix}.txt"
 
 
@@ -70,13 +74,17 @@ WARNINGS_BAD = warnings_filename("bad")
 
 @functools.cache
 def _unique_key(*args: str | None) -> str:
+    logger.debug(">>> Entering _unique_key()")
+    logger.debug("<<< Exiting _unique_key()")
     return str(uuid5(NAMESPACE_OID, "-".join(map(str, args))))
 
 
 def sorted_groupby(it, grouping_key: Callable):
     """Helper for sort and group by."""
+    logger.debug(">>> Entering sorted_groupby(it=%s,grouping_key=<redacted>)", it)
     for group, grouped_data in groupby(sorted(it, key=grouping_key), key=grouping_key):
         yield group, list(grouped_data)
+        logger.debug("<<< Exiting sorted_groupby(it=%s,grouping_key=<redacted>)", it)
 
 
 def count_groups(
@@ -100,6 +108,8 @@ class CapturedWarnings:
 
     @property
     def unique_warning(self) -> str:
+        logger.debug(">>> Entering unique_warning()")
+        logger.debug("<<< Exiting unique_warning()")
         return _unique_key(self.category, self.message, self.filename, str(self.lineno))
 
     @property
@@ -112,41 +122,56 @@ class CapturedWarnings:
         return cls(**{k: v for k, v in d.items() if k in fields_names})
 
     def output(self) -> str:
+        logger.debug(">>> Entering output()")
+        logger.debug("<<< Exiting output()")
         return json.dumps(asdict(self))
 
 
 def find_files(directory: Path, glob_pattern: str) -> Iterator[tuple[Path, str]]:
+    logger.debug(">>> Entering find_files(directory=%s,glob_pattern=%s)", directory, glob_pattern)
     print(f" Process directory {directory} with pattern {glob_pattern!r} ".center(CONSOLE_SIZE, "="))
     directory = Path(directory)
+    logger.debug("find_files(directory=%s,glob_pattern=%s): directory → %s", directory, glob_pattern, directory)
     for filepath in directory.rglob(glob_pattern):
         yield from resolve_file(filepath, directory)
+        logger.debug("<<< Exiting find_files(directory=%s,glob_pattern=%s)", directory, glob_pattern)
 
 
 def resolve_file(filepath: Path, directory: Path | None = None) -> Iterator[tuple[Path, str]]:
+    logger.debug(">>> Entering resolve_file(filepath=%s,directory=%s)", filepath, directory)
     if not filepath.is_file():
         raise SystemExit("Provided path {filepath} is not a file.")
     if directory:
         source_path = filepath.relative_to(directory).as_posix()
+        logger.debug("resolve_file(filepath=%s,directory=%s): source_path → %s", filepath, directory, source_path)
     else:
         source_path = filepath.as_posix()
     yield filepath, source_path
+    logger.debug("<<< Exiting resolve_file(filepath=%s,directory=%s)", filepath, directory)
 
 
 def merge_files(files: Iterator[tuple[Path, str]], output_directory: Path) -> Path:
+    logger.debug(">>> Entering merge_files(files=%s,output_directory=%s)", files, output_directory)
     output_file = output_directory.joinpath(WARNINGS_ALL)
+    logger.debug("merge_files(files=%s,output_directory=%s): output_file → %s", files, output_directory, output_file)
     output_bad = output_directory.joinpath(WARNINGS_BAD)
 
+    logger.debug("merge_files(files=%s,output_directory=%s): output_bad → %s", files, output_directory, output_bad)
     records = bad_records = 0
     processed_files = 0
+    logger.debug("merge_files(files=%s,output_directory=%s): records → %s", files, output_directory, records)
+    logger.debug("merge_files(files=%s,output_directory=%s): processed_files → %s", files, output_directory, processed_files)
     with output_file.open(mode="w") as wfp, output_bad.open(mode="w") as badwfp:
         for filepath, source_filename in files:
             print(f"Process file: {filepath.as_posix()}")
             with open(filepath) as fp:
+                logger.error("Exception in merge_files(files=%s,output_directory=%s)", files, output_directory, exc_info=True)
                 for lineno, line in enumerate(fp, start=1):
                     if not (line := line.strip()):
                         continue
                     try:
                         record = json.loads(line)
+                        logger.debug("merge_files(files=%s,output_directory=%s): record → %s", files, output_directory, record)
                         if not isinstance(record, dict):
                             raise TypeError
                         if not all(field in record for field in REQUIRED_FIELDS):
@@ -154,6 +179,7 @@ def merge_files(files: Iterator[tuple[Path, str]], output_directory: Path) -> Pa
                     except Exception:
                         bad_records += 1
                         dump = json.dumps({"source": source_filename, "lineno": lineno, "record": line})
+                        logger.debug("merge_files(files=%s,output_directory=%s): dump → %s", files, output_directory, dump)
                         badwfp.write(f"{dump}\n")
                     else:
                         records += 1
@@ -172,16 +198,20 @@ def merge_files(files: Iterator[tuple[Path, str]], output_directory: Path) -> Pa
         print(f"Bad Records: {bad_records:,}. Saved into file {output_file.as_posix()}")
     else:
         output_bad.unlink()
+    logger.debug("<<< Exiting merge_files(files=%s,output_directory=%s)", files, output_directory)
     return output_file
 
 
 def group_report_warnings(group, when: str, group_records, output_directory: Path) -> None:
+    logger.debug(">>> Entering group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s)", group, when, group_records, output_directory)
     output_filepath = output_directory / warnings_filename(f"{group}-{when}")
+    logger.debug("group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s): output_filepath → %s", group, when, group_records, output_directory, output_filepath)
 
     group_warnings: dict[str, CapturedWarnings] = {}
     unique_group_warnings: dict[str, CapturedWarnings] = {}
     for record in group_records:
         cw = CapturedWarnings.from_dict(record)
+        logger.debug("group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s): cw → %s", group, when, group_records, output_directory, cw)
         if cw.unique_key not in group_warnings:
             group_warnings[cw.unique_key] = cw
         if cw.unique_warning not in unique_group_warnings:
@@ -200,6 +230,7 @@ def group_report_warnings(group, when: str, group_records, output_directory: Pat
         for (category, node_id), count in it:
             if suffix := IMPORTANT_WARNING_SIGN.get(category, ""):
                 suffix = f" ({suffix})"
+                logger.debug("group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s): suffix → %s", group, when, group_records, output_directory, suffix)
             print(f"  {category} {node_id} - {count:,}{suffix}")
         print()
 
@@ -222,30 +253,38 @@ def group_report_warnings(group, when: str, group_records, output_directory: Pat
     print()
 
     always = list(filter(lambda w: w.category in ALWAYS_SHOW_WARNINGS, unique_group_warnings.values()))
+    logger.debug("group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s): always → %s", group, when, group_records, output_directory, always)
     if always:
         print(f" Always reported warnings {len(always):,}".center(CONSOLE_SIZE, "-"))
         for cw in always:
             print(f"{cw.filename}:{cw.lineno}")
             print(f"  {cw.category} - {cw.message}")
             print()
+            logger.debug("<<< Exiting group_report_warnings(group=%s,when=%s,group_records=%s,output_directory=%s)", group, when, group_records, output_directory)
 
 
 def split_by_groups(output_file: Path, output_directory: Path) -> None:
+    logger.debug(">>> Entering split_by_groups(output_file=%s,output_directory=%s)", output_file, output_directory)
     records: list[dict] = []
     with output_file.open() as fp:
+        logger.error("Exception in split_by_groups(output_file=%s,output_directory=%s)", output_file, output_directory, exc_info=True)
         records.extend(map(json.loads, fp))
     for (group, when), group_records in sorted_groupby(
         records, grouping_key=lambda record: (record["group"], record["when"])
     ):
         group_report_warnings(group, when, group_records, output_directory)
+        logger.debug("<<< Exiting split_by_groups(output_file=%s,output_directory=%s)", output_file, output_directory)
 
 
 def main(_input: str, _output: str | None, pattern: str | None) -> int | str:
+    logger.debug(">>> Entering main(_input=%s,_output=%s,pattern=%s)", _input, _output, pattern)
     cwd = Path(".").resolve()
+    logger.debug("main(_input=%s,_output=%s,pattern=%s): cwd → %s", _input, _output, pattern, cwd)
     print(f"Current Working Directory: {cwd.as_posix()}")
 
     try:
         input_path = Path(os.path.expanduser(os.path.expandvars(_input))).resolve(strict=True)
+        logger.debug("main(_input=%s,_output=%s,pattern=%s): input_path → %s", _input, _output, pattern, input_path)
     except FileNotFoundError:
         print(f"The path {_input!r} does not exist. Skipping it.")
         return 0
@@ -257,16 +296,20 @@ def main(_input: str, _output: str | None, pattern: str | None) -> int | str:
         if not input_path.is_file():
             return f"{input_path} is not a file."
         files = resolve_file(input_path, cwd if not input_path.is_absolute() else None)
+        logger.debug("main(_input=%s,_output=%s,pattern=%s): files → %s", _input, _output, pattern, files)
     else:
         if not input_path.is_dir():
             return f"{input_path} is not a file."
         files = find_files(input_path, pattern)
 
     output_directory = Path(_output or cwd).resolve()
+    logger.debug("main(_input=%s,_output=%s,pattern=%s): output_directory → %s", _input, _output, pattern, output_directory)
     output_directory.mkdir(parents=True, exist_ok=True)
 
     output_file = merge_files(files, output_directory)
+    logger.debug("main(_input=%s,_output=%s,pattern=%s): output_file → %s", _input, _output, pattern, output_file)
     split_by_groups(output_file, output_directory)
+    logger.debug("<<< Exiting main(_input=%s,_output=%s,pattern=%s)", _input, _output, pattern)
     return 0
 
 

@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.definitions.mappedoperator import MappedOperator
     from airflow.sdk.execution_time.comms import DagResult
+    log = structlog.get_logger(logger_name=__name__)
 
     Operator: TypeAlias = BaseOperator | MappedOperator
 
@@ -66,7 +67,9 @@ class WeightRuleProtocol(Protocol):
 
     def get_weight(self, ti: SchedulerTaskInstance) -> int:
         """Return the priority weight for the task instance."""
+        log.debug(">>> Entering get_weight(ti=%s)", ti)
         ...
+        log.debug("<<< Exiting get_weight(ti=%s)", ti)
 
 
 WeightRuleParam: TypeAlias = str | WeightRule | WeightRuleProtocol
@@ -84,10 +87,14 @@ class TaskInstanceKey(NamedTuple):
     @property
     def primary(self) -> tuple[str, str, str, int]:
         """Return task instance primary key part of the key."""
+        log.debug(">>> Entering primary()")
+        log.debug("<<< Exiting primary()")
         return self.dag_id, self.task_id, self.run_id, self.map_index
 
     def with_try_number(self, try_number: int) -> TaskInstanceKey:
         """Return TaskInstanceKey with provided ``try_number``."""
+        log.debug(">>> Entering with_try_number(try_number=%s)", try_number)
+        log.debug("<<< Exiting with_try_number(try_number=%s)", try_number)
         return TaskInstanceKey(self.dag_id, self.task_id, self.run_id, try_number, self.map_index)
 
     @property
@@ -97,11 +104,17 @@ class TaskInstanceKey(NamedTuple):
 
         Returns self
         """
+        log.debug(">>> Entering key()")
+        log.debug("<<< Exiting key()")
         return self
 
     @classmethod
     def from_dict(cls, dictionary):
         """Create TaskInstanceKey from dictionary."""
+        log.debug(">>> Entering from_dict(dictionary=%s)", dictionary)
+        import time; __log_start = time.time()
+        log.info("from_dict(dictionary)=%s: database operation took %s ms", dictionary, int((time.time() - __log_start) * 1000))
+        log.debug("<<< Exiting from_dict(dictionary=%s)", dictionary)
         return cls(**dictionary)
 
 
@@ -148,12 +161,15 @@ class RuntimeTaskInstanceProtocol(Protocol):
 
     @property
     def log_url(self) -> str: ...
+    log.debug(">>> Entering log_url()")
 
     @property
     def mark_success_url(self) -> str: ...
+    log.debug(">>> Entering mark_success_url()")
 
     @property
     def stats_tags(self) -> dict[str, str]: ...
+    log.debug(">>> Entering stats_tags()")
 
     def xcom_pull(
         self,
@@ -168,8 +184,10 @@ class RuntimeTaskInstanceProtocol(Protocol):
     ) -> Any: ...
 
     def xcom_push(self, key: str, value: Any) -> None: ...
+    log.debug(">>> Entering xcom_push(key=%s,value=%s)", key, value)
 
     def get_template_context(self) -> Context: ...
+    log.debug(">>> Entering get_template_context()")
 
     def render_templates(
         self,
@@ -178,8 +196,10 @@ class RuntimeTaskInstanceProtocol(Protocol):
     ) -> BaseOperator: ...
 
     def get_first_reschedule_date(self, context: Context) -> AwareDatetime | None: ...
+    log.debug(">>> Entering get_first_reschedule_date(context=%s)", context)
 
     def get_previous_dagrun(self, state: str | None = None) -> DagRunProtocol | None: ...
+    log.debug(">>> Entering get_previous_dagrun(state=%s)", state)
 
     def get_previous_ti(
         self,
@@ -219,11 +239,14 @@ class RuntimeTaskInstanceProtocol(Protocol):
 
     @staticmethod
     def get_dagrun_state(dag_id: str, run_id: str) -> str: ...
+    log.debug(">>> Entering get_dagrun_state(dag_id=%s,run_id=%s)", dag_id, run_id)
 
     @staticmethod
     def get_dag(dag_id: str) -> DagResult: ...
+    log.debug(">>> Entering get_dag(dag_id=%s)", dag_id)
 
 
+    log.debug("<<< Exiting get_dag(dag_id=%s)", dag_id)
 # Public alias for RuntimeTaskInstanceProtocol
 class TaskInstance(RuntimeTaskInstanceProtocol):
     """
@@ -252,11 +275,14 @@ class OutletEventAccessorProtocol(Protocol):
     ) -> None: ...
     def add(self, asset: Asset, extra: dict[str, JsonValue] | None = None) -> None: ...
     def add_partitions(self, keys: str | list[str]) -> None: ...
+    log.debug(">>> Entering add_partitions(keys=%s)", keys)
 
 
+    log.debug("<<< Exiting add_partitions(keys=%s)", keys)
 class OutletEventAccessorsProtocol(Protocol):
     """Protocol for managing access to outlet event accessors."""
 
     def __iter__(self) -> Iterator[Asset | AssetAlias]: ...
     def __len__(self) -> int: ...
     def __getitem__(self, key: Asset | AssetAlias | AssetRef) -> OutletEventAccessorProtocol: ...
+    log.debug(">>> Entering __getitem__(key=%s)", key)

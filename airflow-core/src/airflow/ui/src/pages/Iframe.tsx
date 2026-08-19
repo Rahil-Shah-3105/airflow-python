@@ -20,6 +20,7 @@ import { useParams } from "react-router-dom";
 
 import { useAssetServiceGetAsset } from "openapi/queries";
 import type { ExternalViewResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 export const Iframe = ({
   externalView,
@@ -28,6 +29,7 @@ export const Iframe = ({
   readonly externalView: ExternalViewResponse;
   readonly sandbox?: string;
 }) => {
+logger.debug(`>>> Entering Iframe(externalView=${externalView},sandbox=${sandbox})`);
   const { assetId, dagId, mapIndex, runId, taskId } = useParams();
 
   // The asset URI is not part of the route, so resolve it from the asset record. This is a
@@ -40,6 +42,7 @@ export const Iframe = ({
 
   // Build the href URL with context parameters if the view has a destination
   let src = externalView.href;
+logger.debug(`Iframe(externalView=${externalView},sandbox=${sandbox}): src → ${src}`);
 
   if (externalView.destination !== undefined && externalView.destination !== "nav") {
     // Check if the href contains placeholders that need to be replaced
@@ -68,6 +71,7 @@ export const Iframe = ({
     src = new URL(src).toString();
   }
 
+logger.debug(`<<< Exiting Iframe(externalView=${externalView},sandbox=${sandbox})`);
   return (
     <iframe
       sandbox={sandbox}

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "15d84ca19038"
@@ -45,11 +47,16 @@ _STRING_COLUMN_TYPE = sa.String(length=1500).with_variant(
 
 def upgrade():
     """Apply replace asset_trigger table with asset_watcher."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): name → %s", name)
     # Drop the old asset_trigger table if it exists - it's no longer used by the new code
     # The asset_watcher table will be populated automatically by the DAG parsing process
     # Note: asset_trigger was introduced in Airflow 3.0.0, so it might not exist for older upgrades
+    autoapi_log.debug("upgrade(): refcolumns → %s", refcolumns)
     op.drop_table("asset_trigger", if_exists=True)
 
+    autoapi_log.debug("upgrade(): columns → %s", columns)
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
     # Create the new asset_watcher table
     op.create_table(
         "asset_watcher",
@@ -74,15 +81,20 @@ def upgrade():
         ),
         sa.PrimaryKeyConstraint("asset_id", "trigger_id", name="asset_watcher_pkey"),
     )
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
 
     op.create_index("idx_awm_trigger_id", "asset_watcher", ["trigger_id"])
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply replace asset_trigger table with asset_watcher."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): refcolumns → %s", refcolumns)
     op.drop_table("asset_watcher")
 
     # Recreate the old asset_trigger table for downgrade
+    autoapi_log.debug("downgrade(): columns → %s", columns)
     op.create_table(
         "asset_trigger",
         sa.Column("trigger_id", sa.Integer(), primary_key=True, nullable=False),
@@ -98,5 +110,7 @@ def downgrade():
             ondelete="CASCADE",
         ),
     )
+    autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
     op.create_index("idx_asset_trigger_asset_id", "asset_trigger", ["asset_id"])
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.create_index("idx_asset_trigger_trigger_id", "asset_trigger", ["trigger_id"])

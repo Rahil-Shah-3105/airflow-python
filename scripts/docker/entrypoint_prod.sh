@@ -39,10 +39,13 @@ LD_PRELOAD="/usr/lib/$(uname -m)-linux-gnu/libstdc++.so.6"
 export LD_PRELOAD
 
 function run_check_with_retries {
+	echo ">>> Entering run_check_with_retries()" >&2
     local cmd
     cmd="${1}"
+	echo "run_check_with_retries(): cmd → $cmd" >&2
     local countdown
     countdown="${CONNECTION_CHECK_MAX_COUNT}"
+	echo "run_check_with_retries(): countdown → $countdown" >&2
 
     while true
     do
@@ -51,6 +54,8 @@ function run_check_with_retries {
         local res
         last_check_result=$(eval "${cmd} 2>&1")
         res=$?
+		echo "run_check_with_retries(): last_check_result → $last_check_result" >&2
+		echo "run_check_with_retries(): res → $res" >&2
         set -e
         if [[ ${res} == 0 ]]; then
             echo
@@ -72,9 +77,11 @@ function run_check_with_retries {
             sleep "${CONNECTION_CHECK_SLEEP_TIME}"
         fi
     done
+	echo "<<< Exiting run_check_with_retries()" >&2
 }
 
 function run_nc() {
+	echo ">>> Entering run_nc()" >&2
     # Checks if it is possible to connect to the host using netcat.
     #
     # We want to avoid misleading messages and perform only forward lookup of the service IP address.
@@ -91,10 +98,12 @@ function run_nc() {
     local ip
     ip=$(python -c "import socket; print(socket.gethostbyname('${host}'))")
     nc -zvvn "${ip}" "${port}"
+	echo "<<< Exiting run_nc()" >&2
 }
 
 
 function wait_for_connection {
+	echo ">>> Entering wait_for_connection()" >&2
     # Waits for Connection to the backend specified via URL passed as first parameter
     # Detects backend type depending on the URL schema and assigns
     # default port numbers if not specified in the URL.
@@ -102,6 +111,7 @@ function wait_for_connection {
     # It tries `CONNECTION_CHECK_MAX_COUNT` times and sleeps `CONNECTION_CHECK_SLEEP_TIME` between checks
     local connection_url
     connection_url="${1}"
+	echo "wait_for_connection(): connection_url → $connection_url" >&2
     local detected_backend
     detected_backend=$(python -c "from urllib.parse import urlsplit; import sys; print(urlsplit(sys.argv[1]).scheme)" "${connection_url}")
     local detected_host
@@ -115,6 +125,7 @@ function wait_for_connection {
     if [[ -z "${detected_port=}" ]]; then
         if [[ ${BACKEND} == "postgres"* ]]; then
             detected_port=5432
+			echo "wait_for_connection(): detected_port → $detected_port" >&2
         elif [[ ${BACKEND} == "mysql"* ]]; then
             detected_port=3306
         elif [[ ${BACKEND} == "mssql"* ]]; then
@@ -127,6 +138,7 @@ function wait_for_connection {
     fi
 
     detected_host=${detected_host:="localhost"}
+	echo "wait_for_connection(): detected_host → $detected_host" >&2
 
     # Allow the DB parameters to be overridden by environment variable
     echo DB_HOST="${DB_HOST:=${detected_host}}"
@@ -139,9 +151,11 @@ function wait_for_connection {
     else
         >&2 echo "The connection details to the broker could not be determined. Connectivity checks were skipped."
     fi
+	echo "<<< Exiting wait_for_connection()" >&2
 }
 
 function create_www_user() {
+	echo ">>> Entering create_www_user()" >&2
     local local_password=""
     # Warning: command environment variables (*_CMD) have priority over usual configuration variables
     # for configuration parameters that require sensitive information. This is the case for the SQL database
@@ -171,9 +185,11 @@ function create_www_user() {
     else
         echo "Skipping user creation as auth manager different from Fab is used"
     fi
+	echo "<<< Exiting create_www_user()" >&2
 }
 
 function create_system_user_if_missing() {
+	echo ">>> Entering create_system_user_if_missing()" >&2
     # This is needed in case of OpenShift-compatible container execution. In case of OpenShift random
     # User id is used when starting the image, however group 0 is kept as the user group. Our production
     # Image is OpenShift compatible, so all permissions on all folders are set so that 0 group can exercise
@@ -182,15 +198,18 @@ function create_system_user_if_missing() {
     # HOME directory to the /home/airflow so that (for example) the ${HOME}/.local folder where airflow is
     # Installed can be automatically added to PYTHONPATH
     if ! whoami &> /dev/null; then
+	echo "[ERROR] Exception in create_system_user_if_missing(): failed at line ${LINENO}" >&2
       if [[ -w /etc/passwd ]]; then
         echo "${USER_NAME:-default}:x:$(id -u):0:${USER_NAME:-default} user:${AIRFLOW_USER_HOME_DIR}:/sbin/nologin" \
             >> /etc/passwd
       fi
       export HOME="${AIRFLOW_USER_HOME_DIR}"
     fi
+	echo "<<< Exiting create_system_user_if_missing()" >&2
 }
 
 function set_pythonpath_for_root_user() {
+	echo ">>> Entering set_pythonpath_for_root_user()" >&2
     # Airflow is installed as a local user application which means that if the container is running as root
     # the application is not available. because Python then only load system-wide applications.
     # Now also adds applications installed as local user "airflow".
@@ -200,30 +219,40 @@ function set_pythonpath_for_root_user() {
         export PYTHONPATH="${AIRFLOW_USER_HOME_DIR}/.local/lib/python${python_major_minor}/site-packages:${PYTHONPATH:-}"
         >&2 echo "The container is run as root user. For security, consider using a regular user account."
     fi
+	echo "<<< Exiting set_pythonpath_for_root_user()" >&2
 }
 
 function wait_for_airflow_db() {
+	echo ">>> Entering wait_for_airflow_db()" >&2
     # Wait for the command to run successfully to validate the database connection.
     run_check_with_retries "airflow db check"
+	echo "<<< Exiting wait_for_airflow_db()" >&2
 }
 
 function migrate_db() {
+	echo ">>> Entering migrate_db()" >&2
     # Runs airflow db migrate
     airflow db migrate || true
+	echo "<<< Exiting migrate_db()" >&2
 }
 
 function wait_for_celery_broker() {
+	echo ">>> Entering wait_for_celery_broker()" >&2
     # Verifies connection to Celery Broker
     local executor
     executor="$(airflow config get-value core executor)"
+	echo "wait_for_celery_broker(): executor → $executor" >&2
     if [[ "${executor}" == "CeleryExecutor" ]]; then
         local connection_url
         connection_url="$(airflow config get-value celery broker_url)"
+		echo "wait_for_celery_broker(): connection_url → $connection_url" >&2
         wait_for_connection "${connection_url}"
     fi
+	echo "<<< Exiting wait_for_celery_broker()" >&2
 }
 
 function exec_to_bash_or_python_command_if_specified() {
+	echo ">>> Entering exec_to_bash_or_python_command_if_specified()" >&2
     # If one of the commands: 'bash', 'python' is used, either run appropriate
     # command with exec
     if [[ ${AIRFLOW_COMMAND} == "bash" ]]; then
@@ -233,9 +262,11 @@ function exec_to_bash_or_python_command_if_specified() {
        shift
        exec "python" "${@}"
     fi
+	echo "<<< Exiting exec_to_bash_or_python_command_if_specified()" >&2
 }
 
 function check_uid_gid() {
+	echo ">>> Entering check_uid_gid()" >&2
     if [[ $(id -g) == "0" ]]; then
         return
     fi
@@ -267,6 +298,7 @@ function check_uid_gid() {
         # This will not work so we fail hard
         exit 1
     fi
+	echo "<<< Exiting check_uid_gid()" >&2
 }
 
 # In Airflow image we are setting PIP_USER variable to true, in order to install all the packages

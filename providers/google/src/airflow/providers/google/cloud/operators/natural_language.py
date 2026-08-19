@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.cloud.language_v1.types import Document, EncodingType
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 MetaData = Sequence[tuple[str, str]]
@@ -108,6 +109,15 @@ class CloudNaturalLanguageAnalyzeEntitiesOperator(GoogleCloudBaseOperator):
         )
         self.log.info("Finished analyzing entities")
 
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): document → %s", self, context, document)
+        log.debug("execute(self=%s,context=%s): encoding_type → %s", self, context, encoding_type)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return MessageToDict(response._pb)
 
 
@@ -182,6 +192,7 @@ class CloudNaturalLanguageAnalyzeEntitySentimentOperator(GoogleCloudBaseOperator
             timeout=self.timeout,
             metadata=self.metadata,
         )
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         self.log.info("Finished entity sentiment analyze")
 
         return MessageToDict(response._pb)

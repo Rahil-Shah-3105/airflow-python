@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,17 +27,20 @@ type FileLocationProps = {
 };
 
 export const FileLocation = ({ fileloc, relativeFileloc }: FileLocationProps) => {
+logger.debug(`>>> Entering FileLocation(fileloc=${fileloc},relativeFileloc=${relativeFileloc})`);
   // A Dag with run history but no parsed source file has no fileloc to show.
   if ((fileloc === null || fileloc === "") && (relativeFileloc === null || relativeFileloc === "")) {
     return undefined;
   }
 
   const fullPath = fileloc ?? relativeFileloc ?? "";
+logger.debug(`FileLocation(fileloc=${fileloc},relativeFileloc=${relativeFileloc}): fullPath → ${fullPath}`);
   const displayFilename =
     relativeFileloc !== null && relativeFileloc !== ""
       ? relativeFileloc
       : (fileloc?.split("/").at(-1) ?? fileloc ?? "");
 
+logger.debug(`<<< Exiting FileLocation(fileloc=${fileloc},relativeFileloc=${relativeFileloc})`);
   return (
     <Box
       bg="bg.subtle"

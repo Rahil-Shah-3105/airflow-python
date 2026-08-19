@@ -22,6 +22,7 @@ import { useCookies } from "react-cookie";
 import { useSearchParams } from "react-router-dom";
 
 import type { LoginResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { AirflowPin } from "src/AirflowPin";
 import { ErrorAlert } from "src/alert/ErrorAlert";
 import { LoginForm } from "src/login/LoginForm";
@@ -40,12 +41,16 @@ export type LoginBody = {
 };
 
 const isSafeUrl = (targetUrl: string): boolean => {
+logger.debug(`>>> Entering isSafeUrl(targetUrl=${targetUrl})`);
   try {
     const base = new URL(globalThis.location.origin);
+	logger.debug(`isSafeUrl(targetUrl=${targetUrl}): base → ${base}`);
     const target = new URL(targetUrl, base);
+	logger.debug(`isSafeUrl(targetUrl=${targetUrl}): target → ${target}`);
 
     return (target.protocol === "http:" || target.protocol === "https:") && target.origin === base.origin;
   } catch {
+	logger.debug(`<<< Exiting isSafeUrl(targetUrl=${targetUrl})`);
     return false;
   }
 };
@@ -53,6 +58,7 @@ const isSafeUrl = (targetUrl: string): boolean => {
 const LOCAL_STORAGE_DISABLE_BANNER_KEY = "disable-sam-banner";
 
 export const Login = () => {
+logger.debug('>>> Entering Login()');
   const [searchParams] = useSearchParams();
   const [, setCookie, removeCookie] = useCookies(["_token"]);
   const [isBannerDisabled, setIsBannerDisabled] = useState(
@@ -60,6 +66,7 @@ export const Login = () => {
   );
 
   const onSuccess = (data: LoginResponse) => {
+	logger.debug(`>>> Entering onSuccess(data=${data})`);
     // Fall back to the Airflow base path (e.g. "/team-a/") so that
     // logins without a "next" parameter (e.g. after logout) redirect
     // to the correct subpath instead of the server root "/".
@@ -67,6 +74,7 @@ export const Login = () => {
 
     // Redirect to appropriate page with the token
     const next = searchParams.get("next") ?? fallback;
+	logger.debug(`onSuccess(data=${data}): next → ${next}`);
 
     // Remove any stale _token cookie at root path to prevent duplicate
     // cookies.  When two _token cookies exist (one at "/" and one at the
@@ -82,18 +90,23 @@ export const Login = () => {
     });
 
     const redirectTarget = isSafeUrl(next) ? next : fallback;
+	logger.debug(`onSuccess(data=${data}): redirectTarget → ${redirectTarget}`);
 
     globalThis.location.replace(redirectTarget);
+	logger.debug(`<<< Exiting onSuccess(data=${data})`);
   };
   const { createToken, error, isPending, setError } = useCreateToken({
     onSuccess,
   });
 
   const onLogin = (data: LoginBody) => {
+	logger.debug(`>>> Entering onLogin(data=${data})`);
     setError(undefined);
     createToken(data);
+	logger.debug(`<<< Exiting onLogin(data=${data})`);
   };
 
+logger.debug('<<< Exiting Login()');
   return (
     <Box
       _dark={{

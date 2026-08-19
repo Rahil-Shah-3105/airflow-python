@@ -21,6 +21,7 @@
  * @import { FlatConfig } from "@typescript-eslint/utils/ts-eslint";
  */
 import unicorn from "eslint-plugin-unicorn";
+const logger = console;
 
 import { ERROR, OFF, WARN } from "./levels.js";
 
@@ -1185,7 +1186,9 @@ export const unicornRules = /** @type {const} @satisfies {FlatConfig.Config} */ 
      * };
      *
      * const unicorn = async () => {
+	logger.debug('>>> Entering unicorn()');
      *   if (test) {
+	logger.debug('<<< Exiting unicorn()');
      *     await a();
      *   } else {
      *     await b();

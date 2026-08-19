@@ -23,6 +23,8 @@ from airflow.models import DagRun, Log
 from airflow.models.dagrun import DagRunNote
 from airflow.models.taskinstance import TaskInstanceNote
 from airflow_shared.secrets_masker import DEFAULT_SENSITIVE_FIELDS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 sensitive_fields = DEFAULT_SENSITIVE_FIELDS
 
@@ -34,6 +36,7 @@ def _masked_value_check(data, sensitive_fields):
     :param data: JSON object (dict, list, or value)
     :param sensitive_fields: Set of sensitive field names
     """
+    autoapi_log.debug(">>> Entering _masked_value_check(data=%s,sensitive_fields=%s)", data, sensitive_fields)
     if isinstance(data, dict):
         for key, value in data.items():
             if key in sensitive_fields:
@@ -43,11 +46,15 @@ def _masked_value_check(data, sensitive_fields):
     elif isinstance(data, list):
         for item in data:
             _masked_value_check(item, sensitive_fields)
+            autoapi_log.debug("<<< Exiting _masked_value_check(data=%s,sensitive_fields=%s)", data, sensitive_fields)
 
 
 def _check_last_log(session, dag_id, event, logical_date, expected_extra=None, check_masked=False):
+    autoapi_log.debug(">>> Entering _check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s)", session, dag_id, event, logical_date, expected_extra, check_masked)
+    import time; __log_start = time.time()
     from sqlalchemy import select
 
+    autoapi_log.debug("_check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s): logs → %s", session, dag_id, event, logical_date, expected_extra, check_masked, logs)
     logs = session.execute(
         select(
             Log.dag_id,
@@ -65,33 +72,44 @@ def _check_last_log(session, dag_id, event, logical_date, expected_extra=None, c
         .order_by(Log.dttm.desc())
         .limit(1)
     ).all()
+    autoapi_log.info("_check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: query operation took %s ms", session, dag_id, event, logical_date, expected_extra, check_masked, int((time.time() - __log_start) * 1000))
     assert len(logs) == 1
     assert logs[0].extra
     if expected_extra:
         assert json.loads(logs[0].extra) == expected_extra
     if check_masked:
         extra_json = json.loads(logs[0].extra)
+        autoapi_log.debug("_check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s): extra_json → %s", session, dag_id, event, logical_date, expected_extra, check_masked, extra_json)
         _masked_value_check(extra_json, sensitive_fields)
+        autoapi_log.debug("<<< Exiting _check_last_log(session=%s,dag_id=%s,event=%s,logical_date=%s,expected_extra=%s,check_masked=%s)", session, dag_id, event, logical_date, expected_extra, check_masked)
 
 
 def _check_dag_run_note(session, dr_id, note_data):
+    autoapi_log.debug(">>> Entering _check_dag_run_note(session=%s,dr_id=%s,note_data=%s)", session, dr_id, note_data)
     from sqlalchemy import select
 
+    autoapi_log.debug("_check_dag_run_note(session=%s,dr_id=%s,note_data=%s): dr_note → %s", session, dr_id, note_data, dr_note)
     dr_note = session.scalar(
         select(DagRunNote).join(DagRun, DagRunNote.dag_run_id == DagRun.id).where(DagRun.run_id == dr_id)
     )
+    autoapi_log.info("_check_dag_run_note(session,dr_id,note_data)=%s,%s,%s: database operation took %s ms", session, dr_id, note_data, int((time.time() - __log_start) * 1000))
     if note_data is None:
         assert dr_note is None
     else:
         assert dr_note.user_id == note_data.get("user_id")
         assert dr_note.content == note_data.get("content")
+        autoapi_log.debug("<<< Exiting _check_dag_run_note(session=%s,dr_id=%s,note_data=%s)", session, dr_id, note_data)
 
 
 def _check_task_instance_note(session, ti_id, note_data):
+    autoapi_log.debug(">>> Entering _check_task_instance_note(session=%s,ti_id=%s,note_data=%s)", session, ti_id, note_data)
     from sqlalchemy import select
 
+    autoapi_log.info("_check_task_instance_note(session,ti_id,note_data)=%s,%s,%s: find operation took %s ms", session, ti_id, note_data, int((time.time() - __log_start) * 1000))
     if isinstance(ti_id, str):
         ti_id = UUID(ti_id)
+        autoapi_log.debug("_check_task_instance_note(session=%s,ti_id=%s,note_data=%s): ti_id → %s", session, ti_id, note_data, ti_id)
+        autoapi_log.debug("_check_task_instance_note(session=%s,ti_id=%s,note_data=%s): ti_note → %s", session, ti_id, note_data, ti_note)
     ti_note = session.scalar(select(TaskInstanceNote).where(TaskInstanceNote.ti_id == ti_id))
     if note_data is None:
         assert ti_note is None
@@ -101,4 +119,5 @@ def _check_task_instance_note(session, ti_id, note_data):
         # Even if I reverse the order of map indexes, only the map index 2 was returning older value.
         session.refresh(ti_note)
         assert ti_note.content == note_data["content"]
+        autoapi_log.debug("<<< Exiting _check_task_instance_note(session=%s,ti_id=%s,note_data=%s)", session, ti_id, note_data)
         assert ti_note.user_id == note_data["user_id"]

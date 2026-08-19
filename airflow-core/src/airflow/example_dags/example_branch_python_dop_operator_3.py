@@ -26,6 +26,8 @@ import pendulum
 
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task.branch()
@@ -36,9 +38,11 @@ def should_run(**kwargs) -> str:
     :param dict kwargs: Context
     :return: Id of the task to run
     """
+    autoapi_log.debug(">>> Entering should_run()")
     print(f"------------- exec dttm = {kwargs['logical_date']} and minute = {kwargs['logical_date'].minute}")
     if kwargs["logical_date"].minute % 2 == 0:
         return "empty_task_1"
+    autoapi_log.debug("<<< Exiting should_run()")
     return "empty_task_2"
 
 

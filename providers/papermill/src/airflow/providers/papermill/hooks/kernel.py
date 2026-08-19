@@ -26,6 +26,8 @@ from papermill.utils import merge_kwargs, remove_args
 from traitlets import Unicode
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 JUPYTER_KERNEL_SHELL_PORT = 60316
 JUPYTER_KERNEL_IOPUB_PORT = 60317
@@ -64,11 +66,17 @@ class KernelHook(BaseHook):
 
     def __init__(self, kernel_conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(kernel_conn_id=%s)", kernel_conn_id)
         self.kernel_conn = self.get_connection(kernel_conn_id)
+        logger.debug("__init__(kernel_conn_id=%s): self.kernel_conn → %s", kernel_conn_id, self.kernel_conn)
         register_remote_kernel_engine()
+        logger.debug("<<< Exiting __init__(kernel_conn_id=%s)", kernel_conn_id)
 
     def get_conn(self) -> KernelConnection:
+        logger.debug(">>> Entering get_conn()")
         kernel_connection = KernelConnection()
+        logger.debug("get_conn(): kernel_connection → %s", kernel_connection)
+        logger.debug("get_conn(self=%s): kernel_connection → %s", self, kernel_connection)
         kernel_connection.ip = cast("str", self.kernel_conn.host)
         kernel_connection.shell_port = self.kernel_conn.extra_dejson.get(
             "shell_port", JUPYTER_KERNEL_SHELL_PORT
@@ -84,14 +92,17 @@ class KernelHook(BaseHook):
         )
         kernel_connection.hb_port = self.kernel_conn.extra_dejson.get("hb_port", JUPYTER_KERNEL_HB_PORT)
         kernel_connection.session_key = self.kernel_conn.extra_dejson.get("session_key", "")
+        logger.debug("<<< Exiting get_conn()")
         return kernel_connection
 
 
 def register_remote_kernel_engine():
     """Register ``RemoteKernelEngine`` papermill engine."""
+    logger.debug(">>> Entering register_remote_kernel_engine()")
     from papermill.engines import papermill_engines
 
     papermill_engines.register(REMOTE_KERNEL_ENGINE, RemoteKernelEngine)
+    logger.debug("<<< Exiting register_remote_kernel_engine()")
 
 
 class RemoteKernelManager(AsyncKernelManager):
@@ -101,17 +112,27 @@ class RemoteKernelManager(AsyncKernelManager):
 
     @property
     def has_kernel(self) -> bool:
+        logger.debug(">>> Entering has_kernel()")
+        logger.debug("<<< Exiting has_kernel()")
         return True
 
     async def _async_is_alive(self) -> bool:
+        logger.debug(">>> Entering _async_is_alive()")
+        logger.debug("<<< Exiting _async_is_alive()")
         return True
 
     def shutdown_kernel(self, now: bool = False, restart: bool = False):
+        logger.debug(">>> Entering shutdown_kernel(now=%s,restart=%s)", now, restart)
         pass
+        logger.debug("<<< Exiting shutdown_kernel(now=%s,restart=%s)", now, restart)
 
     def client(self, **kwargs: typing.Any):
         """Create a client configured to connect to our kernel."""
         kernel_client = super().client(**kwargs)
+        logger.debug(">>> Entering client()")
+        logger.debug("client(): kernel_client → %s", kernel_client)
+        logger.debug("client(self=%s): kernel_client → %s", self, kernel_client)
+        logger.info("client(self=%s): config → %s", self, config)
         # load connection info to set session_key
         config = KernelConnectionInfo(
             ip=self.ip,
@@ -124,7 +145,13 @@ class RemoteKernelManager(AsyncKernelManager):
             transport="tcp",
             signature_scheme="hmac-sha256",
         )
+        logger.debug("client(): config → %s", config)
+        logger.debug("client(self=%s): control_port → %s", self, control_port)
+        logger.debug("client(self=%s): shell_port → %s", self, shell_port)
+        logger.debug("client(self=%s): stdin_port → %s", self, stdin_port)
+        logger.debug("client(self=%s): iopub_port → %s", self, iopub_port)
         kernel_client.load_connection_info(config)
+        logger.debug("<<< Exiting client()")
         return kernel_client
 
 

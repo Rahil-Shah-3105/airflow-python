@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from dataclasses import is_dataclass
 from typing import Any
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def is_pydantic_model(cls: Any) -> bool:
@@ -28,9 +30,11 @@ def is_pydantic_model(cls: Any) -> bool:
     Checking is done by attributes as it is significantly faster than
     using isinstance.
     """
+    autoapi_log.debug(">>> Entering is_pydantic_model()")
     # __pydantic_fields__ is always present on Pydantic V2 models and is a dict[str, FieldInfo]
     # __pydantic_validator__ is an internal validator object, always set after model build
     # Check if it is not a dataclass to prevent detecting pydantic dataclasses as pydantic models
+    autoapi_log.debug("<<< Exiting is_pydantic_model()")
     return (
         hasattr(cls, "__pydantic_fields__")
         and hasattr(cls, "__pydantic_validator__")

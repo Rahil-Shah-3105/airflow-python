@@ -26,6 +26,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataOperator(SQLExecuteQueryOperator):
@@ -100,5 +102,9 @@ class TeradataStoredProcedureOperator(BaseOperator):
         self.parameters = parameters
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = TeradataHook(teradata_conn_id=self.teradata_conn_id)
+        logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting execute(context=%s)", context)
+        logger.debug("execute(context=%s): hook → %s", context, hook)
         return hook.callproc(self.procedure, autocommit=True, parameters=self.parameters)

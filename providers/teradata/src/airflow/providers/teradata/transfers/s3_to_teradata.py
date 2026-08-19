@@ -32,6 +32,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class S3ToTeradataOperator(BaseOperator):
@@ -85,23 +87,33 @@ class S3ToTeradataOperator(BaseOperator):
         self.teradata_authorization_name = teradata_authorization_name
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info(
             "transferring data from %s to teradata table %s...", self.s3_source_key, self.teradata_table
         )
 
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
+        logger.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         teradata_hook = TeradataHook(teradata_conn_id=self.teradata_conn_id)
+        logger.debug("execute(self=%s,context=%s): teradata_hook → %s", self, context, teradata_hook)
         credentials_part = "ACCESS_ID= '' ACCESS_KEY= ''"
+        logger.debug("execute(self=%s,context=%s): credentials_part → %s", self, context, credentials_part)
         if not self.public_bucket:
             # Accessing data directly from the S3 bucket and creating permanent table inside the database
             if self.teradata_authorization_name:
                 credentials_part = f"AUTHORIZATION={self.teradata_authorization_name}"
             else:
+                logger.debug("execute(self=%s,context=%s): LOCATION → %s", self, context, LOCATION)
                 credentials = s3_hook.get_credentials()
+                logger.debug("execute(self=%s,context=%s): credentials → %s", self, context, credentials)
                 access_key = credentials.access_key
+                logger.debug("execute(self=%s,context=%s): access_key → %s", self, context, access_key)
                 access_secret = credentials.secret_key
+                logger.debug("execute(self=%s,context=%s): access_secret → %s", self, context, access_secret)
                 credentials_part = f"ACCESS_ID= '{access_key}' ACCESS_KEY= '{access_secret}'"
                 token = credentials.token
+                logger.warning("execute(self=%s,context=%s): token → %s", self, context, token)
+                logger.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
                 if token:
                     credentials_part = credentials_part + f" SESSION_TOKEN = '{token}'"
         sql = dedent(f"""

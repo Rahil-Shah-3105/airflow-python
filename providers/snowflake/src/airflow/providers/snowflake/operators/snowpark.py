@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.common.compat.standard.operators import PythonOperator, get_current_context
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.snowflake.utils.snowpark import inject_session_into_op_kwargs
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnowparkOperator(PythonOperator):
@@ -132,3 +134,4 @@ class SnowparkOperator(PythonOperator):
             return super().execute_callable()
         finally:
             session.close()
+            log.debug("execute_callable(): session → %s", session)

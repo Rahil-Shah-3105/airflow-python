@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AlloyDBBaseOperator(GoogleCloudBaseOperator):
@@ -96,6 +97,10 @@ class AlloyDBBaseOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> AlloyDbHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return AlloyDbHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -142,9 +147,11 @@ class AlloyDBWriteBaseOperator(AlloyDBBaseOperator):
 
         If the `validate_request` parameter is set, then no operation is performed and thus nothing to wait.
         """
+        log.debug(">>> Entering get_operation_result(operation=%s)", operation)
         if self.validate_request:
             # Validation requests are only validated and aren't executed, thus no operation result is expected
             return None
+        log.debug("<<< Exiting get_operation_result(operation=%s)", operation)
         return self.hook.wait_for_operation(timeout=self.timeout, operation=operation)
 
 
@@ -211,6 +218,9 @@ class AlloyDBCreateClusterOperator(AlloyDBWriteBaseOperator):
         self.is_secondary = is_secondary
 
     def _get_cluster(self) -> proto.Message | None:
+        log.debug(">>> Entering _get_cluster()")
+        log.debug("_get_cluster(self=%s): cluster_id → %s", self, cluster_id)
+        log.debug("_get_cluster(self=%s): cluster → %s", self, cluster)
         self.log.info("Checking if the cluster %s exists already...", self.cluster_id)
         try:
             cluster = self.hook.get_cluster(
@@ -218,6 +228,8 @@ class AlloyDBCreateClusterOperator(AlloyDBWriteBaseOperator):
                 location=self.location,
                 project_id=self.project_id,
             )
+            log.debug("_get_cluster(self=%s): location → %s", self, location)
+            log.debug("_get_cluster(self=%s): project_id → %s", self, project_id)
         except NotFound:
             self.log.info("The cluster %s does not exist yet.", self.cluster_id)
         except Exception as ex:
@@ -226,15 +238,18 @@ class AlloyDBCreateClusterOperator(AlloyDBWriteBaseOperator):
             self.log.info("AlloyDB cluster %s already exists.", self.cluster_id)
             result = alloydb_v1.Cluster.to_dict(cluster)
             return result
+        log.debug("<<< Exiting _get_cluster()")
         return None
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "location_id": self.location,
             "cluster_id": self.cluster_id,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context) -> dict | None:
         AlloyDBClusterLink.persist(context=context)
@@ -526,6 +541,9 @@ class AlloyDBCreateInstanceOperator(AlloyDBWriteBaseOperator):
         self.is_secondary = is_secondary
 
     def _get_instance(self) -> proto.Message | None:
+        log.debug(">>> Entering _get_instance()")
+        log.debug("_get_instance(self=%s): cluster_id → %s", self, cluster_id)
+        log.debug("_get_instance(self=%s): instance → %s", self, instance)
         self.log.info("Checking if the instance %s exists already...", self.instance_id)
         try:
             instance = self.hook.get_instance(
@@ -534,6 +552,9 @@ class AlloyDBCreateInstanceOperator(AlloyDBWriteBaseOperator):
                 location=self.location,
                 project_id=self.project_id,
             )
+            log.debug("_get_instance(self=%s): instance_id → %s", self, instance_id)
+            log.debug("_get_instance(self=%s): location → %s", self, location)
+            log.debug("_get_instance(self=%s): project_id → %s", self, project_id)
         except NotFound:
             self.log.info("The instance %s does not exist yet.", self.instance_id)
         except Exception as ex:
@@ -546,6 +567,7 @@ class AlloyDBCreateInstanceOperator(AlloyDBWriteBaseOperator):
             )
             result = alloydb_v1.Instance.to_dict(instance)
             return result
+        log.debug("<<< Exiting _get_instance()")
         return None
 
     @property
@@ -697,6 +719,19 @@ class AlloyDBUpdateInstanceOperator(AlloyDBWriteBaseOperator):
 
         if not self.validate_request:
             self.log.info("AlloyDB instance %s was successfully updated.", self.cluster_id)
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): cluster_id → %s", self, context, cluster_id)
+        log.debug("execute(self=%s,context=%s): instance_id → %s", self, context, instance_id)
+        log.debug("execute(self=%s,context=%s): operation → %s", self, context, operation)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): etag → %s", self, context, etag)
+        log.debug("execute(self=%s,context=%s): request_id → %s", self, context, request_id)
+        log.debug("execute(self=%s,context=%s): validate_only → %s", self, context, validate_only)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result
 
 
@@ -846,6 +881,9 @@ class AlloyDBCreateUserOperator(AlloyDBWriteBaseOperator):
         self.cluster_id = cluster_id
 
     def _get_user(self) -> proto.Message | None:
+        log.debug(">>> Entering _get_user()")
+        log.debug("_get_user(self=%s): user_id → %s", self, user_id)
+        log.debug("_get_user(self=%s): user → %s", self, user)
         self.log.info("Checking if the user %s exists already...", self.user_id)
         try:
             user = self.hook.get_user(
@@ -854,6 +892,9 @@ class AlloyDBCreateUserOperator(AlloyDBWriteBaseOperator):
                 location=self.location,
                 project_id=self.project_id,
             )
+            log.debug("_get_user(self=%s): cluster_id → %s", self, cluster_id)
+            log.debug("_get_user(self=%s): location → %s", self, location)
+            log.debug("_get_user(self=%s): project_id → %s", self, project_id)
         except NotFound:
             self.log.info("The user %s does not exist yet.", self.user_id)
         except Exception as ex:
@@ -866,6 +907,7 @@ class AlloyDBCreateUserOperator(AlloyDBWriteBaseOperator):
             )
             result = alloydb_v1.User.to_dict(user)
             return result
+        log.debug("<<< Exiting _get_user()")
         return None
 
     @property
@@ -1153,6 +1195,9 @@ class AlloyDBCreateBackupOperator(AlloyDBWriteBaseOperator):
         self.backup_configuration = backup_configuration
 
     def _get_backup(self) -> proto.Message | None:
+        log.debug(">>> Entering _get_backup()")
+        log.debug("_get_backup(self=%s): backup_id → %s", self, backup_id)
+        log.debug("_get_backup(self=%s): backup → %s", self, backup)
         self.log.info("Checking if the backup %s exists already...", self.backup_id)
         try:
             backup = self.hook.get_backup(
@@ -1160,6 +1205,8 @@ class AlloyDBCreateBackupOperator(AlloyDBWriteBaseOperator):
                 location=self.location,
                 project_id=self.project_id,
             )
+            log.debug("_get_backup(self=%s): location → %s", self, location)
+            log.debug("_get_backup(self=%s): project_id → %s", self, project_id)
         except NotFound:
             self.log.info("The backup %s does not exist yet.", self.backup_id)
         except Exception as ex:
@@ -1168,6 +1215,7 @@ class AlloyDBCreateBackupOperator(AlloyDBWriteBaseOperator):
             self.log.info("AlloyDB backup %s already exists.", self.backup_id)
             result = alloydb_v1.Backup.to_dict(backup)
             return result
+        log.debug("<<< Exiting _get_backup()")
         return None
 
     @property

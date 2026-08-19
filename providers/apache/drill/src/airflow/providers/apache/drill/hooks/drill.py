@@ -27,6 +27,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from sqlalchemy.engine import Connection
     from sqlalchemy.pool import PoolProxiedConnection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DrillHook(DbApiHook):
@@ -51,8 +53,11 @@ class DrillHook(DbApiHook):
 
     def get_conn(self) -> PoolProxiedConnection:
         """Establish a connection to Drillbit."""
+        logger.debug(">>> Entering get_conn()")
         conn_md = self.get_connection(self.get_conn_id())
+        logger.debug("get_conn(self=%s): conn_md → %s", self, conn_md)
         creds = f"{conn_md.login}:{conn_md.password}@" if conn_md.login else ""
+        logger.debug("get_conn(self=%s): creds → %s", self, creds)
         database_url = (
             f"{conn_md.extra_dejson.get('dialect_driver', 'drill+sadrill')}://{creds}"
             f"{conn_md.host}:{conn_md.port}/"
@@ -61,10 +66,12 @@ class DrillHook(DbApiHook):
         if "?" in database_url:
             raise ValueError("Drill database_url should not contain a '?'")
         engine = create_engine(database_url)
+        logger.debug("get_conn(self=%s): engine → %s", self, engine)
 
         self.log.info(
             "Connected to the Drillbit at %s:%s as user %s", conn_md.host, conn_md.port, conn_md.login
         )
+        logger.debug("<<< Exiting get_conn()")
         return engine.raw_connection()
 
     def get_uri(self) -> str:
@@ -73,18 +80,32 @@ class DrillHook(DbApiHook):
 
         e.g: ``drill://localhost:8047/dfs``
         """
+        logger.debug(">>> Entering get_uri()")
+        logger.debug("get_uri(): storage_plugin → %s", storage_plugin)
+        logger.debug("get_uri(): dialect_driver → %s", dialect_driver)
+        logger.debug("get_uri(): conn_type → %s", conn_type)
+        logger.debug("get_uri(self=%s): conn_type → %s", self, conn_type)
+        logger.debug("get_uri(self=%s): dialect_driver → %s", self, dialect_driver)
+        logger.debug("get_uri(self=%s): storage_plugin → %s", self, storage_plugin)
         conn_md = self.get_connection(self.get_conn_id())
+        logger.debug("get_uri(self=%s): conn_md → %s", self, conn_md)
+        logger.debug("get_uri(): conn_md → %s", conn_md)
         host = conn_md.host or ""
+        logger.info("get_uri(self=%s): host → %s", self, host)
+        logger.debug("get_uri(): host → %s", host)
         if conn_md.port is not None:
             host += f":{conn_md.port}"
         conn_type = conn_md.conn_type or "drill"
         dialect_driver = conn_md.extra_dejson.get("dialect_driver", "drill+sadrill")
+        logger.debug("<<< Exiting get_uri()")
         storage_plugin = conn_md.extra_dejson.get("storage_plugin", "dfs")
         return f"{conn_type}://{host}/{storage_plugin}?dialect_driver={dialect_driver}"
 
     # The superclass DbApiHook's method implementation has a return type `None` and mypy fails saying
     # return type `NotImplementedError` is incompatible with it. Hence, we ignore the mypy error here.
     def set_autocommit(self, conn: Connection, autocommit: bool) -> NoReturn:
+        logger.debug(">>> Entering set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
+        logger.debug("<<< Exiting set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
         raise NotImplementedError("There are no transactions in Drill.")
 
     # The superclass DbApiHook's method implementation has a return type `None` and mypy fails saying

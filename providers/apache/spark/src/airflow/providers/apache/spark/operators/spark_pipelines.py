@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesOperator(BaseOperator):
@@ -126,10 +128,13 @@ class SparkPipelinesOperator(BaseOperator):
         self.hook.submit_pipeline()
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         self.hook.on_kill()
+        logger.debug("<<< Exiting on_kill()")
 
     @cached_property
     def hook(self) -> SparkPipelinesHook:
+        logger.debug(">>> Entering hook()")
         return SparkPipelinesHook(
             pipeline_spec=self.pipeline_spec,
             pipeline_command=self.pipeline_command,

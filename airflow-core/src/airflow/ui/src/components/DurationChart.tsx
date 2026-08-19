@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { TaskInstanceResponse, GridRunsResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { useTimezone } from "src/context/timezone";
 import { getComputedCSSVariableValue } from "src/theme";
 import {
@@ -64,17 +65,22 @@ const CHART_HEIGHT = "280px";
 type RunResponse = GridRunsResponse | TaskInstanceResponse;
 
 const getDuration = (start: string, end: string | null) => {
+logger.debug(`>>> Entering getDuration(start=${start},end=${end})`);
   const startDate = dayjs(start);
   const endDate = end === null ? dayjs() : dayjs(end);
+logger.debug(`getDuration(start=${start},end=${end}): startDate → ${startDate}`);
+logger.debug(`getDuration(start=${start},end=${end}): endDate → ${endDate}`);
 
   if (!startDate.isValid() || !endDate.isValid()) {
     return 0;
   }
 
+logger.debug(`<<< Exiting getDuration(start=${start},end=${end})`);
   return dayjs.duration(endDate.diff(startDate)).asSeconds();
 };
 
 const getQueuedDuration = (entry: RunResponse, kind: "Dag Run" | "Task Instance") => {
+logger.debug(`>>> Entering getQueuedDuration(entry=${entry},kind=${kind})`);
   if (kind === "Dag Run") {
     const run = entry as GridRunsResponse;
 
@@ -85,6 +91,7 @@ const getQueuedDuration = (entry: RunResponse, kind: "Dag Run" | "Task Instance"
 
   const taskInstance = entry as TaskInstanceResponse;
 
+logger.debug(`<<< Exiting getQueuedDuration(entry=${entry},kind=${kind})`);
   return taskInstance.queued_when !== null &&
     taskInstance.start_date !== null &&
     taskInstance.queued_when < taskInstance.start_date
@@ -93,19 +100,24 @@ const getQueuedDuration = (entry: RunResponse, kind: "Dag Run" | "Task Instance"
 };
 
 const getTickLabelFormat = (entries: Array<RunResponse>): string => {
+logger.debug(`>>> Entering getTickLabelFormat(entries=${entries})`);
   if (entries.length < 2) {
     return "HH:mm:ss";
   }
 
   const first = dayjs(entries[0]?.run_after);
+logger.debug(`getTickLabelFormat(entries=${entries}): first → ${first}`);
   const last = dayjs(entries[entries.length - 1]?.run_after);
+logger.debug(`getTickLabelFormat(entries=${entries}): last → ${last}`);
 
   if (!first.isValid() || !last.isValid()) {
     return "MMM DD";
   }
 
   const diffInDays = Math.abs(last.diff(first, "day"));
+logger.debug(`getTickLabelFormat(entries=${entries}): diffInDays → ${diffInDays}`);
 
+logger.debug(`<<< Exiting getTickLabelFormat(entries=${entries})`);
   return diffInDays < 1 ? "HH:mm:ss" : "MMM DD HH:mm";
 };
 
@@ -118,6 +130,7 @@ export const DurationChart = ({
   readonly isAutoRefreshing?: boolean;
   readonly kind: "Dag Run" | "Task Instance";
 }) => {
+logger.debug(`>>> Entering DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind})`);
   const { t: translate } = useTranslation(["components", "common"]);
   const navigate = useNavigate();
   const { selectedTimezone } = useTimezone();
@@ -130,6 +143,7 @@ export const DurationChart = ({
     states.map((state) => `${state}.solid`),
   );
 
+logger.debug(`DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind}): states → ${states}`);
   if (!entries) {
     return undefined;
   }
@@ -147,11 +161,15 @@ export const DurationChart = ({
   const runDurations = entries.map((entry) =>
     entry.start_date === null ? 0 : getDuration(entry.start_date, entry.end_date),
   );
+logger.debug(`DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind}): queuedDurations → ${queuedDurations}`);
   // Bars stack queued under run, so the reference line tracks the same total the
   // reader sees at the top of each bar.
   const totalDurations = runDurations.map((duration, index) => duration + (queuedDurations[index] ?? 0));
+logger.debug(`DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind}): runDurations → ${runDurations}`);
+logger.debug(`DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind}): totalDurations → ${totalDurations}`);
   const medianTotal = median(totalDurations);
 
+logger.debug(`DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind}): medianTotal → ${medianTotal}`);
   const medianAnnotation = {
     borderColor: "grey",
     borderDash: [6, 4],
@@ -167,6 +185,7 @@ export const DurationChart = ({
     value: medianTotal,
   };
 
+logger.debug(`<<< Exiting DurationChart(entries=${entries},isAutoRefreshing=${isAutoRefreshing},kind=${kind})`);
   return (
     <Box>
       <Heading pb={2} size="sm" textAlign="center">

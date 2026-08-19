@@ -43,12 +43,16 @@ if TYPE_CHECKING:
     from requests.adapters import HTTPAdapter
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def _url_from_endpoint(base_url: str | None, endpoint: str | None) -> str:
     """Combine base url with endpoint."""
+    logger.debug(">>> Entering _url_from_endpoint(base_url=%s,endpoint=%s)", base_url, endpoint)
     if base_url and not base_url.endswith("/") and endpoint and not endpoint.startswith("/"):
         return f"{base_url}/{endpoint}"
+    logger.debug("<<< Exiting _url_from_endpoint(base_url=%s,endpoint=%s)", base_url, endpoint)
     return (base_url or "") + (endpoint or "")
 
 
@@ -109,6 +113,7 @@ def _retryable_error_async(exception: BaseException) -> bool:
 
     Most retryable errors are covered by status code >= 500.
     """
+    logger.debug(">>> Entering _retryable_error_async(exception=%s)", exception)
     if not isinstance(exception, ClientResponseError):
         return False
     if exception.status == 429:
@@ -117,6 +122,7 @@ def _retryable_error_async(exception: BaseException) -> bool:
     if exception.status == 413:
         # don't retry for payload Too Large
         return False
+    logger.debug("<<< Exiting _retryable_error_async(exception=%s)", exception)
     return exception.status >= 500
 
 
@@ -178,8 +184,13 @@ class HttpHook(BaseHook):
 
     @property
     def auth_type(self):
+        logger.debug(">>> Entering auth_type()")
+        logger.debug("<<< Exiting auth_type()")
         return self._auth_type or HTTPBasicAuth
 
+    logger.debug(">>> Entering auth_type(v=%s)", v)
+    logger.debug("<<< Exiting auth_type(v=%s)", v)
+    logger.debug("auth_type(self=%s,v=%s): self._auth_type → %s", self, v, self._auth_type)
     @auth_type.setter
     def auth_type(self, v):
         self._auth_type = v
@@ -216,8 +227,14 @@ class HttpHook(BaseHook):
         return session
 
     def _set_base_url(self, connection) -> None:
+        logger.debug(">>> Entering _set_base_url(connection=%s)", connection)
+        logger.debug("_set_base_url(connection=%s): self.base_url → %s", connection, self.base_url)
+        logger.debug("_set_base_url(self=%s,connection=%s): self.base_url → %s", self, connection, self.base_url)
         host = connection.host or self.default_host
+        logger.info("_set_base_url(self=%s,connection=%s): host → %s", self, connection, host)
         schema = connection.schema or "http"
+        logger.debug("_set_base_url(connection=%s): schema → %s", connection, schema)
+        logger.debug("_set_base_url(self=%s,connection=%s): schema → %s", self, connection, schema)
         # RFC 3986 (https://www.rfc-editor.org/rfc/rfc3986.html#page-16)
         if "://" in host:
             self.base_url = host
@@ -226,19 +243,27 @@ class HttpHook(BaseHook):
         if connection.port:
             self.base_url = f"{self.base_url}:{connection.port}"
         parsed = urlparse(self.base_url)
+        logger.debug("_set_base_url(self=%s,connection=%s): parsed → %s", self, connection, parsed)
+        logger.debug("_set_base_url(connection=%s): parsed → %s", connection, parsed)
+        logger.debug("_set_base_url(self=%s,connection=%s): self._base_url_initialized → %s", self, connection, self._base_url_initialized)
         if not parsed.scheme:
             raise ValueError(f"Invalid base URL: Missing scheme in {self.base_url}")
+            logger.debug("<<< Exiting _set_base_url(connection=%s)", connection)
         self._base_url_initialized = True
 
     def _configure_session_from_auth(self, session: Session, connection: Connection) -> Session:
+        logger.debug(">>> Entering _configure_session_from_auth(session=%s,connection=%s)", session, connection)
         session.auth = self._extract_auth(connection)
+        logger.debug("<<< Exiting _configure_session_from_auth(session=%s,connection=%s)", session, connection)
         return session
 
     def _extract_auth(self, connection: Connection) -> Any | None:
+        logger.debug(">>> Entering _extract_auth(connection=%s)", connection)
         if connection.login:
             return self.auth_type(connection.login, connection.password)
         if self._auth_type:
             return self.auth_type()
+        logger.debug("<<< Exiting _extract_auth(connection=%s)", connection)
         return None
 
     def _configure_session_from_extra(
@@ -272,7 +297,10 @@ class HttpHook(BaseHook):
         return session
 
     def _configure_session_from_mount_adapters(self, session: Session) -> Session:
+        logger.debug(">>> Entering _configure_session_from_mount_adapters(session=%s)", session)
         scheme = urlparse(self.base_url).scheme
+        logger.debug("_configure_session_from_mount_adapters(session=%s): scheme → %s", session, scheme)
+        logger.debug("_configure_session_from_mount_adapters(self=%s,session=%s): scheme → %s", self, session, scheme)
         if not scheme:
             raise ValueError(
                 f"Cannot mount adapters: {self.base_url} does not include a valid scheme (http or https)."
@@ -282,6 +310,7 @@ class HttpHook(BaseHook):
         elif self.keep_alive_adapter:
             session.mount("http://", self.keep_alive_adapter)
             session.mount("https://", self.keep_alive_adapter)
+        logger.debug("<<< Exiting _configure_session_from_mount_adapters(session=%s)", session)
         return session
 
     def run(
@@ -332,11 +361,13 @@ class HttpHook(BaseHook):
         :raise AirflowException: If the response contains a status code not
             in the 2xx and 3xx range.
         """
+        logger.debug(">>> Entering check_response(response=%s)", response)
         try:
             response.raise_for_status()
         except HTTPError:
             self.log.error("HTTP error: %s", response.reason)
             self.log.error(response.text)
+            logger.debug("<<< Exiting check_response(response=%s)", response)
             raise AirflowException(str(response.status_code) + ":" + response.reason)
 
     def run_and_check(
@@ -402,9 +433,21 @@ class HttpHook(BaseHook):
             hook.run_with_advanced_retry(endpoint="v1/test", _retry_args=retry_args)
 
         """
+        logger.debug(">>> Entering run_with_advanced_retry(_retry_args=%s)", _retry_args)
+        logger.debug("run_with_advanced_retry(_retry_args=%s): stop → %s", _retry_args, stop)
+        logger.debug("run_with_advanced_retry(_retry_args=%s): retry → %s", _retry_args, retry)
+        logger.debug("run_with_advanced_retry(_retry_args=%s): wait → %s", _retry_args, wait)
+        logger.debug("run_with_advanced_retry(_retry_args=%s): hook → %s", _retry_args, hook)
+        logger.debug("run_with_advanced_retry(self=%s,_retry_args=%s): retry_args → %s", self, _retry_args, retry_args)
+        logger.debug("run_with_advanced_retry(self=%s,_retry_args=%s): stop → %s", self, _retry_args, stop)
+        logger.debug("run_with_advanced_retry(self=%s,_retry_args=%s): retry → %s", self, _retry_args, retry)
+        logger.debug("run_with_advanced_retry(self=%s,_retry_args=%s): hook → %s", self, _retry_args, hook)
+        logger.debug("run_with_advanced_retry(self=%s,_retry_args=%s): wait → %s", self, _retry_args, wait)
         self._retry_obj = tenacity.Retrying(**_retry_args)
+        logger.debug("run_with_advanced_retry(_retry_args=%s): self._retry_obj → %s", _retry_args, self._retry_obj)
 
         # TODO: remove ignore type when https://github.com/jd/tenacity/issues/428 is resolved
+        logger.debug("<<< Exiting run_with_advanced_retry(_retry_args=%s)", _retry_args)
         return self._retry_obj(self.run, *args, **kwargs)
 
     def url_from_endpoint(self, endpoint: str | None) -> str:
@@ -413,12 +456,19 @@ class HttpHook(BaseHook):
         if not self._base_url_initialized and not self.base_url:
             connection = self.get_connection(self.http_conn_id)
             self._set_base_url(connection)
+        logger.debug(">>> Entering url_from_endpoint(endpoint=%s)", endpoint)
+        logger.debug("url_from_endpoint(endpoint=%s): connection → %s", endpoint, connection)
+        logger.debug("url_from_endpoint(self=%s,endpoint=%s): connection → %s", self, endpoint, connection)
+        logger.debug("<<< Exiting url_from_endpoint(endpoint=%s)", endpoint)
         return _url_from_endpoint(base_url=self.base_url, endpoint=endpoint)
 
     def test_connection(self):
         """Test HTTP Connection."""
         try:
+            logger.debug(">>> Entering test_connection()")
             self.run()
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return True, "Connection successfully tested"
         except Exception as e:
             return False, str(e)
@@ -463,30 +513,44 @@ class AsyncHttpSession(LoggingMixin):
 
     @property
     def http_conn_id(self) -> str:
+        logger.debug(">>> Entering http_conn_id()")
+        logger.debug("<<< Exiting http_conn_id()")
         return self._hook.http_conn_id
 
     @property
     def base_url(self) -> str:
+        logger.debug(">>> Entering base_url()")
+        logger.debug("<<< Exiting base_url()")
         return self.config.base_url
 
     @property
     def retry_limit(self) -> int:
+        logger.debug(">>> Entering retry_limit()")
+        logger.debug("<<< Exiting retry_limit()")
         return self._hook.retry_limit
 
     @property
     def retry_delay(self) -> float:
+        logger.debug(">>> Entering retry_delay()")
+        logger.debug("<<< Exiting retry_delay()")
         return self._hook.retry_delay
 
     @property
     def headers(self) -> dict[str, Any] | None:
+        logger.debug(">>> Entering headers()")
+        logger.debug("<<< Exiting headers()")
         return self.config.headers
 
     @property
     def extra_options(self) -> dict[str, Any] | None:
+        logger.debug(">>> Entering extra_options()")
+        logger.debug("<<< Exiting extra_options()")
         return self.config.extra_options
 
     @property
     def auth(self) -> aiohttp.BasicAuth | None:
+        logger.debug(">>> Entering auth()")
+        logger.debug("<<< Exiting auth()")
         return self.config.auth
 
     async def run(
@@ -606,6 +670,7 @@ class HttpAsyncHook(BaseHook):
         raise HttpMethodException(f"Unexpected HTTP Method: {http_method}")
 
     async def config(self) -> SessionConfig:
+        logger.debug(">>> Entering config()")
         if not self._config:
             from airflow.providers.common.compat.connection import get_async_connection
 
@@ -616,9 +681,13 @@ class HttpAsyncHook(BaseHook):
 
             if self.http_conn_id:
                 conn = await get_async_connection(conn_id=self.http_conn_id, hook=self)
+                logger.debug("config(self=%s): conn → %s", self, conn)
 
                 if conn.host and "://" in conn.host:
                     base_url = conn.host
+                    logger.debug("config(self=%s): base_url → %s", self, base_url)
+                    logger.debug("config(): schema → %s", schema)
+                    logger.debug("config(self=%s): schema → %s", self, schema)
                 else:
                     schema = conn.schema or "http"
                     base_url = f"{schema}://{conn.host or ''}"
@@ -626,6 +695,8 @@ class HttpAsyncHook(BaseHook):
                 if conn.port:
                     base_url += f":{conn.port}"
 
+                    logger.debug("config(self=%s): extra_options → %s", self, extra_options)
+                    logger.warning("config(self=%s): auth → %s", self, auth)
                 if conn.login:
                     auth = self.auth_type(conn.login, conn.password)
 
@@ -633,6 +704,7 @@ class HttpAsyncHook(BaseHook):
                     conn_extra_options, extra_options = _process_extra_options_from_connection(
                         conn=conn, extra_options={}
                     )
+                    logger.debug("config(self=%s): headers → %s", self, headers)
                     headers.update(conn_extra_options)
 
             self._config = SessionConfig(
@@ -641,6 +713,7 @@ class HttpAsyncHook(BaseHook):
                 auth=auth,
                 extra_options=extra_options,
             )
+        logger.debug("<<< Exiting config()")
         return self._config
 
     @asynccontextmanager
@@ -653,10 +726,16 @@ class HttpAsyncHook(BaseHook):
         :param method: Optional HTTP method to be used for requests made by the returned session.
             If provided, this value overrides the hook's configured default method.
         """
+        logger.debug(">>> Entering session(method=%s)", method)
+        logger.debug("session(method=%s): config → %s", method, config)
+        logger.debug("session(method=%s): request → %s", method, request)
+        logger.debug("session(self=%s,method=%s): request → %s", self, method, request)
+        logger.info("session(self=%s,method=%s): config → %s", self, method, config)
         async with aiohttp.ClientSession() as session:
             request = self._get_request_func(session=session, method=method)
             config = await self.config()
             yield AsyncHttpSession(hook=self, request=request, config=config, method=method)
+            logger.debug("<<< Exiting session(method=%s)", method)
 
     async def run(
         self,

@@ -29,6 +29,8 @@ import sys
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 CHART_YAML_FILE = AIRFLOW_ROOT_PATH / "chart" / "Chart.yaml"
 
@@ -42,25 +44,31 @@ ARTIFACTHUB_ANNOTATIONS_TO_CHECK = [
 
 def validate_chart_annotations():
     """Validate that chart annotations are valid - e.g. strings that hold yaml are valid yaml"""
+    logger.debug(">>> Entering validate_chart_annotations()")
     errors = []
+    logger.debug("validate_chart_annotations(): errors → %s", errors)
 
     try:
         chart_content = yaml.safe_load(CHART_YAML_FILE.read_text())
+        logger.debug("validate_chart_annotations(): chart_content → %s", chart_content)
     except yaml.YAMLError as e:
         console.print(f"[red]Error parsing Chart.yaml: {e}")
         return False
 
     annotations = chart_content.get("annotations", {})
+    logger.debug("validate_chart_annotations(): annotations → %s", annotations)
 
     for annotation_key in ARTIFACTHUB_ANNOTATIONS_TO_CHECK:
         if annotation_key in annotations:
             annotation_value = annotations[annotation_key]
+            logger.debug("validate_chart_annotations(): annotation_value → %s", annotation_value)
             try:
                 # Try to parse the string value as YAML
                 yaml.safe_load(annotation_value)
                 console.print(f"[green]✓[/] {annotation_key} contains valid YAML")
             except yaml.YAMLError as e:
                 error_msg = f"Invalid YAML in annotation '{annotation_key}': {e}"
+                logger.debug("validate_chart_annotations(): error_msg → %s", error_msg)
                 errors.append(error_msg)
                 console.print(f"[red]✗ {error_msg}[/]")
 
@@ -72,6 +80,7 @@ def validate_chart_annotations():
         return False
 
     console.print("\n[green]All artifacthub.io annotations contain valid YAML![/]")
+    logger.debug("<<< Exiting validate_chart_annotations()")
     return True
 
 

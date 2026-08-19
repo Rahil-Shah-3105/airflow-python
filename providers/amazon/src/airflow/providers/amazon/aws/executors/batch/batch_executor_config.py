@@ -40,23 +40,32 @@ from airflow.providers.amazon.aws.executors.batch.utils import (
 )
 from airflow.providers.amazon.aws.executors.ecs.utils import camelize_dict_keys
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _fetch_templated_kwargs(conf) -> dict[str, str]:
+    log.debug(">>> Entering _fetch_templated_kwargs(conf=%s)", conf)
     submit_job_kwargs_value = conf.get(
         CONFIG_GROUP_NAME, AllBatchConfigKeys.SUBMIT_JOB_KWARGS, fallback=dict()
     )
+    log.debug("_fetch_templated_kwargs(conf=%s): submit_job_kwargs_value → %s", conf, submit_job_kwargs_value)
+    log.debug("<<< Exiting _fetch_templated_kwargs(conf=%s)", conf)
     return json.loads(str(submit_job_kwargs_value))
 
 
 def _fetch_config_values(conf) -> dict[str, str]:
+    log.debug(">>> Entering _fetch_config_values(conf=%s)", conf)
+    log.debug("<<< Exiting _fetch_config_values(conf=%s)", conf)
     return prune_dict(
         {key: conf.get(CONFIG_GROUP_NAME, key, fallback=None) for key in BatchSubmitJobKwargsConfigKeys()}
     )
 
 
 def build_submit_kwargs(conf) -> dict:
+    log.debug(">>> Entering build_submit_kwargs(conf=%s)", conf)
     job_kwargs = _fetch_config_values(conf)
+    log.debug("build_submit_kwargs(conf=%s): job_kwargs → %s", conf, job_kwargs)
     job_kwargs.update(_fetch_templated_kwargs(conf))
 
     if "containerOverrides" not in job_kwargs:
@@ -81,6 +90,8 @@ def build_submit_kwargs(conf) -> dict:
     try:
         json.loads(json.dumps(job_kwargs))
     except JSONDecodeError:
+        log.error("Exception in build_submit_kwargs(conf=%s)", conf, exc_info=True)
         raise ValueError("AWS Batch Executor config values must be JSON serializable.")
 
+    log.debug("<<< Exiting build_submit_kwargs(conf=%s)", conf)
     return job_kwargs

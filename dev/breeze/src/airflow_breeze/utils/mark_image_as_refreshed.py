@@ -24,10 +24,15 @@ from airflow_breeze.utils.path_utils import BUILD_CACHE_PATH
 
 if TYPE_CHECKING:
     from airflow_breeze.params.build_ci_params import BuildCiParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def mark_image_as_rebuilt(ci_image_params: BuildCiParams):
+    logger.debug(">>> Entering mark_image_as_rebuilt(ci_image_params=%s)", ci_image_params)
     ci_image_cache_dir = BUILD_CACHE_PATH / ci_image_params.airflow_branch
+    logger.debug("mark_image_as_rebuilt(ci_image_params=%s): ci_image_cache_dir → %s", ci_image_params, ci_image_cache_dir)
     ci_image_cache_dir.mkdir(parents=True, exist_ok=True)
     touch_cache_file(f"built_{ci_image_params.python}", root_dir=ci_image_cache_dir)
+    logger.debug("<<< Exiting mark_image_as_rebuilt(ci_image_params=%s)", ci_image_params)
     calculate_md5_checksum_for_files(ci_image_params.md5sum_cache_dir, update=True)

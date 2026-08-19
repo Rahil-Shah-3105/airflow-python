@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowException, XComArg
 from airflow.providers.databricks.hooks.databricks import DatabricksHook, RunState
+import logging
+log = logging.getLogger(__name__)
 
 
 def normalise_json_content(content, json_path: str = "json") -> str | bool | list | dict | XComArg:
@@ -36,7 +38,9 @@ def normalise_json_content(content, json_path: str = "json") -> str | bool | lis
     XComArg instances are passed through as-is because they are resolved at runtime
     via template rendering.
     """
+    log.debug(">>> Entering normalise_json_content(content=%s,json_path=%s)", content, json_path)
     normalise = normalise_json_content
+    log.debug("normalise_json_content(content=%s,json_path=%s): normalise → %s", content, json_path, normalise)
     if isinstance(content, XComArg):
         return content
     if isinstance(content, (str, bool)):
@@ -47,6 +51,9 @@ def normalise_json_content(content, json_path: str = "json") -> str | bool | lis
     if isinstance(content, (list, tuple)):
         return [normalise(e, f"{json_path}[{i}]") for i, e in enumerate(content)]
     if isinstance(content, dict):
+        log.debug("<<< Exiting normalise_json_content(content=%s,json_path=%s)", content, json_path)
+        log.debug("normalise_json_content(content=%s,json_path=%s): param_type → %s", content, json_path, param_type)
+        log.debug("normalise_json_content(content=%s,json_path=%s): msg → %s", content, json_path, msg)
         return {k: normalise(v, f"{json_path}[{k}]") for k, v in content.items()}
     param_type = type(content)
     msg = f"Type {param_type} used for parameter {json_path} is not a number or a string"
@@ -111,7 +118,9 @@ def validate_trigger_event(event: dict):
 
     See: :class:`~airflow.providers.databricks.triggers.databricks.DatabricksExecutionTrigger`.
     """
+    log.debug(">>> Entering validate_trigger_event(event=%s)", event)
     keys_to_check = ["run_id", "run_page_url", "run_state", "errors"]
+    log.debug("validate_trigger_event(event=%s): keys_to_check → %s", event, keys_to_check)
     for key in keys_to_check:
         if key not in event:
             raise AirflowException(f"Could not find `{key}` in the event: {event}")
@@ -119,4 +128,6 @@ def validate_trigger_event(event: dict):
     try:
         RunState.from_json(event["run_state"])
     except Exception:
+        log.error("Exception in validate_trigger_event(event=%s)", event, exc_info=True)
+        log.debug("<<< Exiting validate_trigger_event(event=%s)", event)
         raise AirflowException(f"Run state returned by the Trigger is incorrect: {event['run_state']}")

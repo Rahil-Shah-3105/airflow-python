@@ -31,13 +31,16 @@ from airflow.providers.google.cloud.links.base import BASE_LINK, BaseGoogleLink
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.version_compat import BaseOperator
+    log = structlog.get_logger(__name__)
 
 
 def __getattr__(name: str) -> Any:
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     # PEP-562: deprecate module-level variable
     if name == "DATAPROC_JOB_LOG_LINK":
         # TODO: remove DATAPROC_JOB_LOG_LINK alias in the next major release
         # For backward-compatibility, DATAPROC_JOB_LINK was DATAPROC_JOB_LOG_LINK.
+        log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
         warnings.warn(
             (
                 "DATAPROC_JOB_LOG_LINK has been deprecated and will be removed in the next MAJOR release."
@@ -46,6 +49,7 @@ def __getattr__(name: str) -> Any:
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return DATAPROC_JOB_LINK
     raise AttributeError(f"module {__name__} has no attribute {name}")
 
@@ -117,11 +121,13 @@ class DataprocLink(BaseOperatorLink):
         )
 
     def __attrs_post_init__(self):
+        log.debug(">>> Entering __attrs_post_init__()")
         # This link is still used into the selected operators
         # - airflow.providers.google.cloud.operators.dataproc.DataprocJobBaseOperator
         # As soon as we remove reference to this link we might deprecate it by add warning message
         # with `stacklevel=3` below in this method.
         ...
+        log.debug("<<< Exiting __attrs_post_init__()")
 
 
 @attr.s(auto_attribs=True)

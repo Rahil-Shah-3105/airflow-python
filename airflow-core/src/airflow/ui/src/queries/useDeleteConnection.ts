@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,10 +25,13 @@ import { toaster } from "src/components/ui";
 import { createErrorToaster } from "src/utils";
 
 export const useDeleteConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useDeleteConnection(onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation(["admin", "common"]);
+logger.debug(`useDeleteConnection(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -36,9 +40,11 @@ export const useDeleteConnection = ({ onSuccessConfirm }: { onSuccessConfirm: ()
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useConnectionServiceGetConnectionsKey],
     });
@@ -54,8 +60,10 @@ export const useDeleteConnection = ({ onSuccessConfirm }: { onSuccessConfirm: ()
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
+logger.debug(`<<< Exiting useDeleteConnection(onSuccessConfirm=${onSuccessConfirm})`);
   return useConnectionServiceDeleteConnection({
     onError,
     onSuccess,

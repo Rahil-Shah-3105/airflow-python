@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KinesisAnalyticsV2BaseSensor(AwsBaseSensor[KinesisAnalyticsV2Hook]):
@@ -69,9 +71,11 @@ class KinesisAnalyticsV2BaseSensor(AwsBaseSensor[KinesisAnalyticsV2Hook]):
         self.deferrable = deferrable
 
     def poke(self, context: Context, **kwargs) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         status = self.hook.conn.describe_application(ApplicationName=self.application_name)[
             "ApplicationDetail"
         ]["ApplicationStatus"]
+        log.debug("poke(self=%s,context=%s): status → %s", self, context, status)
 
         self.log.info(
             "Poking for AWS Managed Service for Apache Flink application: %s status: %s",
@@ -90,6 +94,7 @@ class KinesisAnalyticsV2BaseSensor(AwsBaseSensor[KinesisAnalyticsV2Hook]):
             )
             return True
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
 
@@ -144,6 +149,8 @@ class KinesisAnalyticsV2StartApplicationCompletedSensor(KinesisAnalyticsV2BaseSe
         self.poke_interval = poke_interval
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=KinesisAnalyticsV2ApplicationOperationCompleteTrigger(
@@ -158,9 +165,15 @@ class KinesisAnalyticsV2StartApplicationCompletedSensor(KinesisAnalyticsV2BaseSe
                 ),
                 method_name="poke",
             )
+            log.debug("execute(self=%s,context=%s): application_name → %s", self, context, application_name)
+            log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+            log.debug("execute(self=%s,context=%s): waiter_name → %s", self, context, waiter_name)
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("execute(context=%s): waiter_name → %s", context, waiter_name)
         else:
             super().execute(context=context)
 
+            log.debug("<<< Exiting execute(context=%s)", context)
 
 class KinesisAnalyticsV2StopApplicationCompletedSensor(KinesisAnalyticsV2BaseSensor):
     """

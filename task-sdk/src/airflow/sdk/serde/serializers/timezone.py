@@ -24,6 +24,7 @@ from airflow.sdk.module_loading import qualname
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 
 serializers = [
@@ -48,9 +49,11 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     0 without the special case), but passing 0 into ``pendulum.timezone`` does
     not give us UTC (but ``+00:00``).
     """
+    log.debug(">>> Entering serialize(o=%s)", o)
     from pendulum.tz.timezone import FixedTimezone
 
     name = qualname(o)
+    log.debug("serialize(o=%s): name → %s", o, name)
 
     if isinstance(o, FixedTimezone):
         if o.offset == 0:
@@ -58,16 +61,19 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
         return o.offset, name, __version__, True
 
     tz_name = _get_tzinfo_name(cast("datetime.tzinfo", o))
+    log.debug("serialize(o=%s): tz_name → %s", o, tz_name)
     if tz_name is not None:
         return tz_name, name, __version__, True
 
     if cast("datetime.tzinfo", o).utcoffset(None) == datetime.timedelta(0):
         return "UTC", qualname(FixedTimezone), __version__, True
 
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return "", "", 0, False
 
 
 def deserialize(cls: type, version: int, data: object) -> Any:
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     from zoneinfo import ZoneInfo
 
     from airflow.sdk._shared.timezones.timezone import parse_timezone
@@ -81,11 +87,13 @@ def deserialize(cls: type, version: int, data: object) -> Any:
     if cls is ZoneInfo and isinstance(data, str):
         return ZoneInfo(data)
 
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return parse_timezone(data)
 
 
 # ported from pendulum.tz.timezone._get_tzinfo_name
 def _get_tzinfo_name(tzinfo: datetime.tzinfo | None) -> str | None:
+    log.debug(">>> Entering _get_tzinfo_name(tzinfo=%s)", tzinfo)
     if tzinfo is None:
         return None
 

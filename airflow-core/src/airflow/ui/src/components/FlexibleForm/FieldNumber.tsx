@@ -19,9 +19,11 @@
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { NumberInputField, NumberInputRoot } from "../ui/NumberInput";
 
 export const FieldNumber = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldNumber(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
   const handleChange = (value: string) => {
@@ -42,6 +44,7 @@ export const FieldNumber = ({ name, namespace = "default", onUpdate }: FlexibleF
     onUpdate(value);
   };
 
+logger.debug(`<<< Exiting FieldNumber(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <NumberInputRoot
       allowMouseWheel

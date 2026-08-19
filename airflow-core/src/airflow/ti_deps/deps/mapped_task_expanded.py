@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MappedTaskIsExpanded(BaseTIDep):
@@ -28,9 +30,11 @@ class MappedTaskIsExpanded(BaseTIDep):
     IS_TASK_DEP = False
 
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if dep_context.ignore_unmapped_tasks:
             return
         if ti.map_index == -1:
             yield self._failing_status(reason="The task has yet to be mapped!")
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
         yield self._passing_status(reason="The task has been mapped")

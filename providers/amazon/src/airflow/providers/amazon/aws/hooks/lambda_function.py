@@ -25,6 +25,8 @@ from typing import Any
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.providers.amazon.aws.utils.suppress import return_on_error
+import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaHook(AwsBaseHook):
@@ -41,8 +43,10 @@ class LambdaHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "lambda"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def invoke_lambda(
         self,
@@ -230,5 +234,8 @@ class LambdaHook(AwsBaseHook):
         :param log_result: base64-encoded string which contain Lambda execution Log.
         :param keep_empty_lines: Whether or not keep empty lines.
         """
+        log.debug(">>> Entering encode_log_result(log_result=%s,keep_empty_lines=%s)", log_result, keep_empty_lines)
         encoded_log_result = base64.b64decode(log_result.encode("ascii")).decode()
+        log.debug("encode_log_result(log_result=%s,keep_empty_lines=%s): encoded_log_result → %s", log_result, keep_empty_lines, encoded_log_result)
+        log.debug("<<< Exiting encode_log_result(log_result=%s,keep_empty_lines=%s)", log_result, keep_empty_lines)
         return [log_row for log_row in encoded_log_result.splitlines() if keep_empty_lines or log_row]

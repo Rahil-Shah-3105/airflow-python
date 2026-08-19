@@ -24,6 +24,7 @@ import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
 import { useParamStore } from "src/queries/useParamStore";
 
 import ReactMarkdown from "../ReactMarkdown";
+const logger = console;
 import { Accordion } from "../ui";
 import { Row } from "./Row";
 import { isRequired } from "./isParamRequired";
@@ -55,6 +56,7 @@ const computeSectionErrors = (
   defaultSection: string,
 ): Map<string, boolean> => {
   const errors = new Map<string, boolean>();
+logger.debug(`>>> Entering computeSectionErrors(params=${params},defaultSection=${defaultSection})`);
 
   Object.values(params).forEach((element) => {
     if (
@@ -65,6 +67,7 @@ const computeSectionErrors = (
     }
   });
 
+logger.debug(`<<< Exiting computeSectionErrors(params=${params},defaultSection=${defaultSection})`);
   return errors;
 };
 
@@ -128,11 +131,14 @@ export const FlexibleForm = ({
   }, [disabled, setDisabled]);
 
   const onUpdate = (_value?: string, error?: unknown) => {
+	logger.debug(`>>> Entering onUpdate(_value=${_value},error=${error})`);
     const newSectionError = computeSectionErrors(params, flexibleFormDefaultSection);
 
+	logger.debug(`onUpdate(_value=${_value},error=${error}): newSectionError → ${newSectionError}`);
     setHasValidationError(Boolean(error));
     setSectionError(newSectionError);
     setError(Boolean(error) || newSectionError.size > 0);
+	logger.debug(`<<< Exiting onUpdate(_value=${_value},error=${error})`);
   };
 
   if (noAccordion) {

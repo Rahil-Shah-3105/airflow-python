@@ -38,6 +38,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerUnifiedStudioNotebookSensor(AwsBaseSensor[SageMakerUnifiedStudioNotebookHook]):
@@ -97,14 +99,21 @@ class SageMakerUnifiedStudioNotebookSensor(AwsBaseSensor[SageMakerUnifiedStudioN
     @property
     def _hook_parameters(self):
         params = super()._hook_parameters
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("_hook_parameters(self=%s): params → %s", self, params)
+        log.debug("_hook_parameters(): params → %s", params)
         if self.endpoint_url:
             params["endpoint_url"] = self.endpoint_url
+        log.debug("<<< Exiting _hook_parameters()")
         return params
 
     # override from base sensor
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.hook.get_notebook_run(self.notebook_run_id, domain_identifier=self.domain_identifier)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         status = response.get("status", "")
+        log.debug("poke(self=%s,context=%s): status → %s", self, context, status)
 
         if status in NOTEBOOK_RUN_SUCCESS_STATES:
             self.log.info("Exiting notebook run %s. State: %s", self.notebook_run_id, status)
@@ -114,10 +123,17 @@ class SageMakerUnifiedStudioNotebookSensor(AwsBaseSensor[SageMakerUnifiedStudioN
             return False
 
         error_message = f"Exiting notebook run {self.notebook_run_id}. State: {status}"
+        log.debug("poke(self=%s,context=%s): error_message → %s", self, context, error_message)
         self.log.info(error_message)
         raise RuntimeError(error_message)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): owning_project_identifier → %s", self, context, owning_project_identifier)
+        log.debug("execute(self=%s,context=%s): domain_identifier → %s", self, context, domain_identifier)
+        log.debug("execute(self=%s,context=%s): notebook_run_id → %s", self, context, notebook_run_id)
+        log.debug("execute(self=%s,context=%s): notebook_identifier → %s", self, context, notebook_identifier)
+        log.debug("execute(self=%s,context=%s): outputs → %s", self, context, outputs)
         # This will invoke poke method in the base sensor
         self.log.info("Polling notebook run %s in domain %s", self.notebook_run_id, self.domain_identifier)
         super().execute(context=context)
@@ -131,4 +147,5 @@ class SageMakerUnifiedStudioNotebookSensor(AwsBaseSensor[SageMakerUnifiedStudioN
         )
         if outputs:
             for key, value in outputs.items():
+                log.debug("<<< Exiting execute(context=%s)", context)
                 context["ti"].xcom_push(key=f"{NOTEBOOK_OUTPUT_KEY_PREFIX}.{key}", value=value)

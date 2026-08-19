@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from cadwyn import VersionBundle
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @functools.cache
@@ -35,8 +36,10 @@ def get_bundle() -> VersionBundle:
     the foreign-language-SDK migration path; a pure-Python worker never builds it. Cached so the
     bundle is constructed once per process.
     """
+    log.debug(">>> Entering get_bundle()")
     from cadwyn import HeadVersion, Version, VersionBundle
 
+    log.debug("<<< Exiting get_bundle()")
     return VersionBundle(
         HeadVersion(),
         Version("2026-06-16"),
@@ -44,8 +47,10 @@ def get_bundle() -> VersionBundle:
 
 
 def __getattr__(name: str) -> Any:
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     # Keep ``from ...versions import bundle`` working for existing callers without forcing the
     # cadwyn import at module load (only resolves the bundle when ``bundle`` is actually accessed).
     if name == "bundle":
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return get_bundle()
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

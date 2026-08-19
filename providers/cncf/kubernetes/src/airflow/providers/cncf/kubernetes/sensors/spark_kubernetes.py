@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SparkKubernetesSensor(BaseSensorOperator):
@@ -75,22 +77,32 @@ class SparkKubernetesSensor(BaseSensorOperator):
 
     @cached_property
     def hook(self) -> KubernetesHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return KubernetesHook(conn_id=self.kubernetes_conn_id)
 
     def _log_driver(self, application_state: str, response: dict) -> None:
+        log.debug(">>> Entering _log_driver(application_state=%s,response=%s)", application_state, response)
         if not self.attach_log:
             return
         status_info = response["status"]
+        log.debug("_log_driver(self=%s,application_state=%s,response=%s): status_info → %s", self, application_state, response, status_info)
         if "driverInfo" not in status_info:
             return
         driver_info = status_info["driverInfo"]
+        log.debug("_log_driver(self=%s,application_state=%s,response=%s): driver_info → %s", self, application_state, response, driver_info)
         if "podName" not in driver_info:
+            log.debug("<<< Exiting _log_driver(application_state=%s,response=%s)", application_state, response)
+            log.debug("_log_driver(self=%s,application_state=%s,response=%s): driver_pod_name → %s", self, application_state, response, driver_pod_name)
+            log.debug("_log_driver(self=%s,application_state=%s,response=%s): namespace → %s", self, application_state, response, namespace)
+            log.debug("_log_driver(self=%s,application_state=%s,response=%s): log_method → %s", self, application_state, response, log_method)
             return
         driver_pod_name = driver_info["podName"]
         namespace = response["metadata"]["namespace"]
         log_method = self.log.error if application_state in self.FAILURE_STATES else self.log.info
         try:
             log = ""
+            log.debug("_log_driver(self=%s,application_state=%s,response=%s): log → %s", self, application_state, response, log)
             for line in self.hook.get_pod_logs(
                 driver_pod_name, namespace=namespace, container=self.container_name
             ):
@@ -106,6 +118,9 @@ class SparkKubernetesSensor(BaseSensorOperator):
             )
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): group → %s", self, context, group)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
         self.log.info("Poking: %s", self.application_name)
 
         response = self.hook.get_custom_object(
@@ -115,10 +130,16 @@ class SparkKubernetesSensor(BaseSensorOperator):
             name=self.application_name,
             namespace=self.namespace,
         )
+        log.debug("poke(self=%s,context=%s): version → %s", self, context, version)
+        log.debug("poke(self=%s,context=%s): plural → %s", self, context, plural)
+        log.debug("poke(self=%s,context=%s): name → %s", self, context, name)
+        log.debug("poke(self=%s,context=%s): namespace → %s", self, context, namespace)
+        log.debug("poke(self=%s,context=%s): application_state → %s", self, context, application_state)
 
         try:
             application_state = response["status"]["applicationState"]["state"]
         except KeyError:
+            log.error("Exception in poke(context=%s)", context, exc_info=True)
             return False
 
         if self.attach_log and application_state in self.FAILURE_STATES + self.SUCCESS_STATES:
@@ -126,9 +147,11 @@ class SparkKubernetesSensor(BaseSensorOperator):
 
         if application_state in self.FAILURE_STATES:
             message = f"Spark application failed with state: {application_state}"
+            log.debug("poke(self=%s,context=%s): message → %s", self, context, message)
             raise AirflowException(message)
         if application_state in self.SUCCESS_STATES:
             self.log.info("Spark application ended successfully")
             return True
         self.log.info("Spark application is still in state: %s", application_state)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False

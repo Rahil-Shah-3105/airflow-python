@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -39,12 +40,16 @@ type Props = {
 };
 
 export const Bar = ({ max, onClick, run, showVersionIndicatorMode }: Props) => {
+logger.debug(`>>> Entering Bar(max=${max},onClick=${onClick},run=${run},showVersionIndicatorMode=${showVersionIndicatorMode})`);
   const { dagId = "", runId } = useParams();
   const [searchParams] = useSearchParams();
+logger.debug(`Bar(max=${max},onClick=${onClick},run=${run},showVersionIndicatorMode=${showVersionIndicatorMode}): dagId → ${dagId}`);
 
   const isSelected = runId === run.run_id;
   const search = searchParams.toString();
 
+logger.debug(`Bar(max=${max},onClick=${onClick},run=${run},showVersionIndicatorMode=${showVersionIndicatorMode}): search → ${search}`);
+logger.debug(`<<< Exiting Bar(max=${max},onClick=${onClick},run=${run},showVersionIndicatorMode=${showVersionIndicatorMode})`);
   return (
     <Box
       bg={isSelected ? "brand.emphasized" : undefined}

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ import { detectLanguage } from "src/utils/detectLanguage";
 import { oneDark, oneLight, SyntaxHighlighter } from "src/utils/syntaxHighlighter";
 
 const RenderedTemplatesContent = () => {
+logger.debug('>>> Entering RenderedTemplatesContent()');
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const { colorMode } = useColorMode();
 
@@ -38,7 +40,9 @@ const RenderedTemplatesContent = () => {
   });
 
   const style = colorMode === "dark" ? oneDark : oneLight;
+logger.debug(`RenderedTemplatesContent(): style → ${style}`);
 
+logger.debug('<<< Exiting RenderedTemplatesContent()');
   return (
     <Box p={2}>
       <Table.Root striped>

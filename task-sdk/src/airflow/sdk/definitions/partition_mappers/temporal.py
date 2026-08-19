@@ -28,11 +28,14 @@ if TYPE_CHECKING:
     from pendulum import FixedTimezone, Timezone
 
     from airflow.sdk.definitions.partition_mappers.window import Window
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _timezone_converter(value: str | Timezone | FixedTimezone) -> Timezone | FixedTimezone:
+    log.debug(">>> Entering _timezone_converter(value=%s)", value)
     if isinstance(value, str):
         return parse_timezone(value)
+    log.debug("<<< Exiting _timezone_converter(value=%s)", value)
     return value
 
 
@@ -53,7 +56,10 @@ class _BaseTemporalMapper(PartitionMapper):
     output_format: str | None = attrs.field(default=None, kw_only=True)
 
     def __attrs_post_init__(self) -> None:
+        log.debug(">>> Entering __attrs_post_init__()")
+        log.debug("__attrs_post_init__(self=%s): self.output_format → %s", self, self.output_format)
         if not self.output_format:
+            log.debug("<<< Exiting __attrs_post_init__()")
             self.output_format = self.default_output_format
 
 
@@ -204,10 +210,14 @@ class FanOutMapper(PartitionMapper):
         same default. Subclasses can extend or override the defaults by
         setting :attr:`default_downstream_mapper_by_window_name` on the subclass.
         """
+        log.debug(">>> Entering _resolve_default_downstream_mapper(window=%s)", window)
         mapper_cls = cls.default_downstream_mapper_by_window_name.get(type(window).__name__)
+        log.debug("_resolve_default_downstream_mapper(cls=%s,window=%s): mapper_cls → %s", cls, window, mapper_cls)
+        log.debug("_resolve_default_downstream_mapper(window=%s): mapper_cls → %s", window, mapper_cls)
         if mapper_cls is None:
             raise ValueError(
                 f"{cls.__name__} has no default downstream_mapper for window type "
                 f"{type(window).__name__}; pass downstream_mapper explicitly."
             )
+        log.debug("<<< Exiting _resolve_default_downstream_mapper(window=%s)", window)
         return mapper_cls()

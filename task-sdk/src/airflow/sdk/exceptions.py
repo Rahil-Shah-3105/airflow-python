@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.asset import AssetNameRef, AssetUniqueKey, AssetUriRef
     from airflow.sdk.execution_time.comms import ErrorResponse
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class AirflowException(Exception):
@@ -76,9 +77,13 @@ class AirflowRuntimeError(Exception):
     """Generic Airflow error raised by runtime functions."""
 
     def __init__(self, error: ErrorResponse):
+        log.debug(">>> Entering __init__(error=%s)", error)
         self.error = error
+        log.debug("__init__(self=%s,error=%s): self.error → %s", self, error, self.error)
         super().__init__(f"{error.error.value}: {error.detail}")
 
+        log.debug(">>> Entering __init__(value=%s)", value)
+        log.debug("<<< Exiting __init__(value=%s)", value)
 
 class AirflowTimetableInvalid(AirflowException):
     """Raise when a DAG has an invalid timetable."""
@@ -115,6 +120,9 @@ class UnmappableXComTypePushed(TypeError):
 
     def __init__(self, value: Any, *values: Any) -> None:
         super().__init__(value, *values)
+        log.debug(">>> Entering __init__(inactive_asset_keys=%s)", inactive_asset_keys)
+        log.debug("<<< Exiting __init__(inactive_asset_keys=%s)", inactive_asset_keys)
+        log.debug("__init__(self=%s,inactive_asset_keys=%s): self.inactive_asset_keys → %s", self, inactive_asset_keys, self.inactive_asset_keys)
 
     def __str__(self) -> str:
         typename = type(self.args[0]).__qualname__
@@ -133,8 +141,12 @@ class _AirflowExecuteWithInactiveAssetExecption(AirflowFailException):
     def __init__(self, inactive_asset_keys: Collection[AssetUniqueKey | AssetNameRef | AssetUriRef]) -> None:
         self.inactive_asset_keys = inactive_asset_keys
 
+    log.debug(">>> Entering __init__(reschedule_date=%s)", reschedule_date)
+    log.debug("<<< Exiting __init__(reschedule_date=%s)", reschedule_date)
+    log.debug("__init__(self=%s,reschedule_date=%s): self.reschedule_date → %s", self, reschedule_date, self.reschedule_date)
     @staticmethod
     def _render_asset_key(key: AssetUniqueKey | AssetNameRef | AssetUriRef) -> str:
+        log.debug(">>> Entering _render_asset_key(key=%s)", key)
         from airflow.sdk.definitions.asset import AssetNameRef, AssetUniqueKey, AssetUriRef
 
         if isinstance(key, AssetUniqueKey):
@@ -143,6 +155,7 @@ class _AirflowExecuteWithInactiveAssetExecption(AirflowFailException):
             return f"Asset.ref(name={key.name!r})"
         if isinstance(key, AssetUriRef):
             return f"Asset.ref(uri={key.uri!r})"
+        log.debug("<<< Exiting _render_asset_key(key=%s)", key)
         return repr(key)  # Should not happen, but let's fails more gracefully in an exception.
 
     def __str__(self) -> str:
@@ -150,6 +163,8 @@ class _AirflowExecuteWithInactiveAssetExecption(AirflowFailException):
 
     @property
     def inactive_assets_message(self) -> str:
+        log.debug(">>> Entering inactive_assets_message()")
+        log.debug("<<< Exiting inactive_assets_message()")
         return ", ".join(self._render_asset_key(key) for key in self.inactive_asset_keys)
 
 
@@ -168,10 +183,14 @@ class AirflowRescheduleException(AirflowException):
 
     def __init__(self, reschedule_date):
         super().__init__()
+        log.debug(">>> Entering __init__(reschedule_date=%s)", reschedule_date)
         self.reschedule_date = reschedule_date
 
     def serialize(self):
         cls = self.__class__
+        log.debug(">>> Entering serialize()")
+        log.debug("serialize(self=%s): cls → %s", self, cls)
+        log.debug("<<< Exiting serialize()")
         return f"{cls.__module__}.{cls.__name__}", (), {"reschedule_date": self.reschedule_date}
 
 
@@ -233,6 +252,8 @@ class TaskDeferred(BaseException):
         )
 
     def __repr__(self) -> str:
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return f"<TaskDeferred trigger={self.trigger} method={self.method_name}>"
 
 
@@ -326,6 +347,9 @@ class DagRunTriggerException(AirflowException):
         self.deferrable = deferrable
         self.note = note
 
+        log.debug(">>> Entering __init__(tasks=%s)", tasks)
+        log.debug("<<< Exiting __init__(tasks=%s)", tasks)
+        log.debug("__init__(self=%s,tasks=%s): self.tasks → %s", self, tasks, self.tasks)
 
 class DownstreamTasksSkipped(AirflowException):
     """
@@ -341,6 +365,11 @@ class DownstreamTasksSkipped(AirflowException):
         super().__init__()
         self.tasks = tasks
 
+        log.debug(">>> Entering __init__(dag_id=%s,task_id=%s,key=%s)", dag_id, task_id, key)
+        log.debug("__init__(dag_id=%s,task_id=%s,key=%s): self.key → %s", dag_id, task_id, key, self.key)
+        log.debug("__init__(self=%s,dag_id=%s,task_id=%s,key=%s): self.dag_id → %s", self, dag_id, task_id, key, self.dag_id)
+        log.debug("__init__(self=%s,dag_id=%s,task_id=%s,key=%s): self.task_id → %s", self, dag_id, task_id, key, self.task_id)
+        log.debug("<<< Exiting __init__(dag_id=%s,task_id=%s,key=%s)", dag_id, task_id, key)
 
 class XComNotFound(AirflowException):
     """Raise when an XCom reference is being resolved against a non-existent XCom."""
@@ -350,8 +379,18 @@ class XComNotFound(AirflowException):
         self.dag_id = dag_id
         self.task_id = task_id
         self.key = key
+        log.debug("__init__(self=%s,dag_id=%s,task_id=%s,key=%s): self.key → %s", self, dag_id, task_id, key, self.key)
+        log.debug(">>> Entering __init__(task_id=%s,existing_group_id=%s,new_group_id=%s)", task_id, existing_group_id, new_group_id)
+        log.debug("<<< Exiting __init__(task_id=%s,existing_group_id=%s,new_group_id=%s)", task_id, existing_group_id, new_group_id)
+        log.debug("__init__(self=%s,task_id=%s,existing_group_id=%s,new_group_id=%s): self.task_id → %s", self, task_id, existing_group_id, new_group_id, self.task_id)
+        log.debug("__init__(self=%s,task_id=%s,existing_group_id=%s,new_group_id=%s): self.existing_group_id → %s", self, task_id, existing_group_id, new_group_id, self.existing_group_id)
+        log.debug("__init__(self=%s,task_id=%s,existing_group_id=%s,new_group_id=%s): self.new_group_id → %s", self, task_id, existing_group_id, new_group_id, self.new_group_id)
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
+        log.debug("__str__(): existing_group → %s", existing_group)
+        log.debug("__str__(self=%s): existing_group → %s", self, existing_group)
+        log.debug("<<< Exiting __str__()")
         return f'XComArg result from {self.task_id} at {self.dag_id} with key="{self.key}" is not found!'
 
     def serialize(self):
@@ -415,8 +454,10 @@ class FailFastDagInvalidTriggerRule(AirflowException):
 
         :meta private:
         """
+        log.debug(">>> Entering check(fail_fast=%s,trigger_rule=%s)", fail_fast, trigger_rule)
         if fail_fast and trigger_rule not in cls._allowed_rules:
             raise cls()
+            log.debug("<<< Exiting check(fail_fast=%s,trigger_rule=%s)", fail_fast, trigger_rule)
 
     def __str__(self) -> str:
         return f"A 'fail_fast' dag can only have {TriggerRule.ALL_SUCCESS} trigger rule"

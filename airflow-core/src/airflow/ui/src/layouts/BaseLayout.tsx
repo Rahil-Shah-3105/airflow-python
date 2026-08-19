@@ -23,6 +23,7 @@ import { Outlet } from "react-router-dom";
 
 import { usePluginServiceGetPlugins } from "openapi/queries";
 import type { ReactAppResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { KeyboardShortcutsModal } from "src/components/KeyboardShortcuts";
 import { ReactPlugin } from "src/pages/ReactPlugin";
 import { useConfig } from "src/queries/useConfig";
@@ -31,9 +32,11 @@ import { DocumentTitleProvider } from "src/utils";
 import { Nav } from "./Nav";
 
 export const BaseLayout = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering BaseLayout(children=${children})`);
   const { i18n } = useTranslation();
   const { data: pluginData } = usePluginServiceGetPlugins();
   const theme = useConfig("theme") as unknown as { icon?: string; icon_dark_mode?: string } | undefined;
+logger.debug(`BaseLayout(children=${children}): theme → ${theme}`);
 
   const baseReactPlugins =
     pluginData?.plugins
@@ -44,9 +47,11 @@ export const BaseLayout = ({ children }: PropsWithChildren) => {
     const html = document.documentElement;
 
     const updateHtml = (language: string) => {
+	logger.debug(`>>> Entering updateHtml(language=${language})`);
       if (language) {
         html.setAttribute("dir", i18n.dir(language));
         html.setAttribute("lang", language);
+		logger.debug(`<<< Exiting updateHtml(language=${language})`);
       }
     };
 
@@ -72,6 +77,7 @@ export const BaseLayout = ({ children }: PropsWithChildren) => {
     const darkModeQuery = globalThis.matchMedia("(prefers-color-scheme: dark)");
 
     const updateFavicon = () => {
+	logger.debug('>>> Entering updateFavicon()');
       const customIcon =
         darkModeQuery.matches && typeof darkIcon === "string" && darkIcon.length > 0 ? darkIcon : lightIcon;
 
@@ -79,6 +85,7 @@ export const BaseLayout = ({ children }: PropsWithChildren) => {
         link.href = customIcon;
 
         const img = new Image();
+		logger.debug(`updateFavicon(): img → ${img}`);
 
         img.addEventListener("error", () => {
           link.href = defaultFavicon;
@@ -86,6 +93,7 @@ export const BaseLayout = ({ children }: PropsWithChildren) => {
         img.src = customIcon;
       } else {
         link.href = defaultFavicon;
+		logger.debug('<<< Exiting updateFavicon()');
       }
     };
 
@@ -98,6 +106,7 @@ export const BaseLayout = ({ children }: PropsWithChildren) => {
     };
   }, [theme?.icon, theme?.icon_dark_mode]);
 
+logger.debug(`<<< Exiting BaseLayout(children=${children})`);
   return (
     <LocaleProvider locale={i18n.language || "en"}>
       <DocumentTitleProvider>

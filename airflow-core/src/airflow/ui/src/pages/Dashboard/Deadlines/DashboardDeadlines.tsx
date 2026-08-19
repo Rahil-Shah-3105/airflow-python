@@ -18,6 +18,7 @@
  */
 import { Box, Flex, Heading } from "@chakra-ui/react";
 import dayjs from "dayjs";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { FiClock } from "react-icons/fi";
 
@@ -34,14 +35,19 @@ type DashboardDeadlinesProps = {
 };
 
 const buildDeadlinesPath = (params: Record<string, string>) => {
+logger.debug(`>>> Entering buildDeadlinesPath(params=${params})`);
   const searchParams = new URLSearchParams(params);
 
+logger.debug(`buildDeadlinesPath(params=${params}): searchParams → ${searchParams}`);
+logger.debug(`<<< Exiting buildDeadlinesPath(params=${params})`);
   return `/deadlines?${searchParams.toString()}`;
 };
 
 export const DashboardDeadlines = ({ endDate, startDate }: DashboardDeadlinesProps) => {
+logger.debug(`>>> Entering DashboardDeadlines(endDate=${endDate},startDate=${startDate})`);
   const { t: translate } = useTranslation("dashboard");
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true });
+logger.debug(`DashboardDeadlines(endDate=${endDate},startDate=${startDate}): refetchInterval → ${refetchInterval}`);
 
   const {
     data: pendingData,
@@ -68,6 +74,7 @@ export const DashboardDeadlines = ({ endDate, startDate }: DashboardDeadlinesPro
     [SearchParamsKeys.MISSED]: "true",
   });
 
+logger.debug(`DashboardDeadlines(endDate=${endDate},startDate=${startDate}): now → ${now}`);
   const hasNoDeadlines =
     !Boolean(pendingError) &&
     !Boolean(missedError) &&
@@ -77,6 +84,7 @@ export const DashboardDeadlines = ({ endDate, startDate }: DashboardDeadlinesPro
     (missedData?.total_entries ?? 0) === 0;
 
   if (hasNoDeadlines) {
+logger.debug(`<<< Exiting DashboardDeadlines(endDate=${endDate},startDate=${startDate})`);
     return undefined;
   }
 

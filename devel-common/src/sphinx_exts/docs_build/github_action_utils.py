@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import os
 from contextlib import contextmanager
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextmanager
@@ -29,9 +31,11 @@ def with_group(title):
     For more information, see:
     https://docs.github.com/en/free-pro-team@latest/actions/reference/workflow-commands-for-github-actions#grouping-log-lines
     """
+    autoapi_log.debug(">>> Entering with_group(title=%s)", title)
     if os.environ.get("GITHUB_ACTIONS", "false") != "true":
         print("#" * 20, title, "#" * 20)
         yield
+        autoapi_log.debug("<<< Exiting with_group(title=%s)", title)
         return
     print(f"::group::{title}")
     print()

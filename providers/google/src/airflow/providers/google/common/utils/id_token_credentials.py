@@ -40,6 +40,7 @@ from google.oauth2 import credentials as oauth2_credentials, service_account
 
 if TYPE_CHECKING:
     import google.auth.transport
+    log = structlog.get_logger(__name__)
 
 # Valid types accepted for file-based credentials.
 # They are taken  from "google.auth._default" and since they are all "protected" and the imports might
@@ -65,17 +66,30 @@ class IDTokenCredentialsAdapter(google_auth_credentials.Credentials):
 
     def __init__(self, credentials: oauth2_credentials.Credentials):
         super().__init__()
+        log.debug(">>> Entering __init__(credentials=<redacted>)")
         self.credentials = credentials
+        log.debug("__init__(self=%s,credentials=<redacted>): self.credentials → %s", self, self.credentials)
         self.token = credentials.id_token
+        log.debug("__init__(self=%s,credentials=<redacted>): self.token → %s", self, self.token)
+        log.debug("__init__(credentials=<redacted>): self.token → <redacted>")
+        log.debug("<<< Exiting __init__(credentials=<redacted>)")
 
     @property
     def expired(self):
+        log.debug(">>> Entering expired()")
+        log.debug("<<< Exiting expired()")
         return self.credentials.expired
 
     def refresh(self, request):
+        log.debug(">>> Entering refresh(request=%s)", request)
+        import time; __log_start = time.time()
         self.credentials.refresh(request)
+        log.debug("refresh(request=%s): self.token → <redacted>", request)
+        log.info("refresh(request)=%s: database operation took %s ms", request, int((time.time() - __log_start) * 1000))
         self.token = self.credentials.id_token
+        log.debug("refresh(self=%s,request=%s): self.token → %s", self, request, self.token)
 
+        log.debug("<<< Exiting refresh(request=%s)", request)
 
 def _load_credentials_from_file(
     filename: str, target_audience: str | None

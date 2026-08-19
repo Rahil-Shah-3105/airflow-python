@@ -33,6 +33,7 @@ import { dependenciesKey, directionKey } from "src/constants/localStorage";
 import { useColorMode } from "src/context/colorMode";
 import { useGroups } from "src/context/groups";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { flattenGraphNodes } from "src/layouts/Details/Grid/utils.ts";
 import { useDependencyGraph } from "src/queries/useDependencyGraph";
 import { useGridTiSummariesStream } from "src/queries/useGridTISummaries.ts";
@@ -50,10 +51,13 @@ import { nodeColor } from "./utils/nodeColor";
 const defaultEdgeOptions = { zIndex: 1 };
 
 export const Graph = () => {
+logger.debug('>>> Entering Graph()');
   const { colorMode = "light" } = useColorMode();
   const { dagId = "", groupId, runId = "", taskId } = useParams();
+logger.debug(`Graph(): colorMode → ${colorMode}`);
 
   const selectedVersion = useSelectedVersion();
+logger.debug(`Graph(): selectedVersion → ${selectedVersion}`);
 
   const { depth, filterRoot, graphFilters, hasActiveFilter, includeDownstream, includeUpstream } =
     useGraphSearchParams();
@@ -88,6 +92,7 @@ export const Graph = () => {
     { enabled: selectedVersion !== undefined },
   );
 
+logger.debug(`Graph(): selectedColor → ${selectedColor}`);
   useEffect(() => {
     const observedGroupIds = flattenGraphNodes(graphData.nodes).allGroupIds;
 
@@ -104,7 +109,9 @@ export const Graph = () => {
   });
 
   const dagDepEdges = dependencies === "all" ? dagDependencies.edges : [];
+logger.debug(`Graph(): dagDepEdges → ${dagDepEdges}`);
   const dagDepNodes = dependencies === "all" ? dagDependencies.nodes : [];
+logger.debug(`Graph(): dagDepNodes → ${dagDepNodes}`);
 
   const layoutEdges = [...graphData.edges, ...dagDepEdges];
   const layoutNodes = dagDepNodes.length
@@ -130,6 +137,8 @@ export const Graph = () => {
     states: dagRun ? [dagRun.state] : undefined,
   });
   const gridTISummaries = runId ? summariesByRunId.get(runId) : undefined;
+logger.debug(`Graph(): layoutOpenGroupIds → ${layoutOpenGroupIds}`);
+logger.debug(`Graph(): gridTISummaries → ${gridTISummaries}`);
 
   // Add task instances to the node data but without having to recalculate how the graph is laid out
   const nodesWithTI = data?.nodes.map((node) => {
@@ -145,6 +154,7 @@ export const Graph = () => {
     };
   });
 
+logger.debug(`Graph(): nodesWithTI → ${nodesWithTI}`);
   const baseFilteredNodes = useGraphFilteredNodes(nodesWithTI, graphFilters);
 
   const { edges, nodes } = useFilteredNodesAndEdges({
@@ -155,8 +165,10 @@ export const Graph = () => {
     taskId,
   });
 
+logger.debug(`Graph(): baseFilteredNodes → ${baseFilteredNodes}`);
   const selectedNodeId = taskId ?? groupId;
 
+logger.debug('<<< Exiting Graph()');
   return (
     <Box height="100%" position="relative" width="100%">
       {isPending ? (

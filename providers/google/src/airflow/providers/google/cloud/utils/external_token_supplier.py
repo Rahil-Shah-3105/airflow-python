@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from google.auth.transport import Request
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+log = structlog.get_logger(__name__)
 
 
 def cache_token_decorator(get_subject_token_method):
@@ -45,7 +46,9 @@ def cache_token_decorator(get_subject_token_method):
     See also:
         https://googleapis.dev/python/google-auth/latest/reference/google.auth.identity_pool.html#google.auth.identity_pool.SubjectTokenSupplier.get_subject_token
     """
+    log.debug(">>> Entering cache_token_decorator(get_subject_token_method=<redacted>)")
     cache = {}
+    log.debug("cache_token_decorator(get_subject_token_method=<redacted>): cache → %s", cache)
 
     @wraps(get_subject_token_method)
     def wrapper(supplier_instance: CacheTokenSupplier, *args, **kwargs) -> str:
@@ -55,9 +58,11 @@ def cache_token_decorator(get_subject_token_method):
         :param supplier_instance: the SubjectTokenSupplier instance whose get_subject_token method is being decorated
         :return: The token string
         """
+        log.debug(">>> Entering wrapper(supplier_instance=%s)", supplier_instance)
         nonlocal cache
 
         cache_key = supplier_instance.get_subject_key()
+        log.debug("wrapper(supplier_instance=%s): cache_key → %s", supplier_instance, cache_key)
         token: dict[str, str | float] = {}
 
         if cache_key not in cache or cache[cache_key]["expiration_time"] < time.monotonic():
@@ -72,12 +77,14 @@ def cache_token_decorator(get_subject_token_method):
                 raise
 
             expiration_time = time.monotonic() + float(expires_in)
+            log.debug("wrapper(supplier_instance=%s): expiration_time → %s", supplier_instance, expiration_time)
             token["access_token"] = access_token
             token["expiration_time"] = expiration_time
             cache[cache_key] = token
 
             supplier_instance.log.info("New OIDC token retrieved, expires in %s seconds.", expires_in)
 
+        log.debug("<<< Exiting wrapper(supplier_instance=%s)", supplier_instance)
         return cache[cache_key]["access_token"]
 
     return wrapper
@@ -96,11 +103,16 @@ class CacheTokenSupplier(LoggingMixin, SubjectTokenSupplier):
 
     def __init__(self):
         super().__init__()
+        log.debug(">>> Entering __init__()")
 
+    log.debug("<<< Exiting __init__()")
     @abc.abstractmethod
     def get_subject_key(self) -> str:
+        log.debug(">>> Entering get_subject_key()")
+        log.debug("get_subject_key(self=%s): cache_key → %s", self, cache_key)
         raise NotImplementedError("")
 
+        log.debug("<<< Exiting get_subject_key()")
 
 class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
     """
@@ -133,6 +145,8 @@ class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
     @cache_token_decorator
     def get_subject_token(self, context: SupplierContext, request: Request) -> tuple[str, int]:
         """Perform Client Credentials Grant flow with IdP and retrieves an OIDC token and expiration time."""
+        log.debug(">>> Entering get_subject_token(context=%s,request=%s)", context, request)
+        log.debug("get_subject_token(self=%s,context=%s,request=%s): response → %s", self, context, request, response)
         self.log.info("Requesting new OIDC token from external IdP.")
         try:
             response = requests.post(
@@ -146,12 +160,14 @@ class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
             )
             response.raise_for_status()
         except requests.HTTPError as e:
+            log.error("Exception in get_subject_token(context=%s,request=%s): %s", context, request, str(e), exc_info=True)
             raise RefreshError(str(e))
         except requests.ConnectionError as e:
             raise RefreshError(str(e))
 
         try:
             response_dict = response.json()
+            log.debug("get_subject_token(self=%s,context=%s,request=%s): response_dict → %s", self, context, request, response_dict)
         except requests.JSONDecodeError:
             raise RefreshError(f"Didn't get a json response from {self.oidc_issuer_url}")
 
@@ -160,6 +176,7 @@ class ClientCredentialsGrantFlowTokenSupplier(CacheTokenSupplier):
             # TODO more information about the error can be provided in the exception by inspecting the response
             raise RefreshError(f"No access token returned from {self.oidc_issuer_url}")
 
+        log.debug("<<< Exiting get_subject_token(context=%s,request=%s)", context, request)
         return response_dict["access_token"], response_dict["expires_in"]
 
     def get_subject_key(self) -> str:

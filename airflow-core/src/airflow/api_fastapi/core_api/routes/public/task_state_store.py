@@ -40,6 +40,8 @@ from airflow.configuration import conf
 from airflow.models.task_state_store import TaskStateStoreModel
 from airflow.models.taskinstance import TaskInstance as TI
 from airflow.state.metastore import _get_db_backend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 task_state_store_router = AirflowRouter(
     tags=["Task State Store"],
@@ -48,6 +50,8 @@ task_state_store_router = AirflowRouter(
 
 
 def _get_scope(dag_id: str, dag_run_id: str, task_id: str, map_index: int) -> TaskScope:
+    autoapi_log.debug(">>> Entering _get_scope(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>)", dag_id, dag_run_id, task_id)
+    autoapi_log.debug("<<< Exiting _get_scope(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>)", dag_id, dag_run_id, task_id)
     return TaskScope(dag_id=dag_id, run_id=dag_run_id, task_id=task_id, map_index=map_index)
 
 
@@ -60,6 +64,10 @@ def _resolve_expires_at(expires_at: datetime | None | Literal["default"]) -> dat
     - ``None``: never expire
     - datetime: use as-is
     """
+    autoapi_log.debug(">>> Entering _resolve_expires_at(expires_at=%s)", expires_at)
+    autoapi_log.debug("_resolve_expires_at(expires_at=%s): detail → %s", expires_at, detail)
+    autoapi_log.debug("_resolve_expires_at(expires_at=%s): days → %s", expires_at, days)
+    autoapi_log.debug("_resolve_expires_at(expires_at=%s): status_code → %s", expires_at, status_code)
     if expires_at == "default":
         days = conf.getint("state_store", "default_retention_days")
         if days < 0:
@@ -69,10 +77,15 @@ def _resolve_expires_at(expires_at: datetime | None | Literal["default"]) -> dat
                 "Set to 0 to disable expiry.",
             )
         return None if days == 0 else datetime.now(tz=timezone.utc) + timedelta(days=days)
+    autoapi_log.debug("<<< Exiting _resolve_expires_at(expires_at=%s)", expires_at)
+    autoapi_log.debug("_require_ti(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>,session=%s): ti_exists → %s", dag_id, dag_run_id, task_id, session, ti_exists)
+    autoapi_log.debug("_require_ti(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>,session=%s): detail → %s", dag_id, dag_run_id, task_id, session, detail)
     return expires_at
 
 
 def _require_ti(dag_id: str, dag_run_id: str, task_id: str, map_index: int, session: SessionDep) -> None:
+    autoapi_log.debug(">>> Entering _require_ti(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>,session=%s)", dag_id, dag_run_id, task_id, session)
+    import time; __log_start = time.time()
     ti_exists = session.scalar(
         select(TI.task_id).where(
             TI.dag_id == dag_id,
@@ -81,12 +94,15 @@ def _require_ti(dag_id: str, dag_run_id: str, task_id: str, map_index: int, sess
             TI.map_index == map_index,
         )
     )
+    autoapi_log.info("_require_ti(dag_id,dag_run_id,task_id,map_index,session)=%s,%s,%s,%s,%s: database operation took %s ms", dag_id, dag_run_id, task_id, map_index, session, int((time.time() - __log_start) * 1000))
     if ti_exists is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Task instance not found for dag_id={dag_id!r}, run_id={dag_run_id!r}, task_id={task_id!r}, map_index={map_index}",
         )
+        autoapi_log.debug("_require_ti(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>,session=%s): status_code → %s", dag_id, dag_run_id, task_id, session, status_code)
 
+        autoapi_log.debug("<<< Exiting _require_ti(dag_id=%s,dag_run_id=%s,task_id=%s,map_index=<redacted>,session=%s)", dag_id, dag_run_id, task_id, session)
 
 @task_state_store_router.get(
     "",

@@ -30,6 +30,8 @@ import re
 import sys
 
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 DB_FILE = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "utils" / "db.py"
 MIGRATION_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "migrations" / "versions"
@@ -44,19 +46,27 @@ EDGE3_MIGRATION_PATH = EDGE3_PROVIDER_SRC_PATH / "airflow" / "providers" / "edge
 
 
 def revision_heads_map(migration_path):
+    logger.debug(">>> Entering revision_heads_map(migration_path=%s)", migration_path)
     rh_map = {}
+    logger.debug("revision_heads_map(migration_path=%s): rh_map → %s", migration_path, rh_map)
     pattern = r'revision = "[a-fA-F0-9]+"'
+    logger.debug("revision_heads_map(migration_path=%s): pattern → %s", migration_path, pattern)
     version_pattern = None
     if migration_path == MIGRATION_PATH:
         version_pattern = r'airflow_version = "\d+\.\d+\.\d+"'
+        logger.debug("revision_heads_map(migration_path=%s): version_pattern → %s", migration_path, version_pattern)
     elif migration_path == FAB_MIGRATION_PATH:
         version_pattern = r'fab_version = "\d+\.\d+\.\d+"'
     elif migration_path == EDGE3_MIGRATION_PATH:
         version_pattern = r'edge3_version = "\d+\.\d+\.\d+"'
     filenames = os.listdir(migration_path)
+    logger.debug("<<< Exiting revision_heads_map(migration_path=%s)", migration_path)
 
     def sorting_key(filen):
+        logger.debug(">>> Entering sorting_key(filen=%s)", filen)
         prefix = filen.split("_")[0]
+        logger.debug("sorting_key(filen=%s): prefix → %s", filen, prefix)
+        logger.debug("<<< Exiting sorting_key(filen=%s)", filen)
         return int(prefix) if prefix.isdigit() else 0
 
     sorted_filenames = sorted(filenames, key=sorting_key)

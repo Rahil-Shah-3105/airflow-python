@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { taskInstanceRoutes } from "src/router";
 
 export const getTaskInstanceLink = (
@@ -41,9 +42,13 @@ export const getTaskInstanceLink = (
 };
 
 export const getRedirectPath = (targetPath: string): string => {
+logger.debug(`>>> Entering getRedirectPath(targetPath=${targetPath})`);
   const baseHref = document.querySelector("head > base")?.getAttribute("href") ?? "";
   const baseUrl = new URL(baseHref, globalThis.location.origin);
+logger.debug(`getRedirectPath(targetPath=${targetPath}): baseHref → ${baseHref}`);
+logger.debug(`getRedirectPath(targetPath=${targetPath}): baseUrl → ${baseUrl}`);
 
+logger.debug(`<<< Exiting getRedirectPath(targetPath=${targetPath})`);
   return new URL(targetPath, baseUrl).pathname;
 };
 
@@ -55,6 +60,7 @@ export const getNextHref = (location: Pick<Location, "hash" | "pathname" | "sear
   `${location.pathname}${location.search}${location.hash}`;
 
 export const getTaskInstanceAdditionalPath = (pathname: string): string => {
+logger.debug(`>>> Entering getTaskInstanceAdditionalPath(pathname=${pathname})`);
   const subRoutes = taskInstanceRoutes.flatMap((route) => {
     if (route.path !== undefined) {
       return [route.path];
@@ -71,6 +77,7 @@ export const getTaskInstanceAdditionalPath = (pathname: string): string => {
   });
   // Look for patterns like /tasks/{taskId}/mapped/{mapIndex}/{sub-route}
   const mappedRegex = /\/tasks\/[^/]+\/mapped\/[^/]+\/(?<subRoute>.+)$/u;
+logger.debug(`getTaskInstanceAdditionalPath(pathname=${pathname}): subRoutes → ${subRoutes}`);
   const mappedMatch = mappedRegex.exec(pathname);
 
   if (mappedMatch?.groups?.subRoute !== undefined) {
@@ -90,6 +97,7 @@ export const getTaskInstanceAdditionalPath = (pathname: string): string => {
     }
   }
 
+logger.debug(`<<< Exiting getTaskInstanceAdditionalPath(pathname=${pathname})`);
   return "";
 };
 

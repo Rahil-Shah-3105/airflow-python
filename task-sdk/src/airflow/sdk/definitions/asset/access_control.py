@@ -17,14 +17,17 @@
 from __future__ import annotations
 
 import attrs
+log = structlog.get_logger(logger_name=__name__)
 
 
 def _validate_teams(instance, attribute, value):
+    log.debug(">>> Entering _validate_teams(instance=%s,attribute=%s,value=%s)", instance, attribute, value)
     if value is None:
         return value
     for entry in value:
         if not isinstance(entry, str) or not entry or entry.isspace():
             raise ValueError(f"Each entry in {attribute.name} must be a non-empty string")
+    log.debug("<<< Exiting _validate_teams(instance=%s,attribute=%s,value=%s)", instance, attribute, value)
     return value
 
 

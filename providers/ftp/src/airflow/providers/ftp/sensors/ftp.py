@@ -27,6 +27,8 @@ from airflow.providers.ftp.hooks.ftp import FTPHook, FTPSHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FTPSensor(BaseSensorOperator):
@@ -58,28 +60,40 @@ class FTPSensor(BaseSensorOperator):
 
     def _create_hook(self) -> FTPHook:
         """Return connection hook."""
+        logger.debug(">>> Entering _create_hook()")
+        logger.debug("<<< Exiting _create_hook()")
         return FTPHook(ftp_conn_id=self.ftp_conn_id)
 
     def _get_error_code(self, e):
         """Extract error code from ftp exception."""
+        logger.debug(">>> Entering _get_error_code(e=%s)", e)
+        logger.debug("_get_error_code(e=%s): code → %s", e, code)
+        logger.debug("_get_error_code(e=%s): matches → %s", e, matches)
+        logger.debug("_get_error_code(self=%s,e=%s): matches → %s", self, e, matches)
+        logger.debug("_get_error_code(self=%s,e=%s): code → %s", self, e, code)
         try:
             matches = self.error_code_pattern.match(str(e))
             code = int(matches.group(0))
         except ValueError:
+            logger.error("Exception in _get_error_code(e=%s)", e, exc_info=True)
             return e
         else:
+            logger.debug("<<< Exiting _get_error_code(e=%s)", e)
             return code
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         with self._create_hook() as hook:
             self.log.info("Poking for %s", self.path)
             try:
                 mod_time = hook.get_mod_time(self.path)
+                logger.debug("poke(self=%s,context=%s): mod_time → %s", self, context, mod_time)
                 self.log.info("Found File %s last modified: %s", self.path, mod_time)
 
             except ftplib.error_perm as e:
                 self.log.error("Ftp error encountered: %s", e)
                 error_code = self._get_error_code(e)
+                logger.debug("poke(self=%s,context=%s): error_code → %s", self, context, error_code)
                 if (error_code != 550) and (
                     self.fail_on_transient_errors or (error_code not in self.transient_errors)
                 ):
@@ -87,6 +101,7 @@ class FTPSensor(BaseSensorOperator):
 
                 return False
 
+            logger.debug("<<< Exiting poke(context=%s)", context)
             return True
 
 

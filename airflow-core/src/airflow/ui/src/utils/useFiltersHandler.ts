@@ -20,6 +20,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import type { FilterValue, DateRangeValue } from "src/components/FilterBar";
+const logger = console;
 import { useFilterConfigs } from "src/constants/filterConfigs";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
@@ -31,6 +32,7 @@ const handleDateRangeChange = (
   rangeValue: DateRangeValue | null,
   config: { endKey?: string; key: string; startKey?: string },
 ) => {
+logger.debug(`>>> Entering handleDateRangeChange(newParams=${newParams},rangeValue=${rangeValue},config=${config})`);
   const { endKey, key, startKey } = config;
 
   newParams.delete(key);
@@ -52,6 +54,7 @@ const handleDateRangeChange = (
     newParams.set(endKey, endDate);
   } else {
     newParams.delete(endKey);
+	logger.debug(`<<< Exiting handleDateRangeChange(newParams=${newParams},rangeValue=${rangeValue},config=${config})`);
   }
 };
 
@@ -102,9 +105,11 @@ export type FilterableSearchParamsKeys =
   | SearchParamsKeys.USER;
 
 export const useFiltersHandler = (searchParamKeys: Array<FilterableSearchParamsKeys>) => {
+logger.debug(`>>> Entering useFiltersHandler(searchParamKeys=${searchParamKeys})`);
   const { getFilterConfig } = useFilterConfigs();
 
   const filterConfigs = searchParamKeys.map((key) => getFilterConfig(key));
+logger.debug(`useFiltersHandler(searchParamKeys=${searchParamKeys}): filterConfigs → ${filterConfigs}`);
   const [searchParams, setSearchParams] = useSearchParams();
   const { setTableURLState, tableURLState } = useTableURLState();
   const { pagination, sorting } = tableURLState;
@@ -147,6 +152,7 @@ export const useFiltersHandler = (searchParamKeys: Array<FilterableSearchParamsK
   });
 
   const handleFiltersChange = (filters: Record<string, FilterValue>) => {
+	logger.debug(`>>> Entering handleFiltersChange(filters=${filters})`);
     setTableURLState({
       cursor: undefined,
       pagination: { ...pagination, pageIndex: 0 },
@@ -173,6 +179,8 @@ export const useFiltersHandler = (searchParamKeys: Array<FilterableSearchParamsK
       newParams.delete(SearchParamsKeys.OFFSET);
       newParams.delete(SearchParamsKeys.CURSOR);
 
+	logger.debug(`<<< Exiting handleFiltersChange(filters=${filters})`);
+logger.debug(`<<< Exiting useFiltersHandler(searchParamKeys=${searchParamKeys})`);
       return newParams;
     });
   };

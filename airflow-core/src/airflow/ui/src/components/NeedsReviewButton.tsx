@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,8 +38,10 @@ const usePendingHitl = ({
   readonly runId?: string;
   readonly taskId?: string;
 }) => {
+logger.debug(`>>> Entering usePendingHitl(dagId=${dagId},runId=${runId},taskId=${taskId})`);
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true, dagId });
 
+logger.debug(`usePendingHitl(dagId=${dagId},runId=${runId},taskId=${taskId}): refetchInterval → ${refetchInterval}`);
   const {
     data: pendingHitlData,
     isError,
@@ -58,6 +61,7 @@ const usePendingHitl = ({
     },
   );
 
+logger.debug(`<<< Exiting usePendingHitl(dagId=${dagId},runId=${runId},taskId=${taskId})`);
   return {
     isError,
     isLoading,
@@ -74,6 +78,7 @@ const useCompletedHitl = ({
   readonly enabled: boolean;
   readonly runId?: string;
 }) => {
+logger.debug(`>>> Entering useCompletedHitl(dagId=${dagId},enabled=${enabled},runId=${runId})`);
   const {
     data: completedHitlData,
     isError,
@@ -91,6 +96,7 @@ const useCompletedHitl = ({
     },
   );
 
+logger.debug(`<<< Exiting useCompletedHitl(dagId=${dagId},enabled=${enabled},runId=${runId})`);
   return { completedHitlData, isError, isLoading };
 };
 
@@ -134,9 +140,12 @@ export const NeedsReviewButton = ({
   readonly runId?: string;
   readonly taskId?: string;
 }) => {
+logger.debug(`>>> Entering NeedsReviewButton(dagId=${dagId},runId=${runId},taskId=${taskId})`);
   const { isLoading, pendingHitlData } = usePendingHitl({ dagId, runId, taskId });
   const hitlTIsCount = pendingHitlData?.total_entries ?? 0;
+logger.debug(`NeedsReviewButton(dagId=${dagId},runId=${runId},taskId=${taskId}): isLoading → ${isLoading}`);
 
+logger.debug(`<<< Exiting NeedsReviewButton(dagId=${dagId},runId=${runId},taskId=${taskId})`);
   return (
     <NeedsReviewButtonCard
       hitlTIsCount={hitlTIsCount}
@@ -153,6 +162,7 @@ export const NeedsReviewButtonWithModal = ({
   readonly dagId?: string;
   readonly runId?: string;
 }) => {
+logger.debug(`>>> Entering NeedsReviewButtonWithModal(dagId=${dagId},runId=${runId})`);
   const { onClose, onOpen, open } = useDisclosure();
   const { onCloseHITLReview } = useHITLReviewModalRouteSync({
     onClose,
@@ -171,6 +181,7 @@ export const NeedsReviewButtonWithModal = ({
   const { t: translate } = useTranslation("hitl");
   const hitlTIsCount = pendingHitlData?.total_entries ?? 0;
 
+logger.debug(`<<< Exiting NeedsReviewButtonWithModal(dagId=${dagId},runId=${runId})`);
   return (
     <>
       <NeedsReviewButtonCard hitlTIsCount={hitlTIsCount} isLoading={isLoading} onClick={onOpen} />

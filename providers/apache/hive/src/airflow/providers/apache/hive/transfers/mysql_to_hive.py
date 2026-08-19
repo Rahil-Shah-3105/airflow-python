@@ -42,6 +42,8 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MySqlToHiveOperator(BaseOperator):
@@ -125,7 +127,9 @@ class MySqlToHiveOperator(BaseOperator):
     @classmethod
     def type_map(cls, mysql_type: int) -> str:
         """Map MySQL type to Hive type."""
+        logger.debug(">>> Entering type_map(mysql_type=%s)", mysql_type)
         types = MySQLdb.constants.FIELD_TYPE
+        logger.debug("type_map(cls=%s,mysql_type=%s): types → %s", cls, mysql_type, types)
         type_map = {
             types.BIT: "INT",
             types.DECIMAL: "DOUBLE",
@@ -140,15 +144,21 @@ class MySqlToHiveOperator(BaseOperator):
             types.YEAR: "INT",
             types.TIMESTAMP: "TIMESTAMP",
         }
+        logger.debug("<<< Exiting type_map(mysql_type=%s)", mysql_type)
         return type_map.get(mysql_type, "STRING")
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         hive = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id, auth=self.hive_auth)
+        logger.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
         mysql = MySqlHook(mysql_conn_id=self.mysql_conn_id)
+        logger.debug("execute(self=%s,context=%s): mysql → %s", self, context, mysql)
         self.log.info("Dumping MySQL query results to local file")
+        logger.error("Exception in execute(context=%s)", context, exc_info=True)
         with NamedTemporaryFile(mode="w", encoding="utf-8") as f:
             with closing(mysql.get_conn()) as conn, closing(conn.cursor()) as cursor:
                 cursor.execute(self.sql)
+                logger.info("execute(context)=%s: query operation took %s ms", context, int((time.time() - __log_start) * 1000))
                 csv_writer = csv.writer(
                     f,
                     delimiter=self.delimiter,
@@ -156,12 +166,19 @@ class MySqlToHiveOperator(BaseOperator):
                     quotechar=self.quotechar if self.quoting != csv.QUOTE_NONE else None,
                     escapechar=self.escapechar,
                 )
+                logger.debug("execute(self=%s,context=%s): csv_writer → %s", self, context, csv_writer)
+                logger.debug("execute(self=%s,context=%s): delimiter → %s", self, context, delimiter)
+                logger.debug("execute(self=%s,context=%s): quoting → %s", self, context, quoting)
+                logger.debug("execute(self=%s,context=%s): escapechar → %s", self, context, escapechar)
+                import time; __log_start = time.time()
                 field_dict = {}
+                logger.debug("execute(self=%s,context=%s): field_dict → %s", self, context, field_dict)
                 if cursor.description is not None:
                     for field in cursor.description:
                         field_dict[field[0]] = self.type_map(field[1])
                 csv_writer.writerows(cursor)  # type: ignore[arg-type]
             f.flush()
+            logger.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
             self.log.info("Loading file into Hive")
             hive.load_file(
                 f.name,

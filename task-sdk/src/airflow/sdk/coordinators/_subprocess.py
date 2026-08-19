@@ -60,18 +60,23 @@ log: FilteringBoundLogger = structlog.get_logger(logger_name="coordinators.subpr
 
 
 def _start_server() -> socket.socket:
+    FilteringBoundLogger.debug(">>> Entering _start_server()")
+    FilteringBoundLogger.debug("_start_server(): server → %s", server)
     server = socket.socket()
     server.bind(("127.0.0.1", 0))
     server.setblocking(True)
     server.listen(1)  # Just need to listen to the child process.
+    FilteringBoundLogger.debug("<<< Exiting _start_server()")
     return server
 
 
 def _socket_address(value: tuple | str) -> tuple[str, int] | None:
+    FilteringBoundLogger.debug(">>> Entering _socket_address(value=%s)", value)
     if not isinstance(value, tuple) or len(value) < 2:
         return None
     host, port = value[:2]
     host = str(host)
+    FilteringBoundLogger.info("_socket_address(value=%s): host → %s", value, host)
     # Canonicalize an IPv4 address that a dual-stack client embeds in IPv6 so it matches
     # the AF_INET supervisor socket's plain-IPv4 address in the ownership check below. A
     # dual-stack JVM's loopback connection is rendered in two different forms depending on
@@ -82,7 +87,9 @@ def _socket_address(value: tuple | str) -> tuple[str, int] | None:
     # "process exited with 1 before connecting".
     try:
         parsed = ipaddress.ip_address(host)
+        FilteringBoundLogger.debug("_socket_address(value=%s): parsed → %s", value, parsed)
     except ValueError:
+        FilteringBoundLogger.error("Exception in _socket_address(value=%s)", value, exc_info=True)
         pass
     else:
         if isinstance(parsed, ipaddress.IPv6Address):
@@ -92,6 +99,7 @@ def _socket_address(value: tuple | str) -> tuple[str, int] | None:
                 # IPv4-compatible IPv6: ::/96 with the IPv4 in the low 32 bits. Exclude
                 # "::" (unspecified) and "::1" (IPv6 loopback), which are not IPv4.
                 host = str(ipaddress.IPv4Address(int(parsed)))
+    FilteringBoundLogger.debug("<<< Exiting _socket_address(value=%s)", value)
     return host, int(port)
 
 
@@ -216,19 +224,32 @@ class PopenTracker(ProcessTracker):
     TimeoutExpired = subprocess.TimeoutExpired
 
     def __init__(self, impl: subprocess.Popen) -> None:
+        FilteringBoundLogger.debug(">>> Entering __init__(impl=%s)", impl)
+        FilteringBoundLogger.debug("__init__(self=%s,impl=%s): self._impl → %s", self, impl, self._impl)
         self._impl = impl
+        FilteringBoundLogger.debug("<<< Exiting __init__(impl=%s)", impl)
 
     @property
     def pid(self) -> int:
+        FilteringBoundLogger.debug(">>> Entering pid()")
+        FilteringBoundLogger.debug("<<< Exiting pid()")
         return self._impl.pid
 
     def send_signal(self, s: signal.Signals) -> None:
+        FilteringBoundLogger.debug(">>> Entering send_signal(s=%s)", s)
         self._impl.send_signal(s)
+        FilteringBoundLogger.debug("<<< Exiting send_signal(s=%s)", s)
 
     def wait(self, timeout: float | None) -> int:
+        FilteringBoundLogger.debug(">>> Entering wait(timeout=%s)", timeout)
+        FilteringBoundLogger.debug("<<< Exiting wait(timeout=%s)", timeout)
         return self._impl.wait(timeout)
 
 
+        FilteringBoundLogger.debug(">>> Entering wait()")
+        FilteringBoundLogger.debug("wait(self=%s): code → %s", self, code)
+        FilteringBoundLogger.debug("wait(): code → %s", code)
+        FilteringBoundLogger.debug("<<< Exiting wait()")
 @attrs.define(kw_only=True)
 class _ResourceTracker:
     """
@@ -245,9 +266,12 @@ class _ResourceTracker:
     tracked: dict[int, socket.socket | subprocess.Popen] = attrs.field(init=False, factory=dict)
 
     def __enter__(self):
+        FilteringBoundLogger.debug(">>> Entering __enter__()")
+        FilteringBoundLogger.debug("<<< Exiting __enter__()")
         return self
 
     def __exit__(self, *exc_info):
+        FilteringBoundLogger.debug(">>> Entering __exit__()")
         for o in self.tracked.values():
             match o:
                 case socket.socket():
@@ -257,15 +281,21 @@ class _ResourceTracker:
                     try:
                         o.wait(self.timeout)
                     except subprocess.TimeoutExpired:
+                        FilteringBoundLogger.error("Exception in __exit__()", exc_info=True)
                         o.kill()
+                        FilteringBoundLogger.debug("<<< Exiting __exit__()")
 
     def track(self, *objects: Tracked) -> tuple[Tracked, ...]:
+        FilteringBoundLogger.debug(">>> Entering track()")
         self.tracked.update((id(o), o) for o in objects)
+        FilteringBoundLogger.debug("<<< Exiting track()")
         return objects
 
     def untrack(self, *objects: Tracked) -> tuple[Tracked, ...]:
+        FilteringBoundLogger.debug(">>> Entering untrack()")
         for o in objects:
             self.tracked.pop(id(o), None)
+        FilteringBoundLogger.debug("<<< Exiting untrack()")
         return objects
 
 
@@ -400,6 +430,8 @@ class SubprocessCoordinator(BaseCoordinator):
         migration; messages are then exchanged at the runtime's native wire
         format.
         """
+        FilteringBoundLogger.debug(">>> Entering _build_execute_task_command(what=%s)", what)
+        FilteringBoundLogger.debug("<<< Exiting _build_execute_task_command(what=%s)", what)
         raise NotImplementedError
 
     def execute_task(

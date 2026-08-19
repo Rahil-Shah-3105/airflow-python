@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "8e1c784a4fc7"
@@ -40,11 +42,17 @@ airflow_version = "2.9.0"
 
 def upgrade():
     """Apply Adding max_consecutive_failed_dag_runs column to dag_model table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("max_consecutive_failed_dag_runs", sa.Integer()))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Adding max_consecutive_failed_dag_runs column to dag_model table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("max_consecutive_failed_dag_runs")

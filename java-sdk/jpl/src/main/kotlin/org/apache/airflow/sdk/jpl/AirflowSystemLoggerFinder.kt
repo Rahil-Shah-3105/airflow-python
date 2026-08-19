@@ -34,6 +34,9 @@ import java.util.ResourceBundle
 class AirflowSystemLoggerFinder : System.LoggerFinder() {
   override fun getLogger(
     name: String,
+	Logger.debug(">>> Entering getLogger(name={},module={})", name, module)
+	Logger.error("Exception in getLogger(name={},module={}): {}", name, module, e.message, e)
+	Logger.debug("<<< Exiting getLogger(name={},module={})", name, module)
     module: Module,
   ): System.Logger = AirflowSystemLogger(name)
 }
@@ -42,6 +45,7 @@ internal class AirflowSystemLogger(
   private val name: String,
 ) : System.Logger {
   override fun getName(): String = name
+Logger.error("Exception in getLogger(name={},module={}): {}", name, module, e.message, e)
 
   override fun isLoggable(level: System.Logger.Level): Boolean =
     level != System.Logger.Level.OFF && Log.isEnabledForLevel(level.convert(), name)
@@ -52,10 +56,15 @@ internal class AirflowSystemLogger(
     msg: String?,
     thrown: Throwable?,
   ) {
+	Logger.debug(">>> Entering log(level={},bundle={},msg={},thrown={})", level, bundle, msg, thrown)
     if (!isLoggable(level)) return
+	Logger.debug(">>> Entering getName()")
     Log.send(level.convert(), name, bundle.resolve(msg)) {
+	Logger.debug(">>> Entering isLoggable(level={})", level)
       thrown?.let { put("exception", it.stackTraceToString()) }
+	Logger.debug("<<< Exiting isLoggable(level={})", level)
     }
+	Logger.debug("<<< Exiting log(level={},bundle={},msg={},thrown={})", level, bundle, msg, thrown)
   }
 
   override fun log(
@@ -69,6 +78,7 @@ internal class AirflowSystemLogger(
     var message = bundle.resolve(format)
 
     fun renderEvent(): Pair<String, Map<String, Any?>> {
+	Logger.debug(">>> Entering renderEvent()")
       if (params.isNullOrEmpty()) return message to emptyMap()
       val arguments =
         buildMap {
@@ -76,11 +86,13 @@ internal class AirflowSystemLogger(
             try {
               MessageFormat.format(message, *params)
             } catch (e: IllegalArgumentException) {
+			Logger.error("Exception in renderEvent(): {}", e.message, e)
               params.forEachIndexed { i, v -> put(i.toString(), v) }
               put("exception", e.stackTraceToString())
               message
             }
         }
+	Logger.debug("<<< Exiting renderEvent()")
       return message to arguments
     }
 
@@ -91,11 +103,13 @@ internal class AirflowSystemLogger(
 
 private fun System.Logger.Level.convert(): Level =
   when (this) {
+	Logger.debug(">>> Entering convert()")
     System.Logger.Level.OFF, System.Logger.Level.ERROR -> Level.ERROR
     System.Logger.Level.WARNING -> Level.WARNING
     System.Logger.Level.INFO -> Level.INFO
     System.Logger.Level.DEBUG -> Level.DEBUG
     System.Logger.Level.TRACE, System.Logger.Level.ALL -> Level.NOTSET
+	Logger.debug("<<< Exiting convert()")
   }
 
 private fun ResourceBundle?.resolve(key: String?): String {

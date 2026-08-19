@@ -30,6 +30,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.environment_check import is_ci_environment
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Pattern to match Airflow release versions (e.g., "3.0.5")
 RELEASE_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
@@ -39,12 +41,14 @@ SVN_NUM_TRIES = 3
 
 
 def clone_asf_repo(working_dir, svn_dev_repo):
+    logger.debug(">>> Entering clone_asf_repo(working_dir=%s,svn_dev_repo=%s)", working_dir, svn_dev_repo)
 
     if is_ci_environment():
         console_print("[info]Running in CI environment - simulating SVN checkout")
         # Create empty directory structure to simulate svn checkout (override dry-run if specified)
         run_command(["mkdir", "-p", svn_dev_repo], check=True, dry_run_override=False)
         console_print("[success]Simulated ASF repo checkout in CI")
+        logger.debug("<<< Exiting clone_asf_repo(working_dir=%s,svn_dev_repo=%s)", working_dir, svn_dev_repo)
         return
 
     if confirm_action("Clone ASF repo?"):
@@ -53,6 +57,7 @@ def clone_asf_repo(working_dir, svn_dev_repo):
         # SVN checkout with retries
         for attempt in range(SVN_NUM_TRIES):
             try:
+                logger.debug("clone_asf_repo(working_dir=%s,svn_dev_repo=%s): check → %s", working_dir, svn_dev_repo, check)
                 run_command(
                     [
                         "svn",
@@ -72,8 +77,12 @@ def clone_asf_repo(working_dir, svn_dev_repo):
                 )
                 time.sleep(5)
 
+                import time; __log_start = time.time()
         dev_dir = f"{working_dir}/asf-dist/dev/airflow"
+        logger.debug("clone_asf_repo(working_dir=%s,svn_dev_repo=%s): dev_dir → %s", working_dir, svn_dev_repo, dev_dir)
         release_dir = f"{working_dir}/asf-dist/release/airflow"
+        logger.debug("clone_asf_repo(working_dir=%s,svn_dev_repo=%s): release_dir → %s", working_dir, svn_dev_repo, release_dir)
+        logger.info("clone_asf_repo(working_dir,svn_dev_repo)=%s,%s: update operation took %s ms", working_dir, svn_dev_repo, int((time.time() - __log_start) * 1000))
         run_command(["svn", "update", "--set-depth", "infinity", dev_dir], check=True)
         run_command(["svn", "update", "--set-depth", "infinity", release_dir], check=True)
 
@@ -87,14 +96,20 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
     :param component: Component name ("airflow" or "task-sdk")
     :return: The latest release candidate string (e.g., "3.0.5rc3") or None if not found
     """
+    logger.debug(">>> Entering find_latest_release_candidate(version=%s,svn_dev_repo=%s,component=%s,svn_simulation_repo=%s)", version, svn_dev_repo, component, svn_simulation_repo)
     if is_ci_environment():
+        logger.debug("<<< Exiting find_latest_release_candidate(version=%s,svn_dev_repo=%s,component=%s,svn_simulation_repo=%s)", version, svn_dev_repo, component, svn_simulation_repo)
 
         def create_simulation_dir(candidate_dir_to_create):
+            logger.debug(">>> Entering create_simulation_dir(candidate_dir_to_create=%s)", candidate_dir_to_create)
             svn_dev_component_dir = (
                 f"{svn_simulation_repo}/{candidate_dir_to_create}"
                 if component == "airflow"
                 else f"{svn_simulation_repo}/task-sdk/{candidate_dir_to_create}"
             )
+            logger.debug("create_simulation_dir(candidate_dir_to_create=%s): svn_dev_component_dir → %s", candidate_dir_to_create, svn_dev_component_dir)
+            logger.debug("create_simulation_dir(candidate_dir_to_create=%s): dry_run_override → %s", candidate_dir_to_create, dry_run_override)
+            logger.debug("create_simulation_dir(candidate_dir_to_create=%s): check → %s", candidate_dir_to_create, check)
             print(f"Creating simulation directory: {svn_dev_component_dir}")
             print(f"candidate_dir_to_create: {candidate_dir_to_create}")
             run_command(
@@ -102,6 +117,7 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
                 check=True,
                 dry_run_override=False,
             )
+            logger.debug("<<< Exiting create_simulation_dir(candidate_dir_to_create=%s)", candidate_dir_to_create)
 
         console_print("[info]Running in CI environment - simulating SVN find latest release candidate")
         airflow_simulate_release_candidate = ["3.1.7rc1", "3.1.7rc2", "3.1.7rc3"]
@@ -150,6 +166,7 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
 
 
 def create_version_dir(version, task_sdk_version=None):
+    logger.debug(">>> Entering create_version_dir(version=%s,task_sdk_version=%s)", version, task_sdk_version)
     if confirm_action(f"Create SVN version directory for Airflow {version}?"):
         run_command(["svn", "mkdir", f"{version}"], check=True)
         console_print(f"Airflow {version} directory created")
@@ -157,6 +174,7 @@ def create_version_dir(version, task_sdk_version=None):
     if task_sdk_version and confirm_action(f"Create SVN version directory for Task SDK {task_sdk_version}?"):
         run_command(["svn", "mkdir", f"task-sdk/{task_sdk_version}"], check=True)
         console_print(f"Task SDK {task_sdk_version} directory created")
+        logger.debug("<<< Exiting create_version_dir(version=%s,task_sdk_version=%s)", version, task_sdk_version)
 
 
 def copy_artifacts_to_svn(rc, task_sdk_rc, svn_dev_repo, svn_release_repo):
@@ -207,19 +225,24 @@ def copy_artifacts_to_svn(rc, task_sdk_rc, svn_dev_repo, svn_release_repo):
 
 
 def commit_release(version, task_sdk_version, rc, task_sdk_rc, svn_release_repo):
+    logger.debug(">>> Entering commit_release(version=%s,task_sdk_version=%s,rc=%s,task_sdk_rc=%s,svn_release_repo=%s)", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo)
     commit_message = f"Release Airflow {version} from {rc}"
+    logger.debug("commit_release(version=%s,task_sdk_version=%s,rc=%s,task_sdk_rc=%s,svn_release_repo=%s): commit_message → %s", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo, commit_message)
     if task_sdk_version and task_sdk_rc:
         commit_message += f" & Task SDK {task_sdk_version} from {task_sdk_rc}"
 
     if confirm_action("Commit release to SVN?"):
         # Need to commit from parent directory to include both airflow and task-sdk if applicable
         current_dir = os.getcwd()
+        logger.debug("commit_release(version=%s,task_sdk_version=%s,rc=%s,task_sdk_rc=%s,svn_release_repo=%s): current_dir → %s", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo, current_dir)
+        logger.debug("commit_release(version=%s,task_sdk_version=%s,rc=%s,task_sdk_rc=%s,svn_release_repo=%s): check → %s", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo, check)
         os.chdir(svn_release_repo)
         run_command(
             ["svn", "commit", "-m", commit_message],
             check=True,
         )
         os.chdir(current_dir)
+        logger.debug("<<< Exiting commit_release(version=%s,task_sdk_version=%s,rc=%s,task_sdk_rc=%s,svn_release_repo=%s)", version, task_sdk_version, rc, task_sdk_rc, svn_release_repo)
 
 
 def remove_old_release(version, task_sdk_version, svn_release_repo):
@@ -230,16 +253,21 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
     :param task_sdk_version: Current Task SDK release version to keep (if any)
     :param svn_release_repo: Path to the SVN release repository
     """
+    logger.debug(">>> Entering remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s)", version, task_sdk_version, svn_release_repo)
     if not confirm_action("Do you want to look for old releases to remove?"):
+        logger.debug("<<< Exiting remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s)", version, task_sdk_version, svn_release_repo)
         return
 
     # Save current directory
     current_dir = os.getcwd()
+    logger.debug("remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s): current_dir → %s", version, task_sdk_version, svn_release_repo, current_dir)
     os.chdir(svn_release_repo)
 
     # Initialize lists for old releases
     old_airflow_releases = []
+    logger.debug("remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s): old_airflow_releases → %s", version, task_sdk_version, svn_release_repo, old_airflow_releases)
     old_task_sdk_releases = []
+    logger.debug("remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s): old_task_sdk_releases → %s", version, task_sdk_version, svn_release_repo, old_task_sdk_releases)
 
     # Remove old Airflow releases
     for entry in os.scandir():
@@ -259,6 +287,7 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
             console_print(f"Removing old release {old_release}")
             if confirm_action(f"Remove old release {old_release}?"):
                 run_command(["svn", "rm", old_release], check=True)
+                logger.debug("remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s): check → %s", version, task_sdk_version, svn_release_repo, check)
                 run_command(
                     ["svn", "commit", "-m", f"Remove old release: {old_release}"],
                     check=True,
@@ -267,6 +296,7 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
     # Remove old Task SDK releases
     if task_sdk_version:
         task_sdk_dir = os.path.join(svn_release_repo, "task-sdk")
+        logger.debug("remove_old_release(version=%s,task_sdk_version=%s,svn_release_repo=%s): task_sdk_dir → %s", version, task_sdk_version, svn_release_repo, task_sdk_dir)
         if os.path.exists(task_sdk_dir):
             for entry in os.scandir(task_sdk_dir):
                 if entry.name == task_sdk_version:
@@ -297,11 +327,15 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
 
 
 def verify_pypi_package(version):
+    logger.debug(">>> Entering verify_pypi_package(version=%s)", version)
     if confirm_action("Verify PyPI package?"):
         run_command(["twine", "check", "*.whl", f"*{version}.tar.gz"], check=True)
+        logger.debug("<<< Exiting verify_pypi_package(version=%s)", version)
 
 
 def upload_to_pypi(version, task_sdk_version=None):
+    logger.debug(">>> Entering upload_to_pypi(version=%s,task_sdk_version=%s)", version, task_sdk_version)
+    logger.debug("upload_to_pypi(version=%s,task_sdk_version=%s): check → %s", version, task_sdk_version, check)
     if confirm_action("Upload Airflow packages to PyPI?"):
         run_command(
             [
@@ -341,20 +375,26 @@ def upload_to_pypi(version, task_sdk_version=None):
             "Verify that the Task SDK package is available at: "
             "https://pypi.python.org/pypi/apache-airflow-task-sdk"
         )
+        logger.debug("<<< Exiting upload_to_pypi(version=%s,task_sdk_version=%s)", version, task_sdk_version)
 
 
 def get_constraints_branch_for_version(version: str) -> str:
+    logger.debug(">>> Entering get_constraints_branch_for_version(version=%s)", version)
     major, minor = version.split(".")[:2]
+    logger.debug("<<< Exiting get_constraints_branch_for_version(version=%s)", version)
     return f"constraints-{major}-{minor}"
 
 
 def retag_constraints(release_candidate, version):
+    logger.debug(">>> Entering retag_constraints(release_candidate=%s,version=%s)", release_candidate, version)
     # By default the final ``constraints-<version>`` tag is created from the RC constraints tag.
     # If the constraints were refreshed after the last RC (e.g. to pick up newly released
     # providers - see dev/MANUALLY_GENERATING_IMAGE_CACHE_AND_CONSTRAINTS.md) the tip of the
     # ``constraints-X-Y`` branch is newer than the RC tag and should be tagged instead.
     constraints_branch = get_constraints_branch_for_version(version)
+    logger.debug("retag_constraints(release_candidate=%s,version=%s): constraints_branch → %s", release_candidate, version, constraints_branch)
     source_ref = f"constraints-{release_candidate}"
+    logger.debug("retag_constraints(release_candidate=%s,version=%s): source_ref → %s", release_candidate, version, source_ref)
     if confirm_action(
         f"Base the final constraints on the latest '{constraints_branch}' branch tip instead of the "
         f"'{source_ref}' tag? Choose yes if you refreshed constraints after {release_candidate}."
@@ -362,6 +402,7 @@ def retag_constraints(release_candidate, version):
         run_command(["git", "fetch", "origin", constraints_branch], check=True)
         source_ref = f"origin/{constraints_branch}"
     if confirm_action(f"Retag constraints from {source_ref} as {version}?"):
+        logger.debug("retag_constraints(release_candidate=%s,version=%s): check → %s", release_candidate, version, check)
         run_command(
             ["git", "checkout", source_ref],
             check=True,
@@ -382,11 +423,14 @@ def retag_constraints(release_candidate, version):
             ["git", "push", "origin", "tag", f"constraints-{version}"],
             check=True,
         )
+        logger.debug("<<< Exiting retag_constraints(release_candidate=%s,version=%s)", release_candidate, version)
 
 
 def tag_and_push_latest_constraint(version):
+    logger.debug(">>> Entering tag_and_push_latest_constraint(version=%s)", version)
     console_print("In case you release 'latest stable' version, also update 'latest' constraints")
     if confirm_action("Tag latest constraint?"):
+        logger.debug("tag_and_push_latest_constraint(version=%s): check → %s", version, check)
         run_command(
             [
                 "git",
@@ -404,9 +448,11 @@ def tag_and_push_latest_constraint(version):
             ["git", "push", "origin", "tag", "-f", "constraints-latest"],
             check=True,
         )
+        logger.debug("<<< Exiting tag_and_push_latest_constraint(version=%s)", version)
 
 
 def push_tag_for_final_version(version, release_candidate, task_sdk_version=None, task_sdk_rc=None):
+    logger.debug(">>> Entering push_tag_for_final_version(version=%s,release_candidate=%s,task_sdk_version=%s,task_sdk_rc=%s)", version, release_candidate, task_sdk_version, task_sdk_rc)
     if confirm_action(f"Push Airflow tag for final version {version}?"):
         console_print(
             """
@@ -418,6 +464,7 @@ def push_tag_for_final_version(version, release_candidate, task_sdk_version=None
         confirm_action(f"Confirm that {version} is pushed to PyPI(not PyPI test). Is it pushed?", abort=True)
 
         run_command(["git", "checkout", f"{release_candidate}"], check=True)
+        logger.debug("push_tag_for_final_version(version=%s,release_candidate=%s,task_sdk_version=%s,task_sdk_rc=%s): check → %s", version, release_candidate, task_sdk_version, task_sdk_rc, check)
         run_command(
             ["git", "tag", "-s", f"{version}", "-m", f"Apache Airflow {version}"],
             check=True,
@@ -445,6 +492,7 @@ def push_tag_for_final_version(version, release_candidate, task_sdk_version=None
             check=True,
         )
         run_command(["git", "push", "origin", "tag", f"task-sdk/{task_sdk_version}"], check=True)
+        logger.debug("<<< Exiting push_tag_for_final_version(version=%s,release_candidate=%s,task_sdk_version=%s,task_sdk_rc=%s)", version, release_candidate, task_sdk_version, task_sdk_rc)
 
 
 @release_management_group.command(
@@ -460,11 +508,13 @@ def push_tag_for_final_version(version, release_candidate, task_sdk_version=None
 @option_dry_run
 @option_verbose
 def airflow_release(version, task_sdk_version):
+    logger.debug(">>> Entering airflow_release(version=%s,task_sdk_version=%s)", version, task_sdk_version)
     if "rc" in version:
         exit("Version must not contain 'rc' - use the final version (e.g., 3.0.5)")
 
     os.chdir(AIRFLOW_ROOT_PATH)
     airflow_repo_root = os.getcwd()
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): airflow_repo_root → %s", version, task_sdk_version, airflow_repo_root)
     console_print()
     console_print("Airflow Release Version:", version)
     if task_sdk_version:
@@ -481,14 +531,19 @@ def airflow_release(version, task_sdk_version):
     # Clone the asf repo
     os.chdir("..")
     working_dir = os.getcwd()
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): working_dir → %s", version, task_sdk_version, working_dir)
     svn_dev_repo = f"{working_dir}/asf-dist/dev/airflow"
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): svn_dev_repo → %s", version, task_sdk_version, svn_dev_repo)
     clone_asf_repo(working_dir, svn_dev_repo=svn_dev_repo)
     svn_release_repo = f"{working_dir}/asf-dist/release/airflow"
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): svn_release_repo → %s", version, task_sdk_version, svn_release_repo)
     console_print("SVN dev repo root:", svn_dev_repo)
     console_print("SVN release repo root:", svn_release_repo)
 
     # Find the latest release candidate for the given version
     console_print()
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): version → %s", version, task_sdk_version, version)
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): release_candidate → %s", version, task_sdk_version, release_candidate)
     console_print("Finding latest release candidate from SVN dev directory...")
     release_candidate = find_latest_release_candidate(
         version=version, svn_dev_repo=svn_dev_repo, component="airflow", svn_simulation_repo=svn_release_repo
@@ -497,6 +552,7 @@ def airflow_release(version, task_sdk_version):
         exit(f"No release candidate found for version {version} in SVN dev directory")
 
     task_sdk_release_candidate = None
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): task_sdk_release_candidate → %s", version, task_sdk_version, task_sdk_release_candidate)
     if task_sdk_version:
         task_sdk_release_candidate = find_latest_release_candidate(
             task_sdk_version, svn_dev_repo, component="task-sdk", svn_simulation_repo=svn_release_repo
@@ -521,7 +577,9 @@ def airflow_release(version, task_sdk_version):
     # Create the version directory
     create_version_dir(version, task_sdk_version)
     svn_release_version_dir = f"{svn_release_repo}/{version}"
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): svn_release_version_dir → %s", version, task_sdk_version, svn_release_version_dir)
     svn_release_task_sdk_version_dir = f"{svn_release_repo}/task-sdk/{task_sdk_version}"
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): svn_release_task_sdk_version_dir → %s", version, task_sdk_version, svn_release_task_sdk_version_dir)
     console_print("SVN Release version dir:", svn_release_version_dir)
 
     # Change directory to the version directory
@@ -544,6 +602,7 @@ def airflow_release(version, task_sdk_version):
     if os.path.exists(svn_release_version_dir):
         os.chdir("..")
     remove_old_release(version, task_sdk_version, svn_release_repo)
+    logger.debug("airflow_release(version=%s,task_sdk_version=%s): abort → %s", version, task_sdk_version, abort)
     confirm_action(
         "Verify that the packages appear in "
         "[airflow](https://dist.apache.org/repos/dist/release/airflow/)"
@@ -574,4 +633,5 @@ def airflow_release(version, task_sdk_version):
     # Push tag for final version
     push_tag_for_final_version(version, release_candidate, task_sdk_version, task_sdk_release_candidate)
 
+    logger.debug("<<< Exiting airflow_release(version=%s,task_sdk_version=%s)", version, task_sdk_version)
     console_print("Done!")

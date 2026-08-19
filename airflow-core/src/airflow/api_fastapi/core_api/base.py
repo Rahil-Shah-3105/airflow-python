@@ -23,6 +23,8 @@ from pydantic import BaseModel as PydanticBaseModel, ConfigDict, create_model
 
 if TYPE_CHECKING:
     from sqlalchemy.sql import Select
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 T = TypeVar("T")
 
@@ -51,17 +53,24 @@ class StrictBaseModel(BaseModel):
 
 def make_partial_model(model: type[PydanticBaseModel]) -> type[PydanticBaseModel]:
     """Create a version of a Pydantic model where all fields are Optional with default=None."""
+    autoapi_log.debug(">>> Entering make_partial_model(model=%s)", model)
     field_overrides: dict = {}
     for field_name, field_info in model.model_fields.items():
         ann = field_info.annotation
+        autoapi_log.debug("make_partial_model(model=%s): ann → %s", model, ann)
+        autoapi_log.debug("make_partial_model(model=%s): origin → %s", model, origin)
         origin = get_origin(ann)
         if not (origin is Union and type(None) in get_args(ann)):
             ann = ann | None  # type: ignore[operator, assignment]
         new_info = field_info._copy()
+        autoapi_log.debug("make_partial_model(model=%s): new_info → %s", model, new_info)
+        autoapi_log.debug("make_partial_model(model=%s): new_info.default → %s", model, new_info.default)
         new_info.default = None
         new_info._attributes_set["default"] = None
         field_overrides[field_name] = (ann, new_info)
+        autoapi_log.debug("make_partial_model(model=%s): __base__ → %s", model, __base__)
 
+        autoapi_log.debug("<<< Exiting make_partial_model(model=%s)", model)
     return create_model(
         f"{model.__name__}Partial",
         __base__=model,
@@ -77,8 +86,13 @@ class OrmClause(Generic[T], ABC):
     """
 
     def __init__(self, value: T | None = None):
+        autoapi_log.debug(">>> Entering __init__(value=%s)", value)
+        autoapi_log.debug("__init__(self=%s,value=%s): self.value → %s", self, value, self.value)
         self.value = value
+        autoapi_log.debug("<<< Exiting __init__(value=%s)", value)
 
     @abstractmethod
     def to_orm(self, select: Select) -> Select:
+        autoapi_log.debug(">>> Entering to_orm(select=%s)", select)
+        autoapi_log.debug("<<< Exiting to_orm(select=%s)", select)
         pass

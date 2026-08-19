@@ -31,6 +31,8 @@ from textwrap import dedent
 
 import sqlalchemy as sa
 from alembic import context, op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "cc92b33c6709"
@@ -42,12 +44,15 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Apply Downgrade Serialized Dag version to v2."""
+    autoapi_log.debug(">>> Entering upgrade()")
     # No-op: Server handles v1/v2/v3 DAGs at runtime via conversion functions
     pass
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Convert v3 serialized DAGs back to v2 format for compatibility with older Airflow versions."""
+    autoapi_log.debug(">>> Entering downgrade()")
     if context.is_offline_mode():
         print(
             dedent("""

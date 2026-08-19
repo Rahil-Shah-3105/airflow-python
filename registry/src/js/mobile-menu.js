@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -19,6 +20,7 @@
 
 // Mobile Menu Toggle
 (function() {
+logger.debug('>>> Entering function()');
   const menuBtn = document.getElementById('mobile-menu-btn');
   const mobileNav = document.getElementById('mobile-nav');
 
@@ -44,6 +46,7 @@
         `;
         menuBtn.setAttribute('aria-expanded', 'true');
         menuBtn.setAttribute('aria-label', 'Close mobile menu');
+		logger.debug('<<< Exiting function()');
       }
     });
   }

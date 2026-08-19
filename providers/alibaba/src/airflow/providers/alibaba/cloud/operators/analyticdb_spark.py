@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnalyticDBSparkBaseOperator(BaseOperator):
@@ -51,15 +53,19 @@ class AnalyticDBSparkBaseOperator(BaseOperator):
     @cached_property
     def hook(self) -> AnalyticDBSparkHook:
         """Get valid hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AnalyticDBSparkHook(adb_spark_conn_id=self._adb_spark_conn_id, region=self._region)
 
     def execute(self, context: Context) -> Any: ...
 
     def monitor_application(self):
+        logger.debug(">>> Entering monitor_application()")
         self.log.info("Monitoring application with %s", self.app_id)
 
         if self.polling_interval > 0:
             self.poll_for_termination(self.app_id)
+            logger.debug("<<< Exiting monitor_application()")
 
     def poll_for_termination(self, app_id: str) -> None:
         """
@@ -67,7 +73,9 @@ class AnalyticDBSparkBaseOperator(BaseOperator):
 
         :param app_id: id of the spark application to monitor
         """
+        logger.debug(">>> Entering poll_for_termination(app_id=%s)", app_id)
         state = self.hook.get_spark_state(app_id)
+        logger.debug("poll_for_termination(self=%s,app_id=%s): state → %s", self, app_id, state)
         while AppState(state) not in AnalyticDBSparkHook.TERMINAL_STATES:
             self.log.debug("Application with id %s is in state: %s", app_id, state)
             time.sleep(self.polling_interval)
@@ -81,14 +89,19 @@ class AnalyticDBSparkBaseOperator(BaseOperator):
         self.log.info(self.hook.get_spark_log(app_id))
         if AppState(state) != AppState.COMPLETED:
             raise AirflowException(f"Application {app_id} did not succeed")
+            logger.debug("<<< Exiting poll_for_termination(app_id=%s)", app_id)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         self.kill()
+        logger.debug("<<< Exiting on_kill()")
 
     def kill(self) -> None:
         """Delete the specified application."""
+        logger.debug(">>> Entering kill()")
         if self.app_id is not None:
             self.hook.kill_spark_app(self.app_id)
+            logger.debug("<<< Exiting kill()")
 
 
 class AnalyticDBSparkSQLOperator(AnalyticDBSparkBaseOperator):
@@ -136,11 +149,17 @@ class AnalyticDBSparkSQLOperator(AnalyticDBSparkBaseOperator):
         self._rg_name = rg_name
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
         submit_response = self.hook.submit_spark_sql(
             cluster_id=self._cluster_id, rg_name=self._rg_name, **self.spark_params
         )
+        logger.debug("execute(self=%s,context=%s): submit_response → %s", self, context, submit_response)
+        logger.debug("execute(context=%s): submit_response → %s", context, submit_response)
+        logger.debug("execute(self=%s,context=%s): cluster_id → %s", self, context, cluster_id)
         self.app_id = submit_response.body.data.app_id
+        logger.debug("execute(self=%s,context=%s): self.app_id → %s", self, context, self.app_id)
         self.monitor_application()
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self.app_id
 
 

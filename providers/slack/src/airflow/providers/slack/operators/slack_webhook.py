@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SlackWebhookOperator(BaseOperator):
@@ -101,6 +103,9 @@ class SlackWebhookOperator(BaseOperator):
     @cached_property
     def hook(self) -> SlackWebhookHook:
         """Create and return an SlackWebhookHook (cached)."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): proxy → %s", self, proxy)
+        logger.debug("<<< Exiting hook()")
         return SlackWebhookHook(
             slack_webhook_conn_id=self.slack_webhook_conn_id,
             proxy=self.proxy,
@@ -110,6 +115,8 @@ class SlackWebhookOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Call the SlackWebhookHook to post the provided Slack message."""
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): text → %s", self, context, text)
         self.hook.send(
             text=self.message,
             attachments=self.attachments,

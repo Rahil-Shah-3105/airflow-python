@@ -21,6 +21,8 @@ import statistics
 from collections import Counter
 
 from airflow.api_fastapi.core_api.datamodels.ui.dag_runs import DurationStats
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def compute_duration_stats(durations: list[float]) -> DurationStats | None:
@@ -32,21 +34,31 @@ def compute_duration_stats(durations: list[float]) -> DurationStats | None:
     when every run has a unique duration.
     Percentiles use linear interpolation between adjacent sorted values.
     """
+    autoapi_log.debug(">>> Entering compute_duration_stats(durations=%s)", durations)
     if not durations:
+        autoapi_log.debug("<<< Exiting compute_duration_stats(durations=%s)", durations)
         return None
 
     sorted_d = sorted(durations)
+    autoapi_log.debug("compute_duration_stats(durations=%s): sorted_d → %s", durations, sorted_d)
 
     counts = Counter(round(d) for d in sorted_d)
+    autoapi_log.debug("compute_duration_stats(durations=%s): counts → %s", durations, counts)
+    autoapi_log.debug("compute_duration_stats(durations=%s): max_count → %s", durations, max_count)
     max_count = max(counts.values())
     mode_val: float | None = (
         float(min(k for k, v in counts.items() if v == max_count)) if max_count > 1 else None
     )
 
     def _percentile(p: float) -> float:
+        autoapi_log.debug(">>> Entering _percentile(p=%s)", p)
+        autoapi_log.debug("_percentile(p=%s): idx → %s", p, idx)
         idx = (len(sorted_d) - 1) * p / 100
         lo = int(idx)
         hi = min(lo + 1, len(sorted_d) - 1)
+        autoapi_log.debug("_percentile(p=%s): lo → %s", p, lo)
+        autoapi_log.debug("_percentile(p=%s): hi → %s", p, hi)
+        autoapi_log.debug("<<< Exiting _percentile(p=%s)", p)
         return sorted_d[lo] + (sorted_d[hi] - sorted_d[lo]) * (idx - lo)
 
     return DurationStats(

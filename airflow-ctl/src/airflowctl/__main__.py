@@ -25,13 +25,19 @@ import argcomplete
 
 from airflowctl.ctl import cli_parser
 from airflowctl.ctl.cli_config import safe_call_command
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def main():
+    autoapi_log.debug(">>> Entering main()")
+    autoapi_log.debug("main(): parser → %s", parser)
     parser = cli_parser.get_parser()
     argcomplete.autocomplete(parser)
     args = parser.parse_args()
+    autoapi_log.debug("main(): args → %s", args)
     safe_call_command(args.func, args=args)
+    autoapi_log.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

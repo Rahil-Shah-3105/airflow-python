@@ -25,6 +25,8 @@ from pathlib import Path
 from rich.console import Console
 
 from airflow_breeze.global_constants import PACKAGES_METADATA_EXCLUDE_NAMES
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard")
 
@@ -54,13 +56,17 @@ def validate_docs_version() -> None:
 
     If anything found apart from the expected structure, it will cause error to redirects urls or publishing the documentation to s3
     """
+    logger.debug(">>> Entering validate_docs_version()")
     doc_packages = os.listdir(AIRFLOW_SITE_DIRECTORY)
+    logger.debug("validate_docs_version(): doc_packages → %s", doc_packages)
 
     if not doc_packages:
         console.print("[red]No documentation packages found in the specified directory.[/red]")
+        logger.debug("<<< Exiting validate_docs_version()")
         return
 
     package_version_map = {}
+    logger.debug("validate_docs_version(): package_version_map → %s", package_version_map)
 
     for package in doc_packages:
         if package in PACKAGES_METADATA_EXCLUDE_NAMES:
@@ -68,6 +74,7 @@ def validate_docs_version() -> None:
             continue
 
         package_path = os.path.join(str(AIRFLOW_SITE_DIRECTORY), package)
+        logger.debug("validate_docs_version(): package_path → %s", package_path)
         versions = [v for v in os.listdir(package_path) if v != "stable" and v != "stable.txt"]
         if versions:
             package_version_map[package] = get_all_versions(package, versions)
@@ -86,15 +93,20 @@ def validate_docs_version() -> None:
 
 
 def get_all_versions(package_name: str, versions: list[str]) -> list[str]:
+    logger.debug(">>> Entering get_all_versions(package_name=%s,versions=%s)", package_name, versions)
     from packaging.version import Version
 
     good_versions = []
+    logger.debug("get_all_versions(package_name=%s,versions=%s): good_versions → %s", package_name, versions, good_versions)
     for version in versions:
         try:
             Version(version)
             good_versions.append(version)
+            logger.warning("get_all_versions(package_name=%s,versions=%s): key → %s", package_name, versions, key)
         except ValueError as e:
+            logger.error("Exception in get_all_versions(package_name=%s,versions=%s): %s", package_name, versions, str(e), exc_info=True)
             error_versions.append(f"{e} found under doc folder {package_name}")
+            logger.debug("<<< Exiting get_all_versions(package_name=%s,versions=%s)", package_name, versions)
     return sorted(
         good_versions,
         key=lambda d: Version(d),

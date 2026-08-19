@@ -20,6 +20,8 @@ from __future__ import annotations
 from airflow.exceptions import AirflowException
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class ValidStateDep(BaseTIDep):
@@ -36,29 +38,38 @@ class ValidStateDep(BaseTIDep):
 
     def __init__(self, valid_states):
         super().__init__()
+        autoapi_log.debug(">>> Entering __init__(valid_states=%s)", valid_states)
 
         if not valid_states:
             raise AirflowException("ValidStatesDep received an empty set of valid states.")
+            autoapi_log.debug("<<< Exiting __init__(valid_states=%s)", valid_states)
+            autoapi_log.debug("__init__(self=%s,valid_states=%s): self._valid_states → %s", self, valid_states, self._valid_states)
         self._valid_states = valid_states
 
     def __eq__(self, other: object) -> bool:
         """Check if two task instance dependencies are equal by comparing their types and valid states."""
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, ValidStateDep):
             return NotImplemented
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return self._valid_states == other._valid_states
 
     def __hash__(self):
         """Compute the hash value based on the type of the task instance dependency and its valid states."""
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash((type(self), tuple(self._valid_states)))
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if dep_context.ignore_ti_state:
             yield self._passing_status(reason="Context specified that state should be ignored.")
             return
 
         if ti.state in self._valid_states:
             yield self._passing_status(reason=f"Task state {ti.state} was valid.")
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             return
 
         yield self._failing_status(reason=f"Task is in the '{ti.state}' state.")

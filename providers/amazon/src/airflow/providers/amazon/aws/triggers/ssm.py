@@ -26,6 +26,8 @@ from airflow.triggers.base import TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
@@ -78,6 +80,9 @@ class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
         self.fail_on_nonzero_exit = fail_on_nonzero_exit
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): aws_conn_id → %s", self, aws_conn_id)
+        log.debug("<<< Exiting hook()")
         return SsmHook(
             aws_conn_id=self.aws_conn_id,
             region_name=self.region_name,
@@ -86,11 +91,16 @@ class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
         )
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        log.debug(">>> Entering run()")
         hook = self.hook()
+        log.debug("run(self=%s): hook → %s", self, hook)
         async with await hook.get_async_conn() as client:
             response = await client.list_command_invocations(CommandId=self.command_id)
+            log.debug("run(self=%s): response → %s", self, response)
             instance_ids = [invocation["InstanceId"] for invocation in response.get("CommandInvocations", [])]
+            log.debug("run(self=%s): instance_ids → %s", self, instance_ids)
             waiter = hook.get_waiter(self.waiter_name, deferrable=True, client=client)
+            log.debug("run(self=%s): waiter → %s", self, waiter)
 
             for instance_id in instance_ids:
                 self.waiter_args["InstanceId"] = instance_id
@@ -104,13 +114,18 @@ class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
                         self.status_message,
                         self.status_queries,
                     )
+                    log.debug("run(self=%s): CommandId → %s", self, CommandId)
+                    log.debug("run(self=%s): invocation → %s", self, invocation)
                 except Exception:
+                    log.error("Exception in run()", exc_info=True)
                     # Get detailed invocation information to determine failure type
                     invocation = await client.get_command_invocation(
                         CommandId=self.command_id, InstanceId=instance_id
                     )
                     status = invocation.get("Status", "")
+                    log.debug("run(self=%s): status → %s", self, status)
                     response_code = invocation.get("ResponseCode", -1)
+                    log.debug("run(self=%s): response_code → %s", self, response_code)
 
                     # AWS-level failures should always raise
                     if SsmHook.is_aws_level_failure(status):
@@ -154,6 +169,7 @@ class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
                                 self.return_key: self.return_value,
                             }
                         )
+                        log.debug("<<< Exiting run()")
                         return
 
         yield TriggerEvent({"status": "success", self.return_key: self.return_value})

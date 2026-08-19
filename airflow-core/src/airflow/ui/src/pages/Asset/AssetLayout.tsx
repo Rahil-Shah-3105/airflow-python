@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -38,9 +39,11 @@ import { CreateAssetEvent } from "./CreateAssetEvent";
 import { Header } from "./Header";
 
 export const AssetLayout = () => {
+logger.debug('>>> Entering AssetLayout()');
   const { i18n, t: translate } = useTranslation(["assets", "common"]);
   const { assetId } = useParams();
   const direction = i18n.dir();
+logger.debug(`AssetLayout(): direction → ${direction}`);
   const [dependencyType, setDependencyType] = useState<"data" | "scheduling">("scheduling");
 
   const { data: asset, isLoading } = useAssetServiceGetAsset(
@@ -64,6 +67,7 @@ export const AssetLayout = () => {
   const { fitView, getZoom } = useReactFlow();
 
   const externalTabs = usePluginTabs("asset");
+logger.debug(`AssetLayout(): externalTabs → ${externalTabs}`);
 
   const tabs = [
     { icon: <MdTimeline />, label: translate("assets:events"), value: "" },
@@ -75,6 +79,7 @@ export const AssetLayout = () => {
     ...externalTabs,
   ];
 
+logger.debug('<<< Exiting AssetLayout()');
   return (
     <>
       <HStack justifyContent="space-between" mb={2}>

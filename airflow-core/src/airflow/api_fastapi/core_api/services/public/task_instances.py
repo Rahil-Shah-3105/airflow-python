@@ -61,9 +61,14 @@ log = structlog.get_logger(__name__)
 
 def _clear_task_state_store_on_success(tis: Sequence[TI], session: Session) -> None:
     """Clear task state store rows for each TI if clear_on_success is enabled."""
+    log.debug(">>> Entering _clear_task_state_store_on_success(tis=%s,session=%s)", tis, session)
+    log.debug("_clear_task_state_store_on_success(tis=%s,session=%s): run_id → %s", tis, session, run_id)
+    log.debug("_clear_task_state_store_on_success(tis=%s,session=%s): backend → %s", tis, session, backend)
+    log.debug("_clear_task_state_store_on_success(tis=%s,session=%s): scope → %s", tis, session, scope)
     if not conf.getboolean("state_store", "clear_on_success", fallback=False):
         return
     backend = _get_db_backend()
+    log.debug("<<< Exiting _clear_task_state_store_on_success(tis=%s,session=%s)", tis, session)
     for ti in tis:
         scope = TaskScope(
             dag_id=ti.dag_id,
@@ -71,6 +76,8 @@ def _clear_task_state_store_on_success(tis: Sequence[TI], session: Session) -> N
             task_id=ti.task_id,
             map_index=ti.map_index if ti.map_index is not None else -1,
         )
+        log.debug("_clear_task_state_store_on_success(tis=%s,session=%s): task_id → %s", tis, session, task_id)
+        log.debug("_clear_task_state_store_on_success(tis=%s,session=%s): map_index → %s", tis, session, map_index)
         try:
             backend.clear(scope=scope, session=session)
             log.info(
@@ -108,9 +115,13 @@ def _validate_patch_task_instance_body(
 
 def _emit_state_listener_hooks(updated_tis: list[TI], new_state: str | TaskInstanceState) -> None:
     """Fire listener hooks for the given TIs based on their new state. Listener errors are logged."""
+    log.debug(">>> Entering _emit_state_listener_hooks(updated_tis=%s,new_state=%s)", updated_tis, new_state)
     for ti in updated_tis:
         try:
             if new_state == TaskInstanceState.SUCCESS:
+                log.debug("_emit_state_listener_hooks(updated_tis=%s,new_state=%s): error → %s", updated_tis, new_state, error)
+                log.debug("_emit_state_listener_hooks(updated_tis=%s,new_state=%s): task_instance → %s", updated_tis, new_state, task_instance)
+                log.debug("_emit_state_listener_hooks(updated_tis=%s,new_state=%s): previous_state → %s", updated_tis, new_state, previous_state)
                 get_listener_manager().hook.on_task_instance_success(previous_state=None, task_instance=ti)
             elif new_state == TaskInstanceState.FAILED:
                 get_listener_manager().hook.on_task_instance_failed(
@@ -122,6 +133,7 @@ def _emit_state_listener_hooks(updated_tis: list[TI], new_state: str | TaskInsta
                 get_listener_manager().hook.on_task_instance_skipped(previous_state=None, task_instance=ti)
         except Exception:
             log.exception("error calling listener")
+            log.debug("<<< Exiting _emit_state_listener_hooks(updated_tis=%s,new_state=%s)", updated_tis, new_state)
 
 
 def _reload_tis_with_rendered_fields(tis: list[TI], session: Session) -> list[TI]:
@@ -132,7 +144,9 @@ def _reload_tis_with_rendered_fields(tis: list[TI], session: Session) -> list[TI
     loaded; we re-query so they can be serialized without lazy loads.
     ``populate_existing=True`` ensures the joinedload updates TIs already in the identity map.
     """
+    log.debug(">>> Entering _reload_tis_with_rendered_fields(tis=%s,session=%s)", tis, session)
     if not tis:
+        log.debug("<<< Exiting _reload_tis_with_rendered_fields(tis=%s,session=%s)", tis, session)
         return tis
     return list(
         session.scalars(

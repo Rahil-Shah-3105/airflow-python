@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrBaseSensor(AwsBaseSensor[EmrHook]):
@@ -63,17 +65,22 @@ class EmrBaseSensor(AwsBaseSensor[EmrHook]):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__()")
         self.target_states: Iterable[str] = []  # will be set in subclasses
         self.failed_states: Iterable[str] = []  # will be set in subclasses
+        log.debug("<<< Exiting __init__()")
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         response = self.get_emr_response(context=context)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
 
         if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
             self.log.info("Bad HTTP response: %s", response)
             return False
 
         state = self.state_from_response(response)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
         self.log.info("Job flow currently %s", state)
 
         if state in self.target_states:
@@ -82,6 +89,7 @@ class EmrBaseSensor(AwsBaseSensor[EmrHook]):
         if state in self.failed_states:
             raise AirflowException(f"EMR job failed: {self.failure_message_from_response(response)}")
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
     def get_emr_response(self, context: Context) -> dict[str, Any]:
@@ -92,6 +100,7 @@ class EmrBaseSensor(AwsBaseSensor[EmrHook]):
         """
         raise NotImplementedError("Please implement get_emr_response() in subclass")
 
+    log.debug("<<< Exiting get_emr_response(context=%s)", context)
     @staticmethod
     def state_from_response(response: dict[str, Any]) -> str:
         """
@@ -102,6 +111,8 @@ class EmrBaseSensor(AwsBaseSensor[EmrHook]):
         """
         raise NotImplementedError("Please implement state_from_response() in subclass")
 
+    log.debug(">>> Entering state_from_response(response=%s)", response)
+    log.debug("<<< Exiting state_from_response(response=%s)", response)
     @staticmethod
     def failure_message_from_response(response: dict[str, Any]) -> str | None:
         """
@@ -295,6 +306,8 @@ class EmrContainerSensor(AwsBaseSensor[EmrContainerHook]):
 
     @property
     def _hook_parameters(self):
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "virtual_cluster_id": self.virtual_cluster_id}
 
     def poke(self, context: Context) -> bool:
@@ -309,9 +322,14 @@ class EmrContainerSensor(AwsBaseSensor[EmrContainerHook]):
 
         if state in self.INTERMEDIATE_STATES:
             return False
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
         return True
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): virtual_cluster_id → %s", self, context, virtual_cluster_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         else:
@@ -338,6 +356,8 @@ class EmrContainerSensor(AwsBaseSensor[EmrContainerHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
@@ -397,6 +417,7 @@ class EmrNotebookExecutionSensor(EmrBaseSensor):
 
         :return: response
         """
+        log.debug(">>> Entering state_from_response(response=%s)", response)
         return response["NotebookExecution"]["Status"]
 
     @staticmethod
@@ -408,6 +429,10 @@ class EmrNotebookExecutionSensor(EmrBaseSensor):
         :return: failure message
         """
         cluster_status = response["NotebookExecution"]
+        log.debug(">>> Entering failure_message_from_response(response=%s)", response)
+        log.debug("failure_message_from_response(response=%s): cluster_status → %s", response, cluster_status)
+        log.debug("failure_message_from_response(response=%s): state_change_reason → %s", response, state_change_reason)
+        log.debug("<<< Exiting failure_message_from_response(response=%s)", response)
         return cluster_status.get("LastStateChangeReason", None)
 
 
@@ -486,6 +511,13 @@ class EmrJobFlowSensor(EmrBaseSensor):
         )
         return response
 
+    log.debug(">>> Entering get_emr_response(context=%s)", context)
+    log.debug("get_emr_response(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
+    log.debug("get_emr_response(self=%s,context=%s): log_uri → %s", self, context, log_uri)
+    log.debug("get_emr_response(self=%s,context=%s): region_name → %s", self, context, region_name)
+    log.debug("get_emr_response(self=%s,context=%s): job_flow_id → %s", self, context, job_flow_id)
+    log.debug("get_emr_response(self=%s,context=%s): response → %s", self, context, response)
+    log.debug("get_emr_response(self=%s,context=%s): operator → %s", self, context, operator)
     @staticmethod
     def state_from_response(response: dict[str, Any]) -> str:
         """
@@ -535,6 +567,8 @@ class EmrJobFlowSensor(EmrBaseSensor):
             raise AirflowException(f"Error while running job: {validated_event}")
         self.log.info("Job completed.")
 
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
 class EmrStepSensor(EmrBaseSensor):
     """
@@ -594,6 +628,7 @@ class EmrStepSensor(EmrBaseSensor):
 
         :return: response
         """
+        log.debug(">>> Entering get_emr_response(context=%s)", context)
         self.log.info("Poking step %s on cluster %s", self.step_id, self.job_flow_id)
         response = self.hook.conn.describe_step(ClusterId=self.job_flow_id, StepId=self.step_id)
 

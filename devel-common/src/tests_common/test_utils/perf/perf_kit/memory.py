@@ -21,18 +21,25 @@ import os
 from contextlib import contextmanager
 
 import psutil
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_process_memory():
+    autoapi_log.debug(">>> Entering _get_process_memory()")
+    autoapi_log.debug("_get_process_memory(): process → %s", process)
     process = psutil.Process(os.getpid())
+    autoapi_log.debug("<<< Exiting _get_process_memory()")
     return process.memory_info().rss
 
 
 def _human_readable_size(size, decimal_places=3):
+    autoapi_log.debug(">>> Entering _human_readable_size(size=%s,decimal_places=%s)", size, decimal_places)
     for unit in ["B", "KiB", "MiB", "GiB", "TiB"]:  # noqa: B007
         if size < 1024.0:
             break
         size /= 1024.0
+    autoapi_log.debug("<<< Exiting _human_readable_size(size=%s,decimal_places=%s)", size, decimal_places)
     return f"{size:.{decimal_places}f}{unit}"
 
 
@@ -40,9 +47,14 @@ class TraceMemoryResult:
     """Trace results of memory,."""
 
     def __init__(self):
+        autoapi_log.debug(">>> Entering __init__()")
+        autoapi_log.debug("__init__(self=%s): self.before → %s", self, self.before)
+        autoapi_log.debug("__init__(self=%s): self.after → %s", self, self.after)
+        autoapi_log.debug("__init__(self=%s): self.value → %s", self, self.value)
         self.before = 0
         self.after = 0
         self.value = 0
+        autoapi_log.debug("<<< Exiting __init__()")
 
 
 @contextmanager
@@ -56,9 +68,12 @@ def trace_memory(human_readable=True, gc_collect=False):
         If no, the result will be displayed as bytes.
     :param gc_collect: If yes, the garbage collector will be started before checking used memory.
     """
+    autoapi_log.debug(">>> Entering trace_memory(human_readable=%s,gc_collect=%s)", human_readable, gc_collect)
     if gc_collect:
         gc.collect()
     before = _get_process_memory()
+    autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): before → %s", human_readable, gc_collect, before)
+    autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): result → %s", human_readable, gc_collect, result)
     result = TraceMemoryResult()
     try:
         yield result
@@ -66,17 +81,24 @@ def trace_memory(human_readable=True, gc_collect=False):
         if gc_collect:
             gc.collect()
         after = _get_process_memory()
+        autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): after → %s", human_readable, gc_collect, after)
+        autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): diff → %s", human_readable, gc_collect, diff)
         diff = after - before
 
         result.before = before
+        autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): result.before → %s", human_readable, gc_collect, result.before)
+        autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): result.after → %s", human_readable, gc_collect, result.after)
+        autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): result.value → %s", human_readable, gc_collect, result.value)
         result.after = after
         result.value = diff
 
         if human_readable:
             human_diff = _human_readable_size(diff)
+            autoapi_log.debug("trace_memory(human_readable=%s,gc_collect=%s): human_diff → %s", human_readable, gc_collect, human_diff)
             print(f"Memory: {human_diff}")
         else:
             print(f"Memory: {diff} bytes")
+            autoapi_log.debug("<<< Exiting trace_memory(human_readable=%s,gc_collect=%s)", human_readable, gc_collect)
 
 
 if __name__ == "__main__":

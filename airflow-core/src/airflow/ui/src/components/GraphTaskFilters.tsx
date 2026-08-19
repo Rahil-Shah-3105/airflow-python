@@ -30,6 +30,7 @@ import { FiSearch } from "react-icons/fi";
 import { useParams, useSearchParams } from "react-router-dom";
 
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { AttrSelectFilterMulti } from "src/components/AttrSelectFilterMulti";
 import { StateBadge } from "src/components/StateBadge";
 import { IconButton, Select } from "src/components/ui";
@@ -42,6 +43,7 @@ import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 
 export const GraphTaskFilters = () => {
+logger.debug('>>> Entering GraphTaskFilters()');
   const { t: translate } = useTranslation(["dag", "tasks"]);
   const { runId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -49,10 +51,14 @@ export const GraphTaskFilters = () => {
   const { allGroupIds: allTaskGroups, allOperators } = useGroups();
 
   const selectedOperators = searchParams.getAll(SearchParamsKeys.GRAPH_OPERATOR);
+logger.debug(`GraphTaskFilters(): selectedOperators → ${selectedOperators}`);
   const selectedTaskGroups = searchParams.getAll(SearchParamsKeys.GRAPH_TASK_GROUP);
+logger.debug(`GraphTaskFilters(): selectedTaskGroups → ${selectedTaskGroups}`);
   const selectedStates = searchParams.getAll(SearchParamsKeys.GRAPH_TASK_STATE);
+logger.debug(`GraphTaskFilters(): selectedStates → ${selectedStates}`);
   const mapIndexParam = searchParams.get(SearchParamsKeys.GRAPH_MAP_INDEX) ?? "";
   const durationGteParam = searchParams.get(SearchParamsKeys.GRAPH_DURATION_GTE) ?? "";
+logger.debug(`GraphTaskFilters(): durationGteParam → ${durationGteParam}`);
 
   const hasActiveFilters =
     selectedOperators.length > 0 ||
@@ -106,12 +112,14 @@ export const GraphTaskFilters = () => {
     };
 
   const clearAllFilters = () => {
+	logger.debug('>>> Entering clearAllFilters()');
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
 
         allGraphFilterKeys.forEach((key) => next.delete(key));
 
+		logger.debug('<<< Exiting clearAllFilters()');
         return next;
       },
       { replace: true },
@@ -119,6 +127,7 @@ export const GraphTaskFilters = () => {
   };
 
   const isInitialMount = useRef(true);
+logger.debug(`GraphTaskFilters: isInitialMount → ${isInitialMount}`);
 
   useEffect(() => {
     if (isInitialMount.current) {
@@ -139,6 +148,7 @@ export const GraphTaskFilters = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allOperators, allTaskGroups]);
 
+logger.debug(`GraphTaskFilters(): isInitialMount.current → ${isInitialMount.current}`);
   const [isOpen, setIsOpen] = useState(false);
 
   useShortcut({
@@ -148,9 +158,11 @@ export const GraphTaskFilters = () => {
   });
 
   const panelTitle = translate("dag:panel.graphFilters.title");
+logger.debug(`GraphTaskFilters(): panelTitle → ${panelTitle}`);
 
   // Return undefined if there are no filter options
   if (allOperators.length <= 1 && allTaskGroups.length === 0 && runId === undefined) {
+logger.debug('<<< Exiting GraphTaskFilters()');
     return undefined;
   }
 

@@ -28,6 +28,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class CloudFormationCreateStackOperator(AwsBaseOperator[CloudFormationHook]):
@@ -58,12 +60,18 @@ class CloudFormationCreateStackOperator(AwsBaseOperator[CloudFormationHook]):
 
     def __init__(self, *, stack_name: str, cloudformation_parameters: dict, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(stack_name=%s,cloudformation_parameters=%s)", stack_name, cloudformation_parameters)
         self.stack_name = stack_name
+        log.debug("__init__(self=%s,stack_name=%s,cloudformation_parameters=%s): self.stack_name → %s", self, stack_name, cloudformation_parameters, self.stack_name)
         self.cloudformation_parameters = cloudformation_parameters
+        log.debug("__init__(self=%s,stack_name=%s,cloudformation_parameters=%s): self.cloudformation_parameters → %s", self, stack_name, cloudformation_parameters, self.cloudformation_parameters)
+        log.debug("<<< Exiting __init__(stack_name=%s,cloudformation_parameters=%s)", stack_name, cloudformation_parameters)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         self.log.info("CloudFormation parameters: %s", self.cloudformation_parameters)
         self.hook.create_stack(self.stack_name, self.cloudformation_parameters)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 
 class CloudFormationDeleteStackOperator(AwsBaseOperator[CloudFormationHook]):

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -33,6 +34,7 @@ export const DagOwners = ({
   readonly ownerLinks?: Record<string, string> | null;
   readonly owners?: Array<string>;
 }) => {
+logger.debug(`>>> Entering DagOwners(ownerLinks=${ownerLinks},owners=${owners})`);
   const { t: translate } = useTranslation("dags");
   const items = owners.map((owner) => {
     const rawOwnerLink = ownerLinks?.[owner];
@@ -58,5 +60,7 @@ export const DagOwners = ({
     );
   });
 
+logger.debug(`DagOwners(ownerLinks=${ownerLinks},owners=${owners}): items → ${items}`);
+logger.debug(`<<< Exiting DagOwners(ownerLinks=${ownerLinks},owners=${owners})`);
   return <LimitedItemsList interactive items={items} maxItems={MAX_OWNERS} />;
 };

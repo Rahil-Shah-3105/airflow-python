@@ -26,6 +26,7 @@ import { SearchParamsKeys } from "src/constants/searchParams";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
 
 import Time from "./Time";
+const logger = console;
 
 type VersionSelected = {
   value: number;
@@ -33,6 +34,7 @@ type VersionSelected = {
 };
 
 export const DagVersionSelect = ({ showLabel = true }: { readonly showLabel?: boolean }) => {
+logger.debug(`>>> Entering DagVersionSelect(showLabel=${showLabel})`);
   const { t: translate } = useTranslation("components");
   const { dagId = "", runId } = useParams();
   const { data, isLoading } = useDagVersionServiceGetDagVersions({ dagId, orderBy: ["-version_number"] });
@@ -41,6 +43,7 @@ export const DagVersionSelect = ({ showLabel = true }: { readonly showLabel?: bo
   });
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedVersionNumber = useSelectedVersion();
+logger.debug(`DagVersionSelect(showLabel=${showLabel}): selectedVersionNumber → ${selectedVersionNumber}`);
 
   // When a DagRun is selected, show only that run's versions. Otherwise, show all versions.
   const allVersions = data?.dag_versions ?? [];
@@ -57,13 +60,17 @@ export const DagVersionSelect = ({ showLabel = true }: { readonly showLabel?: bo
     items: versions.map((dv) => ({ value: dv.version_number, version: dv })),
   });
 
+logger.debug(`DagVersionSelect(showLabel=${showLabel}): selectedVersion → ${selectedVersion}`);
   const handleStateChange = ({ items }: SelectValueChangeDetails<VersionSelected>) => {
+	logger.debug(`>>> Entering handleStateChange(items=${items})`);
     if (items[0]) {
       searchParams.set(SearchParamsKeys.VERSION_NUMBER, items[0].value.toString());
       setSearchParams(searchParams);
+	logger.debug(`<<< Exiting handleStateChange(items=${items})`);
     }
   };
 
+logger.debug(`<<< Exiting DagVersionSelect(showLabel=${showLabel})`);
   return (
     <Select.Root
       collection={versionOptions}

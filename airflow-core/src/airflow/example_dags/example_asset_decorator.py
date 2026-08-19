@@ -19,17 +19,23 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import Asset, asset, dag, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @asset(uri="s3://bucket/asset1_producer", schedule=None)
 def asset1_producer():
+    autoapi_log.debug(">>> Entering asset1_producer()")
     pass
+    autoapi_log.debug("<<< Exiting asset1_producer()")
 
 
 @asset(uri="s3://bucket/object", schedule=None)
 def asset2_producer(self, context, asset1_producer):
+    autoapi_log.debug(">>> Entering asset2_producer(context=%s,asset1_producer=%s)", context, asset1_producer)
     print(self)
     print(context["inlet_events"][asset1_producer])
+    autoapi_log.debug("<<< Exiting asset2_producer(context=%s,asset1_producer=%s)", context, asset1_producer)
 
 
 @dag(
@@ -40,9 +46,12 @@ def asset2_producer(self, context, asset1_producer):
     tags=["example", "consumes", "asset-scheduled"],
 )
 def consumes_asset_decorator():
+    autoapi_log.debug(">>> Entering consumes_asset_decorator()")
     @task(outlets=[Asset(name="process_nothing")])
     def process_nothing():
+        autoapi_log.debug(">>> Entering process_nothing()")
         pass
+        autoapi_log.debug("<<< Exiting process_nothing()")
 
     process_nothing()
 

@@ -25,6 +25,8 @@ from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 # Guidance received from the AWS team regarding the correct way to check for the end of a stream is that the
 # value of the nextForwardToken is the same in subsequent calls.
@@ -57,8 +59,10 @@ class AwsLogsHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "logs"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     class ContinuationToken:
         """Just a wrapper around a str token to allow updating it from the caller."""

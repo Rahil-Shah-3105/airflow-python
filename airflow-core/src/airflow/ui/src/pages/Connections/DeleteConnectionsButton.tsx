@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -30,6 +31,7 @@ type Props = {
 };
 
 const DeleteConnectionsButton = ({ clearSelections, deleteKeys: connectionIds }: Props) => {
+logger.debug(`>>> Entering DeleteConnectionsButton(clearSelections=${clearSelections},connectionIds=${connectionIds})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { error, isPending, mutate } = useBulkDeleteConnections({
@@ -38,6 +40,7 @@ const DeleteConnectionsButton = ({ clearSelections, deleteKeys: connectionIds }:
   });
 
   if (connectionIds.length === 0) {
+logger.debug(`<<< Exiting DeleteConnectionsButton(clearSelections=${clearSelections},connectionIds=${connectionIds})`);
     return undefined;
   }
 

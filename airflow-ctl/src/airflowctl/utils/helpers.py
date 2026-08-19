@@ -20,11 +20,15 @@ from __future__ import annotations
 import itertools
 from collections.abc import Callable, Iterable
 from typing import TypeVar
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 T = TypeVar("T")
 
 
 def partition(pred: Callable[[T], bool], iterable: Iterable[T]) -> tuple[Iterable[T], Iterable[T]]:
     """Use a predicate to partition entries into false entries and true entries."""
+    autoapi_log.debug(">>> Entering partition(pred=%s,iterable=%s)", pred, iterable)
     iter_1, iter_2 = itertools.tee(iterable)
+    autoapi_log.debug("<<< Exiting partition(pred=%s,iterable=%s)", pred, iterable)
     return itertools.filterfalse(pred, iter_1), filter(pred, iter_2)

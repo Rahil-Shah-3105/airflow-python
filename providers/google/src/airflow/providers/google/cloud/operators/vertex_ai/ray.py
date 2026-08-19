@@ -36,6 +36,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RayBaseOperator(GoogleCloudBaseOperator):
@@ -79,6 +80,10 @@ class RayBaseOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> RayHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): impersonation_chain → %s", self, impersonation_chain)
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return RayHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -170,6 +175,9 @@ class CreateRayClusterOperator(RayBaseOperator):
         self.labels = labels
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): cluster_path → %s", self, context, cluster_path)
         self.log.info("Creating a Ray cluster.")
         try:
             cluster_path = self.hook.create_ray_cluster(
@@ -189,17 +197,28 @@ class CreateRayClusterOperator(RayBaseOperator):
                 reserved_ip_ranges=self.reserved_ip_ranges,
                 labels=self.labels,
             )
+            log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+            log.debug("execute(self=%s,context=%s): head_node_type → %s", self, context, head_node_type)
             cluster_id = self.hook.extract_cluster_id(cluster_path)
             context["ti"].xcom_push(
                 key="cluster_id",
                 value=cluster_id,
             )
+            log.debug("execute(self=%s,context=%s): python_version → %s", self, context, python_version)
             VertexAIRayClusterLink.persist(
                 context=context, location=self.location, cluster_id=cluster_id, project_id=self.project_id
             )
+            log.debug("execute(self=%s,context=%s): ray_version → %s", self, context, ray_version)
+            log.debug("execute(self=%s,context=%s): network → %s", self, context, network)
+            log.debug("execute(self=%s,context=%s): service_account → %s", self, context, service_account)
+            log.debug("execute(self=%s,context=%s): custom_images → %s", self, context, custom_images)
+            log.debug("execute(self=%s,context=%s): cluster_name → %s", self, context, cluster_name)
+            log.debug("execute(self=%s,context=%s): enable_metrics_collection → %s", self, context, enable_metrics_collection)
+            log.debug("execute(self=%s,context=%s): worker_node_types → %s", self, context, worker_node_types)
             self.log.info("Ray cluster was created.")
         except Exception as error:
             raise AirflowException(error)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return cluster_path
 
 

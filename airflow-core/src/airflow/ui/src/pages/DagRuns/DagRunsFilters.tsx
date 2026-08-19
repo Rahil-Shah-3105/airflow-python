@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,6 +28,7 @@ type DagRunsFiltersProps = {
 };
 
 export const DagRunsFilters = ({ dagId }: DagRunsFiltersProps) => {
+logger.debug(`>>> Entering DagRunsFilters(dagId=${dagId})`);
   const searchParamKeys: Array<FilterableSearchParamsKeys> = [
     SearchParamsKeys.RUN_ID_PATTERN,
     SearchParamsKeys.STATE,
@@ -51,6 +53,7 @@ export const DagRunsFilters = ({ dagId }: DagRunsFiltersProps) => {
 
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(searchParamKeys);
 
+logger.debug(`<<< Exiting DagRunsFilters(dagId=${dagId})`);
   return (
     <VStack align="start" gap={4} paddingY="4px">
       <FilterBar

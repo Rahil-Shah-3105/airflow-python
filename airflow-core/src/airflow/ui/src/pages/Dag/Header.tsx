@@ -28,6 +28,7 @@ import { ParseDagButton } from "src/components/DagActions/ParseDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
 import { DagVersion } from "src/components/DagVersion";
 import DisplayMarkdownButton from "src/components/DisplayMarkdownButton";
+const logger = console;
 import { HeaderCard } from "src/components/HeaderCard";
 import { NeedsReviewButtonWithModal } from "src/components/NeedsReviewButton";
 import { TogglePause } from "src/components/TogglePause";
@@ -55,6 +56,7 @@ export const Header = ({
   readonly dag?: DAGDetailsResponse;
   readonly latestRunInfo?: LatestRunInfo;
 }) => {
+logger.debug(`>>> Entering Header(dag=${dag},latestRunInfo=${latestRunInfo})`);
   const { t: translate } = useTranslation(["common", "dag"]);
   // We would still like to show the dagId even if the dag object hasn't loaded yet
   const { dagId } = useParams();
@@ -126,6 +128,7 @@ export const Header = ({
     },
   ];
 
+logger.debug(`<<< Exiting Header(dag=${dag},latestRunInfo=${latestRunInfo})`);
   return (
     <HeaderCard
       actions={

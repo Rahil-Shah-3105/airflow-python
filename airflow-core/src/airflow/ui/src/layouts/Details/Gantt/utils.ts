@@ -23,6 +23,7 @@ import type { GridRunsResponse, LightGridTaskInstanceSummary, TaskInstanceState 
 import type { GanttTaskInstance } from "openapi/requests/types.gen";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import type { GridTask } from "src/layouts/Details/Grid/utils";
+const logger = console;
 import { isStatePending } from "src/utils";
 import { renderDuration } from "src/utils/datetimeUtils";
 import { buildTaskInstanceUrl } from "src/utils/links";
@@ -70,12 +71,15 @@ type TransformGanttDataParams = {
 export const gridSummariesToTaskIdMap = (
   summaries: Array<LightGridTaskInstanceSummary>,
 ): Map<string, LightGridTaskInstanceSummary> => {
+logger.debug(`>>> Entering gridSummariesToTaskIdMap(summaries=${summaries})`);
   const byId = new Map<string, LightGridTaskInstanceSummary>();
 
+logger.debug(`gridSummariesToTaskIdMap(summaries=${summaries}): byId → ${byId}`);
   for (const summary of summaries) {
     byId.set(summary.task_id, summary);
   }
 
+logger.debug(`<<< Exiting gridSummariesToTaskIdMap(summaries=${summaries})`);
   return byId;
 };
 
@@ -223,15 +227,19 @@ export const buildGanttRowSegments = (
   flatNodes: Array<GridTask>,
   items: Array<GanttDataItem>,
 ): Array<Array<GanttDataItem>> => {
+logger.debug(`>>> Entering buildGanttRowSegments(flatNodes=${flatNodes},items=${items})`);
   const byTaskId = new Map<string, Array<GanttDataItem>>();
 
+logger.debug(`buildGanttRowSegments(flatNodes=${flatNodes},items=${items}): byTaskId → ${byTaskId}`);
   for (const item of items) {
     const list = byTaskId.get(item.taskId) ?? [];
+	logger.debug(`buildGanttRowSegments(flatNodes=${flatNodes},items=${items}): list → ${list}`);
 
     list.push(item);
     byTaskId.set(item.taskId, list);
   }
 
+logger.debug(`<<< Exiting buildGanttRowSegments(flatNodes=${flatNodes},items=${items})`);
   return flatNodes.map((node) => byTaskId.get(node.id) ?? []);
 };
 
@@ -244,6 +252,7 @@ export const computeGanttTimeRangeMs = ({
   selectedRun?: GridRunsResponse;
   selectedTimezone: string;
 }): { maxMs: number; minMs: number } => {
+logger.debug(`>>> Entering computeGanttTimeRangeMs(ganttItems=${ganttItems},selectedRun=${selectedRun},selectedTimezone=${selectedTimezone})`);
   const isActivePending = selectedRun !== undefined && isStatePending(selectedRun.state);
   // Compute the effective end timestamp directly in milliseconds to avoid the
   // string-format → new Date() round-trip which is browser-inconsistent.
@@ -253,6 +262,7 @@ export const computeGanttTimeRangeMs = ({
       ? dayjs(selectedRun.end_date).valueOf()
       : Date.now();
 
+logger.debug(`computeGanttTimeRangeMs(ganttItems=${ganttItems},selectedRun=${selectedRun},selectedTimezone=${selectedTimezone}): isActivePending → ${isActivePending}`);
   if (ganttItems.length === 0) {
     const minMs =
       selectedRun?.start_date !== null && selectedRun?.start_date !== undefined
@@ -276,6 +286,7 @@ export const computeGanttTimeRangeMs = ({
 
   const totalDuration = maxTime - minTime;
 
+logger.debug(`<<< Exiting computeGanttTimeRangeMs(ganttItems=${ganttItems},selectedRun=${selectedRun},selectedTimezone=${selectedTimezone})`);
   return {
     maxMs: maxTime + totalDuration * 0.05,
     minMs: minTime - totalDuration * 0.02,
@@ -287,14 +298,18 @@ export const computeGanttTimeRangeMs = ({
  * Pass the result to `getGanttSegmentTo` to avoid an O(n) scan per segment.
  */
 export const buildMaxTryByTaskId = (ganttItems: Array<GanttDataItem>): Map<string, number> => {
+logger.debug(`>>> Entering buildMaxTryByTaskId(ganttItems=${ganttItems})`);
   const map = new Map<string, number>();
 
+logger.debug(`buildMaxTryByTaskId(ganttItems=${ganttItems}): map → ${map}`);
   for (const item of ganttItems) {
     const current = map.get(item.taskId) ?? 0;
+	logger.debug(`buildMaxTryByTaskId(ganttItems=${ganttItems}): current → ${current}`);
 
     map.set(item.taskId, Math.max(current, item.tryNumber ?? 1));
   }
 
+logger.debug(`<<< Exiting buildMaxTryByTaskId(ganttItems=${ganttItems})`);
   return map;
 };
 
@@ -351,9 +366,12 @@ export type GanttAxisTick = {
 
 /** Elapsed time from the chart origin (`minMs`), formatted like grid duration labels (no wall-clock). */
 const formatElapsedMsForGanttAxis = (elapsedMs: number): string => {
+logger.debug(`>>> Entering formatElapsedMsForGanttAxis(elapsedMs=${elapsedMs})`);
   const seconds = Math.max(0, elapsedMs / 1000);
 
+logger.debug(`formatElapsedMsForGanttAxis(elapsedMs=${elapsedMs}): seconds → ${seconds}`);
   if (seconds <= 0.01) {
+logger.debug(`<<< Exiting formatElapsedMsForGanttAxis(elapsedMs=${elapsedMs})`);
     return "00:00:00";
   }
 
@@ -382,5 +400,6 @@ export const buildGanttTimeAxisTicks = (
     });
   }
 
+logger.debug(`<<< Exiting buildGanttTimeAxisTicks(minMs=${minMs},maxMs=${maxMs},tickCount=${tickCount})`);
   return ticks;
 };

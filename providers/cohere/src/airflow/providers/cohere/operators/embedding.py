@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from cohere.core.request_options import RequestOptions
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class CohereEmbeddingOperator(BaseOperator):
@@ -79,6 +81,9 @@ class CohereEmbeddingOperator(BaseOperator):
     @cached_property
     def hook(self) -> CohereHook:
         """Return an instance of the CohereHook."""
+        logger.debug(">>> Entering hook()")
+        logger.info("hook(self=%s): timeout → %s", self, timeout)
+        logger.debug("<<< Exiting hook()")
         return CohereHook(
             conn_id=self.conn_id,
             timeout=self.timeout,
@@ -88,11 +93,15 @@ class CohereEmbeddingOperator(BaseOperator):
 
     def execute(self, context: Context) -> list[list[float]]:
         """Embed texts using Cohere embed services."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         embedding_response = self.hook.create_embeddings(self.input_text)
+        logger.debug("execute(self=%s,context=%s): embedding_response → %s", self, context, embedding_response)
+        logger.debug("execute(context=%s): embedding_response → %s", context, embedding_response)
         # NOTE: Return type `EmbedByTypeResponseEmbeddings` was removed temporarily due to limitations
         # in XCom serialization/deserialization of complex types like Cohere embeddings and Pydantic models.
         #
         # Tracking issue: https://github.com/apache/airflow/issues/50867
         # Once that issue is resolved, XCom (de)serialization of such types will be supported, and
         # we can safely restore the `EmbedByTypeResponseEmbeddings` return type here.
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return embedding_response

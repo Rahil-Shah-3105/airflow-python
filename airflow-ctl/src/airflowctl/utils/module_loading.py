@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from importlib import import_module
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def import_string(dotted_path: str):
@@ -26,14 +28,18 @@ def import_string(dotted_path: str):
 
     Raise ImportError if the import failed.
     """
+    autoapi_log.debug(">>> Entering import_string(dotted_path=%s)", dotted_path)
     try:
         module_path, class_name = dotted_path.rsplit(".", 1)
     except ValueError:
+        autoapi_log.error("Exception in import_string(dotted_path=%s)", dotted_path, exc_info=True)
         raise ImportError(f"{dotted_path} doesn't look like a module path")
 
     module = import_module(module_path)
+    autoapi_log.debug("import_string(dotted_path=%s): module → %s", dotted_path, module)
 
     try:
+        autoapi_log.debug("<<< Exiting import_string(dotted_path=%s)", dotted_path)
         return getattr(module, class_name)
     except AttributeError:
         raise ImportError(f'Module "{module_path}" does not define a "{class_name}" attribute/class')

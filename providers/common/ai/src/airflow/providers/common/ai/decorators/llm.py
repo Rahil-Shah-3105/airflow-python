@@ -45,6 +45,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _LLMDecoratedOperator(DecoratedOperator, LLMOperator):
@@ -87,6 +89,13 @@ class _LLMDecoratedOperator(DecoratedOperator, LLMOperator):
         )
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): kwargs → %s", context, kwargs)
+        log.debug("execute(self=%s,context=%s): kwargs → %s", self, context, kwargs)
+        log.debug("execute(self=%s,context=%s): feature_name → %s", self, context, feature_name)
+        log.debug("execute(context=%s): self.prompt → %s", context, self.prompt)
+        log.debug("execute(context=%s): decorator_name → %s", context, decorator_name)
+        log.debug("execute(self=%s,context=%s): decorator_name → %s", self, context, decorator_name)
         context_merge(context, self.op_kwargs)
         kwargs = determine_kwargs(self.python_callable, self.op_args, context)
 
@@ -99,8 +108,11 @@ class _LLMDecoratedOperator(DecoratedOperator, LLMOperator):
             feature_name="require_approval",
             feature_enabled=self.require_approval,
         )
+        log.debug("execute(context=%s): feature_name → %s", context, feature_name)
+        log.debug("execute(self=%s,context=%s): feature_enabled → %s", self, context, feature_enabled)
 
         self.render_template_fields(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return LLMOperator.execute(self, context)
 
 

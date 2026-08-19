@@ -20,11 +20,13 @@
 . "$( dirname "${BASH_SOURCE[0]}" )/common.sh"
 
 function create_prod_venv() {
+	echo ">>> Entering create_prod_venv()" >&2
     echo
     echo "${COLOR_BLUE}Removing ${HOME}/.local and re-creating it as virtual environment.${COLOR_RESET}"
     rm -rf ~/.local
     python -m venv ~/.local
     echo "${COLOR_BLUE}The ${HOME}/.local virtualenv created.${COLOR_RESET}"
+	echo "<<< Exiting create_prod_venv()" >&2
 }
 
 common::get_colors

@@ -20,6 +20,8 @@ import sys
 
 from airflow_breeze.global_constants import ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_python_version_list(python_versions: str) -> list[str]:
@@ -28,8 +30,11 @@ def get_python_version_list(python_versions: str) -> list[str]:
     :param python_versions: space separated list of Python versions
     :return: List of python versions
     """
+    logger.debug(">>> Entering get_python_version_list(python_versions=%s)", python_versions)
     python_version_list = python_versions.split(" ")
+    logger.debug("get_python_version_list(python_versions=%s): python_version_list → %s", python_versions, python_version_list)
     errors = False
+    logger.debug("get_python_version_list(python_versions=%s): errors → %s", python_versions, errors)
     for python in python_version_list:
         if python not in ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS:
             console_print(f"[error]The Python version {python} passed in {python_versions} is wrong.[/]")
@@ -40,4 +45,5 @@ def get_python_version_list(python_versions: str) -> list[str]:
             f"list: {ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS}. Quitting.\n"
         )
         sys.exit(1)
+    logger.debug("<<< Exiting get_python_version_list(python_versions=%s)", python_versions)
     return python_version_list

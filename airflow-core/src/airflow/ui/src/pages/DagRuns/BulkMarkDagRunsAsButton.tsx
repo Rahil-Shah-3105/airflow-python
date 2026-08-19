@@ -23,6 +23,7 @@ import { FiX } from "react-icons/fi";
 import { LuCheck } from "react-icons/lu";
 
 import type { DagRunMutableStates, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ActionAccordion } from "src/components/ActionAccordion";
 import { ActionErrors } from "src/components/ActionErrors";
 import { allowedStates } from "src/components/MarkAs/utils";
@@ -36,6 +37,7 @@ type Props = {
 };
 
 const BulkMarkDagRunsAsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
+logger.debug(`>>> Entering BulkMarkDagRunsAsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   const { t: translate } = useTranslation(["common", "dags"]);
   const { onClose, onOpen, open } = useDisclosure();
   const [state, setState] = useState<DagRunMutableStates>("success");
@@ -46,12 +48,15 @@ const BulkMarkDagRunsAsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
   });
 
   const handleOpen = (newState: DagRunMutableStates) => {
+	logger.debug(`>>> Entering handleOpen(newState=${newState})`);
     setState(newState);
     setNote(null);
     reset();
     onOpen();
+	logger.debug(`<<< Exiting handleOpen(newState=${newState})`);
   };
 
+logger.debug(`<<< Exiting BulkMarkDagRunsAsButton(deselectKeys=${deselectKeys},selectedDagRuns=${selectedDagRuns})`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "top" }}>

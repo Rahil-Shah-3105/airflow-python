@@ -39,6 +39,8 @@ def _is_uv_installed() -> bool:
 
     :return: True if it is. Whichever way of checking it works, is fine.
     """
+    log.debug(">>> Entering _is_uv_installed()")
+    log.debug("<<< Exiting _is_uv_installed()")
     return bool(shutil.which("uv"))
 
 
@@ -48,18 +50,24 @@ def _use_uv() -> bool:
 
     :return: True if uv should be used.
     """
+    log.debug(">>> Entering _use_uv()")
     venv_install_method = conf.get("standard", "venv_install_method", fallback="auto").lower()
+    log.debug("_use_uv(): venv_install_method → %s", venv_install_method)
     if venv_install_method == "auto":
         return _is_uv_installed()
     if venv_install_method == "uv":
         return True
+    log.debug("<<< Exiting _use_uv()")
     return False
 
 
 def _generate_uv_cmd(tmp_dir: str, python_bin: str, system_site_packages: bool) -> list[str]:
     """Build the command to install the venv via UV."""
+    log.debug(">>> Entering _generate_uv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s)", tmp_dir, python_bin, system_site_packages)
     if python_bin == "python" or python_bin == "python3":
         python_interpreter_exists = bool(shutil.which(python_bin))
+        log.debug("_generate_uv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s): python_interpreter_exists → %s", tmp_dir, python_bin, system_site_packages, python_interpreter_exists)
+        log.debug("_generate_uv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s): stacklevel → %s", tmp_dir, python_bin, system_site_packages, stacklevel)
         if not python_interpreter_exists:
             warnings.warn(
                 f"uv trying to use `{python_bin}` as the python interpreter. it could lead to errors if the python interpreter not found in PATH. "
@@ -68,17 +76,22 @@ def _generate_uv_cmd(tmp_dir: str, python_bin: str, system_site_packages: bool) 
                 stacklevel=3,
             )
     cmd = ["uv", "venv", "--allow-existing", "--seed", "--python", python_bin]
+    log.debug("_generate_uv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s): cmd → %s", tmp_dir, python_bin, system_site_packages, cmd)
     if system_site_packages:
         cmd.append("--system-site-packages")
     cmd.append(tmp_dir)
+    log.debug("<<< Exiting _generate_uv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s)", tmp_dir, python_bin, system_site_packages)
     return cmd
 
 
 def _generate_venv_cmd(tmp_dir: str, python_bin: str, system_site_packages: bool) -> list[str]:
     """We are using venv command instead of venv module to allow creation of venv for different python versions."""
+    log.debug(">>> Entering _generate_venv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s)", tmp_dir, python_bin, system_site_packages)
     cmd = [python_bin, "-m", "venv", tmp_dir]
+    log.debug("_generate_venv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s): cmd → %s", tmp_dir, python_bin, system_site_packages, cmd)
     if system_site_packages:
         cmd.append("--system-site-packages")
+    log.debug("<<< Exiting _generate_venv_cmd(tmp_dir=%s,python_bin=%s,system_site_packages=%s)", tmp_dir, python_bin, system_site_packages)
     return cmd
 
 
@@ -116,21 +129,27 @@ def _generate_pip_install_cmd_from_list(
 
 
 def _generate_pip_conf(conf_file: Path, index_urls: list[str]) -> None:
+    log.debug(">>> Entering _generate_pip_conf(conf_file=%s,index_urls=%s)", conf_file, index_urls)
     if index_urls:
         pip_conf_options = f"index-url = {index_urls[0]}"
+        log.debug("_generate_pip_conf(conf_file=%s,index_urls=%s): pip_conf_options → %s", conf_file, index_urls, pip_conf_options)
         if len(index_urls) > 1:
             pip_conf_options += f"\nextra-index-url = {' '.join(x for x in index_urls[1:])}"
     else:
         pip_conf_options = "no-index = true"
     conf_file.write_text(f"[global]\n{pip_conf_options}")
+    log.debug("<<< Exiting _generate_pip_conf(conf_file=%s,index_urls=%s)", conf_file, index_urls)
 
 
 def _index_urls_to_uv_env_vars(index_urls: list[str] | None = None) -> dict[str, str]:
+    log.debug(">>> Entering _index_urls_to_uv_env_vars(index_urls=%s)", index_urls)
     uv_index_env_vars = {}
+    log.debug("_index_urls_to_uv_env_vars(index_urls=%s): uv_index_env_vars → %s", index_urls, uv_index_env_vars)
     if index_urls:
         uv_index_env_vars = {"UV_DEFAULT_INDEX": index_urls[0]}
         if len(index_urls) > 1:
             uv_index_env_vars["UV_INDEX"] = " ".join(x for x in index_urls[1:])
+    log.debug("<<< Exiting _index_urls_to_uv_env_vars(index_urls=%s)", index_urls)
     return uv_index_env_vars
 
 
@@ -142,7 +161,13 @@ def _execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict[str
     :param cwd: Current working directory passed to the Popen constructor
     :param env: Additional environment variables to set for the subprocess.
     """
+    log.debug(">>> Entering _execute_in_subprocess(cmd=%s,cwd=%s,env=%s)", cmd, cwd, env)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): bufsize → %s", cmd, cwd, env, bufsize)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): close_fds → %s", cmd, cwd, env, close_fds)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): stderr → %s", cmd, cwd, env, stderr)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): stdout → %s", cmd, cwd, env, stdout)
     log = logging.getLogger(__name__)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): log → %s", cmd, cwd, env, log)
 
     log.info("Executing cmd: %s", " ".join(shlex.quote(c) for c in cmd))
     with subprocess.Popen(
@@ -161,8 +186,10 @@ def _execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict[str
                     log.info("%s", line.decode().rstrip())
 
         exit_code = proc.wait()
+        log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): exit_code → %s", cmd, cwd, env, exit_code)
     if exit_code != 0:
         raise subprocess.CalledProcessError(exit_code, cmd)
+        log.debug("<<< Exiting _execute_in_subprocess(cmd=%s,cwd=%s,env=%s)", cmd, cwd, env)
 
 
 def prepare_virtualenv(

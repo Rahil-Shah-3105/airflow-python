@@ -25,6 +25,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 CLOUD_TASKS_BASE_LINK = "/cloudtasks"
 CLOUD_TASKS_QUEUE_LINK = CLOUD_TASKS_BASE_LINK + "/queue/{location}/{queue_id}/tasks?project={project_id}"
@@ -45,18 +46,25 @@ class CloudTasksQueueLink(BaseGoogleLink):
 
         projects/PROJECT_ID/locations/LOCATION_ID/queues/QUEUE_ID.
         """
+        log.debug(">>> Entering extract_parts(queue_name=%s)", queue_name)
         if not queue_name:
             return "", "", ""
         parts = queue_name.split("/")
+        log.debug("extract_parts(queue_name=%s): parts → %s", queue_name, parts)
+        log.debug("<<< Exiting extract_parts(queue_name=%s)", queue_name)
         return parts[1], parts[3], parts[5]
 
     @classmethod
     def persist(cls, context: Context, **value):
+        log.debug(">>> Entering persist(context=%s)", context)
         queue_name = value.get("queue_name")
+        log.debug("persist(context=%s): queue_name → %s", context, queue_name)
+        log.debug("persist(cls=%s,context=%s): queue_name → %s", cls, context, queue_name)
         project_id, location, queue_id = cls.extract_parts(queue_name)
 
         super().persist(context, project_id=project_id, location=location, queue_id=queue_id)
 
+        log.debug("<<< Exiting persist(context=%s)", context)
 
 class CloudTasksLink(BaseGoogleLink):
     """Helper class for constructing Cloud Task Link."""

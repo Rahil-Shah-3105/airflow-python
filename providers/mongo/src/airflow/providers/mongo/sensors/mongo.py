@@ -25,6 +25,8 @@ from airflow.providers.mongo.hooks.mongo import MongoHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MongoSensor(BaseSensorOperator):
@@ -60,8 +62,11 @@ class MongoSensor(BaseSensorOperator):
         self.mongo_db = mongo_db
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         self.log.info(
             "Sensor check existence of the document that matches the following query: %s", self.query
         )
         hook = MongoHook(mongo_conn_id=self.mongo_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return hook.find(self.collection, self.query, mongo_db=self.mongo_db, find_one=True) is not None

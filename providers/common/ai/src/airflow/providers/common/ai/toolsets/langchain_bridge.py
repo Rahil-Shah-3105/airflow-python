@@ -45,6 +45,8 @@ if TYPE_CHECKING:
 
     from langchain_core.tools import StructuredTool
     from pydantic_ai.toolsets.abstract import AbstractToolset, ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any:
@@ -57,11 +59,14 @@ def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any:
     :func:`asyncio.run`; if one is already running in this thread (an async
     caller) we run it in a worker thread to avoid nesting loops.
     """
+    log.debug(">>> Entering _run_coro_sync(coro=%s)", coro)
     try:
         asyncio.get_running_loop()
     except RuntimeError:
+        log.error("Exception in _run_coro_sync(coro=%s)", coro, exc_info=True)
         return asyncio.run(coro)
     with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        log.debug("<<< Exiting _run_coro_sync(coro=%s)", coro)
         return pool.submit(asyncio.run, coro).result()
 
 
@@ -148,9 +153,11 @@ def _build_structured_tool(
     tool_def = toolset_tool.tool_def
 
     def _validate(kwargs: dict[str, Any]) -> dict[str, Any]:
+        log.debug(">>> Entering _validate(kwargs=%s)", kwargs)
         # Mirrors what pydantic-ai's ToolManager does before dispatch, which the
         # bridge bypasses. A passthrough validator (the bundled toolsets) returns
         # the args unchanged; a typed one coerces them (e.g. "5" -> 5).
+        log.debug("<<< Exiting _validate(kwargs=%s)", kwargs)
         return toolset_tool.args_validator.validate_python(kwargs)
 
     # ModelRetry is a "feed this back to the model and retry" signal, so the bridge
@@ -163,28 +170,38 @@ def _build_structured_tool(
     retries = {"count": 0}
 
     def _handle_retry(error: ModelRetry) -> str:
+        log.debug(">>> Entering _handle_retry(error=%s)", error)
         retries["count"] += 1
         if retries["count"] > max_retries:
             # Reset before propagating so a reused tool starts the next run with a
             # fresh budget instead of staying permanently exhausted.
             retries["count"] = 0
             raise error
+        log.debug("<<< Exiting _handle_retry(error=%s)", error)
         return str(error)
 
     def _sync_call(**kwargs: Any) -> Any:
+        log.debug(">>> Entering _sync_call()")
         try:
             result = _run_coro_sync(toolset.call_tool(name, _validate(kwargs), ctx, toolset_tool))
+            log.debug("_sync_call(): result → %s", result)
         except ModelRetry as e:
+            log.error("Exception in _sync_call(): %s", str(e), exc_info=True)
             return _handle_retry(e)
         retries["count"] = 0
+        log.debug("<<< Exiting _sync_call()")
         return result
 
     async def _async_call(**kwargs: Any) -> Any:
+        log.debug(">>> Entering _async_call()")
         try:
             result = await toolset.call_tool(name, _validate(kwargs), ctx, toolset_tool)
+            log.debug("_async_call(): result → %s", result)
         except ModelRetry as e:
+            log.error("Exception in _async_call(): %s", str(e), exc_info=True)
             return _handle_retry(e)
         retries["count"] = 0
+        log.debug("<<< Exiting _async_call()")
         return result
 
     return structured_tool_cls.from_function(

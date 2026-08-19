@@ -45,6 +45,8 @@ from pathlib import Path
 
 import graphviz
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -61,13 +63,20 @@ NEUTRAL = ("#eceff1", "#455a64")  # database
 
 def _label(title: str, sub: str | None = None) -> str:
     """Build an HTML-like label: bold title over a smaller, dimmer subtitle."""
+    autoapi_log.debug(">>> Entering _label(title=%s,sub=%s)", title, sub)
+    autoapi_log.debug("_label(title=%s,sub=%s): html → %s", title, sub, html)
     html = f"<<b>{title}</b>"
     if sub:
         html += f'<br/><font point-size="11" color="#37474f">{sub}</font>'
+    autoapi_log.debug("<<< Exiting _label(title=%s,sub=%s)", title, sub)
     return html + ">"
 
 
 def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str, str]) -> None:
+    autoapi_log.debug(">>> Entering _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): label → %s", g, node_id, title, sub, shape, theme, label)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): fillcolor → %s", g, node_id, title, sub, shape, theme, fillcolor)
+    autoapi_log.debug("_node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s): style → %s", g, node_id, title, sub, shape, theme, style)
     fill, border = theme
     style = "filled" if shape in ("box3d", "cylinder", "component") else "rounded,filled"
     g.node(
@@ -80,12 +89,17 @@ def _node(g, node_id: str, title: str, sub: str, *, shape: str, theme: tuple[str
         penwidth="2",
         margin="0.18,0.12",
     )
+    autoapi_log.debug("<<< Exiting _node(g=%s,node_id=%s,title=%s,sub=%s,shape=%s,theme=%s)", g, node_id, title, sub, shape, theme)
 
 
 def generate_task_sdk_execution_architecture_diagram():
+    autoapi_log.debug(">>> Entering generate_task_sdk_execution_architecture_diagram()")
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): image_file → %s", image_file)
     image_file = MY_DIR / f"{MY_FILENAME}.png"
     console.print(f"[bright_blue]Generating architecture image {image_file}")
 
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): rankdir → %s", rankdir)
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): g → %s", g)
     g = graphviz.Digraph("task_sdk_execution_architecture")
     g.attr(
         rankdir="TB",
@@ -99,12 +113,16 @@ def generate_task_sdk_execution_architecture_diagram():
         compound="true",
     )
     g.attr("node", fontname="Helvetica", fontsize="13", fontcolor="#102027")
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): splines → %s", splines)
     g.attr("edge", fontname="Helvetica", fontsize="10", penwidth="1.8", color="#546e7a")
 
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): nodesep → %s", nodesep)
     # ------------------------------------------------------------------ #
     # Production / supervised path — several native OS processes.
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): ranksep → %s", ranksep)
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_prod") as prod:
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): pad → %s", pad)
         prod.attr(
             label="Production (supervised) path — one worker slot = several native OS processes",
             labelloc="t",
@@ -117,6 +135,7 @@ def generate_task_sdk_execution_architecture_diagram():
             margin="18",
         )
 
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): bgcolor → %s", bgcolor)
         with prod.subgraph(name="cluster_task") as task:
             task.attr(
                 label="Task process   ·   forked native OS process (Python)   ·   runs USER CODE",
@@ -129,6 +148,7 @@ def generate_task_sdk_execution_architecture_diagram():
                 fontname="Helvetica-Bold",
                 margin="14",
             )
+            autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): fontname → %s", fontname)
             _node(
                 task,
                 "task_runner",
@@ -147,6 +167,7 @@ def generate_task_sdk_execution_architecture_diagram():
             )
             task.edge("task_runner", "comms", style="dotted", color=TASK[1], arrowhead="none")
 
+            autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): compound → %s", compound)
         with prod.subgraph(name="cluster_sup") as sup:
             sup.attr(
                 label="Supervisor process   ·   native OS process (Python)",
@@ -159,6 +180,7 @@ def generate_task_sdk_execution_architecture_diagram():
                 fontname="Helvetica-Bold",
                 margin="14",
             )
+            autoapi_log.error("Exception in generate_task_sdk_execution_architecture_diagram()", exc_info=True)
             _node(
                 sup,
                 "supervisor",
@@ -177,8 +199,10 @@ def generate_task_sdk_execution_architecture_diagram():
                 theme=SUP,
             )
             sup.edge("supervisor", "client", style="dotted", color=SUP[1], arrowhead="none")
+            autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): labelloc → %s", labelloc)
 
         # Socket comms between the two native OS processes.
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): style → %s", style)
         g.edge(
             "comms",
             "supervisor",
@@ -196,11 +220,15 @@ def generate_task_sdk_execution_architecture_diagram():
             fontcolor="#5d8a60",
             style="dashed",
         )
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): fillcolor → %s", fillcolor)
 
     # ------------------------------------------------------------------ #
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): color → %s", color)
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): penwidth → %s", penwidth)
     # API server — separate process / host.
     # ------------------------------------------------------------------ #
     with g.subgraph(name="cluster_api") as api:
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): fontsize → %s", fontsize)
         api.attr(
             label="API server   ·   separate process / host",
             labelloc="t",
@@ -215,6 +243,7 @@ def generate_task_sdk_execution_architecture_diagram():
         _node(api, "execution_api", "Execution API", "(FastAPI)", shape="component", theme=API)
         _node(api, "metadata_db", "Metadata DB", "", shape="cylinder", theme=NEUTRAL)
         api.edge("execution_api", "metadata_db", style="dotted", color=API[1], dir="both")
+        autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): margin → %s", margin)
 
     g.edge(
         "client",
@@ -284,7 +313,9 @@ def generate_task_sdk_execution_architecture_diagram():
         )
 
     g.render(outfile=str(image_file), format="png", cleanup=True)
+    autoapi_log.debug("generate_task_sdk_execution_architecture_diagram(): shape → %s", shape)
     console.print(f"[green]Generated architecture image {image_file}")
+    autoapi_log.debug("<<< Exiting generate_task_sdk_execution_architecture_diagram()")
 
 
 if __name__ == "__main__":

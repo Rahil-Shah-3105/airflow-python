@@ -20,6 +20,7 @@ import { Button, Flex, Text } from "@chakra-ui/react";
 import { useTranslation } from "react-i18next";
 
 import type { DagRunAssetReference, DagRunState } from "openapi/requests/types.gen";
+const logger = console;
 import { Popover, RouterLink } from "src/components/ui";
 
 import { StateBadge } from "../StateBadge";
@@ -29,9 +30,11 @@ type Props = {
 };
 
 export const TriggeredRuns = ({ dagRuns }: Props) => {
+logger.debug(`>>> Entering TriggeredRuns(dagRuns=${dagRuns})`);
   const { t: translate } = useTranslation("common");
 
   if (dagRuns === undefined || dagRuns.length === 0) {
+logger.debug(`<<< Exiting TriggeredRuns(dagRuns=${dagRuns})`);
     return undefined;
   }
 

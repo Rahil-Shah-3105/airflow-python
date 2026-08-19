@@ -46,20 +46,26 @@ class LazyXComIterator(Iterator[T]):
     dir: Literal[1, -1] = 1
 
     def __next__(self) -> T:
+        log.debug(">>> Entering __next__()")
         if self.index < 0:
             # When iterating backwards, avoid extra HTTP request
             raise StopIteration()
         try:
             val = self.seq[self.index]
+            log.debug("__next__(self=%s): val → %s", self, val)
         except IndexError:
+            log.error("Exception in __next__()", exc_info=True)
             raise StopIteration from None
         self.index += self.dir
+        log.debug("<<< Exiting __next__()")
         return val
 
     def __iter__(self) -> Iterator[T]:
         return self
 
 
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
 @attrs.define
 class LazyXComSequence(Sequence[T]):
     _len: int | None = attrs.field(init=False, default=None)
@@ -67,27 +73,43 @@ class LazyXComSequence(Sequence[T]):
     _ti: RuntimeTaskInstance = attrs.field(alias="ti")
 
     def __repr__(self) -> str:
+        log.debug(">>> Entering __repr__()")
         if self._len is not None:
             counter = "item" if (length := len(self)) == 1 else "items"
             return f"LazyXComSequence([{length} {counter}])"
+        log.debug("<<< Exiting __repr__()")
         return "LazyXComSequence(<unevaluated length>)"
 
     def __str__(self) -> str:
+        log.debug(">>> Entering __str__()")
+        log.debug("<<< Exiting __str__()")
         return repr(self)
 
     def __eq__(self, other: Any) -> bool:
+        log.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, Sequence):
             return NotImplemented
         z = itertools.zip_longest(iter(self), iter(other), fillvalue=object())
+        log.debug("<<< Exiting __eq__(other=%s)", other)
         return all(x == y for x, y in z)
 
     def __hash__(self):
+        log.debug(">>> Entering __hash__()")
+        log.debug("<<< Exiting __hash__()")
         return hash((*[item for item in iter(self)],))
 
     def __iter__(self) -> Iterator[T]:
+        log.debug(">>> Entering __iter__()")
         return LazyXComIterator(seq=self)
 
     def __len__(self) -> int:
+        log.debug(">>> Entering __len__()")
+        log.debug("__len__(self=%s): run_id → %s", self, run_id)
+        log.debug("__len__(self=%s): dag_id → %s", self, dag_id)
+        log.debug("__len__(): key → %s", key)
+        log.warning("__len__(self=%s): key → %s", self, key)
+        log.debug("__len__(self=%s): task → %s", self, task)
+        log.debug("__len__(self=%s): msg → %s", self, msg)
         if self._len is None:
             from airflow.sdk.execution_time.comms import ErrorResponse, GetXComCount, XComCountResponse
             from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
@@ -102,11 +124,14 @@ class LazyXComSequence(Sequence[T]):
                     task_id=task.task_id,
                 ),
             )
+            log.debug("__len__(self=%s): task_id → %s", self, task_id)
             if isinstance(msg, ErrorResponse):
                 raise RuntimeError(msg)
             if not isinstance(msg, XComCountResponse):
                 raise TypeError(f"Got unexpected response to GetXComCount: {msg!r}")
             self._len = msg.len
+            log.debug("__len__(self=%s): self._len → %s", self, self._len)
+        log.debug("<<< Exiting __len__()")
         return self._len
 
     @overload
@@ -116,6 +141,7 @@ class LazyXComSequence(Sequence[T]):
     def __getitem__(self, key: slice) -> Sequence[T]: ...
 
     def __getitem__(self, key: int | slice) -> T | Sequence[T]:
+        log.debug(">>> Entering __getitem__(key=%s)", key)
         from airflow.sdk.execution_time.comms import (
             ErrorResponse,
             GetXComSequenceItem,
@@ -123,6 +149,13 @@ class LazyXComSequence(Sequence[T]):
             XComSequenceIndexResult,
             XComSequenceSliceResult,
         )
+        log.debug("__getitem__(self=%s,key=%s): run_id → %s", self, key, run_id)
+        log.debug("__getitem__(self=%s,key=%s): task_id → %s", self, key, task_id)
+        log.debug("__getitem__(self=%s,key=%s): dag_id → %s", self, key, dag_id)
+        log.debug("__getitem__(key=%s): key → %s", key, key)
+        log.debug("__getitem__(self=%s,key=%s): msg → %s", self, key, msg)
+        log.debug("__getitem__(key=%s): source → %s", key, source)
+        log.debug("__getitem__(self=%s,key=%s): source → %s", self, key, source)
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
         from airflow.sdk.execution_time.xcom import XCom
 
@@ -140,11 +173,15 @@ class LazyXComSequence(Sequence[T]):
                     step=step,
                 ),
             )
+            log.debug("__getitem__(self=%s,key=%s): start → %s", self, key, start)
+            log.debug("__getitem__(self=%s,key=%s): stop → %s", self, key, stop)
+            log.debug("__getitem__(self=%s,key=%s): step → %s", self, key, step)
             if not isinstance(msg, XComSequenceSliceResult):
                 raise TypeError(f"Got unexpected response to GetXComSequenceSlice: {msg!r}")
             return [XCom.deserialize_value(_XComWrapper(value)) for value in msg.root]
 
         if not isinstance(key, int):
+            log.debug("__getitem__(self=%s,key=%s): offset → %s", self, key, offset)
             if (index := getattr(key, "__index__", None)) is not None:
                 key = index()
             raise TypeError(f"Sequence indices must be integers or slices not {type(key).__name__}")
@@ -163,6 +200,7 @@ class LazyXComSequence(Sequence[T]):
             raise IndexError(key)
         if not isinstance(msg, XComSequenceIndexResult):
             raise TypeError(f"Got unexpected response to GetXComSequenceItem: {msg!r}")
+        log.debug("<<< Exiting __getitem__(key=%s)", key)
         return XCom.deserialize_value(_XComWrapper(msg.root))
 
 
@@ -173,9 +211,11 @@ def _coerce_slice_index(value: Any) -> int | None:
     See CPython documentation on this:
     https://docs.python.org/3/reference/datamodel.html#object.__index__
     """
+    log.debug(">>> Entering _coerce_slice_index(value=%s)", value)
     if value is None or isinstance(value, int):
         return value
     if (index := getattr(value, "__index__", None)) is not None:
+        log.debug("<<< Exiting _coerce_slice_index(value=%s)", value)
         return index()
     raise TypeError("slice indices must be integers or None or have an __index__ method")
 
@@ -187,6 +227,8 @@ def _coerce_slice(key: slice) -> tuple[int | None, int | None, int | None]:
     See CPython documentation on this:
     https://docs.python.org/3/reference/datamodel.html#slice-objects
     """
+    log.debug(">>> Entering _coerce_slice(key=%s)", key)
     if (step := _coerce_slice_index(key.step)) == 0:
         raise ValueError("slice step cannot be zero")
+        log.debug("<<< Exiting _coerce_slice(key=%s)", key)
     return _coerce_slice_index(key.start), _coerce_slice_index(key.stop), step

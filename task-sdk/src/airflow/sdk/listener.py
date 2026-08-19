@@ -22,6 +22,7 @@ from functools import cache
 from airflow.sdk._shared.listeners.listener import ListenerManager
 from airflow.sdk._shared.listeners.spec import lifecycle, taskinstance
 from airflow.sdk.plugins_manager import integrate_listener_plugins
+log = structlog.get_logger(logger_name=__name__)
 
 
 @cache
@@ -33,12 +34,15 @@ def get_listener_manager() -> ListenerManager:
     - lifecycle: on_starting, before_stopping
     - taskinstance: on_task_instance_running, on_task_instance_success, etc.
     """
+    log.debug(">>> Entering get_listener_manager()")
     _listener_manager = ListenerManager()
+    log.debug("get_listener_manager(): _listener_manager → %s", _listener_manager)
 
     _listener_manager.add_hookspecs(lifecycle)
     _listener_manager.add_hookspecs(taskinstance)
 
     integrate_listener_plugins(_listener_manager)  # type: ignore[arg-type]
+    log.debug("<<< Exiting get_listener_manager()")
     return _listener_manager
 
 

@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def enclose_param(param: str) -> str:
@@ -35,4 +37,6 @@ def enclose_param(param: str) -> str:
 
     :param param: parameter which required single quotes enclosure.
     """
+    log.debug(">>> Entering enclose_param(param=%s)", param)
+    log.debug("<<< Exiting enclose_param(param=%s)", param)
     return f"""'{param.replace("'", "''")}'"""

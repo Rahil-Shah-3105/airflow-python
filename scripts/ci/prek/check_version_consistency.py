@@ -42,14 +42,19 @@ from common_prek_utils import (
 )
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_airflow_version() -> str:
     """Read Airflow version from airflow-core/src/airflow/__init__.py"""
+    logger.debug(">>> Entering read_airflow_version()")
     ast_obj = ast.parse((AIRFLOW_CORE_SOURCES_PATH / "airflow" / "__init__.py").read_text())
+    logger.debug("read_airflow_version(): ast_obj → %s", ast_obj)
     for node in ast_obj.body:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
+                logger.debug("<<< Exiting read_airflow_version()")
                 return ast.literal_eval(node.value)
 
     raise RuntimeError("Couldn't find __version__ in airflow-core/src/airflow/__init__.py")
@@ -57,10 +62,13 @@ def read_airflow_version() -> str:
 
 def read_task_sdk_version() -> str:
     """Read Task SDK version from task-sdk/src/airflow/sdk/__init__.py"""
+    logger.debug(">>> Entering read_task_sdk_version()")
     ast_obj = ast.parse((AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "__init__.py").read_text())
+    logger.debug("read_task_sdk_version(): ast_obj → %s", ast_obj)
     for node in ast_obj.body:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
+                logger.debug("<<< Exiting read_task_sdk_version()")
                 return ast.literal_eval(node.value)
 
     raise RuntimeError("Couldn't find __version__ in task-sdk/src/airflow/sdk/__init__.py")
@@ -68,87 +76,126 @@ def read_task_sdk_version() -> str:
 
 def read_airflow_version_from_pyproject() -> str:
     """Read Airflow version from airflow-core/pyproject.toml"""
+    logger.debug(">>> Entering read_airflow_version_from_pyproject()")
     pyproject_path = AIRFLOW_ROOT_PATH / "airflow-core" / "pyproject.toml"
     with pyproject_path.open("rb") as f:
+        logger.debug("read_airflow_version_from_pyproject(): pyproject_path → %s", pyproject_path)
         data = tomllib.load(f)
+        logger.debug("read_airflow_version_from_pyproject(): data → %s", data)
+        logger.error("Exception in read_airflow_version_from_pyproject()", exc_info=True)
     version = data.get("project", {}).get("version")
+    logger.debug("read_airflow_version_from_pyproject(): version → %s", version)
     if not version:
         raise RuntimeError("Couldn't find version in airflow-core/pyproject.toml")
+    logger.debug("<<< Exiting read_airflow_version_from_pyproject()")
     return str(version)
 
 
 def read_task_sdk_dependency_requirement() -> str:
     """Read Task SDK dependency requirement from airflow-core/pyproject.toml"""
+    logger.debug(">>> Entering read_task_sdk_dependency_requirement()")
     pyproject_path = AIRFLOW_ROOT_PATH / "airflow-core" / "pyproject.toml"
     with pyproject_path.open("rb") as f:
+        logger.debug("read_task_sdk_dependency_requirement(): pyproject_path → %s", pyproject_path)
         data = tomllib.load(f)
+        logger.debug("read_task_sdk_dependency_requirement(): data → %s", data)
+        logger.error("Exception in read_task_sdk_dependency_requirement()", exc_info=True)
     dependencies = data.get("project", {}).get("dependencies", [])
+    logger.debug("read_task_sdk_dependency_requirement(): dependencies → %s", dependencies)
     for dep in dependencies:
         # Extract package name (everything before >=, >, <, ==, etc.)
         package_name = re.split(r"[<>=!]", dep)[0].strip().strip("\"'")
+        logger.debug("read_task_sdk_dependency_requirement(): package_name → %s", package_name)
         if package_name == "apache-airflow-task-sdk":
             # Extract the version requirement part
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
+            logger.debug("read_task_sdk_dependency_requirement(): requirement_match → %s", requirement_match)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.debug("<<< Exiting read_task_sdk_dependency_requirement()")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in airflow-core/pyproject.toml")
 
 
 def read_root_pyproject_version() -> str:
     """Read version from root pyproject.toml"""
+    logger.debug(">>> Entering read_root_pyproject_version()")
     pyproject_path = AIRFLOW_ROOT_PATH / "pyproject.toml"
     with pyproject_path.open("rb") as f:
+        logger.debug("read_root_pyproject_version(): pyproject_path → %s", pyproject_path)
         data = tomllib.load(f)
+        logger.debug("read_root_pyproject_version(): data → %s", data)
+        logger.error("Exception in read_root_pyproject_version()", exc_info=True)
     version = data.get("project", {}).get("version")
+    logger.debug("read_root_pyproject_version(): version → %s", version)
     if not version:
         raise RuntimeError("Couldn't find version in pyproject.toml")
+    logger.debug("<<< Exiting read_root_pyproject_version()")
     return str(version)
 
 
 def read_root_airflow_core_dependency() -> str:
     """Read apache-airflow-core dependency from root pyproject.toml"""
+    logger.debug(">>> Entering read_root_airflow_core_dependency()")
     pyproject_path = AIRFLOW_ROOT_PATH / "pyproject.toml"
     with pyproject_path.open("rb") as f:
+        logger.debug("read_root_airflow_core_dependency(): pyproject_path → %s", pyproject_path)
         data = tomllib.load(f)
+        logger.debug("read_root_airflow_core_dependency(): data → %s", data)
+        logger.error("Exception in read_root_airflow_core_dependency()", exc_info=True)
     dependencies = data.get("project", {}).get("dependencies", [])
+    logger.debug("read_root_airflow_core_dependency(): dependencies → %s", dependencies)
     for dep in dependencies:
         # Extract package name (everything before >=, >, <, ==, etc.)
         package_name = re.split(r"[<>=!]", dep)[0].strip().strip("\"'")
+        logger.debug("read_root_airflow_core_dependency(): package_name → %s", package_name)
         if package_name == "apache-airflow-core":
             # Extract the version requirement part
             requirement_match = re.search(r"apache-airflow-core\s*(.*)", dep)
+            logger.debug("read_root_airflow_core_dependency(): requirement_match → %s", requirement_match)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.debug("<<< Exiting read_root_airflow_core_dependency()")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-core dependency in pyproject.toml")
 
 
 def read_root_task_sdk_dependency_requirement() -> str:
     """Read Task SDK dependency requirement from root pyproject.toml"""
+    logger.debug(">>> Entering read_root_task_sdk_dependency_requirement()")
     pyproject_path = AIRFLOW_ROOT_PATH / "pyproject.toml"
     with pyproject_path.open("rb") as f:
+        logger.debug("read_root_task_sdk_dependency_requirement(): pyproject_path → %s", pyproject_path)
         data = tomllib.load(f)
+        logger.debug("read_root_task_sdk_dependency_requirement(): data → %s", data)
+        logger.error("Exception in read_root_task_sdk_dependency_requirement()", exc_info=True)
     dependencies = data.get("project", {}).get("dependencies", [])
+    logger.debug("read_root_task_sdk_dependency_requirement(): dependencies → %s", dependencies)
     for dep in dependencies:
         # Extract package name (everything before >=, >, <, ==, etc.)
         package_name = re.split(r"[<>=!]", dep)[0].strip().strip("\"'")
+        logger.debug("read_root_task_sdk_dependency_requirement(): package_name → %s", package_name)
         if package_name == "apache-airflow-task-sdk":
             # Extract the version requirement part
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
+            logger.debug("read_root_task_sdk_dependency_requirement(): requirement_match → %s", requirement_match)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.debug("<<< Exiting read_root_task_sdk_dependency_requirement()")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in pyproject.toml")
 
 
 def check_version_in_requirement(version: str, requirement: str) -> bool:
     """Check if version satisfies the requirement"""
+    logger.debug(">>> Entering check_version_in_requirement(version=%s,requirement=%s)", version, requirement)
     try:
         spec = SpecifierSet(requirement)
+        logger.debug("check_version_in_requirement(version=%s,requirement=%s): spec → %s", version, requirement, spec)
         return Version(version) in spec
     except Exception as e:
         console.print(f"[red]Error parsing requirement '{requirement}': {e}[/red]")
+        logger.debug("<<< Exiting check_version_in_requirement(version=%s,requirement=%s)", version, requirement)
         return False
 
 
@@ -157,9 +204,12 @@ def get_minimum_version_from_requirement(requirement: str) -> str | None:
     Extract the minimum version from a requirement string.
     Returns the highest >= or > version requirement, or None if not found.
     """
+    logger.debug(">>> Entering get_minimum_version_from_requirement(requirement=%s)", requirement)
     try:
         spec = SpecifierSet(requirement)
+        logger.debug("get_minimum_version_from_requirement(requirement=%s): spec → %s", requirement, spec)
         min_version = None
+        logger.debug("get_minimum_version_from_requirement(requirement=%s): min_version → %s", requirement, min_version)
 
         for specifier in spec:
             if specifier.operator in (">=", ">", "=="):
@@ -168,6 +218,8 @@ def get_minimum_version_from_requirement(requirement: str) -> str | None:
 
         return min_version
     except Exception:
+        logger.error("Exception in get_minimum_version_from_requirement(requirement=%s)", requirement, exc_info=True)
+        logger.debug("<<< Exiting get_minimum_version_from_requirement(requirement=%s)", requirement)
         return None
 
 
@@ -176,28 +228,40 @@ def check_requirement_matches_version(version: str, requirement: str) -> tuple[b
     Check if the requirement's minimum version matches the actual version.
     Returns (is_match, min_version_from_requirement)
     """
+    logger.debug(">>> Entering check_requirement_matches_version(version=%s,requirement=%s)", version, requirement)
     min_version = get_minimum_version_from_requirement(requirement)
+    logger.debug("check_requirement_matches_version(version=%s,requirement=%s): min_version → %s", version, requirement, min_version)
     if min_version is None:
         return (False, None)
 
     # Check if the minimum version in the requirement matches the actual version
+    logger.debug("<<< Exiting check_requirement_matches_version(version=%s,requirement=%s)", version, requirement)
     return (Version(min_version) == Version(version), min_version)
 
 
 def main():
+    logger.debug(">>> Entering main()")
     errors: list[str] = []
 
+    logger.debug("main(): root_pyproject_version → <redacted>")
     # Read versions
     try:
         airflow_version_init = read_airflow_version()
+        logger.debug("main(): airflow_version_init → %s", airflow_version_init)
         airflow_version_pyproject = read_airflow_version_from_pyproject()
+        logger.debug("main(): airflow_version_pyproject → %s", airflow_version_pyproject)
         root_pyproject_version = read_root_pyproject_version()
+        logger.debug("main(): root_pyproject_version → %s", root_pyproject_version)
         root_airflow_core_dep = read_root_airflow_core_dependency()
+        logger.debug("main(): root_airflow_core_dep → %s", root_airflow_core_dep)
         task_sdk_version_init = read_task_sdk_version()
+        logger.debug("main(): task_sdk_version_init → %s", task_sdk_version_init)
         task_sdk_requirement = read_task_sdk_dependency_requirement()
         root_task_sdk_requirement = read_root_task_sdk_dependency_requirement()
+        logger.debug("main(): task_sdk_requirement → %s", task_sdk_requirement)
     except Exception as e:
         console.print(f"[red]Error reading versions: {e}[/red]")
+        logger.debug("main(): root_task_sdk_requirement → %s", root_task_sdk_requirement)
         sys.exit(1)
     # Check Airflow version consistency
     if airflow_version_init != airflow_version_pyproject:
@@ -217,6 +281,7 @@ def main():
 
     # Check root pyproject.toml apache-airflow-core dependency matches Airflow version exactly
     expected_core_dep = f"=={airflow_version_init}"
+    logger.debug("main(): expected_core_dep → %s", expected_core_dep)
     if root_airflow_core_dep != expected_core_dep:
         errors.append(
             f"Root pyproject.toml apache-airflow-core dependency mismatch:\n"
@@ -288,6 +353,7 @@ def main():
             "  7. Update the Task SDK version requirement in pyproject.toml to include the Task SDK version[/yellow]"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

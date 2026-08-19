@@ -30,6 +30,7 @@ import RenderedJsonField from "src/components/RenderedJsonField";
 import { StateBadge } from "src/components/StateBadge";
 import { TaskTrySelect } from "src/components/TaskTrySelect";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useAutoRefresh, isStatePending, renderDuration } from "src/utils";
@@ -39,11 +40,13 @@ import { ExtraLinks } from "./ExtraLinks";
 import { TriggererInfo } from "./TriggererInfo";
 
 export const Details = () => {
+logger.debug('>>> Entering Details()');
   const { t: translate } = useTranslation();
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const tryNumberParam = searchParams.get(SearchParamsKeys.TRY_NUMBER);
+logger.debug(`Details(): tryNumberParam → ${tryNumberParam}`);
   const parsedMapIndex = parseInt(mapIndex, 10);
 
   const { data: taskInstance } = useTaskInstanceServiceGetMappedTaskInstance(
@@ -60,15 +63,18 @@ export const Details = () => {
   );
 
   const onSelectTryNumber = (newTryNumber: number) => {
+	logger.debug(`>>> Entering onSelectTryNumber(newTryNumber=${newTryNumber})`);
     if (newTryNumber === taskInstance?.try_number) {
       searchParams.delete(SearchParamsKeys.TRY_NUMBER);
     } else {
       searchParams.set(SearchParamsKeys.TRY_NUMBER, newTryNumber.toString());
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting onSelectTryNumber(newTryNumber=${newTryNumber})`);
   };
 
   const tryNumber = tryNumberParam === null ? taskInstance?.try_number : parseInt(tryNumberParam, 10);
+logger.debug(`Details(): tryNumber → ${tryNumber}`);
 
   const refetchInterval = useAutoRefresh({ dagId });
 
@@ -87,6 +93,7 @@ export const Details = () => {
   );
 
   const renderValue = (value: unknown): ReactNode => {
+	logger.debug(`>>> Entering renderValue(value=${value})`);
     if (value === null || value === undefined || value === "") {
       return translate("common:none", { defaultValue: "None" });
     }
@@ -100,6 +107,7 @@ export const Details = () => {
     }
 
     if (typeof value === "number" || typeof value === "boolean" || typeof value === "bigint") {
+	logger.debug(`<<< Exiting renderValue(value=${value})`);
       return value.toString();
     }
 
@@ -120,6 +128,7 @@ export const Details = () => {
     { label: translate("taskInstance.triggerer.job"), value: taskInstance?.triggerer_job },
   ];
 
+logger.debug('<<< Exiting Details()');
   return (
     <Box p={2}>
       {taskInstance === undefined || tryNumber === undefined || taskInstance.try_number <= 1 ? (

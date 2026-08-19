@@ -23,13 +23,17 @@ import { useTranslation } from "react-i18next";
 import { useConnectionServiceGetConnectionsKey, useConnectionServicePostConnection } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { ConnectionBody } from "src/pages/Connections/Connections";
+const logger = console;
 
 export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
+logger.debug(`>>> Entering useAddConnection(onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useAddConnection(onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     await queryClient.invalidateQueries({
       queryKey: [useConnectionServiceGetConnectionsKey],
     });
@@ -47,10 +51,13 @@ export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () =>
 
     setError(undefined);
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useConnectionServicePostConnection({
@@ -59,14 +66,21 @@ export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () =>
   });
 
   const addConnection = (requestBody: ConnectionBody) => {
+	logger.debug(`>>> Entering addConnection(requestBody=${requestBody})`);
     const description = requestBody.description === "" ? undefined : requestBody.description;
     const host = requestBody.host === "" ? undefined : requestBody.host;
+	logger.debug(`addConnection(requestBody=${requestBody}): description → ${description}`);
+	logger.debug(`addConnection(requestBody=${requestBody}): host → ${host}`);
     const login = requestBody.login === "" ? undefined : requestBody.login;
     const password = requestBody.password === "" ? undefined : requestBody.password;
+	logger.debug(`addConnection(requestBody=${requestBody}): login → ${login}`);
     const port = requestBody.port === "" ? undefined : Number(requestBody.port);
+	logger.debug(`addConnection(requestBody=${requestBody}): port → ${port}`);
     const schema = requestBody.schema === "" ? undefined : requestBody.schema;
     const extra = requestBody.extra === "{}" ? undefined : requestBody.extra;
+	logger.debug(`addConnection(requestBody=${requestBody}): schema → ${schema}`);
     const teamName = requestBody.team_name === "" ? undefined : requestBody.team_name;
+	logger.debug(`<<< Exiting addConnection(requestBody=${requestBody})`);
 
     mutate({
       requestBody: {
@@ -84,5 +98,6 @@ export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () =>
     });
   };
 
+logger.debug(`<<< Exiting useAddConnection(onSuccessConfirm=${onSuccessConfirm})`);
   return { addConnection, error, isPending };
 };

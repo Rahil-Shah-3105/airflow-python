@@ -129,6 +129,8 @@ from airflow_breeze.utils.run_tests import (
 )
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.selective_checks import ALL_CI_SELECTIVE_TEST_TYPES
+import logging
+logger = logging.getLogger(__name__)
 
 GRACE_CONTAINER_STOP_TIMEOUT = 10  # Timeout in seconds to wait for containers to get killed
 
@@ -152,7 +154,9 @@ option_skip_mounting_local_volumes = click.option(
 
 @click.group(cls=BreezeGroup, name="testing", help="Tools that developers can use to run tests")
 def testing_group():
+    logger.debug(">>> Entering testing_group()")
     pass
+    logger.debug("<<< Exiting testing_group()")
 
 
 @testing_group.command(
@@ -314,16 +318,22 @@ def _run_test(
 
 def _get_project_names(shell_params: ShellParams) -> tuple[str, str]:
     """Return compose project name and project name."""
+    logger.debug(">>> Entering _get_project_names(shell_params=%s)", shell_params)
     project_name = file_name_from_test_type(shell_params.test_type)
+    logger.debug("_get_project_names(shell_params=%s): project_name → %s", shell_params, project_name)
     if shell_params.test_type == ALL_TEST_TYPE:
         compose_project_name = "breeze-airflow-test"
+        logger.debug("_get_project_names(shell_params=%s): compose_project_name → %s", shell_params, compose_project_name)
     else:
         compose_project_name = f"breeze-airflow-test-{project_name}"
+    logger.debug("<<< Exiting _get_project_names(shell_params=%s)", shell_params)
     return compose_project_name, project_name
 
 
 @cache  # Note: using functools.cache to avoid multiple dumps in the same run
 def _dump_container_logs(output: Output | None, shell_params: ShellParams):
+    logger.debug(">>> Entering _dump_container_logs(output=%s,shell_params=%s)", output, shell_params)
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): ps_result → %s", output, shell_params, ps_result)
     console_print("[warning]Dumping container logs[/]")
     ps_result = run_command(
         ["docker", "ps", "--all", "--format", "{{.Names}}"],
@@ -332,6 +342,10 @@ def _dump_container_logs(output: Output | None, shell_params: ShellParams):
         text=True,
     )
     container_ids = ps_result.stdout.splitlines()
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): check → %s", output, shell_params, check)
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): capture_output → %s", output, shell_params, capture_output)
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): text → %s", output, shell_params, text)
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): container_ids → %s", output, shell_params, container_ids)
     get_console(output=output).print("[warning]Wait 10 seconds for logs to find their way to stderr.\n")
     sleep(10)
     compose_project_name, project_name = _get_project_names(shell_params)
@@ -339,17 +353,22 @@ def _dump_container_logs(output: Output | None, shell_params: ShellParams):
         f"[warning]Dumping container logs: {container_ids} for compose project {compose_project_name} (cp.\n"
     )
     date_str = datetime.now().strftime("%Y_%d_%m_%H_%M_%S")
+    logger.debug("_dump_container_logs(output=%s,shell_params=%s): date_str → %s", output, shell_params, date_str)
     for container_id in container_ids:
         if compose_project_name not in container_id:
+            logger.debug("_dump_container_logs(output=%s,shell_params=%s): stdout → %s", output, shell_params, stdout)
             continue
         dump_path = FILES_PATH / f"container_logs_{container_id}_{date_str}.log"
+        logger.debug("_dump_container_logs(output=%s,shell_params=%s): dump_path → %s", output, shell_params, dump_path)
         get_console(output=output).print(f"[info]Dumping container log {container_id} to {dump_path}\n")
         with open(dump_path, "w") as outfile:
+            logger.error("Exception in _dump_container_logs(output=%s,shell_params=%s)", output, shell_params, exc_info=True)
             run_command(
                 ["docker", "logs", "--details", "--timestamps", container_id],
                 check=False,
                 stdout=outfile,
             )
+            logger.debug("<<< Exiting _dump_container_logs(output=%s,shell_params=%s)", output, shell_params)
 
 
 def _run_tests_in_pool(
@@ -429,6 +448,9 @@ def _run_tests_in_pool(
 
 
 def pull_images_for_docker_compose(shell_params: ShellParams):
+    logger.debug(">>> Entering pull_images_for_docker_compose(shell_params=%s)", shell_params)
+    logger.debug("pull_images_for_docker_compose(shell_params=%s): pull_cmd → %s", shell_params, pull_cmd)
+    logger.debug("pull_images_for_docker_compose(shell_params=%s): env → %s", shell_params, env)
     console_print("Pulling images once before parallel run\n")
     env = shell_params.env_variables_for_docker_commands
     pull_cmd = [
@@ -438,6 +460,7 @@ def pull_images_for_docker_compose(shell_params: ShellParams):
     ]
     run_command(pull_cmd, output=None, check=False, env=env)
     pull_testcontainers_images(shell_params)
+    logger.debug("<<< Exiting pull_images_for_docker_compose(shell_params=%s)", shell_params)
 
 
 def pull_testcontainers_images(shell_params: ShellParams):
@@ -448,12 +471,16 @@ def pull_testcontainers_images(shell_params: ShellParams):
     before the timed run -- keeping the (cold-cache, ARM-slow) pull out of the per-test setup timeout.
     Locally this is a no-op: testcontainers pulls on demand as usual.
     """
+    logger.debug(">>> Entering pull_testcontainers_images(shell_params=%s)", shell_params)
+    logger.debug("pull_testcontainers_images(shell_params=%s): test_types → %s", shell_params, test_types)
     if not is_ci_environment() or shell_params.test_group != GroupOfTests.PROVIDERS:
+        logger.debug("<<< Exiting pull_testcontainers_images(shell_params=%s)", shell_params)
         return
     test_types = shell_params.parallel_test_types_list or (
         [shell_params.test_type] if shell_params.test_type else []
     )
     env = shell_params.env_variables_for_docker_commands
+    logger.debug("pull_testcontainers_images(shell_params=%s): env → %s", shell_params, env)
     for provider_id, images in TESTCONTAINERS_IMAGES_BY_PROVIDER.items():
         if not is_provider_selected_in_test_types(provider_id, test_types):
             continue
@@ -717,6 +744,8 @@ option_total_test_timeout = click.option(
 @option_verbose
 @click.argument("extra_pytest_args", nargs=-1, type=click.Path(path_type=str))
 def core_tests(**kwargs):
+    logger.debug(">>> Entering core_tests()")
+    logger.debug("core_tests(): integration → %s", integration)
     _run_test_command(
         test_group=GroupOfTests.CORE,
         integration=(),
@@ -726,7 +755,9 @@ def core_tests(**kwargs):
         skip_providers="",
         **kwargs,
     )
+    logger.debug("core_tests(): test_group → %s", test_group)
 
+    logger.debug("<<< Exiting core_tests()")
 
 @testing_group.command(
     name="providers-tests",
@@ -784,7 +815,9 @@ def core_tests(**kwargs):
 @option_verbose
 @click.argument("extra_pytest_args", nargs=-1, type=click.Path(path_type=str))
 def providers_tests(**kwargs):
+    logger.debug(">>> Entering providers_tests()")
     _run_test_command(test_group=GroupOfTests.PROVIDERS, integration=(), **kwargs)
+    logger.debug("<<< Exiting providers_tests()")
 
 
 @testing_group.command(
@@ -810,6 +843,9 @@ def providers_tests(**kwargs):
 @click.argument("extra_pytest_args", nargs=-1, type=click.Path(path_type=str))
 def task_sdk_tests(**kwargs):
     """Run task SDK tests."""
+    logger.debug(">>> Entering task_sdk_tests()")
+    logger.debug("task_sdk_tests(): test_group → %s", test_group)
+    logger.debug("task_sdk_tests(): airflow_constraints_reference → %s", airflow_constraints_reference)
     _run_test_command(
         test_group=GroupOfTests.TASK_SDK,
         allow_pre_releases=False,
@@ -846,7 +882,9 @@ def task_sdk_tests(**kwargs):
         use_distributions_from_dist=False,
         **kwargs,
     )
+    logger.debug("task_sdk_tests(): allow_pre_releases → %s", allow_pre_releases)
 
+    logger.debug("<<< Exiting task_sdk_tests()")
 
 @testing_group.command(
     name="task-sdk-integration-tests",
@@ -999,7 +1037,9 @@ def airflowctl_integration_tests(
 @option_verbose
 @click.argument("extra_pytest_args", nargs=-1, type=click.Path(path_type=str))
 def airflow_ctl_tests(python: str, parallelism: int, extra_pytest_args: tuple):
+    logger.debug(">>> Entering airflow_ctl_tests(python=%s,parallelism=%s,extra_pytest_args=%s)", python, parallelism, extra_pytest_args)
     parallelism_args = ["-n", str(parallelism)] if parallelism > 1 else []
+    logger.debug("airflow_ctl_tests(python=%s,parallelism=%s,extra_pytest_args=%s): parallelism_args → %s", python, parallelism, extra_pytest_args, parallelism_args)
     test_command = [
         "uv",
         "run",
@@ -1011,12 +1051,15 @@ def airflow_ctl_tests(python: str, parallelism: int, extra_pytest_args: tuple):
         *extra_pytest_args,
     ]
     result = run_command(test_command, cwd=AIRFLOW_CTL_ROOT_PATH, check=False)
+    logger.debug("airflow_ctl_tests(python=%s,parallelism=%s,extra_pytest_args=%s): test_command → %s", python, parallelism, extra_pytest_args, test_command)
+    logger.debug("airflow_ctl_tests(python=%s,parallelism=%s,extra_pytest_args=%s): result → %s", python, parallelism, extra_pytest_args, result)
     if result.returncode != 0:
         console_print(
             f"[error]airflowctl tests failed with return code {result.returncode}.[/]\n"
             f"Command: {' '.join(test_command)}\n"
         )
         sys.exit(result.returncode)
+        logger.debug("<<< Exiting airflow_ctl_tests(python=%s,parallelism=%s,extra_pytest_args=%s)", python, parallelism, extra_pytest_args)
 
 
 @testing_group.command(
@@ -1448,10 +1491,13 @@ def _build_openlineage_e2e_compat_image(airflow_version: str, python: str) -> st
     without a full PROD image build — the released image is pulled and the providers are reinstalled
     from wheels built from main.
     """
+    logger.debug(">>> Entering _build_openlineage_e2e_compat_image(airflow_version=%s,python=%s)", airflow_version, python)
     import shutil
     import tempfile
     from pathlib import Path
 
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): cwd → %s", airflow_version, python, cwd)
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): check → %s", airflow_version, python, check)
     console_print(f"[info]Building provider wheels from main: {OPENLINEAGE_E2E_COMPAT_PROVIDERS}[/]")
     run_command(
         [
@@ -1469,8 +1515,10 @@ def _build_openlineage_e2e_compat_image(airflow_version: str, python: str) -> st
         cwd=AIRFLOW_ROOT_PATH,
     )
     build_context = Path(tempfile.mkdtemp(prefix="ol-e2e-compat-"))
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): build_context → %s", airflow_version, python, build_context)
     provider_dist = build_context / "provider_dist"
     provider_dist.mkdir()
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): provider_dist → %s", airflow_version, python, provider_dist)
     for wheel in (AIRFLOW_ROOT_PATH / "dist").glob("*.whl"):  # --clean-dist above leaves only our wheels
         shutil.copy2(wheel, provider_dist / wheel.name)
     shutil.copy2(
@@ -1479,7 +1527,9 @@ def _build_openlineage_e2e_compat_image(airflow_version: str, python: str) -> st
     )
 
     base_image = f"apache/airflow:{airflow_version}-python{python}"
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): base_image → %s", airflow_version, python, base_image)
     image_name = f"openlineage-e2e/airflow:{airflow_version}-python{python}"
+    logger.debug("_build_openlineage_e2e_compat_image(airflow_version=%s,python=%s): image_name → %s", airflow_version, python, image_name)
     console_print(f"[info]Building {image_name} from {base_image}[/]")
     run_command(
         [
@@ -1493,6 +1543,7 @@ def _build_openlineage_e2e_compat_image(airflow_version: str, python: str) -> st
         ],
         check=True,
     )
+    logger.debug("<<< Exiting _build_openlineage_e2e_compat_image(airflow_version=%s,python=%s)", airflow_version, python)
     return image_name
 
 
@@ -1769,28 +1820,42 @@ def ui_e2e_tests(
 
 class TimeoutHandler:
     def __init__(self, shell_params: ShellParams, terminated_on_timeout_output_list: list[bool]):
+        logger.debug(">>> Entering __init__(shell_params=%s,terminated_on_timeout_output_list=%s)", shell_params, terminated_on_timeout_output_list)
         # Initialize the timeout handler with shell parameters and a list to track terminated outputs
         # The terminated_on_timeout_output_list list is used to signal to the outside world that the
         # output has been terminate by setting the first element to True when the timeout is reached.
         self.shell_params = shell_params
+        logger.debug("__init__(self=%s,shell_params=%s,terminated_on_timeout_output_list=%s): self.shell_params → %s", self, shell_params, terminated_on_timeout_output_list, self.shell_params)
         self.pool: Pool | None = None
         self.terminated_on_timeout_output_list = terminated_on_timeout_output_list
+        logger.debug("__init__(self=%s,shell_params=%s,terminated_on_timeout_output_list=%s): self.terminated_on_timeout_output_list → %s", self, shell_params, terminated_on_timeout_output_list, self.terminated_on_timeout_output_list)
         self.terminated_on_timeout_output_list[0] = False
+        logger.debug("<<< Exiting __init__(shell_params=%s,terminated_on_timeout_output_list=%s)", shell_params, terminated_on_timeout_output_list)
 
     def set_pool(self, pool: Pool):
+        logger.debug(">>> Entering set_pool(pool=%s)", pool)
         self.pool = pool
+        logger.debug("set_pool(self=%s,pool=%s): self.pool → %s", self, pool, self.pool)
+        logger.debug("<<< Exiting set_pool(pool=%s)", pool)
 
     @staticmethod
     def _send_signal_to_containers(list_of_containers: list[str], signal_number: str):
+        logger.debug(">>> Entering _send_signal_to_containers(list_of_containers=%s,signal_number=%s)", list_of_containers, signal_number)
+        logger.debug("_send_signal_to_containers(list_of_containers=%s,signal_number=%s): capture_output → %s", list_of_containers, signal_number, capture_output)
         run_command(
             ["docker", "kill", "--signal", signal_number, *list_of_containers],
             check=True,
             capture_output=False,
             text=True,
         )
+        logger.debug("_send_signal_to_containers(list_of_containers=%s,signal_number=%s): check → %s", list_of_containers, signal_number, check)
 
+        logger.debug("<<< Exiting _send_signal_to_containers(list_of_containers=%s,signal_number=%s)", list_of_containers, signal_number)
     @staticmethod
     def _get_running_containers() -> RunCommandResult:
+        logger.debug(">>> Entering _get_running_containers()")
+        logger.debug("_get_running_containers(): check → %s", check)
+        logger.debug("<<< Exiting _get_running_containers()")
         return run_command(
             ["docker", "ps", "-q"],
             check=True,
@@ -1800,12 +1865,14 @@ class TimeoutHandler:
 
     @staticmethod
     def _print_all_containers():
+        logger.debug(">>> Entering _print_all_containers()")
         run_command(
             ["docker", "ps"],
             check=True,
         )
 
     def timeout_method(self, signum, frame):
+        logger.debug(">>> Entering timeout_method(signum=%s,frame=%s)", signum, frame)
         console_print("[warning]Timeout reached.[/]")
         if self.pool:
             console_print("[warning]Terminating the pool[/]")
@@ -1817,12 +1884,16 @@ class TimeoutHandler:
         if os.environ.get("CI") == "true":
             _dump_container_logs(output=None, shell_params=self.shell_params)
         list_of_containers = self._get_running_containers().stdout.splitlines()
+        logger.debug("timeout_method(self=%s,signum=%s,frame=%s): list_of_containers → %s", self, signum, frame, list_of_containers)
+        logger.debug("timeout_method(signum=%s,frame=%s): list_of_containers → %s", signum, frame, list_of_containers)
         console_print("[warning]Attempting to send TERM signal to all remaining containers:")
         console_print(list_of_containers)
         self._send_signal_to_containers(list_of_containers, "SIGTERM")
         console_print(f"[warning]Waiting {GRACE_CONTAINER_STOP_TIMEOUT} seconds for containers to stop")
         sleep(GRACE_CONTAINER_STOP_TIMEOUT)
         containers_left = self._get_running_containers().stdout.splitlines()
+        logger.debug("timeout_method(self=%s,signum=%s,frame=%s): containers_left → %s", self, signum, frame, containers_left)
+        logger.debug("timeout_method(signum=%s,frame=%s): containers_left → %s", signum, frame, containers_left)
         if containers_left:
             console_print("[warning]Some containers are still running. Killing them with SIGKILL:")
             console_print(containers_left)
@@ -1835,17 +1906,21 @@ class TimeoutHandler:
                 console_print(containers_left)
         console_print("[warning]All containers stopped. Marking the whole run as terminated on timeout[/]")
         self.terminated_on_timeout_output_list[0] = True
+        logger.debug("<<< Exiting timeout_method(signum=%s,frame=%s)", signum, frame)
 
 
 @contextlib.contextmanager
 def run_with_timeout(timeout: int, shell_params: ShellParams) -> Generator[TimeoutHandler, None, None]:
+    logger.debug(">>> Entering run_with_timeout(timeout=%s,shell_params=%s)", timeout, shell_params)
     timeout_handler = TimeoutHandler(shell_params=shell_params, terminated_on_timeout_output_list=[False])
+    logger.debug("run_with_timeout(timeout=%s,shell_params=%s): timeout_handler → %s", timeout, shell_params, timeout_handler)
     signal.signal(signal.SIGALRM, lambda signum, frame: timeout_handler.timeout_method(signum, frame))
     signal.alarm(timeout)
     try:
         yield timeout_handler
     finally:
         signal.alarm(0)
+        logger.debug("<<< Exiting run_with_timeout(timeout=%s,shell_params=%s)", timeout, shell_params)
 
 
 def _run_test_command(

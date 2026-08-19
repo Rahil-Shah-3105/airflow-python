@@ -534,14 +534,18 @@ class BaseXCom:
     @staticmethod
     def deserialize_value(result) -> Any:
         """Deserialize XCom value from str objects."""
+        log.debug(">>> Entering deserialize_value(result=%s)", result)
         from airflow.sdk.serde import deserialize
 
+        log.debug("<<< Exiting deserialize_value(result=%s)", result)
         return deserialize(result.value)
 
     @classmethod
     def purge(cls, xcom: XComResult, *args) -> None:
         """Purge an XCom entry from underlying storage implementations."""
+        log.debug(">>> Entering purge(xcom=%s)", xcom)
         pass
+        log.debug("<<< Exiting purge(xcom=%s)", xcom)
 
     @classmethod
     def delete(

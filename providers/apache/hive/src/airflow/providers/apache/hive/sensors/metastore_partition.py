@@ -24,6 +24,8 @@ from airflow.providers.common.sql.sensors.sql import SqlSensor
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 _METASTORE_PARTITION_SQL = """
@@ -76,6 +78,9 @@ class MetastorePartitionSensor(SqlSensor):
         super().__init__(**_kwargs)
 
     def poke(self, context: Context) -> Any:
+        logger.debug(">>> Entering poke(context=%s)", context)
+        logger.debug("poke(context=%s): parts → %s", context, parts)
+        logger.debug("poke(self=%s,context=%s): parts → %s", self, context, parts)
         if "." in self.table:
             parts = self.table.split(".")
             if len(parts) != 2:
@@ -89,4 +94,5 @@ class MetastorePartitionSensor(SqlSensor):
             "schema": schema,
             "partition_name": self.partition_name,
         }
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return super().poke(context)

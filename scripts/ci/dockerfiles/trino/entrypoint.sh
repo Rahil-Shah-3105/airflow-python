@@ -20,8 +20,12 @@
 set -euo pipefail
 
 function check_service {
+	echo ">>> Entering check_service()" >&2
     INTEGRATION_NAME=$1
     CALL=$2
+	echo "check_service(): CALL → $CALL" >&2
+	echo "check_service(): MAX_CHECK → $MAX_CHECK" >&2
+	echo "check_service(): INTEGRATION_NAME → $INTEGRATION_NAME" >&2
     MAX_CHECK=${3}
 
     echo -n "${INTEGRATION_NAME}: "
@@ -30,6 +34,8 @@ function check_service {
         set +e
         LAST_CHECK_RESULT=$(eval "${CALL}" 2>&1)
         RES=$?
+		echo "check_service(): LAST_CHECK_RESULT → $LAST_CHECK_RESULT" >&2
+		echo "check_service(): RES → $RES" >&2
         set -e
         if [[ ${RES} == 0 ]]; then
             echo  "OK."
@@ -50,12 +56,15 @@ function check_service {
         echo
         echo "${LAST_CHECK_RESULT}"
         echo
+		echo "<<< Exiting check_service()" >&2
         return ${RES}
     fi
 }
 
 function log() {
+echo ">>> Entering log()" >&2
   echo -e "\u001b[32m[$(date +'%Y-%m-%dT%H:%M:%S%z')]: $*\u001b[0m"
+echo "<<< Exiting log()" >&2
 }
 
 if [ -f /tmp/trino-initialized ]; then

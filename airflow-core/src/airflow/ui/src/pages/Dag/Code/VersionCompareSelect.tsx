@@ -23,6 +23,7 @@ import { useParams } from "react-router-dom";
 import { useDagVersionServiceGetDagVersions } from "openapi/queries";
 import type { DagVersionResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 
 type VersionSelected = {
   value: number;
@@ -53,8 +54,10 @@ export const VersionCompareSelect = ({
   });
 
   const handleStateChange = ({ items }: SelectValueChangeDetails<VersionSelected>) => {
+	logger.debug(`>>> Entering handleStateChange(items=${items})`);
     if (items[0]) {
       onVersionChange(items[0].value);
+	logger.debug(`<<< Exiting handleStateChange(items=${items})`);
     }
   };
 

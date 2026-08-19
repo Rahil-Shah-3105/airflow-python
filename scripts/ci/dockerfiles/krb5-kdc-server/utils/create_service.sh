@@ -21,8 +21,11 @@ set -euo pipefail
 set -x
 
 function usage() {
+	echo ">>> Entering usage()" >&2
     CMDNAME="$(basename -- "$0")"
 
+	echo "usage(): CMDNAME → $CMDNAME" >&2
+	echo "<<< Exiting usage()" >&2
       echo """
 Usage: ${CMDNAME} <service_name> <service_type> <keytab_file>
 

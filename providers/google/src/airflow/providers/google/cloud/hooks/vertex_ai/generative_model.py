@@ -29,6 +29,7 @@ from vertexai.preview.caching import CachedContent
 from vertexai.preview.evaluation import EvalResult, EvalTask
 
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GenerativeModelHook(GoogleBaseHook):
@@ -36,7 +37,11 @@ class GenerativeModelHook(GoogleBaseHook):
 
     def get_text_embedding_model(self, pretrained_model: str):
         """Return a Model Garden Model object based on Text Embedding."""
+        log.debug(">>> Entering get_text_embedding_model(pretrained_model=%s)", pretrained_model)
         model = TextEmbeddingModel.from_pretrained(pretrained_model)
+        log.debug("get_text_embedding_model(self=%s,pretrained_model=%s): model → %s", self, pretrained_model, model)
+        log.debug("get_text_embedding_model(pretrained_model=%s): model → %s", pretrained_model, model)
+        log.debug("<<< Exiting get_text_embedding_model(pretrained_model=%s)", pretrained_model)
         return model
 
     def get_generative_model(

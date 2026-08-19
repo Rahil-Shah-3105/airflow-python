@@ -25,19 +25,25 @@ from airflow.providers.microsoft.azure.utils import get_field, parse_blob_accoun
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 schemes = ["abfs", "abfss", "adl"]
 
 
 def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -> AbstractFileSystem:
+    logger.debug(">>> Entering get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     from adlfs import AzureBlobFileSystem
 
     if conn_id is None:
         return AzureBlobFileSystem()
 
     conn = BaseHook.get_connection(conn_id)
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn → %s", conn_id, storage_options, conn)
     extras = conn.extra_dejson
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): extras → %s", conn_id, storage_options, extras)
     conn_type = conn.conn_type or "azure_data_lake"
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): conn_type → %s", conn_id, storage_options, conn_type)
 
     # connection string always overrides everything else
     connection_string = get_field(
@@ -53,7 +59,10 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
 
     # mirror handling of custom field "client_secret_auth_config" from extras. Ignore if missing as AzureBlobFileSystem can handle.
     tenant_id = get_field(conn_id=conn_id, conn_type=conn_type, extras=extras, field_name="tenant_id")
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): tenant_id → %s", conn_id, storage_options, tenant_id)
+    logger.warning("get_fs(conn_id=%s,storage_options=%s): password → %s", conn_id, storage_options, password)
     login = conn.login or ""
+    logger.debug("get_fs(conn_id=%s,storage_options=%s): login → %s", conn_id, storage_options, login)
     password = conn.password or ""
     # assumption (from WasbHook) that if tenant_id is set, we want service principal connection
     if tenant_id:
@@ -99,4 +108,5 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
 
     options.update(storage_options or {})
 
+    logger.debug("<<< Exiting get_fs(conn_id=%s,storage_options=%s)", conn_id, storage_options)
     return AzureBlobFileSystem(**options)

@@ -29,11 +29,15 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.sdk import DAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def create_scheduler_dag(dag: DAG | SerializedDAG) -> SerializedDAG:
+    autoapi_log.debug(">>> Entering create_scheduler_dag(dag=%s)", dag)
     if isinstance(dag, SerializedDAG):
         return dag
+    autoapi_log.debug("<<< Exiting create_scheduler_dag(dag=%s)", dag)
     return DagSerialization.deserialize_dag(DagSerialization.serialize_dag(dag))
 
 
@@ -69,10 +73,13 @@ def sync_dags_to_db(
     session.flush()
 
     def _write_dag(dag: DAG) -> SerializedDAG:
+        autoapi_log.debug(">>> Entering _write_dag(dag=%s)", dag)
+        autoapi_log.debug("_write_dag(dag=%s): data → %s", dag, data)
         data = DagSerialization.to_dict(dag)
         SerializedDagModel.write_dag(
             LazyDeserializedDAG(data=data), bundle_name, bundle_version, session=session
         )
+        autoapi_log.debug("<<< Exiting _write_dag(dag=%s)", dag)
         return DagSerialization.from_dict(data)
 
     SerializedDAG.bulk_write_to_db(bundle_name, bundle_version, dags, session=session)

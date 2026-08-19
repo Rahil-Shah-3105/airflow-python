@@ -21,6 +21,7 @@ import { useMemo } from "react";
 
 import { TaskInstanceService } from "openapi/requests/services.gen";
 import type { TaskInstanceCollectionResponse, TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Options = {
   includeDownstream: boolean;
@@ -39,6 +40,7 @@ export const useBulkClearDryRun = (
   selectedTaskInstances: Array<TaskInstanceResponse>,
   options: Options,
 ) => {
+logger.debug(`>>> Entering useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options})`);
   const byDagRun = useMemo(() => {
     const groups = new Map<string, { dagId: string; dagRunId: string; tis: Array<TaskInstanceResponse> }>();
 
@@ -89,8 +91,11 @@ export const useBulkClearDryRun = (
     })),
   });
 
+logger.debug(`useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options}): byDagRun → ${byDagRun}`);
+logger.debug(`useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options}): results → ${results}`);
   const isFetching = results.some((result) => result.isFetching);
 
+logger.debug(`useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options}): isFetching → ${isFetching}`);
   const data = useMemo<TaskInstanceCollectionResponse>(() => {
     const seen = new Set<string>();
     const merged: Array<TaskInstanceResponse> = [];
@@ -106,8 +111,10 @@ export const useBulkClearDryRun = (
       }
     }
 
+logger.debug(`useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options}): data → ${data}`);
     return merged.length === 0 ? EMPTY : { task_instances: merged, total_entries: merged.length };
   }, [results]);
 
+logger.debug(`<<< Exiting useBulkClearDryRun(enabled=${enabled},selectedTaskInstances=${selectedTaskInstances},options=${options})`);
   return { data, isFetching };
 };

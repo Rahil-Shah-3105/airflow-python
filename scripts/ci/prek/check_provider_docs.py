@@ -36,6 +36,8 @@ from common_prek_utils import (
     get_all_provider_info_dicts,
 )
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 sys.path.insert(0, str(AIRFLOW_CORE_SOURCES_PATH))  # make sure setup is imported from Airflow
 
@@ -88,16 +90,22 @@ failed: list[bool] = []
 
 def process_content_to_write(content: str) -> str:
     """Allow content to be defined with leading empty lines and strip/add EOL"""
+    logger.debug(">>> Entering process_content_to_write(content=%s)", content)
     if not content:
         return content
     content_lines = content.splitlines()
+    logger.debug("process_content_to_write(content=%s): content_lines → %s", content, content_lines)
     if content_lines and content_lines[0] == "":
         content_lines = content_lines[1:]
     content_to_write = "\n".join(content_lines) + "\n"
+    logger.debug("process_content_to_write(content=%s): content_to_write → %s", content, content_to_write)
+    logger.debug("<<< Exiting process_content_to_write(content=%s)", content)
     return content_to_write
 
 
 def get_provider_doc_folder(provider_id: str) -> Path:
+    logger.debug(">>> Entering get_provider_doc_folder(provider_id=%s)", provider_id)
+    logger.debug("<<< Exiting get_provider_doc_folder(provider_id=%s)", provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH.joinpath(*provider_id.split(".")) / "docs"
 
 
@@ -162,6 +170,7 @@ def check_provider_doc_exists_and_in_index(
 
 
 def check_documentation_link_exists(link: str, docs_file: Path):
+    logger.debug(">>> Entering check_documentation_link_exists(link=%s,docs_file=%s)", link, docs_file)
     console.print(f"   [bright_blue]Checking [/]: {docs_file} for link: {link} ", end="")
     if link not in docs_file.read_text():
         console.print("[red]NOK[/]")
@@ -173,27 +182,37 @@ def check_documentation_link_exists(link: str, docs_file: Path):
         failed.append(True)
     console.print("[green]OK[/]")
     failed.append(False)
+    logger.debug("<<< Exiting check_documentation_link_exists(link=%s,docs_file=%s)", link, docs_file)
 
 
 def has_executor_package_defined(provider_id: str) -> bool:
+    logger.debug(">>> Entering has_executor_package_defined(provider_id=%s)", provider_id)
     provider_distribution_path = (
         AIRFLOW_PROVIDERS_ROOT_PATH.joinpath(*provider_id.split(".")) / "src"
     ).joinpath(*provider_id.split("."))
+    logger.debug("has_executor_package_defined(provider_id=%s): provider_distribution_path → %s", provider_id, provider_distribution_path)
     for executors_folder in provider_distribution_path.rglob("executors"):
         if executors_folder.is_dir() and (executors_folder / "__init__.py").is_file():
             return True
+    logger.debug("<<< Exiting has_executor_package_defined(provider_id=%s)", provider_id)
     return False
 
 
 def run_all_checks():
+    logger.debug(">>> Entering run_all_checks()")
     all_providers = get_all_provider_info_dicts()
+    logger.debug("run_all_checks(): all_providers → %s", all_providers)
     status: list[bool] = []
 
     for provider_id, provider_info in all_providers.items():
+        logger.debug("run_all_checks(): file_name → %s", file_name)
         console.print(f"[bright_blue]Checking provider: {provider_id}[/]")
         provider_docs_folder = get_provider_doc_folder(provider_id)
+        logger.debug("run_all_checks(): provider_docs_folder → %s", provider_docs_folder)
         if not provider_docs_folder.exists():
             provider_docs_folder.mkdir(parents=True)
+            logger.debug("run_all_checks(): index_link → %s", index_link)
+            logger.debug("run_all_checks(): provider_id → %s", provider_id)
 
         check_provider_doc_exists_and_in_index(
             provider_id=provider_id,
@@ -203,12 +222,14 @@ def run_all_checks():
             # Only create commit content if it is missing, otherwise leave what is there
             check_content=False,
         )
+        logger.debug("run_all_checks(): generated_content → %s", generated_content)
         check_provider_doc_exists_and_in_index(
             provider_id=provider_id,
             index_link="Security <security>",
             file_name="security.rst",
             generated_content=LICENCE_CONTENT_RST + SECURITY_CONTENT_RST,
         )
+        logger.debug("run_all_checks(): check_content → %s", check_content)
         check_provider_doc_exists_and_in_index(
             provider_id=provider_id,
             index_link="Installing from sources <installing-providers-from-sources>",
@@ -239,8 +260,10 @@ def run_all_checks():
                     docs_file=AIRFLOW_ROOT_PATH / "airflow-core" / "docs" / "cli-and-env-variables-ref.rst",
                 )
     print(failed)
+    logger.debug("run_all_checks(): provider_yaml → %s", provider_yaml)
     if any(failed):
         sys.exit(1)
+        logger.debug("<<< Exiting run_all_checks()")
 
 
 if __name__ == "__main__":

@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 import { useNoteEditor } from "./useNoteEditor";
 import { usePatchDagRun } from "./usePatchDagRun";
@@ -27,11 +28,13 @@ import { usePatchDagRun } from "./usePatchDagRun";
  * so mutation + cache invalidation stays in one place.
  */
 export const useDagRunNote = (dagRun: DAGRunResponse) => {
+logger.debug(`>>> Entering useDagRunNote(dagRun=${dagRun})`);
   const { isPending, mutate } = usePatchDagRun({
     dagId: dagRun.dag_id,
     dagRunId: dagRun.dag_run_id,
   });
 
+logger.debug(`<<< Exiting useDagRunNote(dagRun=${dagRun})`);
   return useNoteEditor({
     isPending,
     mutateNote: (note, options) =>

@@ -50,6 +50,7 @@ import ImportVariablesButton from "./ImportVariablesButton";
 import AddVariableButton from "./ManageVariable/AddVariableButton";
 import DeleteVariableButton from "./ManageVariable/DeleteVariableButton";
 import EditVariableButton from "./ManageVariable/EditVariableButton";
+const logger = console;
 
 type ColumnProps = {
   readonly open: boolean;
@@ -136,6 +137,7 @@ const getColumns = ({
 };
 
 export const Variables = () => {
+logger.debug('>>> Entering Variables()');
   const { t: translate } = useTranslation("admin");
 
   useDocumentTitle(translate("common:admin.Variables"));
@@ -177,6 +179,7 @@ export const Variables = () => {
   });
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     if (value) {
       searchParams.set(NAME_PATTERN, value);
     } else {
@@ -189,8 +192,10 @@ export const Variables = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setVariableKeyPattern(value);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
+logger.debug('<<< Exiting Variables()');
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

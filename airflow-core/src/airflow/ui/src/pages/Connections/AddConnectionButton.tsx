@@ -25,8 +25,10 @@ import { useAddConnection } from "src/queries/useAddConnection";
 
 import ConnectionForm from "./ConnectionForm";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 const AddConnectionButton = () => {
+logger.debug('>>> Entering AddConnectionButton()');
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { addConnection, error, isPending } = useAddConnection({ onSuccessConfirm: onClose });
@@ -43,6 +45,7 @@ const AddConnectionButton = () => {
     team_name: "",
   };
 
+logger.debug('<<< Exiting AddConnectionButton()');
   return (
     <>
       <Button onClick={onOpen}>

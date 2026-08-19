@@ -31,6 +31,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FileSensor(BaseSensorOperator):
@@ -99,25 +101,40 @@ class FileSensor(BaseSensorOperator):
 
     @cached_property
     def path(self) -> str:
+        log.debug(">>> Entering path()")
         hook = FSHook(self.fs_conn_id)
+        log.debug("path(): hook → %s", hook)
+        log.debug("path(self=%s): hook → %s", self, hook)
         basepath = hook.get_path()
+        log.debug("path(): basepath → %s", basepath)
+        log.debug("path(self=%s): basepath → %s", self, basepath)
         full_path = os.path.join(basepath, self.filepath)
+        log.debug("path(self=%s): full_path → %s", self, full_path)
+        log.debug("<<< Exiting path()")
         return full_path
 
     def poke(self, context: Context) -> bool:
         self.log.info("Poking for file %s", self.path)
+        log.debug(">>> Entering poke(context=%s)", context)
         for path in glob(self.path, recursive=self.recursive):
             if os.path.isfile(path):
                 mod_time = datetime.datetime.fromtimestamp(os.path.getmtime(path)).strftime("%Y%m%d%H%M%S")
+                log.debug("poke(self=%s,context=%s): mod_time → %s", self, context, mod_time)
                 self.log.info("Found File %s last modified: %s", path, mod_time)
                 return True
 
             for _, _, files in os.walk(path):
                 if files:
                     return True
+        log.debug("<<< Exiting poke(context=%s)", context)
         return False
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(context=%s): timeout → %s", context, timeout)
+        log.debug("execute(self=%s,context=%s): recursive → %s", self, context, recursive)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         if not self.poke(context=context):
@@ -130,8 +147,11 @@ class FileSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): filepath → %s", self, context, filepath)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: bool | None = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if not event:
             raise AirflowException("%s task failed as %s not found.", self.task_id, self.filepath)
         self.log.info("%s completed successfully as %s found.", self.task_id, self.filepath)

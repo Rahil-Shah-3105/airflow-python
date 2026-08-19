@@ -19,6 +19,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -85,16 +87,21 @@ class DataSourceConfig:
     @property
     def is_table_provider(self) -> bool:
         """Whether this format is catalog-managed (no object store needed)."""
+        log.debug(">>> Entering is_table_provider()")
+        log.debug("<<< Exiting is_table_provider()")
         return bool(self.format and self.format.lower() in TABLE_PROVIDERS)
 
     def __post_init__(self):
+        log.debug(">>> Entering __post_init__()")
         if self.is_table_provider:
             if self.db_name is None:
                 raise ValueError(f"Database name must be provided for table providers {TABLE_PROVIDERS}")
+            log.debug("<<< Exiting __post_init__()")
             return
 
         if self.storage_type is None:
             self.storage_type = self._extract_storage_type
+            log.debug("__post_init__(self=%s): self.storage_type → %s", self, self.storage_type)
 
         if self.storage_type is not None and (not self.table_name or not self.table_name.strip()):
             raise ValueError("Table name must be provided for storage type")
@@ -102,8 +109,10 @@ class DataSourceConfig:
     @property
     def _extract_storage_type(self) -> StorageType | None:
         """Extract storage type."""
+        log.debug(">>> Entering _extract_storage_type()")
         if self.uri.startswith("s3://"):
             return StorageType.S3
         if self.uri.startswith("file://"):
+            log.debug("<<< Exiting _extract_storage_type()")
             return StorageType.LOCAL
         raise ValueError(f"Unsupported storage type for URI: {self.uri}")

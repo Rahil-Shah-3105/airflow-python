@@ -34,6 +34,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.functools_cache import clearable_cache
 from airflow_breeze.utils.reinstall import inform_about_self_upgrade, reinstall_breeze, warn_non_editable
 from airflow_breeze.utils.shared_options import get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 PYPROJECT_TOML_FILE = "pyproject.toml"
 
@@ -47,11 +49,17 @@ SETUP_BREEZE_SHIM_VERSION_PREFIX = "SHIM_VERSION="
 
 
 def search_upwards_for_airflow_root_path(start_from: Path) -> Path | None:
+    logger.debug(">>> Entering search_upwards_for_airflow_root_path(start_from=%s)", start_from)
+    logger.warning("search_upwards_for_airflow_root_path(start_from=%s): root → %s", start_from, root)
     root = Path(start_from.root)
+    logger.debug("search_upwards_for_airflow_root_path(start_from=%s): root → %s", start_from, root)
     directory = start_from
+    logger.debug("search_upwards_for_airflow_root_path(start_from=%s): directory → %s", start_from, directory)
     while directory != root:
         airflow_candidate_init_py = directory / "airflow-core" / "src" / "airflow" / "__init__.py"
         if airflow_candidate_init_py.exists() and "airflow" in airflow_candidate_init_py.read_text().lower():
+            logger.debug("search_upwards_for_airflow_root_path(start_from=%s): airflow_candidate_init_py → %s", start_from, airflow_candidate_init_py)
+            logger.debug("search_upwards_for_airflow_root_path(start_from=%s): airflow_2_candidate_init_py → %s", start_from, airflow_2_candidate_init_py)
             return directory
         airflow_2_candidate_init_py = directory / "airflow" / "__init__.py"
         if (
@@ -61,22 +69,31 @@ def search_upwards_for_airflow_root_path(start_from: Path) -> Path | None:
         ):
             return directory
         directory = directory.parent
+    logger.debug("<<< Exiting search_upwards_for_airflow_root_path(start_from=%s)", start_from)
     return None
 
 
 def in_autocomplete() -> bool:
+    logger.debug(">>> Entering in_autocomplete()")
+    logger.debug("<<< Exiting in_autocomplete()")
     return os.environ.get(f"_{NAME.upper()}_COMPLETE") is not None
 
 
 def in_self_upgrade() -> bool:
+    logger.debug(">>> Entering in_self_upgrade()")
+    logger.debug("<<< Exiting in_self_upgrade()")
     return "self-upgrade" in sys.argv
 
 
 def in_help() -> bool:
+    logger.debug(">>> Entering in_help()")
+    logger.debug("<<< Exiting in_help()")
     return "--help" in sys.argv or "-h" in sys.argv
 
 
 def skip_breeze_self_upgrade_check():
+    logger.debug(">>> Entering skip_breeze_self_upgrade_check()")
+    logger.debug("<<< Exiting skip_breeze_self_upgrade_check()")
     return (
         in_self_upgrade()
         or in_autocomplete()
@@ -87,15 +104,21 @@ def skip_breeze_self_upgrade_check():
 
 
 def skip_group_output():
+    logger.debug(">>> Entering skip_group_output()")
+    logger.debug("<<< Exiting skip_group_output()")
     return in_autocomplete() or in_help() or os.environ.get("SKIP_GROUP_OUTPUT") is not None
 
 
 def get_pyproject_toml_hash(sources: Path) -> str:
+    logger.debug(">>> Entering get_pyproject_toml_hash(sources=%s)", sources)
     try:
         the_hash = hashlib.new("blake2b")
+        logger.debug("get_pyproject_toml_hash(sources=%s): the_hash → %s", sources, the_hash)
         the_hash.update((sources / "dev" / "breeze" / PYPROJECT_TOML_FILE).read_bytes())
         return the_hash.hexdigest()
     except FileNotFoundError as e:
+        logger.error("Exception in get_pyproject_toml_hash(sources=%s): %s", sources, str(e), exc_info=True)
+        logger.debug("<<< Exiting get_pyproject_toml_hash(sources=%s)", sources)
         return f"Missing file {e.filename}"
 
 

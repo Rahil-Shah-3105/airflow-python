@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCatalogPartitionSensor(AwsBaseSensor[GlueCatalogHook]):
@@ -93,6 +95,8 @@ class GlueCatalogPartitionSensor(AwsBaseSensor[GlueCatalogHook]):
         self.deferrable = deferrable
 
     def execute(self, context: Context) -> Any:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=GlueCatalogPartitionTrigger(
@@ -108,22 +112,32 @@ class GlueCatalogPartitionSensor(AwsBaseSensor[GlueCatalogHook]):
                 method_name="execute_complete",
                 timeout=timedelta(seconds=self.timeout),
             )
+            log.debug("execute(self=%s,context=%s): database_name → %s", self, context, database_name)
+            log.debug("execute(context=%s): database_name → %s", context, database_name)
+            log.debug("execute(self=%s,context=%s): expression → %s", self, context, expression)
+            log.debug("execute(self=%s,context=%s): table_name → %s", self, context, table_name)
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def poke(self, context: Context):
         """Check for existence of the partition in the AWS Glue Catalog table."""
+        log.debug(">>> Entering poke(context=%s)", context)
         if "." in self.table_name:
             self.database_name, self.table_name = self.table_name.split(".")
         self.log.info(
             "Poking for table %s. %s, expression %s", self.database_name, self.table_name, self.expression
         )
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return self.hook.check_for_partition(self.database_name, self.table_name, self.expression)
 
     def execute_complete(self, context: Context, event: dict | None = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         self.log.info("Partition exists in the Glue Catalog")

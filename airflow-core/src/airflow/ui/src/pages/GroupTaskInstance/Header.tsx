@@ -26,9 +26,11 @@ import { ClearTaskInstanceButton } from "src/components/Clear";
 import { HeaderCard } from "src/components/HeaderCard";
 import { MarkTaskGroupAsButton } from "src/components/MarkAs";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 export const Header = ({ taskInstance }: { readonly taskInstance: LightGridTaskInstanceSummary }) => {
+logger.debug(`>>> Entering Header(taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation();
   const entries: Array<{ label: string; value: number | ReactNode | string }> = [];
 
@@ -52,6 +54,7 @@ export const Header = ({ taskInstance }: { readonly taskInstance: LightGridTaskI
       : []),
   ];
 
+logger.debug(`<<< Exiting Header(taskInstance=${taskInstance})`);
   return (
     <Box>
       <HeaderCard

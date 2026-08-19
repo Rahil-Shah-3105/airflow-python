@@ -29,6 +29,8 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class OracleToAzureDataLakeOperator(BaseOperator):
@@ -82,24 +84,38 @@ class OracleToAzureDataLakeOperator(BaseOperator):
         self.quoting = quoting
 
     def _write_temp_file(self, cursor: Any, path_to_save: str | bytes | int) -> None:
+        logger.debug(">>> Entering _write_temp_file(cursor=%s,path_to_save=%s)", cursor, path_to_save)
         with open(path_to_save, "w", encoding=self.encoding) as csvfile:
+            logger.error("Exception in _write_temp_file(cursor=%s,path_to_save=%s)", cursor, path_to_save, exc_info=True)
             csv_writer = csv.writer(
                 csvfile,
                 delimiter=self.delimiter,
                 quotechar=self.quotechar,
                 quoting=self.quoting,
             )
+            logger.debug("_write_temp_file(self=%s,cursor=%s,path_to_save=%s): csv_writer → %s", self, cursor, path_to_save, csv_writer)
+            logger.debug("_write_temp_file(self=%s,cursor=%s,path_to_save=%s): delimiter → %s", self, cursor, path_to_save, delimiter)
+            logger.debug("_write_temp_file(self=%s,cursor=%s,path_to_save=%s): quotechar → %s", self, cursor, path_to_save, quotechar)
+            logger.debug("_write_temp_file(self=%s,cursor=%s,path_to_save=%s): quoting → %s", self, cursor, path_to_save, quoting)
             csv_writer.writerow(field[0] for field in cursor.description)
             csv_writer.writerows(cursor)
             csvfile.flush()
+            logger.debug("<<< Exiting _write_temp_file(cursor=%s,path_to_save=%s)", cursor, path_to_save)
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         oracle_hook = OracleHook(oracle_conn_id=self.oracle_conn_id)
+        logger.debug("execute(self=%s,context=%s): oracle_hook → %s", self, context, oracle_hook)
         azure_data_lake_hook = AzureDataLakeHook(azure_data_lake_conn_id=self.azure_data_lake_conn_id)
+        logger.debug("execute(self=%s,context=%s): azure_data_lake_hook → %s", self, context, azure_data_lake_hook)
 
         self.log.info("Dumping Oracle query results to local file")
+        import time; __log_start = time.time()
         conn = oracle_hook.get_conn()
+        logger.debug("execute(self=%s,context=%s): conn → %s", self, context, conn)
         cursor = conn.cursor()
+        logger.debug("execute(self=%s,context=%s): cursor → %s", self, context, cursor)
+        logger.info("execute(context)=%s: query operation took %s ms", context, int((time.time() - __log_start) * 1000))
         cursor.execute(self.sql, self.sql_params)
 
         with TemporaryDirectory(prefix="airflow_oracle_to_azure_op_") as temp:
@@ -109,4 +125,5 @@ class OracleToAzureDataLakeOperator(BaseOperator):
                 os.path.join(temp, self.filename), os.path.join(self.azure_data_lake_path, self.filename)
             )
         cursor.close()
+        logger.debug("<<< Exiting execute(context=%s)", context)
         conn.close()

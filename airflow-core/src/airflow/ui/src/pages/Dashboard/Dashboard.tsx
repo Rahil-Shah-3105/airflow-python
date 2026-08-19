@@ -26,6 +26,7 @@ import { useLocalStorage } from "usehooks-ts";
 import { usePluginServiceGetPlugins } from "openapi/queries";
 import type { ReactAppResponse, UIAlert } from "openapi/requests/types.gen";
 import TimeRangeSelector from "src/components/TimeRangeSelector";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { COLLAPSED_UI_ALERTS_KEY } from "src/constants/localStorage";
 import { useConfig } from "src/queries/useConfig";
@@ -43,14 +44,18 @@ import { Stats } from "./Stats";
 const defaultHour = "24";
 
 export const Dashboard = () => {
+logger.debug('>>> Entering Dashboard()');
   const alerts = useConfig("dashboard_alert") as Array<UIAlert>;
   const { t: translate } = useTranslation("dashboard");
+logger.debug(`Dashboard(): alerts → ${alerts}`);
 
   useDocumentTitle(translate("common:nav.home"));
 
   const instanceName = useConfig("instance_name");
+logger.debug(`Dashboard(): instanceName → ${instanceName}`);
 
   const now = dayjs();
+logger.debug(`Dashboard(): now → ${now}`);
   const [startDate, setStartDate] = useState(now.subtract(Number(defaultHour), "hour").toISOString());
   const [endDate, setEndDate] = useState(now.toISOString());
   const [isCollapsed, setIsCollapsed] = useLocalStorage(COLLAPSED_UI_ALERTS_KEY, false);
@@ -65,6 +70,7 @@ export const Dashboard = () => {
       .flatMap((plugin) => plugin.react_apps)
       .filter((reactAppPlugin: ReactAppResponse) => reactAppPlugin.destination === "dashboard") ?? [];
 
+logger.debug('<<< Exiting Dashboard()');
   return (
     <Box overflow="auto" px={{ base: 2, md: 4 }}>
       <VStack alignItems="stretch" gap={6}>

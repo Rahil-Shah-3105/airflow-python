@@ -36,6 +36,8 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, Asset, AssetAlias, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="asset_s3_bucket_producer",
@@ -47,7 +49,9 @@ with DAG(
 
     @task(outlets=[Asset("s3://bucket/my-task")])
     def produce_asset_events():
+        autoapi_log.debug(">>> Entering produce_asset_events()")
         pass
+        autoapi_log.debug("<<< Exiting produce_asset_events()")
 
     produce_asset_events()
 
@@ -61,9 +65,13 @@ with DAG(
 
     @task(outlets=[AssetAlias("example-alias")])
     def produce_asset_events_through_asset_alias(*, outlet_events=None):
+        autoapi_log.debug(">>> Entering produce_asset_events_through_asset_alias(outlet_events=%s)", outlet_events)
+        autoapi_log.debug("produce_asset_events_through_asset_alias(outlet_events=%s): bucket_name → %s", outlet_events, bucket_name)
         bucket_name = "bucket"
         object_path = "my-task"
         outlet_events[AssetAlias("example-alias")].add(Asset(f"s3://{bucket_name}/{object_path}"))
+        autoapi_log.debug("produce_asset_events_through_asset_alias(outlet_events=%s): object_path → %s", outlet_events, object_path)
+        autoapi_log.debug("<<< Exiting produce_asset_events_through_asset_alias(outlet_events=%s)", outlet_events)
 
     produce_asset_events_through_asset_alias()
 
@@ -77,7 +85,9 @@ with DAG(
 
     @task
     def consume_asset_event():
+        autoapi_log.debug(">>> Entering consume_asset_event()")
         pass
+        autoapi_log.debug("<<< Exiting consume_asset_event()")
 
     consume_asset_event()
 
@@ -91,8 +101,10 @@ with DAG(
 
     @task(inlets=[AssetAlias("example-alias")])
     def consume_asset_event_from_asset_alias(*, inlet_events=None):
+        autoapi_log.debug(">>> Entering consume_asset_event_from_asset_alias(inlet_events=%s)", inlet_events)
         for event in inlet_events[AssetAlias("example-alias")]:
             print(event)
+            autoapi_log.debug("<<< Exiting consume_asset_event_from_asset_alias(inlet_events=%s)", inlet_events)
 
     consume_asset_event_from_asset_alias()
 # [END example_asset_alias]

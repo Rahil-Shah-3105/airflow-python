@@ -18,15 +18,21 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+import logging
+logger = logging.getLogger(__name__)
 
 
 def coerce_bool_value(value: str | bool) -> bool:
+    logger.debug(">>> Entering coerce_bool_value(value=%s)", value)
     if isinstance(value, bool):
         return value
     if not value:  # handle "" and other false-y coerce-able values
         return False
+    logger.debug("<<< Exiting coerce_bool_value(value=%s)", value)
     return value[0].lower() in ["t", "y"]  # handle all kinds of truth-y/yes-y/false-y/non-sy strings
 
 
 def one_or_none_set(iterable: Iterable[bool]) -> bool:
+    logger.debug(">>> Entering one_or_none_set(iterable=%s)", iterable)
+    logger.debug("<<< Exiting one_or_none_set(iterable=%s)", iterable)
     return 0 <= sum(1 for i in iterable if i) <= 1

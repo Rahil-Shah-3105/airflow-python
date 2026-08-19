@@ -33,6 +33,7 @@ import type {
 } from "openapi/requests/types.gen";
 import { StateBadge } from "src/components/StateBadge";
 import type { DagSearchOption } from "src/utils/option";
+const logger = console;
 
 import { DropdownIndicator } from "./SearchDagsDropdownIndicator";
 
@@ -48,8 +49,10 @@ export const SearchDags = ({
 }: {
   readonly setIsOpen: React.Dispatch<React.SetStateAction<boolean>>;
 }) => {
+logger.debug(`>>> Entering SearchDags(setIsOpen=${setIsOpen})`);
   const { t: translate } = useTranslation("dags");
   const queryClient = useQueryClient();
+logger.debug(`SearchDags(setIsOpen=${setIsOpen}): queryClient → ${queryClient}`);
   const navigate = useNavigate();
   const SEARCH_LIMIT = 10;
 
@@ -92,6 +95,7 @@ export const SearchDags = ({
     300,
   );
 
+logger.debug(`<<< Exiting SearchDags(setIsOpen=${setIsOpen})`);
   return (
     <Field.Root>
       <AsyncSelect

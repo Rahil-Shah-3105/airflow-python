@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.fab.auth_manager.models import model_metadata
 from airflow.utils.db import _offline_migration, print_happy_cat
 from airflow.utils.db_manager import BaseDBManager
+import logging
+log = logging.getLogger(__name__)
 
 PACKAGE_DIR = Path(__file__).parents[2]
 
@@ -36,22 +38,29 @@ _REVISION_HEADS_MAP: dict[str, str] = {
 
 
 def _release_metadata_locks_if_supported(manager: BaseDBManager) -> None:
+    log.debug(">>> Entering _release_metadata_locks_if_supported(manager=%s)", manager)
     release_metadata_locks = getattr(manager, "_release_metadata_locks_if_needed", None)
+    log.debug("_release_metadata_locks_if_supported(manager=%s): release_metadata_locks → %s", manager, release_metadata_locks)
     if callable(release_metadata_locks):
         release_metadata_locks()
+        log.debug("<<< Exiting _release_metadata_locks_if_supported(manager=%s)", manager)
 
 
 def _get_flask_db(sql_database_uri):
+    log.debug(">>> Entering _get_flask_db(sql_database_uri=%s)", sql_database_uri)
     from flask import Flask
     from flask_sqlalchemy import SQLAlchemy
 
     from airflow.providers.fab.www.session import AirflowDatabaseSessionInterface
 
     flask_app = Flask(__name__)
+    log.debug("_get_flask_db(sql_database_uri=%s): flask_app → %s", sql_database_uri, flask_app)
     flask_app.config["SQLALCHEMY_DATABASE_URI"] = sql_database_uri
     flask_app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     db = SQLAlchemy(flask_app)
+    log.debug("_get_flask_db(sql_database_uri=%s): db → %s", sql_database_uri, db)
     AirflowDatabaseSessionInterface(app=flask_app, client=db, table="session", key_prefix="")
+    log.debug("<<< Exiting _get_flask_db(sql_database_uri=%s)", sql_database_uri)
     return db, flask_app
 
 
@@ -67,50 +76,70 @@ class FABDBManager(BaseDBManager):
 
     def create_db_from_orm(self):
         super().create_db_from_orm()
+        log.debug(">>> Entering create_db_from_orm()")
         db, flask_app = _get_flask_db(settings.SQL_ALCHEMY_CONN)
         with flask_app.app_context():
+            log.error("Exception in create_db_from_orm()", exc_info=True)
             db.create_all()
+            log.debug("<<< Exiting create_db_from_orm()")
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def _has_existing_manager_tables(self) -> bool:
         """Return whether any table managed by this DB manager already exists."""
+        log.debug(">>> Entering _has_existing_manager_tables()")
+        log.debug("_has_existing_manager_tables(): table_names_by_schema → %s", table_names_by_schema)
+        log.debug("_has_existing_manager_tables(self=%s): table_names_by_schema → %s", self, table_names_by_schema)
         inspector = inspect(self.session.get_bind())
+        log.debug("_has_existing_manager_tables(self=%s): inspector → %s", self, inspector)
+        log.debug("_has_existing_manager_tables(): inspector → %s", inspector)
         table_names_by_schema: dict[str | None, set[str]] = {}
         for table in self.metadata.tables.values():
             table_names_by_schema.setdefault(table.schema, set()).add(table.name)
 
         for schema, table_names in table_names_by_schema.items():
             existing_table_names = set(inspector.get_table_names(schema=schema))
+            log.debug("_has_existing_manager_tables(self=%s): existing_table_names → %s", self, existing_table_names)
+            log.debug("_has_existing_manager_tables(): existing_table_names → %s", existing_table_names)
             if table_names.intersection(existing_table_names):
                 return True
+        log.debug("<<< Exiting _has_existing_manager_tables()")
         return False
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def _get_base_revision(self, config=None) -> str:
         """Return the first/base Alembic revision for this DB manager."""
+        log.debug(">>> Entering _get_base_revision(config=%s)", config)
         script = self.get_script_object(config)
+        log.debug("_get_base_revision(self=%s,config=%s): script → %s", self, config, script)
+        log.debug("_get_base_revision(config=%s): script → %s", config, script)
         for revision in script.walk_revisions():
             if revision.down_revision is None:
+                log.debug("<<< Exiting _get_base_revision(config=%s)", config)
                 return revision.revision
         raise RuntimeError(f"No base revision found for {self.__class__.__name__}")
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def _stamp_base_revision(self, config) -> None:
         """Stamp the database to this DB manager's base Alembic revision."""
+        log.debug(">>> Entering _stamp_base_revision(config=%s)", config)
         from alembic import command
 
         base_revision = self._get_base_revision(config)
+        log.debug("_stamp_base_revision(self=%s,config=%s): base_revision → %s", self, config, base_revision)
         self.log.info(
             "%s tables already exist without an Alembic version; stamping base revision %s before upgrade",
             self.__class__.__name__,
             base_revision,
         )
         command.stamp(config, base_revision)
+        log.debug("<<< Exiting _stamp_base_revision(config=%s)", config)
 
     def reset_to_2_x(self):
+        log.debug(">>> Entering reset_to_2_x()")
         self.create_db_from_orm()
         # And ensure it's at the oldest version
         self.downgrade(_REVISION_HEADS_MAP["1.4.0"])
+        log.debug("<<< Exiting reset_to_2_x()")
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def upgradedb(
@@ -165,6 +194,7 @@ class FABDBManager(BaseDBManager):
         command.upgrade(config, revision=to_revision or "heads")
 
     def downgrade(self, to_revision, from_revision=None, show_sql_only=False):
+        log.debug(">>> Entering downgrade(to_revision=%s,from_revision=%s,show_sql_only=%s)", to_revision, from_revision, show_sql_only)
         if from_revision and not show_sql_only:
             raise ValueError(
                 "`from_revision` can't be combined with `show_sql_only=False`. When actually "
@@ -180,6 +210,7 @@ class FABDBManager(BaseDBManager):
 
         self.log.info("Attempting downgrade of FAB migration to revision %s", to_revision)
         config = self.get_alembic_config()
+        log.info("downgrade(self=%s,to_revision=%s,from_revision=%s,show_sql_only=%s): config → %s", self, to_revision, from_revision, show_sql_only, config)
 
         if show_sql_only:
             self.log.warning("Generating sql scripts for manual migration.")
@@ -191,6 +222,8 @@ class FABDBManager(BaseDBManager):
                 from_revision = self.get_script_object(config).get_current_head()
             if from_revision is None:
                 self.log.info("No revision found")
+                log.debug("<<< Exiting downgrade(to_revision=%s,from_revision=%s,show_sql_only=%s)", to_revision, from_revision, show_sql_only)
+                log.debug("downgrade(self=%s,to_revision=%s,from_revision=%s,show_sql_only=%s): revision_range → %s", self, to_revision, from_revision, show_sql_only, revision_range)
                 return
             revision_range = f"{from_revision}:{to_revision}"
             _offline_migration(command.downgrade, config=config, revision=revision_range)
@@ -200,6 +233,9 @@ class FABDBManager(BaseDBManager):
 
     def drop_tables(self, connection):
         super().drop_tables(connection)
+        log.debug(">>> Entering drop_tables(connection=%s)", connection)
         db, flask_app = _get_flask_db(settings.SQL_ALCHEMY_CONN)
         with flask_app.app_context():
+            log.error("Exception in drop_tables(connection=%s)", connection, exc_info=True)
+            log.debug("<<< Exiting drop_tables(connection=%s)", connection)
             db.drop_all()

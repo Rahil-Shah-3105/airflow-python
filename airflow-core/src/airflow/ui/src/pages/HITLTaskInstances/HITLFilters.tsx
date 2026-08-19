@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,8 +25,10 @@ import { SearchParamsKeys } from "src/constants/searchParams";
 import { useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
 
 export const HITLFilters = ({ onResponseChange }: { readonly onResponseChange: () => void }) => {
+logger.debug(`>>> Entering HITLFilters(onResponseChange=${onResponseChange})`);
   const { dagId = "~", taskId = "~" } = useParams();
 
+logger.debug(`HITLFilters(onResponseChange=${onResponseChange}): dagId → ${dagId}`);
   const fixedKeys: Array<FilterableSearchParamsKeys> = [
     SearchParamsKeys.RESPONSE_RECEIVED,
     SearchParamsKeys.RESPONDED_BY_USER_NAME,
@@ -55,6 +58,7 @@ export const HITLFilters = ({ onResponseChange }: { readonly onResponseChange: (
         configs={filterConfigs}
         initialValues={initialValues}
         onFiltersChange={(filters) => {
+		logger.debug(`<<< Exiting HITLFilters(onResponseChange=${onResponseChange})`);
           onResponseChange();
           handleFiltersChange(filters);
         }}

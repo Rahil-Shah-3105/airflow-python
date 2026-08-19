@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "41b3bc7c0272"
@@ -40,15 +42,21 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Apply add try_number to audit log."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("log") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("try_number", sa.Integer(), nullable=True))
         batch_op.create_index(
             "idx_log_task_instance", ["dag_id", "task_id", "run_id", "map_index", "try_number"], unique=False
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add try_number to audit log."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("log") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_index("idx_log_task_instance")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("try_number")
