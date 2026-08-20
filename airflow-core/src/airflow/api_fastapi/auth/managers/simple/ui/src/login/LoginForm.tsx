@@ -21,6 +21,7 @@ import React from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import type { LoginBody } from "./Login";
+const logger = console;
 
 type LoginFormProps = {
   readonly isPending: boolean;
@@ -28,6 +29,7 @@ type LoginFormProps = {
 };
 
 export const LoginForm = ({ isPending, onLogin }: LoginFormProps) => {
+logger.debug(`>>> Entering LoginForm(isPending=${isPending},onLogin=${onLogin})`);
   const {
     control,
     formState: { isValid },
@@ -39,6 +41,7 @@ export const LoginForm = ({ isPending, onLogin }: LoginFormProps) => {
     },
   });
 
+logger.debug(`<<< Exiting LoginForm(isPending=${isPending},onLogin=${onLogin})`);
   return (
     <form
       onSubmit={(event: React.SyntheticEvent) => {
