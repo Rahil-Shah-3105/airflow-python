@@ -33,6 +33,8 @@ from airflow.utils.types import DagRunTriggeredByType, DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagRunMutableStates(str, Enum):
@@ -85,6 +87,8 @@ class PartitionSelectorMixin(StrictBaseModel):
 
     @property
     def has_partition_selectors(self) -> bool:
+        autoapi_log.debug(">>> Entering has_partition_selectors()")
+        autoapi_log.debug("<<< Exiting has_partition_selectors()")
         return (
             self.partition_key is not None
             or self.partition_date_start is not None
@@ -92,11 +96,13 @@ class PartitionSelectorMixin(StrictBaseModel):
         )
 
     def _validate_partition_date_window_order(self) -> None:
+        autoapi_log.debug(">>> Entering _validate_partition_date_window_order()")
         if (
             self.partition_date_start is not None
             and self.partition_date_end is not None
             and self.partition_date_start > self.partition_date_end
         ):
+            autoapi_log.debug("<<< Exiting _validate_partition_date_window_order()")
             raise ValueError("partition_date_start must be on or before partition_date_end.")
 
     def _check_exactly_one_selection_mode(
@@ -136,8 +142,10 @@ class BaseDAGRunClear(StrictBaseModel):
     @model_validator(mode="before")
     @classmethod
     def validate_only_new_only_failed_mutually_exclusive(cls, data: Any) -> Any:
+        autoapi_log.debug(">>> Entering validate_only_new_only_failed_mutually_exclusive(data=%s)", data)
         if data.get("only_new") and data.get("only_failed"):
             raise ValueError("only_new and only_failed are mutually exclusive")
+        autoapi_log.debug("<<< Exiting validate_only_new_only_failed_mutually_exclusive(data=%s)", data)
         return data
 
 
@@ -152,10 +160,16 @@ class BulkDAGRunClearBody(BaseDAGRunClear, PartitionSelectorMixin):
 
     @model_validator(mode="after")
     def validate_exactly_one_selection_mode(self) -> BulkDAGRunClearBody:
+        autoapi_log.debug(">>> Entering validate_exactly_one_selection_mode()")
         self._check_exactly_one_selection_mode(
             extra_selector_active=bool(self.dag_runs),
             extra_selector_name="dag_runs (non-empty)",
         )
+        autoapi_log.debug("validate_exactly_one_selection_mode(): extra_selector_name → %s", extra_selector_name)
+        autoapi_log.debug("validate_exactly_one_selection_mode(self=%s): extra_selector_active → %s", self, extra_selector_active)
+        autoapi_log.debug("validate_exactly_one_selection_mode(self=%s): extra_selector_name → %s", self, extra_selector_name)
+        autoapi_log.debug("validate_exactly_one_selection_mode(): extra_selector_active → %s", extra_selector_active)
+        autoapi_log.debug("<<< Exiting validate_exactly_one_selection_mode()")
         return self
 
 

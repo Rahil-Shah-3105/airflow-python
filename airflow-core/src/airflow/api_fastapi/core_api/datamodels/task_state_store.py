@@ -24,6 +24,8 @@ from pydantic import AwareDatetime, JsonValue, field_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskStateStoreResponse(BaseModel):
@@ -59,6 +61,7 @@ class TaskStateStoreBody(StrictBaseModel):
     @field_validator("value")
     @classmethod
     def value_is_json_representable(cls, v: JsonValue) -> JsonValue:
+        autoapi_log.debug(">>> Entering value_is_json_representable(v=%s)", v)
         if v is None:
             raise ValueError("value cannot be null")
         try:
@@ -71,6 +74,7 @@ class TaskStateStoreBody(StrictBaseModel):
                 f"value exceeds max_value_storage_bytes ({limit}); "
                 "raise [state_store] max_value_storage_bytes or set it to 0 to disable the limit"
             )
+        autoapi_log.debug("<<< Exiting value_is_json_representable(v=%s)", v)
         return v
 
 

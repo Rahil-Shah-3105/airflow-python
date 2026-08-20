@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,7 +24,9 @@ document.addEventListener("DOMContentLoaded", function () {
         "zombie-tasks": "task-instance-heartbeat-timeout",
     };
     const fragment = window.location.hash.substring(1);
+	logger.debug(`addEventListener(redirects=${redirects}): fragment → ${fragment}`);
     if (redirects[fragment]) {
         window.location.hash = redirects[fragment];
+		logger.debug(`<<< Exiting addEventListener(redirects=${redirects})`);
     }
 });

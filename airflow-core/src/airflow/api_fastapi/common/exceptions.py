@@ -41,8 +41,13 @@ class BaseErrorHandler(Generic[T], ABC):
     """Base class for error handlers."""
 
     def __init__(self, exception_cls: T) -> None:
+        log.debug(">>> Entering __init__(exception_cls=%s)", exception_cls)
         self.exception_cls = exception_cls
+        log.debug("__init__(self=%s,exception_cls=%s): self.exception_cls → %s", self, exception_cls, self.exception_cls)
+        log.debug("<<< Exiting __init__(exception_cls=%s)", exception_cls)
 
+    log.debug(">>> Entering __init__()")
+    log.debug("<<< Exiting __init__()")
     @abstractmethod
     def exception_handler(self, request: Request, exc: T):
         """exception_handler method."""
@@ -69,14 +74,29 @@ class _DatabaseErrorHandler(BaseErrorHandler[DBError]):
     reason: str
 
     def _should_handle(self, exc: DBError) -> bool:
+        log.debug(">>> Entering _should_handle(exc=%s)", exc)
+        log.debug("<<< Exiting _should_handle(exc=%s)", exc)
         return True
 
     def _raise_database_error_response(self, exc: DBError) -> None:
+        log.debug(">>> Entering _raise_database_error_response(exc=%s)", exc)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): message → %s", self, exc, message)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): statement_out → %s", self, exc, statement_out)
         statement = getattr(exc, "statement", "hidden")
+        log.debug("_raise_database_error_response(exc=%s): statement → %s", exc, statement)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): statement → %s", self, exc, statement)
         orig_error = getattr(exc, "orig", "hidden")
+        log.debug("_raise_database_error_response(exc=%s): orig_error → %s", exc, orig_error)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): orig_error → %s", self, exc, orig_error)
         exception_id = get_random_string()
+        log.debug("_raise_database_error_response(exc=%s): exception_id → %s", exc, exception_id)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): exception_id → %s", self, exc, exception_id)
         stacktrace = "".join(traceback.format_tb(exc.__traceback__))
+        log.debug("_raise_database_error_response(exc=%s): stacktrace → %s", exc, stacktrace)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): stacktrace → %s", self, exc, stacktrace)
         log_message = f"Error with id {exception_id}, statement: {statement}\n{stacktrace}"
+        log.debug("_raise_database_error_response(exc=%s): log_message → %s", exc, log_message)
+        log.debug("_raise_database_error_response(self=%s,exc=%s): log_message → %s", self, exc, log_message)
         log.error(log_message)
 
         if conf.get("api", "expose_stacktrace") == "True":
@@ -89,7 +109,10 @@ class _DatabaseErrorHandler(BaseErrorHandler[DBError]):
                 f"you will find it in api server when you look for ID {exception_id}"
             )
             statement_out = "hidden"
+            log.debug("_raise_database_error_response(exc=%s): statement_out → %s", exc, statement_out)
             orig_error_out = "hidden"
+            log.debug("_raise_database_error_response(exc=%s): orig_error_out → %s", exc, orig_error_out)
+            log.debug("_raise_database_error_response(self=%s,exc=%s): orig_error_out → %s", self, exc, orig_error_out)
 
         raise HTTPException(
             status_code=self.status_code,
@@ -100,12 +123,18 @@ class _DatabaseErrorHandler(BaseErrorHandler[DBError]):
                 "message": message,
             },
         )
+        log.debug("<<< Exiting _raise_database_error_response(exc=%s)", exc)
 
     def exception_handler(self, request: Request, exc: DBError):
         if not self._should_handle(exc):
             return
         self._raise_database_error_response(exc)
 
+        log.debug(">>> Entering exception_handler(request=%s,exc=%s)", request, exc)
+        log.debug("exception_handler(self=%s,request=%s,exc=%s): detail → %s", self, request, exc, detail)
+        log.debug("exception_handler(self=%s,request=%s,exc=%s): exception_id → %s", self, request, exc, exception_id)
+        log.debug("<<< Exiting exception_handler(request=%s,exc=%s)", request, exc)
+        log.debug("exception_handler(self=%s,request=%s,exc=%s): status_code → %s", self, request, exc, status_code)
 
 class _UniqueConstraintErrorHandler(_DatabaseErrorHandler[IntegrityError]):
     """Translate a unique-constraint ``IntegrityError`` into a 409, matched per database dialect."""
@@ -121,18 +150,25 @@ class _UniqueConstraintErrorHandler(_DatabaseErrorHandler[IntegrityError]):
 
     def __init__(self):
         super().__init__(IntegrityError)
+        log.debug(">>> Entering __init__()")
         self.dialect: _DatabaseDialect | None = None
+        log.debug("<<< Exiting __init__()")
 
     def _should_handle(self, exc: IntegrityError) -> bool:
         return self._is_dialect_matched(exc)
 
     def _is_dialect_matched(self, exc: IntegrityError) -> bool:
         """Check if the exception matches the unique constraint error message for any dialect."""
+        log.debug(">>> Entering _is_dialect_matched(exc=%s)", exc)
         exc_orig_str = str(exc.orig)
+        log.debug("_is_dialect_matched(self=%s,exc=%s): exc_orig_str → %s", self, exc, exc_orig_str)
+        log.debug("_is_dialect_matched(exc=%s): exc_orig_str → %s", exc, exc_orig_str)
         for dialect, error_msg in self.unique_constraint_error_prefix_dict.items():
             if error_msg in exc_orig_str:
                 self.dialect = dialect
+                log.debug("_is_dialect_matched(self=%s,exc=%s): self.dialect → %s", self, exc, self.dialect)
                 return True
+        log.debug("<<< Exiting _is_dialect_matched(exc=%s)", exc)
         return False
 
 
@@ -196,5 +232,7 @@ ERROR_HANDLERS: list[BaseErrorHandler] = [
 
 
 def init_error_handlers(app: FastAPI) -> None:
+    log.debug(">>> Entering init_error_handlers(app=%s)", app)
     for handler in ERROR_HANDLERS:
+        log.debug("<<< Exiting init_error_handlers(app=%s)", app)
         app.add_exception_handler(handler.exception_cls, handler.exception_handler)

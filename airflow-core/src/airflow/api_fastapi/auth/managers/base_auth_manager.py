@@ -91,6 +91,8 @@ else:
         DELETE = "DELETE"
 
         def __str__(self) -> str:
+            log.debug(">>> Entering __str__()")
+            log.debug("<<< Exiting __str__()")
             return self.value
 
     class ExtendedResourceMethod(str, Enum):
@@ -122,6 +124,12 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
     def init(self) -> None:
         """Run operations when Airflow is initializing."""
+        log.debug(">>> Entering init()")
+        log.debug("init(): db_teams → %s", db_teams)
+        log.debug("init(): am_teams → %s", am_teams)
+        log.debug("init(self=%s): am_teams → %s", self, am_teams)
+        log.debug("init(self=%s): db_teams → %s", self, db_teams)
+        log.debug("init(self=%s): stacklevel → %s", self, stacklevel)
         if conf.getboolean("core", "multi_team"):
             am_teams = self._get_teams()
             db_teams = Team.get_all_team_names()
@@ -138,21 +146,32 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
                     UserWarning,
                     stacklevel=2,
                 )
+                log.debug("<<< Exiting init()")
 
     @abstractmethod
     def deserialize_user(self, token: dict[str, Any]) -> T:
+        log.info("deserialize_user(token)=<redacted>: database operation took %s ms", int((time.time() - __log_start) * 1000))
+        log.debug(">>> Entering deserialize_user(token=<redacted>)")
+        log.debug("<<< Exiting deserialize_user(token=<redacted>)")
         """Create a user object from dict."""
 
     @abstractmethod
     def serialize_user(self, user: T) -> dict[str, Any]:
+        log.debug(">>> Entering serialize_user(user=%s)", user)
+        import time; __log_start = time.time()
         """Create a subject and extra claims dict from a user object."""
+        log.debug("<<< Exiting serialize_user(user=%s)", user)
+        log.info("serialize_user(user)=%s: database operation took %s ms", user, int((time.time() - __log_start) * 1000))
 
     def revoke_token(self, token: str) -> None:
         """Revoke a JWT token by persisting its JTI in the database."""
+        log.debug(">>> Entering revoke_token(token=<redacted>)")
         self._get_token_validator().revoke_token(token)
+        log.debug("<<< Exiting revoke_token(token=<redacted>)")
 
     async def get_user_from_token(self, token: str) -> BaseUser:
         """Verify the JWT token is valid and create a user object from it if valid."""
+        log.debug(">>> Entering get_user_from_token(token=<redacted>)")
         try:
             payload: dict[str, Any] = await self._get_token_validator().avalidated_claims(token)
         except InvalidTokenError as e:
@@ -163,6 +182,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
             raise InvalidTokenError("Token has been revoked")
 
         try:
+            log.debug("<<< Exiting get_user_from_token(token=<redacted>)")
             return self.deserialize_user(payload)
         except (ValueError, KeyError) as e:
             log.error("Couldn't deserialize user from token, JWT token is not valid: %s", e)
@@ -178,6 +198,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         unauthenticated requests when public access is configured) should override this
         method.
         """
+        log.debug(">>> Entering get_fastapi_middlewares()")
+        log.debug("<<< Exiting get_fastapi_middlewares()")
         return []
 
     def generate_jwt(
@@ -191,6 +213,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
     @abstractmethod
     def get_url_login(self, **kwargs) -> str:
         """Return the login page url."""
+        log.debug(">>> Entering get_url_login()")
+        log.debug("<<< Exiting get_url_login()")
 
     def get_url_logout(self) -> str | None:
         """
@@ -200,6 +224,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         is performed. This redirection is usually needed to invalidate resources when logging out, such as a
         session.
         """
+        log.debug(">>> Entering get_url_logout()")
+        log.debug("<<< Exiting get_url_logout()")
         return None
 
     def refresh_user(self, *, user: T) -> T | None:
@@ -212,6 +238,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         This method is called by every single request, it must be lightweight otherwise the overall API
         server latency will increase.
         """
+        log.debug(">>> Entering refresh_user(user=%s)", user)
+        log.debug("<<< Exiting refresh_user(user=%s)", user)
         return None
 
     @abstractmethod
@@ -381,7 +409,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         :param resource_name: the name of the resource
         :param user: the user to performing the action
         """
+        log.debug(">>> Entering is_authorized_custom_view(method=%s,resource_name=%s,user=%s)", method, resource_name, user)
 
+        log.debug("<<< Exiting is_authorized_custom_view(method=%s,resource_name=%s,user=%s)", method, resource_name, user)
     @abstractmethod
     def filter_authorized_menu_items(self, menu_items: list[MenuItem], *, user: T) -> list[MenuItem]:
         """
@@ -390,6 +420,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         :param menu_items: list of all menu items
         :param user: the user
         """
+        log.debug(">>> Entering filter_authorized_menu_items(menu_items=%s,user=%s)", menu_items, user)
+        log.debug("<<< Exiting filter_authorized_menu_items(menu_items=%s,user=%s)", menu_items, user)
 
     def is_authorized_hitl_task(self, *, assigned_users: set[str], user: T) -> bool:
         """
@@ -401,6 +433,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         :param assigned_users: set of user IDs assigned to the task
         :param user: the user to check authorization for
         """
+        log.debug(">>> Entering is_authorized_hitl_task(assigned_users=%s,user=%s)", assigned_users, user)
+        log.debug("<<< Exiting is_authorized_hitl_task(assigned_users=%s,user=%s)", assigned_users, user)
         return user.get_id() in assigned_users
 
     def batch_is_authorized_connection(
@@ -558,6 +592,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         """
 
         def _is_authorized_connection(conn_id: str):
+            log.debug(">>> Entering _is_authorized_connection(conn_id=%s)", conn_id)
+            log.debug("_is_authorized_connection(conn_id=%s): method → %s", conn_id, method)
+            log.debug("<<< Exiting _is_authorized_connection(conn_id=%s)", conn_id)
             return self.is_authorized_connection(
                 method=method, details=ConnectionDetails(conn_id=conn_id, team_name=team_name), user=user
             )
@@ -627,6 +664,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         """
 
         def _is_authorized_dag_id(dag_id: str):
+            log.debug(">>> Entering _is_authorized_dag_id(dag_id=%s)", dag_id)
+            log.debug("_is_authorized_dag_id(dag_id=%s): method → %s", dag_id, method)
+            log.debug("<<< Exiting _is_authorized_dag_id(dag_id=%s)", dag_id)
             return self.is_authorized_dag(
                 method=method, details=DagDetails(id=dag_id, team_name=team_name), user=user
             )
@@ -687,6 +727,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         """
 
         def _is_authorized_pool(name: str):
+            log.debug(">>> Entering _is_authorized_pool(name=%s)", name)
+            log.debug("_is_authorized_pool(name=%s): method → %s", name, method)
+            log.debug("<<< Exiting _is_authorized_pool(name=%s)", name)
             return self.is_authorized_pool(
                 method=method, details=PoolDetails(name=name, team_name=team_name), user=user
             )
@@ -731,6 +774,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         """
 
         def _is_authorized_team(name: str):
+            log.debug(">>> Entering _is_authorized_team(name=%s)", name)
+            log.debug("<<< Exiting _is_authorized_team(name=%s)", name)
             return self.is_authorized_team(method=method, details=TeamDetails(name=name), user=user)
 
         return {team_name for team_name in teams_names if _is_authorized_team(team_name)}
@@ -789,6 +834,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         """
 
         def _is_authorized_variable(var_key: str):
+            log.debug(">>> Entering _is_authorized_variable(var_key=%s)", var_key)
+            log.debug("_is_authorized_variable(var_key=%s): method → %s", var_key, method)
+            log.debug("<<< Exiting _is_authorized_variable(var_key=%s)", var_key)
             return self.is_authorized_variable(
                 method=method, details=VariableDetails(key=var_key, team_name=team_name), user=user
             )
@@ -802,6 +850,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         Override this method to expose commands via Airflow CLI to manage this auth manager.
         """
+        log.debug(">>> Entering get_cli_commands()")
+        log.debug("<<< Exiting get_cli_commands()")
         return []
 
     def get_fastapi_app(self) -> FastAPI | None:
@@ -810,10 +860,14 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         This sub application, if specified, is mounted in the main FastAPI application.
         """
+        log.debug(">>> Entering get_fastapi_app()")
+        log.debug("<<< Exiting get_fastapi_app()")
         return None
 
     def get_authorized_menu_items(self, *, user: T) -> list[MenuItem]:
         """Get all menu items the user has access to."""
+        log.debug(">>> Entering get_authorized_menu_items(user=%s)", user)
+        log.debug("<<< Exiting get_authorized_menu_items(user=%s)", user)
         return self.filter_authorized_menu_items(list(MenuItem), user=user)
 
     def get_extra_menu_items(self, *, user: T) -> list[ExtraMenuItem]:
@@ -822,6 +876,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         :param user: the user
         """
+        log.debug(">>> Entering get_extra_menu_items(user=%s)", user)
+        log.debug("<<< Exiting get_extra_menu_items(user=%s)", user)
         return []
 
     def _get_teams(self) -> set[str]:
@@ -830,6 +886,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         This method is used only when the Airflow environment is configured in multi-team mode.
         """
+        log.debug(">>> Entering _get_teams()")
+        log.debug("<<< Exiting _get_teams()")
         raise NotImplementedError()
 
     @staticmethod
@@ -839,6 +897,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         This is optional and not all auth managers require a DB manager.
         """
+        log.debug(">>> Entering get_db_manager()")
+        log.debug("<<< Exiting get_db_manager()")
         return None
 
     @staticmethod
@@ -853,6 +913,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         :meta private:
         """
+        log.debug(">>> Entering _get_jwt_audience()")
         if conf.has_option("api_auth", "jwt_audience"):
             return conf.get("api_auth", "jwt_audience")
         if conf.has_option("api", "jwt_audience"):
@@ -860,6 +921,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
             # read `[api] jwt_audience` while the validator read `[api_auth] jwt_audience`, so
             # any deployment that hit the bug set the value under `[api]`. Honour it with a
             # deprecation warning until the fallback can be removed in a future major release.
+            log.debug("_get_jwt_audience(): stacklevel → %s", stacklevel)
             warnings.warn(
                 "The `[api] jwt_audience` configuration option is deprecated and was never "
                 "documented. It was read only by the JWT signer due to a bug; the validator "
@@ -870,6 +932,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
                 stacklevel=2,
             )
             return conf.get("api", "jwt_audience")
+        log.debug("<<< Exiting _get_jwt_audience()")
         return "apache-airflow"
 
     @classmethod
@@ -899,6 +962,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         :meta private:
         """
+        log.debug(">>> Entering _get_token_validator()")
+        log.debug("_get_token_validator(cls=%s): audience → %s", cls, audience)
+        log.debug("_get_token_validator(cls=%s): leeway → %s", cls, leeway)
         return JWTValidator(
             **get_sig_validation_args(),
             leeway=conf.getint("api_auth", "jwt_leeway"),

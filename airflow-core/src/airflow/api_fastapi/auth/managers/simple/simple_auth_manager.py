@@ -93,17 +93,23 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
     @staticmethod
     def get_generated_password_file() -> str:
+        log.debug(">>> Entering get_generated_password_file()")
         if configured_file := conf.get("core", "simple_auth_manager_passwords_file", fallback=None):
             return configured_file
 
+        log.debug("<<< Exiting get_generated_password_file()")
         return os.path.join(AIRFLOW_HOME, "simple_auth_manager_passwords.json.generated")
 
     @staticmethod
     def get_users() -> list[SimpleAuthManagerUser]:
+        log.debug(">>> Entering get_users()")
         config_users = [u.split(":") for u in conf.getlist("core", "simple_auth_manager_users")]
+        log.debug("get_users(): config_users → %s", config_users)
         users = []
         for user in config_users:
+            log.debug("get_users(): users → %s", users)
             teams = None
+            log.debug("get_users(): teams → %s", teams)
             if len(user) == 3:
                 if not conf.getboolean("core", "multi_team"):
                     raise ValueError(
@@ -112,12 +118,18 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
                 teams = user[2].split("|")
 
             users.append(SimpleAuthManagerUser(username=user[0], role=user[1], teams=teams))
+        log.debug("<<< Exiting get_users()")
         return users
 
     @staticmethod
     def get_passwords() -> dict[str, str]:
+        log.debug(">>> Entering get_passwords()")
         password_file = SimpleAuthManager.get_generated_password_file()
+        log.debug("get_passwords(): password_file → <redacted>")
+        log.debug("get_passwords(): password_file → %s", password_file)
         with open(password_file, "r+") as file:
+            log.debug("<<< Exiting get_passwords()")
+            log.error("Exception in get_passwords()", exc_info=True)
             return SimpleAuthManager._get_passwords(file)
 
     @staticmethod
@@ -164,8 +176,12 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
     def init(self) -> None:
         super().init()
+        log.debug(">>> Entering init()")
         is_simple_auth_manager_all_admins = conf.getboolean("core", "simple_auth_manager_all_admins")
+        log.debug("init(self=%s): is_simple_auth_manager_all_admins → %s", self, is_simple_auth_manager_all_admins)
+        log.debug("init(): is_simple_auth_manager_all_admins → %s", is_simple_auth_manager_all_admins)
         if is_simple_auth_manager_all_admins:
+            log.debug("<<< Exiting init()")
             return
 
         # SimpleAuthManager is dev-only by design — it stores passwords in plaintext,
@@ -183,17 +199,22 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
             )
 
         users = self.get_users()
+        log.debug("init(self=%s): users → %s", self, users)
         password_file = self.get_generated_password_file()
+        log.debug("init(self=%s): password_file → %s", self, password_file)
 
         try:
             with open(password_file, "a+") as file:
+                log.error("Exception in init()", exc_info=True)
                 try:
                     # Non-blocking exclusive lock on this file
                     # Fastapi spins up N workers, so this method is called N times in N different processes
                     # This needs to be called only once so we use the file ``password_file`` as locking mechanism
                     fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     passwords = self._get_passwords(stream=file)
+                    log.debug("init(self=%s): passwords → %s", self, passwords)
                     changed = False
+                    log.debug("init(self=%s): changed → %s", self, changed)
                     for user in users:
                         if user.username not in passwords:
                             # User does not exist in the file, adding it
@@ -216,8 +237,15 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
     def get_url_login(self, **kwargs) -> str:
         """Return the login page url."""
+        log.debug(">>> Entering get_url_login()")
+        log.debug("get_url_login(): login_url → %s", login_url)
+        log.debug("get_url_login(self=%s): login_url → %s", self, login_url)
         next_url = kwargs.get("next_url")
+        log.debug("get_url_login(self=%s): next_url → %s", self, next_url)
+        log.debug("get_url_login(): next_url → %s", next_url)
         is_simple_auth_manager_all_admins = conf.getboolean("core", "simple_auth_manager_all_admins")
+        log.debug("get_url_login(): is_simple_auth_manager_all_admins → %s", is_simple_auth_manager_all_admins)
+        log.debug("get_url_login(self=%s): is_simple_auth_manager_all_admins → %s", self, is_simple_auth_manager_all_admins)
         if is_simple_auth_manager_all_admins:
             login_url = AUTH_MANAGER_FASTAPI_APP_PREFIX + "/token/login"
         else:
@@ -226,9 +254,13 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         if next_url:
             return f"{login_url}?{urlencode({'next': next_url})}"
 
+        log.debug("<<< Exiting get_url_login()")
         return login_url
 
     def deserialize_user(self, token: dict[str, Any]) -> SimpleAuthManagerUser:
+        log.debug(">>> Entering deserialize_user(token=<redacted>)")
+        log.debug("deserialize_user(self=%s,token=<redacted>): username → %s", self, username)
+        log.debug("<<< Exiting deserialize_user(token=<redacted>)")
         return SimpleAuthManagerUser(
             username=token["sub"],
             role=token["role"],
@@ -236,6 +268,8 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         )
 
     def serialize_user(self, user: SimpleAuthManagerUser) -> dict[str, Any]:
+        log.debug(">>> Entering serialize_user(user=%s)", user)
+        log.debug("<<< Exiting serialize_user(user=%s)", user)
         return {"sub": user.username, "role": user.role, "teams": user.teams}
 
     def is_authorized_configuration(
@@ -353,6 +387,8 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         )
 
     def is_authorized_view(self, *, access_view: AccessView, user: SimpleAuthManagerUser) -> bool:
+        log.debug(">>> Entering is_authorized_view(access_view=%s,user=%s)", access_view, user)
+        log.debug("<<< Exiting is_authorized_view(access_view=%s,user=%s)", access_view, user)
         return self._is_authorized(method="GET", allow_role=SimpleAuthManagerRole.VIEWER, user=user)
 
     def is_authorized_custom_view(
@@ -372,7 +408,10 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         When simple_auth_manager_all_admins=True, all authenticated users are allowed
         to approve/reject any task. Otherwise, the user must be in the assigned_users set.
         """
+        log.debug(">>> Entering is_authorized_hitl_task(assigned_users=%s,user=%s)", assigned_users, user)
         is_simple_auth_manager_all_admins = conf.getboolean("core", "simple_auth_manager_all_admins")
+        log.debug("is_authorized_hitl_task(self=%s,assigned_users=%s,user=%s): is_simple_auth_manager_all_admins → %s", self, assigned_users, user, is_simple_auth_manager_all_admins)
+        log.debug("is_authorized_hitl_task(assigned_users=%s,user=%s): is_simple_auth_manager_all_admins → %s", assigned_users, user, is_simple_auth_manager_all_admins)
 
         if is_simple_auth_manager_all_admins:
             # In all-admin mode, everyone is allowed
@@ -383,14 +422,17 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
             return True
 
         # Delegate to parent class for the actual authorization check
+        log.debug("<<< Exiting is_authorized_hitl_task(assigned_users=%s,user=%s)", assigned_users, user)
         return super().is_authorized_hitl_task(assigned_users=assigned_users, user=user)
 
     def get_fastapi_middlewares(self) -> list[tuple[_MiddlewareFactory[Any], dict[str, Any]]]:
         """Register the all-admins middleware when ``[core] simple_auth_manager_all_admins`` is set."""
+        log.debug(">>> Entering get_fastapi_middlewares()")
         if not conf.getboolean("core", "simple_auth_manager_all_admins"):
             return []
         from airflow.api_fastapi.auth.managers.simple.middleware import SimpleAllAdminMiddleware
 
+        log.debug("<<< Exiting get_fastapi_middlewares()")
         return [(SimpleAllAdminMiddleware, {})]
 
     def get_fastapi_app(self) -> FastAPI | None:
@@ -399,6 +441,17 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
         This sub application, if specified, is mounted in the main FastAPI application.
         """
+        log.debug(">>> Entering get_fastapi_app()")
+        log.debug("get_fastapi_app(): name → %s", name)
+        log.debug("get_fastapi_app(self=%s): name → %s", self, name)
+        log.debug("get_fastapi_app(self=%s): description → %s", self, description)
+        log.debug("get_fastapi_app(): title → %s", title)
+        log.debug("get_fastapi_app(): dev_mode → %s", dev_mode)
+        log.debug("get_fastapi_app(self=%s): directory → %s", self, directory)
+        log.debug("get_fastapi_app(self=%s): title → %s", self, title)
+        log.debug("get_fastapi_app(): templates → %s", templates)
+        log.debug("get_fastapi_app(self=%s): templates → %s", self, templates)
+        log.debug("get_fastapi_app(self=%s): app → %s", self, app)
         from airflow.api_fastapi.auth.managers.simple.routes.login import login_router
 
         dev_mode = os.environ.get("DEV_MODE", str(False)) == "true"
@@ -415,6 +468,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
                 "This sub application provides the login form for users to log in."
             ),
         )
+        log.debug("get_fastapi_app(self=%s): html → %s", self, html)
         app.include_router(login_router)
         app.mount(
             "/static",
@@ -427,6 +481,9 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
         @app.get("/{rest_of_path:path}", response_class=HTMLResponse, include_in_schema=False)
         def webapp(request: Request, rest_of_path: str):
+            log.debug(">>> Entering webapp(request=%s,rest_of_path=%s)", request, rest_of_path)
+            log.debug("webapp(request=%s,rest_of_path=%s): media_type → %s", request, rest_of_path, media_type)
+            log.debug("<<< Exiting webapp(request=%s,rest_of_path=%s)", request, rest_of_path)
             return templates.TemplateResponse(
                 request,
                 "/index.html",
@@ -437,18 +494,25 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         return app
 
     def _get_teams(self) -> set[str]:
+        log.debug(">>> Entering _get_teams()")
         users = self.get_users()
+        log.debug("_get_teams(): users → %s", users)
+        log.debug("_get_teams(self=%s): users → %s", self, users)
+        log.debug("<<< Exiting _get_teams()")
         return {team for user in users for team in user.teams}
 
     @staticmethod
     def _is_admin(user: SimpleAuthManagerUser) -> bool:
         """Return whether the user has the Admin role."""
+        log.debug(">>> Entering _is_admin(user=%s)", user)
         if not user.role:
             return False
 
         role_str = user.role.upper()
+        log.debug("_is_admin(user=%s): role_str → %s", user, role_str)
         role = SimpleAuthManagerRole[role_str]
 
+        log.debug("<<< Exiting _is_admin(user=%s)", user)
         return role == SimpleAuthManagerRole.ADMIN
 
     @staticmethod
@@ -491,29 +555,40 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
     @staticmethod
     def _get_passwords(stream: TextIO) -> dict[str, str]:
+        log.debug(">>> Entering _get_passwords(stream=%s)", stream)
         try:
             # Read passwords from file
             stream.seek(0)
             content = stream.read().strip() or "{}"
+            log.debug("_get_passwords(stream=%s): content → %s", stream, content)
             user_passwords_from_file = json.loads(content)
+            log.debug("_get_passwords(stream=%s): user_passwords_from_file → %s", stream, user_passwords_from_file)
         except JSONDecodeError:
             log.error("Error decoding JSON from file %s", stream.name)
             raise
 
+        log.debug("<<< Exiting _get_passwords(stream=%s)", stream)
         return user_passwords_from_file
 
     @staticmethod
     def _generate_password() -> str:
+        log.debug(">>> Entering _generate_password()")
         alphabet = "abcdefghkmnpqrstuvwxyzABCDEFGHKMNPQRSTUVWXYZ23456789"
+        log.debug("_generate_password(): alphabet → %s", alphabet)
+        log.debug("<<< Exiting _generate_password()")
         return "".join(secrets.choice(alphabet) for _ in range(16))
 
     @staticmethod
     def _print_output(output: str):
+        log.debug(">>> Entering _print_output(output=%s)", output)
         if conf.getboolean("logging", "json_logs", fallback=False):
             for line in output.splitlines():
                 log.info(line.strip())
         else:
             name = "Simple auth manager"
+            log.debug("_print_output(output=%s): name → %s", output, name)
             colorized_name = colored(f"{name:10}", "white")
+            log.debug("_print_output(output=%s): colorized_name → %s", output, colorized_name)
             for line in output.splitlines():
+                log.debug("<<< Exiting _print_output(output=%s)", output)
                 print(f"{colorized_name} | {line.strip()}")
