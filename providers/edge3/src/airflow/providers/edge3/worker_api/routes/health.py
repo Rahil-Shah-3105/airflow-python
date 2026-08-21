@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.api_fastapi.common.router import AirflowRouter
+import logging
+log = logging.getLogger(__name__)
 
 health_router = AirflowRouter(tags=["Monitor"])
 
@@ -25,4 +27,6 @@ health_router = AirflowRouter(tags=["Monitor"])
 @health_router.get("/health")
 def health() -> dict[str, str]:
     """Report API Health."""
+    log.debug(">>> Entering health()")
+    log.debug("<<< Exiting health()")
     return {"status": "healthy"}

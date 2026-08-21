@@ -25,24 +25,31 @@ from typing import Any, TypeVar, cast
 from flask import Response
 
 from airflow.api_fastapi.app import get_auth_manager
+import logging
+log = logging.getLogger(__name__)
 
 CLIENT_AUTH: tuple[str, str] | Any | None = None
 
 
 def init_app(_):
     """Initialize authentication backend."""
+    log.debug(">>> Entering init_app(_=%s)", _)
 
+    log.debug("<<< Exiting init_app(_=%s)", _)
 
 T = TypeVar("T", bound=Callable)
 
 
 def requires_authentication(function: T):
     """Decorate functions that require authentication."""
+    log.debug(">>> Entering requires_authentication(function=%s)", function)
 
     @wraps(function)
     def decorated(*args, **kwargs):
+        log.debug(">>> Entering decorated()")
         if not get_auth_manager().is_logged_in():
             return Response("Unauthorized", 401, {})
+        log.debug("<<< Exiting decorated()")
         return function(*args, **kwargs)
 
     return cast("T", decorated)

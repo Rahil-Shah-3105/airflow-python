@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from msgraph_core import APIVersion
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class MSGraphSensor(BaseSensorOperator):
@@ -108,6 +110,8 @@ class MSGraphSensor(BaseSensorOperator):
         self.serializer = serializer()
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.info("execute(self=%s,context=%s): url → %s", self, context, url)
         self.defer(
             trigger=MSGraphTrigger(
                 url=self.url,
@@ -127,6 +131,8 @@ class MSGraphSensor(BaseSensorOperator):
             ),
             method_name=self.execute_complete.__name__,
         )
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def retry_execute(
         self,

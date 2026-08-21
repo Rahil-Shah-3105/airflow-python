@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Hook(BaseHook):
@@ -65,19 +67,27 @@ class InfluxDB3Hook(BaseHook):
 
     def __init__(self, conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(conn_id=%s)", conn_id)
         self.influxdb3_conn_id = conn_id
+        logger.debug("__init__(self=%s,conn_id=%s): self.influxdb3_conn_id → %s", self, conn_id, self.influxdb3_conn_id)
         self.connection = kwargs.pop("connection", None)
+        logger.debug("__init__(conn_id=%s): self.connection → %s", conn_id, self.connection)
         self.client: Any = None
         self.extras: dict[str, Any] = {}
         self.uri: str | None = None
+        logger.debug("<<< Exiting __init__(conn_id=%s)", conn_id)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
+        logger.debug("get_connection_form_widgets(cls=%s): default → %s", cls, default)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "token": StringField(lazy_gettext("Token"), widget=BS3TextFieldWidget(), default=""),
             "database": StringField(
@@ -94,6 +104,8 @@ class InfluxDB3Hook(BaseHook):
 
     def get_client(self, uri: str, kwargs: dict[str, Any]) -> InfluxDBClient3:
         """Get InfluxDB 3.x client."""
+        logger.debug(">>> Entering get_client(uri=%s,kwargs=%s)", uri, kwargs)
+        logger.debug("get_client(self=%s,uri=%s,kwargs=%s): org → %s", self, uri, kwargs, org)
         if not INFLUXDB_CLIENT_3_AVAILABLE:
             raise ImportError(
                 "influxdb3-python is required for InfluxDB 3.x support. "
@@ -101,7 +113,12 @@ class InfluxDB3Hook(BaseHook):
             )
 
         database = kwargs.pop("database", None) or kwargs.pop("db", None)
+        logger.debug("get_client(uri=%s,kwargs=%s): database → %s", uri, kwargs, database)
+        logger.debug("get_client(self=%s,uri=%s,kwargs=%s): database → %s", self, uri, kwargs, database)
         if not database:
+            logger.warning("get_client(self=%s,uri=%s,kwargs=%s): token → %s", self, uri, kwargs, token)
+            logger.info("get_client(self=%s,uri=%s,kwargs=%s): host → %s", self, uri, kwargs, host)
+            logger.debug("<<< Exiting get_client(uri=%s,kwargs=%s)", uri, kwargs)
             raise ValueError("database parameter is required for InfluxDB 3.x")
 
         return InfluxDBClient3(
@@ -113,6 +130,7 @@ class InfluxDB3Hook(BaseHook):
 
     def get_uri(self, conn: Connection) -> str:
         """Build URI from connection parameters."""
+        logger.debug(">>> Entering get_uri(conn=%s)", conn)
         conn_scheme = "https" if conn.schema is None else conn.schema
 
         # Use appropriate default port based on scheme
@@ -136,6 +154,8 @@ class InfluxDB3Hook(BaseHook):
             conn_port = 443
 
         host = conn.host or ""
+        logger.info("get_uri(self=%s,conn=%s): host → %s", self, conn, host)
+        logger.debug("<<< Exiting get_uri(conn=%s)", conn)
         return f"{conn_scheme}://{host}:{conn_port}"
 
     def get_conn(self) -> InfluxDBClient3:
@@ -148,6 +168,7 @@ class InfluxDB3Hook(BaseHook):
         - Connection password field (as fallback for token)
         - Connection extras JSON (for manual configuration)
         """
+        logger.debug(">>> Entering get_conn()")
         self.connection = self.get_connection(self.influxdb3_conn_id)
         self.extras = self.connection.extra_dejson.copy()
 
@@ -160,6 +181,7 @@ class InfluxDB3Hook(BaseHook):
         # Token: prefer extras (from form widget), fallback to password field
         if "token" not in self.extras or not self.extras.get("token"):
             token = getattr(self.connection, "password", None)
+            logger.warning("get_conn(self=%s): token → %s", self, token)
             if token:
                 self.extras["token"] = token
             elif not self.extras.get("token"):
@@ -170,6 +192,7 @@ class InfluxDB3Hook(BaseHook):
 
         # Database: required for InfluxDB 3.x (from form widget or extras)
         database = self.extras.get("database") or self.extras.get("db")
+        logger.debug("get_conn(self=%s): database → %s", self, database)
         if not database:
             raise ValueError(
                 "database is required for InfluxDB 3.x. "
@@ -183,6 +206,7 @@ class InfluxDB3Hook(BaseHook):
 
         self.client = self.get_client(self.uri, self.extras)
 
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     def query(self, query: str) -> pd.DataFrame:
@@ -192,10 +216,14 @@ class InfluxDB3Hook(BaseHook):
         :param query: SQL query string
         :return: pandas DataFrame with query results
         """
+        logger.debug(">>> Entering query(query=%s)")
         import pandas as pd
 
         client = self.get_conn()
+        logger.debug("query(self=%s,query=%s): client → %s", self, client)
+        logger.debug("query(query=%s): client → %s", client)
         result = client.query(query=query, language="sql", mode="pandas")
+        logger.debug("query(query=%s): result → %s", result)
 
         if not isinstance(result, pd.DataFrame):
             raise ValueError(
@@ -203,6 +231,7 @@ class InfluxDB3Hook(BaseHook):
                 f"Result type: {type(result).__module__}.{type(result).__name__}"
             )
 
+        logger.debug("<<< Exiting query(query=%s)", query)
         return result
 
     def write(

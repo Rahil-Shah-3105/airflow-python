@@ -51,6 +51,8 @@ from common_prek_utils import (
     AIRFLOW_ROOT_PATH,
     get_all_provider_info_dicts,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -65,46 +67,59 @@ REF_RE = re.compile(r":ref:`(?:[^`]*<(howto/connection:[^>]+)>|(howto/connection
 
 
 def collect_connection_types() -> set[str]:
+    logger.debug(">>> Entering collect_connection_types()")
     conn_types: set[str] = set()
     for _pid, info in get_all_provider_info_dicts().items():
         for ct in info.get("connection-types", []):
             conn_types.add(ct["connection-type"])
+    logger.debug("<<< Exiting collect_connection_types()")
     return conn_types
 
 
 def collect_rst_files() -> list[Path]:
+    logger.debug(">>> Entering collect_rst_files()")
     rst_files: list[Path] = list(AIRFLOW_PROVIDERS_ROOT_PATH.rglob("*.rst"))
     core_docs = AIRFLOW_ROOT_PATH / "airflow-core" / "docs"
     if core_docs.is_dir():
+        logger.debug("collect_rst_files(): core_docs → %s", core_docs)
         rst_files.extend(core_docs.rglob("*.rst"))
+    logger.debug("<<< Exiting collect_rst_files()")
     return rst_files
 
 
 def collect_python_files() -> list[Path]:
+    logger.debug(">>> Entering collect_python_files()")
     py_files: list[Path] = list(AIRFLOW_PROVIDERS_ROOT_PATH.rglob("*.py"))
     if AIRFLOW_CORE_SOURCES_PATH.is_dir():
         py_files.extend(AIRFLOW_CORE_SOURCES_PATH.rglob("*.py"))
+    logger.debug("<<< Exiting collect_python_files()")
     return py_files
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     errors: list[str] = []
     valid_conn_types = collect_connection_types() | KNOWN_EXCEPTIONS
+    logger.debug("main(): valid_conn_types → %s", valid_conn_types)
 
     rst_files = collect_rst_files()
+    logger.debug("main(): rst_files → %s", rst_files)
     all_anchors: set[str] = set()
     top_level_per_file: dict[Path, list[str]] = {}
 
     for rst_file in rst_files:
         content = rst_file.read_text()
+        logger.debug("main(): content → %s", content)
         for full_label in ANY_ANCHOR_RE.findall(content):
             all_anchors.add(full_label)
         top_labels = TOP_LEVEL_ANCHOR_RE.findall(content)
+        logger.debug("main(): top_labels → %s", top_labels)
         if top_labels:
             top_level_per_file[rst_file] = top_labels
 
     for rst_file, labels in top_level_per_file.items():
         rel = rst_file.relative_to(AIRFLOW_ROOT_PATH)
+        logger.debug("main(): rel → %s", rel)
         for label in labels:
             if label not in valid_conn_types:
                 errors.append(
@@ -121,6 +136,7 @@ def main() -> int:
         content = rst_file.read_text()
         for match in REF_RE.finditer(content):
             target = match.group(1) or match.group(2)
+            logger.debug("main(): target → %s", target)
             if target not in all_anchors:
                 rel = rst_file.relative_to(AIRFLOW_ROOT_PATH)
                 errors.append(f"BROKEN REF: {rel} — :ref:`{target}` has no matching anchor in any RST file")
@@ -142,6 +158,7 @@ def main() -> int:
         return 1
 
     console.print("[green]All connection doc labels and cross-references are consistent.[/]")
+    logger.debug("<<< Exiting main()")
     return 0
 
 

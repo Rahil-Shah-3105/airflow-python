@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -39,9 +40,12 @@ type SelectionContextValue = {
 const SelectionContext = createContext<SelectionContextValue | undefined>(undefined);
 
 const useSelectionContext = () => {
+logger.debug('>>> Entering useSelectionContext()');
   const ctx = useContext(SelectionContext);
 
+logger.debug(`useSelectionContext(): ctx.id → ${ctx?.id}`);
   if (ctx === undefined) {
+logger.debug('<<< Exiting useSelectionContext()');
     throw new Error("SelectionRowCheckbox / SelectionHeaderCheckbox must be used inside <SelectionProvider>");
   }
 
@@ -74,8 +78,10 @@ type SelectionRowCheckboxProps = {
 };
 
 export const SelectionRowCheckbox = ({ colorPalette, rowKey }: SelectionRowCheckboxProps) => {
+logger.debug(`>>> Entering SelectionRowCheckbox(colorPalette=${colorPalette},rowKey=${rowKey})`);
   const { onRowSelect, selectedRows } = useSelectionContext();
 
+logger.debug(`<<< Exiting SelectionRowCheckbox(colorPalette=${colorPalette},rowKey=${rowKey})`);
   return (
     <Checkbox
       borderWidth={1}
@@ -91,8 +97,10 @@ type SelectionHeaderCheckboxProps = {
 };
 
 export const SelectionHeaderCheckbox = ({ colorPalette }: SelectionHeaderCheckboxProps) => {
+logger.debug(`>>> Entering SelectionHeaderCheckbox(colorPalette=${colorPalette})`);
   const { allRowsSelected, onSelectAll } = useSelectionContext();
 
+logger.debug(`<<< Exiting SelectionHeaderCheckbox(colorPalette=${colorPalette})`);
   return (
     <Checkbox
       borderWidth={1}
@@ -107,6 +115,7 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
   const [selectedRows, setSelectedRows] = useState<Map<string, boolean>>(new Map());
 
   const handleRowSelect = (key: string, isChecked: boolean) => {
+	logger.debug(`>>> Entering handleRowSelect(key=${key},isChecked=${isChecked})`);
     setSelectedRows((prev) => {
       const isAlreadySelected = prev.has(key);
 
@@ -117,6 +126,7 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
 
         newMap.delete(key);
 
+	logger.debug(`<<< Exiting handleRowSelect(key=${key},isChecked=${isChecked})`);
         return newMap;
       }
 
@@ -125,6 +135,7 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
   };
 
   const handleSelectAll = (isChecked: boolean) => {
+	logger.debug(`>>> Entering handleSelectAll(isChecked=${isChecked})`);
     setSelectedRows((prev) => {
       const newMap = new Map(prev);
 
@@ -134,6 +145,7 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
         data.forEach((item) => newMap.delete(getKey(item)));
       }
 
+	logger.debug(`<<< Exiting handleSelectAll(isChecked=${isChecked})`);
       return newMap;
     });
   };
@@ -141,10 +153,13 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
   const allRowsSelected = data.length > 0 && data.every((item) => selectedRows.has(getKey(item)));
 
   const clearSelections = () => {
+	logger.debug('>>> Entering clearSelections()');
     setSelectedRows(new Map());
+	logger.debug('<<< Exiting clearSelections()');
   };
 
   const deselectKeys = (keys: Array<string>) => {
+	logger.debug(`>>> Entering deselectKeys(keys=${keys})`);
     if (keys.length === 0) {
       return;
     }
@@ -153,6 +168,7 @@ export const useRowSelection = <T,>({ data = [], getKey }: UseRowSelectionProps<
 
       keys.forEach((key) => newMap.delete(key));
 
+	logger.debug(`<<< Exiting deselectKeys(keys=${keys})`);
       return newMap;
     });
   };

@@ -23,21 +23,27 @@ import json
 from pathlib import Path
 
 from registry_tools.types import MODULE_TYPES
+import logging
+log = logging.getLogger(__name__)
 
 REGISTRY_DATA_DIR = Path(__file__).parent.parent.parent / "registry" / "src" / "_data"
 
 
 def main() -> None:
+    log.debug(">>> Entering main()")
     types_list = [
         {"id": type_id, "label": info["label"], "icon": info["icon"]}
         for type_id, info in MODULE_TYPES.items()
     ]
+    log.debug("main(): types_list → %s", types_list)
     output_path = REGISTRY_DATA_DIR / "types.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    log.debug("main(): output_path → %s", output_path)
     with open(output_path, "w") as f:
         json.dump(types_list, f, indent=2)
         f.write("\n")
     print(f"Wrote {len(types_list)} types to {output_path}")
+    log.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

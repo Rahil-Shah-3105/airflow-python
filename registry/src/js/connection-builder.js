@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -102,6 +103,7 @@
   }
 
   function closePanel() {
+	logger.debug('>>> Entering closePanel()');
     // Save current form state before closing
     if (activeConnType) {
       renderedForms[activeConnType] = formContainer.innerHTML;
@@ -109,9 +111,11 @@
     chips.forEach(function (c) { c.classList.remove("active"); });
     panel.hidden = true;
     activeConnType = null;
+	logger.debug('<<< Exiting closePanel()');
   }
 
   function renderConnectionForm(container, connType, data) {
+	logger.debug(`>>> Entering renderConnectionForm(container=${container},connType=${connType},data=${data})`);
     var connIdDefault = connType.replace(/[^a-zA-Z0-9]/g, "_");
     var html = '<div class="conn-field">';
     html += '<label for="conn-id-' + connType + '">Connection ID</label>';
@@ -125,6 +129,7 @@
     var standardOrder = ["host", "port", "login", "password", "schema", "extra", "description"];
     var stdFields = data.standard_fields || {};
     standardOrder.forEach(function (key) {
+	logger.debug('>>> Entering forEach()');
       var field = stdFields[key];
       if (!field || !field.visible) return;
       html += renderField(connType, key, field, false);
@@ -142,9 +147,11 @@
     container.innerHTML = html;
     attachFormListeners(container, connType, data);
     updateExports(connType, container, data);
+	logger.debug(`<<< Exiting renderConnectionForm(container=${container},connType=${connType},data=${data})`);
   }
 
   function attachFormListeners(container, connType, data) {
+	logger.debug(`>>> Entering attachFormListeners(container=${container},connType=${connType},data=${data})`);
     // Input listeners for live export updates
     container.querySelectorAll("input, textarea, select").forEach(function (input) {
       input.addEventListener("input", function () {
@@ -169,6 +176,7 @@
       });
     });
 
+	logger.debug(`<<< Exiting attachFormListeners(container=${container},connType=${connType},data=${data})`);
     // Copy buttons
     container.querySelectorAll(".conn-copy-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -177,9 +185,11 @@
         if (!target || !navigator.clipboard) return;
         navigator.clipboard.writeText(target.textContent || "").then(
           function () {
+			logger.debug('>>> Entering function()');
             var origHTML = btn.innerHTML;
             btn.innerHTML =
               '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" style="color:var(--color-green-400)"></path></svg>';
+			logger.debug('<<< Exiting function()');
             setTimeout(function () { btn.innerHTML = origHTML; }, 2000);
           },
           function () {}
@@ -192,6 +202,7 @@
   }
 
   function renderField(connType, key, field, isCustom) {
+	logger.debug(`>>> Entering renderField(connType=${connType},key=${key},field=${field},isCustom=${isCustom})`);
     var label = field.label || key;
     var id = "conn-" + connType + "-" + key;
     var isSensitive =
@@ -245,10 +256,12 @@
       html += '<span class="field-help">' + escapeHTML(field.description) + "</span>";
     }
     html += "</div>";
+	logger.debug(`<<< Exiting renderField(connType=${connType},key=${key},field=${field},isCustom=${isCustom})`);
     return html;
   }
 
   function renderExportPanel(connType) {
+	logger.debug(`>>> Entering renderExportPanel(connType=${connType})`);
     var uid = connType.replace(/[^a-zA-Z0-9]/g, "_");
     var html = '<div class="conn-export">';
     html += '<div class="conn-export-tabs">';
@@ -268,17 +281,22 @@
     });
 
     html += "</div>";
+	logger.debug(`<<< Exiting renderExportPanel(connType=${connType})`);
     return html;
   }
 
   function debouncedUpdate(connType, container, data) {
+	logger.debug(`>>> Entering debouncedUpdate(connType=${connType},container=${container},data=${data})`);
     clearTimeout(debounceTimers[connType]);
     debounceTimers[connType] = setTimeout(function () {
       updateExports(connType, container, data);
+	logger.debug('>>> Entering setTimeout()');
     }, 100);
+	logger.debug(`<<< Exiting debouncedUpdate(connType=${connType},container=${container},data=${data})`);
   }
 
   function collectFieldValues(container) {
+	logger.debug(`>>> Entering collectFieldValues(container=${container})`);
     var values = { standard: {}, custom: {}, conn_id: "" };
     container.querySelectorAll("[data-field]").forEach(function (el) {
       var key = el.dataset.field;
@@ -291,10 +309,12 @@
         values.standard[key] = val;
       }
     });
+	logger.debug(`<<< Exiting collectFieldValues(container=${container})`);
     return values;
   }
 
   function updateExports(connType, container, data) {
+	logger.debug(`>>> Entering updateExports(connType=${connType},container=${container},data=${data})`);
     var values = collectFieldValues(container);
     var uid = connType.replace(/[^a-zA-Z0-9]/g, "_");
 
@@ -305,9 +325,11 @@
     if (uriEl) uriEl.textContent = generateURI(connType, values);
     if (jsonEl) jsonEl.textContent = generateJSON(connType, values);
     if (envEl) envEl.textContent = generateEnvVar(connType, values);
+	logger.debug(`<<< Exiting updateExports(connType=${connType},container=${container},data=${data})`);
   }
 
   function generateURI(connType, values) {
+	logger.debug(`>>> Entering generateURI(connType=${connType},values=${values})`);
     var s = values.standard;
     var login = s.login || "";
     var password = s.password || "";
@@ -323,6 +345,7 @@
     }
 
     var customEntries = Object.keys(values.custom).filter(function (k) {
+	logger.debug('>>> Entering filter()');
       var v = values.custom[k];
       return v !== "" && v !== false && v != null;
     });
@@ -363,10 +386,12 @@
     });
 
     if (params.length) uri += "?" + params.join("&");
+	logger.debug(`<<< Exiting generateURI(connType=${connType},values=${values})`);
     return uri;
   }
 
   function generateJSON(connType, values) {
+	logger.debug(`>>> Entering generateJSON(connType=${connType},values=${values})`);
     var obj = { conn_type: connType };
     var s = values.standard;
 
@@ -398,23 +423,30 @@
       if (Object.keys(extraObj).length) obj.extra = extraObj;
     }
 
+	logger.debug(`<<< Exiting generateJSON(connType=${connType},values=${values})`);
     return JSON.stringify(obj, null, 2);
   }
 
   function generateEnvVar(connType, values) {
+	logger.debug(`>>> Entering generateEnvVar(connType=${connType},values=${values})`);
     var connId = values.conn_id || connType.toUpperCase().replace(/[^A-Z0-9]/g, "_");
     var jsonStr = generateJSON(connType, values);
     var escaped = jsonStr.replace(/'/g, "'\\''");
+	logger.debug(`<<< Exiting generateEnvVar(connType=${connType},values=${values})`);
     return "AIRFLOW_CONN_" + connId.toUpperCase().replace(/[^A-Z0-9]/g, "_") + "='" + escaped + "'";
   }
 
   function escapeHTML(str) {
+	logger.debug(`>>> Entering escapeHTML(str=${str})`);
     if (!str) return "";
+	logger.debug(`<<< Exiting escapeHTML(str=${str})`);
     return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
   function escapeAttr(str) {
+	logger.debug(`>>> Entering escapeAttr(str=${str})`);
     if (!str) return "";
+	logger.debug(`<<< Exiting escapeAttr(str=${str})`);
     return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   }
 })();

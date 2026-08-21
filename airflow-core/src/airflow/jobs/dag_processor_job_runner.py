@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.dag_processing.manager import DagFileProcessorManager
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagProcessorJobRunner(BaseJobRunner, LoggingMixin):
@@ -65,7 +67,10 @@ class DagProcessorJobRunner(BaseJobRunner, LoggingMixin):
         finally:
             self.processor.terminate()
             self.processor.end()
+        autoapi_log.debug("<<< Exiting _execute()")
         return None
 
     def heartbeat_callback(self, session: Session | None = None) -> None:
+        autoapi_log.debug(">>> Entering heartbeat_callback(session=%s)", session)
+        autoapi_log.debug("<<< Exiting heartbeat_callback(session=%s)", session)
         stats.incr("dag_processor_heartbeat", 1, 1)

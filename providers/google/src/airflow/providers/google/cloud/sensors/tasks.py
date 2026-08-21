@@ -28,6 +28,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class TaskQueueEmptySensor(BaseSensorOperator):
@@ -73,10 +74,14 @@ class TaskQueueEmptySensor(BaseSensorOperator):
         self.impersonation_chain = impersonation_chain
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         hook = CloudTasksHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("poke(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("poke(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
 
         # TODO uncomment page_size once https://issuetracker.google.com/issues/155978649?pli=1 gets fixed
         tasks = hook.list_tasks(
@@ -84,7 +89,11 @@ class TaskQueueEmptySensor(BaseSensorOperator):
             queue_name=self.queue_name,
             # page_size=1
         )
+        log.debug("poke(self=%s,context=%s): tasks → %s", self, context, tasks)
+        log.debug("poke(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("poke(self=%s,context=%s): queue_name → %s", self, context, queue_name)
 
         self.log.info("tasks exhausted in cloud task queue?: %s", (len(tasks) == 0))
 
+        log.debug("<<< Exiting poke(context=%s)", context)
         return len(tasks) == 0

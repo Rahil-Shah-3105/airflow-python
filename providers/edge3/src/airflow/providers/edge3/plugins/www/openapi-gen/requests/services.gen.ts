@@ -4,6 +4,7 @@ import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
 import type { FetchData, FetchResponse, StateData, StateResponse, LogfilePathData, LogfilePathResponse, PushLogsData, PushLogsResponse, RegisterData, RegisterResponse, SetStateData, SetStateResponse, UpdateQueuesData, UpdateQueuesResponse, HealthResponse, WorkerData, WorkerResponse, JobsResponse, RequestWorkerMaintenanceData, RequestWorkerMaintenanceResponse, UpdateWorkerMaintenanceData, UpdateWorkerMaintenanceResponse, ExitWorkerMaintenanceData, ExitWorkerMaintenanceResponse, RequestWorkerShutdownData, RequestWorkerShutdownResponse, DeleteWorkerData, DeleteWorkerResponse, AddWorkerQueueData, AddWorkerQueueResponse, RemoveWorkerQueueData, RemoveWorkerQueueResponse, SetWorkerConcurrencyLimitData, SetWorkerConcurrencyLimitResponse } from './types.gen';
+const logger = console;
 
 export class JobsService {
     /**
@@ -17,6 +18,8 @@ export class JobsService {
      * @throws ApiError
      */
     public static fetch(data: FetchData): CancelablePromise<FetchResponse> {
+		logger.debug(`>>> Entering fetch(data=${data})`);
+		logger.info(`fetch(data=${data}): API call took ${Date.now() - _start_fetch} ms`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/edge_worker/v1/jobs/fetch/{worker_name}',
@@ -51,6 +54,8 @@ export class JobsService {
      * @throws ApiError
      */
     public static state(data: StateData): CancelablePromise<StateResponse> {
+		logger.debug(`>>> Entering state(data=${data})`);
+		logger.debug(`<<< Exiting state(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/edge_worker/v1/jobs/state/{dag_id}/{task_id}/{run_id}/{try_number}/{map_index}/{state}',
@@ -90,6 +95,8 @@ export class LogsService {
      * @throws ApiError
      */
     public static logfilePath(data: LogfilePathData): CancelablePromise<LogfilePathResponse> {
+		logger.debug(`>>> Entering logfilePath(data=${data})`);
+		logger.debug(`<<< Exiting logfilePath(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/edge_worker/v1/logs/logfile_path/{dag_id}/{task_id}/{run_id}/{try_number}/{map_index}',
@@ -126,6 +133,8 @@ export class LogsService {
      * @throws ApiError
      */
     public static pushLogs(data: PushLogsData): CancelablePromise<PushLogsResponse> {
+		logger.debug(`>>> Entering pushLogs(data=${data})`);
+		logger.debug(`<<< Exiting pushLogs(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/edge_worker/v1/logs/push/{dag_id}/{task_id}/{run_id}/{try_number}/{map_index}',
@@ -163,6 +172,8 @@ export class WorkerService {
      * @throws ApiError
      */
     public static register(data: RegisterData): CancelablePromise<RegisterResponse> {
+		logger.debug(`>>> Entering register(data=${data})`);
+		logger.debug(`<<< Exiting register(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/edge_worker/v1/worker/{worker_name}',
@@ -194,6 +205,8 @@ export class WorkerService {
      * @throws ApiError
      */
     public static setState(data: SetStateData): CancelablePromise<SetStateResponse> {
+		logger.debug(`>>> Entering setState(data=${data})`);
+		logger.debug(`<<< Exiting setState(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/edge_worker/v1/worker/{worker_name}',
@@ -224,6 +237,8 @@ export class WorkerService {
      * @throws ApiError
      */
     public static updateQueues(data: UpdateQueuesData): CancelablePromise<UpdateQueuesResponse> {
+		logger.debug(`>>> Entering updateQueues(data=${data})`);
+		logger.debug(`<<< Exiting updateQueues(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/edge_worker/v1/worker/queues/{worker_name}',
@@ -254,6 +269,8 @@ export class MonitorService {
      * @throws ApiError
      */
     public static health(): CancelablePromise<HealthResponse> {
+		logger.debug('>>> Entering health()');
+		logger.debug('<<< Exiting health()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/edge_worker/v1/health'
@@ -274,6 +291,8 @@ export class UiService {
      * @throws ApiError
      */
     public static worker(data: WorkerData = {}): CancelablePromise<WorkerResponse> {
+		logger.debug(`>>> Entering worker(data=${data})`);
+		logger.debug(`<<< Exiting worker(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/edge_worker/ui/worker',
@@ -302,6 +321,8 @@ export class UiService {
      * @throws ApiError
      */
     public static jobs(data: { dagIdPattern?: string; runIdPattern?: string; taskIdPattern?: string; state?: TaskInstanceState[]; queuePattern?: string; workerNamePattern?: string } = {}): CancelablePromise<JobsResponse> {
+		logger.debug(`>>> Entering jobs(data=${data})`);
+		logger.debug(`<<< Exiting jobs(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/edge_worker/ui/jobs',
@@ -326,6 +347,8 @@ export class UiService {
      * @throws ApiError
      */
     public static requestWorkerMaintenance(data: RequestWorkerMaintenanceData): CancelablePromise<RequestWorkerMaintenanceResponse> {
+		logger.debug(`>>> Entering requestWorkerMaintenance(data=${data})`);
+		logger.debug(`<<< Exiting requestWorkerMaintenance(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/edge_worker/ui/worker/{worker_name}/maintenance',
@@ -350,6 +373,8 @@ export class UiService {
      * @throws ApiError
      */
     public static updateWorkerMaintenance(data: UpdateWorkerMaintenanceData): CancelablePromise<UpdateWorkerMaintenanceResponse> {
+		logger.debug(`>>> Entering updateWorkerMaintenance(data=${data})`);
+		logger.debug(`<<< Exiting updateWorkerMaintenance(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/edge_worker/ui/worker/{worker_name}/maintenance',
@@ -373,6 +398,8 @@ export class UiService {
      * @throws ApiError
      */
     public static exitWorkerMaintenance(data: ExitWorkerMaintenanceData): CancelablePromise<ExitWorkerMaintenanceResponse> {
+		logger.debug(`>>> Entering exitWorkerMaintenance(data=${data})`);
+		logger.debug(`<<< Exiting exitWorkerMaintenance(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/edge_worker/ui/worker/{worker_name}/maintenance',
@@ -394,6 +421,8 @@ export class UiService {
      * @throws ApiError
      */
     public static requestWorkerShutdown(data: RequestWorkerShutdownData): CancelablePromise<RequestWorkerShutdownResponse> {
+		logger.debug(`>>> Entering requestWorkerShutdown(data=${data})`);
+		logger.debug(`<<< Exiting requestWorkerShutdown(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/edge_worker/ui/worker/{worker_name}/shutdown',
@@ -415,6 +444,8 @@ export class UiService {
      * @throws ApiError
      */
     public static deleteWorker(data: DeleteWorkerData): CancelablePromise<DeleteWorkerResponse> {
+		logger.debug(`>>> Entering deleteWorker(data=${data})`);
+		logger.debug(`<<< Exiting deleteWorker(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/edge_worker/ui/worker/{worker_name}',
@@ -437,6 +468,8 @@ export class UiService {
      * @throws ApiError
      */
     public static addWorkerQueue(data: AddWorkerQueueData): CancelablePromise<AddWorkerQueueResponse> {
+		logger.debug(`>>> Entering addWorkerQueue(data=${data})`);
+		logger.debug(`<<< Exiting addWorkerQueue(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/edge_worker/ui/worker/{worker_name}/queues/{queue_name}',
@@ -460,6 +493,8 @@ export class UiService {
      * @throws ApiError
      */
     public static removeWorkerQueue(data: RemoveWorkerQueueData): CancelablePromise<RemoveWorkerQueueResponse> {
+		logger.debug(`>>> Entering removeWorkerQueue(data=${data})`);
+		logger.debug(`<<< Exiting removeWorkerQueue(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/edge_worker/ui/worker/{worker_name}/queues/{queue_name}',
@@ -483,6 +518,8 @@ export class UiService {
      * @throws ApiError
      */
     public static setWorkerConcurrencyLimit(data: SetWorkerConcurrencyLimitData): CancelablePromise<SetWorkerConcurrencyLimitResponse> {
+		logger.debug(`>>> Entering setWorkerConcurrencyLimit(data=${data})`);
+		logger.debug(`<<< Exiting setWorkerConcurrencyLimit(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/edge_worker/ui/worker/{worker_name}/concurrency',

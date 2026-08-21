@@ -76,6 +76,10 @@ _default_wait = wait_random_exponential(min=API_RETRY_WAIT_MIN, max=API_RETRY_WA
 
 @cache
 def jwt_generator() -> JWTGenerator:
+    logger.debug(">>> Entering jwt_generator()")
+    logger.debug("jwt_generator(): secret_key → %s", secret_key)
+    logger.debug("jwt_generator(): valid_for → %s", valid_for)
+    logger.debug("<<< Exiting jwt_generator()")
     return JWTGenerator(
         secret_key=conf.get("api_auth", "jwt_secret"),
         valid_for=conf.getint("api_auth", "jwt_leeway", fallback=30),
@@ -95,8 +99,12 @@ def jwt_generator() -> JWTGenerator:
     timeouts=ServerTimeoutError,
 )
 async def _make_generic_request(method: str, rest_path: str, data: str | None = None) -> Any:
+    logger.debug(">>> Entering _make_generic_request(method=%s,rest_path=%s,data=%s)", method, rest_path, data)
     authorization = jwt_generator().generate({"method": rest_path})
+    logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): authorization → <redacted>", method, rest_path, data)
+    logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): authorization → %s", method, rest_path, data, authorization)
     api_url = conf.get("edge", "api_url")
+    logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): api_url → %s", method, rest_path, data, api_url)
     content_type = {"Content-Type": "application/json"} if data else {}
     headers = {
         **content_type,
@@ -104,10 +112,14 @@ async def _make_generic_request(method: str, rest_path: str, data: str | None = 
         "Authorization": authorization,
     }
     api_endpoint = urljoin(api_url, rest_path)
+    logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): content_type → %s", method, rest_path, data, content_type)
     async with request(method, url=api_endpoint, data=data, headers=headers) as response:
         response.raise_for_status()
+        logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): headers → %s", method, rest_path, data, headers)
+        logger.debug("_make_generic_request(method=%s,rest_path=%s,data=%s): api_endpoint → %s", method, rest_path, data, api_endpoint)
         if response.status == HTTPStatus.NO_CONTENT:
             return None
+        logger.debug("<<< Exiting _make_generic_request(method=%s,rest_path=%s,data=%s)", method, rest_path, data)
         return await response.json()
 
 
@@ -190,19 +202,24 @@ async def jobs_fetch(
 
 async def jobs_set_state(key: TaskInstanceKey, state: TaskInstanceState) -> None:
     """Set the state of a job."""
+    logger.debug(">>> Entering jobs_set_state(key=%s,state=%s)", key, state)
     await _make_generic_request(
         "PATCH",
         f"jobs/state/{key.dag_id}/{key.task_id}/{key.run_id}/{key.try_number}/{key.map_index}/{state}",
+    logger.debug("<<< Exiting jobs_set_state(key=%s,state=%s)", key, state)
     )
 
 
 async def logs_logfile_path(task: TaskInstanceKey) -> Path:
     """Elaborate the path and filename to expect from task execution."""
+    logger.debug(">>> Entering logs_logfile_path(task=%s)", task)
     result = await _make_generic_request(
         "GET",
         f"logs/logfile_path/{task.dag_id}/{task.task_id}/{task.run_id}/{task.try_number}/{task.map_index}",
     )
     base_log_folder = conf.get("logging", "base_log_folder", fallback="NOT AVAILABLE")
+    logger.debug("logs_logfile_path(task=%s): base_log_folder → %s", task, base_log_folder)
+    logger.debug("<<< Exiting logs_logfile_path(task=%s)", task)
     return Path(base_log_folder, result)
 
 

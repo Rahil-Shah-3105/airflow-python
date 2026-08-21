@@ -26,6 +26,8 @@ from pathlib import Path
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.release_validator import CheckType, ReleaseValidator, ValidationResult
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirflowReleaseValidator(ReleaseValidator):
@@ -55,6 +57,8 @@ class AirflowReleaseValidator(ReleaseValidator):
 
     @property
     def expected_airflow_file_bases(self) -> list[str]:
+        logger.debug(">>> Entering expected_airflow_file_bases()")
+        logger.debug("<<< Exiting expected_airflow_file_bases()")
         return [
             f"apache_airflow-{self.version_without_rc}-source.tar.gz",
             f"apache_airflow-{self.version_without_rc}.tar.gz",
@@ -65,40 +69,65 @@ class AirflowReleaseValidator(ReleaseValidator):
 
     @property
     def expected_task_sdk_file_bases(self) -> list[str]:
+        logger.debug(">>> Entering expected_task_sdk_file_bases()")
+        logger.debug("<<< Exiting expected_task_sdk_file_bases()")
         return [
             f"apache_airflow_task_sdk-{self.task_sdk_version_without_rc}.tar.gz",
             f"apache_airflow_task_sdk-{self.task_sdk_version_without_rc}-py3-none-any.whl",
         ]
 
     def get_distribution_name(self) -> str:
+        logger.debug(">>> Entering get_distribution_name()")
+        logger.debug("<<< Exiting get_distribution_name()")
         return "Apache Airflow"
 
     def get_svn_directory(self) -> Path:
+        logger.debug(">>> Entering get_svn_directory()")
+        logger.debug("<<< Exiting get_svn_directory()")
         return self.svn_path / self.version
 
     def get_task_sdk_svn_directory(self) -> Path:
+        logger.debug(">>> Entering get_task_sdk_svn_directory()")
+        logger.debug("<<< Exiting get_task_sdk_svn_directory()")
         return self.svn_path / "task-sdk" / self.task_sdk_version
 
     def get_svn_directories(self) -> list[Path]:
         """Return both Airflow and Task SDK SVN directories."""
+        logger.debug(">>> Entering get_svn_directories()")
+        logger.debug("<<< Exiting get_svn_directories()")
         return [self.get_svn_directory(), self.get_task_sdk_svn_directory()]
 
     def get_expected_files(self) -> list[str]:
+        logger.debug(">>> Entering get_expected_files()")
         files = []
+        logger.debug("get_expected_files(self=%s): files → %s", self, files)
         for base in self.expected_airflow_file_bases:
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
+        logger.debug("<<< Exiting get_expected_files()")
         return files
 
     def get_task_sdk_expected_files(self) -> list[str]:
+        logger.debug(">>> Entering get_task_sdk_expected_files()")
         files = []
+        logger.debug("get_task_sdk_expected_files(self=%s): files → %s", self, files)
 
         for base in self.expected_task_sdk_file_bases:
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
+        logger.debug("<<< Exiting get_task_sdk_expected_files()")
         return files
 
     def validate_svn_files(self):
+        logger.debug(">>> Entering validate_svn_files()")
+        logger.debug("validate_svn_files(): task_sdk_svn_dir → %s", task_sdk_svn_dir)
+        logger.debug("validate_svn_files(self=%s): start_time → %s", self, start_time)
+        logger.debug("validate_svn_files(): airflow_svn_dir → %s", airflow_svn_dir)
+        logger.debug("validate_svn_files(self=%s): airflow_svn_dir → %s", self, airflow_svn_dir)
+        logger.debug("validate_svn_files(self=%s): task_sdk_svn_dir → %s", self, task_sdk_svn_dir)
+        logger.debug("validate_svn_files(self=%s): message → %s", self, message)
+        logger.debug("validate_svn_files(self=%s): passed → %s", self, passed)
+        logger.debug("validate_svn_files(self=%s): check_type → %s", self, check_type)
         console_print("\n[bold]SVN File Verification[/bold]")
         start_time = time.time()
 
@@ -107,6 +136,7 @@ class AirflowReleaseValidator(ReleaseValidator):
 
         console_print(f"Checking Airflow directory: {airflow_svn_dir}")
         if not airflow_svn_dir.exists():
+            logger.debug("validate_svn_files(self=%s): duration_seconds → %s", self, duration_seconds)
             return ValidationResult(
                 check_type=CheckType.SVN,
                 passed=False,
@@ -124,14 +154,21 @@ class AirflowReleaseValidator(ReleaseValidator):
             )
 
         actual_airflow = {f.name for f in airflow_svn_dir.iterdir() if f.is_file()}
+        logger.debug("validate_svn_files(self=%s): actual_airflow → %s", self, actual_airflow)
         expected_airflow = set(self.get_expected_files())
+        logger.debug("validate_svn_files(self=%s): expected_airflow → %s", self, expected_airflow)
         missing_airflow = expected_airflow - actual_airflow
+        logger.debug("validate_svn_files(self=%s): missing_airflow → %s", self, missing_airflow)
 
         actual_task_sdk = {f.name for f in task_sdk_svn_dir.iterdir() if f.is_file()}
+        logger.debug("validate_svn_files(self=%s): actual_task_sdk → %s", self, actual_task_sdk)
         expected_task_sdk = set(self.get_task_sdk_expected_files())
+        logger.debug("validate_svn_files(self=%s): expected_task_sdk → %s", self, expected_task_sdk)
         missing_task_sdk = expected_task_sdk - actual_task_sdk
+        logger.debug("validate_svn_files(self=%s): missing_task_sdk → %s", self, missing_task_sdk)
 
         details = []
+        logger.debug("validate_svn_files(self=%s): details → %s", self, details)
         if missing_airflow:
             details.append(f"Missing {len(missing_airflow)} Airflow files:")
             details.extend([f"  - {f}" for f in sorted(missing_airflow)[:10]])
@@ -140,7 +177,9 @@ class AirflowReleaseValidator(ReleaseValidator):
             details.extend([f"  - {f}" for f in sorted(missing_task_sdk)[:10]])
 
         missing = list(missing_airflow) + list(missing_task_sdk)
+        logger.debug("validate_svn_files(self=%s): missing → %s", self, missing)
         total_expected = len(expected_airflow) + len(expected_task_sdk)
+        logger.debug("validate_svn_files(self=%s): total_expected → %s", self, total_expected)
         message = (
             f"All {total_expected} expected files present" if not missing else f"Missing {len(missing)} files"
         )
@@ -153,6 +192,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.debug("<<< Exiting validate_svn_files()")
         return result
 
     def _compare_archives(self, built_file: Path, svn_file: Path) -> tuple[bool, list[str]]:
@@ -161,13 +201,22 @@ class AirflowReleaseValidator(ReleaseValidator):
         Returns:
             Tuple of (matches, diff_details) where diff_details lists what differs.
         """
+        logger.debug(">>> Entering _compare_archives(built_file=%s,svn_file=%s)", built_file, svn_file)
         diff_details = []
+        logger.debug("_compare_archives(self=%s,built_file=%s,svn_file=%s): diff_details → %s", self, built_file, svn_file, diff_details)
 
         if built_file.suffix == ".whl":
             import zipfile
 
+            logger.debug("_compare_archives(built_file=%s,svn_file=%s): only_in_svn → %s", built_file, svn_file, only_in_svn)
+            logger.debug("_compare_archives(built_file=%s,svn_file=%s): only_in_built → %s", built_file, svn_file, only_in_built)
+            logger.debug("_compare_archives(built_file=%s,svn_file=%s): n1 → %s", built_file, svn_file, n1)
+            logger.debug("_compare_archives(built_file=%s,svn_file=%s): n2 → %s", built_file, svn_file, n2)
+            logger.debug("_compare_archives(self=%s,built_file=%s,svn_file=%s): only_in_built → %s", self, built_file, svn_file, only_in_built)
+            logger.debug("_compare_archives(self=%s,built_file=%s,svn_file=%s): only_in_svn → %s", self, built_file, svn_file, only_in_svn)
             try:
                 with zipfile.ZipFile(built_file) as z1, zipfile.ZipFile(svn_file) as z2:
+                    logger.error("Exception in _compare_archives(built_file=%s,svn_file=%s): %s", built_file, svn_file, str(e), exc_info=True)
                     n1 = set(z1.namelist())
                     n2 = set(z2.namelist())
                     only_in_built = {n for n in (n1 - n2)}
@@ -197,7 +246,9 @@ class AirflowReleaseValidator(ReleaseValidator):
 
                     # First pass: compare sizes (fast, metadata only)
                     common_names = set(m1.keys()) & set(m2.keys())
+                    logger.debug("_compare_archives(self=%s,built_file=%s,svn_file=%s): common_names → %s", self, built_file, svn_file, common_names)
                     size_mismatches = []
+                    logger.debug("_compare_archives(self=%s,built_file=%s,svn_file=%s): size_mismatches → %s", self, built_file, svn_file, size_mismatches)
                     for name in common_names:
                         if m1[name].size != m2[name].size:
                             size_mismatches.append(name)
@@ -216,10 +267,20 @@ class AirflowReleaseValidator(ReleaseValidator):
             except Exception as e:
                 return (False, [f"Error: {e}"])
 
+        logger.debug("<<< Exiting _compare_archives(built_file=%s,svn_file=%s)", built_file, svn_file)
         return (False, ["Unknown archive type"])
 
     def validate_reproducible_build(self):
         """Build packages from source using git checkout and compare with SVN artifacts."""
+        logger.debug(">>> Entering validate_reproducible_build()")
+        logger.debug("validate_reproducible_build(self=%s): capture_output → %s", self, capture_output)
+        logger.debug("validate_reproducible_build(): cwd → %s", cwd)
+        logger.debug("validate_reproducible_build(self=%s): start_time → %s", self, start_time)
+        logger.debug("validate_reproducible_build(self=%s): cwd → %s", self, cwd)
+        logger.debug("validate_reproducible_build(self=%s): tag → %s", self, tag)
+        logger.debug("validate_reproducible_build(self=%s): repo_root → %s", self, repo_root)
+        logger.debug("validate_reproducible_build(): status_result → %s", status_result)
+        logger.debug("validate_reproducible_build(self=%s): status_result → %s", self, status_result)
         console_print("\n[bold]Reproducible Build Verification[/bold]")
         start_time = time.time()
 
@@ -234,7 +295,12 @@ class AirflowReleaseValidator(ReleaseValidator):
             text=True,
             check=False,
         )
+        logger.debug("validate_reproducible_build(self=%s): text → %s", self, text)
+        logger.debug("validate_reproducible_build(self=%s): check → %s", self, check)
         if status_result.stdout.strip():
+            logger.debug("validate_reproducible_build(self=%s): check_type → %s", self, check_type)
+            logger.debug("validate_reproducible_build(self=%s): passed → %s", self, passed)
+            logger.debug("validate_reproducible_build(self=%s): message → %s", self, message)
             return ValidationResult(
                 check_type=CheckType.REPRODUCIBLE_BUILD,
                 passed=False,
@@ -269,6 +335,7 @@ class AirflowReleaseValidator(ReleaseValidator):
                 duration_seconds=time.time() - start_time,
             )
         original_head = head_result.stdout.strip()
+        logger.debug("validate_reproducible_build(self=%s): head_result → %s", self, head_result)
 
         # Determine what to display and restore to
         if original_branch and original_branch != "HEAD":
@@ -278,11 +345,14 @@ class AirflowReleaseValidator(ReleaseValidator):
             original_ref = original_head
             original_display = f"commit {original_head[:12]}"
 
+            logger.debug("validate_reproducible_build(self=%s): original_head → %s", self, original_head)
+            logger.debug("validate_reproducible_build(self=%s): original_ref → %s", self, original_ref)
         # Warn user about branch switch
         console_print(
             f"[yellow]WARNING: This check will temporarily switch from {original_display} "
             f"to tag '{tag}' and should automatically return afterwards.[/yellow]"
         )
+        logger.debug("validate_reproducible_build(self=%s): original_display → %s", self, original_display)
 
         console_print(f"Checking out tag: {tag}")
         checkout_result = run_command(
@@ -290,6 +360,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             cwd=str(repo_root),
             check=False,
         )
+        logger.debug("validate_reproducible_build(self=%s): checkout_result → %s", self, checkout_result)
         if checkout_result.returncode != 0:
             return ValidationResult(
                 check_type=CheckType.REPRODUCIBLE_BUILD,
@@ -304,11 +375,16 @@ class AirflowReleaseValidator(ReleaseValidator):
         verified_count = 0
         missing_from_svn = []
         build_failed = False
+        logger.debug("validate_reproducible_build(self=%s): differences → %s", self, differences)
+        logger.debug("validate_reproducible_build(self=%s): verified_count → %s", self, verified_count)
+        logger.debug("validate_reproducible_build(self=%s): missing_from_svn → %s", self, missing_from_svn)
+        logger.debug("validate_reproducible_build(self=%s): build_failed → %s", self, build_failed)
 
         try:
             # Clean dist directory (as per manual release process: rm -rf dist/*)
             dist_dir = repo_root / "dist"
             if dist_dir.exists():
+                logger.debug("validate_reproducible_build(self=%s): dist_dir → %s", self, dist_dir)
                 console_print("Cleaning dist directory...")
                 shutil.rmtree(dist_dir)
 
@@ -337,6 +413,7 @@ class AirflowReleaseValidator(ReleaseValidator):
                             else self.get_svn_directory()
                         )
                         svn_file = svn_dir / built_file.name
+                        logger.debug("validate_reproducible_build(self=%s): svn_file → %s", self, svn_file)
                         if svn_file.exists():
                             console_print(f"Verifying {built_file.name}...", end=" ")
                             # Default to binary comparison
@@ -366,6 +443,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             # Always restore original branch/HEAD, regardless of success or failure
             console_print(f"Restoring to {original_display}...")
             restore_result = run_command(
+            logger.debug("validate_reproducible_build(self=%s): restore_result → %s", self, restore_result)
                 ["git", "checkout", original_ref],
                 cwd=str(repo_root),
                 check=False,
@@ -409,10 +487,21 @@ class AirflowReleaseValidator(ReleaseValidator):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.debug("<<< Exiting validate_reproducible_build()")
         return result
 
     def validate_licenses(self):
         """Run Apache RAT license check on source tarball."""
+        logger.debug(">>> Entering validate_licenses()")
+        logger.debug("validate_licenses(self=%s): duration_seconds → %s", self, duration_seconds)
+        logger.debug("validate_licenses(self=%s): message → %s", self, message)
+        logger.debug("validate_licenses(self=%s): start_time → %s", self, start_time)
+        logger.debug("validate_licenses(): source_dir → %s", source_dir)
+        logger.debug("validate_licenses(self=%s): source_dir → %s", self, source_dir)
+        logger.debug("validate_licenses(self=%s): passed → %s", self, passed)
+        logger.debug("validate_licenses(): rat_jar → %s", rat_jar)
+        logger.debug("validate_licenses(self=%s): rat_jar → %s", self, rat_jar)
+        logger.debug("validate_licenses(self=%s): check_type → %s", self, check_type)
         console_print("\n[bold]Apache RAT License Verification[/bold]")
         start_time = time.time()
 
@@ -429,6 +518,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             )
 
         source_tarball = self.get_svn_directory() / f"apache_airflow-{self.version_without_rc}-source.tar.gz"
+        logger.debug("validate_licenses(self=%s): source_tarball → %s", self, source_tarball)
         if not source_tarball.exists():
             return ValidationResult(
                 check_type=CheckType.LICENSES,
@@ -447,9 +537,13 @@ class AirflowReleaseValidator(ReleaseValidator):
                 member.name = "/".join(member.name.split("/")[1:])
                 if member.name:
                     tar.extract(member, source_dir, filter="data")
+                    logger.debug("validate_licenses(self=%s): text → %s", self, text)
+                    logger.debug("validate_licenses(self=%s): capture_output → %s", self, capture_output)
 
         rat_excludes = source_dir / ".rat-excludes"
         console_print("Running Apache RAT...")
+        logger.debug("validate_licenses(self=%s): check → %s", self, check)
+        logger.debug("validate_licenses(self=%s): rat_excludes → %s", self, rat_excludes)
         result = run_command(
             [
                 "java",
@@ -465,17 +559,21 @@ class AirflowReleaseValidator(ReleaseValidator):
         )
 
         error_lines = [line.strip() for line in result.stdout.split("\n") if line.strip().startswith("!")]
+        logger.debug("validate_licenses(self=%s): error_lines → %s", self, error_lines)
         unapproved = unknown = 0
 
         for line in result.stdout.split("\n"):
             if "Unapproved:" in line:
                 with contextlib.suppress(IndexError, ValueError):
+                    logger.error("Exception in validate_licenses()", exc_info=True)
                     unapproved = int(line.split("Unapproved:")[1].split()[0])
             if "Unknown:" in line:
                 with contextlib.suppress(IndexError, ValueError):
                     unknown = int(line.split("Unknown:")[1].split()[0])
+                    logger.debug("validate_licenses(self=%s): unknown → %s", self, unknown)
 
         details = []
+        logger.debug("validate_licenses(self=%s): details → %s", self, details)
         if error_lines:
             details.append(f"Found {len(error_lines)} license issues:")
             details.extend(error_lines[:10])
@@ -489,6 +587,7 @@ class AirflowReleaseValidator(ReleaseValidator):
         # Show verbose RAT output if requested
         if self.verbose:
             separator_count = 0
+            logger.debug("validate_licenses(self=%s): separator_count → %s", self, separator_count)
             for line in result.stdout.splitlines():
                 if line.strip().startswith("**********"):
                     separator_count += 1
@@ -515,10 +614,18 @@ class AirflowReleaseValidator(ReleaseValidator):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.debug("<<< Exiting validate_licenses()")
         return result
 
     def build_packages(self) -> bool:
         """Build Airflow distributions and source tarball."""
+        logger.debug(">>> Entering build_packages()")
+        logger.debug("build_packages(self=%s): check → %s", self, check)
+        logger.debug("build_packages(): cwd → %s", cwd)
+        logger.debug("build_packages(self=%s): cwd → %s", self, cwd)
+        logger.debug("build_packages(): base_cmd → %s", base_cmd)
+        logger.debug("build_packages(self=%s): base_cmd → %s", self, base_cmd)
+        logger.debug("build_packages(): result → %s", result)
         console_print("Building Airflow distributions...")
 
         # Use breeze from the current checkout
@@ -537,6 +644,8 @@ class AirflowReleaseValidator(ReleaseValidator):
             capture_output=True,
             text=True,
         )
+        logger.debug("build_packages(self=%s): capture_output → %s", self, capture_output)
+        logger.debug("build_packages(self=%s): text → %s", self, text)
         if result.returncode != 0:
             console_print("[red]Failed to build Airflow distributions[/red]")
             if result.stdout:
@@ -591,4 +700,5 @@ class AirflowReleaseValidator(ReleaseValidator):
             return False
 
         console_print("[green]All packages built successfully[/green]")
+        logger.debug("<<< Exiting build_packages()")
         return True

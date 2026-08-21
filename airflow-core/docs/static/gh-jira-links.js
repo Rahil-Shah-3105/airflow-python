@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -20,6 +21,7 @@
 document.addEventListener('DOMContentLoaded', function() {
   var el = document.getElementById('release-notes');
   if (el !== null ) {
+	logger.debug(`<<< Exiting addEventListener(el=${el})`);
     // [AIRFLOW-...]
     el.innerHTML = el.innerHTML.replace(
       /\[(AIRFLOW-[\d]+)\]/g,
@@ -32,5 +34,6 @@ document.addEventListener('DOMContentLoaded', function() {
         return `<a href="https://github.com/apache/airflow/pull/${group1}">#${group1}</a>`
       }
     );
+	logger.debug(`addEventListener(el=${el}): el → ${el}`);
   };
 })

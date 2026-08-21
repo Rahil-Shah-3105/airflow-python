@@ -25,6 +25,7 @@ import type {
   TaskInstanceResponse,
 } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { Tooltip, type TooltipProps } from "src/components/ui";
 import { getDuration, renderDuration, sortStateEntries } from "src/utils";
 
@@ -42,6 +43,7 @@ type Props = {
 } & Omit<TooltipProps, "content">;
 
 const TaskInstanceTooltip = ({ children, positioning, runId, taskInstance, tooltip, ...rest }: Props) => {
+logger.debug(`>>> Entering TaskInstanceTooltip(children=${children},positioning=${positioning},runId=${runId},taskInstance=${taskInstance},tooltip=${tooltip},rest=${rest})`);
   const { t: translate } = useTranslation("common");
 
   const hasTooltip = tooltip !== undefined && tooltip !== null;
@@ -51,6 +53,7 @@ const TaskInstanceTooltip = ({ children, positioning, runId, taskInstance, toolt
       ? sortStateEntries(taskInstance.child_states)
       : [];
 
+logger.debug(`<<< Exiting TaskInstanceTooltip(children=${children},positioning=${positioning},runId=${runId},taskInstance=${taskInstance},tooltip=${tooltip},rest=${rest})`);
   return taskInstance === undefined && !hasTooltip ? (
     children
   ) : (

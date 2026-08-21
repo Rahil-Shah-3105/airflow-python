@@ -41,6 +41,7 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class MySQLToGCSOperator(BaseSQLToGCSOperator):
@@ -79,32 +80,47 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
 
     def __init__(self, *, mysql_conn_id="mysql_default", ensure_utc=False, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(mysql_conn_id=%s,ensure_utc=%s)", mysql_conn_id, ensure_utc)
         self.mysql_conn_id = mysql_conn_id
+        log.debug("__init__(self=%s,mysql_conn_id=%s,ensure_utc=%s): self.mysql_conn_id → %s", self, mysql_conn_id, ensure_utc, self.mysql_conn_id)
+        log.debug("<<< Exiting __init__(mysql_conn_id=%s,ensure_utc=%s)", mysql_conn_id, ensure_utc)
         self.ensure_utc = ensure_utc
+        log.debug("__init__(self=%s,mysql_conn_id=%s,ensure_utc=%s): self.ensure_utc → %s", self, mysql_conn_id, ensure_utc, self.ensure_utc)
 
     @cached_property
     def db_hook(self) -> MySqlHook:
+        log.debug(">>> Entering db_hook()")
+        log.debug("<<< Exiting db_hook()")
         return MySqlHook(mysql_conn_id=self.mysql_conn_id)
 
     def query(self):
         """Query mysql and returns a cursor to the results."""
+        log.debug(">>> Entering query()")
         conn = self.db_hook.get_conn()
+        log.debug("query(self=%s): conn → %s", self, conn)
         cursor = conn.cursor()
+        log.debug("query(self=%s): cursor → %s", self, cursor)
         if self.ensure_utc:
             # Ensure TIMESTAMP results are in UTC
             tz_query = "SET time_zone = '+00:00'"
+            log.debug("query(self=%s): tz_query → %s", self, tz_query)
             self.log.info("Executing: %s", tz_query)
             cursor.execute(tz_query)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
+        log.debug("<<< Exiting query()")
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.debug(">>> Entering field_to_bigquery(field=%s)", field)
         field_type = self.type_map.get(field[1], "STRING")
+        log.debug("field_to_bigquery(field=%s): field_type → %s", field, field_type)
         # Always allow TIMESTAMP to be nullable. MySQLdb returns None types
         # for required fields because some MySQL timestamps can't be
         # represented by Python's datetime (e.g. 0000-00-00 00:00:00).
+        log.debug("<<< Exiting field_to_bigquery(field=%s)", field)
         field_mode = "NULLABLE" if field[6] or field_type == "TIMESTAMP" else "REQUIRED"
+        log.debug("field_to_bigquery(field=%s): field_mode → %s", field, field_mode)
         return {
             "name": field[0],
             "type": field_type,
@@ -129,6 +145,7 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
         :param value: MySQLdb column value
         :param schema_type: BigQuery data type
         """
+        log.debug(">>> Entering convert_type(value=%s,schema_type=%s)", value, schema_type)
         if value is None:
             return value
         if isinstance(value, datetime):
@@ -147,9 +164,15 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
                 value = int.from_bytes(value, "big")
             else:
                 value = base64.standard_b64encode(value).decode("ascii")
+        log.debug("<<< Exiting convert_type(value=%s,schema_type=%s)", value, schema_type)
         return value
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage | None:
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(self=%s): sql → %s", self, sql)
+        log.debug("get_openlineage_facets_on_start(self=%s): hook → %s", self, hook)
+        log.debug("get_openlineage_facets_on_start(): sql_parsing_result → %s", sql_parsing_result)
+        log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result → %s", self, sql_parsing_result)
         from airflow.providers.common.compat.openlineage.facet import SQLJobFacet
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
         from airflow.providers.openlineage.extractors import OperatorLineage
@@ -160,8 +183,14 @@ class MySQLToGCSOperator(BaseSQLToGCSOperator):
             conn_id=self.mysql_conn_id,
             database=None,
         )
+        log.debug("get_openlineage_facets_on_start(self=%s): conn_id → %s", self, conn_id)
+        log.debug("get_openlineage_facets_on_start(self=%s): database → %s", self, database)
+        log.debug("get_openlineage_facets_on_start(): database → %s", database)
         gcs_output_datasets = self._get_openlineage_output_datasets()
+        log.debug("get_openlineage_facets_on_start(): gcs_output_datasets → %s", gcs_output_datasets)
+        log.debug("get_openlineage_facets_on_start(self=%s): gcs_output_datasets → %s", self, gcs_output_datasets)
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result.outputs → %s", self, sql_parsing_result.outputs)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

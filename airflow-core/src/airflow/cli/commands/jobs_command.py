@@ -27,12 +27,15 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @providers_configuration_loaded
 @provide_session
 def check(args, *, session: Session = NEW_SESSION) -> None:
     """Check if job(s) are still alive."""
+    autoapi_log.debug(">>> Entering check(args=%s,session=%s)", args, session)
     if args.allow_multiple and args.limit <= 1:
         raise SystemExit("To use option --allow-multiple, you must set the limit to a value greater than 1.")
     if args.hostname and args.local:
@@ -47,10 +50,12 @@ def check(args, *, session: Session = NEW_SESSION) -> None:
         query = query.where(Job.hostname == get_hostname())
     if args.limit > 0:
         query = query.limit(args.limit)
+        autoapi_log.debug("check(args=%s,session=%s): query → %s", args, session, query)
 
     alive_jobs: list[Job] = [job for job in session.scalars(query) if job.is_alive()]
 
     count_alive_jobs = len(alive_jobs)
+    autoapi_log.debug("check(args=%s,session=%s): count_alive_jobs → %s", args, session, count_alive_jobs)
     if count_alive_jobs == 0:
         raise SystemExit("No alive jobs found.")
     if count_alive_jobs > 1 and not args.allow_multiple:
@@ -58,4 +63,5 @@ def check(args, *, session: Session = NEW_SESSION) -> None:
     if count_alive_jobs == 1:
         print("Found one alive job.")
     else:
+        autoapi_log.debug("<<< Exiting check(args=%s,session=%s)", args, session)
         print(f"Found {count_alive_jobs} alive jobs.")

@@ -39,6 +39,7 @@ import { LazyClipboard } from "src/components/ui/LazyClipboard";
 import { useMonacoTheme } from "src/context/colorMode";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { useShortcut } from "src/hooks/useShortcut";
 import { useConfig } from "src/queries/useConfig";
 import { renderDuration } from "src/utils";
@@ -48,10 +49,12 @@ import { FileLocation } from "./FileLocation";
 import { VersionCompareSelect } from "./VersionCompareSelect";
 
 export const Code = () => {
+logger.debug('>>> Entering Code()');
   const { t: translate } = useTranslation(["dag", "common", "components"]);
   const { dagId } = useParams();
 
   const selectedVersion = useSelectedVersion();
+logger.debug(`Code(): selectedVersion → ${selectedVersion}`);
 
   const {
     data: dag,
@@ -75,6 +78,7 @@ export const Code = () => {
   });
 
   const defaultWrap = Boolean(useConfig("default_wrap"));
+logger.debug(`Code(): defaultWrap → ${defaultWrap}`);
 
   const [wrap, setWrap] = useState(defaultWrap);
   const [compareVersionNumber, setCompareVersionNumber] = useState<number | undefined>(undefined);
@@ -109,12 +113,16 @@ export const Code = () => {
   const toggleFullscreen = () => setIsFullscreen((prev) => !prev);
   const toggleCompareDropdown = () => setIsCompareDropdownOpen(!isCompareDropdownOpen);
   const exitDiffMode = () => {
+	logger.debug('>>> Entering exitDiffMode()');
     setCompareVersionNumber(undefined);
     setIsCompareDropdownOpen(false);
+	logger.debug('<<< Exiting exitDiffMode()');
   };
   const handleVersionChange = (versionNumber: number) => {
+	logger.debug(`>>> Entering handleVersionChange(versionNumber=${versionNumber})`);
     setCompareVersionNumber(versionNumber);
     setIsCompareDropdownOpen(false);
+	logger.debug(`<<< Exiting handleVersionChange(versionNumber=${versionNumber})`);
   };
 
   const { beforeMount, theme } = useMonacoTheme();
@@ -148,6 +156,7 @@ export const Code = () => {
   };
 
   const hasMultipleVersions = (dagVersions?.dag_versions.length ?? 0) >= 2;
+logger.debug(`Code(): hasMultipleVersions → ${hasMultipleVersions}`);
 
   // Show an empty state on 404 instead of an error
   const displayedCode =
@@ -316,6 +325,7 @@ export const Code = () => {
     </HStack>
   );
 
+logger.debug('<<< Exiting Code()');
   return (
     <Box display="flex" flexDirection="column" h="100%" overflow="hidden">
       {codeHeader}

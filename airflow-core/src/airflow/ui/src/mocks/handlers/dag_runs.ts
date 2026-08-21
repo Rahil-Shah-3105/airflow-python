@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -58,11 +59,16 @@ const dagRunInRange = {
 
 export const handlers: Array<HttpHandler> = [
   http.get("/api/v2/dags/:dagId/dagRuns", ({ request }) => {
+	logger.debug('>>> Entering GET_api_v2_dags_dagId_dagRuns()');
     const url = new URL(request.url);
     const logicalDateGte = url.searchParams.get("logical_date_gte");
+	const _start_GET_api_v2_dags_dagId_dagRuns = Date.now();
+	logger.debug(`GET_api_v2_dags_dagId_dagRuns(): url → ${url}`);
+	logger.debug(`GET_api_v2_dags_dagId_dagRuns(): logicalDateGte → ${logicalDateGte}`);
     const logicalDateLte = url.searchParams.get("logical_date_lte");
 
     const allRuns = [dagRunBeforeFilter, dagRunInRange];
+	logger.debug(`GET_api_v2_dags_dagId_dagRuns(): logicalDateLte → ${logicalDateLte}`);
 
     const filtered = allRuns.filter((run) => {
       const logicalDate = new Date(run.logical_date);
@@ -71,6 +77,7 @@ export const handlers: Array<HttpHandler> = [
         return false;
       }
       if (logicalDateLte !== null && logicalDate > new Date(logicalDateLte)) {
+	logger.debug('<<< Exiting GET_api_v2_dags_dagId_dagRuns()');
         return false;
       }
 

@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AQLOperator(BaseOperator):
@@ -65,6 +67,9 @@ class AQLOperator(BaseOperator):
         if self.result_processor:
             self.result_processor(result)
 
+            logger.debug(">>> Entering execute(context=%s)", context)
+            logger.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+            logger.debug("<<< Exiting execute(context=%s)", context)
 
 class ArangoDBCollectionOperator(BaseOperator):
     """
@@ -101,6 +106,7 @@ class ArangoDBCollectionOperator(BaseOperator):
         self.delete_collection = delete_collection
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         hook = ArangoDBHook(arangodb_conn_id=self.arangodb_conn_id)
 
         if not any(

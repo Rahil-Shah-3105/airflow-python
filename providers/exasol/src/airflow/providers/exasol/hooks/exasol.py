@@ -38,6 +38,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -64,35 +66,49 @@ class ExasolHook(DbApiHook):
 
     def __init__(self, *args, sqlalchemy_scheme: str | None = None, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(sqlalchemy_scheme=%s)", sqlalchemy_scheme)
         self.schema = kwargs.pop("schema", None)
+        logger.debug("__init__(sqlalchemy_scheme=%s): self.schema → %s", sqlalchemy_scheme, self.schema)
         self._sqlalchemy_scheme = sqlalchemy_scheme
+        logger.debug("__init__(self=%s,sqlalchemy_scheme=%s): self._sqlalchemy_scheme → %s", self, sqlalchemy_scheme, self._sqlalchemy_scheme)
+        logger.debug("<<< Exiting __init__(sqlalchemy_scheme=%s)", sqlalchemy_scheme)
 
     def get_conn(self) -> ExaConnection:
+        logger.debug(">>> Entering get_conn()")
         conn = self.get_connection(self.get_conn_id())
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         conn_args = {
             "dsn": f"{conn.host}:{conn.port}",
             "user": conn.login,
             "password": conn.password,
             "schema": self.schema or conn.schema,
         }
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn_args → %s", self, conn_args)
         # check for parameters in conn.extra
         for arg_name, arg_val in conn.extra_dejson.items():
             if arg_name in ["compression", "encryption", "json_lib", "client_name"]:
                 conn_args[arg_name] = arg_val
 
         conn = pyexasol.connect(**conn_args)
+        logger.debug("<<< Exiting get_conn()")
         return conn
 
     @property
     def sqlalchemy_scheme(self) -> str:
         """Sqlalchemy scheme either from constructor, connection extras or default."""
+        logger.debug(">>> Entering sqlalchemy_scheme()")
         extra_scheme = self.connection is not None and self.connection_extra_lower.get("sqlalchemy_scheme")
+        logger.debug("sqlalchemy_scheme(self=%s): extra_scheme → %s", self, extra_scheme)
+        logger.debug("sqlalchemy_scheme(): extra_scheme → %s", extra_scheme)
         sqlalchemy_scheme = self._sqlalchemy_scheme or extra_scheme or self.DEFAULT_SQLALCHEMY_SCHEME
+        logger.debug("sqlalchemy_scheme(self=%s): sqlalchemy_scheme → %s", self, sqlalchemy_scheme)
         if sqlalchemy_scheme not in ["exa+websocket", "exa+pyodbc", "exa+turbodbc"]:
             raise ValueError(
                 f"sqlalchemy_scheme in connection extra should be one of 'exa+websocket', 'exa+pyodbc' or 'exa+turbodbc', "
                 f"but got '{sqlalchemy_scheme}'. See https://github.com/exasol/sqlalchemy-exasol?tab=readme-ov-file#using-sqlalchemy-with-exasol-db for more details."
             )
+        logger.debug("<<< Exiting sqlalchemy_scheme()")
         return sqlalchemy_scheme
 
     @property
@@ -102,6 +118,15 @@ class ExasolHook(DbApiHook):
 
         :return: the extracted sqlalchemy.engine.URL object.
         """
+        logger.debug(">>> Entering sqlalchemy_url()")
+        logger.info("sqlalchemy_url(self=%s): port → %s", self, port)
+        logger.warning("sqlalchemy_url(self=%s): password → %s", self, password)
+        logger.debug("sqlalchemy_url(self=%s): database → %s", self, database)
+        logger.debug("sqlalchemy_url(self=%s): query → %s", self)
+        logger.info("sqlalchemy_url(self=%s): host → %s", self, host)
+        logger.debug("sqlalchemy_url(self=%s): username → %s", self, username)
+        logger.debug("sqlalchemy_url(self=%s): drivername → %s", self, drivername)
+        logger.debug("sqlalchemy_url(self=%s): connection → %s", self, connection)
         if URL is None:
             raise AirflowOptionalProviderFeatureException(
                 "The 'sqlalchemy' library is required to use 'sqlalchemy_url'."
@@ -109,6 +134,7 @@ class ExasolHook(DbApiHook):
         connection = self.connection
         query = connection.extra_dejson
         query = {k: v for k, v in query.items() if k.lower() != "sqlalchemy_scheme"}
+        logger.debug("<<< Exiting sqlalchemy_url()")
         return URL.create(
             drivername=self.sqlalchemy_scheme,
             username=connection.login,
@@ -125,10 +151,12 @@ class ExasolHook(DbApiHook):
 
         :return: the extracted uri.
         """
+        logger.debug(">>> Entering get_uri()")
         if URL is None:
             raise AirflowOptionalProviderFeatureException(
                 "The 'sqlalchemy' library is required to render the connection URI."
             )
+        logger.debug("<<< Exiting get_uri()")
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     def _get_pandas_df(
@@ -205,6 +233,10 @@ class ExasolHook(DbApiHook):
             sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        logger.debug(">>> Entering get_first(sql=%s,parameters=%s)", sql, parameters)
+        logger.debug("get_first(self=%s,sql=%s,parameters=%s): cur → %s", self, sql, parameters, cur)
+        logger.debug("get_first(self=%s,sql=%s,parameters=%s): sql_parameters → %s", self, sql, parameters, sql_parameters)
+        logger.debug("get_first(self=%s,sql=%s,parameters=%s): context → %s", self, sql, parameters, context)
         with closing(self.get_conn()) as conn, closing(conn.execute(sql, parameters)) as cur:
             send_sql_hook_lineage(
                 context=self,
@@ -212,6 +244,8 @@ class ExasolHook(DbApiHook):
                 sql_parameters=parameters,
                 cur=cur,
             )
+            logger.error("Exception in get_first(sql=%s,parameters=%s)", sql, parameters, exc_info=True)
+            logger.debug("<<< Exiting get_first(sql=%s,parameters=%s)", sql, parameters)
             return cur.fetchone()
 
     def export_to_file(
@@ -252,7 +286,9 @@ class ExasolHook(DbApiHook):
         :param statement: Exasol statement
         :return: description sequence of t
         """
+        logger.debug(">>> Entering get_description(statement=%s)", statement)
         cols = []
+        logger.debug("get_description(statement=%s): cols → %s", statement, cols)
         for k, v in statement.columns().items():
             cols.append(
                 (
@@ -265,6 +301,7 @@ class ExasolHook(DbApiHook):
                     True,
                 )
             )
+        logger.debug("<<< Exiting get_description(statement=%s)", statement)
         return cols
 
     @overload
@@ -371,12 +408,14 @@ class ExasolHook(DbApiHook):
         :param conn: Connection to set autocommit setting to.
         :param autocommit: The autocommit setting to set.
         """
+        logger.debug(">>> Entering set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
         if not self.supports_autocommit and autocommit:
             self.log.warning(
                 "%s connection doesn't support autocommit but autocommit activated.",
                 self.get_conn_id(),
             )
         conn.set_autocommit(autocommit)
+        logger.debug("<<< Exiting set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
 
     def get_autocommit(self, conn) -> bool:
         """
@@ -387,9 +426,13 @@ class ExasolHook(DbApiHook):
             to True on the connection. False if it is either not set, set to
             False, or the connection does not support auto-commit.
         """
+        logger.debug(">>> Entering get_autocommit(conn=%s)", conn)
         autocommit = conn.attr.get("autocommit")
+        logger.debug("get_autocommit(self=%s,conn=%s): autocommit → %s", self, conn, autocommit)
+        logger.debug("get_autocommit(conn=%s): autocommit → %s", conn, autocommit)
         if autocommit is None:
             autocommit = super().get_autocommit(conn)
+        logger.debug("<<< Exiting get_autocommit(conn=%s)", conn)
         return autocommit
 
     @staticmethod
@@ -404,16 +447,21 @@ class ExasolHook(DbApiHook):
         :param conn: The database connection
         :return: The cell
         """
+        logger.debug(">>> Entering _serialize_cell(cell=%s,conn=%s)", cell, conn)
+        logger.debug("<<< Exiting _serialize_cell(cell=%s,conn=%s)", cell, conn)
         return cell
 
 
 def exasol_fetch_all_handler(statement: ExaStatement) -> list[tuple] | None:
+    logger.debug(">>> Entering exasol_fetch_all_handler(statement=%s)", statement)
     if statement.result_type == "resultSet":
         return statement.fetchall()
+    logger.debug("<<< Exiting exasol_fetch_all_handler(statement=%s)", statement)
     return None
 
 
 def exasol_fetch_one_handler(statement: ExaStatement) -> list[tuple] | None:
+    logger.debug(">>> Entering exasol_fetch_one_handler(statement=%s)", statement)
     if statement.result_type == "resultSet":
         return statement.fetchone()
     return None

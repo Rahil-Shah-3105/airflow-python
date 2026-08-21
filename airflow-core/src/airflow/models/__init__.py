@@ -54,9 +54,12 @@ __all__ = [
 ]
 
 from typing import TYPE_CHECKING
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def import_all_models():
+    autoapi_log.debug(">>> Entering import_all_models()")
     for name in __lazy_imports:
         __getattr__(name)
 
@@ -78,20 +81,25 @@ def import_all_models():
     import airflow.models.tasklog
     import airflow.models.team
     import airflow.models.xcom
+    autoapi_log.debug("<<< Exiting import_all_models()")
 
 
 def __getattr__(name):
+    autoapi_log.debug(">>> Entering __getattr__(name=%s)", name)
     # PEP-562: Lazy loaded attributes on python modules
     path = __lazy_imports.get(name)
+    autoapi_log.debug("__getattr__(name=%s): path → %s", name, path)
     if not path:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
     from airflow._shared.module_loading import import_string
 
     val = import_string(f"{path}.{name}")
+    autoapi_log.debug("__getattr__(name=%s): val → %s", name, val)
 
     # Store for next time
     globals()[name] = val
+    autoapi_log.debug("<<< Exiting __getattr__(name=%s)", name)
     return val
 
 

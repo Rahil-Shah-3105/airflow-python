@@ -33,6 +33,8 @@ from common_prek_utils import (
     KNOWN_SECOND_LEVEL_PATHS,
     console,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 ACCEPTED_NON_INIT_DIRS = [
     "adr",
@@ -73,7 +75,9 @@ def _what_kind_of_test_init_py_needed(base_path: Path, folder: Path) -> tuple[bo
     The second boolean is True if the folder needs path extension (i.e. if we expect that other packages
     have the same folder to import things from this folder), False otherwise.
     """
+    logger.debug(">>> Entering _what_kind_of_test_init_py_needed(base_path=%s,folder=%s)", base_path, folder)
     depth = len(folder.relative_to(base_path).parts)
+    logger.debug("_what_kind_of_test_init_py_needed(base_path=%s,folder=%s): depth → %s", base_path, folder, depth)
     if depth == 0:
         # this is the "tests" folder itself
         return False, False
@@ -83,17 +87,22 @@ def _what_kind_of_test_init_py_needed(base_path: Path, folder: Path) -> tuple[bo
             console.print(f"[red]Unexpected folder {folder} in {base_path}[/]")
             console.print(f"[yellow]Only {ALLOWED_SUB_FOLDERS_OF_TESTS} should be sub-folders of tests.[/]")
             _ErrorSignals.should_fail = True
+            logger.debug("_what_kind_of_test_init_py_needed(base_path=%s,folder=%s): _ErrorSignals.should_fail → %s", base_path, folder, _ErrorSignals.should_fail)
             _ErrorSignals.fatal_error = True
+            logger.debug("_what_kind_of_test_init_py_needed(base_path=%s,folder=%s): _ErrorSignals.fatal_error → %s", base_path, folder, _ErrorSignals.fatal_error)
         return True, True
     if depth == 2:
         # For known sub-packages that can occur in several packages we need to add __path__ extension
         return True, folder.name in KNOWN_SECOND_LEVEL_PATHS
     # all other sub-packages should have plain __init__.py
+    logger.debug("<<< Exiting _what_kind_of_test_init_py_needed(base_path=%s,folder=%s)", base_path, folder)
     return True, False
 
 
 def _determine_init_py_action(need_path_extension: bool, root_path: Path):
+    logger.debug(">>> Entering _determine_init_py_action(need_path_extension=%s,root_path=<redacted>)", need_path_extension)
     init_py_file = root_path.joinpath("__init__.py")
+    logger.debug("_determine_init_py_action(need_path_extension=%s,root_path=<redacted>): init_py_file → %s", need_path_extension, init_py_file)
     if not init_py_file.exists():
         missing_init_dirs.append(root_path)
         console.print(f"Missing __init__.py file {init_py_file}")
@@ -102,35 +111,48 @@ def _determine_init_py_action(need_path_extension: bool, root_path: Path):
             console.print(f"Missing path extension in: {init_py_file}")
     elif need_path_extension:
         text = init_py_file.read_text()
+        logger.debug("_determine_init_py_action(need_path_extension=%s,root_path=<redacted>): text → %s", need_path_extension, text)
         if PATH_EXTENSION_STRING not in text:
             missing_path_extension_dirs.append(root_path)
             console.print(f"Missing path extension in existing {init_py_file}")
+            logger.debug("<<< Exiting _determine_init_py_action(need_path_extension=%s,root_path=<redacted>)", need_path_extension)
 
 
 def check_dir_init_test_folders(folders: list[Path]) -> None:
+    logger.debug(">>> Entering check_dir_init_test_folders(folders=%s)", folders)
     folders = list(folders)
+    logger.debug("check_dir_init_test_folders(folders=%s): folders → %s", folders, folders)
     for root_distribution_path in folders:
         # We need init folders for all folders and for the common ones we need path extension
         tests_folder = root_distribution_path / "tests"
         print("Checking for __init__.py files in distribution for tests: ", tests_folder)
+        logger.debug("check_dir_init_test_folders(folders=%s): tests_folder → %s", folders, tests_folder)
         for root, dirs, _ in os.walk(tests_folder):
             # Edit it in place, so we don't recurse to folders we don't care about
             dirs[:] = [d for d in dirs if d not in ACCEPTED_NON_INIT_DIRS]
             root_path = Path(root)
+            logger.debug("check_dir_init_test_folders(folders=%s): root_path → %s", folders, root_path)
+            logger.debug("check_dir_init_test_folders(folders=%s): root_path → <redacted>", folders)
             need_init_py, need_path_extension = _what_kind_of_test_init_py_needed(tests_folder, root_path)
             if need_init_py:
                 _determine_init_py_action(need_path_extension, root_path)
+                logger.debug("<<< Exiting check_dir_init_test_folders(folders=%s)", folders)
 
 
 def check_dir_init_src_folders(folders: list[Path]) -> None:
+    logger.debug(">>> Entering check_dir_init_src_folders(folders=%s)", folders)
     folders = list(folders)
+    logger.debug("check_dir_init_src_folders(folders=%s): folders → %s", folders, folders)
     for root_distribution_path in folders:
         # We need init folders for all folders and for the common ones we need path extension
         providers_base_folder = root_distribution_path / "src" / "airflow"
         print("Checking for __init__.py files in distribution for src: ", providers_base_folder)
+        logger.debug("check_dir_init_src_folders(folders=%s): providers_base_folder → %s", folders, providers_base_folder)
         for root, dirs, _ in os.walk(providers_base_folder):
             print("Checking: ", root)
             root_path = Path(root)
+            logger.debug("check_dir_init_src_folders(folders=%s): root_path → %s", folders, root_path)
+            logger.debug("check_dir_init_src_folders(folders=%s): need_path_extension → %s", folders, need_path_extension)
             # Edit it in place, so we don't recurse to folders we don't care about
             dirs[:] = [
                 d
@@ -139,6 +161,8 @@ def check_dir_init_src_folders(folders: list[Path]) -> None:
                 and not any(pattern in root for pattern in IGNORE_DIR_PATTERNS)
             ]
             relative_root_path = root_path.relative_to(providers_base_folder)
+            logger.debug("check_dir_init_src_folders(folders=%s): relative_root_path → %s", folders, relative_root_path)
+            logger.debug("check_dir_init_src_folders(folders=%s): relative_root_path → <redacted>", folders)
             need_path_extension = (
                 root_path == providers_base_folder
                 or len(relative_root_path.parts) == 1
@@ -148,6 +172,7 @@ def check_dir_init_src_folders(folders: list[Path]) -> None:
             )
             print("Needs path extension: ", need_path_extension)
             _determine_init_py_action(need_path_extension, root_path)
+            logger.debug("<<< Exiting check_dir_init_src_folders(folders=%s)", folders)
 
 
 if __name__ == "__main__":

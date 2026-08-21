@@ -35,6 +35,8 @@ from pathlib import Path
 
 import boto3
 from packaging.version import InvalidVersion, Version
+import logging
+logger = logging.getLogger(__name__)
 
 # Same distribution IDs used by publish_docs_to_s3.py — the registry shares
 # the same S3 buckets (and therefore CloudFront distributions) as the docs.
@@ -56,30 +58,46 @@ def parse_s3_url(url: str) -> tuple[str, str]:
     When prefix is empty, callers build S3 keys without a leading ``/``
     (e.g. ``providers/{id}`` rather than ``/providers/{id}``).
     """
+    logger.debug(">>> Entering parse_s3_url(url=%s)", url)
     path = url.replace("s3://", "")
+    logger.debug("parse_s3_url(url=%s): path → %s", url, path)
     parts = path.split("/", 1)
+    logger.debug("parse_s3_url(url=%s): parts → %s", url, parts)
     bucket = parts[0]
+    logger.debug("parse_s3_url(url=%s): bucket → %s", url, bucket)
     prefix = parts[1].rstrip("/") if len(parts) > 1 else ""
+    logger.debug("parse_s3_url(url=%s): prefix → %s", url, prefix)
+    logger.debug("<<< Exiting parse_s3_url(url=%s)", url)
     return bucket, prefix
 
 
 def list_s3_subdirs(s3, bucket: str, prefix: str) -> list[str]:
     """List immediate subdirectories under an S3 prefix."""
+    logger.debug(">>> Entering list_s3_subdirs(s3=%s,bucket=%s,prefix=%s)", s3, bucket, prefix)
     paginator = s3.get_paginator("list_objects_v2")
+    logger.debug("list_s3_subdirs(s3=%s,bucket=%s,prefix=%s): paginator → %s", s3, bucket, prefix, paginator)
     dirs: list[str] = []
     for page in paginator.paginate(Bucket=bucket, Prefix=prefix + "/", Delimiter="/"):
         for cp in page.get("CommonPrefixes", []):
             name = cp["Prefix"][len(prefix) :].strip("/")
+            logger.debug("list_s3_subdirs(s3=%s,bucket=%s,prefix=%s): name → %s", s3, bucket, prefix, name)
             if name:
                 dirs.append(name)
+    logger.debug("<<< Exiting list_s3_subdirs(s3=%s,bucket=%s,prefix=%s)", s3, bucket, prefix)
     return dirs
 
 
 def sort_versions_desc(versions: list[str]) -> list[str]:
     """Sort version strings descending by semver; invalid versions sort last."""
+    logger.debug(">>> Entering sort_versions_desc(versions=%s)", versions)
 
+    logger.debug("<<< Exiting sort_versions_desc(versions=%s)", versions)
     def key(v: str):
+        logger.error("Exception in sort_versions_desc(versions=%s)", versions, exc_info=True)
         try:
+            logger.debug(">>> Entering key(v=%s)", v)
+            logger.error("Exception in key(v=%s)", v, exc_info=True)
+            logger.debug("<<< Exiting key(v=%s)", v)
             return (1, Version(v))
         except InvalidVersion:
             return (0, v)
@@ -89,16 +107,20 @@ def sort_versions_desc(versions: list[str]) -> list[str]:
 
 def get_cloudfront_distribution(s3_bucket: str) -> str | None:
     """Return the CloudFront distribution ID for the given S3 bucket URL."""
+    logger.debug(">>> Entering get_cloudfront_distribution(s3_bucket=%s)", s3_bucket)
     if "live-docs" in s3_bucket:
         return CLOUDFRONT_DISTRIBUTIONS["live"]
     if "staging-docs" in s3_bucket:
         return CLOUDFRONT_DISTRIBUTIONS["staging"]
+    logger.debug("<<< Exiting get_cloudfront_distribution(s3_bucket=%s)", s3_bucket)
     return None
 
 
 def invalidate_cloudfront(cloudfront, distribution_id: str) -> None:
     """Invalidate the CloudFront cache for the given distribution."""
+    logger.debug(">>> Entering invalidate_cloudfront(cloudfront=%s,distribution_id=%s)", cloudfront, distribution_id)
     caller_ref = os.environ.get("GITHUB_RUN_ID", "0")
+    logger.debug("invalidate_cloudfront(cloudfront=%s,distribution_id=%s): caller_ref → %s", cloudfront, distribution_id, caller_ref)
     cloudfront.create_invalidation(
         DistributionId=distribution_id,
         InvalidationBatch={
@@ -106,7 +128,10 @@ def invalidate_cloudfront(cloudfront, distribution_id: str) -> None:
             "CallerReference": f"registry-versions-{caller_ref}-{int(time.time())}",
         },
     )
+    logger.debug("invalidate_cloudfront(cloudfront=%s,distribution_id=%s): DistributionId → %s", cloudfront, distribution_id, DistributionId)
+    logger.debug("invalidate_cloudfront(cloudfront=%s,distribution_id=%s): InvalidationBatch → %s", cloudfront, distribution_id, InvalidationBatch)
     print(f"  CloudFront cache invalidated (distribution {distribution_id})")
+    logger.debug("<<< Exiting invalidate_cloudfront(cloudfront=%s,distribution_id=%s)", cloudfront, distribution_id)
 
 
 def publish_versions(s3_bucket: str, providers_json_path: Path | None = None) -> None:

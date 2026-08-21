@@ -30,6 +30,8 @@ from airflow.providers.amazon.aws.hooks.redshift_data import (
     RedshiftDataQueryFailedError,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftDataTrigger(BaseTrigger):
@@ -65,6 +67,7 @@ class RedshiftDataTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize RedshiftDataTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.amazon.aws.triggers.redshift_data.RedshiftDataTrigger",
             {
@@ -77,9 +80,13 @@ class RedshiftDataTrigger(BaseTrigger):
                 "botocore_config": self.botocore_config,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     @cached_property
     def hook(self) -> RedshiftDataHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): aws_conn_id → %s", self, aws_conn_id)
+        log.debug("<<< Exiting hook()")
         return RedshiftDataHook(
             aws_conn_id=self.aws_conn_id,
             region_name=self.region_name,
@@ -88,15 +95,20 @@ class RedshiftDataTrigger(BaseTrigger):
         )
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        log.debug(">>> Entering run()")
         try:
             while True:
                 if not await self.hook.is_still_running(self.statement_id):
                     break
                 await asyncio.sleep(self.poll_interval)
+                log.debug("run(): response → %s", response)
 
             is_finished = await self.hook.check_query_is_finished_async(self.statement_id)
+            log.debug("run(self=%s): is_finished → %s", self, is_finished)
+            log.debug("run(): is_finished → %s", is_finished)
             if is_finished:
                 response = {"status": "success", "statement_id": self.statement_id}
+                log.debug("run(self=%s): response → %s", self, response)
             else:
                 response = {
                     "status": "error",
@@ -105,6 +117,7 @@ class RedshiftDataTrigger(BaseTrigger):
                 }
             yield TriggerEvent(response)
         except (RedshiftDataQueryFailedError, RedshiftDataQueryAbortedError) as error:
+            log.error("Exception in run(): %s", str(error), exc_info=True)
             response = {
                 "status": "error",
                 "statement_id": self.statement_id,
@@ -113,4 +126,5 @@ class RedshiftDataTrigger(BaseTrigger):
             }
             yield TriggerEvent(response)
         except Exception as error:
+            log.debug("<<< Exiting run()")
             yield TriggerEvent({"status": "error", "statement_id": self.statement_id, "message": str(error)})

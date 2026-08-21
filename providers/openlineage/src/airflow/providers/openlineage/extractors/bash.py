@@ -21,6 +21,8 @@ from openlineage.client.facet_v2 import source_code_job
 
 from airflow.providers.openlineage.extractors.base import BaseExtractor, OperatorLineage
 from airflow.providers.openlineage.utils.utils import get_unknown_source_attribute_run_facet
+import logging
+log = logging.getLogger(__name__)
 
 """
 :meta private:
@@ -40,9 +42,14 @@ class BashExtractor(BaseExtractor):
 
     @classmethod
     def get_operator_classnames(cls) -> list[str]:
+        log.debug(">>> Entering get_operator_classnames()")
+        log.debug("<<< Exiting get_operator_classnames()")
         return ["BashOperator"]
 
     def _execute_extraction(self) -> OperatorLineage | None:
+        log.debug(">>> Entering _execute_extraction()")
+        log.debug("_execute_extraction(self=%s): language → %s", self, language)
+        log.debug("_execute_extraction(self=%s): job_facets → %s", self, job_facets)
         job_facets: dict = {}
         if self.source_code_enabled:
             job_facets = {
@@ -53,10 +60,12 @@ class BashExtractor(BaseExtractor):
                 )
             }
         else:
+            log.debug("_execute_extraction(self=%s): run_facets → %s", self, run_facets)
             self.log.debug(
                 "OpenLineage source_code is disabled - no source code is extracted.",
             )
 
+            log.debug("<<< Exiting _execute_extraction()")
         return OperatorLineage(
             job_facets=job_facets,
             # The BashOperator is recorded as an "unknownSource" even though we have an extractor,
@@ -65,4 +74,6 @@ class BashExtractor(BaseExtractor):
         )
 
     def extract(self) -> OperatorLineage | None:
+        log.debug(">>> Entering extract()")
+        log.debug("<<< Exiting extract()")
         return super().extract()

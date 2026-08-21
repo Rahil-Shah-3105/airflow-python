@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from azure.kusto.data._models import KustoResultTable
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerQueryOperator(BaseOperator):
@@ -66,6 +68,8 @@ class AzureDataExplorerQueryOperator(BaseOperator):
     @cached_property
     def hook(self) -> AzureDataExplorerHook:
         """Return new instance of AzureDataExplorerHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AzureDataExplorerHook(self.azure_data_explorer_conn_id)
 
     def execute(self, context: Context) -> KustoResultTable | str:
@@ -76,7 +80,10 @@ class AzureDataExplorerQueryOperator(BaseOperator):
 
         https://docs.microsoft.com/en-us/azure/kusto/api/rest/response2
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
         response = self.hook.run_query(self.query, self.database, self.options)
+        logger.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        logger.debug("execute(context=%s): response → %s", context, response)
         # TODO: Remove this after minimum Airflow version is 3.0
         if conf.getboolean("core", "enable_xcom_pickling", fallback=False):
             return response.primary_results[0]

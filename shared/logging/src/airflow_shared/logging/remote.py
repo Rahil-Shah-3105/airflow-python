@@ -54,15 +54,21 @@ class RemoteLogIO(Protocol):
         the structured log messages as they are being written to a file, or if
         you want to upload messages as they are generated.
         """
+        log.debug(">>> Entering processors()")
         ...
+        log.debug("<<< Exiting processors()")
 
     def upload(self, path: os.PathLike | str, ti: RuntimeTI | None = None) -> None:
         """Upload the given log path to the remote storage."""
+        log.debug(">>> Entering upload(path=%s,ti=%s)", path, ti)
         ...
+        log.debug("<<< Exiting upload(path=%s,ti=%s)", path, ti)
 
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         """Read logs from the given remote log path."""
+        log.debug(">>> Entering read(relative_path=%s,ti=%s)", relative_path, ti)
         ...
+        log.debug("<<< Exiting read(relative_path=%s,ti=%s)", relative_path, ti)
 
 
 @runtime_checkable
@@ -71,7 +77,9 @@ class RemoteLogStreamIO(RemoteLogIO, Protocol):
 
     def stream(self, relative_path: str, ti: RuntimeTI) -> StreamingLogResponse:
         """Stream-based read interface for reading logs from the given remote log path."""
+        log.debug(">>> Entering stream(relative_path=%s,ti=%s)", relative_path, ti)
         ...
+        log.debug("<<< Exiting stream(relative_path=%s,ti=%s)", relative_path, ti)
 
 
 def discover_remote_log_handler(

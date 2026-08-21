@@ -91,6 +91,8 @@ internal object NamespaceLevels {
           level = Level.ERROR,
         ),
       )
+	logger.debug(">>> Entering parseEntry(entry={},levels={})", entry, levels)
+	logger.debug("<<< Exiting parseEntry(entry={},levels={})", entry, levels)
     }
     return levels
   }
@@ -148,11 +150,13 @@ object Log {
     level: Level,
     name: String?,
   ): Boolean {
+	logger.debug(">>> Entering isEnabledForLevel(level={},name={})", level, name)
     var threshold = name
     while (threshold != null) {
       namedThresholds[threshold]?.let { return level.value >= it.value }
       threshold = threshold.substringBeforeLast('.', missingDelimiterValue = "").ifEmpty { null }
     }
+	logger.debug("<<< Exiting isEnabledForLevel(level={},name={})", level, name)
     return level.value >= globalThreshold.value
   }
 
@@ -162,8 +166,11 @@ object Log {
     event: String,
     arguments: Map<String, Any?> = emptyMap(),
   ) {
+	logger.debug(">>> Entering send(level={},logger={},event={},arguments={})", level, logger, event, arguments)
     if (!isEnabledForLevel(level, logger)) return
     LogSender.send(LogMessage(event, arguments, logger, level))
+	logger.debug("<<< Exiting send(level={},logger={},event={},buildArguments={})", level, logger, event, buildArguments)
+	logger.debug("<<< Exiting send(level={},logger={},event={},arguments={})", level, logger, event, arguments)
   }
 
   fun send(
@@ -195,16 +202,20 @@ internal class Logger(
 
   fun debug(
     message: String,
+	logger.debug("<<< Exiting debug(message={},arguments={})", message, arguments)
     arguments: Map<String, Any> = emptyMap(),
   ) = log(Level.DEBUG, message, arguments)
 
   fun error(
     message: String,
+	logger.debug("<<< Exiting error(message={},arguments={})", message, arguments)
     arguments: Map<String, Any> = emptyMap(),
   ) = log(Level.ERROR, message, arguments)
 
   fun warning(
     message: String,
+	logger.debug(">>> Entering warning(message={},arguments={})", message, arguments)
+	logger.debug("<<< Exiting warning(message={},arguments={})", message, arguments)
     arguments: Map<String, Any> = emptyMap(),
   ) = log(Level.WARNING, message, arguments)
 
@@ -223,12 +234,15 @@ internal object LogSender {
   internal val messages: ConcurrentLinkedDeque<LogMessage> = ConcurrentLinkedDeque()
 
   fun configure(channel: ByteWriteChannel) {
+	logger.debug(">>> Entering configure(channel={})", channel)
     writer = channel
+	logger.debug("configure(channel={}): writer → {}", channel, writer)
     if (!channel.isClosedForWrite) {
       while (messages.isNotEmpty()) {
         sendTo(channel, messages.removeFirst())
       }
     }
+	logger.debug("<<< Exiting configure(channel={})", channel)
   }
 
   fun send(message: LogMessage) {
@@ -244,6 +258,7 @@ internal object LogSender {
     writer: ByteWriteChannel,
     message: LogMessage,
   ) {
+	logger.debug(">>> Entering sendTo(writer={},message={})", writer, message)
     val map = message.arguments.toMutableMap()
     map["event"] = message.event
     map["level"] = message.level.name.lowercase()
@@ -251,6 +266,7 @@ internal object LogSender {
     map["timestamp"] = message.timestamp
     // TODO: Can this be done asynchronously instead?
     runBlocking { writer.writeString("${map.toJsonElement()}\n") }
+	logger.debug("<<< Exiting sendTo(writer={},message={})", writer, message)
   }
 }
 

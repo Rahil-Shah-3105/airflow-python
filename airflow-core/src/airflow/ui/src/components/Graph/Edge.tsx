@@ -25,10 +25,12 @@ import type { ElkPoint } from "elkjs";
 
 import { opacityStyle } from "./graphTypes";
 import type { EdgeData } from "./reactflowUtils";
+const logger = console;
 
 type Props = EdgeType<EdgeData>;
 
 const CustomEdge = ({ data, source, target }: Props) => {
+logger.debug(`>>> Entering CustomEdge(data=${data},source=${source},target=${target})`);
   const [strokeColor, blueColor, dataEdgeColor] = useToken("colors", [
     "border.inverted",
     "blue.500",
@@ -39,7 +41,9 @@ const CustomEdge = ({ data, source, target }: Props) => {
   // don't require the parent to rebuild and pass down a new edges array.
   // useNodesData subscribes to data changes for these specific node IDs only.
   const nodesData = useNodesData([source, target]);
+logger.debug(`CustomEdge(data=${data},source=${source},target=${target}): nodesData → ${nodesData}`);
   const isSelected = nodesData.some((node) => Boolean(node.data.isSelected));
+logger.debug(`CustomEdge(data=${data},source=${source},target=${target}): isSelected → ${isSelected}`);
 
   if (data === undefined) {
     return undefined;
@@ -47,7 +51,9 @@ const CustomEdge = ({ data, source, target }: Props) => {
   const { rest } = data;
 
   const edgeStrokeColor = isSelected ? (rest.edgeType === "data" ? dataEdgeColor : blueColor) : strokeColor;
+logger.debug(`CustomEdge(data=${data},source=${source},target=${target}): edgeStrokeColor → ${edgeStrokeColor}`);
 
+logger.debug(`<<< Exiting CustomEdge(data=${data},source=${source},target=${target})`);
   return (
     <g {...opacityStyle(rest.isFiltered)}>
       {rest.labels?.map(({ height, id, text, width, x, y }) => {

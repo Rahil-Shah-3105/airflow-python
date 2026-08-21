@@ -29,6 +29,7 @@ from airflow.providers.common.compat.sdk import (
 try:
     import plyvel
     from plyvel import DB
+    log = structlog.get_logger(__name__)
 except ImportError as e:
     raise AirflowOptionalProviderFeatureException(e)
 
@@ -54,9 +55,11 @@ class LevelDBHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to LevelDB connection form."""
+        log.debug(">>> Entering get_connection_form_widgets()")
         from flask_babel import lazy_gettext
         from wtforms import BooleanField
 
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "create_if_missing": BooleanField(
                 lazy_gettext("Create a database if it does not exist"), default=False
@@ -69,16 +72,22 @@ class LevelDBHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for LevelDB connection."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["login", "password", "schema", "port"],
             "relabeling": {},
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, leveldb_conn_id: str = default_conn_name):
         super().__init__()
+        log.debug(">>> Entering __init__(leveldb_conn_id=%s)", leveldb_conn_id)
         self.leveldb_conn_id = leveldb_conn_id
+        log.debug("__init__(self=%s,leveldb_conn_id=%s): self.leveldb_conn_id → %s", self, leveldb_conn_id, self.leveldb_conn_id)
         self.connection = self.get_connection(leveldb_conn_id)
+        log.debug("__init__(leveldb_conn_id=%s): self.connection → %s", leveldb_conn_id, self.connection)
         self.db: plyvel.DB | None = None
+        log.debug("<<< Exiting __init__(leveldb_conn_id=%s)", leveldb_conn_id)
 
     def get_conn(self, name: str = "/tmp/testdb/", create_if_missing: bool = False, **kwargs) -> DB:
         """
@@ -89,17 +98,22 @@ class LevelDBHook(BaseHook):
         :param kwargs: other options of creation plyvel.DB. See more in the link above.
         :returns: DB
         """
+        log.debug(">>> Entering get_conn(name=%s,create_if_missing=%s)", name, create_if_missing)
         if self.db is not None:
             return self.db
         self.db = plyvel.DB(name=name, create_if_missing=create_if_missing, **kwargs)
+        log.debug("<<< Exiting get_conn(name=%s,create_if_missing=%s)", name, create_if_missing)
         return self.db
 
     def close_conn(self) -> None:
         """Close connection."""
+        log.debug(">>> Entering close_conn()")
         db = self.db
         if db is not None:
             db.close()
+            log.debug("<<< Exiting close_conn()")
             self.db = None
+            log.debug("close_conn(self=%s): self.db → %s", self, self.db)
 
     def run(
         self,
@@ -143,9 +157,11 @@ class LevelDBHook(BaseHook):
         :param key: key for put execution, e.g. ``b'key'``, ``b'another-key'``
         :param value: value for put execution e.g. ``b'value'``, ``b'another-value'``
         """
+        log.debug(">>> Entering put(key=%s,value=%s)", key, value)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
         self.db.put(key, value)
+        log.debug("<<< Exiting put(key=%s,value=%s)", key, value)
 
     def get(self, key: bytes) -> bytes:
         """
@@ -154,8 +170,10 @@ class LevelDBHook(BaseHook):
         :param key: key for get execution, e.g. ``b'key'``, ``b'another-key'``
         :returns: value of key from db.get
         """
+        log.debug(">>> Entering get(key=%s)", key)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
+        log.debug("<<< Exiting get(key=%s)", key)
         return self.db.get(key)
 
     def delete(self, key: bytes):
@@ -164,8 +182,10 @@ class LevelDBHook(BaseHook):
 
         :param key: key for delete execution, e.g. ``b'key'``, ``b'another-key'``
         """
+        log.debug(">>> Entering delete(key=%s)", key)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
+            log.debug("<<< Exiting delete(key=%s)", key)
         self.db.delete(key)
 
     def write_batch(self, keys: list[bytes], values: list[bytes]):
@@ -175,8 +195,11 @@ class LevelDBHook(BaseHook):
         :param keys: keys for write_batch execution e.g. ``[b'key', b'another-key']``
         :param values: values for write_batch execution e.g. ``[b'value', b'another-value']``
         """
+        log.debug(">>> Entering write_batch(keys=%s,values=%s)", keys, values)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
         with self.db.write_batch() as batch:
+            log.error("Exception in write_batch(keys=%s,values=%s)", keys, values, exc_info=True)
             for i, key in enumerate(keys):
+                log.debug("<<< Exiting write_batch(keys=%s,values=%s)", keys, values)
                 batch.put(key, values[i])

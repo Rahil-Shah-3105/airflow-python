@@ -30,6 +30,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk import Asset
     from airflow.sdk.definitions.partition_mappers.base import PartitionMapper
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -62,8 +63,10 @@ class PartitionedAtRuntime(BaseTimetable):
 
 
 def _coerce_assets(o: Collection[Asset] | BaseAsset) -> BaseAsset:
+    log.debug(">>> Entering _coerce_assets(o=%s)", o)
     if isinstance(o, BaseAsset):
         return o
+    log.debug("<<< Exiting _coerce_assets(o=%s)", o)
     return AssetAll(*o)
 
 
@@ -82,5 +85,9 @@ class AssetOrTimeSchedule(AssetTriggeredTimetable):
     timetable: BaseTimetable
 
     def __attrs_post_init__(self) -> None:
+        log.debug(">>> Entering __attrs_post_init__()")
         self.active_runs_limit = self.timetable.active_runs_limit
+        log.debug("__attrs_post_init__(self=%s): self.active_runs_limit → %s", self, self.active_runs_limit)
+        log.debug("<<< Exiting __attrs_post_init__()")
         self.can_be_scheduled = self.timetable.can_be_scheduled
+        log.debug("__attrs_post_init__(self=%s): self.can_be_scheduled → %s", self, self.can_be_scheduled)

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import re
 from typing import Any, TypeVar
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 T = TypeVar("T", bool, float, int, dict, list, str, tuple, set)
 
@@ -52,17 +54,22 @@ _builtin_collections = (frozenset, list, set, tuple)
 
 def _convert(old: dict) -> dict:
     """Convert an old style serialization to new style."""
+    autoapi_log.debug(">>> Entering _convert(old=%s)", old)
     if OLD_TYPE in old and OLD_DATA in old:
         # Return old style dicts directly as they do not need wrapping
         if old[OLD_TYPE] == OLD_DICT:
             return old[OLD_DATA]
         return {CLASSNAME: old[OLD_TYPE], VERSION: DEFAULT_VERSION, DATA: old[OLD_DATA]}
 
+    autoapi_log.debug("<<< Exiting _convert(old=%s)", old)
     return old
 
 
 def decode(d: dict[str, Any]) -> tuple[str, int, Any]:
     """Extract classname, version, and data from a serialized dict."""
+    autoapi_log.debug(">>> Entering decode(d=%s)", d)
+    autoapi_log.debug("decode(d=%s): classname → %s", d, classname)
+    autoapi_log.debug("decode(d=%s): version → %s", d, version)
     classname = d[CLASSNAME]
     version = d[VERSION]
 
@@ -70,15 +77,20 @@ def decode(d: dict[str, Any]) -> tuple[str, int, Any]:
         raise ValueError(f"cannot decode {d!r}")
 
     data = d.get(DATA)
+    autoapi_log.debug("decode(d=%s): data → %s", d, data)
 
+    autoapi_log.debug("<<< Exiting decode(d=%s)", d)
     return classname, version, data
 
 
 def _stringify_builtin_collection(classname: str, value: Any):
+    autoapi_log.debug(">>> Entering _stringify_builtin_collection(classname=<redacted>,value=%s)", value)
     if classname in ("builtins.tuple", "builtins.set", "builtins.frozenset"):
         if isinstance(value, (list, tuple, set, frozenset)):
             items = [str(stringify(v)) for v in value]
+            autoapi_log.debug("_stringify_builtin_collection(classname=<redacted>,value=%s): items → %s", value, items)
             return f"({','.join(items)})"
+    autoapi_log.debug("<<< Exiting _stringify_builtin_collection(classname=<redacted>,value=%s)", value)
     return None
 
 
@@ -90,6 +102,7 @@ def stringify(o: T | None) -> object:
     - Returns objects as-is for primitives, collections, plain dicts
     - Only returns string when encountering a serialized object (__classname__)
     """
+    autoapi_log.debug(">>> Entering stringify(o=%s)", o)
     if o is None:
         return o
 
@@ -99,6 +112,7 @@ def stringify(o: T | None) -> object:
     # tuples, sets are included here for backwards compatibility
     if isinstance(o, _builtin_collections):
         col = [stringify(d) for d in o]
+        autoapi_log.debug("stringify(o=%s): col → %s", o, col)
         if isinstance(o, tuple):
             return tuple(col)
 
@@ -136,6 +150,7 @@ def stringify(o: T | None) -> object:
 
     # only return string representation
     display_classname = _DAGBAG_PREFIX_RE.sub("", classname)
+    autoapi_log.debug("stringify(o=%s): display_classname → %s", o, display_classname)
     s = f"{display_classname}@version={version}("
     if isinstance(value, _primitives):
         s += f"{value}"
@@ -149,8 +164,10 @@ def stringify(o: T | None) -> object:
         # Non-string field values keep their natural rendering (numbers stay
         # bare, nested serialized objects keep their own ``ClassName@...`` form).
         parts = []
+        autoapi_log.debug("stringify(o=%s): parts → %s", o, parts)
         for k, v in value.items():
             rendered = stringify(v)
+            autoapi_log.debug("stringify(o=%s): rendered → %s", o, rendered)
             if isinstance(v, str):
                 parts.append(f"{k}={v!r}")
             else:
@@ -158,4 +175,5 @@ def stringify(o: T | None) -> object:
         s += ", ".join(parts)
     s += ")"
 
+    autoapi_log.debug("<<< Exiting stringify(o=%s)", o)
     return s

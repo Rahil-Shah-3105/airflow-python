@@ -29,6 +29,7 @@ import {
 } from "@chakra-ui/react";
 import { useUiServiceRemoveWorkerQueue } from "openapi/queries";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useState } from "react";
 import { LuListMinus } from "react-icons/lu";
 
@@ -38,6 +39,7 @@ interface RemoveQueueButtonProps {
 }
 
 export const RemoveQueueButton = ({ onQueueUpdate, worker }: RemoveQueueButtonProps) => {
+logger.debug(`>>> Entering RemoveQueueButton(onQueueUpdate=${onQueueUpdate},worker=${worker})`);
   const { onClose, onOpen, open } = useDisclosure();
   const [selectedQueue, setSelectedQueue] = useState<string>("");
 
@@ -61,6 +63,7 @@ export const RemoveQueueButton = ({ onQueueUpdate, worker }: RemoveQueueButtonPr
   });
 
   const handleRemoveQueue = () => {
+	logger.debug('>>> Entering handleRemoveQueue()');
     if (!selectedQueue) {
       onQueueUpdate({
         description: "Please select a queue to remove.",
@@ -74,12 +77,14 @@ export const RemoveQueueButton = ({ onQueueUpdate, worker }: RemoveQueueButtonPr
       queueName: selectedQueue,
       workerName: worker.worker_name,
     });
+	logger.debug('<<< Exiting handleRemoveQueue()');
   };
 
   const availableQueues = worker.queues || [];
 
   // Don't render the button if there are no queues to remove
   if (availableQueues.length === 0) {
+logger.debug(`<<< Exiting RemoveQueueButton(onQueueUpdate=${onQueueUpdate},worker=${worker})`);
     return null;
   }
 

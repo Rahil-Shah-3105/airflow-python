@@ -28,6 +28,7 @@ from packaging.version import Version, parse as parse_version
 import airflow
 from airflow.configuration import AirflowConfigParser
 from sphinx_exts.docs_build.third_party_inventories import THIRD_PARTY_INDEXES
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_REPO_ROOT_PATH = pathlib.Path(__file__).parents[4].resolve()
 DOCS_PATH = AIRFLOW_REPO_ROOT_PATH / "docs"
@@ -58,6 +59,7 @@ sys.path.append((DEVEL_COMMON_PATH / "src" / "sphinx_exts").as_posix())
 
 
 def get_global_substitutions(package_version: str, airflow_core: bool) -> dict[str, str]:
+    autoapi_log.debug(">>> Entering get_global_substitutions(package_version=%s,airflow_core=%s)", package_version, airflow_core)
     return {
         "version": package_version,
         "airflow-version": airflow.__version__,
@@ -65,9 +67,12 @@ def get_global_substitutions(package_version: str, airflow_core: bool) -> dict[s
         if airflow_core
         else "This is an :external:ref:`experimental feature <experimental>`.",
     }
+    autoapi_log.debug("<<< Exiting get_global_substitutions(package_version=%s,airflow_core=%s)", package_version, airflow_core)
 
 
 def get_rst_epilogue(package_version: str, airflow_core: bool) -> str:
+    autoapi_log.debug(">>> Entering get_rst_epilogue(package_version=%s,airflow_core=%s)", package_version, airflow_core)
+    autoapi_log.debug("<<< Exiting get_rst_epilogue(package_version=%s,airflow_core=%s)", package_version, airflow_core)
     return "\n".join(
         f".. |{key}| replace:: {replace}"
         for key, replace in get_global_substitutions(package_version, airflow_core).items()
@@ -109,8 +114,10 @@ SWAGGER_CSS_URI = f"https://unpkg.com/swagger-ui-dist@{_SWAGGER_VERSION}/swagger
 
 
 def get_rst_filepath_from_path(filepath: pathlib.Path, root: pathlib.Path):
+    autoapi_log.debug(">>> Entering get_rst_filepath_from_path(filepath=%s,root=%s)", filepath, root)
     if filepath.is_dir():
         result = filepath
+        autoapi_log.debug("get_rst_filepath_from_path(filepath=%s,root=%s): result → %s", filepath, root, result)
     else:
         if filepath.name == "__init__.py":
             result = filepath.parent
@@ -118,6 +125,7 @@ def get_rst_filepath_from_path(filepath: pathlib.Path, root: pathlib.Path):
             result = filepath.with_name(filepath.stem)
         result /= "index.rst"
 
+    autoapi_log.debug("<<< Exiting get_rst_filepath_from_path(filepath=%s,root=%s)", filepath, root)
     return f"_api/{result.relative_to(root)}"
 
 
@@ -127,6 +135,8 @@ def get_html_sidebars(package_version: str) -> dict[str, list[str]]:
 
     :return: Dictionary of HTML sidebars.
     """
+    autoapi_log.debug(">>> Entering get_html_sidebars(package_version=%s)", package_version)
+    autoapi_log.debug("<<< Exiting get_html_sidebars(package_version=%s)", package_version)
     return {
         "**": [
             "version-selector.html",
@@ -142,6 +152,8 @@ def get_html_sidebars(package_version: str) -> dict[str, list[str]]:
 
 
 def get_html_theme_options():
+    autoapi_log.debug(">>> Entering get_html_theme_options()")
+    autoapi_log.debug("<<< Exiting get_html_theme_options()")
     return {
         "hide_website_buttons": True,
         "sidebar_includehidden": True,
@@ -159,6 +171,7 @@ def get_html_theme_options():
 
 
 def get_html_context(conf_py_path: str):
+    autoapi_log.debug(">>> Entering get_html_context(conf_py_path=%s)", conf_py_path)
     return {
         # Variables used to build a button for editing the source code
         #
@@ -181,6 +194,7 @@ def get_html_context(conf_py_path: str):
         "display_github": "main",
         "suffix": ".rst",
     }
+    autoapi_log.debug("<<< Exiting get_html_context(conf_py_path=%s)", conf_py_path)
 
 
 def get_configs_and_deprecations(
@@ -215,6 +229,7 @@ def get_configs_and_deprecations(
 
 
 def get_autodoc_mock_imports() -> list[str]:
+    autoapi_log.debug(">>> Entering get_autodoc_mock_imports()")
     return [
         "MySQLdb",
         "adal",
@@ -274,23 +289,29 @@ def get_autodoc_mock_imports() -> list[str]:
         "winrm",
         "zenpy",
     ]
+    autoapi_log.debug("<<< Exiting get_autodoc_mock_imports()")
 
 
 def _get_third_party_mapping(pkg_names: list[str]) -> dict[str, tuple[str, tuple[str]]]:
     """Build intersphinx mapping for third-party packages, skipping those without cached inventories."""
+    autoapi_log.debug(">>> Entering _get_third_party_mapping(pkg_names=%s)", pkg_names)
     mapping: dict[str, tuple[str, tuple[str]]] = {}
     for pkg_name in pkg_names:
         inv_path = INVENTORY_CACHE_DIR / pkg_name / "objects.inv"
         if not inv_path.exists():
+            autoapi_log.debug("_get_third_party_mapping(pkg_names=%s): inv_path → %s", pkg_names, inv_path)
             continue
         mapping[pkg_name] = (
             f"{THIRD_PARTY_INDEXES[pkg_name]}/",
             (str(inv_path),),
         )
+    autoapi_log.debug("<<< Exiting _get_third_party_mapping(pkg_names=%s)", pkg_names)
     return mapping
 
 
 def get_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
+    autoapi_log.debug(">>> Entering get_intersphinx_mapping()")
+    autoapi_log.debug("<<< Exiting get_intersphinx_mapping()")
     return _get_third_party_mapping(
         [
             "boto3",
@@ -308,6 +329,7 @@ def get_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
 
 
 def get_google_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
+    autoapi_log.debug(">>> Entering get_google_intersphinx_mapping()")
     return _get_third_party_mapping(
         [
             "google-api-core",
@@ -336,6 +358,7 @@ def get_google_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
             "google-cloud-vision",
         ]
     )
+    autoapi_log.debug("<<< Exiting get_google_intersphinx_mapping()")
 
 
 BASIC_AUTOAPI_IGNORE_PATTERNS = [
@@ -360,12 +383,15 @@ IGNORE_PATTERNS_RECOGNITION = re.compile(r"\[AutoAPI\] .* Ignoring \s (?P<path>/
 
 # Make the "Ignoring /..." log messages slightly less verbose
 def filter_autoapi_ignore_entries(record: logging.LogRecord) -> bool:
+    autoapi_log.debug(">>> Entering filter_autoapi_ignore_entries(record=%s)", record)
+    autoapi_log.debug("filter_autoapi_ignore_entries(record=%s): matches → %s", record, matches)
     matches = IGNORE_PATTERNS_RECOGNITION.search(record.msg)
     if not matches:
         return True
     if matches["path"].endswith("__init__.py"):
         record.msg = record.msg.replace("__init__.py", "")
         return True
+    autoapi_log.debug("<<< Exiting filter_autoapi_ignore_entries(record=%s)", record)
     return False
 
 
@@ -383,10 +409,12 @@ SUPPRESS_WARNINGS = [
 
 
 def skip_util_classes_extension(app, what, name, obj, skip, options):
+    autoapi_log.debug(">>> Entering skip_util_classes_extension(app=%s,what=%s,name=%s,obj=%s,skip=%s,options=%s)", app, what, name, obj, skip, options)
     if what == "data" and "STATICA_HACK" in name:
         skip = True
     elif ":sphinx-autoapi-skip:" in obj.docstring:
         skip = True
     elif ":meta private:" in obj.docstring:
         skip = True
+    autoapi_log.debug("<<< Exiting skip_util_classes_extension(app=%s,what=%s,name=%s,obj=%s,skip=%s,options=%s)", app, what, name, obj, skip, options)
     return skip

@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowFailException, BaseSensor
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BashSensor(BaseSensorOperator):
@@ -67,19 +69,31 @@ class BashSensor(BaseSensorOperator):
 
     def poke(self, context: Context):
         """Execute the bash command in a temporary directory."""
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): env → %s", self, context, env)
+        log.debug("poke(self=%s,context=%s): cwd → %s", self, context, cwd)
         bash_command = self.bash_command
+        log.debug("poke(self=%s,context=%s): bash_command → %s", self, context, bash_command)
         self.log.info("Tmp dir root location: %s", gettempdir())
         with (
             TemporaryDirectory(prefix="airflowtmp") as tmp_dir,
             NamedTemporaryFile(dir=tmp_dir, prefix=self.task_id) as f,
         ):
+            import time; __log_start = time.time()
             f.write(bytes(bash_command, "utf_8"))
+            log.debug("poke(self=%s,context=%s): close_fds → %s", self, context, close_fds)
+            log.info("poke(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+            log.debug("poke(self=%s,context=%s): fname → %s", self, context, fname)
+            log.debug("poke(self=%s,context=%s): script_location → %s", self, context, script_location)
+            log.debug("poke(self=%s,context=%s): stderr → %s", self, context, stderr)
+            log.debug("poke(self=%s,context=%s): stdout → %s", self, context, stdout)
             f.flush()
             fname = f.name
             script_location = tmp_dir + "/" + fname
             self.log.info("Temporary script location: %s", script_location)
             self.log.info("Running command: %s", bash_command)
 
+            log.error("Exception in poke(context=%s)", context, exc_info=True)
             with Popen(
                 ["bash", fname],
                 stdout=PIPE,
@@ -89,6 +103,7 @@ class BashSensor(BaseSensorOperator):
                 env=self.env,
                 start_new_session=True,
             ) as resp:
+                log.debug("poke(self=%s,context=%s): start_new_session → %s", self, context, start_new_session)
                 if resp.stdout:
                     self.log.info("Output:")
                     for line in iter(resp.stdout.readline, b""):

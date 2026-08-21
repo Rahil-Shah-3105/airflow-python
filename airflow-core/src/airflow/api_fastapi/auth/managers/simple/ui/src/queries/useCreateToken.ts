@@ -21,12 +21,16 @@ import { useState } from "react";
 import { useCreateToken as useCreateTokenMutation } from "openapi/queries";
 import type { LoginResponse } from "openapi/requests/types.gen";
 import type { LoginBody } from "src/login/Login";
+const logger = console;
 
 export const useCreateToken = ({ onSuccess }: { onSuccess: (data: LoginResponse) => void }) => {
+logger.debug(`>>> Entering useCreateToken(onSuccess=${onSuccess})`);
   const [error, setError] = useState<unknown>(undefined);
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useCreateTokenMutation(undefined, {
@@ -37,13 +41,16 @@ export const useCreateToken = ({ onSuccess }: { onSuccess: (data: LoginResponse)
   });
 
   const createToken = (variableRequestBody: LoginBody) => {
+	logger.debug(`>>> Entering createToken(variableRequestBody=${variableRequestBody})`);
     mutate({
       body: {
         password: variableRequestBody.password,
         username: variableRequestBody.username,
       },
     });
+	logger.debug(`<<< Exiting createToken(variableRequestBody=${variableRequestBody})`);
   };
 
+logger.debug(`<<< Exiting useCreateToken(onSuccess=${onSuccess})`);
   return { createToken, error, isPending, setError };
 };

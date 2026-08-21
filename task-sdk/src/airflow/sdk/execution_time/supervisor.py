@@ -250,31 +250,40 @@ macOS
 
 
 def _subprocess_main():
+    FilteringBoundLogger.debug(">>> Entering _subprocess_main()")
     from airflow.sdk.execution_time.task_runner import main
 
     main()
+    FilteringBoundLogger.debug("<<< Exiting _subprocess_main()")
 
 
 def _reset_signals():
+    FilteringBoundLogger.debug(">>> Entering _reset_signals()")
     # Uninstall the rich etc. exception handler
     sys.excepthook = sys.__excepthook__
+    FilteringBoundLogger.debug("_reset_signals(): sys.excepthook → %s", sys.excepthook)
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     signal.signal(signal.SIGTERM, signal.SIG_DFL)
     signal.signal(signal.SIGUSR2, signal.SIG_DFL)
+    FilteringBoundLogger.debug("<<< Exiting _reset_signals()")
 
 
 def _configure_logs_over_json_channel(log_fd: int):
+    FilteringBoundLogger.debug(">>> Entering _configure_logs_over_json_channel(log_fd=%s)", log_fd)
     # A channel that the task can send JSON-formatted logs over.
     #
     # JSON logs sent this way will be handled nicely
     from airflow.sdk.log import configure_logging, reset_logging
 
     log_io = os.fdopen(log_fd, "wb", buffering=0)
+    FilteringBoundLogger.debug("_configure_logs_over_json_channel(log_fd=%s): log_io → %s", log_fd, log_io)
     reset_logging()
     configure_logging(json_output=True, output=log_io, sending_to_supervisor=True)
+    FilteringBoundLogger.debug("<<< Exiting _configure_logs_over_json_channel(log_fd=%s)", log_fd)
 
 
 def _reopen_std_io_handles(child_stdin, child_stdout, child_stderr):
+    FilteringBoundLogger.debug(">>> Entering _reopen_std_io_handles(child_stdin=%s,child_stdout=%s,child_stderr=%s)", child_stdin, child_stdout, child_stderr)
     # Ensure that sys.stdout et al (and the underlying filehandles for C libraries etc) are connected to the
     # pipes from the supervisor
     for handle_name, fd, sock, mode in (
@@ -290,18 +299,25 @@ def _reopen_std_io_handles(child_stdin, child_stdout, child_stderr):
         # We open the socket/fd as binary, and then pass it to a TextIOWrapper so that it looks more like a
         # normal sys.stdout etc.
         binary = os.fdopen(fd, mode + "b")
+        FilteringBoundLogger.debug("_reopen_std_io_handles(child_stdin=%s,child_stdout=%s,child_stderr=%s): binary → %s", child_stdin, child_stdout, child_stderr, binary)
+        FilteringBoundLogger.debug("_reopen_std_io_handles(child_stdin=%s,child_stdout=%s,child_stderr=%s): handle → %s", child_stdin, child_stdout, child_stderr, handle)
         handle = io.TextIOWrapper(binary, line_buffering=True)
         setattr(sys, handle_name, handle)
+        FilteringBoundLogger.debug("<<< Exiting _reopen_std_io_handles(child_stdin=%s,child_stdout=%s,child_stderr=%s)", child_stdin, child_stdout, child_stderr)
 
 
 def _get_last_chance_stderr() -> TextIO:
+    FilteringBoundLogger.debug(">>> Entering _get_last_chance_stderr()")
+    FilteringBoundLogger.debug("_get_last_chance_stderr(): stream → %s", stream)
     stream = sys.__stderr__ or sys.stderr
 
     try:
         # We want to open another copy of the underlying filedescriptor if we can, to ensure it stays open!
         return os.fdopen(os.dup(stream.fileno()), "w", buffering=1)
     except Exception:
+        FilteringBoundLogger.error("Exception in _get_last_chance_stderr()", exc_info=True)
         # If that didn't work, do the best we can
+        FilteringBoundLogger.debug("<<< Exiting _get_last_chance_stderr()")
         return stream
 
 
@@ -309,10 +325,14 @@ class BlockedDBSession:
     """:meta private:"""  # noqa: D400
 
     def __init__(self):
+        FilteringBoundLogger.debug(">>> Entering __init__()")
+        FilteringBoundLogger.debug("<<< Exiting __init__()")
         raise RuntimeError("Direct database access via the ORM is not allowed in Airflow 3.0")
 
     def remove(*args, **kwargs):
+        FilteringBoundLogger.debug(">>> Entering remove()")
         pass
+        FilteringBoundLogger.debug("<<< Exiting remove()")
 
     def get_bind(
         self,
@@ -333,8 +353,10 @@ def block_orm_access():
     import the models and use them. This does what it can to disable that if it is not blocked at the network
     level
     """
+    FilteringBoundLogger.debug(">>> Entering block_orm_access()")
     # A fake URL schema that might give users some clue what's going on. Hopefully
     conn = "airflow-db-not-allowed:///"
+    FilteringBoundLogger.debug("block_orm_access(): conn → %s", conn)
     if "airflow.settings" in sys.modules:
         from airflow import settings
 
@@ -343,11 +365,15 @@ def block_orm_access():
         from airflow.configuration import conf
 
         to_block = frozenset(("engine", "async_engine", "Session", "AsyncSession", "NonScopedSession"))
+        FilteringBoundLogger.debug("block_orm_access(): to_block → %s", to_block)
         for attr in to_block:
             if hasattr(settings, attr):
                 delattr(settings, attr)
+                FilteringBoundLogger.debug("<<< Exiting block_orm_access()")
 
         def configure_orm(*args, **kwargs):
+            FilteringBoundLogger.debug(">>> Entering configure_orm()")
+            FilteringBoundLogger.debug("<<< Exiting configure_orm()")
             raise RuntimeError("Database access is disabled from Dags and Triggers")
 
         settings.configure_orm = configure_orm
@@ -360,8 +386,10 @@ def block_orm_access():
         # This only gets called when the module does not already have an attribute, and for these values
         # lets give a custom error message
         def __getattr__(name: str):
+            FilteringBoundLogger.debug(">>> Entering __getattr__(name=%s)", name)
             if name in to_block:
                 raise AttributeError("Access to the Airflow Metadatabase from dags is not allowed!")
+            FilteringBoundLogger.debug("<<< Exiting __getattr__(name=%s)", name)
             raise AttributeError(f"module {settings.__name__!r} has no attribute {name!r}")
 
         settings.__getattr__ = __getattr__
@@ -380,7 +408,9 @@ _PR_GET_DUMPABLE = 3
 
 def _make_process_nondumpable() -> None:
     """Mark the current process as non-dumpable to prevent same-UID memory access."""
+    FilteringBoundLogger.debug(">>> Entering _make_process_nondumpable()")
     if sys.platform != "linux":
+        FilteringBoundLogger.debug("<<< Exiting _make_process_nondumpable()")
         return
     try:
         import ctypes
@@ -388,6 +418,7 @@ def _make_process_nondumpable() -> None:
         # CDLL(None) is dlopen(NULL) — a handle to the current process, which always
         # includes libc symbols since CPython is linked against it.
         libc = ctypes.CDLL(None, use_errno=True)
+        FilteringBoundLogger.debug("_make_process_nondumpable(): libc → %s", libc)
         rc = libc.prctl(_PR_SET_DUMPABLE, 0, 0, 0, 0)
         if rc != 0:
             log.warning("Failed to set PR_SET_DUMPABLE=0", errno=ctypes.get_errno())

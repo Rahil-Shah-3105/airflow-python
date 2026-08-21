@@ -25,6 +25,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from airflow._shared.timezones import timezone
 from airflow.models.base import Base
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class LogTemplate(Base):
@@ -43,5 +45,9 @@ class LogTemplate(Base):
     created_at: Mapped[datetime] = mapped_column(UtcDateTime, nullable=False, default=timezone.utcnow)
 
     def __repr__(self) -> str:
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("__repr__(self=%s): attrs → %s", self, attrs)
         attrs = ", ".join(f"{k}={getattr(self, k)}" for k in ("filename", "elasticsearch_id"))
+        autoapi_log.debug("<<< Exiting __repr__()")
+        autoapi_log.debug("__repr__(): attrs → %s", attrs)
         return f"LogTemplate({attrs})"

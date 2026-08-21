@@ -27,6 +27,8 @@ from __future__ import annotations
 import segment.analytics as analytics
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SegmentHook(BaseHook):
@@ -71,15 +73,22 @@ class SegmentHook(BaseHook):
             raise AirflowException("No Segment write key provided")
 
     def get_conn(self) -> analytics:
+        logger.debug(">>> Entering get_conn()")
         self.log.info("Setting write key for Segment analytics connection")
         analytics.debug = self.segment_debug_mode
+        logger.debug("get_conn(self=%s): analytics.debug → %s", self, analytics.debug)
         if self.segment_debug_mode:
             self.log.info("Setting Segment analytics connection to debug mode")
         analytics.on_error = self.on_error
+        logger.debug("get_conn(self=%s): analytics.on_error → %s", self, analytics.on_error)
         analytics.write_key = self.write_key
+        logger.debug("get_conn(self=%s): analytics.write_key → %s", self, analytics.write_key)
+        logger.debug("<<< Exiting get_conn()")
         return analytics
 
     def on_error(self, error: str, items: str) -> None:
         """Handle error callbacks when using Segment with segment_debug_mode set to True."""
+        logger.debug(">>> Entering on_error(error=%s,items=%s)", error, items)
         self.log.error("Encountered Segment error: %s with items: %s", error, items)
+        logger.debug("<<< Exiting on_error(error=%s,items=%s)", error, items)
         raise AirflowException(f"Segment error: {error}")

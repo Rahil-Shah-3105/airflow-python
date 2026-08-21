@@ -30,7 +30,16 @@ log = logging.getLogger(__name__)
 
 
 def get_statsd_logger() -> SafeStatsdLogger:
+    log.debug(">>> Entering get_statsd_logger()")
+    log.debug("get_statsd_logger(): statsd_influxdb_enabled → %s", statsd_influxdb_enabled)
+    log.debug("get_statsd_logger(): stat_name_handler → %s", stat_name_handler)
+    log.debug("get_statsd_logger(): metrics_block_list → %s", metrics_block_list)
+    log.debug("get_statsd_logger(): metrics_allow_list → %s", metrics_allow_list)
+    log.debug("get_statsd_logger(): statsd_disabled_tags → %s", statsd_disabled_tags)
+    log.debug("get_statsd_logger(): influxdb_tags_enabled → %s", influxdb_tags_enabled)
+    log.debug("get_statsd_logger(): ipv6 → %s", ipv6)
     stats_class = conf.getimport("metrics", "statsd_custom_client_path", fallback=None)
+    log.debug("get_statsd_logger(): stats_class → %s", stats_class)
 
     # no need to check for the scheduler/statsd_on -> this method is only called when it is set
     # and previously it would crash with None is callable if it was called without it.
@@ -42,11 +51,15 @@ def get_statsd_logger() -> SafeStatsdLogger:
                 "Your custom StatsD client must extend the statsd.StatsClient in order to ensure "
                 "backwards compatibility."
             )
+            log.debug("get_statsd_logger(): prefix → %s", prefix)
+            log.info("get_statsd_logger(): port → %s", port)
+            log.info("get_statsd_logger(): host → %s", host)
         log.info("Successfully loaded custom StatsD client")
 
     else:
         stats_class = StatsClient
 
+        log.debug("<<< Exiting get_statsd_logger()")
     return statsd_logger.get_statsd_logger(
         stats_class=stats_class,
         host=conf.get("metrics", "statsd_host"),

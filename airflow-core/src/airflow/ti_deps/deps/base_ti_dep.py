@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseTIDep:
@@ -49,14 +51,20 @@ class BaseTIDep:
 
     def __eq__(self, other: object) -> bool:
         """Check if two task instance dependencies are equal by comparing their types."""
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return isinstance(self, type(other))
 
     def __hash__(self) -> int:
         """Compute the hash value based on the task instance dependency type."""
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash(type(self))
 
     def __repr__(self) -> str:
         """Return a string representation of the task instance dependency."""
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("<<< Exiting __repr__()")
         return f"<TIDep({self.name})>"
 
     @property
@@ -66,6 +74,8 @@ class BaseTIDep:
 
         Use the class name as the default if ``NAME`` is not provided.
         """
+        autoapi_log.debug(">>> Entering name()")
+        autoapi_log.debug("<<< Exiting name()")
         return getattr(self, "NAME", self.__class__.__name__)
 
     def _get_dep_statuses(
@@ -133,12 +143,18 @@ class BaseTIDep:
 
         :meta private:
         """
+        autoapi_log.debug(">>> Entering is_met(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
+        autoapi_log.debug("<<< Exiting is_met(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         return all(status.passed for status in self.get_dep_statuses(ti, dep_context, session=session))
 
     def _failing_status(self, reason: str = "") -> TIDepStatus:
+        autoapi_log.debug(">>> Entering _failing_status(reason=%s)", reason)
+        autoapi_log.debug("<<< Exiting _failing_status(reason=%s)", reason)
         return TIDepStatus(self.name, False, reason)
 
     def _passing_status(self, reason: str = "") -> TIDepStatus:
+        autoapi_log.debug(">>> Entering _passing_status(reason=%s)", reason)
+        autoapi_log.debug("<<< Exiting _passing_status(reason=%s)", reason)
         return TIDepStatus(self.name, True, reason)
 
 

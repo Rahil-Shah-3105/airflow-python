@@ -32,6 +32,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KinesisAnalyticsV2CreateApplicationOperator(AwsBaseOperator[KinesisAnalyticsV2Hook]):
@@ -110,6 +112,21 @@ class KinesisAnalyticsV2CreateApplicationOperator(AwsBaseOperator[KinesisAnalyti
             self.application_name,
         )
 
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): msg → %s", self, context, msg)
+        log.debug("execute(self=%s,context=%s): botocore_config → %s", self, context, botocore_config)
+        log.debug("execute(self=%s,context=%s): verify → %s", self, context, verify)
+        log.debug("execute(self=%s,context=%s): ApplicationName → %s", self, context, ApplicationName)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+        log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): describe_response → %s", self, context, describe_response)
+        log.debug("execute(self=%s,context=%s): waiter_name → %s", self, context, waiter_name)
+        log.debug("execute(self=%s,context=%s): application_name → %s", self, context, application_name)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): WaiterConfig → %s", self, context, WaiterConfig)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return {"ApplicationARN": response["ApplicationDetail"]["ApplicationARN"]}
 
 
@@ -211,10 +228,14 @@ class KinesisAnalyticsV2StartApplicationOperator(AwsBaseOperator[KinesisAnalytic
 
         self.log.info("%s started successfully %s.", msg, self.application_name)
 
+        log.debug("execute_complete(self=%s,context=%s,event=%s): ApplicationName → %s", self, context, event, ApplicationName)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): response → %s", self, context, event, response)
         return {"ApplicationARN": describe_response["ApplicationDetail"]["ApplicationARN"]}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(
@@ -230,6 +251,7 @@ class KinesisAnalyticsV2StartApplicationOperator(AwsBaseOperator[KinesisAnalytic
             validated_event["application_name"],
         )
 
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return {"ApplicationARN": response["ApplicationDetail"]["ApplicationARN"]}
 
 

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "c4602ba06b4b"
@@ -40,14 +42,18 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Apply Added DagPriorityParsingRequest table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "dag_priority_parsing_request",
         sa.Column("id", sa.String(length=32), nullable=False),
         sa.Column("fileloc", sa.String(length=2000), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("dag_priority_parsing_request_pkey")),
     )
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Added DagPriorityParsingRequest table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_priority_parsing_request")

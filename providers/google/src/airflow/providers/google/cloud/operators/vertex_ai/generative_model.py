@@ -29,6 +29,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RunEvaluationOperator(GoogleCloudBaseOperator):
@@ -108,10 +109,12 @@ class RunEvaluationOperator(GoogleCloudBaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         self.hook = GenerativeModelHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         response = self.hook.run_evaluation(
             project_id=self.project_id,
             location=self.location,
@@ -126,5 +129,9 @@ class RunEvaluationOperator(GoogleCloudBaseOperator):
             system_instruction=self.system_instruction,
             tools=self.tools,
         )
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
         return response.summary_metrics

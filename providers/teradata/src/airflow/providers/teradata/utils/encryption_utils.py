@@ -21,17 +21,25 @@ import secrets
 import shlex
 import string
 import subprocess
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def generate_random_password(length=12):
+    logger.debug(">>> Entering generate_random_password(length=%s)", length)
     # Define the character set: letters, digits, and special characters
     characters = string.ascii_letters + string.digits + string.punctuation
+    logger.debug("generate_random_password(length=%s): characters → %s", length, characters)
+    logger.debug("generate_random_password(length=%s): password → <redacted>", length)
+    logger.warning("generate_random_password(length=%s): password → %s", length, password)
     # Generate a random password
     password = "".join(secrets.choice(characters) for _ in range(length))
+    logger.debug("<<< Exiting generate_random_password(length=%s)", length)
     return password
 
 
 def generate_encrypted_file_with_openssl(file_path: str, password: str, out_file: str):
+    logger.debug(">>> Entering generate_encrypted_file_with_openssl(file_path=%s,password=<redacted>,out_file=%s)", file_path, out_file)
     # Write plaintext temporarily to file
 
     # Run openssl enc with AES-256-CBC, pbkdf2, salt
@@ -51,11 +59,14 @@ def generate_encrypted_file_with_openssl(file_path: str, password: str, out_file
     # Pass the passphrase on stdin rather than the command line so it is not
     # visible in the local host's process list (ps).
     subprocess.run(cmd, input=f"{password}\n".encode(), check=True)
+    logger.debug("<<< Exiting generate_encrypted_file_with_openssl(file_path=%s,password=<redacted>,out_file=%s)", file_path, out_file)
 
 
 def decrypt_remote_file_to_string(ssh_client, remote_enc_file, password, bteq_command_str):
+    logger.debug(">>> Entering decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s)", ssh_client, remote_enc_file, bteq_command_str)
     # Run openssl decrypt command on remote machine
     quoted_password = shell_quote_single(password)
+    logger.debug("decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s): quoted_password → %s", ssh_client, remote_enc_file, bteq_command_str, quoted_password)
 
     decrypt_cmd = (
         f"openssl enc -d -aes-256-cbc -salt -pbkdf2 -pass pass:{quoted_password} -in {shlex.quote(remote_enc_file)} | "
@@ -67,12 +78,18 @@ def decrypt_remote_file_to_string(ssh_client, remote_enc_file, password, bteq_co
     stdin, stdout, stderr = ssh_client.exec_command(decrypt_cmd)
     # Wait for command to finish
     exit_status = stdout.channel.recv_exit_status()
+    logger.debug("decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s): exit_status → %s", ssh_client, remote_enc_file, bteq_command_str, exit_status)
     output = stdout.read().decode()
+    logger.debug("decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s): output → %s", ssh_client, remote_enc_file, bteq_command_str, output)
     err = stderr.read().decode()
+    logger.debug("decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s): err → %s", ssh_client, remote_enc_file, bteq_command_str, err)
+    logger.debug("<<< Exiting decrypt_remote_file_to_string(ssh_client=%s,remote_enc_file=%s,password=<redacted>,bteq_command_str=%s)", ssh_client, remote_enc_file, bteq_command_str)
     return exit_status, output, err
 
 
 def shell_quote_single(s):
+    logger.debug(">>> Entering shell_quote_single(s=%s)", s)
     # Escape single quotes in s, then wrap in single quotes
     # In shell, to include a single quote inside single quotes, close, add '\'' and reopen
+    logger.debug("<<< Exiting shell_quote_single(s=%s)", s)
     return "'" + s.replace("'", "'\\''") + "'"

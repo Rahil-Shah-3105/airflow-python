@@ -19,8 +19,10 @@
 
 import { Box, Code, Text } from "@chakra-ui/react";
 import type { FC } from "react";
+const logger = console;
 
 export const NoSession: FC = () => {
+logger.debug('>>> Entering NoSession()');
   return (
     <Box
       alignItems="center"
@@ -67,4 +69,5 @@ export const NoSession: FC = () => {
       </Box>
     </Box>
   );
+logger.debug('<<< Exiting NoSession()');
 };

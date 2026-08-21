@@ -32,14 +32,20 @@ from airflow.utils import cli as cli_utils
 from airflow.utils.memray_utils import MemrayTraceComponents, enable_memray_trace
 from airflow.utils.process_utils import set_component_mp_start_method
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextmanager
 def _serve_logs(skip_serve_logs: bool = False) -> Generator[None, None, None]:
     """Start serve_logs sub-process."""
+    autoapi_log.debug(">>> Entering _serve_logs(skip_serve_logs=%s)", skip_serve_logs)
     from airflow.utils.serve_logs import serve_logs
 
     sub_proc = None
+    autoapi_log.debug("_serve_logs(skip_serve_logs=%s): sub_proc → %s", skip_serve_logs, sub_proc)
+    autoapi_log.debug("_serve_logs(skip_serve_logs=%s): port → %s", skip_serve_logs, port)
+    autoapi_log.info("_serve_logs(skip_serve_logs=%s): port → %s", skip_serve_logs, port)
     if skip_serve_logs is False:
         port = conf.getint("logging", "trigger_log_server_port", fallback=8794)
         sub_proc = Process(target=partial(serve_logs, port=port))
@@ -49,6 +55,7 @@ def _serve_logs(skip_serve_logs: bool = False) -> Generator[None, None, None]:
     finally:
         if sub_proc:
             sub_proc.terminate()
+            autoapi_log.debug("<<< Exiting _serve_logs(skip_serve_logs=%s)", skip_serve_logs)
 
 
 @enable_memray_trace(component=MemrayTraceComponents.triggerer)
@@ -71,6 +78,7 @@ def triggerer_run(
 @providers_configuration_loaded
 def triggerer(args):
     """Start Airflow Triggerer."""
+    autoapi_log.debug(">>> Entering triggerer(args=%s)", args)
     from airflow.sdk._shared.secrets_masker import SecretsMasker
 
     SecretsMasker.enable_log_masking()
@@ -82,6 +90,7 @@ def triggerer(args):
         )
 
     multi_team = conf.getboolean("core", "multi_team")
+    autoapi_log.debug("triggerer(args=%s): multi_team → %s", args, multi_team)
     team_name: str | None = getattr(args, "team_name", None)
 
     if team_name and not multi_team:
@@ -94,9 +103,14 @@ def triggerer(args):
             raise AirflowConfigException(f"Team {team_name!r} does not exist.")
 
     queues = set(args.queues) if args.queues else None
+    autoapi_log.debug("triggerer(args=%s): queues → %s", args, queues)
+    autoapi_log.debug("triggerer(args=%s): triggerer_heartrate → %s", args, triggerer_heartrate)
     triggerer_heartrate = conf.getfloat("triggerer", "JOB_HEARTBEAT_SEC")
 
     if cli_utils.should_enable_hot_reload(args):
+        autoapi_log.debug("triggerer(args=%s): should_setup_logging → %s", args, should_setup_logging)
+        autoapi_log.debug("triggerer(args=%s): process_name → <redacted>", args)
+        autoapi_log.debug("triggerer(args=%s): process_name → %s", args, process_name)
         from airflow.cli.hot_reload import run_with_reloader
 
         run_with_reloader(
@@ -105,6 +119,8 @@ def triggerer(args):
             ),
             process_name="triggerer",
         )
+        autoapi_log.debug("triggerer(args=%s): callback → %s", args, callback)
+        autoapi_log.debug("<<< Exiting triggerer(args=%s)", args)
         return
 
     run_command_with_daemon_option(

@@ -28,6 +28,7 @@ import { useGroups } from "src/context/groups";
 
 import { ROW_HEIGHT } from "./constants";
 import type { GridTask } from "./utils";
+const logger = console;
 
 type Props = {
   readonly depth?: number;
@@ -39,22 +40,26 @@ type Props = {
 const indent = (depth: number) => `${depth * 0.75 + 0.5}rem`;
 
 export const TaskNames = ({ nodes, onRowClick, virtualItems }: Props) => {
+logger.debug(`>>> Entering TaskNames(nodes=${nodes},onRowClick=${onRowClick},virtualItems=${virtualItems})`);
   const { t: translate } = useTranslation("dag");
   const { toggleGroupId } = useGroups();
   const { dagId = "", groupId, taskId } = useParams();
   const [searchParams] = useSearchParams();
 
   const handleToggleGroup = (event: MouseEvent<HTMLSpanElement>) => {
+	logger.debug(`>>> Entering handleToggleGroup(event=${event})`);
     event.preventDefault();
     event.stopPropagation();
     const groupNodeId = event.currentTarget.dataset.groupId;
 
     if (groupNodeId !== undefined) {
       toggleGroupId(groupNodeId);
+	logger.debug(`<<< Exiting handleToggleGroup(event=${event})`);
     }
   };
 
   const onClick = (event: MouseEvent<HTMLSpanElement>) => {
+	logger.debug(`>>> Entering onClick(event=${event})`);
     const groupNodeId = event.currentTarget.dataset.groupId;
 
     if (groupNodeId === undefined || groupNodeId === "") {
@@ -62,20 +67,25 @@ export const TaskNames = ({ nodes, onRowClick, virtualItems }: Props) => {
     }
 
     const id = groupNodeId;
+	logger.debug(`onClick(event=${event}): id → ${id}`);
     const isViewingSameGroup = typeof groupId === "string" && groupId === id;
+	logger.debug(`onClick(event=${event}): isViewingSameGroup → ${isViewingSameGroup}`);
 
     if (isViewingSameGroup) {
       toggleGroupId(id);
     }
     onRowClick?.();
+	logger.debug(`<<< Exiting onClick(event=${event})`);
   };
 
   const search = searchParams.toString();
+logger.debug(`TaskNames(nodes=${nodes},onRowClick=${onRowClick},virtualItems=${virtualItems}): search → ${search}`);
 
   // If virtualItems is provided, use virtualization; otherwise render all items
   const itemsToRender =
     virtualItems ?? nodes.map((_, index) => ({ index, size: ROW_HEIGHT, start: index * ROW_HEIGHT }));
 
+logger.debug(`<<< Exiting TaskNames(nodes=${nodes},onRowClick=${onRowClick},virtualItems=${virtualItems})`);
   return (
     <>
       {itemsToRender.map((virtualItem) => {

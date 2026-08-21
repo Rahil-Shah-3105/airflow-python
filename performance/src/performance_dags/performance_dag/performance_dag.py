@@ -63,13 +63,17 @@ try:
 except ImportError:
     # Compatibility for Airflow < 3.1
     from airflow.utils.trigger_rule import TriggerRule  # type: ignore[no-redef,attr-defined]
+    import logging
+log = logging.getLogger(__name__)
 
 # DAG File used in performance tests. Its shape can be configured by environment variables.
 
 
 def safe_dag_id(dag_id):
+    log.debug(">>> Entering safe_dag_id(dag_id=%s)", dag_id)
     # type: (str) -> str
     """Remove invalid characters for dag_id."""
+    log.debug("<<< Exiting safe_dag_id(dag_id=%s)", dag_id)
     return re.sub("[^0-9a-zA-Z_]+", "_", dag_id)
 
 
@@ -109,8 +113,10 @@ def get_task_list(
     elif operator_type_str == "python":
 
         def sleep_function():
+            log.debug(">>> Entering sleep_function()")
             time.sleep(sleep_time)
             print("test")
+            log.debug("<<< Exiting sleep_function()")
 
         task_list = [
             PythonOperator(
@@ -128,6 +134,7 @@ def get_task_list(
 
 
 def chain_as_binary_tree(*tasks):
+    log.debug(">>> Entering chain_as_binary_tree()")
     # type: (BaseOperator) -> None
     """
     Chain tasks as a binary tree where task i is child of task (i - 1) // 2.

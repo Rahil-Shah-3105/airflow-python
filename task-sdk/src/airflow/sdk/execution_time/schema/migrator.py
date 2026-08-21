@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from cadwyn import VersionBundle
     from cadwyn.schema_generation import SchemaGenerator
     from pydantic import BaseModel
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -56,10 +57,14 @@ class _BodyInfo:
 
 
 def _validate_schema_version(instance: SchemaVersionMigrator, _, value: str) -> str:
+    log.debug(">>> Entering _validate_schema_version(instance=%s,_=%s,value=%s)", instance, _, value)
+    log.debug("<<< Exiting _validate_schema_version(instance=%s,_=%s,value=%s)", instance, _, value)
     return instance.resolve_version(value)
 
 
 def _calculate_version_values(migrator: SchemaVersionMigrator) -> frozenset[str]:
+    log.debug(">>> Entering _calculate_version_values(migrator=%s)", migrator)
+    log.debug("<<< Exiting _calculate_version_values(migrator=%s)", migrator)
     return frozenset(v.value for v in migrator._bundle.versions)
 
 
@@ -102,6 +107,7 @@ class SchemaVersionMigrator:
 
     def _versioned_class(self, version: str, model: type[BaseModel]) -> type[BaseModel]:
         """Get the Cadwyn-generated class for *model* at *version*."""
+        log.debug(">>> Entering _versioned_class(version=%s,model=%s)", version, model)
         # Imported here, not at module scope, so importing this module (and the parent ``schema``
         # package the Task SDK supervisor pulls in) does not import ``cadwyn`` -> FastAPI/Starlette.
         # Only the foreign-language-SDK migration path reaches this; a pure-Python worker never does.
@@ -109,12 +115,16 @@ class SchemaVersionMigrator:
 
         if self._versioned_models is None:
             self._versioned_models = generate_versioned_models(self._bundle)
+            log.debug("_versioned_class(version=%s,model=%s): self._versioned_models → %s", version, model, self._versioned_models)
+        log.debug("<<< Exiting _versioned_class(version=%s,model=%s)", version, model)
         return self._versioned_models[version][model]
 
     def resolve_version(self, v: str) -> str:
         """Validate *v* is present in the bundle."""
+        log.debug(">>> Entering resolve_version(v=%s)", v)
         if v not in self._version_values:
             raise ValueError(f"Version {v!r} not found in supervisor schema bundle")
+        log.debug("<<< Exiting resolve_version(v=%s)", v)
         return v
 
     def downgrade(
@@ -211,9 +221,12 @@ def get_schema_version_migrator() -> SchemaVersionMigrator:
     no per-call state, so concurrent callers can share a single
     instance safely.
     """
+    log.debug(">>> Entering get_schema_version_migrator()")
     from airflow.sdk.execution_time.schema.versions import get_bundle
 
     bundle = get_bundle()
+    log.debug("get_schema_version_migrator(): bundle → %s", bundle)
+    log.debug("<<< Exiting get_schema_version_migrator()")
     return SchemaVersionMigrator(bundle=bundle, supervisor_version=bundle.versions[0].value)
 
 

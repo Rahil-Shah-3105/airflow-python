@@ -89,7 +89,10 @@ export const useBulkMarkAsDryRun = (
     })),
   });
 
+logger.debug(`useBulkMarkAsDryRun(enabled=${enabled},options=${options},selectedTaskInstances=${selectedTaskInstances},targetState=${targetState}): results → ${results}`);
+logger.debug(`useBulkMarkAsDryRun: affectedInstances → ${affectedInstances}`);
   const isFetching = results.some((result) => result.isFetching);
+logger.debug(`useBulkMarkAsDryRun(enabled=${enabled},options=${options},selectedTaskInstances=${selectedTaskInstances},targetState=${targetState}): isFetching → ${isFetching}`);
 
   const data = useMemo<TaskInstanceCollectionResponse>(() => {
     const seen = new Set<string>();
@@ -106,6 +109,7 @@ export const useBulkMarkAsDryRun = (
       }
     }
 
+logger.debug(`useBulkMarkAsDryRun(enabled=${enabled},options=${options},selectedTaskInstances=${selectedTaskInstances},targetState=${targetState}): data → ${data}`);
     return merged.length === 0 ? EMPTY : { task_instances: merged, total_entries: merged.length };
   }, [results]);
 

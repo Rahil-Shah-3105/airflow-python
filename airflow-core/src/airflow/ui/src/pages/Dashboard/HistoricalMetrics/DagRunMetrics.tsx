@@ -18,6 +18,7 @@
  */
 import { Box, Separator, Heading, HStack, Stack } from "@chakra-ui/react";
 import type { DAGRunStates } from "openapi-gen/requests/types.gen";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { FiBarChart } from "react-icons/fi";
 
@@ -33,13 +34,17 @@ type DagRunMetricsProps = {
 const DAGRUN_STATES: Array<keyof DAGRunStates> = ["queued", "running", "success", "failed"];
 
 export const DagRunMetrics = ({ dagRunStates, endDate, startDate, stateCountLimit }: DagRunMetricsProps) => {
+logger.debug(`>>> Entering DagRunMetrics(dagRunStates=${dagRunStates},endDate=${endDate},startDate=${startDate},stateCountLimit=${stateCountLimit})`);
   const { t: translate } = useTranslation();
   const total = Object.values(dagRunStates).reduce((sum, count) => sum + count, 0);
+logger.debug(`DagRunMetrics(dagRunStates=${dagRunStates},endDate=${endDate},startDate=${startDate},stateCountLimit=${stateCountLimit}): total → ${total}`);
   // When any state hit the API's STATE_COUNT_CAP, the summed total is only a
   // lower bound, so per-state percentages computed from it are wrong (#67336).
   // Suppress percentages for the whole group in that case.
   const isTotalTruncated = Object.values(dagRunStates).some((count) => count >= stateCountLimit);
+logger.debug(`DagRunMetrics(dagRunStates=${dagRunStates},endDate=${endDate},startDate=${startDate},stateCountLimit=${stateCountLimit}): isTotalTruncated → ${isTotalTruncated}`);
 
+logger.debug(`<<< Exiting DagRunMetrics(dagRunStates=${dagRunStates},endDate=${endDate},startDate=${startDate},stateCountLimit=${stateCountLimit})`);
   return (
     <Box borderRadius={5} borderWidth={1} p={4}>
       <HStack>

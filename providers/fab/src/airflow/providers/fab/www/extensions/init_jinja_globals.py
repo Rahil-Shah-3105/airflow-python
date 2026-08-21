@@ -31,7 +31,9 @@ logger = logging.getLogger(__name__)
 
 def init_jinja_globals(app, enable_plugins: bool):
     """Add extra globals variable to Jinja context."""
+    logger.debug(">>> Entering init_jinja_globals(app=%s,enable_plugins=%s)", app, enable_plugins)
     server_timezone = conf.get("core", "default_timezone")
+    logger.debug("init_jinja_globals(app=%s,enable_plugins=%s): server_timezone → %s", app, enable_plugins, server_timezone)
     if server_timezone == "system":
         if callable(local_timezone):
             server_timezone = local_timezone().name
@@ -41,17 +43,23 @@ def init_jinja_globals(app, enable_plugins: bool):
         server_timezone = "UTC"
 
     expose_hostname = conf.getboolean("fab", "EXPOSE_HOSTNAME")
+    logger.debug("init_jinja_globals(app=%s,enable_plugins=%s): expose_hostname → %s", app, enable_plugins, expose_hostname)
     hostname = get_hostname() if expose_hostname else "redact"
+    logger.debug("init_jinja_globals(app=%s,enable_plugins=%s): hostname → %s", app, enable_plugins, hostname)
 
     try:
         airflow_version = airflow.__version__
+        logger.debug("init_jinja_globals(app=%s,enable_plugins=%s): airflow_version → %s", app, enable_plugins, airflow_version)
     except Exception as e:
         airflow_version = None
         logger.error(e)
+        logger.debug("<<< Exiting init_jinja_globals(app=%s,enable_plugins=%s)", app, enable_plugins)
 
     git_version = get_airflow_git_version()
+    logger.debug("init_jinja_globals(app=%s,enable_plugins=%s): git_version → %s", app, enable_plugins, git_version)
 
     def prepare_jinja_globals():
+        logger.debug(">>> Entering prepare_jinja_globals()")
         extra_globals = {
             "server_timezone": server_timezone,
             "hostname": hostname,
@@ -64,10 +72,12 @@ def init_jinja_globals(app, enable_plugins: bool):
             "show_plugin_message": enable_plugins,
             "disable_nav_bar": not enable_plugins,
         }
+        logger.debug("prepare_jinja_globals(): extra_globals → %s", extra_globals)
 
         # Extra global specific to auth manager
         extra_globals["auth_manager"] = get_auth_manager()
 
+        logger.debug("<<< Exiting prepare_jinja_globals()")
         return extra_globals
 
     app.context_processor(prepare_jinja_globals)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -107,12 +108,14 @@ const pausedDag = {
 };
 
 const filterDagsByPaused = (paused: string | null) => {
+logger.debug(`>>> Entering filterDagsByPaused(paused=${paused})`);
   const allDags = [successDag, failedDag, pausedDag];
 
   if (paused === "true") {
     return allDags.filter((dag) => dag.is_paused);
   }
   if (paused === "false") {
+logger.debug(`<<< Exiting filterDagsByPaused(paused=${paused})`);
     return allDags.filter((dag) => !dag.is_paused);
   }
 
@@ -121,11 +124,17 @@ const filterDagsByPaused = (paused: string | null) => {
 
 export const handlers: Array<HttpHandler> = [
   http.get("/ui/dags", ({ request }) => {
+	logger.debug('>>> Entering GET_ui_dags()');
     const url = new URL(request.url);
     const lastDagRunState = url.searchParams.get("last_dag_run_state");
+	const _start_GET_ui_dags = Date.now();
+	logger.debug(`GET_ui_dags(): url → ${url}`);
+	logger.debug(`GET_ui_dags(): lastDagRunState → ${lastDagRunState}`);
     const orderBy = url.searchParams.get("order_by");
     const paused = url.searchParams.get("paused");
 
+	logger.debug(`GET_ui_dags(): orderBy → ${orderBy}`);
+	logger.debug(`GET_ui_dags(): paused → ${paused}`);
     if (lastDagRunState === "success") {
       return HttpResponse.json({
         dags: [successDag],
@@ -139,9 +148,11 @@ export const handlers: Array<HttpHandler> = [
     }
 
     let dags = filterDagsByPaused(paused);
+	logger.debug(`GET_ui_dags(): dags → ${dags}`);
 
     if (orderBy === "last_run_run_after" || orderBy === "-last_run_run_after") {
       dags = [failedDag, successDag, pausedDag].filter((dag) => dags.includes(dag));
+	logger.debug('<<< Exiting GET_ui_dags()');
     }
 
     return HttpResponse.json({
@@ -150,20 +161,25 @@ export const handlers: Array<HttpHandler> = [
     });
   }),
   http.get("/api/v2/dags", ({ request }) => {
+	logger.debug('>>> Entering GET_api_v2_dags()');
     const url = new URL(request.url);
     const lastDagRunState = url.searchParams.get("last_dag_run_state");
 
+	const _start_GET_api_v2_dags = Date.now();
+	logger.debug(`GET_api_v2_dags(): url → ${url}`);
     if (lastDagRunState === "failed") {
       return HttpResponse.json({
         dags: [failedDag],
         total_entries: 1,
       });
     } else if (lastDagRunState === "success") {
+	logger.debug(`GET_api_v2_dags(): lastDagRunState → ${lastDagRunState}`);
       return HttpResponse.json({
         dags: [successDag],
         total_entries: 1,
       });
     } else {
+	logger.debug('<<< Exiting GET_api_v2_dags()');
       return HttpResponse.json({
         dags: [failedDag, successDag],
         total_entries: 2,

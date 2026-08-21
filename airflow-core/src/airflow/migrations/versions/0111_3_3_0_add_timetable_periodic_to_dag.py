@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "9fabad868fdb"
 down_revision = "a4c2d171ae18"
@@ -41,14 +43,20 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add timetable_periodic column to DagModel."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(
             sa.Column("timetable_periodic", sa.Boolean, nullable=False, server_default="0"),
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove timetable_periodic column from DagModel."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("timetable_periodic")

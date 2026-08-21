@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import type { RefObject } from "react";
 
 import "./gridHover.css";
+const logger = console;
 
 const COL_CLASS = "grid-hover-col";
 const ROW_CLASS = "grid-hover-row";
@@ -34,6 +35,7 @@ const ROW_CLASS = "grid-hover-row";
  * highlight stays in sync across the two.
  */
 export const useGridCrosshairHover = (rootRef: RefObject<HTMLElement | null>) => {
+logger.debug(`>>> Entering useGridCrosshairHover(rootRef=${rootRef})`);
   useEffect(() => {
     const root = rootRef.current;
 
@@ -55,9 +57,12 @@ export const useGridCrosshairHover = (rootRef: RefObject<HTMLElement | null>) =>
     };
 
     const onPointerOver = (event: PointerEvent) => {
+	logger.debug(`>>> Entering onPointerOver(event=${event})`);
       const target = event.target instanceof Element ? event.target : null;
       const runId = target?.closest<HTMLElement>("[data-run-id]")?.dataset.runId;
+	logger.debug(`onPointerOver(event=${event}): runId → ${runId}`);
       const taskId = target?.closest<HTMLElement>("[data-task-id]")?.dataset.taskId;
+	logger.debug(`onPointerOver(event=${event}): taskId → ${taskId}`);
 
       if (runId !== currentRun) {
         clear(COL_CLASS);
@@ -73,14 +78,17 @@ export const useGridCrosshairHover = (rootRef: RefObject<HTMLElement | null>) =>
           apply("data-task-id", taskId, ROW_CLASS);
         }
         currentTask = taskId;
+		logger.debug(`<<< Exiting onPointerOver(event=${event})`);
       }
     };
 
     const onPointerLeave = () => {
+	logger.debug('>>> Entering onPointerLeave()');
       clear(COL_CLASS);
       clear(ROW_CLASS);
       currentRun = undefined;
       currentTask = undefined;
+	logger.debug(`onPointerLeave(): currentRun → ${currentRun}`);
     };
 
     root.addEventListener("pointerover", onPointerOver);
@@ -92,4 +100,5 @@ export const useGridCrosshairHover = (rootRef: RefObject<HTMLElement | null>) =>
       onPointerLeave();
     };
   }, [rootRef]);
+logger.debug(`<<< Exiting useGridCrosshairHover(rootRef=${rootRef})`);
 };

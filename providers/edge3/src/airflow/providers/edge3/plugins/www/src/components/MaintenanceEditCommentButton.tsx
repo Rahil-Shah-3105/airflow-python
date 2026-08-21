@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -52,7 +53,9 @@ export const MaintenanceEditCommentButton = ({
   });
 
   const editComment = () => {
+	logger.debug('>>> Entering editComment()');
     editCommentMutation.mutate({ requestBody: { maintenance_comment: comment }, workerName });
+	logger.debug('<<< Exiting editComment()');
   };
 
   return (

@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 # Note: Any AirflowException raised is expected to cause the TaskInstance
 #       to be marked in an ERROR state
@@ -27,11 +29,19 @@ class EcsTaskFailToStart(Exception):
     """Raise when ECS tasks fail to start AFTER processing the request."""
 
     def __init__(self, message: str):
+        log.debug(">>> Entering __init__(message=%s)", message)
         self.message = message
+        log.debug("__init__(self=%s,message=%s): self.message → %s", self, message, self.message)
         super().__init__(message)
+        log.debug(">>> Entering __init__(failures=%s,message=%s)", failures, message)
+        log.debug("__init__(self=%s,failures=%s,message=%s): self.failures → %s", self, failures, message, self.failures)
+        log.debug("__init__(self=%s,failures=%s,message=%s): self.message → %s", self, failures, message, self.message)
+        log.debug("<<< Exiting __init__(failures=%s,message=%s)", failures, message)
 
     def __reduce__(self):
         """Return ECSTask state and its message."""
+        log.debug(">>> Entering __reduce__()")
+        log.debug("<<< Exiting __reduce__()")
         return EcsTaskFailToStart, (self.message)
 
 

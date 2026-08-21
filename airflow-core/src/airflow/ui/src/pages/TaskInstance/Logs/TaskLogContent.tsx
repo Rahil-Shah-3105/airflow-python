@@ -25,6 +25,7 @@ import { ProgressBar } from "src/components/ui";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 import type { ParsedLogEntry } from "src/queries/useLogs";
+const logger = console;
 
 import { HighlightedText } from "./HighlightedText";
 import { ScrollToButton } from "./ScrollToButton";
@@ -130,6 +131,7 @@ export const TaskLogContent = ({
   }, [visibleCurrentMatchIndex, isLoading, rowVirtualizer, visibleItems]);
 
   const handleScrollTo = (to: "bottom" | "top") => {
+	logger.debug(`>>> Entering handleScrollTo(to=${to})`);
     if (visibleItems.length === 0) {
       return;
     }
@@ -145,6 +147,7 @@ export const TaskLogContent = ({
       isAtBottomRef.current = true;
       scrollToBottom({ element: el, virtualizer: rowVirtualizer });
     }
+	logger.debug(`<<< Exiting handleScrollTo(to=${to})`);
   };
 
   useShortcut({

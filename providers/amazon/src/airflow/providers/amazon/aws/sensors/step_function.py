@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class StepFunctionExecutionSensor(AwsBaseSensor[StepFunctionHook]):
@@ -67,12 +69,19 @@ class StepFunctionExecutionSensor(AwsBaseSensor[StepFunctionHook]):
 
     def __init__(self, *, execution_arn: str, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(execution_arn=%s)", execution_arn)
         self.execution_arn = execution_arn
+        log.debug("__init__(self=%s,execution_arn=%s): self.execution_arn → %s", self, execution_arn, self.execution_arn)
+        log.debug("<<< Exiting __init__(execution_arn=%s)", execution_arn)
 
     def poke(self, context: Context):
+        log.debug(">>> Entering poke(context=%s)", context)
         execution_status = self.hook.describe_execution(self.execution_arn)
+        log.debug("poke(self=%s,context=%s): execution_status → %s", self, context, execution_status)
         state = execution_status["status"]
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
         output = json.loads(execution_status["output"]) if "output" in execution_status else None
+        log.debug("poke(self=%s,context=%s): output → %s", self, context, output)
 
         if state in self.FAILURE_STATES:
             raise AirflowException(f"Step Function sensor failed. State Machine Output: {output}")
@@ -83,4 +92,5 @@ class StepFunctionExecutionSensor(AwsBaseSensor[StepFunctionHook]):
         self.log.info("Doing xcom_push of output")
 
         context["ti"].xcom_push(key="output", value=output)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return True

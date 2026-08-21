@@ -50,6 +50,8 @@ from sphinx_exts.docs_build.fetch_inventories import fetch_inventories
 from sphinx_exts.docs_build.github_action_utils import with_group
 from sphinx_exts.docs_build.package_filter import find_packages_to_build
 from sphinx_exts.docs_build.spelling_checks import SpellingError, display_spelling_error_summary
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TEXT_RED = "\033[31m"
 TEXT_RESET = "\033[0m"
@@ -88,9 +90,14 @@ class BetterChoice(Choice):
 
     def __init__(self, *args):
         super().__init__(*args)
+        autoapi_log.debug(">>> Entering __init__()")
         self.all_choices: Sequence[str] = self.choices
+        autoapi_log.debug("<<< Exiting __init__()")
 
     def get_metavar(self, param: Parameter, ctx: Context) -> str | None:
+        autoapi_log.debug(">>> Entering get_metavar(param=%s,ctx=%s)", param, ctx)
+        autoapi_log.debug("get_metavar(self=%s,param=%s,ctx=%s): choices_str → %s", self, param, ctx, choices_str)
+        autoapi_log.debug("get_metavar(param=%s,ctx=%s): choices_str → %s", param, ctx, choices_str)
         choices_str = " | ".join(self.all_choices)
         # Use curly braces to indicate a required argument.
         if param.required and param.param_type_name == "argument":
@@ -101,16 +108,20 @@ class BetterChoice(Choice):
             return f"{choices_str}"
 
         # Use square braces to indicate an option or optional argument.
+        autoapi_log.debug("<<< Exiting get_metavar(param=%s,ctx=%s)", param, ctx)
         return f"[{choices_str}]"
 
 
 def partition(pred: Callable[[T], bool], iterable: Iterable[T]) -> tuple[Iterable[T], Iterable[T]]:
     """Use a predicate to partition entries into false entries and true entries"""
+    autoapi_log.debug(">>> Entering partition(pred=%s,iterable=%s)", pred, iterable)
     iter_1, iter_2 = itertools.tee(iterable)
+    autoapi_log.debug("<<< Exiting partition(pred=%s,iterable=%s)", pred, iterable)
     return itertools.filterfalse(pred, iter_1), filter(pred, iter_2)
 
 
 def _promote_new_flags():
+    autoapi_log.debug(">>> Entering _promote_new_flags()")
     console.print()
     console.print("[yellow]Tired of waiting for documentation to be built?[/]")
     console.print()
@@ -148,6 +159,7 @@ def _promote_new_flags():
     console.print("For more info:")
     console.print("   [bright_blue]uv run build-docs --help[/]")
     console.print()
+    autoapi_log.debug("<<< Exiting _promote_new_flags()")
 
 
 class BuildSpecification(NamedTuple):
@@ -177,12 +189,16 @@ class SpellCheckResult(NamedTuple):
 
 def perform_docs_build_for_single_package(build_specification: BuildSpecification) -> BuildDocsResult:
     """Performs single package docs build."""
+    autoapi_log.debug(">>> Entering perform_docs_build_for_single_package(build_specification=%s)", build_specification)
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): builder → %s", build_specification, builder)
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): builder.is_autobuild → %s", build_specification, builder.is_autobuild)
     builder = AirflowDocsBuilder(package_name=build_specification.package_name)
     builder.is_autobuild = build_specification.is_autobuild
     console.print(
         f"[bright_blue]{build_specification.package_name:60}:[/] Building documentation"
         + (" (autobuild)" if build_specification.is_autobuild else "")
     )
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): result → %s", build_specification, result)
     result = BuildDocsResult(
         package_name=build_specification.package_name,
         errors=builder.build_sphinx_docs(
@@ -190,11 +206,21 @@ def perform_docs_build_for_single_package(build_specification: BuildSpecificatio
         ),
         log_file_name=builder.log_build_filename,
     )
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): log_file_name → %s", build_specification, log_file_name)
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): verbose → %s", build_specification, verbose)
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): package_name → %s", build_specification, package_name)
+    autoapi_log.debug("perform_docs_build_for_single_package(build_specification=%s): errors → %s", build_specification, errors)
+    autoapi_log.debug("<<< Exiting perform_docs_build_for_single_package(build_specification=%s)", build_specification)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): result → %s", build_specification, result)
     return result
 
 
 def perform_spell_check_for_single_package(build_specification: BuildSpecification) -> SpellCheckResult:
     """Performs single package spell check."""
+    autoapi_log.debug(">>> Entering perform_spell_check_for_single_package(build_specification=%s)", build_specification)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): builder → %s", build_specification, builder)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): builder.is_autobuild → %s", build_specification, builder.is_autobuild)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): verbose → %s", build_specification, verbose)
     builder = AirflowDocsBuilder(package_name=build_specification.package_name)
     builder.is_autobuild = build_specification.is_autobuild
     console.print(f"[bright_blue]{build_specification.package_name:60}:[/] Checking spelling started")
@@ -207,7 +233,12 @@ def perform_spell_check_for_single_package(build_specification: BuildSpecificati
         build_errors=build_errors,
         log_file_name=builder.log_spelling_filename,
     )
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): package_name → %s", build_specification, package_name)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): log_file_name → %s", build_specification, log_file_name)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): spelling_errors → %s", build_specification, spelling_errors)
+    autoapi_log.debug("perform_spell_check_for_single_package(build_specification=%s): build_errors → %s", build_specification, build_errors)
     console.print(f"[bright_blue]{build_specification.package_name:60}:[/] Checking spelling completed")
+    autoapi_log.debug("<<< Exiting perform_spell_check_for_single_package(build_specification=%s)", build_specification)
     return result
 
 
@@ -319,6 +350,7 @@ def run_in_parallel(
 
 def print_build_output(result: BuildDocsResult):
     """Prints output of docs build job."""
+    autoapi_log.debug(">>> Entering print_build_output(result=%s)", result)
     with with_group(f"{TEXT_RED}Output for documentation build {result.package_name}{TEXT_RESET}"):
         console.print()
         console.print(f"[bright_blue]{result.package_name:60}: " + "#" * 80)
@@ -326,6 +358,7 @@ def print_build_output(result: BuildDocsResult):
             for line in output.read().splitlines():
                 console.print(f"{result.package_name:60} {line}")
         console.print(f"[bright_blue]{result.package_name:60}: " + "#" * 80)
+        autoapi_log.debug("<<< Exiting print_build_output(result=%s)", result)
 
 
 def run_docs_build_in_parallel(
@@ -357,6 +390,7 @@ def run_docs_build_in_parallel(
 
 def print_spelling_output(result: SpellCheckResult):
     """Prints output of spell check job."""
+    autoapi_log.debug(">>> Entering print_spelling_output(result=%s)", result)
     with with_group(f"{TEXT_RED}Output for spelling check: {result.package_name}{TEXT_RESET}"):
         console.print()
         console.print(f"[bright_blue]{result.package_name:60}: " + "#" * 80)
@@ -365,6 +399,7 @@ def print_spelling_output(result: SpellCheckResult):
                 console.print(f"{result.package_name:60} {line}")
         console.print(f"[bright_blue]{result.package_name:60}: " + "#" * 80)
         console.print()
+        autoapi_log.debug("<<< Exiting print_spelling_output(result=%s)", result)
 
 
 def run_spell_check_in_parallel(
@@ -437,6 +472,8 @@ def print_build_errors_and_exit(
 
 
 def do_list_packages():
+    autoapi_log.debug(">>> Entering do_list_packages()")
+    autoapi_log.debug("do_list_packages(): available_packages → %s", available_packages)
     available_packages = get_available_packages()
     console.print(
         "\nAvailable packages (in parenthesis the short form of the"
@@ -444,15 +481,19 @@ def do_list_packages():
     )
     for package in available_packages:
         short_package_name = get_short_form(package)
+        autoapi_log.debug("do_list_packages(): short_package_name → %s", short_package_name)
         if short_package_name:
             console.print(f"[bright_blue]{package} ({short_package_name}) [/] ")
         else:
             console.print(f"[bright_blue]{package} [/] ")
     console.print()
+    autoapi_log.debug("<<< Exiting do_list_packages()")
 
 
 def is_command_available(command):
     """Check if a command is available in the system's PATH."""
+    autoapi_log.debug(">>> Entering is_command_available(command=%s)", command)
+    autoapi_log.debug("<<< Exiting is_command_available(command=%s)", command)
     return shutil.which(command) is not None
 
 

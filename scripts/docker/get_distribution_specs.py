@@ -30,26 +30,32 @@ from packaging.utils import (
     parse_sdist_filename,
     parse_wheel_filename,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 _CURRENT_PYTHON = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
 
 
 def _compatible_with_current_python(wheel_path: str) -> bool:
     """Return False if the wheel's Requires-Python excludes the running interpreter."""
+    logger.debug(">>> Entering _compatible_with_current_python(wheel_path=%s)", wheel_path)
     try:
         with zipfile.ZipFile(wheel_path) as zf:
             for name in zf.namelist():
                 if name.endswith(".dist-info/METADATA"):
                     requires = HeaderParser().parsestr(zf.read(name).decode("utf-8")).get("Requires-Python")
+                    logger.debug("_compatible_with_current_python(wheel_path=%s): requires → %s", wheel_path, requires)
                     if requires:
                         return _CURRENT_PYTHON in SpecifierSet(requires)
                     return True
     except (zipfile.BadZipFile, InvalidSpecifier, KeyError) as exc:
         print(f"Warning: could not check Requires-Python for {wheel_path}: {exc}", file=sys.stderr)
+    logger.debug("<<< Exiting _compatible_with_current_python(wheel_path=%s)", wheel_path)
     return True
 
 
 def print_package_specs(extras: str = "") -> None:
+    logger.debug(">>> Entering print_package_specs(extras=%s)", extras)
     for package_path in sys.argv[1:]:
         try:
             package, _, _, _ = parse_wheel_filename(Path(package_path).name)
@@ -60,12 +66,14 @@ def print_package_specs(extras: str = "") -> None:
                 print(f"Could not parse package name from {package_path}", file=sys.stderr)
                 continue
         if package_path.endswith(".whl") and not _compatible_with_current_python(package_path):
+            logger.debug("print_package_specs(extras=%s): file → %s", extras, file)
             print(
                 f"Skipping {package} (Requires-Python not satisfied by {_CURRENT_PYTHON})",
                 file=sys.stderr,
             )
             continue
         print(f"{package}{extras} @ file://{package_path}")
+        logger.debug("<<< Exiting print_package_specs(extras=%s)", extras)
 
 
 if __name__ == "__main__":

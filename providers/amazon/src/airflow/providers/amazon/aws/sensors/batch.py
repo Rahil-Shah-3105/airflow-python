@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BatchSensor(AwsBaseSensor[BatchClientHook]):
@@ -85,9 +87,20 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
         if state in BatchClientHook.INTERMEDIATE_STATES:
             return False
 
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("poke(context=%s): response → %s", context, response)
+        log.debug("poke(self=%s,context=%s): computeEnvironments → %s", self, context, computeEnvironments)
+        log.debug("poke(context=%s): status → %s", context, status)
+        log.debug("poke(self=%s,context=%s): status → %s", self, context, status)
+        log.debug("<<< Exiting poke(context=%s)", context)
         raise AirflowException(f"Batch sensor failed. AWS Batch job status: {state}")
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         if not self.deferrable:
             super().execute(context=context)
         else:
@@ -96,6 +109,7 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
                 if self.max_retries
                 else self.execution_timeout
             )
+            log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
             self.defer(
                 timeout=timeout,
                 trigger=BatchJobTrigger(
@@ -107,6 +121,8 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -114,10 +130,13 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event["status"] != "success":
             raise AirflowException(f"Error while running job: {event}")
         job_id = event["job_id"]
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job_id → %s", self, context, event, job_id)
         self.log.info("Batch Job %s complete", job_id)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
 
 class BatchComputeEnvironmentSensor(AwsBaseSensor[BatchClientHook]):

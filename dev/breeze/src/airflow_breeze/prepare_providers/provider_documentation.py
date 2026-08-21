@@ -53,6 +53,8 @@ from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BREEZE_SOURCES_PA
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_verbose
 from airflow_breeze.utils.versions import get_version_tag
+import logging
+logger = logging.getLogger(__name__)
 
 PR_PATTERN = re.compile(r".*\(#(\d+)\)")
 
@@ -229,11 +231,15 @@ def classification_result(provider_id, changed_files):
 
 def classify_provider_pr_files(provider_id: str, commit_hash: str) -> str:
     """
+    logger.debug(">>> Entering classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>)", provider_id)
     Classify a provider commit based on changed files.
 
     - Returns 'documentation' if any provider doc files are present.
     - Returns 'test_or_example_only' if only test/example DAGs changed.
     - Returns 'other' otherwise.
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): check → %s", provider_id, check)
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): text → %s", provider_id, text)
+    logger.debug("classify_provider_pr_files(provider_id=%s,commit_hash=<redacted>): capture_output → %s", provider_id, capture_output)
     """
     try:
         result = run_command(
@@ -272,6 +278,7 @@ _BUMP_SUBJECT_RE = re.compile(r"^\s*bump\b", re.IGNORECASE)
 
 def classify_change_deterministically(provider_id: str, change: Change) -> tuple[str, str]:
     """Classify a single provider change using only hard-coded, high-confidence rules.
+    logger.debug(">>> Entering classify_change_deterministically(provider_id=%s,change=%s)", provider_id, change)
 
     Returns a ``(classification, reason)`` tuple where ``classification`` is one of
     ``documentation``, ``skip``, ``misc`` (decided here) or ``needs_llm`` (no
@@ -331,6 +338,11 @@ def _get_change_from_line(line: str, version: str) -> Change:
     pr_match = PR_PATTERN.match(message)
     if pr_match:
         pr = pr_match.group(1)
+    logger.debug("_get_change_from_line(line=%s,version=%s): full_hash → %s", line, version, full_hash)
+    logger.debug("_get_change_from_line(line=%s,version=%s): message → %s", line, version, message)
+    logger.debug("_get_change_from_line(line=%s,version=%s): split_line → %s", line, version, split_line)
+    logger.debug("_get_change_from_line(line=%s,version=%s): pr_match → %s", line, version, pr_match)
+    logger.debug("<<< Exiting _get_change_from_line(line=%s,version=%s)", line, version)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],
@@ -398,8 +410,11 @@ def _convert_git_changes_to_table(
 
 
 def _print_changes_table(changes_table):
+    logger.debug(">>> Entering _print_changes_table(changes_table=%s)", changes_table)
     syntax = Syntax(changes_table, "rst", theme="ansi_dark")
+    logger.debug("_print_changes_table(changes_table=%s): syntax → %s", changes_table, syntax)
     console_print(syntax)
+    logger.debug("<<< Exiting _print_changes_table(changes_table=%s)", changes_table)
 
 
 def _get_all_changes_for_package(
@@ -549,14 +564,18 @@ def _ask_the_user_for_the_type_of_changes(non_interactive: bool) -> TypeOfChange
 
     :return: Type of change.
     """
+    logger.debug(">>> Entering _ask_the_user_for_the_type_of_changes(non_interactive=%s)", non_interactive)
     # have to do that while waiting for Python 3.11+ StrEnum [*TypeOfChange] :(
     type_of_changes_array = [t.value for t in TypeOfChange]
+    logger.debug("_ask_the_user_for_the_type_of_changes(non_interactive=%s): type_of_changes_array → %s", non_interactive, type_of_changes_array)
     if non_interactive:
         # Simulate all possible non-terminal answers - this is useful for running on CI where we want to
         # Test all possibilities.
         return TypeOfChange(random.choice(type_of_changes_array))
     display_answers = "/".join(type_of_changes_array) + "/q"
     while True:
+        logger.debug("_ask_the_user_for_the_type_of_changes(non_interactive=%s): end → %s", non_interactive, end)
+        logger.debug("_ask_the_user_for_the_type_of_changes(non_interactive=%s): display_answers → %s", non_interactive, display_answers)
         console_print(
             "[warning]Type of change (d)ocumentation, (b)ugfix, (f)eature, (x)breaking "
             f"change, (m)isc, (s)kip, airflow_min_(v)ersion_bump (q)uit [{display_answers}]?[/] ",
@@ -569,6 +588,7 @@ def _ask_the_user_for_the_type_of_changes(non_interactive: bool) -> TypeOfChange
         if given_answer == "q":
             raise PrepareReleaseDocsUserQuitException()
         if given_answer in type_of_changes_array:
+            logger.debug("<<< Exiting _ask_the_user_for_the_type_of_changes(non_interactive=%s)", non_interactive)
             return TypeOfChange(given_answer)
         console_print(f"[warning] Wrong answer given: '{given_answer}'. Should be one of {display_answers}")
 
@@ -594,7 +614,9 @@ VERSION_PATCHLEVEL_INDEX = 2
 
 
 def bump_version(v: Version, index: int) -> Version:
+    logger.debug(">>> Entering bump_version(v=%s,index=%s)", v, index)
     versions = list(v.release)
+    logger.debug("bump_version(v=%s,index=%s): versions → %s", v, index, versions)
     versions[index] += 1
 
     if index == VERSION_MAJOR_INDEX:
@@ -602,10 +624,13 @@ def bump_version(v: Version, index: int) -> Version:
         versions[VERSION_PATCHLEVEL_INDEX] = 0
     elif index == VERSION_MINOR_INDEX:
         versions[VERSION_PATCHLEVEL_INDEX] = 0
+        logger.debug("<<< Exiting bump_version(v=%s,index=%s)", v, index)
 
     # Handle pre-release and dev version formatting
     pre = f"{v.pre[0]}{v.pre[1]}" if v.pre else ""
+    logger.debug("bump_version(v=%s,index=%s): pre → %s", v, index, pre)
     dev = f".dev{v.dev}" if v.dev is not None else ""
+    logger.debug("bump_version(v=%s,index=%s): dev → %s", v, index, dev)
     return parse(
         f"{versions[VERSION_MAJOR_INDEX]}.{versions[VERSION_MINOR_INDEX]}.{versions[VERSION_PATCHLEVEL_INDEX]}{pre}{dev}"
     )
@@ -671,11 +696,16 @@ def _update_source_date_epoch_in_provider_yaml(
 
 
 def _verify_changelog_exists(package: str) -> Path:
+    logger.debug(">>> Entering _verify_changelog_exists(package=%s)", package)
     provider_details = get_provider_details(package)
+    logger.debug("_verify_changelog_exists(package=%s): provider_details → %s", package, provider_details)
     changelog_path = Path(provider_details.root_provider_path) / "docs" / "changelog.rst"
     if not os.path.isfile(changelog_path):
+        logger.debug("_verify_changelog_exists(package=%s): changelog_path → %s", package, changelog_path)
         console_print(f"\n[error]ERROR: Missing {changelog_path}[/]\n")
         console_print("[info]Please add the file with initial content:")
+        logger.debug("_verify_changelog_exists(package=%s): theme → %s", package, theme)
+        logger.debug("_verify_changelog_exists(package=%s): package_name → %s", package, package_name)
         console_print("----- START COPYING AFTER THIS LINE ------- ")
         import jinja2
 
@@ -690,6 +720,7 @@ def _verify_changelog_exists(package: str) -> Path:
         console_print(syntax)
         console_print("----- END COPYING BEFORE THIS LINE ------- ")
         sys.exit(1)
+    logger.debug("<<< Exiting _verify_changelog_exists(package=%s)", package)
     return changelog_path
 
 
@@ -699,22 +730,30 @@ def _get_additional_distribution_info(provider_distribution_path: Path) -> str:
     :param provider_distribution_path: path for the package
     :return: additional information for the path (empty string if missing)
     """
+    logger.debug(">>> Entering _get_additional_distribution_info(provider_distribution_path=%s)", provider_distribution_path)
     additional_info_file_path = provider_distribution_path / "ADDITIONAL_INFO.md"
     if additional_info_file_path.is_file():
+        logger.debug("_get_additional_distribution_info(provider_distribution_path=%s): additional_info_file_path → %s", provider_distribution_path, additional_info_file_path)
         additional_info = additional_info_file_path.read_text()
+        logger.debug("_get_additional_distribution_info(provider_distribution_path=%s): additional_info → %s", provider_distribution_path, additional_info)
         additional_info_lines = additional_info.splitlines(keepends=True)
+        logger.debug("_get_additional_distribution_info(provider_distribution_path=%s): additional_info_lines → %s", provider_distribution_path, additional_info_lines)
         result = ""
+        logger.debug("_get_additional_distribution_info(provider_distribution_path=%s): result → %s", provider_distribution_path, result)
         skip_comment = True
+        logger.debug("_get_additional_distribution_info(provider_distribution_path=%s): skip_comment → %s", provider_distribution_path, skip_comment)
         for line in additional_info_lines:
             if line.startswith(" -->"):
                 skip_comment = False
             elif not skip_comment:
                 result += line
         return result
+    logger.debug("<<< Exiting _get_additional_distribution_info(provider_distribution_path=%s)", provider_distribution_path)
     return ""
 
 
 def replace_content(file_path: Path, old_text: str, new_text: str, provider_id: str):
+    logger.debug(">>> Entering replace_content(file_path=%s,old_text=%s,new_text=%s,provider_id=%s)", file_path, old_text, new_text, provider_id)
     if new_text != old_text:
         _, temp_file_path = tempfile.mkstemp()
         try:
@@ -726,6 +765,7 @@ def replace_content(file_path: Path, old_text: str, new_text: str, provider_id: 
                 run_command(["diff", "--color=always", temp_file_path, file_path.as_posix()], check=False)
         finally:
             os.unlink(temp_file_path)
+            logger.debug("<<< Exiting replace_content(file_path=%s,old_text=%s,new_text=%s,provider_id=%s)", file_path, old_text, new_text, provider_id)
 
 
 def _update_file(
@@ -1024,6 +1064,7 @@ def update_release_notes(
 
 def _find_insertion_index_for_version(content: list[str], version: str) -> tuple[int, bool]:
     """Finds insertion index for the specified version from the .rst changelog content.
+    logger.debug(">>> Entering _find_insertion_index_for_version(content=%s,version=%s)", content, version)
 
     :param content: changelog split into separate lines
     :param version: version to look for

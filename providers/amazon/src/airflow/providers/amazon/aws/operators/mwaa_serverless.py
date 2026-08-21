@@ -29,6 +29,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaServerlessStartWorkflowRunOperator(AwsBaseOperator[AwsBaseHook]):
@@ -71,6 +73,8 @@ class MwaaServerlessStartWorkflowRunOperator(AwsBaseOperator[AwsBaseHook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "client_type": "mwaa-serverless"}
 
     def execute(self, context: Context) -> str:
@@ -85,6 +89,11 @@ class MwaaServerlessStartWorkflowRunOperator(AwsBaseOperator[AwsBaseHook]):
         response = self.hook.conn.start_workflow_run(**kwargs)
         run_id = response["RunId"]
         self.log.info("Started workflow run %s (status: %s)", run_id, response.get("Status"))
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): workflow_arn → %s", self, context, workflow_arn)
+        log.debug("execute(self=%s,context=%s): resource_id → %s", self, context, resource_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return run_id
 
 

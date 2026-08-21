@@ -40,6 +40,7 @@ log = structlog.get_logger(logger_name=__name__)
 
 
 def execute_workload(workload: ExecuteTask) -> None:
+    log.debug(">>> Entering execute_workload(workload=%s)", workload)
     from airflow.executors.base_executor import BaseExecutor
     from airflow.sdk.log import configure_logging
     from airflow.settings import dispose_orm
@@ -50,21 +51,27 @@ def execute_workload(workload: ExecuteTask) -> None:
 
     log.info("Executing workload", workload=workload)
 
+    log.debug("execute_workload(workload=%s): subprocess_logs_to_stdout → %s", workload, subprocess_logs_to_stdout)
     BaseExecutor.run_workload(
         workload,
         # Include the output of the task to stdout too, so that in process logs can be read from via the
         # kubeapi as pod logs.
         subprocess_logs_to_stdout=True,
     )
+    log.debug("<<< Exiting execute_workload(workload=%s)", workload)
 
 
 def main():
+    log.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Execute a workload in a Containerised executor using the task SDK."
     )
+    log.debug("main(): parser → %s", parser)
+    log.debug("main(): description → %s", description)
 
     # Create a mutually exclusive group to ensure that only one of the flags is set
     group = parser.add_mutually_exclusive_group(required=True)
+    log.debug("main(): group → %s", group)
     group.add_argument(
         "--json-path",
         help="Path to the input JSON file containing the execution workload payload.",
@@ -75,19 +82,25 @@ def main():
         help="The JSON string itself containing the execution workload payload.",
         type=str,
     )
+    log.debug("main(): help → %s", help)
 
     args = parser.parse_args()
+    log.debug("main(): type → %s", type)
 
     from pydantic import TypeAdapter
 
     from airflow.executors import workloads
+    log.debug("main(): args → %s", args)
 
     decoder = TypeAdapter[workloads.All](workloads.All)
+    log.debug("main(): decoder → %s", decoder)
     if args.json_path:
         try:
             with open(args.json_path) as file:
                 input_data = file.read()
+                log.debug("main(): input_data → %s", input_data)
                 workload = decoder.validate_json(input_data)
+                log.debug("main(): workload → %s", workload)
         except Exception as e:
             log.error("Failed to read file", error=str(e))
             sys.exit(1)
@@ -100,6 +113,7 @@ def main():
             sys.exit(1)
 
     execute_workload(workload)
+    log.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

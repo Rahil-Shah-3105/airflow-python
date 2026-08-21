@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,11 +27,14 @@ export const useHITLReviewModalRouteSync = ({
   readonly onClose: () => void;
   readonly onOpen: () => void;
 }) => {
+logger.debug(`>>> Entering useHITLReviewModalRouteSync(onClose=${onClose},onOpen=${onOpen})`);
   const location = useLocation();
   const navigate = useNavigate();
   const wasOpenedFromRouteRef = useRef(false);
+logger.debug(`useHITLReviewModalRouteSync: wasOpenedFromRouteRef → ${wasOpenedFromRouteRef}`);
   const isHITLReviewRoute = location.pathname.endsWith("/required_actions");
 
+logger.debug(`useHITLReviewModalRouteSync(onClose=${onClose},onOpen=${onOpen}): isHITLReviewRoute → ${isHITLReviewRoute}`);
   useEffect(() => {
     if (isHITLReviewRoute) {
       wasOpenedFromRouteRef.current = true;
@@ -41,17 +45,22 @@ export const useHITLReviewModalRouteSync = ({
     }
   }, [isHITLReviewRoute, onClose, onOpen]);
 
+logger.debug(`useHITLReviewModalRouteSync(onClose=${onClose},onOpen=${onOpen}): wasOpenedFromRouteRef.current → ${wasOpenedFromRouteRef.current}`);
   const onCloseHITLReview = () => {
+	logger.debug('>>> Entering onCloseHITLReview()');
     wasOpenedFromRouteRef.current = false;
     onClose();
 
     if (isHITLReviewRoute) {
       const redirectPath = location.pathname.replace(/\/required_actions$/u, "") || "/";
+	logger.debug(`onCloseHITLReview(): redirectPath → ${redirectPath}`);
 
       void Promise.resolve(navigate(redirectPath, { replace: true }));
+	logger.debug('<<< Exiting onCloseHITLReview()');
     }
   };
 
+logger.debug(`<<< Exiting useHITLReviewModalRouteSync(onClose=${onClose},onOpen=${onOpen})`);
   return {
     onCloseHITLReview,
   };

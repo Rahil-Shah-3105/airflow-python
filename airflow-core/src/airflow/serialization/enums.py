@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from enum import Enum, unique
 from typing import Any
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Fields of an encoded object in serialization.
@@ -42,7 +44,9 @@ def stringify_encoding_keys(d: Any) -> Any:
     with "Encoding.TYPE" keys that neither serde._convert nor the BaseSerialization
     fallback can read back.
     """
+    autoapi_log.debug(">>> Entering stringify_encoding_keys(d=%s)", d)
     if isinstance(d, dict):
+        autoapi_log.error("Exception in stringify_encoding_keys(d=%s)", d, exc_info=True)
         return {
             (k.value if isinstance(k, Encoding) else str(k)): stringify_encoding_keys(v) for k, v in d.items()
         }
@@ -50,10 +54,12 @@ def stringify_encoding_keys(d: Any) -> Any:
         return [stringify_encoding_keys(i) for i in d]
     if isinstance(d, tuple):
         converted = [stringify_encoding_keys(i) for i in d]
+        autoapi_log.debug("stringify_encoding_keys(d=%s): converted → %s", d, converted)
         # namedtuples require positional args, not a single list argument
         if hasattr(d, "_fields"):
             return type(d)(*converted)
         return tuple(converted)
+    autoapi_log.debug("<<< Exiting stringify_encoding_keys(d=%s)", d)
     return d
 
 

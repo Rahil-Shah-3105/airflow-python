@@ -24,6 +24,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseBranchOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BranchDateTimeOperator(BaseBranchOperator):
@@ -70,6 +72,11 @@ class BranchDateTimeOperator(BaseBranchOperator):
         self.use_task_logical_date = use_task_logical_date
 
     def choose_branch(self, context: Context) -> str | Iterable[str]:
+        log.debug(">>> Entering choose_branch(context=%s)", context)
+        log.debug("choose_branch(context=%s): now → %s", context, now)
+        log.debug("choose_branch(self=%s,context=%s): now → %s", self, context, now)
+        log.debug("choose_branch(context=%s): dag_run → %s", context, dag_run)
+        log.debug("choose_branch(self=%s,context=%s): dag_run → %s", self, context, dag_run)
         if self.use_task_logical_date:
             now = context.get("logical_date")
             if not now:
@@ -79,6 +86,10 @@ class BranchDateTimeOperator(BaseBranchOperator):
             now = timezone.coerce_datetime(timezone.utcnow())
         if TYPE_CHECKING:
             assert isinstance(now, datetime.datetime)
+            log.debug("choose_branch(context=%s): upper → %s", context, upper)
+            log.debug("choose_branch(context=%s): lower → %s", context, lower)
+            log.debug("choose_branch(self=%s,context=%s): lower → %s", self, context, lower)
+            log.debug("choose_branch(self=%s,context=%s): upper → %s", self, context, upper)
         lower, upper = target_times_as_dates(now, self.target_lower, self.target_upper)
         lower = timezone.coerce_datetime(lower, self.dag.timezone)
         upper = timezone.coerce_datetime(upper, self.dag.timezone)
@@ -89,6 +100,7 @@ class BranchDateTimeOperator(BaseBranchOperator):
         if lower is not None and lower > now:
             return self.follow_task_ids_if_false
 
+        log.debug("<<< Exiting choose_branch(context=%s)", context)
         return self.follow_task_ids_if_true
 
 

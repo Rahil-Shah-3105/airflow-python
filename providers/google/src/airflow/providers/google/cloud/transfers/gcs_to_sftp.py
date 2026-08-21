@@ -34,6 +34,7 @@ WILDCARD = "*"
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSToSFTPOperator(BaseOperator):
@@ -136,9 +137,16 @@ class GCSToSFTPOperator(BaseOperator):
 
     @cached_property
     def sftp_hook(self):
+        log.debug(">>> Entering sftp_hook()")
+        log.debug("<<< Exiting sftp_hook()")
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): total_wildcards → %s", self, context, total_wildcards)
         return SFTPHook(self.sftp_conn_id)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -154,7 +162,9 @@ class GCSToSFTPOperator(BaseOperator):
 
             prefix, delimiter = self.source_object.split(WILDCARD, 1)
             prefix_dirname = os.path.dirname(prefix)
+            log.debug("execute(self=%s,context=%s): prefix_dirname → %s", self, context, prefix_dirname)
             objects = gcs_hook.list(self.source_bucket, prefix=prefix, delimiter=delimiter)
+            log.debug("execute(self=%s,context=%s): objects → %s", self, context, objects)
             # TODO: After deprecating delimiter and wildcards in source objects,
             #       remove the previous line and uncomment the following:
             # match_glob = f"**/*{delimiter}" if delimiter else None
@@ -162,6 +172,7 @@ class GCSToSFTPOperator(BaseOperator):
 
             for source_object in objects:
                 destination_path = self._resolve_destination_path(source_object, prefix=prefix_dirname)
+                log.debug("execute(self=%s,context=%s): destination_path → %s", self, context, destination_path)
                 self._copy_single_object(gcs_hook, self.sftp_hook, source_object, destination_path)
 
             self.log.info("Done. Uploaded '%d' files to %s", len(objects), self.destination_path)
@@ -169,15 +180,23 @@ class GCSToSFTPOperator(BaseOperator):
             destination_path = self._resolve_destination_path(self.source_object)
             self._copy_single_object(gcs_hook, self.sftp_hook, self.source_object, destination_path)
             self.log.info("Done. Uploaded '%s' file to %s", self.source_object, destination_path)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def _resolve_destination_path(self, source_object: str, prefix: str | None = None) -> str:
+        log.debug(">>> Entering _resolve_destination_path(source_object=%s,prefix=%s)", source_object, prefix)
         if not self.keep_directory_structure:
             if prefix:
                 source_object = os.path.relpath(source_object, start=prefix)
+                log.debug("_resolve_destination_path(source_object=%s,prefix=%s): source_object → %s", source_object, prefix, source_object)
             else:
                 source_object = os.path.basename(source_object)
         # GCS object names are arbitrary UTF-8 strings controlled by whoever can
         # write to the source bucket, so ``..`` segments or an absolute prefix
+        log.debug("_resolve_destination_path(self=%s,source_object=%s,prefix=%s): escapes → %s", self, source_object, prefix, escapes)
+        log.debug("_resolve_destination_path(source_object=%s,prefix=%s): base → %s", source_object, prefix, base)
+        log.debug("_resolve_destination_path(source_object=%s,prefix=%s): resolved → %s", source_object, prefix, resolved)
+        log.debug("_resolve_destination_path(self=%s,source_object=%s,prefix=%s): resolved → %s", self, source_object, prefix, resolved)
+        log.debug("_resolve_destination_path(self=%s,source_object=%s,prefix=%s): base → %s", self, source_object, prefix, base)
         # could canonicalise outside ``destination_path`` on the SFTP server.
         # Resolve the join and require it to stay within the configured base.
         resolved = os.path.normpath(os.path.join(self.destination_path, source_object))
@@ -197,6 +216,7 @@ class GCSToSFTPOperator(BaseOperator):
                 f"Refusing to copy GCS object {source_object!r}: resolved destination "
                 f"{resolved!r} escapes configured destination_path {self.destination_path!r}."
             )
+        log.debug("<<< Exiting _resolve_destination_path(source_object=%s,prefix=%s)", source_object, prefix)
         return resolved
 
     def _copy_single_object(
@@ -232,6 +252,14 @@ class GCSToSFTPOperator(BaseOperator):
             gcs_hook.delete(self.source_bucket, source_object)
 
     def get_openlineage_facets_on_start(self):
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(self=%s): outputs → %s", self, outputs)
+        log.debug("get_openlineage_facets_on_start(self=%s): name → %s", self, name)
+        log.debug("get_openlineage_facets_on_start(): dest_name → %s", dest_name)
+        log.debug("get_openlineage_facets_on_start(): source_name → %s", source_name)
+        log.debug("get_openlineage_facets_on_start(self=%s): source_name → %s", self, source_name)
+        log.debug("get_openlineage_facets_on_start(self=%s): dest_name → %s", self, dest_name)
+        log.debug("get_openlineage_facets_on_start(self=%s): namespace → %s", self, namespace)
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.google.cloud.openlineage.utils import extract_ds_name_from_gcs_path
         from airflow.providers.openlineage.extractors import OperatorLineage
@@ -243,8 +271,10 @@ class GCSToSFTPOperator(BaseOperator):
         elif WILDCARD not in self.source_object:
             dest_name = os.path.join(dest_name, os.path.basename(self.source_object))
 
+            log.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
         dest_name = dest_name.rstrip("/") if dest_name != "/" else "/"
 
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=[
                 Dataset(

@@ -34,13 +34,17 @@ if TYPE_CHECKING:
     import boto3
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _check_failed(current_state, target_state, failure_states) -> None:
+    log.debug(">>> Entering _check_failed(current_state=%s,target_state=%s,failure_states=%s)", current_state, target_state, failure_states)
     if (current_state != target_state) and (current_state in failure_states):
         raise AirflowException(
             f"Terminal state reached. Current state: {current_state}, Expected state: {target_state}"
         )
+        log.debug("<<< Exiting _check_failed(current_state=%s,target_state=%s,failure_states=%s)", current_state, target_state, failure_states)
 
 
 class EcsBaseSensor(AwsBaseSensor[EcsHook]):
@@ -51,6 +55,8 @@ class EcsBaseSensor(AwsBaseSensor[EcsHook]):
     @cached_property
     def client(self) -> boto3.client:
         """Create and return an EcsHook client."""
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.hook.conn
 
 
@@ -89,6 +95,8 @@ class EcsClusterStateSensor(EcsBaseSensor):
         self.log.info("Cluster state: %s, waiting for: %s", cluster_state, self.target_state)
         _check_failed(cluster_state, self.target_state, self.failure_states)
 
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return cluster_state == self.target_state
 
 

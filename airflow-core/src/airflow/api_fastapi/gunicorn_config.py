@@ -39,6 +39,7 @@ log = logging.getLogger(__name__)
 if sys.platform == "darwin":
 
     def setproctitle(title):
+        log.debug(">>> Entering setproctitle(title=%s)", title)
         log.debug("macOS detected, skipping setproctitle")
 else:
     from setproctitle import setproctitle
@@ -51,10 +52,14 @@ def post_worker_init(worker):
     This hook runs in each worker process after the ASGI app has been loaded.
     We set the process title with a ready prefix for debugging visibility.
     """
+    log.debug(">>> Entering post_worker_init(worker=%s)", worker)
     ready_prefix = settings.GUNICORN_WORKER_READY_PREFIX
+    log.debug("post_worker_init(worker=%s): ready_prefix → %s", worker, ready_prefix)
     proc_title = f"{ready_prefix}airflow api-server worker"
+    log.debug("post_worker_init(worker=%s): proc_title → %s", worker, proc_title)
     setproctitle(proc_title)
     log.info("Worker initialized and ready, set process title: %s", proc_title)
+    log.debug("<<< Exiting post_worker_init(worker=%s)", worker)
 
 
 def worker_exit(server, worker):
@@ -64,5 +69,6 @@ def worker_exit(server, worker):
     This hook runs in the worker process itself (not the arbiter) just before exit.
     We clean up ORM connections to ensure proper resource cleanup.
     """
+    log.debug(">>> Entering worker_exit(server=%s,worker=%s)", server, worker)
     log.debug("Worker %s exited, disposing ORM connections", worker.pid)
     settings.dispose_orm(do_log=False)

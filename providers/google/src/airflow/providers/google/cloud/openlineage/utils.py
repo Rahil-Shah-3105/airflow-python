@@ -83,6 +83,7 @@ def merge_column_lineage_facets(facets: list[ColumnLineageDatasetFacet]) -> Colu
     Examples:
         Case 1: Two facets with the same input field
         ```
+        log.debug(">>> Entering merge_column_lineage_facets(facets=%s)", facets)
         >>> facet1 = ColumnLineageDatasetFacet(
         ...     fields={"columnA": Fields(inputFields=[InputField("namespace1", "dataset1", "field1")])}
         ... )
@@ -113,6 +114,8 @@ def merge_column_lineage_facets(facets: list[ColumnLineageDatasetFacet]) -> Colu
         >>> merged = merge_column_lineage_facets([facet1, facet2])
         >>> merged.fields["columnA"].inputFields[0].transformations
         ["t1", "t2"]
+        log.error("Exception in merge_column_lineage_facets(facets=%s)", facets, exc_info=True)
+        log.debug("<<< Exiting merge_column_lineage_facets(facets=%s)", facets)
         ```
     """
     # Dictionary to collect all unique input fields for each field name
@@ -124,12 +127,18 @@ def merge_column_lineage_facets(facets: list[ColumnLineageDatasetFacet]) -> Colu
         for field_name, single_field in facet.fields.items():
             for input_field in single_field.inputFields:
                 input_key_fields = (input_field.namespace, input_field.name, input_field.field)
+                log.debug("merge_column_lineage_facets(facets=%s): input_key_fields → %s", facets, input_key_fields)
                 fields_sources[field_name].add(input_key_fields)
 
                 if single_transformations := getattr(input_field, "transformations", []):
                     transformation_key = "".join((field_name, *input_key_fields))
+                    log.debug("merge_column_lineage_facets(facets=%s): transformation_key → %s", facets, transformation_key)
                     transformations[transformation_key].extend(single_transformations)
 
+                    log.debug("merge_column_lineage_facets(facets=%s): transformationDescription → %s", facets, transformationDescription)
+                    log.debug("merge_column_lineage_facets(facets=%s): transformationType → %s", facets, transformationType)
+                    log.debug("merge_column_lineage_facets(facets=%s): input_field_allows_transformation_info → %s", facets, input_field_allows_transformation_info)
+                    log.debug("merge_column_lineage_facets(facets=%s): fields → %s", facets, fields)
     # Check if the `InputField` class supports the `transformations` attribute (since OL client 1.17.1)
     input_field_allows_transformation_info = True
     try:
@@ -187,8 +196,10 @@ def extract_ds_name_from_gcs_path(path: str) -> str:
         >>> extract_ds_name_from_gcs_path(".")
         '/'
     """
+    log.debug(">>> Entering extract_ds_name_from_gcs_path(path=%s)", path)
     if WILDCARD in path:
         path = path.split(WILDCARD, maxsplit=1)[0]
+        log.debug("extract_ds_name_from_gcs_path(path=%s): path → %s", path, path)
 
     # We want to end up with parent directory if the path:
     # - does not refer to a file (no dot in the last segment)
@@ -197,6 +208,7 @@ def extract_ds_name_from_gcs_path(path: str) -> str:
     # - contains a dot at the end, then it is treated as a prefix (created after removing the wildcard).
     #     Example: "/dir/file." (was "/dir/file.*" with wildcard) -> "/dir/"
     last_path_segment = os.path.basename(path).rstrip(".")
+    log.debug("extract_ds_name_from_gcs_path(path=%s): last_path_segment → %s", path, last_path_segment)
     if "." not in last_path_segment and not path.endswith("/"):
         path = pathlib.Path(path).parent.as_posix()
 
@@ -209,11 +221,14 @@ def extract_ds_name_from_gcs_path(path: str) -> str:
     if path in ("", "."):
         path = "/"
 
+    log.debug("<<< Exiting extract_ds_name_from_gcs_path(path=%s)", path)
     return path
 
 
 def get_facets_from_bq_table(table: Table) -> dict[str, DatasetFacet]:
     """Get facets from BigQuery table object."""
+    log.debug(">>> Entering get_facets_from_bq_table(table=%s)", table)
+    log.debug("<<< Exiting get_facets_from_bq_table(table=%s)", table)
     return get_facets_from_bq_table_for_given_fields(table, selected_fields=None)
 
 
@@ -255,17 +270,22 @@ def get_facets_from_bq_table_for_given_fields(
 
 
 def get_namespace_name_from_source_uris(source_uris: Iterable[str]) -> set[tuple[str, str]]:
+    log.debug(">>> Entering get_namespace_name_from_source_uris(source_uris=%s)", source_uris)
     result = set()
+    log.debug("get_namespace_name_from_source_uris(source_uris=%s): result → %s", source_uris, result)
     for uri in source_uris:
         if uri.startswith("gs://"):
             bucket, blob = _parse_gcs_url(uri)
             result.add((f"gs://{bucket}", extract_ds_name_from_gcs_path(blob)))
         elif uri.startswith("https://googleapis.com/bigtable"):
             regex = r"https://googleapis.com/bigtable/projects/([^/]+)/instances/([^/]+)(?:/appProfiles/([^/]+))?/tables/([^/]+)"
+            log.debug("get_namespace_name_from_source_uris(source_uris=%s): regex → %s", source_uris, regex)
             match = re.match(regex, uri)
+            log.debug("get_namespace_name_from_source_uris(source_uris=%s): match → %s", source_uris, match)
             if match:
                 project_id, instance_id, table_id = match.groups()[0], match.groups()[1], match.groups()[3]
                 result.add((f"bigtable://{project_id}/{instance_id}", table_id))
+    log.debug("<<< Exiting get_namespace_name_from_source_uris(source_uris=%s)", source_uris)
     return result
 
 
@@ -355,6 +375,7 @@ def get_from_nullable_chain(source: Any, chain: list[str]) -> Any | None:
         if not result:
             return None
     """
+    log.debug(">>> Entering get_from_nullable_chain(source=%s,chain=%s)", source, chain)
     # chain.pop modifies passed list, this can be unexpected
     chain = chain.copy()
     chain.reverse()
@@ -363,12 +384,15 @@ def get_from_nullable_chain(source: Any, chain: list[str]) -> Any | None:
             while isinstance(source, list) and len(source) == 1:
                 source = source[0]
             next_key = chain.pop()
+            log.debug("get_from_nullable_chain(source=%s,chain=%s): next_key → %s", source, chain, next_key)
             if isinstance(source, dict):
                 source = source.get(next_key)
             else:
                 source = getattr(source, next_key)
         return source
     except AttributeError:
+        log.error("Exception in get_from_nullable_chain(source=%s,chain=%s)", source, chain, exc_info=True)
+        log.debug("<<< Exiting get_from_nullable_chain(source=%s,chain=%s)", source, chain)
         return None
 
 
@@ -382,6 +406,7 @@ def _is_openlineage_provider_accessible() -> bool:
     Returns:
         bool: True if the OpenLineage provider is accessible, False otherwise.
     """
+    log.debug(">>> Entering _is_openlineage_provider_accessible()")
     try:
         from airflow.providers.openlineage.conf import is_disabled
         from airflow.providers.openlineage.plugins.listener import get_openlineage_listener
@@ -397,6 +422,7 @@ def _is_openlineage_provider_accessible() -> bool:
         log.debug("OpenLineage listener could not be found.")
         return False
 
+    log.debug("<<< Exiting _is_openlineage_provider_accessible()")
     return True
 
 
@@ -410,7 +436,10 @@ def _extract_supported_job_type_from_dataproc_job(job: dict) -> str | None:
     Returns:
         The job type for which the automatic OL injection is supported, if found, otherwise None.
     """
+    log.debug(">>> Entering _extract_supported_job_type_from_dataproc_job(job=%s)", job)
     supported_job_types = ("sparkJob", "pysparkJob", "spark_job", "pyspark_job")
+    log.debug("_extract_supported_job_type_from_dataproc_job(job=%s): supported_job_types → %s", job, supported_job_types)
+    log.debug("<<< Exiting _extract_supported_job_type_from_dataproc_job(job=%s)", job)
     return next((job_type for job_type in supported_job_types if job_type in job), None)
 
 
@@ -429,13 +458,16 @@ def _replace_dataproc_job_properties(job: dict, job_type: str, new_properties: d
     Raises:
         KeyError: If the job_type does not exist in the job or lacks a "properties" field.
     """
+    log.debug(">>> Entering _replace_dataproc_job_properties(job=%s,job_type=%s,new_properties=%s)", job, job_type, new_properties)
     if job_type not in job:
         raise KeyError(f"Job type '{job_type}' is missing in the job definition.")
 
     updated_job = job.copy()
+    log.debug("_replace_dataproc_job_properties(job=%s,job_type=%s,new_properties=%s): updated_job → %s", job, job_type, new_properties, updated_job)
     updated_job[job_type] = job[job_type].copy()
     updated_job[job_type]["properties"] = new_properties
 
+    log.debug("<<< Exiting _replace_dataproc_job_properties(job=%s,job_type=%s,new_properties=%s)", job, job_type, new_properties)
     return updated_job
 
 
@@ -523,7 +555,9 @@ def _is_dataproc_batch_of_supported_type(batch: dict | Batch) -> bool:
         True if the batch is of a supported type (`spark_batch` or
         `pyspark_batch`), otherwise False.
     """
+    log.debug(">>> Entering _is_dataproc_batch_of_supported_type(batch=%s)", batch)
     supported_job_types = ("spark_batch", "pyspark_batch")
+    log.debug("_is_dataproc_batch_of_supported_type(batch=%s): supported_job_types → %s", batch, supported_job_types)
     if isinstance(batch, Batch):
         if any(getattr(batch, job_type) for job_type in supported_job_types):
             return True
@@ -532,6 +566,7 @@ def _is_dataproc_batch_of_supported_type(batch: dict | Batch) -> bool:
     # For dictionary-based batch
     if any(job_type in batch for job_type in supported_job_types):
         return True
+    log.debug("<<< Exiting _is_dataproc_batch_of_supported_type(batch=%s)", batch)
     return False
 
 
@@ -548,13 +583,16 @@ def _extract_dataproc_batch_properties(batch: dict | Batch) -> dict:
     Returns:
         Extracted `properties` if found, otherwise an empty dictionary.
     """
+    log.debug(">>> Entering _extract_dataproc_batch_properties(batch=%s)", batch)
     if isinstance(batch, Batch):
         return dict(batch.runtime_config.properties)
 
     # For dictionary-based batch
     run_time_config = batch.get("runtime_config", {})
+    log.debug("_extract_dataproc_batch_properties(batch=%s): run_time_config → %s", batch, run_time_config)
     if isinstance(run_time_config, RuntimeConfig):
         return dict(run_time_config.properties)
+    log.debug("<<< Exiting _extract_dataproc_batch_properties(batch=%s)", batch)
     return run_time_config.get("properties", {})
 
 
@@ -569,7 +607,9 @@ def _replace_dataproc_batch_properties(batch: dict | Batch, new_properties: dict
     Returns:
         A modified copy of the Dataproc batch definition with updated properties.
     """
+    log.debug(">>> Entering _replace_dataproc_batch_properties(batch=%s,new_properties=%s)", batch, new_properties)
     batch = copy.deepcopy(batch)
+    log.debug("_replace_dataproc_batch_properties(batch=%s,new_properties=%s): batch → %s", batch, new_properties, batch)
     if isinstance(batch, Batch):
         if not batch.runtime_config:
             batch.runtime_config = RuntimeConfig(properties=new_properties)
@@ -581,12 +621,15 @@ def _replace_dataproc_batch_properties(batch: dict | Batch, new_properties: dict
 
     # For dictionary-based batch
     run_time_config = batch.get("runtime_config")
+    log.debug("_replace_dataproc_batch_properties(batch=%s,new_properties=%s): run_time_config → %s", batch, new_properties, run_time_config)
     if not run_time_config:
         batch["runtime_config"] = {"properties": new_properties}
     elif isinstance(run_time_config, dict):
         run_time_config["properties"] = new_properties
     else:
         run_time_config.properties = new_properties
+        log.debug("_replace_dataproc_batch_properties(batch=%s,new_properties=%s): run_time_config.properties → %s", batch, new_properties, run_time_config.properties)
+    log.debug("<<< Exiting _replace_dataproc_batch_properties(batch=%s,new_properties=%s)", batch, new_properties)
     return batch
 
 

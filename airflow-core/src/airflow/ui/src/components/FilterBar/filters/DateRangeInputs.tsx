@@ -26,6 +26,7 @@ import type { DateRangeEditingState, ValidationError } from "src/hooks/useDateRa
 import { DATE_INPUT_FORMAT, TIME_INPUT_FORMAT } from "src/hooks/useDateRangeFilter";
 
 import type { DateRangeValue } from "../types";
+const logger = console;
 import { DateInput } from "./DateInput";
 
 type DateRangeInputsProps = {
@@ -57,6 +58,7 @@ export const DateRangeInputs = ({
   const { selectedTimezone } = useTimezone();
 
   const getBorderColor = (fieldName: ValidationError["field"]) => {
+	logger.debug(`>>> Entering getBorderColor(fieldName=${fieldName})`);
     if (getFieldError(fieldName)) {
       return "danger.solid";
     }
@@ -65,6 +67,7 @@ export const DateRangeInputs = ({
       return "danger.solid";
     }
     if (editingState.selectionTarget === fieldName) {
+	logger.debug(`<<< Exiting getBorderColor(fieldName=${fieldName})`);
       return "brand.focusRing";
     }
 
@@ -72,11 +75,15 @@ export const DateRangeInputs = ({
   };
 
   const clearField = (field: "end" | "start") => {
+	logger.debug(`>>> Entering clearField(field=${field})`);
     const updates = field === "start" ? { start: "", startTime: "" } : { end: "", endTime: "" };
 
+	logger.debug(`clearField(field=${field}): updates → ${updates}`);
     const dateField = field === "start" ? "startDate" : "endDate";
 
+	logger.debug(`clearField(field=${field}): dateField → ${dateField}`);
     onChange({ ...value, [dateField]: undefined });
+	logger.debug(`<<< Exiting clearField(field=${field})`);
     setEditingState((prev) => ({
       ...prev,
       inputs: { ...prev.inputs, ...updates },

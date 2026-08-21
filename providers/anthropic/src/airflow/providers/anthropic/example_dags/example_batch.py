@@ -20,10 +20,14 @@ from __future__ import annotations
 
 from airflow.providers.anthropic.operators.batch import AnthropicBatchOperator
 from airflow.sdk import dag
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dag(tags=["example"])
 def quickstart_batch():
+    logger.debug(">>> Entering quickstart_batch()")
+    logger.debug("quickstart_batch(): requests → %s", requests)
     AnthropicBatchOperator(
         task_id="submit_batch",
         requests=[
@@ -51,7 +55,9 @@ def quickstart_batch():
         wait_for_completion=True,
         retries=0,
     )
+    logger.debug("quickstart_batch(): task_id → %s", task_id)
 
+    logger.debug("<<< Exiting quickstart_batch()")
 
 quickstart_batch()
 # [END quickstart_batch]

@@ -38,6 +38,8 @@ from airflow_breeze.utils.path_utils import (
     AIRFLOW_ROOT_PATH,
 )
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 DOCKER_TESTS_ROOT_PATH = AIRFLOW_ROOT_PATH / "docker-tests"
 DOCKER_TESTS_TESTS_MODULE_PATH = DOCKER_TESTS_ROOT_PATH / "tests" / "docker_tests"
@@ -200,44 +202,69 @@ def run_docker_compose_tests(
 
 
 def file_name_from_test_type(test_type: str):
+    logger.debug(">>> Entering file_name_from_test_type(test_type=%s)", test_type)
     test_type_no_brackets = test_type.lower().replace("[", "_").replace("]", "")
+    logger.debug("file_name_from_test_type(test_type=%s): test_type_no_brackets → %s", test_type, test_type_no_brackets)
+    logger.debug("<<< Exiting file_name_from_test_type(test_type=%s)", test_type)
     return re.sub("[,.]", "_", test_type_no_brackets)[:30]
 
 
 def test_paths(test_type: str, backend: str) -> tuple[str, str, str]:
+    logger.debug(">>> Entering test_paths(test_type=%s,backend=%s)", test_type, backend)
     file_friendly_test_type = file_name_from_test_type(test_type)
+    logger.debug("test_paths(test_type=%s,backend=%s): file_friendly_test_type → %s", test_type, backend, file_friendly_test_type)
     random_suffix = os.urandom(4).hex()
     result_log_file = f"/files/test_result-{file_friendly_test_type}-{backend}.xml"
+    logger.debug("test_paths(test_type=%s,backend=%s): random_suffix → %s", test_type, backend, random_suffix)
     warnings_file = f"/files/warnings-{file_friendly_test_type}-{backend}.txt"
     coverage_file = f"/files/coverage-{file_friendly_test_type}-{backend}-{random_suffix}.xml"
+    logger.debug("test_paths(test_type=%s,backend=%s): result_log_file → %s", test_type, backend, result_log_file)
+    logger.debug("test_paths(test_type=%s,backend=%s): warnings_file → %s", test_type, backend, warnings_file)
+    logger.debug("<<< Exiting test_paths(test_type=%s,backend=%s)", test_type, backend)
     return result_log_file, warnings_file, coverage_file
 
 
 def get_ignore_switches_for_provider(provider_folders: list[str]) -> list[str]:
+    logger.debug(">>> Entering get_ignore_switches_for_provider(provider_folders=%s)", provider_folders)
+    logger.debug("<<< Exiting get_ignore_switches_for_provider(provider_folders=%s)", provider_folders)
     return [f"--ignore=providers/{providers}/tests" for providers in provider_folders]
 
 
 def get_test_folders(provider_folders: list[str]) -> list[str]:
+    logger.debug(">>> Entering get_test_folders(provider_folders=%s)", provider_folders)
+    logger.debug("<<< Exiting get_test_folders(provider_folders=%s)", provider_folders)
     return [f"providers/{providers}/tests" for providers in provider_folders]
 
 
 def get_suspended_provider_ignore_args() -> list[str]:
+    logger.debug(">>> Entering get_suspended_provider_ignore_args()")
     suspended_folders = get_suspended_provider_folders()
+    logger.debug("get_suspended_provider_ignore_args(): suspended_folders → %s", suspended_folders)
+    logger.debug("<<< Exiting get_suspended_provider_ignore_args()")
     return get_ignore_switches_for_provider(suspended_folders)
 
 
 def get_excluded_provider_ignore_args(python_version: str) -> list[str]:
+    logger.debug(">>> Entering get_excluded_provider_ignore_args(python_version=%s)", python_version)
     excluded_folders = get_excluded_provider_folders(python_version)
+    logger.debug("get_excluded_provider_ignore_args(python_version=%s): excluded_folders → %s", python_version, excluded_folders)
+    logger.debug("<<< Exiting get_excluded_provider_ignore_args(python_version=%s)", python_version)
     return get_ignore_switches_for_provider(excluded_folders)
 
 
 def get_suspended_test_provider_folders() -> list[str]:
+    logger.debug(">>> Entering get_suspended_test_provider_folders()")
     suspended_folders = get_suspended_provider_folders()
+    logger.debug("get_suspended_test_provider_folders(): suspended_folders → %s", suspended_folders)
+    logger.debug("<<< Exiting get_suspended_test_provider_folders()")
     return get_test_folders(suspended_folders)
 
 
 def get_excluded_test_provider_folders(python_version: str) -> list[str]:
+    logger.debug(">>> Entering get_excluded_test_provider_folders(python_version=%s)", python_version)
     excluded_folders = get_excluded_provider_folders(python_version)
+    logger.debug("get_excluded_test_provider_folders(python_version=%s): excluded_folders → %s", python_version, excluded_folders)
+    logger.debug("<<< Exiting get_excluded_test_provider_folders(python_version=%s)", python_version)
     return get_test_folders(excluded_folders)
 
 
@@ -343,7 +370,9 @@ NO_RECURSE_DIRS = [
 
 
 def find_all_other_tests() -> list[str]:
+    logger.debug(">>> Entering find_all_other_tests()")
     all_named_test_folders = list(chain.from_iterable(TEST_TYPE_CORE_MAP_TO_PYTEST_ARGS.values()))
+    logger.debug("find_all_other_tests(): all_named_test_folders → %s", all_named_test_folders)
     all_named_test_folders.extend(TEST_GROUP_TO_TEST_FOLDERS[GroupOfTests.PROVIDERS])
     all_named_test_folders.extend(TEST_GROUP_TO_TEST_FOLDERS[GroupOfTests.TASK_SDK])
     all_named_test_folders.extend(TEST_GROUP_TO_TEST_FOLDERS[GroupOfTests.CTL])
@@ -362,6 +391,7 @@ def find_all_other_tests() -> list[str]:
     for named_test_folder in all_named_test_folders:
         if named_test_folder in all_current_test_folders:
             all_current_test_folders.remove(named_test_folder)
+    logger.debug("<<< Exiting find_all_other_tests()")
     return sorted(all_current_test_folders)
 
 
@@ -376,18 +406,22 @@ def is_provider_selected_in_test_types(provider_id: str, test_types: list[str]) 
     A bare selector such as ``Providers`` (no bracket) runs every provider; ``Providers[a,b]`` runs
     only the listed ones; ``Providers[-a,b]`` runs all except the listed ones.
     """
+    logger.debug(">>> Entering is_provider_selected_in_test_types(provider_id=%s,test_types=%s)", provider_id, test_types)
     for test_type in test_types:
         if test_type.startswith(PROVIDERS_LIST_EXCLUDE_PREFIX):
             excluded = test_type[len(PROVIDERS_LIST_EXCLUDE_PREFIX) : -1].split(",")
+            logger.debug("is_provider_selected_in_test_types(provider_id=%s,test_types=%s): excluded → %s", provider_id, test_types, excluded)
             if provider_id not in excluded:
                 return True
         elif test_type.startswith(PROVIDERS_LIST_PREFIX):
             included = test_type[len(PROVIDERS_LIST_PREFIX) : -1].split(",")
+            logger.debug("is_provider_selected_in_test_types(provider_id=%s,test_types=%s): included → %s", provider_id, test_types, included)
             if provider_id in included:
                 return True
         else:
             # A non-bracketed selector (e.g. "Providers", "All") runs every provider.
             return True
+    logger.debug("<<< Exiting is_provider_selected_in_test_types(provider_id=%s,test_types=%s)", provider_id, test_types)
     return False
 
 
@@ -618,7 +652,9 @@ def generate_args_for_pytest(
 
 
 def convert_parallel_types_to_folders(test_group: GroupOfTests, parallel_test_types_list: list[str]):
+    logger.debug(">>> Entering convert_parallel_types_to_folders(test_group=%s,parallel_test_types_list=%s)", test_group, parallel_test_types_list)
     args = []
+    logger.debug("convert_parallel_types_to_folders(test_group=%s,parallel_test_types_list=%s): args → %s", test_group, parallel_test_types_list, args)
     for _test_type in parallel_test_types_list:
         args.extend(
             convert_test_type_to_pytest_args(
@@ -631,4 +667,5 @@ def convert_parallel_types_to_folders(test_group: GroupOfTests, parallel_test_ty
     for group_folders in TEST_GROUP_TO_TEST_FOLDERS.values():
         for group_folder in group_folders:
             all_test_prefixes.append(group_folder)
+    logger.debug("<<< Exiting convert_parallel_types_to_folders(test_group=%s,parallel_test_types_list=%s)", test_group, parallel_test_types_list)
     return [arg for arg in args if any(arg.startswith(prefix) for prefix in all_test_prefixes)]

@@ -42,6 +42,8 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_AIRFLOW_FOLDER_PATH = Path(__file__).parents[2]
 IDEA_FOLDER_PATH = ROOT_AIRFLOW_FOLDER_PATH / ".idea"
@@ -169,17 +171,24 @@ _ALL_MINOR_VERSIONS = [f"3.{m}" for m in range(9, 16)]
 
 def _read_requires_python(pyproject_path: Path) -> str:
     """Return the ``requires-python`` value from *pyproject_path*."""
+    logger.debug(">>> Entering _read_requires_python(pyproject_path=%s)", pyproject_path)
     text = pyproject_path.read_text()
+    logger.debug("_read_requires_python(pyproject_path=%s): text → %s", pyproject_path, text)
     match = re.search(r'requires-python\s*=\s*"([^"]+)"', text)
+    logger.debug("_read_requires_python(pyproject_path=%s): match → %s", pyproject_path, match)
     if not match:
         print(f"[red]Error:[/] could not find requires-python in {pyproject_path}")
         sys.exit(1)
+    logger.debug("<<< Exiting _read_requires_python(pyproject_path=%s)", pyproject_path)
     return match.group(1)
 
 
 def get_supported_python_versions(pyproject_path: Path) -> list[str]:
     """Return the list of supported ``X.Y`` Python versions according to *pyproject_path*."""
+    logger.debug(">>> Entering get_supported_python_versions(pyproject_path=%s)", pyproject_path)
     spec = SpecifierSet(_read_requires_python(pyproject_path))
+    logger.debug("get_supported_python_versions(pyproject_path=%s): spec → %s", pyproject_path, spec)
+    logger.debug("<<< Exiting get_supported_python_versions(pyproject_path=%s)", pyproject_path)
     return [v for v in _ALL_MINOR_VERSIONS if Version(f"{v}.0") in spec]
 
 
@@ -190,6 +199,8 @@ def get_supported_python_versions(pyproject_path: Path) -> list[str]:
 
 def _build_exclude_patterns_xml(indent: str = "      ") -> str:
     """Build XML lines for <excludePattern> entries."""
+    logger.debug(">>> Entering _build_exclude_patterns_xml(indent=%s)", indent)
+    logger.debug("<<< Exiting _build_exclude_patterns_xml(indent=%s)", indent)
     return "\n".join(f'{indent}<excludePattern pattern="{pattern}" />' for pattern in EXCLUDE_PATTERNS)
 
 
@@ -264,7 +275,10 @@ multi_module_entry_template = (
 
 def _build_root_iml(sdk_name: str, source_lines: str = "") -> str:
     """Build a complete root .iml file (with project-level excludes and common components)."""
+    logger.debug(">>> Entering _build_root_iml(sdk_name=%s,source_lines=%s)", sdk_name, source_lines)
     content = _build_content_xml(source_lines, include_root_excludes=True, indent="    ")
+    logger.debug("_build_root_iml(sdk_name=%s,source_lines=%s): content → %s", sdk_name, source_lines, content)
+    logger.debug("<<< Exiting _build_root_iml(sdk_name=%s,source_lines=%s)", sdk_name, source_lines)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<module type="PYTHON_MODULE" version="4">\n'
@@ -284,7 +298,11 @@ def _build_sub_module_iml(source_lines: str, *, sdk_name: str = "") -> str:
     When *sdk_name* is provided the module gets its own explicit Python SDK;
     otherwise it inherits the project SDK.
     """
+    logger.debug(">>> Entering _build_sub_module_iml(source_lines=%s,sdk_name=%s)", source_lines, sdk_name)
+    logger.debug("_build_sub_module_iml(source_lines=%s,sdk_name=%s): jdk_entry → %s", source_lines, sdk_name, jdk_entry)
     content = _build_content_xml(source_lines, include_root_excludes=False, indent="    ")
+    logger.debug("_build_sub_module_iml(source_lines=%s,sdk_name=%s): content → %s", source_lines, sdk_name, content)
+    logger.debug("<<< Exiting _build_sub_module_iml(source_lines=%s,sdk_name=%s)", source_lines, sdk_name)
     if sdk_name:
         jdk_entry = f'    <orderEntry type="jdk" jdkName="{sdk_name}" jdkType="Python SDK" />'
     else:
@@ -321,17 +339,22 @@ def run_uv_sync(project_dir: Path, label: str, *, python_version: str = ""):
     When *python_version* is given (e.g. ``"3.12"``), ``--python <version>``
     is passed to ``uv sync`` so that the venv is created with that interpreter.
     """
+    logger.debug(">>> Entering run_uv_sync(project_dir=%s,label=%s,python_version=%s)", project_dir, label, python_version)
     cmd: list[str] = ["uv", "sync"]
     if python_version:
         cmd += ["--python", python_version]
     version_info = f" (python {python_version})" if python_version else ""
+    logger.debug("run_uv_sync(project_dir=%s,label=%s,python_version=%s): version_info → %s", project_dir, label, python_version, version_info)
     print(f"[cyan]Running uv sync in {label}{version_info} ...[/]")
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    logger.debug("run_uv_sync(project_dir=%s,label=%s,python_version=%s): env → %s", project_dir, label, python_version, env)
     result = subprocess.run(cmd, cwd=project_dir, env=env, check=False)
+    logger.debug("run_uv_sync(project_dir=%s,label=%s,python_version=%s): result → %s", project_dir, label, python_version, result)
     if result.returncode != 0:
         print(f"[red]Error:[/] uv sync failed in {label}. Check the output above.")
         sys.exit(1)
     print(f"[green]uv sync completed in {label}.[/]\n")
+    logger.debug("<<< Exiting run_uv_sync(project_dir=%s,label=%s,python_version=%s)", project_dir, label, python_version)
 
 
 def get_sdk_name(venv_dir: Path, *, label: str = "") -> str:
@@ -341,12 +364,15 @@ def get_sdk_name(venv_dir: Path, *, label: str = "") -> str:
     auto-detected uv interpreter names.  When *label* is not given the
     directory name is used (e.g. ``uv (airflow-clone)``).
     """
+    logger.debug(">>> Entering get_sdk_name(venv_dir=%s,label=%s)", venv_dir, label)
     venv_python = venv_dir / ".venv" / "bin" / "python"
     if not venv_python.exists():
+        logger.debug("get_sdk_name(venv_dir=%s,label=%s): venv_python → %s", venv_dir, label, venv_python)
         print(f"[red]Error:[/] {venv_python} not found even after uv sync.")
         sys.exit(1)
     if not label:
         label = venv_dir.name
+    logger.debug("<<< Exiting get_sdk_name(venv_dir=%s,label=%s)", venv_dir, label)
     return f"uv ({label})"
 
 
@@ -369,11 +395,15 @@ def _detect_installed_ides(idea_path: Path | None = None) -> tuple[bool, bool]:
     Returns a ``(has_intellij, has_pycharm)`` tuple.  When *idea_path* is
     given, only that directory is inspected.
     """
+    logger.debug(">>> Entering _detect_installed_ides(idea_path=%s)", idea_path)
     if idea_path is not None:
         # If pointing at a specific product dir, check its name.
         name = idea_path.name
+        logger.debug("_detect_installed_ides(idea_path=%s): name → %s", idea_path, name)
         has_intellij = any(name.startswith(p) for p in _INTELLIJ_PREFIXES)
+        logger.debug("_detect_installed_ides(idea_path=%s): has_intellij → %s", idea_path, has_intellij)
         has_pycharm = any(name.startswith(p) for p in _PYCHARM_PREFIXES)
+        logger.debug("_detect_installed_ides(idea_path=%s): has_pycharm → %s", idea_path, has_pycharm)
         if has_intellij or has_pycharm:
             return has_intellij, has_pycharm
         # Treat as base directory — scan children.
@@ -387,6 +417,7 @@ def _detect_installed_ides(idea_path: Path | None = None) -> tuple[bool, bool]:
         return False, False
 
     base = _find_jetbrains_config_base()
+    logger.debug("_detect_installed_ides(idea_path=%s): base → %s", idea_path, base)
     if base is None or not base.exists():
         return False, False
     has_intellij = False
@@ -396,6 +427,7 @@ def _detect_installed_ides(idea_path: Path | None = None) -> tuple[bool, bool]:
             has_intellij = True
         if any(child.name.startswith(p) for p in _PYCHARM_PREFIXES):
             has_pycharm = True
+    logger.debug("<<< Exiting _detect_installed_ides(idea_path=%s)", idea_path)
     return has_intellij, has_pycharm
 
 
@@ -409,9 +441,16 @@ def _find_jetbrains_pids() -> list[tuple[int, str]]:
     Excludes the current process and its parent to avoid the script killing itself
     (since ``setup_idea.py`` contains "idea" which matches the process keyword filter).
     """
+    logger.debug(">>> Entering _find_jetbrains_pids()")
+    logger.debug("_find_jetbrains_pids(): check → %s", check)
+    logger.debug("_find_jetbrains_pids(): text → %s", text)
+    logger.debug("_find_jetbrains_pids(): capture_output → %s", capture_output)
+    logger.debug("_find_jetbrains_pids(): result → %s", result)
     own_pids = {os.getpid(), os.getppid()}
+    logger.debug("_find_jetbrains_pids(): own_pids → %s", own_pids)
     system = platform.system()
     if system == "Darwin":
+        logger.debug("_find_jetbrains_pids(): system → %s", system)
         # On macOS, look for .app bundles in the process list.
         try:
             result = subprocess.run(
@@ -421,17 +460,21 @@ def _find_jetbrains_pids() -> list[tuple[int, str]]:
                 check=True,
             )
         except (FileNotFoundError, subprocess.CalledProcessError):
+            logger.error("Exception in _find_jetbrains_pids()", exc_info=True)
             return []
         pids: list[tuple[int, str]] = []
         for line in result.stdout.strip().splitlines()[1:]:
             parts = line.strip().split(None, 1)
+            logger.debug("_find_jetbrains_pids(): parts → %s", parts)
             if len(parts) != 2:
                 continue
             pid_str, comm = parts
             comm_lower = comm.lower()
+            logger.debug("_find_jetbrains_pids(): comm_lower → %s", comm_lower)
             if any(kw in comm_lower for kw in _JETBRAINS_PROCESS_KEYWORDS):
                 try:
                     pid = int(pid_str)
+                    logger.debug("_find_jetbrains_pids(): pid → %s", pid)
                     if pid not in own_pids:
                         pids.append((pid, comm))
                 except ValueError:
@@ -448,12 +491,14 @@ def _find_jetbrains_pids() -> list[tuple[int, str]]:
         except (FileNotFoundError, subprocess.CalledProcessError):
             return []
         pids = []
+        logger.debug("_find_jetbrains_pids(): pids → %s", pids)
         for line in result.stdout.strip().splitlines()[1:]:
             parts = line.strip().split(None, 1)
             if len(parts) != 2:
                 continue
             pid_str, args = parts
             args_lower = args.lower()
+            logger.debug("_find_jetbrains_pids(): args_lower → %s", args_lower)
             if any(kw in args_lower for kw in _JETBRAINS_PROCESS_KEYWORDS):
                 try:
                     pid = int(pid_str)
@@ -462,6 +507,7 @@ def _find_jetbrains_pids() -> list[tuple[int, str]]:
                 except ValueError:
                     pass
         return pids
+    logger.debug("<<< Exiting _find_jetbrains_pids()")
     return []
 
 
@@ -471,7 +517,9 @@ def _kill_jetbrains_ides(*, confirm: bool = False) -> bool:
     Sends SIGTERM first and waits briefly, then SIGKILL if processes remain.
     Returns *True* if processes were found (whether or not they were killed).
     """
+    logger.debug(">>> Entering _kill_jetbrains_ides(confirm=%s)", confirm)
     pids = _find_jetbrains_pids()
+    logger.debug("_kill_jetbrains_ides(confirm=%s): pids → %s", confirm, pids)
     if not pids:
         return False
     print("[yellow]Detected running JetBrains IDE process(es):[/]")
@@ -479,6 +527,7 @@ def _kill_jetbrains_ides(*, confirm: bool = False) -> bool:
         print(f"  PID {pid}: {comm}")
     if not confirm:
         should_kill = Confirm.ask("\nKill these processes to proceed?")
+        logger.debug("_kill_jetbrains_ides(confirm=%s): should_kill → %s", confirm, should_kill)
         if not should_kill:
             return True
     for pid, _comm in pids:
@@ -487,6 +536,7 @@ def _kill_jetbrains_ides(*, confirm: bool = False) -> bool:
     # Wait up to 5 seconds for graceful shutdown.
     for _ in range(10):
         remaining = _find_jetbrains_pids()
+        logger.debug("_kill_jetbrains_ides(confirm=%s): remaining → %s", confirm, remaining)
         if not remaining:
             print("[green]All JetBrains IDE processes terminated.[/]\n")
             return True
@@ -497,6 +547,7 @@ def _kill_jetbrains_ides(*, confirm: bool = False) -> bool:
         with contextlib.suppress(OSError):
             os.kill(pid, signal.SIGKILL)
     print("[green]JetBrains IDE processes force-killed.[/]\n")
+    logger.debug("<<< Exiting _kill_jetbrains_ides(confirm=%s)", confirm)
     return True
 
 
@@ -506,11 +557,14 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
     On macOS uses ``open -a``, on Linux uses the IDE's launcher script.
     Prefers IntelliJ IDEA over PyCharm when both are installed.
     """
+    logger.debug(">>> Entering _open_ide(project_dir=%s,idea_path=%s)", project_dir, idea_path)
     system = platform.system()
+    logger.debug("_open_ide(project_dir=%s,idea_path=%s): system → %s", project_dir, idea_path, system)
     has_intellij, has_pycharm = _detect_installed_ides(idea_path)
     if system == "Darwin":
         # Try to find the .app bundle via common Toolbox / standalone paths.
         app_name = None
+        logger.debug("_open_ide(project_dir=%s,idea_path=%s): app_name → %s", project_dir, idea_path, app_name)
         if has_intellij:
             app_name = "IntelliJ IDEA"
         elif has_pycharm:
@@ -523,9 +577,11 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
         # JetBrains Toolbox symlinks launchers into ~/.local/share/JetBrains/Toolbox/scripts/
         toolbox_scripts = Path.home() / ".local" / "share" / "JetBrains" / "Toolbox" / "scripts"
         for cmd_name, is_match in [("idea", has_intellij), ("pycharm", has_pycharm)]:
+            logger.debug("_open_ide(project_dir=%s,idea_path=%s): toolbox_scripts → %s", project_dir, idea_path, toolbox_scripts)
             if not is_match:
                 continue
             script = toolbox_scripts / cmd_name
+            logger.debug("_open_ide(project_dir=%s,idea_path=%s): script → %s", project_dir, idea_path, script)
             if script.exists():
                 label = "IntelliJ IDEA" if cmd_name == "idea" else "PyCharm"
                 print(f"[cyan]Opening {label}...[/]")
@@ -536,10 +592,12 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
             if not is_match:
                 continue
             cmd_path = shutil.which(cmd_name)
+            logger.debug("_open_ide(project_dir=%s,idea_path=%s): cmd_path → %s", project_dir, idea_path, cmd_path)
             if cmd_path:
                 label = "IntelliJ IDEA" if cmd_name == "idea" else "PyCharm"
                 print(f"[cyan]Opening {label}...[/]")
                 subprocess.Popen([cmd_path, str(project_dir)])
+                logger.debug("<<< Exiting _open_ide(project_dir=%s,idea_path=%s)", project_dir, idea_path)
                 return
     print(
         "[yellow]Could not find IntelliJ IDEA or PyCharm to open automatically.[/]\n"
@@ -549,15 +607,20 @@ def _open_ide(*, project_dir: Path, idea_path: Path | None = None) -> None:
 
 def _find_jetbrains_config_base() -> Path | None:
     """Return the base JetBrains configuration directory for the current platform."""
+    logger.debug(">>> Entering _find_jetbrains_config_base()")
     system = platform.system()
+    logger.debug("_find_jetbrains_config_base(): system → %s", system)
     if system == "Darwin":
         return Path.home() / "Library" / "Application Support" / "JetBrains"
     if system == "Linux":
         xdg = os.environ.get("XDG_CONFIG_HOME", "")
+        logger.debug("_find_jetbrains_config_base(): xdg → %s", xdg)
         return Path(xdg) / "JetBrains" if xdg else Path.home() / ".config" / "JetBrains"
     if system == "Windows":
         appdata = os.environ.get("APPDATA", "")
+        logger.debug("_find_jetbrains_config_base(): appdata → %s", appdata)
         return Path(appdata) / "JetBrains" if appdata else None
+    logger.debug("<<< Exiting _find_jetbrains_config_base()")
     return None
 
 
@@ -569,11 +632,13 @@ def _find_all_jdk_table_xmls(idea_path: Path | None = None) -> list[Path]:
 
     Returns paths sorted descending so the most recent version comes first.
     """
+    logger.debug(">>> Entering _find_all_jdk_table_xmls(idea_path=%s)", idea_path)
     if idea_path is not None:
         # Allow pointing directly at a product directory (e.g. IntelliJIdea2025.1)
         # or the parent JetBrains directory.
         direct = idea_path / "options" / "jdk.table.xml"
         if direct.exists():
+            logger.debug("_find_all_jdk_table_xmls(idea_path=%s): direct → %s", idea_path, direct)
             return [direct]
         # Treat as base directory — scan for product subdirectories.
         if idea_path.exists():
@@ -584,14 +649,17 @@ def _find_all_jdk_table_xmls(idea_path: Path | None = None) -> list[Path]:
             for config_dir in sorted(candidates, reverse=True):
                 jdk_table = config_dir / "options" / "jdk.table.xml"
                 if jdk_table.exists():
+                    logger.debug("_find_all_jdk_table_xmls(idea_path=%s): jdk_table → %s", idea_path, jdk_table)
                     result.append(jdk_table)
             return result
         return []
 
     base = _find_jetbrains_config_base()
+    logger.debug("_find_all_jdk_table_xmls(idea_path=%s): base → %s", idea_path, base)
     if base is None or not base.exists():
         return []
     candidates = []
+    logger.debug("_find_all_jdk_table_xmls(idea_path=%s): candidates → %s", idea_path, candidates)
     for prefix in _JETBRAINS_PRODUCT_PREFIXES:
         candidates.extend(base.glob(f"{prefix}*"))
     result = []
@@ -599,20 +667,26 @@ def _find_all_jdk_table_xmls(idea_path: Path | None = None) -> list[Path]:
         jdk_table = config_dir / "options" / "jdk.table.xml"
         if jdk_table.exists():
             result.append(jdk_table)
+    logger.debug("<<< Exiting _find_all_jdk_table_xmls(idea_path=%s)", idea_path)
     return result
 
 
 def _home_var_path(path: str) -> str:
     """Replace the user's home directory prefix with ``$USER_HOME$``."""
+    logger.debug(">>> Entering _home_var_path(path=%s)", path)
     home = str(Path.home())
+    logger.debug("_home_var_path(path=%s): home → %s", path, home)
     if path.startswith(home):
         return "$USER_HOME$" + path[len(home) :]
+    logger.debug("<<< Exiting _home_var_path(path=%s)", path)
     return path
 
 
 def _get_venv_python_paths(venv_python: Path) -> tuple[str, str, str]:
     """Return *(stdlib, lib_dynload, site_packages)* paths for *venv_python*."""
+    logger.debug(">>> Entering _get_venv_python_paths(venv_python=%s)", venv_python)
     result = subprocess.run(
+    logger.debug("_get_venv_python_paths(venv_python=%s): result → %s", venv_python, result)
         [
             str(venv_python),
             "-c",
@@ -625,10 +699,17 @@ def _get_venv_python_paths(venv_python: Path) -> tuple[str, str, str]:
         text=True,
         check=True,
     )
+    logger.debug("_get_venv_python_paths(venv_python=%s): capture_output → %s", venv_python, capture_output)
+    logger.debug("_get_venv_python_paths(venv_python=%s): text → %s", venv_python, text)
+    logger.debug("_get_venv_python_paths(venv_python=%s): check → %s", venv_python, check)
     lines = result.stdout.strip().splitlines()
+    logger.debug("_get_venv_python_paths(venv_python=%s): lines → %s", venv_python, lines)
     stdlib = lines[0]
+    logger.debug("_get_venv_python_paths(venv_python=%s): stdlib → %s", venv_python, stdlib)
     lib_dynload = str(Path(lines[1]) / "lib-dynload")
+    logger.debug("_get_venv_python_paths(venv_python=%s): lib_dynload → %s", venv_python, lib_dynload)
     site_packages = lines[2]
+    logger.debug("<<< Exiting _get_venv_python_paths(venv_python=%s)", venv_python)
     return stdlib, lib_dynload, site_packages
 
 
@@ -778,7 +859,9 @@ def register_sdk(name: str, venv_dir: Path, working_dir: Path, *, idea_path: Pat
     Returns *True* if at least one ``jdk.table.xml`` was processed, *False* if
     none could be found (no JetBrains IDE installed).
     """
+    logger.debug(">>> Entering register_sdk(name=%s,venv_dir=%s,working_dir=%s,idea_path=%s)", name, venv_dir, working_dir, idea_path)
     jdk_table_paths = _find_all_jdk_table_xmls(idea_path=idea_path)
+    logger.debug("register_sdk(name=%s,venv_dir=%s,working_dir=%s,idea_path=%s): jdk_table_paths → %s", name, venv_dir, working_dir, idea_path, jdk_table_paths)
     if not jdk_table_paths:
         print(
             f"[yellow]Warning:[/] Could not find jdk.table.xml — "
@@ -788,16 +871,19 @@ def register_sdk(name: str, venv_dir: Path, working_dir: Path, *, idea_path: Pat
         return False
 
     venv_python = venv_dir / ".venv" / "bin" / "python"
+    logger.debug("register_sdk(name=%s,venv_dir=%s,working_dir=%s,idea_path=%s): venv_python → %s", name, venv_dir, working_dir, idea_path, venv_python)
 
     for jdk_table_path in jdk_table_paths:
         status = _register_sdk_in_file(jdk_table_path, name, venv_python, working_dir)
         ide_version = jdk_table_path.parent.parent.name
+        logger.debug("register_sdk(name=%s,venv_dir=%s,working_dir=%s,idea_path=%s): ide_version → %s", name, venv_dir, working_dir, idea_path, ide_version)
         if status == "reused":
             print(f"[green]SDK already registered:[/] [bold]{name}[/] in {ide_version}")
         elif status == "renamed":
             print(f"[green]Renamed existing SDK to:[/] [bold]{name}[/] in {ide_version}")
         else:
             print(f"[green]Created SDK:[/] [bold]{name}[/] in {ide_version}")
+    logger.debug("<<< Exiting register_sdk(name=%s,venv_dir=%s,working_dir=%s,idea_path=%s)", name, venv_dir, working_dir, idea_path)
     return True
 
 
@@ -818,8 +904,10 @@ def discover_modules(*, exclude_modules: set[str] | None = None) -> list[str]:
     exclude_modules = exclude_modules or set()
 
     def _is_excluded(module: str) -> bool:
+        logger.debug(">>> Entering _is_excluded(module=%s)", module)
         if module in exclude_modules:
             return True
+        logger.debug("<<< Exiting _is_excluded(module=%s)", module)
         return any(module.startswith(prefix) for prefix in exclude_modules if prefix.endswith("/"))
 
     modules = list(STATIC_MODULES)
@@ -845,6 +933,8 @@ def discover_modules(*, exclude_modules: set[str] | None = None) -> list[str]:
 
 def get_module_name(module_path: str) -> str:
     """Convert a module path to an IntelliJ module name (e.g. providers/amazon -> providers-amazon)."""
+    logger.debug(">>> Entering get_module_name(module_path=%s)", module_path)
+    logger.debug("<<< Exiting get_module_name(module_path=%s)", module_path)
     return module_path.replace("/", "-")
 
 
@@ -863,12 +953,15 @@ def _find_previous_iml_files() -> list[Path]:
     are known to contain unrelated ``.iml`` files (e.g. ``node_modules``,
     ``.idea``).
     """
+    logger.debug(">>> Entering _find_previous_iml_files()")
     results: list[Path] = []
     for iml_file in ROOT_AIRFLOW_FOLDER_PATH.rglob("*.iml"):
         rel = iml_file.relative_to(ROOT_AIRFLOW_FOLDER_PATH)
+        logger.debug("_find_previous_iml_files(): rel → %s", rel)
         if any(part in _CLEANUP_SKIP_DIRS for part in rel.parts):
             continue
         results.append(iml_file)
+    logger.debug("<<< Exiting _find_previous_iml_files()")
     return sorted(results)
 
 
@@ -882,8 +975,11 @@ def cleanup_previous_setup() -> None:
 
     Prints the number of files found and deleted.
     """
+    logger.debug(">>> Entering cleanup_previous_setup()")
     managed_idea_files = [AIRFLOW_IML_FILE, MODULES_XML_FILE, MISC_XML_FILE, IDEA_NAME_FILE]
+    logger.debug("cleanup_previous_setup(): managed_idea_files → %s", managed_idea_files)
     previous_iml_files = _find_previous_iml_files()
+    logger.debug("cleanup_previous_setup(): previous_iml_files → %s", previous_iml_files)
 
     files_to_delete: list[Path] = []
     for f in managed_idea_files:
@@ -893,11 +989,13 @@ def cleanup_previous_setup() -> None:
 
     if not files_to_delete:
         print("[green]No files from a previous setup found.[/]\n")
+        logger.debug("<<< Exiting cleanup_previous_setup()")
         return
 
     print(f"[yellow]Found {len(files_to_delete)} file(s) from a previous setup — deleting:[/]")
     idea_count = sum(1 for f in files_to_delete if f.parent == IDEA_FOLDER_PATH)
     iml_count = len(files_to_delete) - idea_count
+    logger.debug("cleanup_previous_setup(): iml_count → %s", iml_count)
     if idea_count:
         print(f"  [dim]·[/] {idea_count} managed file(s) in .idea/")
     if iml_count:
@@ -914,6 +1012,7 @@ def cleanup_previous_setup() -> None:
 
 def setup_idea_single_module(sdk_name: str, project_name: str, modules: list[str]):
     """Set up a single IntelliJ module with all source roots (original behaviour)."""
+    logger.debug(">>> Entering setup_idea_single_module(sdk_name=%s,project_name=%s,modules=%s)", sdk_name, project_name, modules)
     all_module_paths: list[str] = []
 
     for module in modules:
@@ -926,7 +1025,9 @@ def setup_idea_single_module(sdk_name: str, project_name: str, modules: list[str
             all_module_paths.append(source_root_module_pattern.format(path=module, status="false"))
 
     source_lines = "\n".join(f"      {line}" for line in all_module_paths)
+    logger.debug("setup_idea_single_module(sdk_name=%s,project_name=%s,modules=%s): source_lines → %s", sdk_name, project_name, modules, source_lines)
     iml_content = _build_root_iml(sdk_name, source_lines=source_lines)
+    logger.debug("setup_idea_single_module(sdk_name=%s,project_name=%s,modules=%s): iml_content → %s", sdk_name, project_name, modules, iml_content)
 
     IDEA_FOLDER_PATH.mkdir(exist_ok=True)
     AIRFLOW_IML_FILE.write_text(iml_content)
@@ -938,15 +1039,18 @@ def setup_idea_single_module(sdk_name: str, project_name: str, modules: list[str
     print(f"[green]Updated:[/] {MODULES_XML_FILE}")
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
+    logger.debug("<<< Exiting setup_idea_single_module(sdk_name=%s,project_name=%s,modules=%s)", sdk_name, project_name, modules)
 
 
 def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: str, modules: list[str]):
     """Set up multiple IntelliJ modules -- one per distribution/package."""
+    logger.debug(">>> Entering setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s)", sdk_name, project_name, breeze_sdk_name, modules)
     module_entries: list[str] = []
     created_iml_files: list[Path] = []
 
     for module in modules:
         module_name = get_module_name(module)
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): module_name → %s", sdk_name, project_name, breeze_sdk_name, modules, module_name)
         source_folders: list[str] = []
 
         if (ROOT_AIRFLOW_FOLDER_PATH / module / "src").exists():
@@ -962,18 +1066,24 @@ def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: s
         print(f"[green]Adding[/] module: [blue]{module_name}[/]")
 
         source_lines = "\n".join(f"      {line}" for line in source_folders)
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): source_lines → %s", sdk_name, project_name, breeze_sdk_name, modules, source_lines)
         module_sdk = breeze_sdk_name if module == "dev/breeze" else ""
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): module_sdk → %s", sdk_name, project_name, breeze_sdk_name, modules, module_sdk)
         iml_content = _build_sub_module_iml(source_lines, sdk_name=module_sdk)
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): iml_content → %s", sdk_name, project_name, breeze_sdk_name, modules, iml_content)
 
         iml_path = ROOT_AIRFLOW_FOLDER_PATH / module / f"{module_name}.iml"
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): iml_path → %s", sdk_name, project_name, breeze_sdk_name, modules, iml_path)
         iml_path.write_text(iml_content)
         created_iml_files.append(iml_path)
 
         relative_iml_path = f"{module}/{module_name}.iml"
+        logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): relative_iml_path → %s", sdk_name, project_name, breeze_sdk_name, modules, relative_iml_path)
         module_entries.append(multi_module_entry_template.format(iml_path=relative_iml_path))
 
     # Root module with excludes only
     root_iml_content = _build_root_iml(sdk_name)
+    logger.debug("setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s): root_iml_content → %s", sdk_name, project_name, breeze_sdk_name, modules, root_iml_content)
 
     IDEA_FOLDER_PATH.mkdir(exist_ok=True)
     AIRFLOW_IML_FILE.write_text(root_iml_content)
@@ -990,6 +1100,7 @@ def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: s
     print(f"[green]Updated:[/] {MISC_XML_FILE}")
     print(f"[green]Updated:[/] {IDEA_NAME_FILE}")
     print(f"[green]Created:[/] {len(created_iml_files)} sub-module .iml files")
+    logger.debug("<<< Exiting setup_idea_multi_module(sdk_name=%s,project_name=%s,breeze_sdk_name=%s,modules=%s)", sdk_name, project_name, breeze_sdk_name, modules)
 
 
 # ---------------------------------------------------------------------------
@@ -998,9 +1109,12 @@ def setup_idea_multi_module(sdk_name: str, project_name: str, breeze_sdk_name: s
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    logger.debug(">>> Entering _build_parser()")
     parser = argparse.ArgumentParser(
         description="Set up PyCharm/IntelliJ IDEA project configuration for Airflow."
     )
+    logger.debug("_build_parser(): parser → %s", parser)
+    logger.debug("_build_parser(): description → %s", description)
     module_group = parser.add_mutually_exclusive_group()
     module_group.add_argument(
         "--multi-module",
@@ -1019,6 +1133,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "This is the default when only PyCharm is detected or when no "
         "IDE can be detected. Use this to override auto-detection.",
     )
+    logger.debug("_build_parser(): module_group → %s", module_group)
     parser.add_argument(
         "--confirm",
         action="store_true",
@@ -1031,6 +1146,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Open IntelliJ IDEA or PyCharm in the project directory after "
         "setup completes. Uses the detected IDE installation.",
     )
+    logger.debug("_build_parser(): action → %s", action)
     parser.add_argument(
         "--no-kill",
         action="store_true",
@@ -1047,6 +1163,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "directory (e.g. '~/Library/Application Support/JetBrains') or a "
         "specific product directory (e.g. '.../JetBrains/IntelliJIdea2025.1').",
     )
+    logger.debug("_build_parser(): default → %s", default)
+    logger.debug("_build_parser(): help → %s", help)
 
     # --- Python version ---
     parser.add_argument(
@@ -1069,27 +1187,33 @@ def _build_parser() -> argparse.ArgumentParser:
         f"Recognised groups: {', '.join(sorted(MODULE_GROUPS))} "
         "(e.g. '--exclude providers' excludes all providers).",
     )
+    logger.debug("<<< Exiting _build_parser()")
     return parser
 
 
 def _resolve_excludes(raw: list[str]) -> set[str]:
     """Expand group names and return a set of module paths / prefixes to exclude."""
+    logger.debug(">>> Entering _resolve_excludes(raw=%s)", raw)
     result: set[str] = set()
     for item in raw:
         if item in MODULE_GROUPS:
             prefix = MODULE_GROUPS[item]
+            logger.debug("_resolve_excludes(raw=%s): prefix → %s", raw, prefix)
             # Groups that map to a directory prefix get a trailing "/" so
             # the discover_modules prefix matching works; exact module
             # names (like "dev") are kept as-is.
             result.add(prefix if prefix.endswith("/") else prefix)
         else:
             result.add(item)
+    logger.debug("<<< Exiting _resolve_excludes(raw=%s)", raw)
     return result
 
 
 def _validate_python_version(version: str) -> None:
     """Validate that *version* is supported by the project's ``requires-python``."""
+    logger.debug(">>> Entering _validate_python_version(version=%s)", version)
     supported = get_supported_python_versions(ROOT_AIRFLOW_FOLDER_PATH / "pyproject.toml")
+    logger.debug("_validate_python_version(version=%s): supported → %s", version, supported)
     if version not in supported:
         print(
             f"[red]Error:[/] Python {version} is not compatible with the project's "
@@ -1097,14 +1221,19 @@ def _validate_python_version(version: str) -> None:
             f"Supported versions: [bold]{', '.join(supported)}[/]"
         )
         sys.exit(1)
+        logger.debug("<<< Exiting _validate_python_version(version=%s)", version)
 
 
 def main():
+    logger.debug(">>> Entering main()")
     parser = _build_parser()
+    logger.debug("main(): parser → %s", parser)
     args = parser.parse_args()
 
+    logger.debug("main(): args → %s", args)
     # --- Validate --python early ---
     python_version: str = args.python or ""
+    logger.debug("main(): python_version → %s", python_version)
     if python_version:
         _validate_python_version(python_version)
 
@@ -1114,6 +1243,7 @@ def main():
     # --- Resolve multi-module mode ---
     if args.multi_module:
         multi_module = True
+        logger.debug("main(): multi_module → %s", multi_module)
     elif args.single_module:
         multi_module = False
     else:
@@ -1136,11 +1266,13 @@ def main():
 
     # --- Show available versions on request ---
     supported = get_supported_python_versions(ROOT_AIRFLOW_FOLDER_PATH / "pyproject.toml")
+    logger.debug("main(): supported → %s", supported)
     print(f"[cyan]Supported Python versions:[/] {', '.join(supported)}")
 
     # --- Kill or confirm IDE is closed ---
     if not args.no_kill:
         pids = _find_jetbrains_pids()
+        logger.debug("main(): pids → %s", pids)
         if pids:
             _kill_jetbrains_ides(confirm=args.confirm)
         else:
@@ -1151,6 +1283,7 @@ def main():
             "otherwise the IDE may overwrite the changes on exit.\n"
         )
         ide_closed = Confirm.ask("Have you closed PyCharm/IntelliJ IDEA?")
+        logger.debug("main(): ide_closed → %s", ide_closed)
         if not ide_closed:
             print("[yellow]Please close PyCharm/IntelliJ IDEA and run this script again.[/]\n")
             return
@@ -1158,21 +1291,27 @@ def main():
     # --- uv sync ---
     run_uv_sync(ROOT_AIRFLOW_FOLDER_PATH, "project root", python_version=python_version)
     sdk_name = get_sdk_name(ROOT_AIRFLOW_FOLDER_PATH)
+    logger.debug("main(): sdk_name → %s", sdk_name)
     project_name = f"[airflow]:{ROOT_AIRFLOW_FOLDER_PATH.name}"
+    logger.debug("main(): project_name → %s", project_name)
     print(f"[cyan]Detected Python SDK:[/] [bold]{sdk_name}[/]")
 
     run_uv_sync(BREEZE_PATH, "dev/breeze", python_version=python_version)
     breeze_sdk_name = get_sdk_name(BREEZE_PATH, label=f"{ROOT_AIRFLOW_FOLDER_PATH.name}:breeze")
+    logger.debug("main(): breeze_sdk_name → %s", breeze_sdk_name)
     print(f"[cyan]Detected Breeze SDK:[/] [bold]{breeze_sdk_name}[/]")
 
     # --- Module discovery ---
     exclude_set = _resolve_excludes(args.exclude)
+    logger.debug("main(): exclude_set → %s", exclude_set)
     modules = discover_modules(exclude_modules=exclude_set)
+    logger.debug("main(): modules → %s", modules)
 
     print(f"[cyan]Mode:[/] [bold]{'multi-module' if multi_module else 'single-module'}[/]")
     print(f"[cyan]Modules:[/] [bold]{len(modules)}[/]\n")
 
     files_to_update = [AIRFLOW_IML_FILE, MODULES_XML_FILE, MISC_XML_FILE, IDEA_NAME_FILE]
+    logger.debug("main(): files_to_update → %s", files_to_update)
     print("[yellow]Warning!!![/] This script will update the PyCharm/IntelliJ IDEA configuration files:\n")
     for f in files_to_update:
         print(f"* {f}")
@@ -1182,9 +1321,12 @@ def main():
         print()
 
     previous_iml_files = _find_previous_iml_files()
+    logger.debug("main(): previous_iml_files → %s", previous_iml_files)
     managed_to_delete = [f for f in files_to_update if f.exists()]
+    logger.debug("main(): managed_to_delete → %s", managed_to_delete)
     if previous_iml_files or managed_to_delete:
         total = len(previous_iml_files) + len(managed_to_delete)
+        logger.debug("main(): total → %s", total)
         print(
             f"[yellow]Note:[/] {total} file(s) from a previous setup will also be [bold]deleted[/] "
             "before writing the new configuration:"
@@ -1197,8 +1339,10 @@ def main():
 
     if not args.confirm:
         should_continue = Confirm.ask("Overwrite the files?")
+        logger.debug("main(): should_continue → %s", should_continue)
         if not should_continue:
             print("[yellow]Skipped\n")
+            logger.debug("<<< Exiting main()")
             return
 
     print()

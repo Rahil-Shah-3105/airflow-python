@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -55,22 +56,29 @@ export interface Frame {
 }
 
 export function encodeRequest(id: number, body: unknown): Buffer {
+logger.debug(`>>> Entering encodeRequest(id=${id},body=${body})`);
+logger.debug(`<<< Exiting encodeRequest(id=${id},body=${body})`);
   return encodeFrame(id, body, undefined, /* isResponse */ false);
 }
 
 export function encodeResponse(id: number, body?: unknown, error?: unknown): Buffer {
+logger.debug(`>>> Entering encodeResponse(id=${id},body=${body},error=${error})`);
+logger.debug(`<<< Exiting encodeResponse(id=${id},body=${body},error=${error})`);
   return encodeFrame(id, body, error, /* isResponse */ true);
 }
 
 function encodeFrame(id: number, body: unknown, error: unknown, isResponse: boolean): Buffer {
   const array = isResponse ? [id, body ?? null, error ?? null] : [id, body ?? null];
   const payload = Buffer.from(encode(array));
+logger.debug(`encodeFrame(id=${id},body=${body},error=${error},isResponse=${isResponse}): payload → ${payload}`);
   if (payload.length > MAX_FRAME_SIZE) {
+	logger.debug(`>>> Entering encodeFrame(id=${id},body=${body},error=${error},isResponse=${isResponse})`);
     throw new RangeError(
       `Frame payload ${payload.length} bytes exceeds MAX_FRAME_SIZE (${MAX_FRAME_SIZE})`,
     );
   }
   const framed = Buffer.alloc(4 + payload.length);
+logger.debug(`encodeFrame(id=${id},body=${body},error=${error},isResponse=${isResponse}): framed → ${framed}`);
   framed.writeUInt32BE(payload.length, 0);
   payload.copy(framed, 4);
   return framed;
@@ -79,7 +87,10 @@ function encodeFrame(id: number, body: unknown, error: unknown, isResponse: bool
 /** Decode a single framed payload (length prefix already stripped). */
 export function decodePayload(payload: Buffer): Frame {
   const value = decode(payload);
+logger.debug(`decodePayload(payload=${payload}): value → ${value}`);
   if (!Array.isArray(value)) {
+	logger.debug(`>>> Entering decodePayload(payload=${payload})`);
+	logger.debug(`<<< Exiting decodePayload(payload=${payload})`);
     throw new Error(`Expected msgpack array frame, got ${typeof value}`);
   }
   const arity = value.length;
@@ -111,13 +122,16 @@ export function decodePayload(payload: Buffer): Frame {
 export function tryTakeFrame(buf: Buffer): { frame: Frame; rest: Buffer } | null {
   if (buf.length < 4) return null;
   const len = buf.readUInt32BE(0);
+logger.debug(`tryTakeFrame(buf=${buf}): len → ${len}`);
   if (len > MAX_FRAME_SIZE) {
+	logger.debug(`>>> Entering tryTakeFrame(buf=${buf})`);
     throw new RangeError(
       `Incoming frame length ${len} bytes exceeds MAX_FRAME_SIZE (${MAX_FRAME_SIZE})`,
     );
   }
   if (buf.length < 4 + len) return null;
   const payload = buf.subarray(4, 4 + len);
+logger.debug(`tryTakeFrame(buf=${buf}): payload → ${payload}`);
   const rest = buf.subarray(4 + len);
   return {
     frame: decodePayload(Buffer.from(payload)),
@@ -133,8 +147,10 @@ export class FrameReader {
     this.buf = this.buf.length === 0 ? chunk : Buffer.concat([this.buf, chunk]);
     const frames: Frame[] = [];
     while (true) {
+	logger.debug(`>>> Entering push(chunk=${chunk})`);
       const taken = tryTakeFrame(this.buf);
       if (!taken) break;
+	logger.debug(`push(chunk=${chunk}): taken → ${taken}`);
       frames.push(taken.frame);
       this.buf = taken.rest;
     }

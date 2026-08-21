@@ -27,6 +27,8 @@ from airflow.providers.slack.transfers.base_sql_to_slack import BaseSqlToSlackOp
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
@@ -101,15 +103,21 @@ class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
         self.kwargs = kwargs
 
     def _render_and_send_slack_message(self, context, df) -> None:
+        logger.debug(">>> Entering _render_and_send_slack_message(context=%s,df=%s)", context, df)
         # Put the dataframe into the context and render the JINJA template fields
         context[self.results_df_name] = df
         self.render_template_fields(context)
 
         slack_hook = self._get_slack_hook()
+        logger.debug("_render_and_send_slack_message(self=%s,context=%s,df=%s): slack_hook → %s", self, context, df, slack_hook)
         self.log.info("Sending slack message: %s", self.slack_message)
         slack_hook.send(text=self.slack_message, channel=self.slack_channel)
+        logger.debug("<<< Exiting _render_and_send_slack_message(context=%s,df=%s)", context, df)
 
     def _get_slack_hook(self) -> SlackWebhookHook:
+        logger.debug(">>> Entering _get_slack_hook()")
+        logger.debug("_get_slack_hook(self=%s): slack_webhook_conn_id → %s", self, slack_webhook_conn_id)
+        logger.debug("<<< Exiting _get_slack_hook()")
         return SlackWebhookHook(
             slack_webhook_conn_id=self.slack_webhook_conn_id,
             proxy=self.slack_proxy,
@@ -118,23 +126,28 @@ class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
         )
 
     def render_template_fields(self, context, jinja_env=None) -> None:
+        logger.debug(">>> Entering render_template_fields(context=%s,jinja_env=%s)", context, jinja_env)
         # If this is the first render of the template fields, exclude slack_message from rendering since
         # the SQL results haven't been retrieved yet.
         if self.times_rendered == 0:
             fields_to_render: Iterable[str] = (x for x in self.template_fields if x != "slack_message")
         else:
             fields_to_render = self.template_fields
+            logger.debug("render_template_fields(self=%s,context=%s,jinja_env=%s): fields_to_render → %s", self, context, jinja_env, fields_to_render)
 
         if not jinja_env:
             jinja_env = self.get_template_env()
+            logger.debug("render_template_fields(context=%s,jinja_env=%s): jinja_env → %s", context, jinja_env, jinja_env)
 
         # Add the tabulate library into the JINJA environment
         jinja_env.filters["tabulate"] = tabulate
 
         self._do_render_template_fields(self, fields_to_render, context, jinja_env, set())
         self.times_rendered += 1
+        logger.debug("<<< Exiting render_template_fields(context=%s,jinja_env=%s)", context, jinja_env)
 
     def execute(self, context: Context) -> None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         if not isinstance(self.sql, str):
             raise AirflowException("Expected 'sql' parameter should be a string.")
         if self.sql is None or self.sql.strip() == "":
@@ -145,4 +158,5 @@ class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
         df = self._get_query_results()
         self._render_and_send_slack_message(context, df)
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         self.log.debug("Finished sending SQL data to Slack")

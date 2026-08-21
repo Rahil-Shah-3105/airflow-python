@@ -51,6 +51,8 @@ if TYPE_CHECKING:
     VectorTypedDict = dict[str, Any]
 
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PineconeHook(BaseHook):
@@ -69,10 +71,12 @@ class PineconeHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "region": StringField(lazy_gettext("Pinecone Region"), widget=BS3TextFieldWidget(), default=None),
             "debug_curl": BooleanField(lazy_gettext("PINECONE_DEBUG_CURL"), default=False),
@@ -81,6 +85,7 @@ class PineconeHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["port", "schema"],
             "relabeling": {
@@ -89,6 +94,7 @@ class PineconeHook(BaseHook):
                 "password": "Pinecone API key",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self, conn_id: str = default_conn_name, environment: str | None = None, region: str | None = None
@@ -99,44 +105,63 @@ class PineconeHook(BaseHook):
 
     @property
     def api_key(self) -> str:
+        logger.debug(">>> Entering api_key()")
+        logger.warning("api_key(self=%s): key → %s", self, key)
         key = self.conn.password
+        logger.debug("api_key(): key → %s", key)
         if not key:
             raise LookupError("Pinecone API Key not found in connection")
+        logger.debug("<<< Exiting api_key()")
         return key
 
     @cached_property
     def environment(self) -> str:
+        logger.debug(">>> Entering environment()")
         if self._environment:
             return self._environment
         env = self.conn.login
+        logger.debug("environment(self=%s): env → %s", self, env)
         if not env:
             raise LookupError("Pinecone environment not found in connection")
+        logger.debug("<<< Exiting environment()")
         return env
 
     @cached_property
     def region(self) -> str:
+        logger.debug(">>> Entering region()")
         if self._region:
             return self._region
         region = self.conn.extra_dejson.get("region")
+        logger.debug("region(self=%s): region → %s", self, region)
         if not region:
             raise LookupError("Pinecone region not found in connection")
+        logger.debug("<<< Exiting region()")
         return region
 
     @cached_property
     def pinecone_client(self) -> Pinecone:
         """Pinecone object to interact with Pinecone."""
+        logger.debug(">>> Entering pinecone_client()")
         pinecone_host = self.conn.host
+        logger.debug("pinecone_client(self=%s): pinecone_host → %s", self, pinecone_host)
         extras = self.conn.extra_dejson
+        logger.debug("pinecone_client(self=%s): extras → %s", self, extras)
         enable_curl_debug = extras.get("debug_curl")
+        logger.debug("pinecone_client(self=%s): enable_curl_debug → %s", self, enable_curl_debug)
+        logger.debug("pinecone_client(): enable_curl_debug → %s", enable_curl_debug)
         if enable_curl_debug:
             os.environ["PINECONE_DEBUG_CURL"] = "true"
         # Note: `project_id` was a constructor kwarg of the legacy Pinecone
         # client; it has been removed in the v6+ SDK that this provider
         # depends on (`pinecone>=7.0.0`). Passing it — even as `None` —
         # raises `TypeError` from the new client's strict kwargs check.
+        logger.debug("pinecone_client(self=%s): source_tag → %s", self, source_tag)
+        logger.info("pinecone_client(self=%s): host → %s", self, host)
+        logger.debug("pinecone_client(self=%s): api_key → %s", self, api_key)
         # The connection-extras "project_id" field is therefore ignored;
         # it's still accepted on existing connections so the provider does
         # not break for users who saved one, but it has no effect.
+        logger.debug("<<< Exiting pinecone_client()")
         return Pinecone(
             api_key=self.api_key,
             host=pinecone_host,
@@ -145,17 +170,24 @@ class PineconeHook(BaseHook):
 
     @cached_property
     def conn(self) -> Connection:
+        logger.debug(">>> Entering conn()")
+        logger.debug("<<< Exiting conn()")
         return self.get_connection(self.conn_id)  # type: ignore[return-value]
 
     def test_connection(self) -> tuple[bool, str]:
+        logger.debug(">>> Entering test_connection()")
         try:
             self.pinecone_client.list_indexes()
             return True, "Connection established"
         except Exception as e:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)
 
     def list_indexes(self) -> Any:
         """Retrieve a list of all indexes in your project."""
+        logger.debug(">>> Entering list_indexes()")
+        logger.debug("<<< Exiting list_indexes()")
         return self.pinecone_client.list_indexes()
 
     def upsert(
@@ -241,6 +273,8 @@ class PineconeHook(BaseHook):
         :param cloud: The cloud provider.
         :param region: The region to use when creating the index.
         """
+        logger.debug(">>> Entering get_serverless_spec_obj(cloud=%s,region=%s)", cloud, region)
+        logger.debug("<<< Exiting get_serverless_spec_obj(cloud=%s,region=%s)", cloud, region)
         return ServerlessSpec(cloud=cloud, region=region or self.region)
 
     def create_index(
@@ -275,6 +309,8 @@ class PineconeHook(BaseHook):
 
         :param index_name: The name of the index to describe.
         """
+        logger.debug(">>> Entering describe_index(index_name=%s)", index_name)
+        logger.debug("<<< Exiting describe_index(index_name=%s)", index_name)
         return self.pinecone_client.describe_index(name=index_name)
 
     def delete_index(self, index_name: str, timeout: int | None = None) -> None:
@@ -284,7 +320,9 @@ class PineconeHook(BaseHook):
         :param index_name: the name of the index.
         :param timeout: Timeout for wait until index gets ready.
         """
+        logger.debug(">>> Entering delete_index(index_name=%s,timeout=%s)", index_name, timeout)
         self.pinecone_client.delete_index(name=index_name, timeout=timeout)
+        logger.debug("<<< Exiting delete_index(index_name=%s,timeout=%s)", index_name, timeout)
 
     def configure_index(
         self, index_name: str, replicas: int | None = None, pod_type: str | None = ""
@@ -305,7 +343,9 @@ class PineconeHook(BaseHook):
         :param collection_name: The name of the collection to create.
         :param index_name: The name of the source index.
         """
+        logger.debug(">>> Entering create_collection(collection_name=%s,index_name=%s)", collection_name, index_name)
         self.pinecone_client.create_collection(name=collection_name, source=index_name)
+        logger.debug("<<< Exiting create_collection(collection_name=%s,index_name=%s)", collection_name, index_name)
 
     def delete_collection(self, collection_name: str) -> None:
         """
@@ -313,7 +353,9 @@ class PineconeHook(BaseHook):
 
         :param collection_name: The name of the collection to delete.
         """
+        logger.debug(">>> Entering delete_collection(collection_name=%s)", collection_name)
         self.pinecone_client.delete_collection(collection_name)
+        logger.debug("<<< Exiting delete_collection(collection_name=%s)", collection_name)
 
     def describe_collection(self, collection_name: str) -> Any:
         """
@@ -321,10 +363,14 @@ class PineconeHook(BaseHook):
 
         :param collection_name: The name of the collection to describe.
         """
+        logger.debug(">>> Entering describe_collection(collection_name=%s)", collection_name)
+        logger.debug("<<< Exiting describe_collection(collection_name=%s)", collection_name)
         return self.pinecone_client.describe_collection(collection_name)
 
     def list_collections(self) -> Any:
         """Retrieve a list of all collections in the current project."""
+        logger.debug(">>> Entering list_collections()")
+        logger.debug("<<< Exiting list_collections()")
         return self.pinecone_client.list_collections()
 
     def query_vector(
@@ -382,9 +428,13 @@ class PineconeHook(BaseHook):
     @staticmethod
     def _chunks(iterable: list[Any], batch_size: int = 100) -> Any:
         """Break an iterable into chunks of size batch_size."""
+        logger.debug(">>> Entering _chunks(iterable=%s,batch_size=%s)", iterable, batch_size)
         it = iter(iterable)
+        logger.debug("_chunks(iterable=%s,batch_size=%s): it → %s", iterable, batch_size, it)
         chunk = tuple(itertools.islice(it, batch_size))
+        logger.debug("_chunks(iterable=%s,batch_size=%s): chunk → %s", iterable, batch_size, chunk)
         while chunk:
+            logger.debug("<<< Exiting _chunks(iterable=%s,batch_size=%s)", iterable, batch_size)
             yield chunk
             chunk = tuple(itertools.islice(it, batch_size))
 

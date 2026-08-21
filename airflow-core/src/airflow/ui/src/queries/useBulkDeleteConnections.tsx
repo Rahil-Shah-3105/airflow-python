@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,11 +30,14 @@ type Props = {
 };
 
 export const useBulkDeleteConnections = ({ clearSelections, onSuccessConfirm }: Props) => {
+logger.debug(`>>> Entering useBulkDeleteConnections(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm})`);
   const queryClient = useQueryClient();
   const [error, setError] = useState<unknown>(undefined);
+logger.debug(`useBulkDeleteConnections(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
   const { t: translate } = useTranslation(["common", "admin"]);
 
   const onSuccess = async (responseData: { delete?: { errors: Array<unknown>; success: Array<string> } }) => {
+	logger.debug(`>>> Entering onSuccess(responseData=${responseData})`);
     await queryClient.invalidateQueries({
       queryKey: [useConnectionServiceGetConnectionsKey],
     });
@@ -61,12 +65,15 @@ export const useBulkDeleteConnections = ({ clearSelections, onSuccessConfirm }: 
         });
         clearSelections();
         onSuccessConfirm();
+		logger.debug(`<<< Exiting onSuccess(responseData=${responseData})`);
       }
     }
   };
 
   const onError = (_error: unknown) => {
+	logger.debug(`>>> Entering onError(_error=${_error})`);
     setError(_error);
+	logger.debug(`<<< Exiting onError(_error=${_error})`);
   };
 
   const { isPending, mutate } = useConnectionServiceBulkConnections({
@@ -74,5 +81,6 @@ export const useBulkDeleteConnections = ({ clearSelections, onSuccessConfirm }: 
     onSuccess,
   });
 
+logger.debug(`<<< Exiting useBulkDeleteConnections(clearSelections=${clearSelections},onSuccessConfirm=${onSuccessConfirm})`);
   return { error, isPending, mutate };
 };

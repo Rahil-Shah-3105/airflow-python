@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -20,6 +21,7 @@
 // Copy Button - Progressive Enhancement
 // Adds copy buttons to elements with data-copy-target attribute
 (function() {
+logger.debug('>>> Entering function()');
   // Only add copy buttons if Clipboard API is available
   if (!navigator.clipboard) return;
 
@@ -32,9 +34,12 @@
 
     const copyButton = document.createElement('button');
     copyButton.className = 'copy';
+	logger.debug(`function(): copyButton.className → ${copyButton.className}`);
     copyButton.title = 'Copy';
+	logger.debug(`function(): copyButton.title → ${copyButton.title}`);
     copyButton.setAttribute('aria-label', 'Copy to clipboard');
     copyButton.innerHTML = '<svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>';
+	logger.debug(`function(): copyButton.innerHTML → ${copyButton.innerHTML}`);
 
     copyButton.addEventListener('click', async () => {
       const textToCopy = targetElement.textContent || '';
@@ -55,4 +60,5 @@
 
     container.appendChild(copyButton);
   });
+logger.debug('<<< Exiting function()');
 })();

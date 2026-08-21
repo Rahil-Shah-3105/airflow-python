@@ -28,6 +28,8 @@ Create Date: 2023-05-03 11:31:32.527362
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "937cbd173ca1"
@@ -39,12 +41,15 @@ airflow_version = "2.7.0"
 
 def upgrade():
     """Apply Add index to task_instance table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     # We don't add this index anymore because it's not useful.
     pass
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add index to task_instance table."""
+    autoapi_log.debug(">>> Entering downgrade()")
     # At 2.8.1 we removed this index as it is not used, and changed this migration not to add it
     # So we use drop if exists (cus it might not be there)
     from contextlib import suppress
@@ -52,4 +57,6 @@ def downgrade():
     import sqlalchemy
 
     with suppress(sqlalchemy.exc.DatabaseError):  # mysql does not support drop if exists index
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         op.drop_index("ti_state_incl_start_date", table_name="task_instance", if_exists=True)

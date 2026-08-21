@@ -38,6 +38,8 @@ else:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
@@ -80,12 +82,17 @@ class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
     @property
     def xcom_push(self) -> bool:
         """Compatibility property for BaseDecorator that expects xcom_push attribute."""
+        log.debug(">>> Entering xcom_push()")
+        log.debug("<<< Exiting xcom_push()")
         return self.do_xcom_push
 
+    log.debug(">>> Entering xcom_push(value=%s)", value)
+    log.debug("<<< Exiting xcom_push(value=%s)", value)
     @xcom_push.setter
     def xcom_push(self, value: bool) -> None:
         """Compatibility setter for BaseDecorator that expects xcom_push attribute."""
         self.do_xcom_push = value
+        log.debug("xcom_push(self=%s,value=%s): self.do_xcom_push → %s", self, value, self.do_xcom_push)
 
     def execute(self, context: Context) -> Any:
         """
@@ -94,11 +101,15 @@ class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
         :param context: Airflow context.
         :return: Any
         """
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): kwargs → %s", context, kwargs)
+        log.debug("execute(self=%s,context=%s): kwargs → %s", self, context, kwargs)
         context_merge(context, self.op_kwargs)
         kwargs = determine_kwargs(self.python_callable, self.op_args, context)
 
         # Set the queries using the Python callable
         result = self.python_callable(*self.op_args, **kwargs)
+        log.debug("execute(context=%s): result → %s", context, result)
 
         # Only non-empty strings and non-empty lists of non-empty strings are acceptable return types
         if (
@@ -116,9 +127,11 @@ class _AnalyticsDecoratedOperator(DecoratedOperator, AnalyticsOperator):
 
         # AnalyticsOperator expects queries as a list of strings
         self.queries = [result] if isinstance(result, str) else result
+        log.debug("execute(context=%s): self.queries → %s", context, self.queries)
 
         self.render_template_fields(context)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
         return AnalyticsOperator.execute(self, context)
 
 
@@ -130,6 +143,8 @@ def analytics_task(python_callable=None, **kwargs) -> TaskDecorator:
 
     :meta private:
     """
+    log.debug(">>> Entering analytics_task(python_callable=%s)", python_callable)
+    log.debug("analytics_task(python_callable=%s): decorated_operator_class → %s", python_callable, decorated_operator_class)
     return task_decorator_factory(
         python_callable=python_callable,
         decorated_operator_class=_AnalyticsDecoratedOperator,

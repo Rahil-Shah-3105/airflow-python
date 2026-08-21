@@ -28,6 +28,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { useRerunWithLatestVersion } from "src/components/Clear/useRerunWithLatestVersion";
 import { Checkbox, Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useClearTaskInstances } from "src/queries/useClearTaskInstances";
 import { useClearTaskInstancesDryRun } from "src/queries/useClearTaskInstancesDryRun";
 import { isStatePending, useAutoRefresh } from "src/utils";
@@ -41,6 +42,7 @@ type Props = {
 };
 
 export const ClearGroupTaskInstanceDialog = ({ onClose, open, taskInstance }: Props) => {
+logger.debug(`>>> Entering ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance})`);
   const { t: translate } = useTranslation();
   const { dagId = "", runId = "" } = useParams();
   const groupId = taskInstance.task_id;
@@ -54,10 +56,15 @@ export const ClearGroupTaskInstanceDialog = ({ onClose, open, taskInstance }: Pr
   const [selectedOptions, setSelectedOptions] = useState<Array<string>>(["downstream"]);
 
   const onlyFailed = selectedOptions.includes("onlyFailed");
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): onlyFailed → ${onlyFailed}`);
   const past = selectedOptions.includes("past");
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): past → ${past}`);
   const future = selectedOptions.includes("future");
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): future → ${future}`);
   const upstream = selectedOptions.includes("upstream");
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): upstream → ${upstream}`);
   const downstream = selectedOptions.includes("downstream");
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): downstream → ${downstream}`);
   const [note, setNote] = useState<string | null>(null);
 
   const { data: dagDetails } = useDagServiceGetDagDetails({
@@ -86,6 +93,7 @@ export const ClearGroupTaskInstanceDialog = ({ onClose, open, taskInstance }: Pr
     useLatestBundleVersionAsFallback: true,
   });
 
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): groupTaskIds → ${groupTaskIds}`);
   // dagVersionsDiffer becomes the fallback so the historical "auto-check when versions
   // differ" heuristic still applies when neither DAG-level nor global config is set.
   const { setValue: setRunOnLatestVersion, value: runOnLatestVersion } = useRerunWithLatestVersion({
@@ -121,7 +129,9 @@ export const ClearGroupTaskInstanceDialog = ({ onClose, open, taskInstance }: Pr
     task_instances: [],
     total_entries: 0,
   };
+logger.debug(`ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance}): refetchInterval → ${refetchInterval}`);
 
+logger.debug(`<<< Exiting ClearGroupTaskInstanceDialog(onClose=${onClose},open=${open},taskInstance=${taskInstance})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={open}>
       <Dialog.Content backdrop>

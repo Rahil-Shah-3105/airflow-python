@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import AsyncRetry, Retry
     from google.cloud.aiplatform_v1.services.job_service.pagers import ListBatchPredictionJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class BatchPredictionJobHook(GoogleBaseHook, OperationHelper):
@@ -72,15 +73,25 @@ class BatchPredictionJobHook(GoogleBaseHook, OperationHelper):
             ),
         )
 
+    log.debug(">>> Entering get_job_service_client(region=%s)", region)
+    log.debug("get_job_service_client(region=%s): sync_hook → %s", region, sync_hook)
+    log.debug("get_job_service_client(self=%s,region=%s): sync_hook → %s", self, region, sync_hook)
+    log.debug("get_job_service_client(self=%s,region=%s): client_info → %s", self, region, client_info)
+    log.debug("<<< Exiting get_job_service_client(region=%s)", region)
+    log.debug("get_job_service_client(self=%s,region=%s): credentials → %s", self, region, credentials)
     @staticmethod
     def extract_batch_prediction_job_id(obj: dict) -> str:
         """Return unique id of the batch_prediction_job."""
+        log.debug(">>> Entering extract_batch_prediction_job_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_batch_prediction_job_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
     def cancel_batch_prediction_job(self) -> None:
         """Cancel BatchPredictionJob."""
+        log.debug(">>> Entering cancel_batch_prediction_job()")
         if self._batch_prediction_job:
             self._batch_prediction_job.cancel()
+            log.debug("<<< Exiting cancel_batch_prediction_job()")
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_batch_prediction_job(
@@ -531,6 +542,7 @@ class BatchPredictionJobAsyncHook(GoogleBaseAsyncHook):
 
     async def get_job_service_client(self, region: str | None = None) -> JobServiceAsyncClient:
         """Return JobServiceAsyncClient object."""
+        log.debug(">>> Entering get_job_service_client(region=%s)", region)
         sync_hook = await self.get_sync_hook()
 
         return JobServiceAsyncClient(

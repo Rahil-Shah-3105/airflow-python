@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     import jinja2
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GenericTransfer(BaseOperator):
@@ -118,22 +120,34 @@ class GenericTransfer(BaseOperator):
         :param hook_params: hook parameters
         :return: DbApiHook for this connection
         """
+        log.debug(">>> Entering get_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         connection = BaseHook.get_connection(conn_id)
+        log.debug("get_hook(cls=%s,conn_id=%s,hook_params=%s): connection → %s", cls, conn_id, hook_params, connection)
+        log.debug("get_hook(conn_id=%s,hook_params=%s): connection → %s", conn_id, hook_params, connection)
         hook = connection.get_hook(hook_params=hook_params)
+        log.debug("get_hook(cls=%s,conn_id=%s,hook_params=%s): hook → %s", cls, conn_id, hook_params, hook)
+        log.debug("get_hook(conn_id=%s,hook_params=%s): hook → %s", conn_id, hook_params, hook)
         if not isinstance(hook, DbApiHook):
             raise RuntimeError(f"Hook for connection {conn_id!r} must be of type {DbApiHook.__name__}")
+        log.debug("<<< Exiting get_hook(conn_id=%s,hook_params=%s)", conn_id, hook_params)
         return hook
 
     @cached_property
     def source_hook(self) -> DbApiHook:
+        log.debug(">>> Entering source_hook()")
+        log.debug("<<< Exiting source_hook()")
         return self.get_hook(conn_id=self.source_conn_id, hook_params=self.source_hook_params)
 
     @cached_property
     def destination_hook(self) -> DbApiHook:
+        log.debug(">>> Entering destination_hook()")
+        log.debug("<<< Exiting destination_hook()")
         return self.get_hook(conn_id=self.destination_conn_id, hook_params=self.destination_hook_params)
 
     def get_paginated_sql(self, offset: int) -> str:
         """Format the paginated SQL statement using the current format."""
+        log.debug(">>> Entering get_paginated_sql(offset=%s)", offset)
+        log.debug("<<< Exiting get_paginated_sql(offset=%s)", offset)
         return self.paginated_sql_statement_clause.format(self.sql, self.page_size, offset)
 
     def render_template_fields(
@@ -151,15 +165,24 @@ class GenericTransfer(BaseOperator):
             self.insert_args["commit_every"] = int(commit_every)
 
     def _insert_rows(self, rows: list[Any], context: Context):
+        log.debug(">>> Entering _insert_rows(rows=%s,context=%s)", rows, context)
         if self._rows_processor:
             rows = self._rows_processor(rows, **context)
+            log.debug("_insert_rows(rows=%s,context=%s): rows → %s", rows, context, rows)
 
         self.destination_hook.insert_rows(table=self.destination_table, rows=rows, **self.insert_args)
+        log.debug("<<< Exiting _insert_rows(rows=%s,context=%s)", rows, context)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.preoperator:
             self.log.info("Running preoperator")
             self.log.info(self.preoperator)
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+            log.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
+            log.debug("execute(self=%s,context=%s): hook_params → %s", self, context, hook_params)
+            log.debug("execute(self=%s,context=%s): conn_id → %s", self, context, conn_id)
+            log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
             self.destination_hook.run(self.preoperator)
 
         if self.page_size and isinstance(self.sql, str):
@@ -174,8 +197,10 @@ class GenericTransfer(BaseOperator):
                 )
             else:
                 offset = 0
+                log.debug("execute(self=%s,context=%s): offset → %s", self, context, offset)
                 while True:
                     paginated_sql = self.get_paginated_sql(offset)
+                    log.debug("execute(self=%s,context=%s): paginated_sql → %s", self, context, paginated_sql)
                     self.log.info("Executing: \n %s", paginated_sql)
                     if rows := self.source_hook.get_records(paginated_sql):
                         self._insert_rows(rows=rows, context=context)
@@ -192,13 +217,16 @@ class GenericTransfer(BaseOperator):
         else:
             if isinstance(self.sql, str):
                 self.sql = [self.sql]
+                log.debug("execute(self=%s,context=%s): self.sql → %s", self, context, self.sql)
 
             self.log.info("Extracting data from %s", self.source_conn_id)
             for sql in self.sql:
                 self.log.info("Executing: \n %s", sql)
 
                 rows = self.source_hook.get_records(sql)
+                log.debug("execute(self=%s,context=%s): rows → %s", self, context, rows)
                 self._insert_rows(rows=rows, context=context)
+                log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(
         self,

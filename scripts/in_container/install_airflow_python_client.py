@@ -21,12 +21,16 @@ from __future__ import annotations
 import sys
 
 from in_container_utils import AIRFLOW_DIST_PATH, click, console, run_command
+import logging
+logger = logging.getLogger(__name__)
 
 ALLOWED_DISTRIBUTION_FORMAT = ["wheel", "sdist", "both"]
 
 
 def find_airflow_python_client(extension: str):
+    logger.debug(">>> Entering find_airflow_python_client(extension=%s)", extension)
     packages = [f.as_posix() for f in AIRFLOW_DIST_PATH.glob(f"apache_airflow_client-[0-9]*.{extension}")]
+    logger.debug("find_airflow_python_client(extension=%s): packages → %s", extension, packages)
     if len(packages) > 1:
         console.print(f"\n[red]Found multiple airflow client packages: {packages}\n")
         sys.exit(1)
@@ -37,6 +41,7 @@ def find_airflow_python_client(extension: str):
         console.print(f"\n[bright_blue]Found airflow client package: {packages[0]}\n")
     else:
         console.print("\n[yellow]No airflow client package found.\n")
+    logger.debug("<<< Exiting find_airflow_python_client(extension=%s)", extension)
     return packages[0]
 
 

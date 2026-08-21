@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.hooks.compute import AzureComputeHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BaseAzureVirtualMachineOperator(BaseOperator):
@@ -60,6 +62,8 @@ class BaseAzureVirtualMachineOperator(BaseOperator):
 
     @cached_property
     def hook(self) -> AzureComputeHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return AzureComputeHook(azure_conn_id=self.azure_conn_id)
 
     @abstractmethod
@@ -88,6 +92,10 @@ class AzureVirtualMachineStartOperator(BaseAzureVirtualMachineOperator):
         )
         self.log.info("VM %s started successfully.", self.vm_name)
 
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): resource_group_name → %s", self, context, resource_group_name)
+        logger.debug("execute(self=%s,context=%s): wait_for_completion → %s", self, context, wait_for_completion)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
 class AzureVirtualMachineStopOperator(BaseAzureVirtualMachineOperator):
     """
@@ -111,6 +119,7 @@ class AzureVirtualMachineStopOperator(BaseAzureVirtualMachineOperator):
             vm_name=self.vm_name,
             wait_for_completion=self.wait_for_completion,
         )
+        logger.debug("execute(self=%s,context=%s): vm_name → %s", self, context, vm_name)
         self.log.info("VM %s stopped (deallocated) successfully.", self.vm_name)
 
 

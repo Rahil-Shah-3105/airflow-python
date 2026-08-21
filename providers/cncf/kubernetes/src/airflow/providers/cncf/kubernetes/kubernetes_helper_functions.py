@@ -64,8 +64,10 @@ TRANSIENT_STATUS_CODES = {409, 429, 500, 502, 503, 504}
 
 def _should_retry_api(exc: BaseException) -> bool:
     """Retry on selected ApiException status codes, plus plain HTTP/timeout errors."""
+    log.debug(">>> Entering _should_retry_api(exc=%s)", exc)
     if isinstance(exc, (SyncApiException, AsyncApiException)):
         return exc.status in TRANSIENT_STATUS_CODES
+    log.debug("<<< Exiting _should_retry_api(exc=%s)", exc)
     return isinstance(exc, (HTTPError, KubernetesApiException))
 
 
@@ -73,15 +75,22 @@ class WaitRetryAfterOrExponential(tenacity.wait.wait_base):
     """Wait strategy that honors Retry-After header on 429, else falls back to exponential backoff."""
 
     def __call__(self, retry_state):
+        log.debug(">>> Entering __call__(retry_state=%s)", retry_state)
+        log.debug("__call__(self=%s,retry_state=%s): retry_after → %s", self, retry_state, retry_after)
+        log.debug("__call__(retry_state=%s): retry_after → %s", retry_state, retry_after)
         exc = retry_state.outcome.exception() if retry_state.outcome else None
+        log.debug("__call__(retry_state=%s): exc → %s", retry_state, exc)
+        log.debug("__call__(self=%s,retry_state=%s): exc → %s", self, retry_state, exc)
         if isinstance(exc, (SyncApiException, AsyncApiException)) and exc.status == 429:
             retry_after = (exc.headers or {}).get("Retry-After")
             if retry_after:
                 try:
                     return float(int(retry_after))
                 except ValueError:
+                    log.error("Exception in __call__(retry_state=%s)", retry_state, exc_info=True)
                     pass
         # Inline exponential fallback
+        log.debug("<<< Exiting __call__(retry_state=%s)", retry_state)
         return _default_wait(retry_state)
 
 
@@ -92,6 +101,13 @@ def generic_api_retry(func):
     - Retries only transient ApiException status codes.
     - Honors Retry-After on 429.
     """
+    log.debug(">>> Entering generic_api_retry(func=%s)", func)
+    log.debug("generic_api_retry(func=%s): reraise → %s", func, reraise)
+    log.debug("generic_api_retry(func=%s): before_sleep → %s", func, before_sleep)
+    log.debug("generic_api_retry(func=%s): wait → %s", func, wait)
+    log.debug("generic_api_retry(func=%s): retry → %s", func, retry)
+    log.debug("generic_api_retry(func=%s): stop → %s", func, stop)
+    log.debug("<<< Exiting generic_api_retry(func=%s)", func)
     return tenacity.retry(
         stop=tenacity.stop_after_attempt(API_RETRIES),
         wait=WaitRetryAfterOrExponential(),
@@ -107,6 +123,8 @@ def rand_str(num):
 
     :meta private:
     """
+    log.debug(">>> Entering rand_str(num=%s)", num)
+    log.debug("<<< Exiting rand_str(num=%s)", num)
     return "".join(secrets.choice(alphanum_lower) for _ in range(num))
 
 
@@ -119,7 +137,10 @@ def add_unique_suffix(*, name: str, rand_len: int = 8, max_len: int = POD_NAME_M
     :param max_len: maximum length of the pod name
     :meta private:
     """
+    log.debug(">>> Entering add_unique_suffix(name=%s,rand_len=%s,max_len=%s)", name, rand_len, max_len)
     suffix = "-" + rand_str(rand_len)
+    log.debug("add_unique_suffix(name=%s,rand_len=%s,max_len=%s): suffix → %s", name, rand_len, max_len, suffix)
+    log.debug("<<< Exiting add_unique_suffix(name=%s,rand_len=%s,max_len=%s)", name, rand_len, max_len)
     return name[: max_len - len(suffix)].strip("-.") + suffix
 
 
@@ -156,12 +177,18 @@ def create_unique_id(
 
 def annotations_to_key(annotations: dict[str, str]) -> TaskInstanceKey:
     """Build a TaskInstanceKey based on pod annotations."""
+    log.debug(">>> Entering annotations_to_key(annotations=%s)", annotations)
     log.debug("Creating task key for annotations %s", annotations)
     dag_id = annotations["dag_id"]
+    log.debug("annotations_to_key(annotations=%s): dag_id → %s", annotations, dag_id)
     task_id = annotations["task_id"]
+    log.debug("annotations_to_key(annotations=%s): task_id → %s", annotations, task_id)
     try_number = int(annotations["try_number"])
+    log.debug("annotations_to_key(annotations=%s): try_number → %s", annotations, try_number)
     annotation_run_id = annotations.get("run_id")
+    log.debug("annotations_to_key(annotations=%s): annotation_run_id → %s", annotations, annotation_run_id)
     map_index = int(annotations.get("map_index", -1))
+    log.debug("annotations_to_key(annotations=%s): map_index → %s", annotations, map_index)
 
     # Compat: Look up the run_id from the TI table!
     from airflow.models.dagrun import DagRun
@@ -170,13 +197,18 @@ def annotations_to_key(annotations: dict[str, str]) -> TaskInstanceKey:
     from airflow.settings import Session
 
     logical_date_key = get_logical_date_key()
+    log.debug("annotations_to_key(annotations=%s): logical_date_key → %s", annotations, logical_date_key)
 
     if not annotation_run_id and logical_date_key in annotations:
         logical_date = pendulum.parse(annotations[logical_date_key])
+        log.debug("annotations_to_key(annotations=%s): logical_date → %s", annotations, logical_date)
         # Do _not_ use create-session, we don't want to expunge
         if Session is None:
             raise RuntimeError("Session not configured. Call configure_orm() first.")
+            log.debug("annotations_to_key(annotations=%s): run_id → %s", annotations, run_id)
+            log.debug("annotations_to_key(annotations=%s): task_instance_run_id → %s", annotations, task_instance_run_id)
         session = Session()
+        log.debug("annotations_to_key(annotations=%s): session → %s", annotations, session)
 
         task_instance_run_id = session.scalar(
             select(TaskInstance.run_id)
@@ -190,6 +222,7 @@ def annotations_to_key(annotations: dict[str, str]) -> TaskInstanceKey:
     else:
         task_instance_run_id = annotation_run_id
 
+        log.debug("<<< Exiting annotations_to_key(annotations=%s)", annotations)
     return TaskInstanceKey(
         dag_id=dag_id,
         task_id=task_id,
@@ -201,12 +234,16 @@ def annotations_to_key(annotations: dict[str, str]) -> TaskInstanceKey:
 
 @cache
 def get_logs_task_metadata() -> bool:
+    log.debug(">>> Entering get_logs_task_metadata()")
+    log.debug("<<< Exiting get_logs_task_metadata()")
     return conf.getboolean("kubernetes_executor", "logs_task_metadata")
 
 
 def annotations_for_logging_task_metadata(annotation_set):
+    log.debug(">>> Entering annotations_for_logging_task_metadata(annotation_set=%s)", annotation_set)
     if get_logs_task_metadata():
         annotations_for_logging = annotation_set
     else:
         annotations_for_logging = "<omitted>"
+    log.debug("<<< Exiting annotations_for_logging_task_metadata(annotation_set=%s)", annotation_set)
     return annotations_for_logging

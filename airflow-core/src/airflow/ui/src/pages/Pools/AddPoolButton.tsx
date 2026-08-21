@@ -24,8 +24,10 @@ import { Dialog, Toaster } from "src/components/ui";
 import { useAddPool } from "src/queries/useAddPool";
 
 import PoolForm, { type PoolBody } from "./PoolForm";
+const logger = console;
 
 const AddPoolButton = () => {
+logger.debug('>>> Entering AddPoolButton()');
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { addPool, error, isPending, setError } = useAddPool({
@@ -41,10 +43,13 @@ const AddPoolButton = () => {
   };
 
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setError(undefined);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug('<<< Exiting AddPoolButton()');
   return (
     <>
       <Toaster />

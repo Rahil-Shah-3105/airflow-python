@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from airflow.models import BaseOperator
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 BASE_AWS_CONSOLE_LINK = "https://console.{aws_domain}"
@@ -40,6 +42,7 @@ class BaseAwsLink(BaseOperatorLink):
 
     @staticmethod
     def get_aws_domain(aws_partition) -> str | None:
+        log.debug(">>> Entering get_aws_domain(aws_partition=%s)", aws_partition)
         if aws_partition == "aws":
             return "aws.amazon.com"
         if aws_partition == "aws-cn":
@@ -47,6 +50,7 @@ class BaseAwsLink(BaseOperatorLink):
         if aws_partition == "aws-us-gov":
             return "amazonaws-us-gov.com"
 
+        log.debug("<<< Exiting get_aws_domain(aws_partition=%s)", aws_partition)
         return None
 
     def format_link(self, **kwargs) -> str:
@@ -56,9 +60,12 @@ class BaseAwsLink(BaseOperatorLink):
         Some AWS Service Link should require additional escaping
         in this case this method should be overridden.
         """
+        log.debug(">>> Entering format_link()")
         try:
             return self.format_str.format(**kwargs)
         except KeyError:
+            log.error("Exception in format_link()", exc_info=True)
+            log.debug("<<< Exiting format_link()")
             return ""
 
     @return_on_error("")

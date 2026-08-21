@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a4c2d171ae18"
@@ -40,11 +42,17 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add dag_result to XComModel."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("xcom", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("dag_result", sa.Boolean, nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove dag_result from XComModel."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("xcom", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("dag_result")

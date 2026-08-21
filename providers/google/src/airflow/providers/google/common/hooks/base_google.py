@@ -90,12 +90,14 @@ def is_soft_quota_exception(exception: Exception):
     * Google Natural Language
     * Google Video Intelligence
     """
+    log.debug(">>> Entering is_soft_quota_exception(exception=%s)", exception)
     if isinstance(exception, Forbidden):
         return any(reason in error.details() for reason in INVALID_REASONS for error in exception.errors)
 
     if isinstance(exception, (ResourceExhausted, TooManyRequests)):
         return any(key in error.details() for key in INVALID_KEYS for error in exception.errors)
 
+    log.debug("<<< Exiting is_soft_quota_exception(exception=%s)", exception)
     return False
 
 
@@ -107,8 +109,10 @@ def is_operation_in_progress_exception(exception: Exception) -> bool:
 
     * Google Cloud SQL
     """
+    log.debug(">>> Entering is_operation_in_progress_exception(exception=%s)", exception)
     if isinstance(exception, HttpError):
         return exception.resp.status == 429 or exception.resp.status == 409
+    log.debug("<<< Exiting is_operation_in_progress_exception(exception=%s)", exception)
     return False
 
 
@@ -120,8 +124,10 @@ def is_refresh_credentials_exception(exception: Exception) -> bool:
 
     * Google BigQuery
     """
+    log.debug(">>> Entering is_refresh_credentials_exception(exception=%s)", exception)
     if isinstance(exception, RefreshError):
         return "Unable to acquire impersonated credentials" in str(exception)
+    log.debug("<<< Exiting is_refresh_credentials_exception(exception=%s)", exception)
     return False
 
 
@@ -142,6 +148,8 @@ def is_valid_gcp_project_id(project_id: str) -> bool:
     :param project_id: The project ID string to validate.
     :return: True if the project ID is valid, False otherwise.
     """
+    log.debug(">>> Entering is_valid_gcp_project_id(project_id=%s)", project_id)
+    log.debug("<<< Exiting is_valid_gcp_project_id(project_id=%s)", project_id)
     return bool(_GCP_PROJECT_ID_PATTERN.match(project_id))
 
 
@@ -181,6 +189,7 @@ _UNSET = object()
 
 def get_field(extras: dict, field_name: str) -> str | None:
     """Get field from extra, first checking short name, then for backcompat we check for prefixed name."""
+    log.debug(">>> Entering get_field(extras=%s,field_name=%s)", extras, field_name)
     if field_name.startswith("extra__"):
         raise ValueError(
             f"Got prefixed name {field_name}; please remove the 'extra__google_cloud_platform__' prefix "
@@ -188,9 +197,12 @@ def get_field(extras: dict, field_name: str) -> str | None:
         )
     if field_name in extras:
         value = extras[field_name]
+        log.debug("get_field(extras=%s,field_name=%s): value → %s", extras, field_name, value)
         return None if value == "" else value
     prefixed_name = f"extra__google_cloud_platform__{field_name}"
+    log.debug("get_field(extras=%s,field_name=%s): prefixed_name → %s", extras, field_name, prefixed_name)
     value = extras.get(prefixed_name)
+    log.debug("<<< Exiting get_field(extras=%s,field_name=%s)", extras, field_name)
     return None if value == "" else value
 
 
@@ -242,11 +254,16 @@ class GoogleBaseHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        log.debug(">>> Entering get_connection_form_widgets()")
+        log.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
+        log.debug("get_connection_form_widgets(cls=%s): default → %s", cls, default)
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, IntegerField, PasswordField, StringField
         from wtforms.validators import NumberRange
+        log.debug("get_connection_form_widgets(cls=%s): validators → %s", cls, validators)
 
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "project": StringField(lazy_gettext("Project Id"), widget=BS3TextFieldWidget()),
             "key_path": StringField(lazy_gettext("Keyfile Path"), widget=BS3TextFieldWidget()),
@@ -293,10 +310,12 @@ class GoogleBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self,
@@ -329,6 +348,7 @@ class GoogleBaseHook(BaseHook):
 
     def get_credentials_and_project_id(self) -> tuple[Credentials, str | None]:
         """Return the Credentials object for Google API and the associated project_id."""
+        log.debug(">>> Entering get_credentials_and_project_id()")
         if self._cached_credentials is not None:
             return self._cached_credentials, self._cached_project_id
 
@@ -339,9 +359,11 @@ class GoogleBaseHook(BaseHook):
             if keyfile_dict:
                 if isinstance(keyfile_dict, dict):
                     keyfile_dict_json = keyfile_dict
+                    log.debug("get_credentials_and_project_id(self=%s): keyfile_dict_json → %s", self, keyfile_dict_json)
                 else:
                     keyfile_dict_json = json.loads(keyfile_dict)
         except json.decoder.JSONDecodeError:
+            log.error("Exception in get_credentials_and_project_id()", exc_info=True)
             raise AirflowException("Invalid key JSON.")
 
         key_secret_name: str | None = self._get_field("key_secret_name", None)
@@ -354,12 +376,23 @@ class GoogleBaseHook(BaseHook):
             if isinstance(self.impersonation_chain, str) and "," in self.impersonation_chain:
                 self.impersonation_chain = [s.strip() for s in self.impersonation_chain.split(",")]
 
+                log.debug("get_credentials_and_project_id(self=%s): idp_extra_params_dict → %s", self, idp_extra_params_dict)
+                log.debug("get_credentials_and_project_id(self=%s): client_secret → %s", self, client_secret)
+                log.debug("get_credentials_and_project_id(self=%s): is_anonymous → %s", self, is_anonymous)
+                log.debug("get_credentials_and_project_id(self=%s): client_id → %s", self, client_id)
+                log.debug("get_credentials_and_project_id(self=%s): idp_issuer_url → %s", self, idp_issuer_url)
         target_principal, delegates = _get_target_principal_and_delegates(self.impersonation_chain)
         is_anonymous = self._get_field("is_anonymous")
 
         idp_issuer_url: str | None = self._get_field("idp_issuer_url", None)
         client_id: str | None = self._get_field("client_id", None)
         client_secret: str | None = self._get_field("client_secret", None)
+        log.debug("get_credentials_and_project_id(self=%s): delegates → %s", self, delegates)
+        log.debug("get_credentials_and_project_id(self=%s): target_principal → %s", self, target_principal)
+        log.debug("get_credentials_and_project_id(self=%s): scopes → %s", self, scopes)
+        log.debug("get_credentials_and_project_id(self=%s): key_secret_project_id → %s", self, key_secret_project_id)
+        log.debug("get_credentials_and_project_id(self=%s): key_secret_name → %s", self, key_secret_name)
+        log.debug("get_credentials_and_project_id(self=%s): credential_config_file → %s", self, credential_config_file)
         idp_extra_params: str | None = self._get_field("idp_extra_params", None)
 
         idp_extra_params_dict: dict[str, str] | None = None
@@ -367,6 +400,8 @@ class GoogleBaseHook(BaseHook):
             try:
                 idp_extra_params_dict = json.loads(idp_extra_params)
             except json.decoder.JSONDecodeError:
+                log.debug("get_credentials_and_project_id(self=%s): keyfile_dict → %s", self, keyfile_dict)
+                log.debug("get_credentials_and_project_id(self=%s): key_path → %s", self, key_path)
                 raise AirflowException("Invalid JSON.")
 
         credentials, project_id = get_credentials_and_project_id(
@@ -387,6 +422,7 @@ class GoogleBaseHook(BaseHook):
 
         # Apply quota project before caching credentials
         quota_project = self.quota_project_id or self._get_field("quota_project_id")
+        log.debug("get_credentials_and_project_id(self=%s): quota_project → %s", self, quota_project)
         if quota_project and not is_anonymous:
             self._validate_quota_project(quota_project)
             if not hasattr(credentials, "with_quota_project"):
@@ -396,15 +432,21 @@ class GoogleBaseHook(BaseHook):
                     "or remove the quota_project_id setting."
                 )
             credentials = credentials.with_quota_project(quota_project)
+            log.debug("get_credentials_and_project_id(self=%s): credentials → %s", self, credentials)
 
         # Override project_id if set in extras
         overridden_project_id = self._get_field("project")
+        log.debug("get_credentials_and_project_id(self=%s): overridden_project_id → %s", self, overridden_project_id)
         if overridden_project_id:
             project_id = overridden_project_id
+            log.debug("get_credentials_and_project_id(self=%s): project_id → %s", self, project_id)
 
         self._cached_credentials = credentials
+        log.debug("get_credentials_and_project_id(self=%s): self._cached_credentials → %s", self, self._cached_credentials)
         self._cached_project_id = project_id
+        log.debug("get_credentials_and_project_id(self=%s): self._cached_project_id → %s", self, self._cached_project_id)
 
+        log.debug("<<< Exiting get_credentials_and_project_id()")
         return credentials, project_id
 
     def _validate_quota_project(self, quota_project: str) -> None:
@@ -415,6 +457,7 @@ class GoogleBaseHook(BaseHook):
         :raises TypeError: If the quota Project ID is not a string
         :raises ValueError: If the quota Project ID is empty or does not match the expected format
         """
+        log.debug(">>> Entering _validate_quota_project(quota_project=%s)", quota_project)
         if not isinstance(quota_project, str):
             raise TypeError(f"quota_project_id must be a string, got {type(quota_project)}")
         if not quota_project.strip():
@@ -426,16 +469,22 @@ class GoogleBaseHook(BaseHook):
                 "Project IDs must be 6-30 characters long, start with a lowercase letter, "
                 "and can contain only lowercase letters, digits, and hyphens."
             )
+            log.debug("<<< Exiting _validate_quota_project(quota_project=%s)", quota_project)
 
     @staticmethod
     def is_default_universe() -> bool:
+        log.debug(">>> Entering is_default_universe()")
         global_universe_domain = os.getenv("GOOGLE_CLOUD_UNIVERSE_DOMAIN", None)
+        log.debug("is_default_universe(): global_universe_domain → %s", global_universe_domain)
         if global_universe_domain in ("googleapis.com", "", None):
             return True
+        log.debug("<<< Exiting is_default_universe()")
         return False
 
     @staticmethod
     def get_high_value_cookie_domain() -> str:
+        log.debug(">>> Entering get_high_value_cookie_domain()")
+        log.debug("<<< Exiting get_high_value_cookie_domain()")
         return os.getenv("GOOGLE_CLOUD_HIGH_VALUE_COOKIE_DOMAIN", "google.com")
 
     def get_client_options(
@@ -466,16 +515,24 @@ class GoogleBaseHook(BaseHook):
 
         :return: Google Cloud credentials object
         """
+        log.debug(">>> Entering get_credentials()")
         credentials, _ = self.get_credentials_and_project_id()
+        log.debug("<<< Exiting get_credentials()")
         return credentials
 
     def _get_access_token(self) -> str:
         """Return a valid access token from Google API Credentials."""
+        log.debug(">>> Entering _get_access_token()")
         credentials = self.get_credentials()
+        log.debug("_get_access_token(): credentials → <redacted>")
+        log.debug("_get_access_token(self=%s): credentials → %s", self, credentials)
         auth_req = google.auth.transport.requests.Request()
+        log.debug("_get_access_token(): auth_req → %s", auth_req)
+        log.debug("_get_access_token(self=%s): auth_req → %s", self, auth_req)
         # credentials.token is None
         # Need to refresh credentials to populate the token
         credentials.refresh(auth_req)
+        log.debug("<<< Exiting _get_access_token()")
         return credentials.token
 
     @functools.cached_property
@@ -486,7 +543,9 @@ class GoogleBaseHook(BaseHook):
         If a service account is used, it returns the service account.
         If user authentication (e.g. gcloud auth) is used, it returns the e-mail account of that user.
         """
+        log.debug(">>> Entering _get_credentials_email()")
         credentials = self.get_credentials()
+        log.debug("_get_credentials_email(self=%s): credentials → %s", self, credentials)
 
         if isinstance(credentials, compute_engine.Credentials):
             try:
@@ -499,19 +558,30 @@ class GoogleBaseHook(BaseHook):
                 self.log.debug(msg)
 
         service_account_email = getattr(credentials, "service_account_email", None)
+        log.debug("_get_credentials_email(self=%s): service_account_email → %s", self, service_account_email)
         if service_account_email:
             return service_account_email
 
         http_authorized = self._authorize()
+        log.debug("_get_credentials_email(self=%s): http_authorized → %s", self, http_authorized)
         oauth2_client = discovery.build("oauth2", "v1", http=http_authorized, cache_discovery=False)
+        log.debug("_get_credentials_email(self=%s): oauth2_client → %s", self, oauth2_client)
+        log.debug("<<< Exiting _get_credentials_email()")
         return oauth2_client.tokeninfo().execute()["email"]
 
     def _authorize(self) -> google_auth_httplib2.AuthorizedHttp:
         """Return an authorized HTTP object to be used to build a Google cloud service hook connection."""
+        log.debug(">>> Entering _authorize()")
         credentials = self.get_credentials()
+        log.debug("_authorize(self=%s): credentials → %s", self, credentials)
+        log.debug("_authorize(): credentials → <redacted>")
         http = build_http()
         http = set_user_agent(http, "airflow/" + version.version)
+        log.debug("_authorize(self=%s): http → %s", self, http)
+        log.debug("_authorize(): http → %s", http)
         authed_http = google_auth_httplib2.AuthorizedHttp(credentials, http=http)
+        log.debug("_authorize(self=%s): authed_http → %s", self, authed_http)
+        log.debug("<<< Exiting _authorize()")
         return authed_http
 
     def _get_field(self, f: str, default: Any = None) -> Any:
@@ -522,11 +592,14 @@ class GoogleBaseHook(BaseHook):
         custom UI elements to the hook page, which allow admins to specify
         service_account, key_path, etc. They get formatted as shown below.
         """
+        log.debug(">>> Entering _get_field(f=%s,default=%s)", f, default)
         # New behavior: If default is _UNSET, parameter was not provided
         # Check connection extras first, return None if not found (caller handles default)
         if default is _UNSET:
             if hasattr(self, "extras"):
                 value = get_field(self.extras, f)
+                log.debug("_get_field(self=%s,f=%s,default=%s): value → %s", self, f, default, value)
+                log.debug("_get_field(f=%s,default=%s): value → %s", f, default, value)
                 if value is not None:
                     return value
             return None
@@ -537,6 +610,7 @@ class GoogleBaseHook(BaseHook):
             value = get_field(self.extras, f)
             if value is not None:
                 return value
+        log.debug("<<< Exiting _get_field(f=%s,default=%s)", f, default)
         return default
 
     @property
@@ -546,7 +620,9 @@ class GoogleBaseHook(BaseHook):
 
         :return: id of the project
         """
+        log.debug(">>> Entering project_id()")
         _, project_id = self.get_credentials_and_project_id()
+        log.debug("<<< Exiting project_id()")
         return project_id or PROVIDE_PROJECT_ID
 
     @property
@@ -556,14 +632,19 @@ class GoogleBaseHook(BaseHook):
 
         :return: the number of times each API request should be retried
         """
+        log.debug(">>> Entering num_retries()")
         field_value = self._get_field("num_retries", default=5)
+        log.debug("num_retries(self=%s): field_value → %s", self, field_value)
+        log.debug("num_retries(): field_value → %s", field_value)
         if field_value is None:
             return 5
         if isinstance(field_value, str) and field_value.strip() == "":
             return 5
         try:
+            log.debug("<<< Exiting num_retries()")
             return int(field_value)
         except ValueError:
+            log.error("Exception in num_retries()", exc_info=True)
             raise AirflowException(
                 f"The num_retries field should be a integer. "
                 f'Current value: "{field_value}" (type: {type(field_value)}). '
@@ -577,14 +658,18 @@ class GoogleBaseHook(BaseHook):
 
         :return: Returns the scope defined in the connection configuration, or the default scope
         """
+        log.debug(">>> Entering scopes()")
         scope_value: str | None = self._get_field("scope", None)
 
+        log.debug("<<< Exiting scopes()")
         return _get_scopes(scope_value)
 
     @staticmethod
     def quota_retry(*args, **kwargs) -> Callable:
         """Provide a mechanism to repeat requests in response to exceeding a temporary quota limit."""
+        log.debug(">>> Entering quota_retry()")
 
+        log.debug("<<< Exiting quota_retry()")
         def decorator(func: Callable):
             default_kwargs = {
                 "wait": tenacity.wait_exponential(multiplier=1, max=100),
@@ -593,6 +678,7 @@ class GoogleBaseHook(BaseHook):
                 "after": tenacity.after_log(log, logging.DEBUG),
             }
             default_kwargs.update(**kwargs)
+            log.debug("<<< Exiting decorator(func=%s)", func)
             return tenacity.retry(*args, **default_kwargs)(func)
 
         return decorator
@@ -600,7 +686,9 @@ class GoogleBaseHook(BaseHook):
     @staticmethod
     def operation_in_progress_retry(*args, **kwargs) -> Callable[[T], T]:
         """Provide a mechanism to repeat requests in response to operation in progress (HTTP 409) limit."""
+        log.debug(">>> Entering operation_in_progress_retry()")
 
+        log.debug("<<< Exiting operation_in_progress_retry()")
         def decorator(func: T):
             default_kwargs = {
                 "wait": tenacity.wait_exponential(multiplier=1, max=300),
@@ -609,6 +697,7 @@ class GoogleBaseHook(BaseHook):
                 "after": tenacity.after_log(log, logging.DEBUG),
             }
             default_kwargs.update(**kwargs)
+            log.debug("decorator(func=%s): default_kwargs → %s", func, default_kwargs)
             return cast("T", tenacity.retry(*args, **default_kwargs)(func))
 
         return decorator
@@ -616,7 +705,9 @@ class GoogleBaseHook(BaseHook):
     @staticmethod
     def refresh_credentials_retry(*args, **kwargs) -> Callable[[T], T]:
         """Provide a mechanism to repeat requests in response to a temporary refresh credential issue."""
+        log.debug(">>> Entering refresh_credentials_retry()")
 
+        log.debug("<<< Exiting refresh_credentials_retry()")
         def decorator(func: T):
             default_kwargs = {
                 "wait": tenacity.wait_exponential(multiplier=1, max=5),
@@ -643,9 +734,11 @@ class GoogleBaseHook(BaseHook):
         :param func: function to wrap
         :return: result of the function call
         """
+        log.debug(">>> Entering fallback_to_default_project_id(func=%s)", func)
 
         @functools.wraps(func)
         def inner_wrapper(self: GoogleBaseHook, *args, **kwargs) -> RT:
+            log.debug(">>> Entering inner_wrapper()")
             if args:
                 raise AirflowException(
                     "You must use keyword arguments in this methods rather than positional"
@@ -660,6 +753,7 @@ class GoogleBaseHook(BaseHook):
                     "keyword project_id parameter or as project_id extra "
                     "in Google Cloud connection definition. Both are not set!"
                 )
+            log.debug("<<< Exiting inner_wrapper()")
             return func(self, *args, **kwargs)
 
         return inner_wrapper
@@ -673,10 +767,15 @@ class GoogleBaseHook(BaseHook):
         manager to limit the scope when authorization data is available. Using context
         manager also makes it easier to use multiple connection in one function.
         """
+        log.debug(">>> Entering provide_gcp_credential_file(func=%s)", func)
 
+        log.error("Exception in provide_gcp_credential_file(func=%s)", func, exc_info=True)
         @functools.wraps(func)
         def wrapper(self: GoogleBaseHook, *args, **kwargs):
+            log.debug(">>> Entering wrapper()")
             with self.provide_gcp_credential_file_as_context():
+                log.error("Exception in wrapper()", exc_info=True)
+                log.debug("<<< Exiting wrapper()")
                 return func(self, *args, **kwargs)
 
         return cast("T", wrapper)
@@ -688,6 +787,9 @@ class GoogleBaseHook(BaseHook):
 
         See:
             `Application Default Credentials (ADC)
+            log.debug(">>> Entering provide_gcp_credential_file_as_context()")
+            log.error("Exception in provide_gcp_credential_file_as_context()", exc_info=True)
+            log.debug("<<< Exiting provide_gcp_credential_file_as_context()")
             strategy <https://cloud.google.com/docs/authentication/production>`__.
 
         It can be used to provide credentials for external programs (e.g. gcloud) that expect authorization
@@ -695,6 +797,7 @@ class GoogleBaseHook(BaseHook):
         """
         key_path: str | None = self._get_field("key_path", None)
         keyfile_dict: str | dict[str, str] | None = self._get_field("keyfile_dict", None)
+        log.debug("provide_gcp_credential_file_as_context(): keyfile_dict → %s", keyfile_dict)
         if key_path and keyfile_dict:
             raise AirflowException(
                 "The `keyfile_dict` and `key_path` fields are mutually exclusive. "
@@ -709,6 +812,7 @@ class GoogleBaseHook(BaseHook):
             with tempfile.NamedTemporaryFile(mode="w+t") as conf_file:
                 if isinstance(keyfile_dict, dict):
                     keyfile_dict = json.dumps(keyfile_dict)
+                    log.debug("provide_gcp_credential_file_as_context(self=%s): keyfile_dict → %s", self, keyfile_dict)
                 conf_file.write(keyfile_dict)
                 conf_file.flush()
                 with patch_environ({CREDENTIALS: conf_file.name}):
@@ -727,10 +831,17 @@ class GoogleBaseHook(BaseHook):
         In our case, we want all commands to use only the credentials from ADCm so
         we need to configure the credentials in gcloud manually.
         """
+        log.debug(">>> Entering provide_authorized_gcloud()")
+        log.debug("provide_authorized_gcloud(): gcloud_config_tmp → %s", gcloud_config_tmp)
+        log.debug("provide_authorized_gcloud(self=%s): gcloud_config_tmp → %s", self, gcloud_config_tmp)
         credentials_path = _cloud_sdk.get_application_default_credentials_path()
+        log.debug("provide_authorized_gcloud(self=%s): credentials_path → %s", self, credentials_path)
+        log.debug("provide_authorized_gcloud(): credentials_path → <redacted>")
         project_id = self.project_id
+        log.debug("provide_authorized_gcloud(self=%s): project_id → %s", self, project_id)
 
         with ExitStack() as exit_stack:
+            log.error("Exception in provide_authorized_gcloud()", exc_info=True)
             exit_stack.enter_context(self.provide_gcp_credential_file_as_context())
             gcloud_config_tmp = exit_stack.enter_context(tempfile.TemporaryDirectory())
             exit_stack.enter_context(patch_environ({CLOUD_SDK_CONFIG_DIR: gcloud_config_tmp}))
@@ -749,8 +860,10 @@ class GoogleBaseHook(BaseHook):
             elif os.path.exists(credentials_path):
                 # If we are logged in by `gcloud auth application-default` then we need to log in manually.
                 # This will make the `gcloud auth application-default` and `gcloud auth` credentials equals.
+                log.debug("provide_authorized_gcloud(): creds_content → %s", creds_content)
                 with open(credentials_path) as creds_file:
                     creds_content = json.loads(creds_file.read())
+                    log.debug("provide_authorized_gcloud(self=%s): creds_content → %s", self, creds_content)
                     # Don't display stdout/stderr for security reason
                     check_output(["gcloud", "config", "set", "auth/client_id", creds_content["client_id"]])
                     # Don't display stdout/stderr for security reason
@@ -773,6 +886,7 @@ class GoogleBaseHook(BaseHook):
                 check_output(["gcloud", "config", "set", "core/project", project_id])
 
             yield
+            log.debug("<<< Exiting provide_authorized_gcloud()")
 
     @staticmethod
     def download_content_from_request(file_handle, request: dict, chunk_size: int) -> None:
@@ -785,28 +899,40 @@ class GoogleBaseHook(BaseHook):
         :param request: googleapiclient.http.HttpRequest, the media request to perform in chunks.
         :param chunk_size: int, File will be downloaded in chunks of this many bytes.
         """
+        log.debug(">>> Entering download_content_from_request(file_handle=%s,request=%s,chunk_size=%s)", file_handle, request, chunk_size)
         downloader = MediaIoBaseDownload(file_handle, request, chunksize=chunk_size)
+        log.debug("download_content_from_request(file_handle=%s,request=%s,chunk_size=%s): downloader → %s", file_handle, request, chunk_size, downloader)
         done = False
+        log.debug("download_content_from_request(file_handle=%s,request=%s,chunk_size=%s): done → %s", file_handle, request, chunk_size, done)
         while done is False:
             _, done = downloader.next_chunk()
+            log.debug("<<< Exiting download_content_from_request(file_handle=%s,request=%s,chunk_size=%s)", file_handle, request, chunk_size)
         file_handle.flush()
 
     def test_connection(self):
         """Test the Google cloud connectivity from UI."""
+        log.debug(">>> Entering test_connection()")
         status, message = False, ""
         if self._get_field("is_anonymous"):
             return True, "Credentials are anonymous"
         try:
+            log.warning("test_connection(self=%s): token → %s", self, token)
             token = self._get_access_token()
             url = f"https://www.googleapis.com/oauth2/v3/tokeninfo?access_token={token}"
+            log.info("test_connection(self=%s): url → %s", self, url)
             response = requests.post(url)
+            log.debug("test_connection(self=%s): response → %s", self, response)
             if response.status_code == 200:
                 status = True
+                log.debug("test_connection(self=%s): status → %s", self, status)
                 message = "Connection successfully tested"
+                log.debug("test_connection(self=%s): message → %s", self, message)
         except Exception as e:
+            log.error("Exception in test_connection(): %s", str(e), exc_info=True)
             status = False
             message = str(e)
 
+        log.debug("<<< Exiting test_connection()")
         return status, message
 
 

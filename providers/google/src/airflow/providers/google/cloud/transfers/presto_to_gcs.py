@@ -25,6 +25,7 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 if TYPE_CHECKING:
     from prestodb.client import PrestoResult
     from prestodb.dbapi import Cursor as PrestoCursor
+    log = structlog.get_logger(__name__)
 
 
 class _PrestoToGCSPrestoCursorAdapter:
@@ -43,10 +44,15 @@ class _PrestoToGCSPrestoCursorAdapter:
     """
 
     def __init__(self, cursor: PrestoCursor):
+        log.debug(">>> Entering __init__(cursor=%s)", cursor)
         self.cursor: PrestoCursor = cursor
         self.rows: list[Any] = []
         self.initialized: bool = False
+        log.debug("<<< Exiting __init__(cursor=%s)", cursor)
 
+    log.debug(">>> Entering __init__(presto_conn_id=%s)", presto_conn_id)
+    log.debug("<<< Exiting __init__(presto_conn_id=%s)", presto_conn_id)
+    log.debug("__init__(self=%s,presto_conn_id=%s): self.presto_conn_id → %s", self, presto_conn_id, self.presto_conn_id)
     @property
     def description(self) -> list[tuple]:
         """
@@ -65,24 +71,34 @@ class _PrestoToGCSPrestoCursorAdapter:
         The first two items (``name`` and ``type_code``) are mandatory, the other
         five are optional and are set to None if no meaningful values can be provided.
         """
+        log.debug(">>> Entering description()")
         if not self.initialized:
             # Peek for first row to load description.
             self.peekone()
+        log.debug("<<< Exiting description()")
         return self.cursor.description
 
     @property
     def rowcount(self) -> int:
         """The read-only attribute specifies the number of rows."""
+        log.debug(">>> Entering rowcount()")
+        log.debug("<<< Exiting rowcount()")
         return self.cursor.rowcount
 
     def close(self) -> None:
         """Close the cursor now."""
+        log.debug(">>> Entering close()")
         self.cursor.close()
+        log.debug("<<< Exiting close()")
 
     def execute(self, *args, **kwargs) -> PrestoResult:
         """Prepare and execute a database operation (query or command)."""
+        log.debug(">>> Entering execute()")
         self.initialized = False
+        log.debug("execute(self=%s): self.initialized → %s", self, self.initialized)
         self.rows = []
+        log.debug("execute(self=%s): self.rows → %s", self, self.rows)
+        log.debug("<<< Exiting execute()")
         return self.cursor.execute(*args, **kwargs)
 
     def executemany(self, *args, **kwargs):
@@ -92,21 +108,32 @@ class _PrestoToGCSPrestoCursorAdapter:
         Prepare a database operation (query or command) and then execute it against
         all parameter sequences or mappings found in the sequence seq_of_parameters.
         """
+        log.debug(">>> Entering executemany()")
         self.initialized = False
+        log.debug("executemany(self=%s): self.initialized → %s", self, self.initialized)
         self.rows = []
+        log.debug("executemany(self=%s): self.rows → %s", self, self.rows)
+        log.debug("<<< Exiting executemany()")
         return self.cursor.executemany(*args, **kwargs)
 
     def peekone(self) -> Any:
         """Return the next row without consuming it."""
+        log.debug(">>> Entering peekone()")
         self.initialized = True
+        log.debug("peekone(self=%s): self.initialized → %s", self, self.initialized)
         element = self.cursor.fetchone()
+        log.debug("peekone(self=%s): element → %s", self, element)
+        log.debug("peekone(): element → %s", element)
         self.rows.insert(0, element)
+        log.debug("<<< Exiting peekone()")
         return element
 
     def fetchone(self) -> Any:
         """Fetch the next row of a query result set, returning a single sequence, or ``None``."""
+        log.debug(">>> Entering fetchone()")
         if self.rows:
             return self.rows.pop(0)
+        log.debug("<<< Exiting fetchone()")
         return self.cursor.fetchone()
 
     def fetchmany(self, size=None) -> list:
@@ -115,16 +142,21 @@ class _PrestoToGCSPrestoCursorAdapter:
 
         An empty sequence is returned when no more rows are available.
         """
+        log.debug(">>> Entering fetchmany(size=%s)", size)
         if size is None:
             size = self.cursor.arraysize
 
         result = []
+        log.debug("fetchmany(size=%s): result → %s", size, result)
+        log.debug("fetchmany(size=%s): row → %s", size, row)
+        log.debug("fetchmany(self=%s,size=%s): row → %s", self, size, row)
         for _ in range(size):
             row = self.fetchone()
             if row is None:
                 break
             result.append(row)
 
+        log.debug("<<< Exiting fetchmany(size=%s)", size)
         return result
 
     def __next__(self) -> Any:
@@ -133,13 +165,18 @@ class _PrestoToGCSPrestoCursorAdapter:
 
         A ``StopIteration`` exception is raised when the result set is exhausted.
         """
+        log.debug(">>> Entering __next__()")
         result = self.fetchone()
+        log.debug("__next__(): result → %s", result)
         if result is None:
             raise StopIteration()
+        log.debug("<<< Exiting __next__()")
         return result
 
     def __iter__(self) -> _PrestoToGCSPrestoCursorAdapter:
         """Return self to make cursors compatible to the iteration protocol."""
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
         return self
 
 
@@ -183,20 +220,31 @@ class PrestoToGCSOperator(BaseSQLToGCSOperator):
 
     def query(self):
         """Query presto and returns a cursor to the results."""
+        log.debug(">>> Entering query()")
         presto = PrestoHook(presto_conn_id=self.presto_conn_id)
+        log.debug("query(self=%s): presto → %s", self, presto)
         conn = presto.get_conn()
+        log.debug("query(self=%s): conn → %s", self, conn)
         cursor = conn.cursor()
+        log.debug("query(self=%s): cursor → %s", self, cursor)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
+        log.debug("<<< Exiting query()")
         return _PrestoToGCSPrestoCursorAdapter(cursor)
 
     def field_to_bigquery(self, field) -> dict[str, str]:
         """Convert presto field type to BigQuery field type."""
+        log.debug(">>> Entering field_to_bigquery(field=%s)", field)
+        log.debug("field_to_bigquery(field=%s): new_field_type → %s", field, new_field_type)
+        log.debug("field_to_bigquery(self=%s,field=%s): new_field_type → %s", self, field, new_field_type)
         clear_field_type = field[1].upper()
+        log.debug("field_to_bigquery(self=%s,field=%s): clear_field_type → %s", self, field, clear_field_type)
+        log.debug("field_to_bigquery(field=%s): clear_field_type → %s", field, clear_field_type)
         # remove type argument e.g. DECIMAL(2, 10) => DECIMAL
         clear_field_type, _, _ = clear_field_type.partition("(")
         new_field_type = self.type_map.get(clear_field_type, "STRING")
 
+        log.debug("<<< Exiting field_to_bigquery(field=%s)", field)
         return {"name": field[0], "type": new_field_type}
 
     def convert_type(self, value, schema_type, **kwargs):
@@ -206,4 +254,6 @@ class PrestoToGCSOperator(BaseSQLToGCSOperator):
         :param value: Presto column value
         :param schema_type: BigQuery data type
         """
+        log.debug(">>> Entering convert_type(value=%s,schema_type=%s)", value, schema_type)
+        log.debug("<<< Exiting convert_type(value=%s,schema_type=%s)", value, schema_type)
         return value

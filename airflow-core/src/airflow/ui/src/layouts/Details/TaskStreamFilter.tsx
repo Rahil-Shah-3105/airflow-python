@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,15 +27,20 @@ import { IconButton, Tooltip } from "src/components/ui";
 import { Menu } from "src/components/ui/Menu";
 
 export const TaskStreamFilter = () => {
+logger.debug('>>> Entering TaskStreamFilter()');
   const { t: translate } = useTranslation(["common", "dag"]);
   const { taskId: currentTaskId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filterRoot = searchParams.get("root") ?? undefined;
+logger.debug(`TaskStreamFilter(): filterRoot → ${filterRoot}`);
   const includeUpstream = searchParams.get("upstream") === "true";
+logger.debug(`TaskStreamFilter(): includeUpstream → ${includeUpstream}`);
   const includeDownstream = searchParams.get("downstream") === "true";
+logger.debug(`TaskStreamFilter(): includeDownstream → ${includeDownstream}`);
   const depth = searchParams.get("depth") ?? undefined;
   const mode = searchParams.get("mode") ?? "static";
+logger.debug(`TaskStreamFilter(): mode → ${mode}`);
 
   const hasActiveFilter = includeUpstream || includeDownstream;
   const isCurrentTaskTheRoot = currentTaskId === filterRoot;
@@ -62,10 +68,13 @@ export const TaskStreamFilter = () => {
     root?: string;
     upstream: boolean;
   }) => {
+	logger.debug(`>>> Entering buildFilterSearch(options=${options})`);
     const { depth: newDepth, downstream, root, upstream } = options;
     const hasDirection = upstream || downstream;
     const hasRoot = root !== undefined && root !== "";
+	logger.debug(`buildFilterSearch(options=${options}): hasRoot → ${hasRoot}`);
     const hasDepth = newDepth !== undefined && newDepth !== "";
+	logger.debug(`buildFilterSearch(options=${options}): hasDepth → ${hasDepth}`);
 
     if (upstream) {
       searchParams.set("upstream", "true");
@@ -89,6 +98,7 @@ export const TaskStreamFilter = () => {
       searchParams.delete("depth");
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting buildFilterSearch(options=${options})`);
   };
 
   const tooltipContent =
@@ -102,6 +112,7 @@ export const TaskStreamFilter = () => {
               : translate("dag:panel.taskStreamFilter.options.downstream")
         }`;
 
+logger.debug('<<< Exiting TaskStreamFilter()');
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }} tooltipLabel={tooltipContent}>
       <Menu.Trigger asChild>

@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskinstance import TaskInstance, TaskInstanceKey
     from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_nested_value(obj: Any, path: str) -> Any:
@@ -56,6 +58,9 @@ def _get_nested_value(obj: Any, path: str) -> Any:
     :param path: A dot-separated path (e.g., "configuration.query.sql")
     :return: The value at the nested path, or None if the path doesn't exist
     """
+    autoapi_log.debug(">>> Entering _get_nested_value(obj=%s,path=%s)", obj, path)
+    autoapi_log.debug("_get_nested_value(obj=%s,path=%s): keys → %s", obj, path, keys)
+    autoapi_log.debug("_get_nested_value(obj=%s,path=%s): current → %s", obj, path, current)
     keys = path.split(".")
     current = obj
     for key in keys:
@@ -67,6 +72,7 @@ def _get_nested_value(obj: Any, path: str) -> Any:
             return None
         if current is None:
             return None
+    autoapi_log.debug("<<< Exiting _get_nested_value(obj=%s,path=%s)", obj, path)
     return current
 
 
@@ -80,23 +86,30 @@ def get_serialized_template_fields(task: SerializedBaseOperator):
 
     :meta private:
     """
+    autoapi_log.debug(">>> Entering get_serialized_template_fields(task=%s)", task)
+    autoapi_log.debug("get_serialized_template_fields(task=%s): rendered_fields → %s", task, rendered_fields)
     rendered_fields = {}
 
     for field in task.template_fields:
         rendered_fields[field] = serialize_template_field(getattr(task, field), field)
 
     renderers = getattr(task, "template_fields_renderers", {})
+    autoapi_log.debug("get_serialized_template_fields(task=%s): renderers → %s", task, renderers)
     for renderer_path in renderers:
         if "." in renderer_path:
             base_field = renderer_path.split(".", 1)[0]
+            autoapi_log.debug("get_serialized_template_fields(task=%s): base_field → %s", task, base_field)
 
             if base_field in task.template_fields:
                 base_value = getattr(task, base_field)
+                autoapi_log.debug("get_serialized_template_fields(task=%s): base_value → %s", task, base_value)
+                autoapi_log.debug("get_serialized_template_fields(task=%s): nested_value → %s", task, nested_value)
                 nested_value = _get_nested_value(base_value, renderer_path[len(base_field) + 1 :])
 
                 if nested_value is not None:
                     rendered_fields[renderer_path] = serialize_template_field(nested_value, renderer_path)
 
+    autoapi_log.debug("<<< Exiting get_serialized_template_fields(task=%s)", task)
     return rendered_fields
 
 
@@ -152,6 +165,12 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
     logical_date = association_proxy("dag_run", "logical_date")
 
     def __init__(self, ti: TaskInstance, render_templates=True, rendered_fields=None):
+        autoapi_log.debug(">>> Entering __init__(ti=%s,render_templates=%s,rendered_fields=%s)", ti, render_templates, rendered_fields)
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.dag_id → %s", self, ti, render_templates, rendered_fields, self.dag_id)
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.task_id → %s", self, ti, render_templates, rendered_fields, self.task_id)
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.run_id → %s", self, ti, render_templates, rendered_fields, self.run_id)
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.map_index → %s", self, ti, render_templates, rendered_fields, self.map_index)
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.ti → %s", self, ti, render_templates, rendered_fields, self.ti)
         self.dag_id = ti.dag_id
         self.task_id = ti.task_id
         self.run_id = ti.run_id
@@ -164,30 +183,41 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             assert isinstance(ti.task, SerializedBaseOperator)
 
         self.task = ti.task
+        autoapi_log.debug("__init__(self=%s,ti=%s,render_templates=%s,rendered_fields=%s): self.task → %s", self, ti, render_templates, rendered_fields, self.task)
         if os.environ.get("AIRFLOW_IS_K8S_EXECUTOR_POD", None):
             # we can safely import it here from provider. In Airflow 2.7.0+ you need to have new version
             # of kubernetes provider installed to reach this place
             from airflow.providers.cncf.kubernetes.template_rendering import render_k8s_pod_yaml
 
             self.k8s_pod_yaml = render_k8s_pod_yaml(ti)
+            autoapi_log.debug("__init__(ti=%s,render_templates=%s,rendered_fields=%s): self.k8s_pod_yaml → %s", ti, render_templates, rendered_fields, self.k8s_pod_yaml)
+            autoapi_log.debug("__init__(ti=%s,render_templates=%s,rendered_fields=%s): rendered_fields → %s", ti, render_templates, rendered_fields, rendered_fields)
         self.rendered_fields = rendered_fields or get_serialized_template_fields(task=ti.task)
 
         self._redact()
+        autoapi_log.debug("<<< Exiting __init__(ti=%s,render_templates=%s,rendered_fields=%s)", ti, render_templates, rendered_fields)
 
     def __repr__(self):
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("__repr__(self=%s): prefix → %s", self, prefix)
+        autoapi_log.debug("__repr__(): prefix → %s", prefix)
         prefix = f"<{self.__class__.__name__}: {self.dag_id}.{self.task_id} {self.run_id}"
         if self.map_index != -1:
             prefix += f" map_index={self.map_index}"
+        autoapi_log.debug("<<< Exiting __repr__()")
         return prefix + ">"
 
     def _redact(self):
+        autoapi_log.debug(">>> Entering _redact()")
         from airflow._shared.secrets_masker import redact
 
         if self.k8s_pod_yaml:
             self.k8s_pod_yaml = redact(self.k8s_pod_yaml)
+            autoapi_log.debug("_redact(): self.k8s_pod_yaml → %s", self.k8s_pod_yaml)
 
         for field, rendered in self.rendered_fields.items():
             self.rendered_fields[field] = redact(rendered, field)
+            autoapi_log.debug("<<< Exiting _redact()")
 
     @classmethod
     @provide_session
@@ -228,6 +258,8 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
         :param session: SqlAlchemy Session
         :return: Kubernetes Pod Yaml
         """
+        autoapi_log.debug(">>> Entering get_k8s_pod_yaml(ti=%s,session=%s)", ti, session)
+        autoapi_log.debug("get_k8s_pod_yaml(ti=%s,session=%s): result → %s", ti, session, result)
         result = session.scalar(
             select(cls).where(
                 cls.dag_id == ti.dag_id,
@@ -236,6 +268,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
                 cls.map_index == ti.map_index,
             )
         )
+        autoapi_log.debug("<<< Exiting get_k8s_pod_yaml(ti=%s,session=%s)", ti, session)
         return result.k8s_pod_yaml if result else None
 
     @provide_session
@@ -251,6 +284,8 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
 
         :param session: SqlAlchemy Session
         """
+        autoapi_log.debug(">>> Entering write(session=%s)", session)
+        autoapi_log.debug("write(self=%s,session=%s): values → %s", self, session, values)
         values = {
             "dag_id": self.dag_id,
             "task_id": self.task_id,
@@ -259,11 +294,14 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             "rendered_fields": self.rendered_fields,
             "k8s_pod_yaml": self.k8s_pod_yaml,
         }
+        autoapi_log.debug("write(self=%s,session=%s): update_on_conflict → %s", self, session, update_on_conflict)
         update_on_conflict = {
             "rendered_fields": self.rendered_fields,
             "k8s_pod_yaml": self.k8s_pod_yaml,
         }
+        import time; __log_start = time.time()
 
+        autoapi_log.debug("write(self=%s,session=%s): stmt → %s", self, session, stmt)
         stmt = build_upsert_stmt(
             get_dialect_name(session),
             RenderedTaskInstanceFields,
@@ -271,6 +309,8 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             values,
             update_on_conflict,
         )
+        autoapi_log.debug("<<< Exiting write(session=%s)", session)
+        autoapi_log.info("write(session)=%s: query operation took %s ms", session, int((time.time() - __log_start) * 1000))
         session.execute(stmt)
 
     @classmethod

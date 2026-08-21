@@ -23,15 +23,18 @@ import { FiUploadCloud } from "react-icons/fi";
 import { Dialog } from "src/components/ui";
 
 import ImportVariablesForm from "./ImportVariablesForm";
+const logger = console;
 
 type Props = {
   readonly disabled: boolean;
 };
 
 const ImportVariablesButton = ({ disabled }: Props) => {
+logger.debug(`>>> Entering ImportVariablesButton(disabled=${disabled})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
 
+logger.debug(`<<< Exiting ImportVariablesButton(disabled=${disabled})`);
   return (
     <>
       <Button disabled={disabled} onClick={onOpen}>

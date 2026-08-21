@@ -28,6 +28,8 @@ from airflow.providers.common.sql.datafusion.exceptions import (
 
 if TYPE_CHECKING:
     from datafusion import SessionContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ParquetFormatHandler(FormatHandler):
@@ -36,6 +38,8 @@ class ParquetFormatHandler(FormatHandler):
     @property
     def get_format(self) -> FormatType:
         """Return the format type."""
+        log.debug(">>> Entering get_format()")
+        log.debug("<<< Exiting get_format()")
         return FormatType.PARQUET
 
     def register_data_source_format(self, ctx: SessionContext):
@@ -49,6 +53,7 @@ class ParquetFormatHandler(FormatHandler):
         except Exception as e:
             raise FileFormatRegistrationException(f"Failed to register {self.get_format} data source: {e}")
 
+            log.debug("<<< Exiting register_data_source_format(ctx=%s)", ctx)
 
 class CsvFormatHandler(FormatHandler):
     """CSV format handler."""
@@ -87,6 +92,15 @@ class AvroFormatHandler(FormatHandler):
                 **self.datasource_config.options,
             )
         except Exception as e:
+            log.debug(">>> Entering register_data_source_format(ctx=%s)", ctx)
+            log.error("Exception in register_data_source_format(ctx=%s): %s", ctx, str(e), exc_info=True)
+            log.debug("register_data_source_format(ctx=%s): iceberg_table → %s", ctx, iceberg_table)
+            log.debug("register_data_source_format(ctx=%s): namespace_table → %s", ctx, namespace_table)
+            log.debug("register_data_source_format(ctx=%s): hook → %s", ctx, hook)
+            log.debug("register_data_source_format(self=%s,ctx=%s): hook → %s", self, ctx, hook)
+            log.debug("register_data_source_format(self=%s,ctx=%s): namespace_table → %s", self, ctx, namespace_table)
+            log.debug("register_data_source_format(self=%s,ctx=%s): iceberg_table → %s", self, ctx, iceberg_table)
+            log.debug("register_data_source_format(self=%s,ctx=%s): io_properties → %s", self, ctx, io_properties)
             raise FileFormatRegistrationException(f"Failed to register {self.get_format} data source: {e}")
 
 
@@ -105,6 +119,7 @@ class IcebergFormatHandler(FormatHandler):
 
     def register_data_source_format(self, ctx: SessionContext) -> None:
         """Register an Iceberg table with the DataFusion session context."""
+        log.debug(">>> Entering register_data_source_format(ctx=%s)", ctx)
         try:
             from airflow.providers.apache.iceberg.hooks.iceberg import IcebergHook
         except ImportError:
@@ -135,7 +150,9 @@ class IcebergFormatHandler(FormatHandler):
 
 def get_format_handler(datasource_config: DataSourceConfig) -> FormatHandler:
     """Get a format handler based on the format type."""
+    log.debug(">>> Entering get_format_handler(datasource_config=%s)", datasource_config)
     format_type = datasource_config.format.lower()
+    log.debug("get_format_handler(datasource_config=%s): format_type → %s", datasource_config, format_type)
 
     match format_type:
         case "parquet":
@@ -145,6 +162,7 @@ def get_format_handler(datasource_config: DataSourceConfig) -> FormatHandler:
         case "avro":
             return AvroFormatHandler(datasource_config)
         case "iceberg":
+            log.debug("<<< Exiting get_format_handler(datasource_config=%s)", datasource_config)
             return IcebergFormatHandler(datasource_config)
         case _:
             raise ValueError(f"Unsupported format: {format_type}")

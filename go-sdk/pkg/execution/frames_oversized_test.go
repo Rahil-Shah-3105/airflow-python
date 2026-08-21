@@ -27,6 +27,7 @@
 // of losing race-mode coverage on this one path.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -51,6 +52,7 @@ import (
 // modifying production code; it remains as defense-in-depth in case
 // MaxFrameSize is ever lowered.
 func TestWriteFrameRejectsOversizedPayload(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestWriteFrameRejectsOversizedPayload(t=%v)", t)
 	if strconv.IntSize < 64 {
 		t.Skip("requires 64-bit int to construct a slice longer than MaxFrameSize")
 	}
@@ -59,5 +61,7 @@ func TestWriteFrameRejectsOversizedPayload(t *testing.T) {
 
 	err := writeFrame(&bytes.Buffer{}, payload)
 	require.Error(t, err)
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 	assert.Contains(t, err.Error(), "exceeds max")
+	logritelog.Default().Printf("<<< Exiting TestWriteFrameRejectsOversizedPayload(t=%v)", t)
 }

@@ -33,6 +33,7 @@ import {
   TASK_BAR_HEIGHT_PX,
 } from "src/layouts/Details/Grid/constants";
 import type { GridTask } from "src/layouts/Details/Grid/utils";
+const logger = console;
 
 import {
   type GanttDataItem,
@@ -78,6 +79,7 @@ const toTooltipSummary = (
   node: GridTask,
   gridSummary: LightGridTaskInstanceSummary | undefined,
 ) => {
+logger.debug(`>>> Entering toTooltipSummary(segment=${segment},node=${node},gridSummary=${gridSummary})`);
   if (gridSummary !== undefined && (node.isGroup ?? node.is_mapped)) {
     return gridSummary;
   }
@@ -97,6 +99,7 @@ const toTooltipSummary = (
           scheduled_when: segment.scheduled_when,
         }),
   };
+logger.debug(`<<< Exiting toTooltipSummary(segment=${segment},node=${node},gridSummary=${gridSummary})`);
 };
 
 export const GanttTimeline = ({
@@ -167,12 +170,17 @@ export const GanttTimeline = ({
   const baseSearchParams = new URLSearchParams(search);
 
   const segmentLayout = (segment: GanttDataItem) => {
+	logger.debug(`>>> Entering segmentLayout(segment=${segment})`);
     const leftPct = ((segment.x[0] - minMs) / spanMs) * 100;
     const widthPct = ((segment.x[1] - segment.x[0]) / spanMs) * 100;
+	logger.debug(`segmentLayout(segment=${segment}): leftPct → ${leftPct}`);
+	logger.debug(`segmentLayout(segment=${segment}): widthPct → ${widthPct}`);
     const widthPx = (widthPct / 100) * bodyWidthPx;
     const minBoost = widthPx < MIN_BAR_WIDTH_PX && bodyWidthPx > 0 ? MIN_BAR_WIDTH_PX - widthPx : 0;
+	logger.debug(`segmentLayout(segment=${segment}): widthPx → ${widthPx}`);
     const widthPctAdjusted = bodyWidthPx > 0 ? ((widthPx + minBoost) / bodyWidthPx) * 100 : widthPct;
 
+	logger.debug(`<<< Exiting segmentLayout(segment=${segment})`);
     return {
       leftPct,
       widthPct: Math.min(widthPctAdjusted, 100 - leftPct),

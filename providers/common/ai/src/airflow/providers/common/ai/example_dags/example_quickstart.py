@@ -20,12 +20,17 @@ from __future__ import annotations
 
 # [START howto_quickstart_llm]
 from airflow.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 @dag(schedule=None, tags=["example"])
 def quickstart_llm():
+    log.debug(">>> Entering quickstart_llm()")
     @task.llm(llm_conn_id="pydanticai_default", system_prompt="You are a helpful assistant. Be concise.")
     def summarize(text: str):
+        log.debug(">>> Entering summarize(text=%s)", text)
+        log.debug("<<< Exiting summarize(text=%s)", text)
         return f"Summarize this article: {text}"
 
     summarize(

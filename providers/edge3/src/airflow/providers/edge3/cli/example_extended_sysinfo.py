@@ -32,30 +32,37 @@ from datetime import datetime
 
 import psutil
 from anyio import Path
+log = logging.getLogger(__name__)
 
 
 async def get_example_extended_sysinfo() -> dict[str, str | int | float | datetime]:
     """Provide an example extended sysinfo function that can be used in the Edge Worker."""
+    log.debug(">>> Entering get_example_extended_sysinfo()")
     disk_usage, cpu_usage, loadavg = await asyncio.gather(
         asyncio.to_thread(shutil.disk_usage, "/"),
         asyncio.to_thread(psutil.cpu_percent, None),
         asyncio.to_thread(os.getloadavg),
     )
     disk_free_gb = round(disk_usage.free / (1024**3), 2)
+    log.debug("get_example_extended_sysinfo(): disk_free_gb → %s", disk_free_gb)
 
     load_1 = loadavg[0]
+    log.debug("get_example_extended_sysinfo(): load_1 → %s", load_1)
 
     status = logging.INFO
+    log.debug("get_example_extended_sysinfo(): status → %s", status)
     status_text: str | None = "I am good, sun is shining 🌞"
     if cpu_usage > 95 or disk_free_gb < 5:
         status = logging.ERROR
         status_text = "Critical condition!"
+        log.debug("get_example_extended_sysinfo(): status_text → %s", status_text)
     elif cpu_usage > 70 or disk_free_gb < 20:
         status = logging.WARNING
         status_text = "Warning condition!"
 
     # For testing allowing to mock some status from file
     status_path = Path("/tmp/edge_error_status")
+    log.debug("get_example_extended_sysinfo(): status_path → %s", status_path)
     if await status_path.exists():
         status = int(await status_path.read_text())
         if await Path("/tmp/edge_error_status_text").exists():
@@ -63,6 +70,7 @@ async def get_example_extended_sysinfo() -> dict[str, str | int | float | dateti
         else:
             status_text = None
 
+            log.debug("<<< Exiting get_example_extended_sysinfo()")
     return {
         "status": status,
         **({"status_text": status_text} if status_text else {}),

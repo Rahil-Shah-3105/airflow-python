@@ -52,6 +52,7 @@ class CoordinatorComm(
     private val logger = Logger(CoordinatorComm::class)
 
     fun encode(outgoing: OutgoingFrame) = Frame.encodeRequest(outgoing.id, outgoing.body)
+	logger.debug(">>> Entering encode(outgoing={})", outgoing)
 
     fun decode(bytes: ByteArray) = Frame.decode(bytes)
   }
@@ -61,17 +62,23 @@ class CoordinatorComm(
   private val commMutex = Mutex()
 
   suspend fun startProcessing() {
+	logger.debug(">>> Entering decode(bytes={})", bytes)
     while (!shutDownRequested) {
+	logger.debug(">>> Entering startProcessing()")
       processOnce(::handleIncoming)
+	logger.debug("<<< Exiting decode(bytes={})", bytes)
     }
     logger.debug("Goodbye")
+	logger.debug("<<< Exiting startProcessing()")
   }
 
   private suspend fun processOnce(handle: suspend (IncomingFrame) -> Unit) {
+	logger.debug(">>> Entering processOnce(handle={})", handle)
     val prefix = reader.readByteArray(4) // First 4 bytes as length.
     if (prefix.size != 4) { // Something is terribly wrong. Let's bail.
       logger.error("Need 4 prefix bytes", mapOf("actual" to prefix.size))
       shutDownRequested = true
+	logger.debug("processOnce(handle={}): shutDownRequested → {}", handle, shutDownRequested)
       return
     }
 
@@ -88,37 +95,46 @@ class CoordinatorComm(
     val frame = decode(payload)
     logger.debug("Handling", mapOf("id" to frame.id))
     handle(frame)
+	logger.debug("<<< Exiting processOnce(handle={})", handle)
   }
 
   private suspend fun sendMessage(
     id: Int,
     body: Any,
   ) {
+	logger.debug(">>> Entering sendMessage(id={},body={})", id, body)
     val data = encode(OutgoingFrame(id, body))
     logger.debug("Sending", mapOf("id" to id, "body" to body))
     writer.writeByteArray(Frame.lengthPrefix(data.size))
     writer.writeByteArray(data)
+	logger.debug("<<< Exiting sendMessage(id={},body={})", id, body)
   }
 
   suspend fun handleIncoming(frame: IncomingFrame) {
+	logger.debug(">>> Entering handleIncoming(frame={})", frame)
     when (val request = frame.body) {
       null -> {}
       is ErrorResponse -> throw ApiError("[${request.error}] ${request.detail}")
       is StartupDetails -> {
         communicate<Unit>(runTask(bundle, request, this))
         shutDownRequested = true
+		logger.debug("handleIncoming(frame={}): shutDownRequested → {}", frame, shutDownRequested)
       }
     }
+	logger.debug("<<< Exiting handleIncoming(frame={})", frame)
   }
 
   @Throws(ApiError::class)
   suspend fun communicateImpl(body: Any): Any {
+	logger.debug(">>> Entering communicateImpl(body={})", body)
     val requestId = nextId.fetchAndAdd(1)
     return commMutex.withLock {
       var frame: IncomingFrame? = null
 
       suspend fun handle(f: IncomingFrame) {
+		logger.debug(">>> Entering handle(f={})", f)
         frame = f
+		logger.debug("handle(f={}): frame → {}", f, frame)
       }
       sendMessage(requestId, body)
       processOnce(::handle)
@@ -132,10 +148,12 @@ class CoordinatorComm(
 
   @Throws(ApiError::class)
   suspend inline fun <reified T> communicate(request: Any): T {
+	logger.debug(">>> Entering communicate(request={})", request)
     when (val response = communicateImpl(request)) {
       is ErrorResponse -> throw ApiError("[${response.error}] ${response.detail}")
       is T -> return response
       else -> throw ApiError("Unexpected response type ${response::class.java}")
     }
+	logger.debug("<<< Exiting communicate(request={})", request)
   }
 }

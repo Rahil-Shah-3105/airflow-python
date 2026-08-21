@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e79fc784f145"
@@ -40,22 +42,30 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Apply add timetable_type to dag table for filtering."""
+    autoapi_log.debug(">>> Entering upgrade()")
     from airflow.migrations.utils import disable_sqlite_fkeys
 
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
+        import time; __log_start = time.time()
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.add_column(sa.Column("timetable_type", sa.String(length=255)))
 
         op.execute("UPDATE dag SET timetable_type = '' WHERE timetable_type IS NULL")
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.alter_column("timetable_type", existing_type=sa.String(length=255), nullable=False)
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add timetable_type to dag table for filtering."""
+    autoapi_log.debug(">>> Entering downgrade()")
     from airflow.migrations.utils import disable_sqlite_fkeys
 
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("timetable_type")

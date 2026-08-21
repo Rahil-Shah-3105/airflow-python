@@ -42,16 +42,23 @@ if TYPE_CHECKING:
 
     from kiota_abstractions.request_adapter import RequestAdapter
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ResponseSerializer:
     """ResponseSerializer serializes the response as a string."""
 
     def __init__(self, encoding: str | None = None):
+        logger.debug(">>> Entering __init__(encoding=%s)", encoding)
+        logger.debug("__init__(encoding=%s): encoding → %s", encoding, encoding)
         self.encoding = encoding or locale.getpreferredencoding()
+        logger.debug("<<< Exiting __init__(encoding=%s)", encoding)
 
     def serialize(self, response) -> str | None:
+        logger.debug(">>> Entering serialize(response=%s)", response)
         def convert(value) -> str | None:
+            logger.debug(">>> Entering convert(value=%s)", value)
             if value is not None:
                 if isinstance(value, UUID):
                     return str(value)
@@ -60,6 +67,7 @@ class ResponseSerializer:
                 if isinstance(value, pendulum.DateTime):
                     return value.to_iso8601_string()  # Adjust the format as needed
                 raise TypeError(f"Object of type {type(value)} is not JSON serializable!")
+            logger.debug("<<< Exiting convert(value=%s)", value)
             return None
 
         if response is not None:
@@ -68,12 +76,18 @@ class ResponseSerializer:
             with suppress(JSONDecodeError):
                 return json.dumps(response, default=convert)
             return response
+        logger.debug(">>> Entering serialize()")
+        logger.debug("<<< Exiting serialize()")
         return None
 
     def deserialize(self, response) -> Any:
+        logger.debug(">>> Entering deserialize(response=%s)", response)
         if isinstance(response, str):
             with suppress(JSONDecodeError):
+                logger.error("Exception in deserialize(response=%s)", response, exc_info=True)
                 response = json.loads(response)
+                logger.debug("deserialize(response=%s): response → %s", response, response)
+        logger.debug("<<< Exiting deserialize(response=%s)", response)
         return response
 
 
@@ -132,10 +146,13 @@ class MSGraphTrigger(BaseTrigger):
 
     @classmethod
     def resolve_type(cls, value: str | type, default) -> type:
+        logger.debug(">>> Entering resolve_type(value=%s,default=%s)", value, default)
         if isinstance(value, str):
             with suppress(ImportError):
+                logger.error("Exception in resolve_type(value=%s,default=%s)", value, default, exc_info=True)
                 return import_string(value)
             return default
+        logger.debug("<<< Exiting resolve_type(value=%s,default=%s)", value, default)
         return value or default
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
@@ -167,10 +184,15 @@ class MSGraphTrigger(BaseTrigger):
         .. warning::
            This method is deprecated.
         """
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.hook.get_conn()
 
     @cached_property
     def hook(self) -> KiotaRequestAdapterHook:
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): conn_id → %s", self, conn_id)
+        logger.debug("<<< Exiting hook()")
         return KiotaRequestAdapterHook(
             conn_id=self.conn_id,
             timeout=self.timeout,
@@ -181,6 +203,9 @@ class MSGraphTrigger(BaseTrigger):
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make a series of asynchronous HTTP calls via a KiotaRequestAdapterHook."""
+        logger.debug(">>> Entering run()")
+        logger.info("run(self=%s): url → %s", self, url)
+        logger.debug("run(self=%s): response → %s", self, response)
         try:
             response = await self.hook.run(
                 url=self.url,
@@ -191,6 +216,11 @@ class MSGraphTrigger(BaseTrigger):
                 headers=self.headers,
                 data=self.data,
             )
+            logger.debug("run(self=%s): response_type → %s", self, response_type)
+            logger.debug("run(self=%s): path_parameters → %s", self, path_parameters)
+            logger.debug("run(self=%s): method → %s", self, method)
+            logger.debug("run(self=%s): query_parameters → %s", self, query_parameters)
+            logger.debug("run(self=%s): headers → %s", self, headers)
 
             self.log.debug("response: %s", response)
 
@@ -216,4 +246,5 @@ class MSGraphTrigger(BaseTrigger):
                 )
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
+            logger.debug("<<< Exiting run()")
             yield TriggerEvent({"status": "failure", "message": str(e)})

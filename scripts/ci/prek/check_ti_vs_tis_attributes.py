@@ -27,23 +27,32 @@ import ast
 import sys
 
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 TI_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "models" / "taskinstance.py"
 TIS_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "models" / "taskinstancehistory.py"
 
 
 def get_class_attributes(module_path, class_name):
+    logger.debug(">>> Entering get_class_attributes(module_path=%s,class_name=<redacted>)", module_path)
+    logger.debug("get_class_attributes(module_path=%s,class_name=<redacted>): tree → %s", module_path, tree)
     with open(module_path) as file:
+        logger.error("Exception in get_class_attributes(module_path=%s,class_name=<redacted>)", module_path, exc_info=True)
         tree = ast.parse(file.read(), filename=module_path)
 
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             attributes = [n.targets[0].id for n in node.body if isinstance(n, ast.Assign)]
+            logger.debug("get_class_attributes(module_path=%s,class_name=<redacted>): attributes → %s", module_path, attributes)
             return attributes
+    logger.debug("<<< Exiting get_class_attributes(module_path=%s,class_name=<redacted>)", module_path)
+    logger.debug("compare_attributes(path1=%s,path2=%s): diff → %s", path1, path2, diff)
     return []
 
 
 def compare_attributes(path1, path2):
+    logger.debug(">>> Entering compare_attributes(path1=%s,path2=%s)", path1, path2)
     diff = set(get_class_attributes(path1, "TaskInstance")) - set(
         get_class_attributes(path2, "TaskInstanceHistory")
     )
@@ -65,6 +74,7 @@ def compare_attributes(path1, path2):
         "id",
     }  # exclude attrs not necessary to be in TaskInstanceHistory
     if not diff:
+        logger.debug("<<< Exiting compare_attributes(path1=%s,path2=%s)", path1, path2)
         return
     console.print(f"Attributes in TaskInstance but not in TaskInstanceHistory: \n\n {diff}")
     console.print("\n Please make sure that the attributes are consistent across the classes.")

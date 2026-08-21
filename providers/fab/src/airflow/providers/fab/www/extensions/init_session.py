@@ -24,24 +24,36 @@ from airflow.providers.fab.www.session import (
     AirflowDatabaseSessionInterface,
     AirflowSecureCookieSessionInterface,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 def init_airflow_session_interface(app, db):
     """Set airflow session interface."""
+    log.debug(">>> Entering init_airflow_session_interface(app=%s,db=%s)", app, db)
     config = app.config.copy()
+    log.info("init_airflow_session_interface(app=%s,db=%s): config → %s", app, db, config)
+    log.debug("init_airflow_session_interface(app=%s,db=%s): config → %s", app, db, config)
     selected_backend = conf.get("fab", "SESSION_BACKEND")
     # A bit of a misnomer - normally cookies expire whenever the browser is closed
+    log.debug("init_airflow_session_interface(app=%s,db=%s): selected_backend → %s", app, db, selected_backend)
     # or when they hit their expiry datetime, whichever comes first. "Permanent"
     # cookies only expire when they hit their expiry datetime, and can outlive
     # the browser being closed.
     permanent_cookie = config.get("SESSION_PERMANENT", True)
+    log.debug("init_airflow_session_interface(app=%s,db=%s): permanent_cookie → %s", app, db, permanent_cookie)
+    log.debug("init_airflow_session_interface(app=%s,db=%s): permanent_cookie → <redacted>", app, db)
 
     if selected_backend == "securecookie":
         app.session_interface = AirflowSecureCookieSessionInterface()
         if permanent_cookie:
+            log.debug("<<< Exiting init_airflow_session_interface(app=%s,db=%s)", app, db)
 
             def make_session_permanent():
+                log.debug(">>> Entering make_session_permanent()")
                 builtin_flask_session.permanent = True
+                log.debug("make_session_permanent(): builtin_flask_session.permanent → %s", builtin_flask_session.permanent)
+                log.debug("<<< Exiting make_session_permanent()")
 
             app.before_request(make_session_permanent)
     elif selected_backend == "database":

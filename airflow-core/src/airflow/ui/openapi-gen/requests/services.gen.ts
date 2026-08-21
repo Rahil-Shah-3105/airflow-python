@@ -4,6 +4,7 @@ import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
 import type { GetAssetsData, GetAssetsResponse, GetAssetAliasesData, GetAssetAliasesResponse, GetAssetAliasData, GetAssetAliasResponse, GetAssetEventsData, GetAssetEventsResponse, CreateAssetEventData, CreateAssetEventResponse, MaterializeAssetData, MaterializeAssetResponse, GetAssetQueuedEventsData, GetAssetQueuedEventsResponse, DeleteAssetQueuedEventsData, DeleteAssetQueuedEventsResponse, GetAssetData, GetAssetResponse, GetDagAssetQueuedEventsData, GetDagAssetQueuedEventsResponse, DeleteDagAssetQueuedEventsData, DeleteDagAssetQueuedEventsResponse, GetDagAssetQueuedEventData, GetDagAssetQueuedEventResponse, DeleteDagAssetQueuedEventData, DeleteDagAssetQueuedEventResponse, NextRunAssetsData, NextRunAssetsResponse2, ListBackfillsData, ListBackfillsResponse, CreateBackfillData, CreateBackfillResponse, GetBackfillData, GetBackfillResponse, ListBackfillDagRunsData, ListBackfillDagRunsResponse, PauseBackfillData, PauseBackfillResponse, UnpauseBackfillData, UnpauseBackfillResponse, CancelBackfillData, CancelBackfillResponse, CreateBackfillDryRunData, CreateBackfillDryRunResponse, ListBackfillsUiData, ListBackfillsUiResponse, DeleteConnectionData, DeleteConnectionResponse, GetConnectionData, GetConnectionResponse, PatchConnectionData, PatchConnectionResponse, GetConnectionTestData, GetConnectionTestResponse, EnqueueConnectionTestData, EnqueueConnectionTestResponse, GetConnectionsData, GetConnectionsResponse, PostConnectionData, PostConnectionResponse, BulkConnectionsData, BulkConnectionsResponse, TestConnectionData, TestConnectionResponse, CreateDefaultConnectionsResponse, HookMetaDataResponse, GetDagRunData, GetDagRunResponse, DeleteDagRunData, DeleteDagRunResponse, PatchDagRunData, PatchDagRunResponse, BulkDagRunsData, BulkDagRunsResponse, GetDagRunsData, GetDagRunsResponse, TriggerDagRunData, TriggerDagRunResponse, GetUpstreamAssetEventsData, GetUpstreamAssetEventsResponse, ClearDagRunData, ClearDagRunResponse, WaitDagRunUntilFinishedData, WaitDagRunUntilFinishedResponse, GetListDagRunsBatchData, GetListDagRunsBatchResponse, ClearDagRunsData, ClearDagRunsResponse, ClearDagRunPartitionsData, ClearDagRunPartitionsResponse, GetDagRunStatsData, GetDagRunStatsResponse, GetDagSourceData, GetDagSourceResponse, GetDagStatsData, GetDagStatsResponse, GetConfigData, GetConfigResponse, GetConfigValueData, GetConfigValueResponse, GetConfigsResponse, ListDagWarningsData, ListDagWarningsResponse, GetDagsData, GetDagsResponse, PatchDagsData, PatchDagsResponse, GetDagData, GetDagResponse, PatchDagData, PatchDagResponse, DeleteDagData, DeleteDagResponse, GetDagDetailsData, GetDagDetailsResponse, FavoriteDagData, FavoriteDagResponse, UnfavoriteDagData, UnfavoriteDagResponse, GetDagTagsData, GetDagTagsResponse, GetDagsUiData, GetDagsUiResponse, GetLatestRunInfoData, GetLatestRunInfoResponse, GetDagRunStateCountsUiData, GetDagRunStateCountsUiResponse, GetEventLogData, GetEventLogResponse, GetEventLogsData, GetEventLogsResponse, GetExtraLinksData, GetExtraLinksResponse, GetTaskInstanceData, GetTaskInstanceResponse, PatchTaskInstanceData, PatchTaskInstanceResponse, DeleteTaskInstanceData, DeleteTaskInstanceResponse, GetMappedTaskInstancesData, GetMappedTaskInstancesResponse, GetTaskInstanceDependenciesByMapIndexData, GetTaskInstanceDependenciesByMapIndexResponse, GetTaskInstanceDependenciesData, GetTaskInstanceDependenciesResponse, GetTaskInstanceTriesData, GetTaskInstanceTriesResponse, GetMappedTaskInstanceTriesData, GetMappedTaskInstanceTriesResponse, GetMappedTaskInstanceData, GetMappedTaskInstanceResponse, PatchTaskInstanceByMapIndexData, PatchTaskInstanceByMapIndexResponse, GetTaskInstancesData, GetTaskInstancesResponse, BulkTaskInstancesData, BulkTaskInstancesResponse, GetTaskInstancesBatchData, GetTaskInstancesBatchResponse, GetTaskInstanceTryDetailsData, GetTaskInstanceTryDetailsResponse, GetMappedTaskInstanceTryDetailsData, GetMappedTaskInstanceTryDetailsResponse, PostClearTaskInstancesData, PostClearTaskInstancesResponse, PatchTaskGroupInstancesData, PatchTaskGroupInstancesResponse, PatchTaskGroupInstancesDryRunData, PatchTaskGroupInstancesDryRunResponse, PatchTaskInstanceDryRunByMapIndexData, PatchTaskInstanceDryRunByMapIndexResponse, PatchTaskInstanceDryRunData, PatchTaskInstanceDryRunResponse, GetLogData, GetLogResponse, GetExternalLogUrlData, GetExternalLogUrlResponse, UpdateHitlDetailData, UpdateHitlDetailResponse, GetHitlDetailData, GetHitlDetailResponse, GetHitlDetailTryDetailData, GetHitlDetailTryDetailResponse, GetHitlDetailsData, GetHitlDetailsResponse, GetImportErrorData, GetImportErrorResponse, GetImportErrorsData, GetImportErrorsResponse, GetJobsData, GetJobsResponse, GetPluginsData, GetPluginsResponse, ImportErrorsResponse, DeletePoolData, DeletePoolResponse, GetPoolData, GetPoolResponse, PatchPoolData, PatchPoolResponse, GetPoolsData, GetPoolsResponse, PostPoolData, PostPoolResponse, BulkPoolsData, BulkPoolsResponse, GetProvidersData, GetProvidersResponse, ListAssetStateStoreData, ListAssetStateStoreResponse, ClearAssetStateStoreData, ClearAssetStateStoreResponse, GetAssetStateStoreData, GetAssetStateStoreResponse, SetAssetStateStoreData, SetAssetStateStoreResponse, DeleteAssetStateStoreData, DeleteAssetStateStoreResponse, ListTaskStateStoreData, ListTaskStateStoreResponse, ClearTaskStateStoreData, ClearTaskStateStoreResponse, GetTaskStateStoreData, GetTaskStateStoreResponse, SetTaskStateStoreData, SetTaskStateStoreResponse, PatchTaskStateStoreData, PatchTaskStateStoreResponse, DeleteTaskStateStoreData, DeleteTaskStateStoreResponse, GetXcomEntryData, GetXcomEntryResponse, UpdateXcomEntryData, UpdateXcomEntryResponse, DeleteXcomEntryData, DeleteXcomEntryResponse, GetXcomEntriesData, GetXcomEntriesResponse, CreateXcomEntryData, CreateXcomEntryResponse, GetTasksData, GetTasksResponse, GetTaskData, GetTaskResponse, DeleteVariableData, DeleteVariableResponse, GetVariableData, GetVariableResponse, PatchVariableData, PatchVariableResponse, GetVariablesData, GetVariablesResponse, PostVariableData, PostVariableResponse, BulkVariablesData, BulkVariablesResponse, ReparseDagFileData, ReparseDagFileResponse, GetDagVersionData, GetDagVersionResponse, GetDagVersionsData, GetDagVersionsResponse, GetHealthResponse, GetVersionResponse, LoginData, LoginResponse, LogoutResponse, GetAuthMenusResponse, GetCurrentUserInfoResponse, GenerateTokenData, GenerateTokenResponse2, GetPartitionedDagRunsData, GetPartitionedDagRunsResponse, GetPendingPartitionedDagRunData, GetPendingPartitionedDagRunResponse, GetDependenciesData, GetDependenciesResponse, HistoricalMetricsData, HistoricalMetricsResponse, DagStatsResponse2, GetDeadlinesData, GetDeadlinesResponse, GetDagDeadlineAlertsData, GetDagDeadlineAlertsResponse, StructureDataData, StructureDataResponse2, GetDagStructureData, GetDagStructureResponse, GetGridRunsData, GetGridRunsResponse, GetGridTiSummariesStreamData, GetGridTiSummariesStreamResponse, GetGanttDataData, GetGanttDataResponse, GetCalendarData, GetCalendarResponse, GetCalendarDeadlinesData, GetCalendarDeadlinesResponse, ListTeamsData, ListTeamsResponse } from './types.gen';
+const logger = console;
 
 export class AssetService {
     /**
@@ -28,6 +29,7 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAssets(data: GetAssetsData = {}): CancelablePromise<GetAssetsResponse> {
+		logger.debug(`<<< Exiting getAssets(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets',
@@ -67,6 +69,7 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAssetAliases(data: GetAssetAliasesData = {}): CancelablePromise<GetAssetAliasesResponse> {
+		logger.debug(`<<< Exiting getAssetAliases(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/aliases',
@@ -95,6 +98,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAssetAlias(data: GetAssetAliasData): CancelablePromise<GetAssetAliasResponse> {
+		logger.debug(`>>> Entering getAssetAlias(data=${data})`);
+		logger.debug(`<<< Exiting getAssetAlias(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/aliases/{asset_alias_id}',
@@ -137,6 +142,7 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAssetEvents(data: GetAssetEventsData = {}): CancelablePromise<GetAssetEventsResponse> {
+		logger.debug(`<<< Exiting getAssetEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/events',
@@ -177,6 +183,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static createAssetEvent(data: CreateAssetEventData): CancelablePromise<CreateAssetEventResponse> {
+		logger.debug(`>>> Entering createAssetEvent(data=${data})`);
+		logger.debug(`<<< Exiting createAssetEvent(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/assets/events',
@@ -201,6 +209,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static materializeAsset(data: MaterializeAssetData): CancelablePromise<MaterializeAssetResponse> {
+		logger.debug(`>>> Entering materializeAsset(data=${data})`);
+		logger.debug(`<<< Exiting materializeAsset(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/assets/{asset_id}/materialize',
@@ -230,6 +240,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAssetQueuedEvents(data: GetAssetQueuedEventsData): CancelablePromise<GetAssetQueuedEventsResponse> {
+		logger.debug(`>>> Entering getAssetQueuedEvents(data=${data})`);
+		logger.debug(`<<< Exiting getAssetQueuedEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/{asset_id}/queuedEvents',
@@ -257,6 +269,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static deleteAssetQueuedEvents(data: DeleteAssetQueuedEventsData): CancelablePromise<DeleteAssetQueuedEventsResponse> {
+		logger.debug(`>>> Entering deleteAssetQueuedEvents(data=${data})`);
+		logger.debug(`<<< Exiting deleteAssetQueuedEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/assets/{asset_id}/queuedEvents',
@@ -284,6 +298,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static getAsset(data: GetAssetData): CancelablePromise<GetAssetResponse> {
+		logger.debug(`>>> Entering getAsset(data=${data})`);
+		logger.debug(`<<< Exiting getAsset(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/{asset_id}',
@@ -309,6 +325,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static getDagAssetQueuedEvents(data: GetDagAssetQueuedEventsData): CancelablePromise<GetDagAssetQueuedEventsResponse> {
+		logger.debug(`>>> Entering getDagAssetQueuedEvents(data=${data})`);
+		logger.debug(`<<< Exiting getDagAssetQueuedEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/assets/queuedEvents',
@@ -335,6 +353,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static deleteDagAssetQueuedEvents(data: DeleteDagAssetQueuedEventsData): CancelablePromise<DeleteDagAssetQueuedEventsResponse> {
+		logger.debug(`>>> Entering deleteDagAssetQueuedEvents(data=${data})`);
+		logger.debug(`<<< Exiting deleteDagAssetQueuedEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/assets/queuedEvents',
@@ -365,6 +385,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static getDagAssetQueuedEvent(data: GetDagAssetQueuedEventData): CancelablePromise<GetDagAssetQueuedEventResponse> {
+		logger.debug(`>>> Entering getDagAssetQueuedEvent(data=${data})`);
+		logger.debug(`<<< Exiting getDagAssetQueuedEvent(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/assets/{asset_id}/queuedEvents',
@@ -395,6 +417,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static deleteDagAssetQueuedEvent(data: DeleteDagAssetQueuedEventData): CancelablePromise<DeleteDagAssetQueuedEventResponse> {
+		logger.debug(`>>> Entering deleteDagAssetQueuedEvent(data=${data})`);
+		logger.debug(`<<< Exiting deleteDagAssetQueuedEvent(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/assets/{asset_id}/queuedEvents',
@@ -423,6 +447,8 @@ export class AssetService {
      * @throws ApiError
      */
     public static nextRunAssets(data: NextRunAssetsData): CancelablePromise<NextRunAssetsResponse2> {
+		logger.debug(`>>> Entering nextRunAssets(data=${data})`);
+		logger.debug(`<<< Exiting nextRunAssets(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/next_run_assets/{dag_id}',
@@ -449,6 +475,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static listBackfills(data: ListBackfillsData): CancelablePromise<ListBackfillsResponse> {
+		logger.debug(`>>> Entering listBackfills(data=${data})`);
+		logger.debug(`<<< Exiting listBackfills(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/backfills',
@@ -474,6 +502,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static createBackfill(data: CreateBackfillData): CancelablePromise<CreateBackfillResponse> {
+		logger.debug(`>>> Entering createBackfill(data=${data})`);
+		logger.debug(`<<< Exiting createBackfill(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/backfills',
@@ -499,6 +529,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static getBackfill(data: GetBackfillData): CancelablePromise<GetBackfillResponse> {
+		logger.debug(`>>> Entering getBackfill(data=${data})`);
+		logger.debug(`<<< Exiting getBackfill(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/backfills/{backfill_id}',
@@ -526,6 +558,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static listBackfillDagRuns(data: ListBackfillDagRunsData): CancelablePromise<ListBackfillDagRunsResponse> {
+		logger.debug(`>>> Entering listBackfillDagRuns(data=${data})`);
+		logger.debug(`<<< Exiting listBackfillDagRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/backfills/{backfill_id}/dag_runs',
@@ -554,6 +588,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static pauseBackfill(data: PauseBackfillData): CancelablePromise<PauseBackfillResponse> {
+		logger.debug(`>>> Entering pauseBackfill(data=${data})`);
+		logger.debug(`<<< Exiting pauseBackfill(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/backfills/{backfill_id}/pause',
@@ -578,6 +614,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static unpauseBackfill(data: UnpauseBackfillData): CancelablePromise<UnpauseBackfillResponse> {
+		logger.debug(`>>> Entering unpauseBackfill(data=${data})`);
+		logger.debug(`<<< Exiting unpauseBackfill(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/backfills/{backfill_id}/unpause',
@@ -602,6 +640,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static cancelBackfill(data: CancelBackfillData): CancelablePromise<CancelBackfillResponse> {
+		logger.debug(`>>> Entering cancelBackfill(data=${data})`);
+		logger.debug(`<<< Exiting cancelBackfill(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/backfills/{backfill_id}/cancel',
@@ -626,6 +666,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static createBackfillDryRun(data: CreateBackfillDryRunData): CancelablePromise<CreateBackfillDryRunResponse> {
+		logger.debug(`>>> Entering createBackfillDryRun(data=${data})`);
+		logger.debug(`<<< Exiting createBackfillDryRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/backfills/dry_run',
@@ -654,6 +696,8 @@ export class BackfillService {
      * @throws ApiError
      */
     public static listBackfillsUi(data: ListBackfillsUiData = {}): CancelablePromise<ListBackfillsUiResponse> {
+		logger.debug(`>>> Entering listBackfillsUi(data=${data})`);
+		logger.debug(`<<< Exiting listBackfillsUi(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/backfills',
@@ -683,6 +727,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static deleteConnection(data: DeleteConnectionData): CancelablePromise<DeleteConnectionResponse> {
+		logger.debug(`>>> Entering deleteConnection(data=${data})`);
+		logger.debug(`<<< Exiting deleteConnection(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/connections/{connection_id}',
@@ -707,6 +753,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static getConnection(data: GetConnectionData): CancelablePromise<GetConnectionResponse> {
+		logger.debug(`>>> Entering getConnection(data=${data})`);
+		logger.debug(`<<< Exiting getConnection(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/connections/{connection_id}',
@@ -733,6 +781,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static patchConnection(data: PatchConnectionData): CancelablePromise<PatchConnectionResponse> {
+		logger.debug(`>>> Entering patchConnection(data=${data})`);
+		logger.debug(`<<< Exiting patchConnection(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/connections/{connection_id}',
@@ -763,6 +813,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static getConnectionTest(data: GetConnectionTestData): CancelablePromise<GetConnectionTestResponse> {
+		logger.debug(`>>> Entering getConnectionTest(data=${data})`);
+		logger.debug(`<<< Exiting getConnectionTest(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/connections/enqueue-test',
@@ -787,6 +839,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static enqueueConnectionTest(data: EnqueueConnectionTestData): CancelablePromise<EnqueueConnectionTestResponse> {
+		logger.debug(`>>> Entering enqueueConnectionTest(data=${data})`);
+		logger.debug(`<<< Exiting enqueueConnectionTest(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/connections/enqueue-test',
@@ -816,6 +870,7 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static getConnections(data: GetConnectionsData = {}): CancelablePromise<GetConnectionsResponse> {
+		logger.debug(`<<< Exiting getConnections(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/connections',
@@ -844,6 +899,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static postConnection(data: PostConnectionData): CancelablePromise<PostConnectionResponse> {
+		logger.debug(`>>> Entering postConnection(data=${data})`);
+		logger.debug(`<<< Exiting postConnection(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/connections',
@@ -867,6 +924,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static bulkConnections(data: BulkConnectionsData): CancelablePromise<BulkConnectionsResponse> {
+		logger.debug(`>>> Entering bulkConnections(data=${data})`);
+		logger.debug(`<<< Exiting bulkConnections(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/connections',
@@ -893,6 +952,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static testConnection(data: TestConnectionData): CancelablePromise<TestConnectionResponse> {
+		logger.debug(`>>> Entering testConnection(data=${data})`);
+		logger.debug(`<<< Exiting testConnection(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/connections/test',
@@ -913,6 +974,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static createDefaultConnections(): CancelablePromise<CreateDefaultConnectionsResponse> {
+		logger.debug('>>> Entering createDefaultConnections()');
+		logger.debug('<<< Exiting createDefaultConnections()');
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/connections/defaults',
@@ -930,6 +993,8 @@ export class ConnectionService {
      * @throws ApiError
      */
     public static hookMetaData(): CancelablePromise<HookMetaDataResponse> {
+		logger.debug('>>> Entering hookMetaData()');
+		logger.debug('<<< Exiting hookMetaData()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/connections/hook_meta'
@@ -948,6 +1013,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static getDagRun(data: GetDagRunData): CancelablePromise<GetDagRunResponse> {
+		logger.debug(`>>> Entering getDagRun(data=${data})`);
+		logger.debug(`<<< Exiting getDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}',
@@ -974,6 +1041,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static deleteDagRun(data: DeleteDagRunData): CancelablePromise<DeleteDagRunResponse> {
+		logger.debug(`>>> Entering deleteDagRun(data=${data})`);
+		logger.debug(`<<< Exiting deleteDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}',
@@ -1003,6 +1072,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static patchDagRun(data: PatchDagRunData): CancelablePromise<PatchDagRunResponse> {
+		logger.debug(`>>> Entering patchDagRun(data=${data})`);
+		logger.debug(`<<< Exiting patchDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}',
@@ -1035,6 +1106,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static bulkDagRuns(data: BulkDagRunsData): CancelablePromise<BulkDagRunsResponse> {
+		logger.debug(`>>> Entering bulkDagRuns(data=${data})`);
+		logger.debug(`<<< Exiting bulkDagRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns',
@@ -1121,6 +1194,7 @@ export class DagRunService {
      * @throws ApiError
      */
     public static getDagRuns(data: GetDagRunsData): CancelablePromise<GetDagRunsResponse> {
+		logger.debug(`<<< Exiting getDagRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns',
@@ -1190,6 +1264,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static triggerDagRun(data: TriggerDagRunData): CancelablePromise<TriggerDagRunResponse> {
+		logger.debug(`>>> Entering triggerDagRun(data=${data})`);
+		logger.debug(`<<< Exiting triggerDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/dagRuns',
@@ -1219,6 +1295,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static getUpstreamAssetEvents(data: GetUpstreamAssetEventsData): CancelablePromise<GetUpstreamAssetEventsResponse> {
+		logger.debug(`>>> Entering getUpstreamAssetEvents(data=${data})`);
+		logger.debug(`<<< Exiting getUpstreamAssetEvents(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/upstreamAssetEvents',
@@ -1245,6 +1323,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static clearDagRun(data: ClearDagRunData): CancelablePromise<ClearDagRunResponse> {
+		logger.debug(`>>> Entering clearDagRun(data=${data})`);
+		logger.debug(`<<< Exiting clearDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/clear',
@@ -1275,6 +1355,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static waitDagRunUntilFinished(data: WaitDagRunUntilFinishedData): CancelablePromise<WaitDagRunUntilFinishedResponse> {
+		logger.debug(`>>> Entering waitDagRunUntilFinished(data=${data})`);
+		logger.debug(`<<< Exiting waitDagRunUntilFinished(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/wait',
@@ -1305,6 +1387,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static getListDagRunsBatch(data: GetListDagRunsBatchData): CancelablePromise<GetListDagRunsBatchResponse> {
+		logger.debug(`>>> Entering getListDagRunsBatch(data=${data})`);
+		logger.debug(`<<< Exiting getListDagRunsBatch(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/dagRuns/list',
@@ -1332,6 +1416,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static clearDagRuns(data: ClearDagRunsData): CancelablePromise<ClearDagRunsResponse> {
+		logger.debug(`>>> Entering clearDagRuns(data=${data})`);
+		logger.debug(`<<< Exiting clearDagRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/clearDagRuns',
@@ -1360,6 +1446,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static clearDagRunPartitions(data: ClearDagRunPartitionsData): CancelablePromise<ClearDagRunPartitionsResponse> {
+		logger.debug(`>>> Entering clearDagRunPartitions(data=${data})`);
+		logger.debug(`<<< Exiting clearDagRunPartitions(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/clearPartitions',
@@ -1388,6 +1476,8 @@ export class DagRunService {
      * @throws ApiError
      */
     public static getDagRunStats(data: GetDagRunStatsData): CancelablePromise<GetDagRunStatsResponse> {
+		logger.debug(`>>> Entering getDagRunStats(data=${data})`);
+		logger.debug(`<<< Exiting getDagRunStats(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags/{dag_id}/dagRuns/{dag_run_id}/stats',
@@ -1451,6 +1541,8 @@ export class DagSourceService {
      * @throws ApiError
      */
     public static getDagSource(data: GetDagSourceData): CancelablePromise<GetDagSourceResponse> {
+		logger.debug(`>>> Entering getDagSource(data=${data})`);
+		logger.debug(`<<< Exiting getDagSource(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dagSources/{dag_id}',
@@ -1486,6 +1578,8 @@ export class DagStatsService {
      * @throws ApiError
      */
     public static getDagStats(data: GetDagStatsData = {}): CancelablePromise<GetDagStatsResponse> {
+		logger.debug(`>>> Entering getDagStats(data=${data})`);
+		logger.debug(`<<< Exiting getDagStats(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dagStats',
@@ -1514,6 +1608,8 @@ export class ConfigService {
      * @throws ApiError
      */
     public static getConfig(data: GetConfigData = {}): CancelablePromise<GetConfigResponse> {
+		logger.debug(`>>> Entering getConfig(data=${data})`);
+		logger.debug(`<<< Exiting getConfig(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/config',
@@ -1543,6 +1639,8 @@ export class ConfigService {
      * @throws ApiError
      */
     public static getConfigValue(data: GetConfigValueData): CancelablePromise<GetConfigValueResponse> {
+		logger.debug(`>>> Entering getConfigValue(data=${data})`);
+		logger.debug(`<<< Exiting getConfigValue(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/config/section/{section}/option/{option}',
@@ -1570,6 +1668,8 @@ export class ConfigService {
      * @throws ApiError
      */
     public static getConfigs(): CancelablePromise<GetConfigsResponse> {
+		logger.debug('>>> Entering getConfigs()');
+		logger.debug('<<< Exiting getConfigs()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/config',
@@ -1595,6 +1695,8 @@ export class DagWarningService {
      * @throws ApiError
      */
     public static listDagWarnings(data: ListDagWarningsData = {}): CancelablePromise<ListDagWarningsResponse> {
+		logger.debug(`>>> Entering listDagWarnings(data=${data})`);
+		logger.debug(`<<< Exiting listDagWarnings(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dagWarnings',
@@ -1657,6 +1759,7 @@ export class DagService {
      * @throws ApiError
      */
     public static getDags(data: GetDagsData = {}): CancelablePromise<GetDagsResponse> {
+		logger.debug(`<<< Exiting getDags(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags',
@@ -1724,6 +1827,7 @@ export class DagService {
      * @throws ApiError
      */
     public static patchDags(data: PatchDagsData): CancelablePromise<PatchDagsResponse> {
+		logger.debug(`<<< Exiting patchDags(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags',
@@ -1760,6 +1864,8 @@ export class DagService {
      * @throws ApiError
      */
     public static getDag(data: GetDagData): CancelablePromise<GetDagResponse> {
+		logger.debug(`>>> Entering getDag(data=${data})`);
+		logger.debug(`<<< Exiting getDag(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}',
@@ -1787,6 +1893,8 @@ export class DagService {
      * @throws ApiError
      */
     public static patchDag(data: PatchDagData): CancelablePromise<PatchDagResponse> {
+		logger.debug(`>>> Entering patchDag(data=${data})`);
+		logger.debug(`<<< Exiting patchDag(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}',
@@ -1817,6 +1925,8 @@ export class DagService {
      * @throws ApiError
      */
     public static deleteDag(data: DeleteDagData): CancelablePromise<DeleteDagResponse> {
+		logger.debug(`>>> Entering deleteDag(data=${data})`);
+		logger.debug(`<<< Exiting deleteDag(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}',
@@ -1842,6 +1952,8 @@ export class DagService {
      * @throws ApiError
      */
     public static getDagDetails(data: GetDagDetailsData): CancelablePromise<GetDagDetailsResponse> {
+		logger.debug(`>>> Entering getDagDetails(data=${data})`);
+		logger.debug(`<<< Exiting getDagDetails(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/details',
@@ -1867,6 +1979,8 @@ export class DagService {
      * @throws ApiError
      */
     public static favoriteDag(data: FavoriteDagData): CancelablePromise<FavoriteDagResponse> {
+		logger.debug(`>>> Entering favoriteDag(data=${data})`);
+		logger.debug(`<<< Exiting favoriteDag(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/favorite',
@@ -1891,6 +2005,8 @@ export class DagService {
      * @throws ApiError
      */
     public static unfavoriteDag(data: UnfavoriteDagData): CancelablePromise<UnfavoriteDagResponse> {
+		logger.debug(`>>> Entering unfavoriteDag(data=${data})`);
+		logger.debug(`<<< Exiting unfavoriteDag(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/unfavorite',
@@ -1922,6 +2038,7 @@ export class DagService {
      * @throws ApiError
      */
     public static getDagTags(data: GetDagTagsData = {}): CancelablePromise<GetDagTagsResponse> {
+		logger.debug(`<<< Exiting getDagTags(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dagTags',
@@ -1976,6 +2093,7 @@ export class DagService {
      * @throws ApiError
      */
     public static getDagsUi(data: GetDagsUiData = {}): CancelablePromise<GetDagsUiResponse> {
+		logger.debug(`<<< Exiting getDagsUi(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags',
@@ -2020,6 +2138,8 @@ export class DagService {
      * @throws ApiError
      */
     public static getLatestRunInfo(data: GetLatestRunInfoData): CancelablePromise<GetLatestRunInfoResponse> {
+		logger.debug(`>>> Entering getLatestRunInfo(data=${data})`);
+		logger.debug(`<<< Exiting getLatestRunInfo(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags/{dag_id}/latest_run',
@@ -2042,6 +2162,8 @@ export class DagService {
      * @throws ApiError
      */
     public static getDagRunStateCountsUi(data: GetDagRunStateCountsUiData): CancelablePromise<GetDagRunStateCountsUiResponse> {
+		logger.debug(`>>> Entering getDagRunStateCountsUi(data=${data})`);
+		logger.debug(`<<< Exiting getDagRunStateCountsUi(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags/run_state_counts',
@@ -2065,6 +2187,8 @@ export class EventLogService {
      * @throws ApiError
      */
     public static getEventLog(data: GetEventLogData): CancelablePromise<GetEventLogResponse> {
+		logger.debug(`>>> Entering getEventLog(data=${data})`);
+		logger.debug(`<<< Exiting getEventLog(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/eventLogs/{event_log_id}',
@@ -2122,6 +2246,7 @@ export class EventLogService {
      * @throws ApiError
      */
     public static getEventLogs(data: GetEventLogsData = {}): CancelablePromise<GetEventLogsResponse> {
+		logger.debug(`<<< Exiting getEventLogs(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/eventLogs',
@@ -2175,6 +2300,8 @@ export class ExtraLinksService {
      * @throws ApiError
      */
     public static getExtraLinks(data: GetExtraLinksData): CancelablePromise<GetExtraLinksResponse> {
+		logger.debug(`>>> Entering getExtraLinks(data=${data})`);
+		logger.debug(`<<< Exiting getExtraLinks(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/links',
@@ -2244,6 +2371,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstance(data: GetTaskInstanceData): CancelablePromise<GetTaskInstanceResponse> {
+		logger.debug(`>>> Entering getTaskInstance(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstance(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}',
@@ -2275,6 +2404,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskInstance(data: PatchTaskInstanceData): CancelablePromise<PatchTaskInstanceResponse> {
+		logger.debug(`>>> Entering patchTaskInstance(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskInstance(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}',
@@ -2312,6 +2443,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static deleteTaskInstance(data: DeleteTaskInstanceData): CancelablePromise<DeleteTaskInstanceResponse> {
+		logger.debug(`>>> Entering deleteTaskInstance(data=${data})`);
+		logger.debug(`<<< Exiting deleteTaskInstance(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}',
@@ -2394,6 +2527,7 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getMappedTaskInstances(data: GetMappedTaskInstancesData): CancelablePromise<GetMappedTaskInstancesResponse> {
+		logger.debug(`<<< Exiting getMappedTaskInstances(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/listMapped',
@@ -2468,6 +2602,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstanceDependenciesByMapIndex(data: GetTaskInstanceDependenciesByMapIndexData): CancelablePromise<GetTaskInstanceDependenciesByMapIndexResponse> {
+		logger.debug(`>>> Entering getTaskInstanceDependenciesByMapIndex(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstanceDependenciesByMapIndex(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/dependencies',
@@ -2498,6 +2634,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstanceDependencies(data: GetTaskInstanceDependenciesData): CancelablePromise<GetTaskInstanceDependenciesResponse> {
+		logger.debug(`>>> Entering getTaskInstanceDependencies(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstanceDependencies(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/dependencies',
@@ -2530,6 +2668,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstanceTries(data: GetTaskInstanceTriesData): CancelablePromise<GetTaskInstanceTriesResponse> {
+		logger.debug(`>>> Entering getTaskInstanceTries(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstanceTries(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/tries',
@@ -2561,6 +2701,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getMappedTaskInstanceTries(data: GetMappedTaskInstanceTriesData): CancelablePromise<GetMappedTaskInstanceTriesResponse> {
+		logger.debug(`>>> Entering getMappedTaskInstanceTries(data=${data})`);
+		logger.debug(`<<< Exiting getMappedTaskInstanceTries(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/tries',
@@ -2591,6 +2733,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getMappedTaskInstance(data: GetMappedTaskInstanceData): CancelablePromise<GetMappedTaskInstanceResponse> {
+		logger.debug(`>>> Entering getMappedTaskInstance(data=${data})`);
+		logger.debug(`<<< Exiting getMappedTaskInstance(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}',
@@ -2623,6 +2767,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskInstanceByMapIndex(data: PatchTaskInstanceByMapIndexData): CancelablePromise<PatchTaskInstanceByMapIndexResponse> {
+		logger.debug(`>>> Entering patchTaskInstanceByMapIndex(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskInstanceByMapIndex(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}',
@@ -2736,6 +2882,7 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstances(data: GetTaskInstancesData): CancelablePromise<GetTaskInstancesResponse> {
+		logger.debug(`<<< Exiting getTaskInstances(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances',
@@ -2818,6 +2965,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static bulkTaskInstances(data: BulkTaskInstancesData): CancelablePromise<BulkTaskInstancesResponse> {
+		logger.debug(`>>> Entering bulkTaskInstances(data=${data})`);
+		logger.debug(`<<< Exiting bulkTaskInstances(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances',
@@ -2846,6 +2995,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstancesBatch(data: GetTaskInstancesBatchData): CancelablePromise<GetTaskInstancesBatchResponse> {
+		logger.debug(`>>> Entering getTaskInstancesBatch(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstancesBatch(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/list',
@@ -2877,6 +3028,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getTaskInstanceTryDetails(data: GetTaskInstanceTryDetailsData): CancelablePromise<GetTaskInstanceTryDetailsResponse> {
+		logger.debug(`>>> Entering getTaskInstanceTryDetails(data=${data})`);
+		logger.debug(`<<< Exiting getTaskInstanceTryDetails(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/tries/{task_try_number}',
@@ -2910,6 +3063,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getMappedTaskInstanceTryDetails(data: GetMappedTaskInstanceTryDetailsData): CancelablePromise<GetMappedTaskInstanceTryDetailsResponse> {
+		logger.debug(`>>> Entering getMappedTaskInstanceTryDetails(data=${data})`);
+		logger.debug(`<<< Exiting getMappedTaskInstanceTryDetails(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/tries/{task_try_number}',
@@ -2939,6 +3094,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static postClearTaskInstances(data: PostClearTaskInstancesData): CancelablePromise<PostClearTaskInstancesResponse> {
+		logger.debug(`>>> Entering postClearTaskInstances(data=${data})`);
+		logger.debug(`<<< Exiting postClearTaskInstances(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/clearTaskInstances',
@@ -2970,6 +3127,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskGroupInstances(data: PatchTaskGroupInstancesData): CancelablePromise<PatchTaskGroupInstancesResponse> {
+		logger.debug(`>>> Entering patchTaskGroupInstances(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskGroupInstances(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskGroupInstances/{group_id}',
@@ -3006,6 +3165,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskGroupInstancesDryRun(data: PatchTaskGroupInstancesDryRunData): CancelablePromise<PatchTaskGroupInstancesDryRunResponse> {
+		logger.debug(`>>> Entering patchTaskGroupInstancesDryRun(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskGroupInstancesDryRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskGroupInstances/{group_id}/dry_run',
@@ -3040,6 +3201,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskInstanceDryRunByMapIndex(data: PatchTaskInstanceDryRunByMapIndexData): CancelablePromise<PatchTaskInstanceDryRunByMapIndexResponse> {
+		logger.debug(`>>> Entering patchTaskInstanceDryRunByMapIndex(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskInstanceDryRunByMapIndex(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/dry_run',
@@ -3078,6 +3241,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static patchTaskInstanceDryRun(data: PatchTaskInstanceDryRunData): CancelablePromise<PatchTaskInstanceDryRunResponse> {
+		logger.debug(`>>> Entering patchTaskInstanceDryRun(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskInstanceDryRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/dry_run',
@@ -3118,6 +3283,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getLog(data: GetLogData): CancelablePromise<GetLogResponse> {
+		logger.debug(`>>> Entering getLog(data=${data})`);
+		logger.debug(`<<< Exiting getLog(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/logs/{try_number}',
@@ -3157,6 +3324,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getExternalLogUrl(data: GetExternalLogUrlData): CancelablePromise<GetExternalLogUrlResponse> {
+		logger.debug(`>>> Entering getExternalLogUrl(data=${data})`);
+		logger.debug(`<<< Exiting getExternalLogUrl(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/externalLogUrl/{try_number}',
@@ -3192,6 +3361,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static updateHitlDetail(data: UpdateHitlDetailData): CancelablePromise<UpdateHitlDetailResponse> {
+		logger.debug(`>>> Entering updateHitlDetail(data=${data})`);
+		logger.debug(`<<< Exiting updateHitlDetail(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/hitlDetails',
@@ -3225,6 +3396,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getHitlDetail(data: GetHitlDetailData): CancelablePromise<GetHitlDetailResponse> {
+		logger.debug(`>>> Entering getHitlDetail(data=${data})`);
+		logger.debug(`<<< Exiting getHitlDetail(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/hitlDetails',
@@ -3256,6 +3429,8 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getHitlDetailTryDetail(data: GetHitlDetailTryDetailData): CancelablePromise<GetHitlDetailTryDetailResponse> {
+		logger.debug(`>>> Entering getHitlDetailTryDetail(data=${data})`);
+		logger.debug(`<<< Exiting getHitlDetailTryDetail(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/{map_index}/hitlDetails/tries/{try_number}',
@@ -3312,6 +3487,7 @@ export class TaskInstanceService {
      * @throws ApiError
      */
     public static getHitlDetails(data: GetHitlDetailsData): CancelablePromise<GetHitlDetailsResponse> {
+		logger.debug(`<<< Exiting getHitlDetails(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/hitlDetails',
@@ -3360,6 +3536,8 @@ export class ImportErrorService {
      * @throws ApiError
      */
     public static getImportError(data: GetImportErrorData): CancelablePromise<GetImportErrorResponse> {
+		logger.debug(`>>> Entering getImportError(data=${data})`);
+		logger.debug(`<<< Exiting getImportError(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/importErrors/{import_error_id}',
@@ -3392,6 +3570,7 @@ export class ImportErrorService {
      * @throws ApiError
      */
     public static getImportErrors(data: GetImportErrorsData = {}): CancelablePromise<GetImportErrorsResponse> {
+		logger.debug(`<<< Exiting getImportErrors(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/importErrors',
@@ -3440,6 +3619,8 @@ export class JobService {
      * @throws ApiError
      */
     public static getJobs(data: GetJobsData = {}): CancelablePromise<GetJobsResponse> {
+		logger.debug(`>>> Entering getJobs(data=${data})`);
+		logger.debug(`<<< Exiting getJobs(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/jobs',
@@ -3483,6 +3664,8 @@ export class PluginService {
      * @throws ApiError
      */
     public static getPlugins(data: GetPluginsData = {}): CancelablePromise<GetPluginsResponse> {
+		logger.debug(`>>> Entering getPlugins(data=${data})`);
+		logger.debug(`<<< Exiting getPlugins(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/plugins',
@@ -3504,6 +3687,8 @@ export class PluginService {
      * @throws ApiError
      */
     public static importErrors(): CancelablePromise<ImportErrorsResponse> {
+		logger.debug('>>> Entering importErrors()');
+		logger.debug('<<< Exiting importErrors()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/plugins/importErrors',
@@ -3526,6 +3711,8 @@ export class PoolService {
      * @throws ApiError
      */
     public static deletePool(data: DeletePoolData): CancelablePromise<DeletePoolResponse> {
+		logger.debug(`>>> Entering deletePool(data=${data})`);
+		logger.debug(`<<< Exiting deletePool(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/pools/{pool_name}',
@@ -3551,6 +3738,8 @@ export class PoolService {
      * @throws ApiError
      */
     public static getPool(data: GetPoolData): CancelablePromise<GetPoolResponse> {
+		logger.debug(`>>> Entering getPool(data=${data})`);
+		logger.debug(`<<< Exiting getPool(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/pools/{pool_name}',
@@ -3577,6 +3766,8 @@ export class PoolService {
      * @throws ApiError
      */
     public static patchPool(data: PatchPoolData): CancelablePromise<PatchPoolResponse> {
+		logger.debug(`>>> Entering patchPool(data=${data})`);
+		logger.debug(`<<< Exiting patchPool(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/pools/{pool_name}',
@@ -3613,6 +3804,7 @@ export class PoolService {
      * @throws ApiError
      */
     public static getPools(data: GetPoolsData = {}): CancelablePromise<GetPoolsResponse> {
+		logger.debug(`<<< Exiting getPools(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/pools',
@@ -3640,6 +3832,8 @@ export class PoolService {
      * @throws ApiError
      */
     public static postPool(data: PostPoolData): CancelablePromise<PostPoolResponse> {
+		logger.debug(`>>> Entering postPool(data=${data})`);
+		logger.debug(`<<< Exiting postPool(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/pools',
@@ -3663,6 +3857,8 @@ export class PoolService {
      * @throws ApiError
      */
     public static bulkPools(data: BulkPoolsData): CancelablePromise<BulkPoolsResponse> {
+		logger.debug(`>>> Entering bulkPools(data=${data})`);
+		logger.debug(`<<< Exiting bulkPools(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/pools',
@@ -3689,6 +3885,8 @@ export class ProviderService {
      * @throws ApiError
      */
     public static getProviders(data: GetProvidersData = {}): CancelablePromise<GetProvidersResponse> {
+		logger.debug(`>>> Entering getProviders(data=${data})`);
+		logger.debug(`<<< Exiting getProviders(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/providers',
@@ -3718,6 +3916,8 @@ export class AssetStateStoreService {
      * @throws ApiError
      */
     public static listAssetStateStore(data: ListAssetStateStoreData): CancelablePromise<ListAssetStateStoreResponse> {
+		logger.debug(`>>> Entering listAssetStateStore(data=${data})`);
+		logger.debug(`<<< Exiting listAssetStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/{asset_id}/state-store',
@@ -3746,6 +3946,8 @@ export class AssetStateStoreService {
      * @throws ApiError
      */
     public static clearAssetStateStore(data: ClearAssetStateStoreData): CancelablePromise<ClearAssetStateStoreResponse> {
+		logger.debug(`>>> Entering clearAssetStateStore(data=${data})`);
+		logger.debug(`<<< Exiting clearAssetStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/assets/{asset_id}/state-store',
@@ -3771,6 +3973,8 @@ export class AssetStateStoreService {
      * @throws ApiError
      */
     public static getAssetStateStore(data: GetAssetStateStoreData): CancelablePromise<GetAssetStateStoreResponse> {
+		logger.debug(`>>> Entering getAssetStateStore(data=${data})`);
+		logger.debug(`<<< Exiting getAssetStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/assets/{asset_id}/state-store/{key}',
@@ -3798,6 +4002,8 @@ export class AssetStateStoreService {
      * @throws ApiError
      */
     public static setAssetStateStore(data: SetAssetStateStoreData): CancelablePromise<SetAssetStateStoreResponse> {
+		logger.debug(`>>> Entering setAssetStateStore(data=${data})`);
+		logger.debug(`<<< Exiting setAssetStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/assets/{asset_id}/state-store/{key}',
@@ -3826,6 +4032,8 @@ export class AssetStateStoreService {
      * @throws ApiError
      */
     public static deleteAssetStateStore(data: DeleteAssetStateStoreData): CancelablePromise<DeleteAssetStateStoreResponse> {
+		logger.debug(`>>> Entering deleteAssetStateStore(data=${data})`);
+		logger.debug(`<<< Exiting deleteAssetStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/assets/{asset_id}/state-store/{key}',
@@ -3859,6 +4067,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static listTaskStateStore(data: ListTaskStateStoreData): CancelablePromise<ListTaskStateStoreResponse> {
+		logger.debug(`>>> Entering listTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting listTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store',
@@ -3897,6 +4107,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static clearTaskStateStore(data: ClearTaskStateStoreData): CancelablePromise<ClearTaskStateStoreResponse> {
+		logger.debug(`>>> Entering clearTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting clearTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store',
@@ -3931,6 +4143,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static getTaskStateStore(data: GetTaskStateStoreData): CancelablePromise<GetTaskStateStoreResponse> {
+		logger.debug(`>>> Entering getTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting getTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store/{key}',
@@ -3966,6 +4180,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static setTaskStateStore(data: SetTaskStateStoreData): CancelablePromise<SetTaskStateStoreResponse> {
+		logger.debug(`>>> Entering setTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting setTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store/{key}',
@@ -4003,6 +4219,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static patchTaskStateStore(data: PatchTaskStateStoreData): CancelablePromise<PatchTaskStateStoreResponse> {
+		logger.debug(`>>> Entering patchTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting patchTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store/{key}',
@@ -4039,6 +4257,8 @@ export class TaskStateStoreService {
      * @throws ApiError
      */
     public static deleteTaskStateStore(data: DeleteTaskStateStoreData): CancelablePromise<DeleteTaskStateStoreResponse> {
+		logger.debug(`>>> Entering deleteTaskStateStore(data=${data})`);
+		logger.debug(`<<< Exiting deleteTaskStateStore(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/state-store/{key}',
@@ -4078,6 +4298,8 @@ export class XcomService {
      * @throws ApiError
      */
     public static getXcomEntry(data: GetXcomEntryData): CancelablePromise<GetXcomEntryResponse> {
+		logger.debug(`>>> Entering getXcomEntry(data=${data})`);
+		logger.debug(`<<< Exiting getXcomEntry(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/xcomEntries/{xcom_key}',
@@ -4115,6 +4337,8 @@ export class XcomService {
      * @throws ApiError
      */
     public static updateXcomEntry(data: UpdateXcomEntryData): CancelablePromise<UpdateXcomEntryResponse> {
+		logger.debug(`>>> Entering updateXcomEntry(data=${data})`);
+		logger.debug(`<<< Exiting updateXcomEntry(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/xcomEntries/{xcom_key}',
@@ -4149,6 +4373,8 @@ export class XcomService {
      * @throws ApiError
      */
     public static deleteXcomEntry(data: DeleteXcomEntryData): CancelablePromise<DeleteXcomEntryResponse> {
+		logger.debug(`>>> Entering deleteXcomEntry(data=${data})`);
+		logger.debug(`<<< Exiting deleteXcomEntry(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/xcomEntries/{xcom_key}',
@@ -4214,6 +4440,7 @@ export class XcomService {
      * @throws ApiError
      */
     public static getXcomEntries(data: GetXcomEntriesData): CancelablePromise<GetXcomEntriesResponse> {
+		logger.debug(`<<< Exiting getXcomEntries(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/xcomEntries',
@@ -4268,6 +4495,8 @@ export class XcomService {
      * @throws ApiError
      */
     public static createXcomEntry(data: CreateXcomEntryData): CancelablePromise<CreateXcomEntryResponse> {
+		logger.debug(`>>> Entering createXcomEntry(data=${data})`);
+		logger.debug(`<<< Exiting createXcomEntry(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/dags/{dag_id}/dagRuns/{dag_run_id}/taskInstances/{task_id}/xcomEntries',
@@ -4301,6 +4530,8 @@ export class TaskService {
      * @throws ApiError
      */
     public static getTasks(data: GetTasksData): CancelablePromise<GetTasksResponse> {
+		logger.debug(`>>> Entering getTasks(data=${data})`);
+		logger.debug(`<<< Exiting getTasks(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/tasks',
@@ -4330,6 +4561,8 @@ export class TaskService {
      * @throws ApiError
      */
     public static getTask(data: GetTaskData): CancelablePromise<GetTaskResponse> {
+		logger.debug(`>>> Entering getTask(data=${data})`);
+		logger.debug(`<<< Exiting getTask(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/tasks/{task_id}',
@@ -4359,6 +4592,8 @@ export class VariableService {
      * @throws ApiError
      */
     public static deleteVariable(data: DeleteVariableData): CancelablePromise<DeleteVariableResponse> {
+		logger.debug(`>>> Entering deleteVariable(data=${data})`);
+		logger.debug(`<<< Exiting deleteVariable(data=${data})`);
         return __request(OpenAPI, {
             method: 'DELETE',
             url: '/api/v2/variables/{variable_key}',
@@ -4383,6 +4618,8 @@ export class VariableService {
      * @throws ApiError
      */
     public static getVariable(data: GetVariableData): CancelablePromise<GetVariableResponse> {
+		logger.debug(`>>> Entering getVariable(data=${data})`);
+		logger.debug(`<<< Exiting getVariable(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/variables/{variable_key}',
@@ -4409,6 +4646,8 @@ export class VariableService {
      * @throws ApiError
      */
     public static patchVariable(data: PatchVariableData): CancelablePromise<PatchVariableResponse> {
+		logger.debug(`>>> Entering patchVariable(data=${data})`);
+		logger.debug(`<<< Exiting patchVariable(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/variables/{variable_key}',
@@ -4445,6 +4684,7 @@ export class VariableService {
      * @throws ApiError
      */
     public static getVariables(data: GetVariablesData = {}): CancelablePromise<GetVariablesResponse> {
+		logger.debug(`<<< Exiting getVariables(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/variables',
@@ -4472,6 +4712,8 @@ export class VariableService {
      * @throws ApiError
      */
     public static postVariable(data: PostVariableData): CancelablePromise<PostVariableResponse> {
+		logger.debug(`>>> Entering postVariable(data=${data})`);
+		logger.debug(`<<< Exiting postVariable(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/api/v2/variables',
@@ -4495,6 +4737,8 @@ export class VariableService {
      * @throws ApiError
      */
     public static bulkVariables(data: BulkVariablesData): CancelablePromise<BulkVariablesResponse> {
+		logger.debug(`>>> Entering bulkVariables(data=${data})`);
+		logger.debug(`<<< Exiting bulkVariables(data=${data})`);
         return __request(OpenAPI, {
             method: 'PATCH',
             url: '/api/v2/variables',
@@ -4520,6 +4764,8 @@ export class DagParsingService {
      * @throws ApiError
      */
     public static reparseDagFile(data: ReparseDagFileData): CancelablePromise<ReparseDagFileResponse> {
+		logger.debug(`>>> Entering reparseDagFile(data=${data})`);
+		logger.debug(`<<< Exiting reparseDagFile(data=${data})`);
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/api/v2/parseDagFile/{file_token}',
@@ -4548,6 +4794,8 @@ export class DagVersionService {
      * @throws ApiError
      */
     public static getDagVersion(data: GetDagVersionData): CancelablePromise<GetDagVersionResponse> {
+		logger.debug(`>>> Entering getDagVersion(data=${data})`);
+		logger.debug(`<<< Exiting getDagVersion(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagVersions/{version_number}',
@@ -4581,6 +4829,8 @@ export class DagVersionService {
      * @throws ApiError
      */
     public static getDagVersions(data: GetDagVersionsData): CancelablePromise<GetDagVersionsResponse> {
+		logger.debug(`>>> Entering getDagVersions(data=${data})`);
+		logger.debug(`<<< Exiting getDagVersions(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/dags/{dag_id}/dagVersions',
@@ -4613,6 +4863,8 @@ export class MonitorService {
      * @throws ApiError
      */
     public static getHealth(): CancelablePromise<GetHealthResponse> {
+		logger.debug('>>> Entering getHealth()');
+		logger.debug('<<< Exiting getHealth()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/monitor/health'
@@ -4629,6 +4881,8 @@ export class VersionService {
      * @throws ApiError
      */
     public static getVersion(): CancelablePromise<GetVersionResponse> {
+		logger.debug('>>> Entering getVersion()');
+		logger.debug('<<< Exiting getVersion()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/version'
@@ -4647,6 +4901,8 @@ export class LoginService {
      * @throws ApiError
      */
     public static login(data: LoginData = {}): CancelablePromise<LoginResponse> {
+		logger.debug(`>>> Entering login(data=${data})`);
+		logger.debug(`<<< Exiting login(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/auth/login',
@@ -4668,6 +4924,8 @@ export class LoginService {
      * @throws ApiError
      */
     public static logout(): CancelablePromise<LogoutResponse> {
+		logger.debug('>>> Entering logout()');
+		logger.debug('<<< Exiting logout()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/api/v2/auth/logout',
@@ -4686,6 +4944,8 @@ export class AuthLinksService {
      * @throws ApiError
      */
     public static getAuthMenus(): CancelablePromise<GetAuthMenusResponse> {
+		logger.debug('>>> Entering getAuthMenus()');
+		logger.debug('<<< Exiting getAuthMenus()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/auth/menus'
@@ -4699,6 +4959,8 @@ export class AuthLinksService {
      * @throws ApiError
      */
     public static getCurrentUserInfo(): CancelablePromise<GetCurrentUserInfoResponse> {
+		logger.debug('>>> Entering getCurrentUserInfo()');
+		logger.debug('<<< Exiting getCurrentUserInfo()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/auth/me'
@@ -4714,6 +4976,8 @@ export class AuthLinksService {
      * @throws ApiError
      */
     public static generateToken(data: GenerateTokenData): CancelablePromise<GenerateTokenResponse2> {
+		logger.debug(`>>> Entering generateToken(data=${data})`);
+		logger.debug(`<<< Exiting generateToken(data=${data})`);
         return __request(OpenAPI, {
             method: 'POST',
             url: '/ui/auth/token',
@@ -4740,6 +5004,8 @@ export class PartitionedDagRunService {
      * @throws ApiError
      */
     public static getPartitionedDagRuns(data: GetPartitionedDagRunsData = {}): CancelablePromise<GetPartitionedDagRunsResponse> {
+		logger.debug(`>>> Entering getPartitionedDagRuns(data=${data})`);
+		logger.debug(`<<< Exiting getPartitionedDagRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/partitioned_dag_runs',
@@ -4765,6 +5031,8 @@ export class PartitionedDagRunService {
      * @throws ApiError
      */
     public static getPendingPartitionedDagRun(data: GetPendingPartitionedDagRunData): CancelablePromise<GetPendingPartitionedDagRunResponse> {
+		logger.debug(`>>> Entering getPendingPartitionedDagRun(data=${data})`);
+		logger.debug(`<<< Exiting getPendingPartitionedDagRun(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/pending_partitioned_dag_run/{dag_id}',
@@ -4793,6 +5061,8 @@ export class DependenciesService {
      * @throws ApiError
      */
     public static getDependencies(data: GetDependenciesData = {}): CancelablePromise<GetDependenciesResponse> {
+		logger.debug(`>>> Entering getDependencies(data=${data})`);
+		logger.debug(`<<< Exiting getDependencies(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dependencies',
@@ -4820,6 +5090,8 @@ export class DashboardService {
      * @throws ApiError
      */
     public static historicalMetrics(data: HistoricalMetricsData): CancelablePromise<HistoricalMetricsResponse> {
+		logger.debug(`>>> Entering historicalMetrics(data=${data})`);
+		logger.debug(`<<< Exiting historicalMetrics(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dashboard/historical_metrics_data',
@@ -4841,6 +5113,8 @@ export class DashboardService {
      * @throws ApiError
      */
     public static dagStats(): CancelablePromise<DagStatsResponse2> {
+		logger.debug('>>> Entering dagStats()');
+		logger.debug('<<< Exiting dagStats()');
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dashboard/dag_stats'
@@ -4875,6 +5149,8 @@ export class DeadlinesService {
      * @throws ApiError
      */
     public static getDeadlines(data: GetDeadlinesData): CancelablePromise<GetDeadlinesResponse> {
+		logger.debug(`>>> Entering getDeadlines(data=${data})`);
+		logger.debug(`<<< Exiting getDeadlines(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags/{dag_id}/dagRuns/{dag_run_id}/deadlines',
@@ -4916,6 +5192,8 @@ export class DeadlinesService {
      * @throws ApiError
      */
     public static getDagDeadlineAlerts(data: GetDagDeadlineAlertsData): CancelablePromise<GetDagDeadlineAlertsResponse> {
+		logger.debug(`>>> Entering getDagDeadlineAlerts(data=${data})`);
+		logger.debug(`<<< Exiting getDagDeadlineAlerts(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/dags/{dag_id}/deadlineAlerts',
@@ -4952,6 +5230,8 @@ export class StructureService {
      * @throws ApiError
      */
     public static structureData(data: StructureDataData): CancelablePromise<StructureDataResponse2> {
+		logger.debug(`>>> Entering structureData(data=${data})`);
+		logger.debug(`<<< Exiting structureData(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/structure/structure_data',
@@ -5001,6 +5281,7 @@ export class GridService {
      * @throws ApiError
      */
     public static getDagStructure(data: GetDagStructureData): CancelablePromise<GetDagStructureResponse> {
+		logger.debug(`<<< Exiting getDagStructure(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/grid/structure/{dag_id}',
@@ -5054,6 +5335,7 @@ export class GridService {
      * @throws ApiError
      */
     public static getGridRuns(data: GetGridRunsData): CancelablePromise<GetGridRunsResponse> {
+		logger.debug(`<<< Exiting getGridRuns(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/grid/runs/{dag_id}',
@@ -5099,6 +5381,8 @@ export class GridService {
      * @throws ApiError
      */
     public static getGridTiSummariesStream(data: GetGridTiSummariesStreamData): CancelablePromise<GetGridTiSummariesStreamResponse> {
+		logger.debug(`>>> Entering getGridTiSummariesStream(data=${data})`);
+		logger.debug(`<<< Exiting getGridTiSummariesStream(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/grid/ti_summaries/{dag_id}',
@@ -5129,6 +5413,8 @@ export class GanttService {
      * @throws ApiError
      */
     public static getGanttData(data: GetGanttDataData): CancelablePromise<GetGanttDataResponse> {
+		logger.debug(`>>> Entering getGanttData(data=${data})`);
+		logger.debug(`<<< Exiting getGanttData(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/gantt/{dag_id}/{run_id}',
@@ -5164,6 +5450,8 @@ export class CalendarService {
      * @throws ApiError
      */
     public static getCalendar(data: GetCalendarData): CancelablePromise<GetCalendarResponse> {
+		logger.debug(`>>> Entering getCalendar(data=${data})`);
+		logger.debug(`<<< Exiting getCalendar(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/calendar/{dag_id}',
@@ -5201,6 +5489,8 @@ export class CalendarService {
      * @throws ApiError
      */
     public static getCalendarDeadlines(data: GetCalendarDeadlinesData): CancelablePromise<GetCalendarDeadlinesResponse> {
+		logger.debug(`>>> Entering getCalendarDeadlines(data=${data})`);
+		logger.debug(`<<< Exiting getCalendarDeadlines(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/calendar/{dag_id}/deadlines',
@@ -5233,6 +5523,8 @@ export class TeamsService {
      * @throws ApiError
      */
     public static listTeams(data: ListTeamsData = {}): CancelablePromise<ListTeamsResponse> {
+		logger.debug(`>>> Entering listTeams(data=${data})`);
+		logger.debug(`<<< Exiting listTeams(data=${data})`);
         return __request(OpenAPI, {
             method: 'GET',
             url: '/ui/teams',

@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.security import requires_authenticated
 from airflow.configuration import conf
 from airflow.settings import DASHBOARD_UIALERTS
 from airflow.utils.log.log_reader import TaskLogReader
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 config_router = AirflowRouter(tags=["Config"])
 
@@ -50,6 +52,10 @@ API_CONFIG_KEYS = [
 )
 def get_configs() -> ConfigResponse:
     """Get configs for UI."""
+    autoapi_log.debug(">>> Entering get_configs()")
+    autoapi_log.debug("get_configs(): config → %s", config)
+    autoapi_log.info("get_configs(): config → %s", config)
+    autoapi_log.debug("get_configs(): task_log_reader → %s", task_log_reader)
     config = {key: conf.get("api", key) for key in API_CONFIG_KEYS}
 
     task_log_reader = TaskLogReader()
@@ -73,4 +79,5 @@ def get_configs() -> ConfigResponse:
 
     config.update({key: value for key, value in additional_config.items()})
 
+    autoapi_log.debug("<<< Exiting get_configs()")
     return ConfigResponse.model_validate(config)

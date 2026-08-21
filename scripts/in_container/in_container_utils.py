@@ -29,6 +29,8 @@ from rich.console import Console
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 click.rich_click.COLOR_SYSTEM = "standard"
@@ -43,6 +45,7 @@ AIRFLOW_DIST_PATH = Path("/dist")
 
 @contextmanager
 def ci_group(group_name: str, github_actions: bool):
+    logger.debug(">>> Entering ci_group(group_name=%s,github_actions=%s)", group_name, github_actions)
     if github_actions:
         console.print(f"::group::{textwrap.shorten(group_name, width=200)}", markup=False)
     console.print(group_name, markup=False)
@@ -51,31 +54,43 @@ def ci_group(group_name: str, github_actions: bool):
     finally:
         if github_actions:
             console.print("::endgroup::")
+            logger.debug("<<< Exiting ci_group(group_name=%s,github_actions=%s)", group_name, github_actions)
 
 
 def run_command(cmd: list[str], github_actions: bool, **kwargs) -> subprocess.CompletedProcess:
+    logger.debug(">>> Entering run_command(cmd=%s,github_actions=%s)", cmd, github_actions)
     with ci_group(
         f"Running command: {' '.join([shlex.quote(arg) for arg in cmd])}", github_actions=github_actions
     ):
         result = subprocess.run(cmd, **kwargs)  # noqa: PLW1510 - check is handled below and added by callers
+        logger.debug("run_command(cmd=%s,github_actions=%s): result → %s", cmd, github_actions, result)
     if result.returncode != 0 and github_actions and kwargs.get("check", False):
         console.print(f"[red]Command failed: {' '.join([shlex.quote(entry) for entry in cmd])}[/]")
         console.print("[red]Please unfold the above group and to investigate the issue[/]")
+    logger.debug("<<< Exiting run_command(cmd=%s,github_actions=%s)", cmd, github_actions)
     return result
 
 
 def generate_openapi_file(app: FastAPI, file_path: Path, prefix: str = "", only_ui: bool = False):
+    logger.debug(">>> Entering generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s)", app, file_path, prefix, only_ui)
     import yaml
     from fastapi.openapi.utils import get_openapi
     from fastapi.routing import APIRoute
 
     if only_ui:
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): routes → %s", app, file_path, prefix, only_ui, routes)
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): description → %s", app, file_path, prefix, only_ui, description)
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): openapi_version → %s", app, file_path, prefix, only_ui, openapi_version)
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): version → %s", app, file_path, prefix, only_ui, version)
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): title → %s", app, file_path, prefix, only_ui, title)
+        logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): openapi_schema → %s", app, file_path, prefix, only_ui, openapi_schema)
         for route in app.routes:
             if not isinstance(route, APIRoute):
                 continue
             route.include_in_schema = route.path.startswith("/ui/")
 
     with file_path.open("w+") as f:
+        logger.error("Exception in generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s)", app, file_path, prefix, only_ui, exc_info=True)
         openapi_schema = get_openapi(
             title=app.title,
             version=app.version,
@@ -84,28 +99,34 @@ def generate_openapi_file(app: FastAPI, file_path: Path, prefix: str = "", only_
             routes=app.routes,
         )
         if prefix:
+            logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): sort_keys → %s", app, file_path, prefix, only_ui, sort_keys)
             openapi_schema["paths"] = {
                 prefix + path: path_dict for path, path_dict in openapi_schema["paths"].items()
             }
+            logger.debug("generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s): default_flow_style → %s", app, file_path, prefix, only_ui, default_flow_style)
         yaml.dump(
             openapi_schema,
             f,
             default_flow_style=False,
             sort_keys=False,
         )
+        logger.debug("<<< Exiting generate_openapi_file(app=%s,file_path=%s,prefix=%s,only_ui=%s)", app, file_path, prefix, only_ui)
 
 
 def validate_openapi_file(file_path: Path) -> bool:
+    logger.debug(">>> Entering validate_openapi_file(file_path=%s)", file_path)
     import yaml
     from openapi_spec_validator import validate_spec
 
     with file_path.open() as f:
         openapi_schema = yaml.safe_load(f)
+        logger.debug("validate_openapi_file(file_path=%s): openapi_schema → %s", file_path, openapi_schema)
     try:
         validate_spec(openapi_schema)
     except Exception as e:
         print(f"[ERROR] OpenAPI validation failed for {file_path}: {e}", file=sys.stderr)
         sys.exit(1)
+    logger.debug("<<< Exiting validate_openapi_file(file_path=%s)", file_path)
     return True
 
 
@@ -113,6 +134,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
     """
     Get the provider id from the path of the file it belongs to.
     """
+    logger.debug(">>> Entering get_provider_id_from_path(file_path=%s)", file_path)
     for parent in file_path.parents:
         # This works fine for both new and old providers structure - because we moved provider.yaml to
         # the top-level of the provider and this code finding "providers"  will find the "providers" package
@@ -123,6 +145,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
             return None
+    logger.debug("<<< Exiting get_provider_id_from_path(file_path=%s)", file_path)
     return None
 
 
@@ -130,6 +153,7 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     """
     Get the provider base dir (where provider.yaml is) from the path of the file it belongs to.
     """
+    logger.debug(">>> Entering get_provider_base_dir_from_path(file_path=%s)", file_path)
     for parent in file_path.parents:
         if (parent / "provider.yaml").exists():
             return parent

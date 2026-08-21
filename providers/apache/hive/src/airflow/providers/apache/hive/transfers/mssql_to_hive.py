@@ -32,6 +32,8 @@ from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlToHiveOperator(BaseOperator):
@@ -103,27 +105,42 @@ class MsSqlToHiveOperator(BaseOperator):
     @classmethod
     def type_map(cls, mssql_type: int) -> str:
         """Map MsSQL type to Hive type."""
+        logger.debug(">>> Entering type_map(mssql_type=%s)", mssql_type)
         map_dict = {
             pymssql.BINARY.value: "INT",  # type:ignore[attr-defined]
             pymssql.DECIMAL.value: "FLOAT",  # type:ignore[attr-defined]
             pymssql.NUMBER.value: "INT",  # type:ignore[attr-defined]
         }
+        logger.debug("<<< Exiting type_map(mssql_type=%s)", mssql_type)
         return map_dict.get(mssql_type, "STRING")
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         mssql = MsSqlHook(mssql_conn_id=self.mssql_conn_id)
+        logger.debug("execute(self=%s,context=%s): mssql → %s", self, context, mssql)
         self.log.info("Dumping Microsoft SQL Server query results to local file")
+        logger.error("Exception in execute(context=%s)", context, exc_info=True)
         with mssql.get_conn() as conn:
             with conn.cursor() as cursor:
                 cursor.execute(self.sql)
                 with NamedTemporaryFile(mode="w", encoding="utf-8") as tmp_file:
                     csv_writer = csv.writer(tmp_file, delimiter=self.delimiter)
+                    logger.debug("execute(self=%s,context=%s): csv_writer → %s", self, context, csv_writer)
+                    logger.debug("execute(self=%s,context=%s): recreate → %s", self, context, recreate)
+                    logger.debug("execute(self=%s,context=%s): delimiter → %s", self, context, delimiter)
+                    logger.debug("execute(self=%s,context=%s): col_position → %s", self, context, col_position)
+                    import time; __log_start = time.time()
                     field_dict = {}
+                    logger.debug("execute(self=%s,context=%s): field_dict → %s", self, context, field_dict)
                     if cursor.description is not None:
                         for col_count, field in enumerate(cursor.description, start=1):
                             col_position = f"Column{col_count}"
                             field_dict[col_position if field[0] == "" else field[0]] = self.type_map(field[1])
                     csv_writer.writerows(cursor)  # type:ignore[arg-type]
+                    logger.debug("execute(self=%s,context=%s): partition → %s", self, context, partition)
+                    logger.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+                    logger.debug("execute(self=%s,context=%s): create → %s", self, context, create)
+                    logger.debug("execute(self=%s,context=%s): hive → %s", self, context, hive)
                     tmp_file.flush()
 
             hive = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id, auth=self.hive_auth)

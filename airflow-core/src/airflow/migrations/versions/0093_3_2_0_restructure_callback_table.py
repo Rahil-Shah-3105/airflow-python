@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "b87d2135fa50"
@@ -46,13 +48,17 @@ def upgrade():
 
     Add/drop/modify columns, create foreign key for trigger and rename the table name.
     """
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     # Drop all rows. this will only affect users who have Dag Processor callbacks in non-terminal states
     # during migration.
     op.execute("DELETE FROM callback_request")
+    autoapi_log.info("upgrade()=: delete operation took %s ms", int((time.time() - __log_start) * 1000))
     # TODO: migrate existing rows for pending DagProcessor callbacks
 
     op.rename_table("callback_request", "callback")
     with op.batch_alter_table("callback", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("type", sa.String(length=20), nullable=False))
         batch_op.add_column(sa.Column("fetch_method", sa.String(length=20), nullable=False))
         batch_op.add_column(sa.Column("data", ExtendedJSON(), nullable=False))
@@ -68,6 +74,7 @@ def upgrade():
 
         batch_op.drop_column("callback_data")
         batch_op.drop_column("callback_type")
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
@@ -76,9 +83,11 @@ def downgrade():
 
     Add/drop/modify columns, create foreign key for trigger and rename the table name.
     """
+    autoapi_log.debug(">>> Entering downgrade()")
     op.execute("DELETE FROM callback")  # Drop all rows. See comment in upgrade().
 
     with op.batch_alter_table("callback", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.add_column(sa.Column("callback_type", sa.String(length=20), nullable=False))
         batch_op.add_column(sa.Column("callback_data", ExtendedJSON(), nullable=False))
 
@@ -93,14 +102,19 @@ def downgrade():
         batch_op.drop_column("state")
         batch_op.drop_column("data")
         batch_op.drop_column("fetch_method")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("type")
 
     op.rename_table("callback", "callback_request")
     bind = op.get_bind()
+    autoapi_log.debug("downgrade(): bind → %s", bind)
+    autoapi_log.debug("downgrade(): server_default → %s", server_default)
+    autoapi_log.debug("downgrade(): nullable → %s", nullable)
     dialect_name = bind.dialect.name
     if dialect_name == "postgresql":
         op.execute("CREATE SEQUENCE IF NOT EXISTS callback_request_id_seq")
 
+        autoapi_log.debug("downgrade(): existing_type → %s", existing_type)
         with op.batch_alter_table("callback_request", schema=None) as batch_op:
             batch_op.alter_column(
                 "id",
@@ -108,6 +122,7 @@ def downgrade():
                 nullable=False,
                 server_default=sa.text("nextval('callback_request_id_seq')"),
             )
+            autoapi_log.debug("downgrade(): autoincrement → %s", autoincrement)
 
         op.execute("ALTER SEQUENCE callback_request_id_seq OWNED BY callback_request.id")
         op.execute(
@@ -124,6 +139,9 @@ def downgrade():
                 nullable=False,
                 autoincrement=True,
             )
+            autoapi_log.debug("downgrade(): result → %s", result)
         result = bind.execute(sa.text("SELECT COALESCE(MAX(id), 0) + 1 FROM callback_request"))
         next_id = result.scalar()
+        autoapi_log.debug("downgrade(): next_id → %s", next_id)
         op.execute(sa.text(f"ALTER TABLE callback_request AUTO_INCREMENT = {next_id}"))
+        autoapi_log.info("downgrade()=: query operation took %s ms", int((time.time() - __log_start) * 1000))

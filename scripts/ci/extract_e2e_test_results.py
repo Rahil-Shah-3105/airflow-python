@@ -39,39 +39,54 @@ import json
 import os
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_ERROR_LENGTH = 300
 
 
 def truncate_error(message: str) -> str:
     """Truncate error message to a reasonable length for display."""
+    logger.debug(">>> Entering truncate_error(message=%s)", message)
     message = message.strip().replace("\n", " ").replace("\r", "")
+    logger.debug("truncate_error(message=%s): message → %s", message, message)
     if len(message) > MAX_ERROR_LENGTH:
         return message[:MAX_ERROR_LENGTH] + "..."
+    logger.debug("<<< Exiting truncate_error(message=%s)", message)
     return message
 
 
 def extract_test_title(spec: dict) -> str:
     """Build full test title from spec file and test name."""
+    logger.debug(">>> Entering extract_test_title(spec=%s)", spec)
     spec_file = spec.get("location", {}).get("file", "unknown")
+    logger.debug("extract_test_title(spec=%s): spec_file → %s", spec, spec_file)
     title_parts = spec.get("titlePath", [])
+    logger.debug("extract_test_title(spec=%s): title_parts → %s", spec, title_parts)
     # titlePath is typically ["", "spec description", "test name"]
     # Filter empty parts and join
     title = " > ".join(part for part in title_parts if part)
+    logger.debug("extract_test_title(spec=%s): title → %s", spec, title)
+    logger.debug("<<< Exiting extract_test_title(spec=%s)", spec)
     return f"{spec_file}: {title}" if title else spec_file
 
 
 def extract_failures(suites: list[dict]) -> list[dict]:
     """Extract failed tests from Playwright JSON suites."""
+    logger.debug(">>> Entering extract_failures(suites=%s)", suites)
     failures = []
+    logger.debug("extract_failures(suites=%s): failures → %s", suites, failures)
     for suite in suites:
         failures.extend(_extract_failures_from_suite(suite))
+    logger.debug("<<< Exiting extract_failures(suites=%s)", suites)
     return failures
 
 
 def _extract_failures_from_suite(suite: dict) -> list[dict]:
     """Recursively extract failures from a suite and its children."""
+    logger.debug(">>> Entering _extract_failures_from_suite(suite=%s)", suite)
     failures = []
+    logger.debug("_extract_failures_from_suite(suite=%s): failures → %s", suite, failures)
     for spec in suite.get("specs", []):
         for test in spec.get("tests", []):
             if test.get("status") == "expected":
@@ -80,10 +95,12 @@ def _extract_failures_from_suite(suite: dict) -> list[dict]:
             for result in test.get("results", []):
                 if result.get("status") in ("failed", "timedOut"):
                     error_message = ""
+                    logger.debug("_extract_failures_from_suite(suite=%s): error_message → %s", suite, error_message)
                     if result.get("error", {}).get("message"):
                         error_message = truncate_error(result["error"]["message"])
                     elif result.get("errors"):
                         messages = [e.get("message", "") for e in result["errors"] if e.get("message")]
+                        logger.debug("_extract_failures_from_suite(suite=%s): messages → %s", suite, messages)
                         error_message = truncate_error("; ".join(messages))
 
                     failures.append(
@@ -99,26 +116,34 @@ def _extract_failures_from_suite(suite: dict) -> list[dict]:
 
     for child_suite in suite.get("suites", []):
         failures.extend(_extract_failures_from_suite(child_suite))
+    logger.debug("<<< Exiting _extract_failures_from_suite(suite=%s)", suite)
     return failures
 
 
 def extract_fixme_tests(suites: list[dict]) -> list[dict]:
     """Extract tests marked with test.fixme from Playwright JSON suites."""
+    logger.debug(">>> Entering extract_fixme_tests(suites=%s)", suites)
     fixme_tests = []
+    logger.debug("extract_fixme_tests(suites=%s): fixme_tests → %s", suites, fixme_tests)
     for suite in suites:
         fixme_tests.extend(_extract_fixme_from_suite(suite))
+    logger.debug("<<< Exiting extract_fixme_tests(suites=%s)", suites)
     return fixme_tests
 
 
 def _extract_fixme_from_suite(suite: dict) -> list[dict]:
     """Recursively extract fixme tests from a suite and its children."""
+    logger.debug(">>> Entering _extract_fixme_from_suite(suite=%s)", suite)
     fixme_tests = []
+    logger.debug("_extract_fixme_from_suite(suite=%s): fixme_tests → %s", suite, fixme_tests)
     for spec in suite.get("specs", []):
         for test in spec.get("tests", []):
             # In Playwright JSON, fixme tests have status "skipped" and
             # annotations with type "fixme"
             annotations = test.get("annotations", [])
+            logger.debug("_extract_fixme_from_suite(suite=%s): annotations → %s", suite, annotations)
             is_fixme = any(a.get("type") == "fixme" for a in annotations)
+            logger.debug("_extract_fixme_from_suite(suite=%s): is_fixme → %s", suite, is_fixme)
             if is_fixme:
                 fixme_tests.append(
                     {
@@ -134,19 +159,26 @@ def _extract_fixme_from_suite(suite: dict) -> list[dict]:
 
     for child_suite in suite.get("suites", []):
         fixme_tests.extend(_extract_fixme_from_suite(child_suite))
+    logger.debug("<<< Exiting _extract_fixme_from_suite(suite=%s)", suite)
     return fixme_tests
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     results_path = Path(os.environ.get("RESULTS_JSON", "test-results/results.json"))
+    logger.debug("main(): results_path → %s", results_path)
     output_dir = Path(os.environ.get("OUTPUT_DIR", "e2e-test-report"))
     browser = os.environ.get("BROWSER", "unknown")
+    logger.debug("main(): output_dir → %s", output_dir)
     run_id = os.environ.get("RUN_ID", "unknown")
     run_attempt = os.environ.get("RUN_ATTEMPT", "1")
+    logger.debug("main(): browser → %s", browser)
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    logger.debug("main(): run_id → %s", run_id)
 
     if not results_path.exists():
+        logger.debug("main(): run_attempt → %s", run_attempt)
         print(f"Results file not found: {results_path}")
         print("Writing empty results (no test data available).")
         metadata = {
@@ -161,17 +193,22 @@ def main() -> None:
         (output_dir / "fixme_tests.json").write_text(
             json.dumps({"metadata": metadata, "fixme_tests": []}, indent=2)
         )
+        logger.debug("<<< Exiting main()")
         return
 
     try:
         report = json.loads(results_path.read_text())
+        logger.debug("main(): report → %s", report)
     except json.JSONDecodeError as e:
         print(f"ERROR: Invalid JSON in {results_path}: {e}", file=sys.stderr)
         sys.exit(1)
 
     suites = report.get("suites", [])
+    logger.debug("main(): suites → %s", suites)
     failures = extract_failures(suites)
+    logger.debug("main(): failures → %s", failures)
     fixme_tests = extract_fixme_tests(suites)
+    logger.debug("main(): fixme_tests → %s", fixme_tests)
 
     metadata = {
         "browser": browser,
@@ -187,7 +224,9 @@ def main() -> None:
     }
 
     failures_output = {"metadata": metadata, "failures": failures}
+    logger.debug("main(): failures_output → %s", failures_output)
     fixme_output = {"metadata": metadata, "fixme_tests": fixme_tests}
+    logger.debug("main(): fixme_output → %s", fixme_output)
 
     (output_dir / "failures.json").write_text(json.dumps(failures_output, indent=2))
     (output_dir / "fixme_tests.json").write_text(json.dumps(fixme_output, indent=2))

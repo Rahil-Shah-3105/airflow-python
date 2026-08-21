@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ec3471c1e067"
@@ -40,6 +42,8 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Add dataset_alias_dataset_event table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): name → %s", name)
     op.create_table(
         "dataset_alias_dataset_event",
         sa.Column("alias_id", sa.Integer(), nullable=False),
@@ -59,10 +63,15 @@ def upgrade():
         sa.PrimaryKeyConstraint("alias_id", "event_id", name=op.f("dataset_alias_dataset_event_pkey")),
     )
     with op.batch_alter_table("dataset_alias_dataset_event", schema=None) as batch_op:
+        autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
         batch_op.create_index("idx_dataset_alias_dataset_event_alias_id", ["alias_id"], unique=False)
         batch_op.create_index("idx_dataset_alias_dataset_event_event_id", ["event_id"], unique=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Drop dataset_alias_dataset_event table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dataset_alias_dataset_event")

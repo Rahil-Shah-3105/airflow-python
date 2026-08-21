@@ -21,6 +21,7 @@ import { keyframes } from "@emotion/react";
 import dayjs from "dayjs";
 import tz from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
+const logger = console;
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
@@ -52,6 +53,7 @@ dayjs.extend(utc);
 dayjs.extend(tz);
 
 export const Calendar = () => {
+logger.debug('>>> Entering Calendar()');
   const { dagId = "" } = useParams();
   const { t: translate } = useTranslation("dag");
   const [selectedDate, setSelectedDate] = useState(dayjs());
@@ -62,6 +64,7 @@ export const Calendar = () => {
   const [viewMode, setViewMode] = useLocalStorage<"failed" | "total">(CALENDAR_VIEW_MODE_KEY, "total");
 
   const currentDate = dayjs();
+logger.debug(`Calendar(): currentDate → ${currentDate}`);
 
   const { selectedTimezone } = useTimezone();
 
@@ -70,10 +73,14 @@ export const Calendar = () => {
 
   // Compute the date range in the selected timezone, then convert to UTC for API
   const tzDate = selectedDate.tz(selectedTimezone, true);
+logger.debug(`Calendar(): tzDate → ${tzDate}`);
   const startDate = granularity === "daily" ? tzDate.startOf("year") : tzDate.startOf("month");
+logger.debug(`Calendar(): startDate → ${startDate}`);
   const endDate = granularity === "daily" ? tzDate.endOf("year") : tzDate.endOf("month");
+logger.debug(`Calendar(): endDate → ${endDate}`);
 
   const gte = startDate.utc().format("YYYY-MM-DDTHH:mm:ss.SSS[Z]");
+logger.debug(`Calendar(): gte → ${gte}`);
   const lte = endDate.utc().format("YYYY-MM-DDTHH:mm:ss.SSS[Z]");
 
   const { data, error, isLoading } = useCalendarServiceGetCalendar(
@@ -107,7 +114,9 @@ export const Calendar = () => {
     viewMode,
   });
 
+logger.debug(`Calendar(): deadlineMap → ${deadlineMap}`);
   if (!data && !isLoading) {
+logger.debug('<<< Exiting Calendar()');
     return (
       <Box p={4}>
         <Text>{translate("calendar.noData")}</Text>

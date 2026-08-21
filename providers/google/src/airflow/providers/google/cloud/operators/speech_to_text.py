@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
@@ -104,16 +105,21 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
         super().__init__(**kwargs)
 
     def _validate_inputs(self) -> None:
+        log.debug(">>> Entering _validate_inputs()")
         if self.audio == "":
             raise AirflowException("The required parameter 'audio' is empty")
         if self.config == "":
             raise AirflowException("The required parameter 'config' is empty")
+            log.debug("<<< Exiting _validate_inputs()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         hook = CloudSpeechToTextHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
         if self.audio.uri:
             FileDetailsLink.persist(
                 context=context,
@@ -121,7 +127,11 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
                 uri=self.audio.uri[5:],
                 project_id=self.project_id or hook.project_id,
             )
+            log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         response = hook.recognize_speech(
             config=self.config, audio=self.audio, retry=self.retry, timeout=self.timeout
         )
+        log.debug("execute(self=%s,context=%s): uri → %s", self, context, uri)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
         return MessageToDict(response._pb)

@@ -28,6 +28,8 @@ Create Date: 2024-04-26 12:58:00.594762
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "bff083ad727d"
@@ -39,9 +41,13 @@ airflow_version = "2.9.2"
 
 def upgrade():
     """Apply Remove idx_last_scheduling_decision index on last_scheduling_decision in dag_run table."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.drop_index("idx_last_scheduling_decision", table_name="dag_run")
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Remove idx_last_scheduling_decision index on last_scheduling_decision in dag_run table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.create_index("idx_last_scheduling_decision", "dag_run", ["last_scheduling_decision"], unique=False)

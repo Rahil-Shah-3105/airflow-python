@@ -43,6 +43,8 @@ except ModuleNotFoundError:
     BaseAsset: TypeAlias = SerializedAssetBase  # type: ignore[no-redef]
 
     def ensure_serialized_asset(o):  # type: ignore[misc,no-redef]
+        log.debug(">>> Entering ensure_serialized_asset(o=%s)", o)
+        log.debug("<<< Exiting ensure_serialized_asset(o=%s)", o)
         return o
 
 
@@ -66,6 +68,7 @@ class _TrivialTimetable(Timetable):
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> Timetable:
+        log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls()
 
     def __eq__(self, other: object) -> bool:
@@ -74,16 +77,22 @@ class _TrivialTimetable(Timetable):
 
         This is only for testing purposes and should not be relied on otherwise.
         """
+        log.debug(">>> Entering __eq__(other=%s)", other)
         from airflow.serialization.encoders import coerce_to_core_timetable
 
         if not isinstance(other := coerce_to_core_timetable(other), type(self)):
             return NotImplemented
+        log.debug("<<< Exiting __eq__(other=%s)", other)
         return True
 
     def __hash__(self):
+        log.debug(">>> Entering __hash__()")
+        log.debug("<<< Exiting __hash__()")
         return hash(self.__class__.__name__)
 
     def infer_manual_data_interval(self, *, run_after: DateTime) -> DataInterval:
+        log.debug(">>> Entering infer_manual_data_interval(run_after=%s)", run_after)
+        log.debug("<<< Exiting infer_manual_data_interval(run_after=%s)", run_after)
         return DataInterval.exact(run_after)
 
 
@@ -156,6 +165,8 @@ class ContinuousTimetable(_TrivialTimetable):
 
     @property
     def summary(self) -> str:
+        log.debug(">>> Entering summary()")
+        log.debug("<<< Exiting summary()")
         return "@continuous"
 
     def next_dagrun_info(
@@ -220,10 +231,13 @@ class AssetTriggeredTimetable(_TrivialTimetable):
 
     def __init__(self, assets: Collection[SerializedAsset] | SerializedAssetBase) -> None:
         super().__init__()
+        log.debug(">>> Entering __init__(assets=%s)", assets)
         # Compatibility: Handle SDK assets if needed so this class works in dag files.
         if isinstance(assets, SerializedAssetBase | BaseAsset):
             self.asset_condition = ensure_serialized_asset(assets)
+            log.debug("__init__(assets=%s): self.asset_condition → %s", assets, self.asset_condition)
         else:
+            log.debug("<<< Exiting __init__(assets=%s)", assets)
             self.asset_condition = SerializedAssetAll([ensure_serialized_asset(a) for a in assets])
 
     @classmethod
@@ -232,11 +246,21 @@ class AssetTriggeredTimetable(_TrivialTimetable):
 
         return cls(decode_asset_like(data["asset_condition"]))
 
+    log.debug(">>> Entering deserialize(data=%s)", data)
+    log.debug("deserialize(cls=%s,data=%s): assets → %s", cls, data, assets)
+    log.debug("deserialize(data=%s): partition_mapper_mappping_data → %s", data, partition_mapper_mappping_data)
+    log.debug("deserialize(data=%s): default_partition_mapper_data → %s", data, default_partition_mapper_data)
+    log.debug("deserialize(cls=%s,data=%s): default_partition_mapper_data → %s", cls, data, default_partition_mapper_data)
+    log.debug("deserialize(cls=%s,data=%s): partition_mapper_mappping_data → %s", cls, data, partition_mapper_mappping_data)
+    log.debug("deserialize(cls=%s,data=%s): timetable → %s", cls, data, timetable)
+    log.debug("deserialize(data=%s): assets → %s", data, assets)
     @property
     def summary(self) -> str:
         return "Asset"
 
     def serialize(self) -> dict[str, Any]:
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
         return {"asset_condition": encode_asset_like(self.asset_condition)}
 
     def generate_run_id(
@@ -297,6 +321,7 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
         self._build_name_uri_mapping()
 
     def _build_name_uri_mapping(self) -> None:
+        log.debug(">>> Entering _build_name_uri_mapping()")
         for base_asset, partition_mapper in self.partition_mapper_config.items():
             for unique_key, _ in base_asset.iter_assets():
                 self._name_to_partition_mapper[unique_key.name] = partition_mapper
@@ -312,15 +337,19 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
 
             if isinstance(base_asset, SerializedAssetAlias):
                 log.warning("Partitioned Asset Alias is not supported.")
+                log.debug("<<< Exiting _build_name_uri_mapping()")
 
     def get_partition_mapper(self, *, name: str = "", uri: str = "") -> PartitionMapper:
+        log.debug(">>> Entering get_partition_mapper(name=%s,uri=%s)", name, uri)
         with suppress(KeyError):
+            log.error("Exception in get_partition_mapper(name=%s,uri=%s)", name, uri, exc_info=True)
             if name:
                 return self._name_to_partition_mapper[name]
 
             if uri:
                 return self._uri_to_partition_mapper[uri]
 
+        log.debug("<<< Exiting get_partition_mapper(name=%s,uri=%s)", name, uri)
         return self.default_partition_mapper
 
     @property
@@ -342,9 +371,12 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
         unsupported as ``partition_mapper_config`` keys. The cache therefore
         matches the alias-unsupported policy enforced elsewhere in this class.
         """
+        log.debug(">>> Entering partition_mapper_info()")
         entries: list[PartitionMapperInfo] = []
         for unique_key, _ in self.asset_condition.iter_assets():
             mapper = self.get_partition_mapper(name=unique_key.name, uri=unique_key.uri)
+            log.debug("partition_mapper_info(self=%s): mapper → %s", self, mapper)
+            log.debug("partition_mapper_info(): mapper → %s", mapper)
             entries.append(
                 PartitionMapperInfo(name=unique_key.name, uri=unique_key.uri, is_rollup=mapper.is_rollup)
             )
@@ -355,6 +387,7 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
             elif isinstance(s_asset_ref, SerializedAssetUriRef):
                 mapper = self.get_partition_mapper(uri=s_asset_ref.uri)
                 entries.append(PartitionMapperInfo(uri=s_asset_ref.uri, is_rollup=mapper.is_rollup))
+        log.debug("<<< Exiting partition_mapper_info()")
         return entries
 
     def _decode_partition_date(self, partition_key: str) -> datetime | None:
@@ -367,12 +400,18 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
         mappers disagree — consistent with how the scheduler resolves ``partition_date``
         for asset-triggered runs.
         """
+        log.debug(">>> Entering _decode_partition_date(partition_key=%s)", partition_key)
         anchors: set[datetime] = set()
         for unique_key, _ in self.asset_condition.iter_assets():
+            log.debug("_decode_partition_date(partition_key=%s): anchor → %s", partition_key, anchor)
+            log.debug("_decode_partition_date(self=%s,partition_key=%s): anchor → %s", self, partition_key, anchor)
             mapper = self.get_partition_mapper(name=unique_key.name, uri=unique_key.uri)
+            log.debug("_decode_partition_date(self=%s,partition_key=%s): mapper → %s", self, partition_key, mapper)
+            log.debug("_decode_partition_date(partition_key=%s): mapper → %s", partition_key, mapper)
             try:
                 anchor = mapper.to_partition_date(partition_key)
             except ValueError as exc:
+                log.error("Exception in _decode_partition_date(partition_key=%s): %s", partition_key, str(exc), exc_info=True)
                 raise InvalidPartitionKeyError(
                     f"Partition key {partition_key!r} is invalid for this timetable's mappers: {exc}"
                 ) from exc
@@ -395,6 +434,7 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
                 anchors.add(anchor)
         if len(anchors) == 1:
             return anchors.pop()
+        log.debug("<<< Exiting _decode_partition_date(partition_key=%s)", partition_key)
         return None
 
     def serialize(self) -> dict[str, Any]:
@@ -411,6 +451,7 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> PartitionedAssetTimetable:
+        log.debug(">>> Entering deserialize(data=%s)", data)
         from airflow.serialization.decoders import decode_partition_mapper
         from airflow.serialization.serialized_objects import decode_asset_like
 
@@ -425,4 +466,5 @@ class PartitionedAssetTimetable(AssetTriggeredTimetable):
                 for ser_asest, ser_partition_mapper in partition_mapper_mappping_data
             },
         )
+        log.debug("deserialize(data=%s): default_partition_mapper → %s", data, default_partition_mapper)
         return timetable

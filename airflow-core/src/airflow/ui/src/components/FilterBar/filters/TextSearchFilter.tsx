@@ -28,19 +28,26 @@ import { useShortcut } from "src/hooks/useShortcut";
 import { InputWithAddon } from "../../ui";
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const TextSearchFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
+logger.debug(`>>> Entering TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   const hotkeyInputRef = useRef<HTMLInputElement>(null);
   const advanced = useAdvancedSearch(filter.config.key);
+logger.debug(`TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hotkeyInputRef → ${hotkeyInputRef}`);
+logger.debug(`TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): advanced → ${advanced}`);
   const showAdvancedToggle = filter.config.supportsAdvancedSearch === true;
 
   const hasValue = isValidFilterValue(filter.config.type, filter.value);
+logger.debug(`TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hasValue → ${hasValue}`);
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering handleInputChange(event=${event})`);
     const newValue = event.target.value;
 
     onChange(newValue || undefined);
+	logger.debug(`<<< Exiting handleInputChange(event=${event})`);
   };
 
   useShortcut({
@@ -55,7 +62,9 @@ export const TextSearchFilter = ({ filter, onChange, onRemove }: FilterPluginPro
 
   const isAdvanced = showAdvancedToggle && advanced.enabled;
   const stringValue = hasValue && typeof filter.value === "string" ? filter.value : "";
+logger.debug(`TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): stringValue → ${stringValue}`);
 
+logger.debug(`<<< Exiting TextSearchFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   return (
     <FilterPill
       displayValue={

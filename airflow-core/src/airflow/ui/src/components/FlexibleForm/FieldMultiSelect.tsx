@@ -23,9 +23,12 @@ import { useTranslation } from "react-i18next";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 
 const labelLookup = (key: string, valuesDisplay: Record<string, string> | undefined): string => {
+logger.debug(`>>> Entering labelLookup(key=${key},valuesDisplay=${valuesDisplay})`);
   if (valuesDisplay && typeof valuesDisplay === "object") {
+logger.debug(`<<< Exiting labelLookup(key=${key},valuesDisplay=${valuesDisplay})`);
     return valuesDisplay[key] ?? key;
   }
 
@@ -33,6 +36,7 @@ const labelLookup = (key: string, valuesDisplay: Record<string, string> | undefi
 };
 
 export const FieldMultiSelect = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldMultiSelect(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   const { t: translate } = useTranslation("components");
   const { disabled, paramsDict, setParamsDict } = useParamStore(namespace);
   const param = paramsDict[name] ?? paramPlaceholder;
@@ -68,6 +72,7 @@ export const FieldMultiSelect = ({ name, namespace = "default", onUpdate }: Flex
     onUpdate(String(newValueArray));
   };
 
+logger.debug(`<<< Exiting FieldMultiSelect(name=${name},namespace=${namespace},onUpdate=${onUpdate})`);
   return (
     <ReactSelect
       aria-label={translate("flexibleForm.placeholderMulti")}

@@ -31,12 +31,16 @@ import random
 from datetime import datetime, timezone
 
 from airflow.sdk import DAG, Asset, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 ORDERS = Asset(name="orders/daily", uri="s3://warehouse/orders/daily")
 
 
 def _fetch_records(since: str) -> list[dict]:
     """Simulate fetching records newer than `since`."""
+    autoapi_log.debug(">>> Entering _fetch_records(since=%s)", since)
+    autoapi_log.debug("<<< Exiting _fetch_records(since=%s)", since)
     return [{"id": i} for i in range(random.randint(100, 5_000))]
 
 
@@ -51,15 +55,21 @@ with DAG(
 
     @task(inlets=[ORDERS], outlets=[ORDERS])
     def load(asset_state_store=None):
+        autoapi_log.debug(">>> Entering load(asset_state_store=%s)", asset_state_store)
+        autoapi_log.debug("load(asset_state_store=%s): state → %s", asset_state_store, state)
         state = asset_state_store[ORDERS]
 
         watermark = state.get("watermark", default="2026-01-01T00:00:00+00:00")
+        autoapi_log.debug("load(asset_state_store=%s): watermark → %s", asset_state_store, watermark)
         records = _fetch_records(since=watermark)
         row_count = len(records)
+        autoapi_log.debug("load(asset_state_store=%s): records → %s", asset_state_store, records)
 
         now = datetime.now(tz=timezone.utc).isoformat()
+        autoapi_log.debug("load(asset_state_store=%s): row_count → %s", asset_state_store, row_count)
         state.set("watermark", now)
         state.set("total_runs", state.get("total_runs", default=0) + 1)
+        autoapi_log.debug("load(asset_state_store=%s): now → %s", asset_state_store, now)
         state.set(
             "last_run_summary",
             {
@@ -70,6 +80,7 @@ with DAG(
         )
 
         print(f"Loaded {row_count} records. Watermark advanced to {now}.")
+        autoapi_log.debug("<<< Exiting load(asset_state_store=%s)", asset_state_store)
         return row_count
 
     load()

@@ -36,16 +36,23 @@ from airflow.configuration import conf
 from airflow.jobs.job import JobState
 from airflow.utils.cli import ColorMode
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 
 
 def lazy_load_command(import_path: str) -> Callable:
     """Create a lazy loader for command."""
+    autoapi_log.debug(">>> Entering lazy_load_command(import_path=%s)", import_path)
     _, _, name = import_path.rpartition(".")
+    autoapi_log.debug("<<< Exiting lazy_load_command(import_path=%s)", import_path)
 
     def command(*args, **kwargs):
+        autoapi_log.debug(">>> Entering command()")
+        autoapi_log.debug("command(): func → %s", func)
         func = import_string(import_path)
+        autoapi_log.debug("<<< Exiting command()")
         return func(*args, **kwargs)
 
     command.__name__ = name
@@ -58,15 +65,19 @@ class DefaultHelpParser(argparse.ArgumentParser):
 
     def _check_value(self, action, value):
         """Override _check_value and check conditionally added command."""
+        autoapi_log.debug(">>> Entering _check_value(action=%s,value=%s)", action, value)
         if action.choices is not None and value not in action.choices:
             check_legacy_command(action, value)
 
         super()._check_value(action, value)
+        autoapi_log.debug("<<< Exiting _check_value(action=%s,value=%s)", action, value)
 
     def error(self, message):
         """Override error and use print_help instead of print_usage."""
+        autoapi_log.debug(">>> Entering error(message=%s)", message)
         self.print_help()
         self.exit(2, f"\n{self.prog} command error: {message}, see help above.\n")
+        autoapi_log.debug("<<< Exiting error(message=%s)", message)
 
 
 # Used in Arg to enable `None' as a distinct value from "not passed"

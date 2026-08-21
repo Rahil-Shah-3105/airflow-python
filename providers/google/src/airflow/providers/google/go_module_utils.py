@@ -33,7 +33,13 @@ def _execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict[str
     :param cwd: Current working directory passed to the Popen constructor
     :param env: Additional environment variables to set for the subprocess.
     """
+    log.debug(">>> Entering _execute_in_subprocess(cmd=%s,cwd=%s,env=%s)", cmd, cwd, env)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): bufsize → %s", cmd, cwd, env, bufsize)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): close_fds → %s", cmd, cwd, env, close_fds)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): stderr → %s", cmd, cwd, env, stderr)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): stdout → %s", cmd, cwd, env, stdout)
     log = logging.getLogger(__name__)
+    log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): log → %s", cmd, cwd, env, log)
 
     log.info("Executing cmd: %s", " ".join(shlex.quote(c) for c in cmd))
     with subprocess.Popen(
@@ -52,8 +58,10 @@ def _execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict[str
                     log.info("%s", line.decode().rstrip())
 
         exit_code = proc.wait()
+        log.debug("_execute_in_subprocess(cmd=%s,cwd=%s,env=%s): exit_code → %s", cmd, cwd, env, exit_code)
     if exit_code != 0:
         raise subprocess.CalledProcessError(exit_code, cmd)
+        log.debug("<<< Exiting _execute_in_subprocess(cmd=%s,cwd=%s,env=%s)", cmd, cwd, env)
 
 
 def init_module(go_module_name: str, go_module_path: str) -> None:
@@ -65,7 +73,10 @@ def init_module(go_module_name: str, go_module_path: str) -> None:
     :param go_module_name: The name of the Go module to initialize.
     :param go_module_path: The path to the directory containing the Go module.
     """
+    log.debug(">>> Entering init_module(go_module_name=%s,go_module_path=%s)", go_module_name, go_module_path)
     if os.path.isfile(os.path.join(go_module_path, "go.mod")):
+        log.debug("<<< Exiting init_module(go_module_name=%s,go_module_path=%s)", go_module_name, go_module_path)
+        log.debug("init_module(go_module_name=%s,go_module_path=%s): go_mod_init_cmd → %s", go_module_name, go_module_path, go_mod_init_cmd)
         return
     go_mod_init_cmd = ["go", "mod", "init", go_module_name]
     _execute_in_subprocess(go_mod_init_cmd, cwd=go_module_path)
@@ -77,5 +88,8 @@ def install_dependencies(go_module_path: str) -> None:
 
     :param go_module_path: The path to the directory containing the Go module.
     """
+    log.debug(">>> Entering install_dependencies(go_module_path=%s)", go_module_path)
     go_mod_tidy = ["go", "mod", "tidy"]
+    log.debug("install_dependencies(go_module_path=%s): go_mod_tidy → %s", go_module_path, go_mod_tidy)
+    log.debug("<<< Exiting install_dependencies(go_module_path=%s)", go_module_path)
     _execute_in_subprocess(go_mod_tidy, cwd=go_module_path)

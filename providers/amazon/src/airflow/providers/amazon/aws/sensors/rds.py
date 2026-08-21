@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RdsBaseSensor(AwsBaseSensor[RdsHook]):
@@ -37,10 +39,13 @@ class RdsBaseSensor(AwsBaseSensor[RdsHook]):
     ui_fgcolor = "#ffffff"
 
     def __init__(self, *args, hook_params: dict | None = None, **kwargs):
+        log.debug(">>> Entering __init__(hook_params=%s)", hook_params)
         self.hook_params = hook_params or {}
+        log.debug("__init__(self=%s,hook_params=%s): self.hook_params → %s", self, hook_params, self.hook_params)
         self.target_statuses: list[str] = []
         super().__init__(*args, **kwargs)
 
+        log.debug("<<< Exiting __init__(hook_params=%s)", hook_params)
 
 class RdsSnapshotExistenceSensor(RdsBaseSensor):
     """
@@ -94,6 +99,10 @@ class RdsSnapshotExistenceSensor(RdsBaseSensor):
                 state = self.hook.get_db_cluster_snapshot_state(self.db_snapshot_identifier)
         except AirflowNotFoundException:
             return False
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
+        log.error("Exception in poke(context=%s)", context, exc_info=True)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return state in self.target_statuses
 
 

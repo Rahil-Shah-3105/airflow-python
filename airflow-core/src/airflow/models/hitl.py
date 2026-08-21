@@ -34,6 +34,8 @@ from airflow.utils.sqlalchemy import UtcDateTime
 if TYPE_CHECKING:
     from sqlalchemy.sql import ColumnElement
     from sqlalchemy.sql.compiler import SQLCompiler
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JSONExtract(FunctionElement):
@@ -48,8 +50,10 @@ class JSONExtract(FunctionElement):
 
     def __init__(self, column: ColumnElement[Any], key: str, **kwargs: dict[str, Any]) -> None:
         super().__init__(column, literal(key), **kwargs)
+        autoapi_log.debug(">>> Entering __init__(column=%s,key=%s)", column, key)
 
 
+        autoapi_log.debug("<<< Exiting __init__(column=%s,key=%s)", column, key)
 @compiles(JSONExtract, "postgresql")
 def compile_postgres(element: JSONExtract, compiler: SQLCompiler, **kwargs: dict[str, Any]) -> str:
     """
@@ -57,7 +61,9 @@ def compile_postgres(element: JSONExtract, compiler: SQLCompiler, **kwargs: dict
 
     :meta: private
     """
+    autoapi_log.debug(">>> Entering compile_postgres(element=%s,compiler=%s)", element, compiler)
     column, key = element.clauses
+    autoapi_log.debug("<<< Exiting compile_postgres(element=%s,compiler=%s)", element, compiler)
     return compiler.process(func.json_extract_path_text(column, key), **kwargs)
 
 
@@ -69,7 +75,9 @@ def compile_sqlite_mysql(element: JSONExtract, compiler: SQLCompiler, **kwargs: 
 
     :meta: private
     """
+    autoapi_log.debug(">>> Entering compile_sqlite_mysql(element=%s,compiler=%s)", element, compiler)
     column, key = element.clauses
+    autoapi_log.debug("<<< Exiting compile_sqlite_mysql(element=%s,compiler=%s)", element, compiler)
     return compiler.process(func.json_extract(column, f"$.{key.value}"), **kwargs)
 
 
@@ -89,6 +97,8 @@ class HITLDetailPropertyMixin:
 
     @hybrid_property
     def response_received(self) -> bool:
+        autoapi_log.debug(">>> Entering response_received()")
+        autoapi_log.debug("<<< Exiting response_received()")
         return self.responded_at is not None
 
     @response_received.expression  # type: ignore[no-redef]
@@ -97,6 +107,8 @@ class HITLDetailPropertyMixin:
 
     @hybrid_property
     def responded_by_user_id(self) -> str | None:
+        autoapi_log.debug(">>> Entering responded_by_user_id()")
+        autoapi_log.debug("<<< Exiting responded_by_user_id()")
         return self.responded_by["id"] if self.responded_by else None
 
     @responded_by_user_id.expression  # type: ignore[no-redef]
@@ -105,6 +117,8 @@ class HITLDetailPropertyMixin:
 
     @hybrid_property
     def responded_by_user_name(self) -> str | None:
+        autoapi_log.debug(">>> Entering responded_by_user_name()")
+        autoapi_log.debug("<<< Exiting responded_by_user_name()")
         return self.responded_by["name"] if self.responded_by else None
 
     @responded_by_user_name.expression  # type: ignore[no-redef]
@@ -113,7 +127,10 @@ class HITLDetailPropertyMixin:
 
     @hybrid_property
     def assigned_users(self) -> list[HITLUser]:
+        autoapi_log.debug(">>> Entering assigned_users()")
+        autoapi_log.debug("assigned_users(self=%s): name → %s", self, name)
         if not self.assignees:
+            autoapi_log.debug("<<< Exiting assigned_users()")
             return []
         return [
             HITLUser(
@@ -125,7 +142,10 @@ class HITLDetailPropertyMixin:
 
     @hybrid_property
     def responded_by_user(self) -> HITLUser | None:
+        autoapi_log.debug(">>> Entering responded_by_user()")
+        autoapi_log.debug("responded_by_user(self=%s): name → %s", self, name)
         if self.responded_by is None:
+            autoapi_log.debug("<<< Exiting responded_by_user()")
             return None
         return HITLUser(
             id=self.responded_by["id"],
@@ -188,6 +208,7 @@ class HITLDetail(Base, HITLDetailPropertyMixin):
         directly, without a trigger. ``responded_at`` stays a ``datetime`` (``execute_complete``
         calls ``.isoformat()`` on it); ``responded_by_user`` is ``None`` for the timeout default.
         """
+        autoapi_log.debug(">>> Entering as_resume_event_payload(timedout=%s)", timedout)
         return {
             "chosen_options": list(self.chosen_options or []),
             "params_input": self.params_input or {},

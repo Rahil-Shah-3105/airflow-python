@@ -26,11 +26,14 @@ from airflow.cli.utils import deprecated_for_airflowctl
 from airflow.providers_manager import ProvidersManager
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 ERROR_IMPORTING_HOOK = "Error when importing hook!"
 
 
 def _remove_rst_syntax(value: str) -> str:
+    autoapi_log.debug(">>> Entering _remove_rst_syntax(value=%s)", value)
     return re.sub("[`_<>]", "", value.strip(" \n."))
 
 
@@ -254,6 +257,7 @@ def config_list(args):
 @suppress_logs_and_warning
 def lazy_loaded(args):
     """
+    autoapi_log.debug(">>> Entering lazy_loaded(args=%s)", args)
     Informs if providers manager has been initialized too early.
 
     If provider is initialized, shows the stack trace and exit with error code 1.

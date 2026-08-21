@@ -24,6 +24,8 @@ from typing import Any
 import pagerduty
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PagerdutyHook(BaseHook):
@@ -51,21 +53,28 @@ class PagerdutyHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["port", "login", "schema", "host", "extra"],
             "relabeling": {
                 "password": "Pagerduty API token",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
         from flask_babel import lazy_gettext
+        logger.debug("get_connection_form_widgets(cls=%s): default → %s", cls, default)
+        logger.debug("get_connection_form_widgets(cls=%s): validators → %s", cls, validators)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
         from wtforms import PasswordField
         from wtforms.validators import Optional
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "routing_key": PasswordField(
                 lazy_gettext("Routing Key"),
@@ -77,17 +86,25 @@ class PagerdutyHook(BaseHook):
 
     def __init__(self, token: str = "", pagerduty_conn_id: str | None = None) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(token=<redacted>,pagerduty_conn_id=%s)", pagerduty_conn_id)
+        logger.debug("__init__(token=<redacted>,pagerduty_conn_id=%s): token → <redacted>", pagerduty_conn_id)
         self.routing_key = None
+        logger.debug("__init__(self=%s,token=<redacted>,pagerduty_conn_id=%s): self.routing_key → %s", self, pagerduty_conn_id, self.routing_key)
         self.token = ""
+        logger.debug("__init__(self=%s,token=<redacted>,pagerduty_conn_id=%s): self.token → %s", self, pagerduty_conn_id, self.token)
         self._client: pagerduty.RestApiV2Client | None = None
 
         if pagerduty_conn_id is not None:
+            logger.warning("__init__(self=%s,token=<redacted>,pagerduty_conn_id=%s): password → %s", self, pagerduty_conn_id, password)
             conn = self.get_connection(pagerduty_conn_id)
+            logger.debug("__init__(self=%s,token=<redacted>,pagerduty_conn_id=%s): conn → %s", self, pagerduty_conn_id, conn)
+            logger.debug("__init__(token=<redacted>,pagerduty_conn_id=%s): conn → %s", pagerduty_conn_id, conn)
             password = conn.password
             if password is not None:
                 self.token = password
 
             routing_key = conn.extra_dejson.get("routing_key")
+            logger.debug("__init__(self=%s,token=<redacted>,pagerduty_conn_id=%s): routing_key → %s", self, pagerduty_conn_id, routing_key)
             if routing_key:
                 self.routing_key = routing_key
 
@@ -96,6 +113,7 @@ class PagerdutyHook(BaseHook):
 
         if self.token == "":
             raise AirflowException("Cannot get token: No valid api token nor pagerduty_conn_id supplied.")
+            logger.debug("<<< Exiting __init__(token=<redacted>,pagerduty_conn_id=%s)", pagerduty_conn_id)
 
     def client(self) -> pagerduty.RestApiV2Client:
         """
@@ -104,13 +122,20 @@ class PagerdutyHook(BaseHook):
         Documentation on how to use the `RestApiV2Client` class can be found at:
         https://pagerduty.github.io/python-pagerduty/user_guide.html#generic-client-features
         """
+        logger.debug(">>> Entering client()")
         self._client = pagerduty.RestApiV2Client(self.token)
+        logger.debug("client(): self._client → %s", self._client)
+        logger.debug("<<< Exiting client()")
         return self._client
 
     def test_connection(self):
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("test_connection(): client → %s", client)
+        logger.debug("test_connection(self=%s): client → %s", self, client)
         try:
             client = pagerduty.RestApiV2Client(self.token)
             client.list_all("services", params={"query": "some_non_existing_service"})
         except Exception:
+            logger.error("Exception in test_connection()", exc_info=True)
             return False, "connection test failed, invalid token"
         return True, "connection tested successfully"

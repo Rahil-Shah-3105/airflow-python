@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 from enum import Enum
+log = structlog.get_logger(__name__)
 
 
 class DataFusionPipelineType(Enum):
@@ -27,7 +28,10 @@ class DataFusionPipelineType(Enum):
 
     @staticmethod
     def from_str(value: str) -> DataFusionPipelineType:
+        log.debug(">>> Entering from_str(value=%s)", value)
         value_to_item = {item.value: item for item in DataFusionPipelineType}
+        log.debug("from_str(value=%s): value_to_item → %s", value, value_to_item)
         if value in value_to_item:
+            log.debug("<<< Exiting from_str(value=%s)", value)
             return value_to_item[value]
         raise ValueError(f"Invalid value '{value}'. Valid values are: {[i for i in value_to_item.keys()]}")

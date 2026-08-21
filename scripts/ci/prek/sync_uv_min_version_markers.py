@@ -52,6 +52,8 @@ from common_prek_utils import (
     console,
     read_uv_required_min_version,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 MARKER_RE = re.compile(
     r"""(?P<prefix>["'])(?P<version>\d+(?:\.\d+){0,2})(?P<suffix>["']\s*)#\s*sync-uv-min-version\b""",
@@ -63,11 +65,16 @@ def sync_file(path: Path, required_version: str) -> bool:
 
     Returns ``True`` if the file was modified.
     """
+    logger.debug(">>> Entering sync_file(path=%s,required_version=%s)", path, required_version)
     original = path.read_text()
+    logger.debug("sync_file(path=%s,required_version=%s): original → %s", path, required_version, original)
+    logger.debug("<<< Exiting sync_file(path=%s,required_version=%s)", path, required_version)
 
     def _replace(match: re.Match[str]) -> str:
+        logger.debug(">>> Entering _replace(match=%s)", match)
         if match.group("version") == required_version:
             return match.group(0)
+        logger.debug("<<< Exiting _replace(match=%s)", match)
         return f"{match.group('prefix')}{required_version}{match.group('suffix')}# sync-uv-min-version"
 
     updated = MARKER_RE.sub(_replace, original)
@@ -78,7 +85,9 @@ def sync_file(path: Path, required_version: str) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    logger.debug(">>> Entering main(argv=%s)", argv)
     files = [Path(arg) for arg in argv[1:]]
+    logger.debug("main(argv=%s): files → %s", argv, files)
     if not files:
         return 0
     try:
@@ -107,6 +116,7 @@ def main(argv: list[str]) -> int:
             "fixtures.[/]"
         )
         return 1
+    logger.debug("<<< Exiting main(argv=%s)", argv)
     return 0
 
 

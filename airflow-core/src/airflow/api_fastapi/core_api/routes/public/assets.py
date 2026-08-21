@@ -94,6 +94,8 @@ from airflow.utils.types import DagRunTriggeredByType, DagRunType
 if TYPE_CHECKING:
     from sqlalchemy.engine import Result
     from sqlalchemy.sql import Select
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 assets_router = AirflowRouter(tags=["Asset"])
 
@@ -122,12 +124,16 @@ class OnlyActiveFilter(BaseParam[bool]):
     """Filter on asset activeness."""
 
     def to_orm(self, select: Select) -> Select:
+        autoapi_log.debug(">>> Entering to_orm(select=%s)", select)
         if self.value and self.skip_none:
             return select.where(AssetModel.active.has())
+        autoapi_log.debug("<<< Exiting to_orm(select=%s)", select)
         return select
 
     @classmethod
     def depends(cls, only_active: bool = True) -> OnlyActiveFilter:
+        autoapi_log.debug(">>> Entering depends(only_active=%s)", only_active)
+        autoapi_log.debug("<<< Exiting depends(only_active=%s)", only_active)
         return cls().set_value(only_active)
 
 
@@ -287,11 +293,13 @@ def get_asset_aliases(
 def get_asset_alias(asset_alias_id: int, session: SessionDep):
     """Get an asset alias."""
     alias = session.scalar(select(AssetAliasModel).where(AssetAliasModel.id == asset_alias_id))
+    autoapi_log.debug("get_asset_alias(asset_alias_id=%s,session=%s): alias → %s", asset_alias_id, session, alias)
     if alias is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             f"The Asset Alias with ID: `{asset_alias_id}` was not found",
         )
+    autoapi_log.debug("<<< Exiting get_asset_alias(asset_alias_id=%s,session=%s)", asset_alias_id, session)
     return AssetAliasResponse.model_validate(alias)
 
 

@@ -30,6 +30,8 @@ import sys
 import typing
 
 from common_prek_utils import AIRFLOW_TASK_SDK_SOURCES_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SDK_BASEOPERATOR_PY = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "bases" / "operator.py"
 SDK_MAPPEDOPERATOR_PY = (
@@ -103,20 +105,28 @@ MO_CLS = next(
 
 
 def _compare(a: set[str], b: set[str]) -> tuple[set[str], set[str]]:
+    logger.debug(">>> Entering _compare(a=%s,b=%s)", a, b)
     only_in_a = a - b - IGNORED
+    logger.debug("_compare(a=%s,b=%s): only_in_a → %s", a, b, only_in_a)
     only_in_b = b - a - IGNORED
+    logger.debug("_compare(a=%s,b=%s): only_in_b → %s", a, b, only_in_b)
+    logger.debug("<<< Exiting _compare(a=%s,b=%s)", a, b)
     return only_in_a, only_in_b
 
 
 def _iter_arg_names(func: ast.FunctionDef) -> typing.Iterator[str]:
+    logger.debug(">>> Entering _iter_arg_names(func=%s)", func)
     func_args = func.args
+    logger.debug("_iter_arg_names(func=%s): func_args → %s", func, func_args)
     for arg in itertools.chain(func_args.args, getattr(func_args, "posonlyargs", ()), func_args.kwonlyargs):
         if arg.arg == "self" or arg.arg.startswith("_"):
             continue
         yield arg.arg
+        logger.debug("<<< Exiting _iter_arg_names(func=%s)", func)
 
 
 def check_baseoperator_partial_arguments() -> bool:
+    logger.debug(">>> Entering check_baseoperator_partial_arguments()")
     only_in_init, only_in_partial = _compare(
         set(_iter_arg_names(SDK_BO_INIT)),
         set(_iter_arg_names(BO_PARTIAL)),
@@ -127,10 +137,12 @@ def check_baseoperator_partial_arguments() -> bool:
         print("Arguments in partial() missing from BaseOperator:", ", ".join(sorted(only_in_partial)))
     if only_in_init or only_in_partial:
         return False
+    logger.debug("<<< Exiting check_baseoperator_partial_arguments()")
     return True
 
 
 def _iter_assignment_to_self_attributes(targets: typing.Iterable[ast.expr]) -> typing.Iterator[str]:
+    logger.debug(">>> Entering _iter_assignment_to_self_attributes(targets=%s)", targets)
     for t in targets:
         if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "self":
             if t.attr.startswith("_"):
@@ -139,26 +151,34 @@ def _iter_assignment_to_self_attributes(targets: typing.Iterable[ast.expr]) -> t
         else:
             # Recursively visit nodes in unpacking assignments like "a, b = ...".
             yield from _iter_assignment_to_self_attributes(getattr(t, "elts", ()))
+            logger.debug("<<< Exiting _iter_assignment_to_self_attributes(targets=%s)", targets)
 
 
 def _iter_assignment_targets(func: ast.FunctionDef) -> typing.Iterator[str]:
+    logger.debug(">>> Entering _iter_assignment_targets(func=%s)", func)
     for stmt in func.body:
         if isinstance(stmt, ast.AnnAssign):
             yield from _iter_assignment_to_self_attributes([stmt.target])
         elif isinstance(stmt, ast.Assign):
             yield from _iter_assignment_to_self_attributes(stmt.targets)
+            logger.debug("<<< Exiting _iter_assignment_targets(func=%s)", func)
 
 
 def _is_property(f: ast.FunctionDef) -> bool:
+    logger.debug(">>> Entering _is_property(f=%s)", f)
     if len(f.decorator_list) != 1:
         return False
     decorator = f.decorator_list[0]
+    logger.debug("_is_property(f=%s): decorator → %s", f, decorator)
+    logger.debug("<<< Exiting _is_property(f=%s)", f)
     return isinstance(decorator, ast.Name) and decorator.id == "property"
 
 
 def _iter_member_names(klass: ast.ClassDef) -> typing.Iterator[str]:
+    logger.debug(">>> Entering _iter_member_names(klass=%s)", klass)
     for node in ast.iter_child_nodes(klass):
         name = ""
+        logger.debug("_iter_member_names(klass=%s): name → %s", klass, name)
         if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
             name = node.target.id
         elif isinstance(node, ast.FunctionDef) and _is_property(node):
@@ -170,9 +190,11 @@ def _iter_member_names(klass: ast.ClassDef) -> typing.Iterator[str]:
             continue
         if not name.startswith("_"):
             yield name
+            logger.debug("<<< Exiting _iter_member_names(klass=%s)", klass)
 
 
 def check_operator_member_parity() -> bool:
+    logger.debug(">>> Entering check_operator_member_parity()")
     only_in_base, only_in_mapped = _compare(
         set(itertools.chain(_iter_assignment_targets(SDK_BO_INIT), _iter_member_names(SDK_BO_CLS))),
         set(_iter_member_names(MO_CLS)),
@@ -185,6 +207,7 @@ def check_operator_member_parity() -> bool:
         console.print(sorted(only_in_mapped))
     if only_in_base or only_in_mapped:
         return False
+    logger.debug("<<< Exiting check_operator_member_parity()")
     return True
 
 

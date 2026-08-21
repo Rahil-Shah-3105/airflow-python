@@ -26,6 +26,8 @@ Create Date: 2026-07-06 00:00:00.000000
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "c4e7a1f9b2d0"
@@ -37,11 +39,17 @@ airflow_version = "3.4.0"
 
 def upgrade():
     """Apply Add index on asset.uri."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("asset", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.create_index("idx_asset_uri", ["uri"], unique=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Add index on asset.uri."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("asset", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_index("idx_asset_uri")

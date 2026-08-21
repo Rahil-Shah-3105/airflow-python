@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.apache.livy.hooks.livy import BatchState, LivyAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class LivyTrigger(BaseTrigger):
@@ -70,6 +72,7 @@ class LivyTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize LivyTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.apache.livy.triggers.livy.LivyTrigger",
             {
@@ -84,6 +87,7 @@ class LivyTrigger(BaseTrigger):
                 "endpoint_prefix": self._endpoint_prefix,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """
@@ -92,9 +96,12 @@ class LivyTrigger(BaseTrigger):
         If ``_polling_interval > 0``, this pools Livy for batch termination
         asynchronously. Otherwise the success response is created immediately.
         """
+        logger.debug(">>> Entering run()")
         try:
             if self._polling_interval > 0:
                 response = await self.poll_for_termination(self._batch_id)
+                logger.debug("run(self=%s): response → %s", self, response)
+                logger.debug("run(): response → %s", response)
                 yield TriggerEvent(response)
             yield TriggerEvent(
                 {
@@ -105,6 +112,7 @@ class LivyTrigger(BaseTrigger):
                 }
             )
         except Exception as exc:
+            logger.error("Exception in run(): %s", str(exc), exc_info=True)
             yield TriggerEvent(
                 {
                     "status": "error",
@@ -113,6 +121,7 @@ class LivyTrigger(BaseTrigger):
                     "log_lines": None,
                 }
             )
+            logger.debug("<<< Exiting run()")
 
     async def poll_for_termination(self, batch_id: int | str) -> dict[str, Any]:
         """
@@ -120,13 +129,18 @@ class LivyTrigger(BaseTrigger):
 
         :param batch_id: id of the batch session to monitor.
         """
+        logger.debug(">>> Entering poll_for_termination(batch_id=%s)", batch_id)
         if self._execution_timeout is not None:
             timeout_datetime = datetime.now(timezone.utc) + self._execution_timeout
+            logger.debug("poll_for_termination(self=%s,batch_id=%s): timeout_datetime → %s", self, batch_id, timeout_datetime)
         else:
             timeout_datetime = None
         batch_execution_timed_out = False
+        logger.debug("poll_for_termination(self=%s,batch_id=%s): batch_execution_timed_out → %s", self, batch_id, batch_execution_timed_out)
         hook = self._get_async_hook()
+        logger.debug("poll_for_termination(self=%s,batch_id=%s): hook → %s", self, batch_id, hook)
         state = await hook.get_batch_state(batch_id)
+        logger.debug("poll_for_termination(self=%s,batch_id=%s): state → %s", self, batch_id, state)
         self.log.info("Batch with id %s is in state: %s", batch_id, state["batch_state"].value)
         while state["batch_state"] not in hook.TERMINAL_STATES:
             self.log.info("Batch with id %s is in state: %s", batch_id, state["batch_state"].value)
@@ -139,6 +153,7 @@ class LivyTrigger(BaseTrigger):
             await asyncio.sleep(self._polling_interval)
             state = await hook.get_batch_state(batch_id)
         log_lines = await hook.dump_batch_logs(batch_id)
+        logger.debug("poll_for_termination(self=%s,batch_id=%s): log_lines → %s", self, batch_id, log_lines)
         if batch_execution_timed_out:
             self.log.info(
                 "Batch with id %s did not terminate, but it reached execution timeout.",
@@ -158,6 +173,7 @@ class LivyTrigger(BaseTrigger):
                 "response": f"Batch {batch_id} did not succeed",
                 "log_lines": log_lines,
             }
+            logger.debug("<<< Exiting poll_for_termination(batch_id=%s)", batch_id)
         return {
             "status": "success",
             "batch_id": batch_id,
@@ -166,6 +182,8 @@ class LivyTrigger(BaseTrigger):
         }
 
     def _get_async_hook(self) -> LivyAsyncHook:
+        logger.debug(">>> Entering _get_async_hook()")
+        logger.debug("_get_async_hook(self=%s): livy_conn_id → %s", self, livy_conn_id)
         if self._livy_hook_async is None or not isinstance(self._livy_hook_async, LivyAsyncHook):
             self._livy_hook_async = LivyAsyncHook(
                 livy_conn_id=self._livy_conn_id,
@@ -173,4 +191,7 @@ class LivyTrigger(BaseTrigger):
                 extra_options=self._extra_options,
                 endpoint_prefix=self._endpoint_prefix,
             )
+            logger.debug("_get_async_hook(self=%s): extra_headers → %s", self, extra_headers)
+        logger.debug("<<< Exiting _get_async_hook()")
+        logger.debug("_get_async_hook(self=%s): endpoint_prefix → %s", self, endpoint_prefix)
         return self._livy_hook_async

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -42,6 +43,7 @@ const {
 }: SearchParamsKeysType = SearchParamsKeys;
 
 export const TaskInstancesFilter = () => {
+logger.debug('>>> Entering TaskInstancesFilter()');
   const { dagId, runId } = useParams();
   const paramKeys: Array<FilterableSearchParamsKeys> = [
     NAME_PATTERN_PARAM as FilterableSearchParamsKeys,
@@ -87,6 +89,7 @@ export const TaskInstancesFilter = () => {
     }
   });
 
+logger.debug('<<< Exiting TaskInstancesFilter()');
   return (
     <VStack align="start" gap={4} paddingY="4px">
       <FilterBar

@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from sqlalchemy.ext.asyncio import AsyncSession
     from sqlalchemy.orm import Session
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -65,8 +67,10 @@ class AssetScope:
     uri: str | None = None
 
     def __post_init__(self) -> None:
+        logger.debug(">>> Entering __post_init__()")
         if self.asset_id is None and self.name is None and self.uri is None:
             raise ValueError("AssetScope requires at least one of: asset_id, name, or uri")
+            logger.debug("<<< Exiting __post_init__()")
 
 
 StoreScope = TaskScope | AssetScope
@@ -140,7 +144,9 @@ class BaseStoreBackend(ABC):
         Must handle both ``TaskScope`` and ``AssetScope``. The execution API calls
         ``json.loads`` on the returned string from here, so it must be a valid JSON document.
         """
+        logger.debug(">>> Entering get(scope=%s,key=%s,session=%s)", scope, key, session)
 
+        logger.debug("<<< Exiting get(scope=%s,key=%s,session=%s)", scope, key, session)
     @abstractmethod
     def set(
         self,
@@ -170,7 +176,9 @@ class BaseStoreBackend(ABC):
 
         Must handle both ``TaskScope`` and ``AssetScope``.
         """
+        logger.debug(">>> Entering delete(scope=%s,key=%s,session=%s)", scope, key, session)
 
+        logger.debug("<<< Exiting delete(scope=%s,key=%s,session=%s)", scope, key, session)
     @abstractmethod
     def clear(
         self, scope: StoreScope, *, all_map_indices: bool = False, session: Session | None = None
@@ -195,7 +203,9 @@ class BaseStoreBackend(ABC):
         Must handle both ``TaskScope`` and ``AssetScope``. ``session`` is used directly
         when provided; otherwise implementations manage their own session internally.
         """
+        logger.debug(">>> Entering aget(scope=%s,key=%s,session=%s)", scope, key, session)
 
+        logger.debug("<<< Exiting aget(scope=%s,key=%s,session=%s)", scope, key, session)
     @abstractmethod
     async def aset(
         self,
@@ -221,7 +231,9 @@ class BaseStoreBackend(ABC):
         ``session`` is optional. If provided, implementations should use it directly.
         If ``None``, implementations manage their own async session internally.
         """
+        logger.debug(">>> Entering adelete(scope=%s,key=%s,session=%s)", scope, key, session)
 
+        logger.debug("<<< Exiting adelete(scope=%s,key=%s,session=%s)", scope, key, session)
     @abstractmethod
     async def aclear(
         self, scope: StoreScope, *, all_map_indices: bool = False, session: AsyncSession | None = None
@@ -247,6 +259,8 @@ class BaseStoreBackend(ABC):
         retention policy. The backend is responsible for reading any relevant config (e.g.
         ``[state_store] default_retention_days``) and deciding what to delete.
         """
+        logger.debug(">>> Entering cleanup()")
+        logger.debug("<<< Exiting cleanup()")
 
     def serialize_task_state_store_to_ref(self, *, value: JsonValue, key: str, scope: TaskScope) -> str:
         """
@@ -266,6 +280,8 @@ class BaseStoreBackend(ABC):
         the reference, otherwise ``delete()``/``clear()`` cannot reconstruct it and the external
         object will be orphaned. By default, it JSON dumps the value and returns a JSON string.
         """
+        logger.debug(">>> Entering serialize_task_state_store_to_ref(value=%s,key=%s,scope=%s)", value, key, scope)
+        logger.debug("<<< Exiting serialize_task_state_store_to_ref(value=%s,key=%s,scope=%s)", value, key, scope)
         return json.dumps(value)
 
     def deserialize_task_state_store_from_ref(self, stored: str) -> JsonValue:
@@ -276,6 +292,8 @@ class BaseStoreBackend(ABC):
         the execution API. By default, it JSON decodes ``stored`` to reverse the default
         ``serialize_task_state_store_to_ref`` encoding.
         """
+        logger.debug(">>> Entering deserialize_task_state_store_from_ref(stored=%s)", stored)
+        logger.debug("<<< Exiting deserialize_task_state_store_from_ref(stored=%s)", stored)
         return json.loads(stored)
 
     def serialize_asset_state_store_to_ref(self, *, value: JsonValue, key: str, scope: AssetScope) -> str:
@@ -296,6 +314,8 @@ class BaseStoreBackend(ABC):
         the reference, otherwise ``delete()``/``clear()`` cannot reconstruct it and the external
         object will be orphaned. By default, it JSON dumps the value and returns a JSON string.
         """
+        logger.debug(">>> Entering serialize_asset_state_store_to_ref(value=%s,key=%s,scope=%s)", value, key, scope)
+        logger.debug("<<< Exiting serialize_asset_state_store_to_ref(value=%s,key=%s,scope=%s)", value, key, scope)
         return json.dumps(value)
 
     def deserialize_asset_state_store_from_ref(self, stored: str) -> JsonValue:
@@ -306,4 +326,6 @@ class BaseStoreBackend(ABC):
         the Execution API. By default, it JSON decodes ``stored`` to reverse the default
         ``serialize_asset_state_store_to_ref`` encoding.
         """
+        logger.debug(">>> Entering deserialize_asset_state_store_from_ref(stored=%s)", stored)
+        logger.debug("<<< Exiting deserialize_asset_state_store_from_ref(stored=%s)", stored)
         return json.loads(stored)

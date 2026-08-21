@@ -56,6 +56,8 @@ from airflow_breeze.utils.kubernetes_utils import (
 )
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Allow-list of third-party container images that kustomize overlays under
 # chart/kustomize-overlays/ may declare. `breeze k8s smoke-test-overlay`
@@ -94,6 +96,8 @@ OVERLAY_TESTS_DIR = CHART_PATH / "tests" / "overlay_tests"
 
 
 def _substitute_overlay_placeholders(rendered: str, release_name: str, namespace: str) -> str:
+    logger.debug(">>> Entering _substitute_overlay_placeholders(rendered=%s,release_name=%s,namespace=%s)", rendered, release_name, namespace)
+    logger.debug("<<< Exiting _substitute_overlay_placeholders(rendered=%s,release_name=%s,namespace=%s)", rendered, release_name, namespace)
     return rendered.replace("RELEASE-NAME", release_name).replace("NAMESPACE", namespace)
 
 
@@ -108,8 +112,11 @@ def _resolve_verify_resource_name(name: str, release_name: str) -> str:
     is stripped before the auto-prepend, leaving the suffix to be
     re-prefixed with the actual release name.
     """
+    logger.debug(">>> Entering _resolve_verify_resource_name(name=%s,release_name=%s)", name, release_name)
     if name.startswith("RELEASE-NAME-"):
         name = name[len("RELEASE-NAME-") :]
+        logger.debug("_resolve_verify_resource_name(name=%s,release_name=%s): name → %s", name, release_name, name)
+    logger.debug("<<< Exiting _resolve_verify_resource_name(name=%s,release_name=%s)", name, release_name)
     return f"{release_name}-{name}"
 
 
@@ -307,9 +314,12 @@ def _discover_overlay_images(manifest: str) -> list[str]:
     sidecars under any pod-spec-bearing kind (Deployment, StatefulSet,
     DaemonSet, Job, CronJob, Pod) without needing per-kind logic.
     """
+    logger.debug(">>> Entering _discover_overlay_images(manifest=%s)", manifest)
     images: set[str] = set()
+    logger.debug("<<< Exiting _discover_overlay_images(manifest=%s)", manifest)
 
     def _walk(node: Any) -> None:
+        logger.debug(">>> Entering _walk(node=%s)", node)
         if isinstance(node, dict):
             for k, v in node.items():
                 if k == "image" and isinstance(v, str):
@@ -319,6 +329,7 @@ def _discover_overlay_images(manifest: str) -> list[str]:
         elif isinstance(node, list):
             for item in node:
                 _walk(item)
+                logger.debug("<<< Exiting _walk(node=%s)", node)
 
     for doc in yaml.safe_load_all(manifest):
         if doc:
@@ -332,6 +343,8 @@ def _find_disallowed_overlay_images(images: list[str]) -> list[str]:
     Bounds what ``smoke-test-overlay`` may ``docker pull`` so an overlay cannot make
     CI pull and run an arbitrary, unreviewed image. See ``ALLOWED_OVERLAY_IMAGES``.
     """
+    logger.debug(">>> Entering _find_disallowed_overlay_images(images=%s)", images)
+    logger.debug("<<< Exiting _find_disallowed_overlay_images(images=%s)", images)
     return [image for image in images if image not in ALLOWED_OVERLAY_IMAGES]
 
 

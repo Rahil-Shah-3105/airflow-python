@@ -47,6 +47,7 @@ from airflow.providers.teradata.utils.tpt_util import (
     verify_tpt_utility_on_remote_host,
     write_file,
 )
+logger = logger or logging.getLogger(__name__)
 
 
 class TptHook(TtuHook):
@@ -75,8 +76,12 @@ class TptHook(TtuHook):
 
     def __init__(self, ssh_conn_id: str | None = None, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__(ssh_conn_id=%s)", ssh_conn_id)
         self.ssh_conn_id = ssh_conn_id
+        logger.debug("__init__(self=%s,ssh_conn_id=%s): self.ssh_conn_id → %s", self, ssh_conn_id, self.ssh_conn_id)
         self.ssh_hook = SSHHook(ssh_conn_id=ssh_conn_id) if ssh_conn_id else None
+        logger.debug("__init__(ssh_conn_id=%s): self.ssh_hook → %s", ssh_conn_id, self.ssh_hook)
+        logger.debug("<<< Exiting __init__(ssh_conn_id=%s)", ssh_conn_id)
 
     def execute_ddl(
         self,
@@ -478,22 +483,31 @@ class TptHook(TtuHook):
         This method is called when Airflow needs to terminate the hook,
         typically during task cancellation or shutdown.
         """
+        logger.debug(">>> Entering on_kill()")
         self.log.info("TPT Hook cleanup initiated")
+        logger.debug("<<< Exiting on_kill()")
         # Note: SSH connections are managed by context managers and will be cleaned up automatically
         # Subprocesses are handled by terminate_subprocess in the finally blocks
         # This method is available for future enhancements if needed
 
     @contextmanager
     def preferred_temp_directory(self, prefix: str = "tpt_") -> Generator[str, None, None]:
+        logger.debug(">>> Entering preferred_temp_directory(prefix=%s)", prefix)
+        logger.debug("preferred_temp_directory(prefix=%s): temp_dir → %s", prefix, temp_dir)
+        logger.debug("preferred_temp_directory(self=%s,prefix=%s): temp_dir → %s", self, prefix, temp_dir)
         try:
             temp_dir = tempfile.gettempdir()
             if not os.path.isdir(temp_dir) or not os.access(temp_dir, os.W_OK):
                 raise OSError("OS temp dir not usable")
         except Exception:
+            logger.error("Exception in preferred_temp_directory(prefix=%s)", prefix, exc_info=True)
             temp_dir = self.get_airflow_home_dir()
         with tempfile.TemporaryDirectory(dir=temp_dir, prefix=prefix) as tmp:
             yield tmp
+            logger.debug("<<< Exiting preferred_temp_directory(prefix=%s)", prefix)
 
     def get_airflow_home_dir(self) -> str:
         """Return the Airflow home directory."""
+        logger.debug(">>> Entering get_airflow_home_dir()")
+        logger.debug("<<< Exiting get_airflow_home_dir()")
         return os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))

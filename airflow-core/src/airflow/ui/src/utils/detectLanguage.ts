@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -20,14 +21,17 @@ import { validate } from "@guanmingchiu/sqlparser-ts";
 import { parse as parseYaml } from "yaml";
 
 export const detectLanguage = (value: string): string => {
+logger.debug(`>>> Entering detectLanguage(value=${value})`);
   const trimmed = value.trim();
 
+logger.debug(`detectLanguage(value=${value}): trimmed → ${trimmed}`);
   // Try to detect JSON
   try {
     JSON.parse(trimmed);
 
     return "json";
   } catch {
+	logger.error(`Exception in detectLanguage(value=${value}): (no error binding)`);
     // Not valid JSON, continue
   }
 
@@ -52,6 +56,7 @@ export const detectLanguage = (value: string): string => {
     bashCommands.test(trimmed) ||
     bashPipe.test(trimmed)
   ) {
+	logger.debug(`detectLanguage(value=${value}): bashPipe → ${bashPipe}`);
     return "bash";
   }
 
@@ -66,5 +71,6 @@ export const detectLanguage = (value: string): string => {
   }
 
   // Default to text (no highlighting)
+  logger.debug(`<<< Exiting detectLanguage(value=${value})`);
   return "text";
 };

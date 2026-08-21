@@ -38,6 +38,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from google.cloud.dataflow_v1beta3.services.messages_v1_beta3.pagers import ListJobMessagesAsyncPager
+    log = structlog.get_logger(__name__)
 
 
 DEFAULT_DATAFLOW_LOCATION = "us-central1"
@@ -97,6 +98,7 @@ class TemplateJobStartTrigger(BaseTrigger):
                 "cancel_timeout": self.cancel_timeout,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self):
         """
@@ -155,8 +157,13 @@ class TemplateJobStartTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("Exception occurred while checking for job completion.")
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.debug("<<< Exiting run()")
 
     def _get_async_hook(self) -> AsyncDataflowHook:
+        log.debug(">>> Entering _get_async_hook()")
+        log.debug("_get_async_hook(self=%s): poll_sleep → %s", self, poll_sleep)
+        log.debug("_get_async_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting _get_async_hook()")
         return AsyncDataflowHook(
             gcp_conn_id=self.gcp_conn_id,
             poll_sleep=self.poll_sleep,
@@ -220,6 +227,7 @@ class DataflowJobStatusTrigger(BaseTrigger):
                 "impersonation_chain": self.impersonation_chain,
             },
         )
+        log.debug(">>> Entering serialize()")
 
     async def run(self):
         """
@@ -267,8 +275,17 @@ class DataflowJobStatusTrigger(BaseTrigger):
                 }
             )
 
+    log.debug(">>> Entering run()")
+    log.debug("run(self=%s): location → %s", self, location)
+    log.debug("run(self=%s): project_id → %s", self, project_id)
+    log.debug("run(self=%s): job_id → %s", self, job_id)
+    log.debug("<<< Exiting run()")
     @cached_property
     def async_hook(self) -> AsyncDataflowHook:
+        log.debug(">>> Entering async_hook()")
+        log.debug("async_hook(self=%s): poll_sleep → %s", self, poll_sleep)
+        log.debug("async_hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting async_hook()")
         return AsyncDataflowHook(
             gcp_conn_id=self.gcp_conn_id,
             poll_sleep=self.poll_sleep,
@@ -346,6 +363,7 @@ class DataflowStartYamlJobTrigger(BaseTrigger):
         Yield TriggerEvent if the job reaches a terminal state.
         Otherwise awaits for a specified amount of time stored in self.poll_sleep variable.
         """
+        log.debug(">>> Entering run()")
         hook: AsyncDataflowHook = self._get_async_hook()
         try:
             while True:
@@ -523,15 +541,23 @@ class DataflowJobMetricsTrigger(BaseTrigger):
 
     async def get_job_metrics(self) -> list[dict[str, Any]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.debug(">>> Entering get_job_metrics()")
+        log.debug("get_job_metrics(): job_response → %s", job_response)
         job_response: JobMetrics = await self.async_hook.get_job_metrics(
             job_id=self.job_id,
             project_id=self.project_id,
             location=self.location,
         )
+        log.debug("get_job_metrics(self=%s): job_id → %s", self, job_id)
+        log.debug("get_job_metrics(self=%s): location → %s", self, location)
+        log.debug("get_job_metrics(self=%s): project_id → %s", self, project_id)
+        log.debug("<<< Exiting get_job_metrics()")
         return self._get_metrics_from_job_response(job_response)
 
     def _get_metrics_from_job_response(self, job_response: JobMetrics) -> list[dict[str, Any]]:
         """Return a list of serialized MetricUpdate objects."""
+        log.debug(">>> Entering _get_metrics_from_job_response(job_response=%s)", job_response)
+        log.debug("<<< Exiting _get_metrics_from_job_response(job_response=%s)", job_response)
         return [MetricUpdate.to_dict(metric) for metric in job_response.metrics]
 
     @cached_property
@@ -648,11 +674,17 @@ class DataflowJobAutoScalingEventTrigger(BaseTrigger):
 
     async def list_job_autoscaling_events(self) -> list[dict[str, str | dict]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.debug(">>> Entering list_job_autoscaling_events()")
+        log.debug("list_job_autoscaling_events(): job_response → %s", job_response)
         job_response: ListJobMessagesAsyncPager = await self.async_hook.list_job_messages(
             job_id=self.job_id,
             project_id=self.project_id,
             location=self.location,
         )
+        log.debug("list_job_autoscaling_events(self=%s): location → %s", self, location)
+        log.debug("list_job_autoscaling_events(self=%s): job_id → %s", self, job_id)
+        log.debug("list_job_autoscaling_events(self=%s): project_id → %s", self, project_id)
+        log.debug("<<< Exiting list_job_autoscaling_events()")
         return self._get_autoscaling_events_from_job_response(job_response)
 
     def _get_autoscaling_events_from_job_response(
@@ -775,11 +807,17 @@ class DataflowJobMessagesTrigger(BaseTrigger):
 
     async def list_job_messages(self) -> list[dict[str, str | dict]]:
         """Wait for the Dataflow client response and then return it in a serialized list."""
+        log.debug(">>> Entering list_job_messages()")
+        log.debug("list_job_messages(): job_response → %s", job_response)
         job_response: ListJobMessagesAsyncPager = await self.async_hook.list_job_messages(
             job_id=self.job_id,
             project_id=self.project_id,
             location=self.location,
         )
+        log.debug("list_job_messages(self=%s): location → %s", self, location)
+        log.debug("list_job_messages(self=%s): job_id → %s", self, job_id)
+        log.debug("list_job_messages(self=%s): project_id → %s", self, project_id)
+        log.debug("<<< Exiting list_job_messages()")
         return self._get_job_messages_from_job_response(job_response)
 
     def _get_job_messages_from_job_response(

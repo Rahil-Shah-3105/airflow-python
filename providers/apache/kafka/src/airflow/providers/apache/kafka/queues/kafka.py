@@ -25,6 +25,8 @@ from airflow.providers.common.messaging.providers.base_provider import BaseMessa
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    import logging
+local_logger = logging.getLogger("airflow")
 
 # [START queue_regexp]
 QUEUE_REGEXP = r"^kafka://"
@@ -64,17 +66,28 @@ class KafkaMessageQueueProvider(BaseMessageQueueProvider):
     scheme = "kafka"
 
     def queue_matches(self, queue: str) -> bool:
+        local_logger.debug(">>> Entering queue_matches(queue=%s)", queue)
+        local_logger.debug("<<< Exiting queue_matches(queue=%s)", queue)
         return bool(re.match(QUEUE_REGEXP, queue))
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        local_logger.debug(">>> Entering trigger_class()")
+        local_logger.debug("<<< Exiting trigger_class()")
         return AwaitMessageTrigger  # type: ignore[return-value]
 
     def trigger_kwargs(self, queue: str, **kwargs) -> dict:
+        local_logger.debug(">>> Entering trigger_kwargs(queue=%s)", queue)
         if "apply_function" not in kwargs:
             raise ValueError("apply_function is required in KafkaMessageQueueProvider kwargs")
 
         # [START extract_topics]
         # Parse the queue URI
+        local_logger.debug("trigger_kwargs(queue=%s): parsed → %s", queue, parsed)
+        local_logger.debug("trigger_kwargs(self=%s,queue=%s): parsed → %s", self, queue, parsed)
+        local_logger.debug("trigger_kwargs(queue=%s): topics → %s", queue, topics)
+        local_logger.debug("trigger_kwargs(queue=%s): raw_topics → %s", queue, raw_topics)
+        local_logger.debug("trigger_kwargs(self=%s,queue=%s): raw_topics → %s", self, queue, raw_topics)
+        local_logger.debug("trigger_kwargs(self=%s,queue=%s): topics → %s", self, queue, topics)
         parsed = urlparse(queue)
         # Extract topics (after host list)
         # parsed.path starts with a '/', so strip it
@@ -87,4 +100,5 @@ class KafkaMessageQueueProvider(BaseMessageQueueProvider):
                 "topics is required in KafkaMessageQueueProvider kwargs or provide them in the queue URI"
             )
 
+        local_logger.debug("<<< Exiting trigger_kwargs(queue=%s)", queue)
         return {} if "topics" in kwargs else {"topics": topics}

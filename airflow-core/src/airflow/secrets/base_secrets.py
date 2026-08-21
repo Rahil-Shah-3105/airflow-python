@@ -17,18 +17,25 @@
 from __future__ import annotations
 
 from airflow._shared.secrets_backend.base import BaseSecretsBackend as _BaseSecretsBackend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseSecretsBackend(_BaseSecretsBackend):
     """Base class for secrets backend with Core Connection as default."""
 
     def _get_connection_class(self) -> type:
+        autoapi_log.debug(">>> Entering _get_connection_class()")
+        autoapi_log.debug("_get_connection_class(self=%s): conn_class → %s", self, conn_class)
+        autoapi_log.debug("_get_connection_class(): conn_class → %s", conn_class)
         conn_class = getattr(self, "_connection_class", None)
         if conn_class is None:
             from airflow.models import Connection
 
             self._connection_class = Connection
+            autoapi_log.debug("_get_connection_class(self=%s): self._connection_class → %s", self, self._connection_class)
             return Connection
+        autoapi_log.debug("<<< Exiting _get_connection_class()")
         return conn_class
 
 

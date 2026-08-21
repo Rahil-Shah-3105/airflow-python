@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.email import build_mime_message
+import logging
+log = logging.getLogger(__name__)
 
 
 class SesHook(AwsBaseHook):
@@ -39,7 +41,9 @@ class SesHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "ses"
+        log.debug("<<< Exiting __init__()")
         super().__init__(*args, **kwargs)
 
     @staticmethod

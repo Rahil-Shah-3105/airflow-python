@@ -30,6 +30,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchServerlessHook]):
@@ -72,6 +74,7 @@ class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchSer
         self.if_exists = if_exists
 
     def execute(self, context: Context) -> str:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Creating OpenSearch Serverless collection %s", self.collection_name)
         kwargs: dict[str, Any] = prune_dict(
             {
@@ -84,12 +87,16 @@ class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchSer
         )
         try:
             response = self.hook.conn.create_collection(**kwargs)
+            log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
             collection_id = response["createCollectionDetail"]["id"]
+            log.debug("execute(self=%s,context=%s): collection_id → %s", self, context, collection_id)
         except ClientError as e:
             if e.response["Error"]["Code"] == "ConflictException" and self.if_exists == "skip":
                 self.log.info("Collection %s already exists, skipping.", self.collection_name)
                 collections = self.hook.conn.batch_get_collection(names=[self.collection_name])
+                log.debug("execute(self=%s,context=%s): collections → %s", self, context, collections)
                 details = collections.get("collectionDetails", [])
+                log.debug("execute(self=%s,context=%s): details → %s", self, context, details)
                 if not details:
                     raise RuntimeError(
                         f"Collection {self.collection_name} reported as existing but not found"
@@ -98,4 +105,5 @@ class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchSer
             else:
                 raise
         self.log.info("Collection %s: %s", self.collection_name, collection_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return collection_id

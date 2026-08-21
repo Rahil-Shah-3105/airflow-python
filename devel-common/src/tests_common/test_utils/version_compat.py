@@ -21,14 +21,19 @@
 # THOSE CONSTANTS FROM IT RATHER THAN IMPORTING THEM FROM ANOTHER PROVIDER OR TEST CODE
 #
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
+    autoapi_log.debug(">>> Entering get_base_airflow_version_tuple()")
     from packaging.version import Version
 
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    autoapi_log.debug("get_base_airflow_version_tuple(): airflow_version → %s", airflow_version)
+    autoapi_log.debug("<<< Exiting get_base_airflow_version_tuple()")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 

@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from botocore.client import BaseClient
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DynamoDBHook(AwsBaseHook):
@@ -60,6 +62,8 @@ class DynamoDBHook(AwsBaseHook):
     @cached_property
     def client(self) -> BaseClient:
         """Return boto3 client."""
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.get_conn().meta.client
 
     def write_batch_data(self, items: Iterable) -> bool:
@@ -73,9 +77,11 @@ class DynamoDBHook(AwsBaseHook):
 
         :param items: list of DynamoDB items.
         """
+        log.debug(">>> Entering write_batch_data(items=%s)", items)
         try:
             self.log.debug("Loading table %s from DynamoDB connection", self.table_name)
             table = self.get_conn().Table(self.table_name)
+            log.debug("write_batch_data(self=%s,items=%s): table → %s", self, items, table)
 
             self.log.debug(
                 "Starting batch write to table %s with overwrite keys %s",
@@ -88,6 +94,7 @@ class DynamoDBHook(AwsBaseHook):
             self.log.debug("Batch write to table %s completed successfully", self.table_name)
             return True
         except Exception as e:
+            log.error("Exception in write_batch_data(items=%s): %s", items, str(e), exc_info=True)
             raise AirflowException(f"Failed to insert items in dynamodb, error: {e}") from e
 
     def get_import_status(self, import_arn: str) -> tuple[str, str | None, str | None]:
@@ -97,14 +104,18 @@ class DynamoDBHook(AwsBaseHook):
         :param import_arn: The Amazon Resource Name (ARN) for the import.
         :return: Import status, Error code and Error message
         """
+        log.debug(">>> Entering get_import_status(import_arn=%s)", import_arn)
         self.log.info("Poking for Dynamodb import %s", import_arn)
 
         try:
             self.log.debug("Calling describe_import for import ARN %s", import_arn)
             response = self.client.describe_import(ImportArn=import_arn)
+            log.debug("get_import_status(self=%s,import_arn=%s): response → %s", self, import_arn, response)
             status = response["ImportTableDescription"]["ImportStatus"]
+            log.debug("get_import_status(self=%s,import_arn=%s): status → %s", self, import_arn, status)
             error_code = response["ImportTableDescription"].get("FailureCode")
             error_msg = response["ImportTableDescription"].get("FailureMessage")
+            log.debug("get_import_status(self=%s,import_arn=%s): error_msg → %s", self, import_arn, error_msg)
             self.log.debug(
                 "Import %s status: %s, error_code: %s, error_message: %s",
                 import_arn,
@@ -112,8 +123,10 @@ class DynamoDBHook(AwsBaseHook):
                 error_code,
                 error_msg,
             )
+            log.debug("<<< Exiting get_import_status(import_arn=%s)", import_arn)
             return status, error_code, error_msg
         except ClientError as e:
+            log.error("Exception in get_import_status(import_arn=%s): %s", import_arn, str(e), exc_info=True)
             error_code = e.response.get("Error", {}).get("Code")
             if error_code == "ImportNotFoundException":
                 raise AirflowException(

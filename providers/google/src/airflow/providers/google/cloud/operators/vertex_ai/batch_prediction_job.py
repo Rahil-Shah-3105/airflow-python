@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform import BatchPredictionJob as BatchPredictionJobObject, Model, explain
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
@@ -225,6 +226,9 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> BatchPredictionJobHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return BatchPredictionJobHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -232,12 +236,16 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
+        log.debug(">>> Entering extra_links_params()")
         return {
             "region": self.region,
             "project_id": self.project_id,
         }
+        log.debug("<<< Exiting extra_links_params()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): region → %s", self, context, region)
         self.log.info("Creating Batch prediction job")
         batch_prediction_job: BatchPredictionJobObject = self.hook.submit_batch_prediction_job(
             region=self.region,
@@ -264,6 +272,12 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
             create_request_timeout=self.create_request_timeout,
             batch_size=self.batch_size,
         )
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): job_display_name → %s", self, context, job_display_name)
+        log.debug("execute(self=%s,context=%s): model_name → %s", self, context, model_name)
+        log.debug("execute(self=%s,context=%s): instances_format → %s", self, context, instances_format)
+        log.debug("execute(self=%s,context=%s): predictions_format → %s", self, context, predictions_format)
+        log.debug("execute(self=%s,context=%s): gcs_source → %s", self, context, gcs_source)
         batch_prediction_job.wait_for_resource_creation()
         batch_prediction_job_id = batch_prediction_job.name
         self.log.info("Batch prediction job was created. Job id: %s", batch_prediction_job_id)
@@ -273,6 +287,9 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
             context=context,
             batch_prediction_job_id=batch_prediction_job_id,
         )
+        log.debug("execute(self=%s,context=%s): bigquery_source → %s", self, context, bigquery_source)
+        log.debug("execute(self=%s,context=%s): gcs_destination_prefix → %s", self, context, gcs_destination_prefix)
+        log.debug("execute(self=%s,context=%s): bigquery_destination_prefix → %s", self, context, bigquery_destination_prefix)
 
         if self.deferrable:
             self.defer(
@@ -286,6 +303,12 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): model_parameters → %s", self, context, model_parameters)
+            log.debug("execute(self=%s,context=%s): machine_type → %s", self, context, machine_type)
+            log.debug("execute(self=%s,context=%s): accelerator_type → %s", self, context, accelerator_type)
+            log.debug("execute(self=%s,context=%s): max_replica_count → %s", self, context, max_replica_count)
+            log.debug("execute(self=%s,context=%s): accelerator_count → %s", self, context, accelerator_count)
+            log.debug("execute(self=%s,context=%s): starting_replica_count → %s", self, context, starting_replica_count)
 
         batch_prediction_job.wait_for_completion()
         self.log.info("Batch prediction job was completed. Job id: %s", batch_prediction_job_id)
@@ -293,15 +316,21 @@ class CreateBatchPredictionJobOperator(GoogleCloudBaseOperator):
 
     def on_kill(self) -> None:
         """Act as a callback called when the operator is killed; cancel any running job."""
+        log.debug(">>> Entering on_kill()")
         if self.hook:
             self.hook.cancel_batch_prediction_job()
+            log.debug("<<< Exiting on_kill()")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any]:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         if event and event["status"] == "error":
             raise AirflowException(event["message"])
+            log.debug("execute_complete(self=%s,context=%s,event=%s): value → %s", self, context, event, value)
         job: dict[str, Any] = event["job"]
         self.log.info("Batch prediction job %s created and completed successfully.", job["name"])
+        log.warning("execute_complete(self=%s,context=%s,event=%s): key → %s", self, context, event, key)
         job_id = self.hook.extract_batch_prediction_job_id(job)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): job_id → %s", self, context, event, job_id)
         context["ti"].xcom_push(
             key="batch_prediction_job_id",
             value=job_id,

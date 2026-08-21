@@ -132,9 +132,12 @@ else:
             DatasetModel as AssetModel,
             TaskOutletDatasetReference as TaskOutletAssetReference,
         )
+        import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def deserialize_operator(serialized_operator: dict[str, Any]) -> Operator:
+    autoapi_log.debug(">>> Entering deserialize_operator(serialized_operator=%s)", serialized_operator)
     # In airflow 2.10+ we can deserialize operator using regular deserialize method.
     # We do not need to use deserialize_operator method explicitly but some tests are deserializing the
     # operator and in the future they could use regular ``deserialize`` method. This method is a shim
@@ -144,6 +147,7 @@ def deserialize_operator(serialized_operator: dict[str, Any]) -> Operator:
     # are updated to airflow 2.10+.
     from airflow.serialization.serialized_objects import BaseSerialization
 
+    autoapi_log.debug("<<< Exiting deserialize_operator(serialized_operator=%s)", serialized_operator)
     return BaseSerialization.deserialize(serialized_operator)
 
 
@@ -181,8 +185,11 @@ def connection_to_dict(
 
 def connection_as_json(connection: Connection) -> str:
     """Convert Connection to JSON-string object (compatibility code for Airflow 2.7 tests)."""
+    autoapi_log.debug(">>> Entering connection_as_json(connection=%s)", connection)
+    autoapi_log.debug("connection_as_json(connection=%s): conn_repr → %s", connection, conn_repr)
     conn_repr = connection_to_dict(connection, prune_empty=True, validate=False)
     conn_repr.pop("conn_id", None)
+    autoapi_log.debug("<<< Exiting connection_as_json(connection=%s)", connection)
     return json.dumps(conn_repr)
 
 
@@ -194,11 +201,15 @@ def ignore_provider_compatibility_error(minimum_version: str, module_name: str):
     :param minimum_version: The version string that should be in the error message.
     :param module_name: The name of the module that is being tested.
     """
+    autoapi_log.debug(">>> Entering ignore_provider_compatibility_error(minimum_version=%s,module_name=%s)", minimum_version, module_name)
     import pytest
 
     try:
+        autoapi_log.debug("ignore_provider_compatibility_error(minimum_version=%s,module_name=%s): allow_module_level → %s", minimum_version, module_name, allow_module_level)
         yield
     except RuntimeError as e:
+        autoapi_log.error("Exception in ignore_provider_compatibility_error(minimum_version=%s,module_name=%s): %s", minimum_version, module_name, str(e), exc_info=True)
+        autoapi_log.debug("ignore_provider_compatibility_error(minimum_version=%s,module_name=%s): reason → %s", minimum_version, module_name, reason)
         if f"needs Apache Airflow {minimum_version}" in str(e):
             pytest.skip(
                 reason=f"Skip module {module_name} as minimum Airflow version is required {minimum_version}.",
@@ -207,4 +218,5 @@ def ignore_provider_compatibility_error(minimum_version: str, module_name: str):
         else:
             raise
     except AirflowOptionalProviderFeatureException as e:
+        autoapi_log.debug("<<< Exiting ignore_provider_compatibility_error(minimum_version=%s,module_name=%s)", minimum_version, module_name)
         pytest.skip(reason=f"Skip test as optional feature is not available {e}.", allow_module_level=True)

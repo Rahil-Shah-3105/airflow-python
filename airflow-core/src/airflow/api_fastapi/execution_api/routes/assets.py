@@ -25,6 +25,8 @@ from sqlalchemy import select
 from airflow.api_fastapi.common.db.common import SessionDep
 from airflow.api_fastapi.execution_api.datamodels.asset import AssetResponse
 from airflow.models.asset import AssetModel, expand_alias_to_assets
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 router = APIRouter(
     responses={
@@ -68,6 +70,8 @@ def get_assets_by_alias(
 
 
 def _raise_if_not_found(asset, msg):
+    autoapi_log.debug(">>> Entering _raise_if_not_found(asset=%s,msg=%s)", asset, msg)
+    autoapi_log.debug("_raise_if_not_found(asset=%s,msg=%s): detail → %s", asset, msg, detail)
     if asset is None:
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,

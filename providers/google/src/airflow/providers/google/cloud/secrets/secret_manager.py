@@ -150,10 +150,15 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
 
         :return: Secrets client
         """
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return _SecretManagerClient(credentials=self.credentials)
 
     def _is_valid_prefix_and_sep(self) -> bool:
+        log.debug(">>> Entering _is_valid_prefix_and_sep()")
         prefix = self.connections_prefix + self.sep
+        log.debug("_is_valid_prefix_and_sep(self=%s): prefix → %s", self, prefix)
+        log.debug("<<< Exiting _is_valid_prefix_and_sep()")
         return _SecretManagerClient.is_valid_secret_name(prefix)
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
@@ -163,9 +168,11 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         :param conn_id: connection id
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
+        log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self.connections_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return self._get_secret(self.connections_prefix, conn_id)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -176,9 +183,11 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self.variables_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return self._get_secret(self.variables_prefix, key)
 
     def get_config(self, key: str) -> str | None:
@@ -188,9 +197,11 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        log.debug(">>> Entering get_config(key=%s)", key)
         if self.config_prefix is None:
             return None
 
+        log.debug("<<< Exiting get_config(key=%s)", key)
         return self._get_secret(self.config_prefix, key)
 
     def _get_secret(self, path_prefix: str, secret_id: str) -> str | None:
@@ -200,5 +211,8 @@ class CloudSecretManagerBackend(BaseSecretsBackend, LoggingMixin):
         :param path_prefix: Prefix for the Path to get Secret
         :param secret_id: Secret Key
         """
+        log.debug(">>> Entering _get_secret(path_prefix=%s,secret_id=<redacted>)", path_prefix)
         secret_id = self.build_path(path_prefix, secret_id, self.sep)
+        log.debug("_get_secret(path_prefix=%s,secret_id=<redacted>): secret_id → <redacted>", path_prefix)
+        log.debug("<<< Exiting _get_secret(path_prefix=%s,secret_id=<redacted>)", path_prefix)
         return self.client.get_secret(secret_id=secret_id, project_id=self.project_id)

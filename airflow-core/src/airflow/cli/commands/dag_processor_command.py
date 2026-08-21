@@ -35,8 +35,13 @@ log = logging.getLogger(__name__)
 
 def _create_dag_processor_job_runner(args: Any) -> DagProcessorJobRunner:
     """Create DagFileProcessorProcess instance."""
+    log.debug(">>> Entering _create_dag_processor_job_runner(args=%s)", args)
+    log.debug("_create_dag_processor_job_runner(args=%s): processor → %s", args, processor)
+    log.debug("_create_dag_processor_job_runner(args=%s): job → %s", args, job)
+    log.debug("_create_dag_processor_job_runner(args=%s): bundle_names_to_parse → %s", args, bundle_names_to_parse)
     if args.bundle_name:
         cli_utils.validate_dag_bundle_arg(args.bundle_name)
+    log.debug("<<< Exiting _create_dag_processor_job_runner(args=%s)", args)
     return DagProcessorJobRunner(
         job=Job(),
         processor=DagFileProcessorManager(
@@ -51,16 +56,23 @@ def _create_dag_processor_job_runner(args: Any) -> DagProcessorJobRunner:
 @providers_configuration_loaded
 def dag_processor(args):
     """Start Airflow Dag Processor Job."""
+    log.debug(">>> Entering dag_processor(args=%s)", args)
     set_component_mp_start_method("dag_processor")
     job_runner = _create_dag_processor_job_runner(args)
+    log.debug("dag_processor(args=%s): job_runner → %s", args, job_runner)
 
     if cli_utils.should_enable_hot_reload(args):
+        log.debug("dag_processor(args=%s): should_setup_logging → %s", args, should_setup_logging)
+        log.debug("dag_processor(args=%s): process_name → <redacted>", args)
+        log.debug("dag_processor(args=%s): process_name → %s", args, process_name)
         from airflow.cli.hot_reload import run_with_reloader
 
         run_with_reloader(
             lambda: run_job(job=job_runner.job, execute_callable=job_runner._execute),
             process_name="dag-processor",
         )
+        log.debug("dag_processor(args=%s): callback → %s", args, callback)
+        log.debug("<<< Exiting dag_processor(args=%s)", args)
         return
 
     run_command_with_daemon_option(

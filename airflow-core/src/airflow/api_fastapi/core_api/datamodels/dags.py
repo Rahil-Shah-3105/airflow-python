@@ -44,10 +44,14 @@ from airflow.utils.types import DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _is_response_safe_pod_override(value: Any) -> bool:
     """Whether a pod_override value is already safe to preserve in the response."""
+    autoapi_log.debug(">>> Entering _is_response_safe_pod_override(value=%s)", value)
+    autoapi_log.debug("<<< Exiting _is_response_safe_pod_override(value=%s)", value)
     return value is None or isinstance(value, str | int | float | Mapping | list)
 
 
@@ -60,6 +64,8 @@ def _get_file_token_serializer() -> URLSafeSerializer:
     call rather than at module import time. This avoids issues if the module
     is imported before configuration is fully loaded.
     """
+    autoapi_log.debug(">>> Entering _get_file_token_serializer()")
+    autoapi_log.debug("<<< Exiting _get_file_token_serializer()")
     return URLSafeSerializer(conf.get_mandatory_value("api", "secret_key"))
 
 
@@ -113,12 +119,15 @@ class DAGResponse(BaseModel):
     @field_serializer("tags")
     def serialize_tags(self, tags: list[DagTagResponse]) -> list[DagTagResponse]:
         """Sort tags alphabetically by name."""
+        autoapi_log.debug(">>> Entering serialize_tags(tags=%s)", tags)
+        autoapi_log.debug("<<< Exiting serialize_tags(tags=%s)", tags)
         return sorted(tags, key=lambda tag: tag.name)
 
     @field_validator("owners", mode="before")
     @classmethod
     def get_owners(cls, v: Any) -> list[str] | None:
         """Convert owners attribute to Dag representation."""
+        autoapi_log.debug(">>> Entering get_owners(v=%s)", v)
         if not (v is None or isinstance(v, str)):
             return v
 
@@ -126,14 +135,17 @@ class DAGResponse(BaseModel):
             return []
         if isinstance(v, str):
             return [x.strip() for x in v.split(",")]
+        autoapi_log.debug("<<< Exiting get_owners(v=%s)", v)
         return v
 
     @field_validator("timetable_summary", mode="before")
     @classmethod
     def get_timetable_summary(cls, tts: str | None) -> str | None:
         """Validate the string representation of timetable_summary."""
+        autoapi_log.debug(">>> Entering get_timetable_summary(tts=%s)", tts)
         if tts is None or tts == "None":
             return None
+        autoapi_log.debug("<<< Exiting get_timetable_summary(tts=%s)", tts)
         return str(tts)
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -141,10 +153,12 @@ class DAGResponse(BaseModel):
     @property
     def is_backfillable(self) -> bool:
         """Whether this Dag's schedule supports backfilling."""
+        autoapi_log.debug(">>> Entering is_backfillable()")
         if not self.timetable_periodic:
             return False
         if self.allowed_run_types is not None and DagRunType.BACKFILL_JOB not in self.allowed_run_types:
             return False
+        autoapi_log.debug("<<< Exiting is_backfillable()")
         return True
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -152,10 +166,13 @@ class DAGResponse(BaseModel):
     @property
     def file_token(self) -> str:
         """Return file token."""
+        autoapi_log.debug(">>> Entering file_token()")
+        autoapi_log.debug("file_token(self=%s): payload → %s", self, payload)
         payload = {
             "bundle_name": self.bundle_name,
             "relative_fileloc": self.relative_fileloc,
         }
+        autoapi_log.debug("<<< Exiting file_token()")
         return _get_file_token_serializer().dumps(payload)
 
 
@@ -212,16 +229,20 @@ class DAGDetailsResponse(DAGResponse):
     @classmethod
     def get_timezone(cls, tz: Timezone | FixedTimezone) -> str | None:
         """Convert timezone attribute to string representation."""
+        autoapi_log.debug(">>> Entering get_timezone(tz=%s)", tz)
         if tz is None:
             return None
+        autoapi_log.debug("<<< Exiting get_timezone(tz=%s)", tz)
         return str(tz)
 
     @field_validator("doc_md", mode="before")
     @classmethod
     def get_doc_md(cls, doc_md: str | None) -> str | None:
         """Clean indentation in doc md."""
+        autoapi_log.debug(">>> Entering get_doc_md(doc_md=%s)", doc_md)
         if doc_md is None:
             return None
+        autoapi_log.debug("<<< Exiting get_doc_md(doc_md=%s)", doc_md)
         return inspect.cleandoc(doc_md)
 
     @field_validator("default_args", mode="before")
@@ -239,28 +260,35 @@ class DAGDetailsResponse(DAGResponse):
         will still raise during response serialization, as will any other
         non-JSON values elsewhere in ``default_args``.
         """
+        autoapi_log.debug(">>> Entering get_default_args(default_args=%s)", default_args)
         if default_args is None:
             return None
         executor_config = default_args.get("executor_config")
+        autoapi_log.debug("get_default_args(cls=%s,default_args=%s): executor_config → %s", cls, default_args, executor_config)
         if not (isinstance(executor_config, Mapping) and "pod_override" in executor_config):
             return default_args
 
         pod_override = executor_config["pod_override"]
+        autoapi_log.debug("get_default_args(cls=%s,default_args=%s): pod_override → %s", cls, default_args, pod_override)
         if _is_response_safe_pod_override(pod_override):
             return default_args
 
         sanitized_executor_config = dict(executor_config)
+        autoapi_log.debug("get_default_args(cls=%s,default_args=%s): sanitized_executor_config → %s", cls, default_args, sanitized_executor_config)
         sanitized_executor_config["pod_override"] = qualname(pod_override)
         result = dict(default_args)
         result["executor_config"] = sanitized_executor_config
+        autoapi_log.debug("<<< Exiting get_default_args(default_args=%s)", default_args)
         return result
 
     @field_validator("params", mode="before")
     @classmethod
     def get_params(cls, params: SerializedParamsDict | None) -> dict | None:
         """Convert params attribute to dict representation."""
+        autoapi_log.debug(">>> Entering get_params(params=%s)", params)
         if params is None:
             return None
+        autoapi_log.debug("<<< Exiting get_params(params=%s)", params)
         return {k: v.dump() for k, v in params.items()}
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -272,6 +300,8 @@ class DAGDetailsResponse(DAGResponse):
 
         Deprecated: Use max_active_tasks instead.
         """
+        autoapi_log.debug(">>> Entering concurrency()")
+        autoapi_log.debug("<<< Exiting concurrency()")
         return self.max_active_tasks
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -279,6 +309,8 @@ class DAGDetailsResponse(DAGResponse):
     @property
     def latest_dag_version(self) -> DagVersionResponse | None:
         """Return the latest DagVersion."""
+        autoapi_log.debug(">>> Entering latest_dag_version()")
+        autoapi_log.debug("latest_dag_version(self=%s): latest_dag_version → %s", self, latest_dag_version)
         latest_dag_version = DagVersion.get_latest_version(
             self.dag_id, load_dag_model=True, load_bundle_model=True
         )

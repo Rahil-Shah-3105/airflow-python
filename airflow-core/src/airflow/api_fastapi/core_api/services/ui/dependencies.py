@@ -25,6 +25,8 @@ from airflow.models.dag import DagModel
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _dfs_connected_components(
@@ -43,6 +45,7 @@ def _dfs_connected_components(
 
 def extract_connected_components(adjacency_matrix: dict[str, list[str]]) -> list[list[str]]:
     """Extract all connected components of a graph."""
+    autoapi_log.debug(">>> Entering extract_connected_components(adjacency_matrix=%s)", adjacency_matrix)
     visited: dict[str, bool] = {node_id: False for node_id in adjacency_matrix}
 
     connected_components: list[list[str]] = []
@@ -51,6 +54,7 @@ def extract_connected_components(adjacency_matrix: dict[str, list[str]]) -> list
         if visited[node_id] is False:
             temp: list[str] = []
             connected_components.append(_dfs_connected_components(temp, node_id, visited, adjacency_matrix))
+    autoapi_log.debug("<<< Exiting extract_connected_components(adjacency_matrix=%s)", adjacency_matrix)
     return connected_components
 
 
@@ -87,16 +91,19 @@ def extract_single_connected_component(
 
 def get_scheduling_dependencies(readable_dag_ids: set[str] | None = None) -> dict[str, list[dict]]:
     """Get scheduling dependencies between Dags."""
+    autoapi_log.debug(">>> Entering get_scheduling_dependencies(readable_dag_ids=%s)", readable_dag_ids)
     from airflow.models.serialized_dag import SerializedDagModel
 
     nodes_dict: dict[str, dict] = {}
     edge_tuples: set[tuple[str, str]] = set()
 
     dag_dependencies = SerializedDagModel.get_dag_dependencies()
+    autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): dag_dependencies → %s", readable_dag_ids, dag_dependencies)
     for dag, dependencies in sorted(dag_dependencies.items()):
         if readable_dag_ids is not None and dag not in readable_dag_ids:
             continue
         dag_node_id = f"dag:{dag}"
+        autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): dag_node_id → %s", readable_dag_ids, dag_node_id)
         if dag_node_id not in nodes_dict:
             for dep in dependencies:
                 # Skip dependency objects whose edge endpoints reference DAGs
@@ -126,6 +133,8 @@ def get_scheduling_dependencies(readable_dag_ids: set[str] | None = None) -> dic
                 # not start dep
                 if dep.source != dep.dependency_type:
                     source = dep.source if ":" in dep.source else f"dag:{dep.source}"
+                    autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): source → %s", readable_dag_ids, source)
+                    autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): target → %s", readable_dag_ids, target)
                     target = dep.node_id
                     edge_tuples.add((source, target))
 
@@ -149,14 +158,18 @@ def get_scheduling_dependencies(readable_dag_ids: set[str] | None = None) -> dic
                 }
 
     dag_ids = [node["label"] for node in nodes_dict.values() if node["type"] == "dag"]
+    autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): dag_ids → %s", readable_dag_ids, dag_ids)
     if dag_ids:
         dag_id_to_team = DagModel.get_dag_id_to_team_name_mapping(dag_ids)
+        autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): dag_id_to_team → %s", readable_dag_ids, dag_id_to_team)
         for node in nodes_dict.values():
             if node["type"] == "dag":
                 team_name = dag_id_to_team.get(node["label"])
+                autoapi_log.debug("get_scheduling_dependencies(readable_dag_ids=%s): team_name → %s", readable_dag_ids, team_name)
                 if team_name:
                     node["team"] = team_name
 
+                    autoapi_log.debug("<<< Exiting get_scheduling_dependencies(readable_dag_ids=%s)", readable_dag_ids)
     return {
         "nodes": list(nodes_dict.values()),
         "edges": [{"source_id": source, "target_id": target} for source, target in sorted(edge_tuples)],

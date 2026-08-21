@@ -27,6 +27,7 @@ import { AndGateNode } from "./AndGateNode";
 import { AssetNode } from "./AssetNode";
 import { OrGateNode } from "./OrGateNode";
 import type { ExpressionType } from "./types";
+const logger = console;
 
 export const AssetExpression = ({
   events,
@@ -35,6 +36,7 @@ export const AssetExpression = ({
   readonly events?: Array<NextRunAssetEventResponse>;
   readonly expression: ExpressionType | undefined;
 }) => {
+logger.debug(`>>> Entering AssetExpression(events=${events},expression=${expression})`);
   const { t: translate } = useTranslation("common");
 
   if (expression === undefined) {
@@ -46,6 +48,7 @@ export const AssetExpression = ({
     return <AssetNode asset={expression} event={events?.find((ev) => ev.id === expression.asset.id)} />;
   }
   if ("alias" in expression) {
+logger.debug(`<<< Exiting AssetExpression(events=${events},expression=${expression})`);
     return <AssetNode asset={expression} />;
   }
 

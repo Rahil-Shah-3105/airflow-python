@@ -48,6 +48,8 @@ import tempfile
 from pathlib import Path
 
 from common_prek_utils import console, get_remote_for_main
+import logging
+logger = logging.getLogger(__name__)
 
 SUPERVISOR_SCHEMAS_PREFIX = "task-sdk/src/airflow/sdk/execution_time/schema/"
 VERSIONS_PREFIX = SUPERVISOR_SCHEMAS_PREFIX + "versions/"
@@ -60,11 +62,17 @@ DUMP_SCRIPT = Path(__file__).parent / "dump_supervisor_schemas.py"
 # TODO: We should consolidte the common logic with check_execution_api_versions.py into common_prek_utils
 def get_target_branch() -> str:
     """Branch to compare against. GITHUB_BASE_REF for PRs, DEFAULT_BRANCH in CI, else main."""
+    logger.debug(">>> Entering get_target_branch()")
+    logger.debug("<<< Exiting get_target_branch()")
     return os.environ.get("GITHUB_BASE_REF") or os.environ.get("DEFAULT_BRANCH") or "main"
 
 
 def get_changed_files(filenames: list[str]) -> list[str]:
     """Get changed files. Uses filenames from prek when provided, else staged files for local runs."""
+    logger.debug(">>> Entering get_changed_files(filenames=%s)", filenames)
+    logger.debug("get_changed_files(filenames=%s): check → %s", filenames, check)
+    logger.debug("get_changed_files(filenames=%s): text → %s", filenames, text)
+    logger.debug("get_changed_files(filenames=%s): capture_output → %s", filenames, capture_output)
     if filenames:
         return filenames
     result = subprocess.run(
@@ -73,12 +81,15 @@ def get_changed_files(filenames: list[str]) -> list[str]:
         text=True,
         check=True,
     )
+    logger.debug("<<< Exiting get_changed_files(filenames=%s)", filenames)
     return [f for f in result.stdout.strip().splitlines() if f]
 
 
 def dump_snapshot(cwd: Path) -> str:
     """Run ``dump_supervisor_schemas.py`` in *cwd* and return its stdout."""
+    logger.debug(">>> Entering dump_snapshot(cwd=%s)", cwd)
     result = subprocess.run(
+    logger.debug("dump_snapshot(cwd=%s): result → %s", cwd, result)
         [
             "uv",
             "run",
@@ -96,35 +107,55 @@ def dump_snapshot(cwd: Path) -> str:
         text=True,
         check=False,
     )
+    logger.debug("dump_snapshot(cwd=%s): capture_output → %s", cwd, capture_output)
+    logger.debug("dump_snapshot(cwd=%s): text → %s", cwd, text)
+    logger.debug("dump_snapshot(cwd=%s): check → %s", cwd, check)
     if result.returncode != 0:
         raise RuntimeError(f"Snapshot dump failed: {result.stderr}")
+    logger.debug("<<< Exiting dump_snapshot(cwd=%s)", cwd)
     return result.stdout
 
 
 def _upstream_has_schema() -> bool:
     """Return True if the target branch carries the schema package."""
+    logger.debug(">>> Entering _upstream_has_schema()")
     target_branch = get_target_branch()
+    logger.debug("_upstream_has_schema(): target_branch → %s", target_branch)
     remote = get_remote_for_main()
+    logger.debug("_upstream_has_schema(): remote → %s", remote)
     ref = f"{remote}/{target_branch}"
     subprocess.run(["git", "fetch", remote, target_branch], capture_output=True, check=False)
+    logger.debug("_upstream_has_schema(): ref → %s", ref)
     # ``git cat-file -e`` exits zero iff the path exists at the ref.
     result = subprocess.run(
         ["git", "cat-file", "-e", f"{ref}:{VERSIONS_PREFIX}__init__.py"],
         capture_output=True,
         check=False,
     )
+    logger.debug("_upstream_has_schema(): result → %s", result)
+    logger.debug("_upstream_has_schema(): check → %s", check)
+    logger.debug("_upstream_has_schema(): capture_output → %s", capture_output)
+    logger.debug("<<< Exiting _upstream_has_schema()")
     return result.returncode == 0
 
 
 def dump_snapshot_from_main() -> str:
     """Dump snapshot from target branch using a temporary worktree."""
+    logger.debug(">>> Entering dump_snapshot_from_main()")
     target_branch = get_target_branch()
+    logger.debug("dump_snapshot_from_main(): target_branch → %s", target_branch)
     remote = get_remote_for_main()
+    logger.debug("dump_snapshot_from_main(): remote → %s", remote)
     ref = f"{remote}/{target_branch}"
     worktree_path = Path(tempfile.mkdtemp()) / "airflow-main"
     subprocess.run(["git", "fetch", remote, target_branch], capture_output=True, check=False)
+    logger.debug("dump_snapshot_from_main(): ref → %s", ref)
+    logger.debug("dump_snapshot_from_main(): worktree_path → %s", worktree_path)
     subprocess.run(["git", "worktree", "add", str(worktree_path), ref], capture_output=True, check=True)
     try:
+        logger.debug("<<< Exiting dump_snapshot_from_main()")
+        logger.debug("dump_snapshot_from_main(): capture_output → %s", capture_output)
+        logger.debug("dump_snapshot_from_main(): check → %s", check)
         return dump_snapshot(worktree_path)
     finally:
         subprocess.run(
@@ -135,7 +166,9 @@ def dump_snapshot_from_main() -> str:
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     changed_files = get_changed_files(sys.argv[1:])
+    logger.debug("main(): changed_files → %s", changed_files)
 
     # Files under schema/ that reference the bundle's
     # registered models. Schema changes in those models' homes
@@ -147,6 +180,7 @@ def main() -> int:
         if f.startswith(SUPERVISOR_SCHEMAS_PREFIX) or f == TASK_SDK_COMMS_PATH or f == CORE_PROCESSOR_PATH
     ]
     version_files = [f for f in changed_files if f.startswith(VERSIONS_PREFIX)]
+    logger.debug("main(): version_files → %s", version_files)
 
     if not schema_source_files:
         return 0
@@ -167,12 +201,14 @@ def main() -> int:
 
     try:
         main_snapshot = dump_snapshot_from_main()
+        logger.debug("main(): main_snapshot → %s", main_snapshot)
     except Exception as e:
         console.print(f"[bold red]ERROR:[/] Failed to generate upstream snapshot for comparison: {e}")
         return 1
 
     try:
         current_snapshot = dump_snapshot(Path.cwd())
+        logger.debug("main(): current_snapshot → %s", current_snapshot)
     except Exception as e:
         console.print(f"[bold red]ERROR:[/] Failed to generate current snapshot: {e}")
         return 1
@@ -185,7 +221,9 @@ def main() -> int:
             console.print(f"  - [magenta]{f}[/]")
         console.print("")
         remote = get_remote_for_main()
+        logger.debug("main(): remote → %s", remote)
         target_branch = get_target_branch()
+        logger.debug("main(): target_branch → %s", target_branch)
         console.print(
             f"Snapshot diff against [cyan]{remote}/{target_branch}[/] detected differences.\n"
             "\n"
@@ -198,6 +236,7 @@ def main() -> int:
         return 1
     console.print("[green]Snapshot unchanged:[/] Source changes do not affect the supervisor schema.")
 
+    logger.debug("<<< Exiting main()")
     return 0
 
 

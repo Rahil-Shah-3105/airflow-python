@@ -1,3 +1,4 @@
+import org.slf4j.LoggerFactory
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -64,11 +65,14 @@ import javax.tools.Diagnostic
 @SupportedAnnotationTypes("org.apache.airflow.sdk.Builder.Dag")
 @SupportedSourceVersion(SourceVersion.RELEASE_11)
 class BuilderProcessor : AbstractProcessor() {
+private val log = LoggerFactory.getLogger(BuilderProcessor::class.java)
   override fun process(
     annotations: Set<TypeElement>,
     roundEnv: RoundEnvironment,
   ): Boolean {
+	log.debug(">>> Entering process(annotations={},roundEnv={})", annotations, roundEnv)
     if (annotations.isEmpty()) return false
+	log.debug("<<< Exiting process(annotations={},roundEnv={})", annotations, roundEnv)
     roundEnv.getElementsAnnotatedWith(Builder.Dag::class.java).filterIsInstance<TypeElement>().forEach { el ->
       with(processingEnv) {
         runCatching {
@@ -91,6 +95,7 @@ class BuilderProcessor : AbstractProcessor() {
   }
 
   private fun buildDag(el: TypeElement): TypeSpec {
+	log.debug(">>> Entering buildDag(el={})", el)
     val ann = el.getAnnotation(Builder.Dag::class.java)!!
 
     val builderClass =
@@ -107,6 +112,8 @@ class BuilderProcessor : AbstractProcessor() {
 
     for (inner in el.enclosedElements) {
       if (inner !is ExecutableElement) continue
+	val __logStart = System.currentTimeMillis()
+	log.info("buildDag(el)={}: database query executed in {} ms", el, (System.currentTimeMillis() - __logStart))
       if (inner.isVarArgs) throw IllegalArgumentException("Cannot create task from vararg function ${inner.simpleName}")
 
       val ann = inner.getAnnotation(Builder.Task::class.java) ?: continue
@@ -124,6 +131,7 @@ class BuilderProcessor : AbstractProcessor() {
 
     buildMethod.addStatement("return dag")
     builderClass.addMethod(buildMethod.build())
+	log.debug("<<< Exiting buildDag(el={})", el)
     return builderClass.build()
   }
 
@@ -132,6 +140,7 @@ class BuilderProcessor : AbstractProcessor() {
     inner: ExecutableElement,
     parent: TypeElement,
   ): BuildTaskResult {
+	log.debug(">>> Entering buildTask(name={},inner={},parent={})", name, inner, parent)
     val clientType = ClassName.get(Client::class.java)
     val contextType = ClassName.get(Context::class.java)
 
@@ -146,6 +155,7 @@ class BuilderProcessor : AbstractProcessor() {
         .addException(Exception::class.java)
 
     val required = mutableListOf<RequiredXCom>()
+	log.debug("<<< Exiting buildTask(name={},inner={},parent={})", name, inner, parent)
     val innerArgs =
       with(processingEnv) {
         inner.parameters.joinToString { param ->
@@ -191,6 +201,7 @@ class BuilderProcessor : AbstractProcessor() {
 
 private fun ProcessingEnvironment.isType(
   t: TypeMirror,
+log.debug("<<< Exiting isType(t={},c={})", t, c)
   c: ClassName,
 ): Boolean = typeUtils.isSameType(t, elementUtils.getTypeElement(c.canonicalName()).asType())
 
@@ -216,6 +227,7 @@ private val NUMBER_ACCESSORS: Map<TypeName, String> =
   }
 
 private fun xcomAccess(xcom: RequiredXCom): CodeBlock {
+log.debug(">>> Entering xcomAccess(xcom={})", xcom)
   val type = TypeName.get(xcom.paramType)
   val accessor = NUMBER_ACCESSORS[type]
   val number = ClassName.get(Number::class.java)
@@ -237,6 +249,7 @@ private fun xcomAccess(xcom: RequiredXCom): CodeBlock {
     }
   // Wire integers decode to Long and floats to Double, so a direct (Integer)/(Float)
   // cast throws ClassCastException; widen via Number instead.
+log.debug("<<< Exiting xcomAccess(xcom={})", xcom)
   return when {
     accessor == null -> CodeBlock.of($$"($T) $L", if (type.isPrimitive) type.box() else type, value)
     type.isPrimitive -> CodeBlock.of($$"(($T) $L).$L()", number, value, accessor)

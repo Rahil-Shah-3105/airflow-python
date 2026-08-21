@@ -28,6 +28,8 @@ from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 HEADERS = (
     "Version",
@@ -49,11 +51,16 @@ SUPPORTED_VERSIONS = (
 
 
 def replace_text_between(file: Path, start: str, end: str, replacement_text: str):
+    logger.debug(">>> Entering replace_text_between(file=%s,start=%s,end=%s,replacement_text=%s)", file, start, end, replacement_text)
     original_text = file.read_text()
+    logger.debug("replace_text_between(file=%s,start=%s,end=%s,replacement_text=%s): original_text → %s", file, start, end, replacement_text, original_text)
     leading_text = original_text.split(start)[0]
     trailing_text = original_text.split(end)[1]
+    logger.debug("replace_text_between(file=%s,start=%s,end=%s,replacement_text=%s): leading_text → %s", file, start, end, replacement_text, leading_text)
+    logger.debug("replace_text_between(file=%s,start=%s,end=%s,replacement_text=%s): trailing_text → %s", file, start, end, replacement_text, trailing_text)
     file.write_text(leading_text + start + replacement_text + end + trailing_text)
 
+    logger.debug("<<< Exiting replace_text_between(file=%s,start=%s,end=%s,replacement_text=%s)", file, start, end, replacement_text)
 
 if __name__ == "__main__":
     replace_text_between(

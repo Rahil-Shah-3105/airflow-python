@@ -20,6 +20,8 @@ import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowFailException
+import logging
+log = logging.getLogger(__name__)
 
 
 class StepFunctionHook(AwsBaseHook):
@@ -36,8 +38,10 @@ class StepFunctionHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "stepfunctions"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def start_execution(
         self,
@@ -97,4 +101,6 @@ class StepFunctionHook(AwsBaseHook):
         :param execution_arn: ARN of the State Machine Execution.
         :return: Dict with execution details.
         """
+        log.debug(">>> Entering describe_execution(execution_arn=%s)", execution_arn)
+        log.debug("<<< Exiting describe_execution(execution_arn=%s)", execution_arn)
         return self.get_conn().describe_execution(executionArn=execution_arn)

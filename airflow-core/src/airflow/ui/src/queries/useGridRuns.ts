@@ -20,6 +20,7 @@ import { useParams } from "react-router-dom";
 
 import { useGridServiceGetGridRuns } from "openapi/queries";
 import type { DagRunState, DagRunType } from "openapi/requests/types.gen";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const useGridRuns = ({
@@ -39,6 +40,7 @@ export const useGridRuns = ({
   runType?: DagRunType | undefined;
   triggeringUser?: string | undefined;
 }) => {
+logger.debug(`>>> Entering useGridRuns(dagRunState=${dagRunState},limit=${limit},offset=${offset},runAfterGte=${runAfterGte},runAfterLte=${runAfterLte},runType=${runType},triggeringUser=${triggeringUser})`);
   const { dagId = "" } = useParams();
 
   const refetchInterval = useAutoRefresh({ dagId });
@@ -63,5 +65,7 @@ export const useGridRuns = ({
     },
   );
 
+logger.debug(`useGridRuns(dagRunState=${dagRunState},limit=${limit},offset=${offset},runAfterGte=${runAfterGte},runAfterLte=${runAfterLte},runType=${runType},triggeringUser=${triggeringUser}): refetchInterval → ${refetchInterval}`);
+logger.debug(`<<< Exiting useGridRuns(dagRunState=${dagRunState},limit=${limit},offset=${offset},runAfterGte=${runAfterGte},runAfterLte=${runAfterLte},runType=${runType},triggeringUser=${triggeringUser})`);
   return { data: GridRuns, ...rest };
 };

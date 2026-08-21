@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.cosmos import AzureCosmosDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureCosmosDocumentSensor(BaseSensorOperator):
@@ -68,4 +70,6 @@ class AzureCosmosDocumentSensor(BaseSensorOperator):
     def poke(self, context: Context) -> bool:
         self.log.info("*** Entering poke")
         hook = AzureCosmosDBHook(self.azure_cosmos_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return hook.get_document(self.document_id, self.database_name, self.collection_name) is not None

@@ -27,6 +27,8 @@ from dateutil.parser import parse as parse_date
 from airflow.providers.common.compat.sdk import AirflowException, timezone
 from airflow.providers.sftp.hooks.sftp import SFTPHookAsync
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPTrigger(BaseTrigger):
@@ -62,6 +64,7 @@ class SFTPTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize SFTPTrigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.sftp.triggers.sftp.SFTPTrigger",
             {
@@ -72,6 +75,7 @@ class SFTPTrigger(BaseTrigger):
                 "poke_interval": self.poke_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """
@@ -82,20 +86,32 @@ class SFTPTrigger(BaseTrigger):
         - If newer then datetime was provided it looks for the file path last modified time and
           check whether the last modified time is greater, if true return file if false it polls again.
         """
+        logger.debug(">>> Entering run()")
+        logger.debug("run(): _newer_than → %s", _newer_than)
+        logger.debug("run(): self.newer_than → %s", self.newer_than)
+        logger.debug("run(self=%s): _newer_than → %s", self, _newer_than)
         hook = self._get_async_hook()
+        logger.debug("run(self=%s): hook → %s", self, hook)
+        logger.debug("run(): hook → %s", hook)
 
         if isinstance(self.newer_than, str):
             self.newer_than = parse_date(self.newer_than)
         _newer_than = timezone.convert_to_utc(self.newer_than) if self.newer_than else None
         while True:
             try:
+                logger.debug("run(self=%s): path → %s", self, path)
+                logger.debug("run(self=%s): files_returned_by_hook → %s", self, files_returned_by_hook)
                 if self.file_pattern:
                     files_returned_by_hook = await hook.get_files_and_attrs_by_pattern(
                         path=self.path, fnmatch_pattern=self.file_pattern
                     )
                     files_sensed = []
+                    logger.debug("run(self=%s): files_sensed → %s", self, files_sensed)
                     for file in files_returned_by_hook:
                         if _newer_than:
+                            logger.debug("run(): mod_time_utc → %s", mod_time_utc)
+                            logger.debug("run(): mod_time → %s", mod_time)
+                            logger.debug("run(self=%s): mod_time → %s", self, mod_time)
                             if file.attrs.mtime is None:
                                 continue
                             mod_time = datetime.fromtimestamp(float(file.attrs.mtime)).strftime(
@@ -125,18 +141,23 @@ class SFTPTrigger(BaseTrigger):
                             return
                     else:
                         yield TriggerEvent({"status": "success", "message": f"Sensed file: {self.path}"})
+                        logger.debug("<<< Exiting run()")
                         return
                 await asyncio.sleep(self.poke_interval)
             except AirflowException:
+                logger.error("Exception in run(): %s", str(e), exc_info=True)
                 await asyncio.sleep(self.poke_interval)
             except FileNotFoundError:
                 await asyncio.sleep(self.poke_interval)
             except Exception as e:
                 exc = e
+                logger.debug("run(self=%s): exc → %s", self, exc)
                 # Break loop to avoid infinite retries on terminal failure
                 break
 
         yield TriggerEvent({"status": "error", "message": str(exc)})
 
     def _get_async_hook(self) -> SFTPHookAsync:
+        logger.debug(">>> Entering _get_async_hook()")
+        logger.debug("<<< Exiting _get_async_hook()")
         return SFTPHookAsync(sftp_conn_id=self.sftp_conn_id)

@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TimezoneAware(logging.Formatter):
@@ -39,12 +40,16 @@ class TimezoneAware(logging.Formatter):
         This returns the creation time of the specified LogRecord in ISO 8601
         date and time format in the local time zone.
         """
+        autoapi_log.debug(">>> Entering formatTime(record=%s,datefmt=%s)", record, datefmt)
         from airflow._shared.timezones.timezone import from_timestamp
 
         dt = from_timestamp(record.created, tz="local")
+        autoapi_log.debug("formatTime(record=%s,datefmt=%s): dt → %s", record, datefmt, dt)
+        autoapi_log.debug("formatTime(record=%s,datefmt=%s): s → %s", record, datefmt, s)
         s = dt.strftime(datefmt or self.default_time_format)
         if self.default_msec_format:
             s = self.default_msec_format % (s, record.msecs)
         if self.default_tz_format:
             s += dt.strftime(self.default_tz_format)
+        autoapi_log.debug("<<< Exiting formatTime(record=%s,datefmt=%s)", record, datefmt)
         return s

@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG  # noqa: F401
     from airflow.serialization.definitions.mappedoperator import Operator  # noqa: F401
     from airflow.serialization.definitions.taskgroup import SerializedTaskGroup  # noqa: F401
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 __all__ = ["DAGNode"]
 
@@ -47,9 +49,13 @@ class DAGNode(GenericDAGNode["SerializedDAG", "Operator", "SerializedTaskGroup"]
     @property
     @abc.abstractmethod
     def roots(self) -> Sequence[DAGNode]:
+        autoapi_log.debug(">>> Entering roots()")
+        autoapi_log.debug("<<< Exiting roots()")
         raise NotImplementedError()
 
     @property
     @abc.abstractmethod
     def leaves(self) -> Sequence[DAGNode]:
+        autoapi_log.debug(">>> Entering leaves()")
+        autoapi_log.debug("<<< Exiting leaves()")
         raise NotImplementedError()

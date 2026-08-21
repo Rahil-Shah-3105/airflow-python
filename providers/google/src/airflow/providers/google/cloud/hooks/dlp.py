@@ -61,6 +61,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 DLP_JOB_PATH_PATTERN = "^projects/[^/]+/dlpJobs/(?P<job>.*?)$"
 
@@ -105,21 +106,34 @@ class CloudDLPHook(GoogleBaseHook):
 
         :return: Google Cloud DLP API Client
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._client:
             self._client = DlpServiceClient(
                 credentials=self.get_credentials(),
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.debug("<<< Exiting get_conn()")
         return self._client
 
     def _project_deidentify_template_path(self, project_id, template_id):
+        log.debug(">>> Entering _project_deidentify_template_path(project_id=%s,template_id=%s)", project_id, template_id)
+        log.debug("<<< Exiting _project_deidentify_template_path(project_id=%s,template_id=%s)", project_id, template_id)
         return f"{DlpServiceClient.common_project_path(project_id)}/deidentifyTemplates/{template_id}"
 
     def _project_stored_info_type_path(self, project_id, info_type_id):
+        log.debug(">>> Entering _project_stored_info_type_path(project_id=%s,info_type_id=%s)", project_id, info_type_id)
+        log.debug("<<< Exiting _project_stored_info_type_path(project_id=%s,info_type_id=%s)", project_id, info_type_id)
         return f"{DlpServiceClient.common_project_path(project_id)}/storedInfoTypes/{info_type_id}"
 
     def _project_inspect_template_path(self, project_id, inspect_template_id):
+        log.debug(">>> Entering _project_inspect_template_path(project_id=%s,inspect_template_id=%s)", project_id, inspect_template_id)
+        log.debug("<<< Exiting _project_inspect_template_path(project_id=%s,inspect_template_id=%s)", project_id, inspect_template_id)
         return f"{DlpServiceClient.common_project_path(project_id)}/inspectTemplates/{inspect_template_id}"
 
     @GoogleBaseHook.fallback_to_default_project_id

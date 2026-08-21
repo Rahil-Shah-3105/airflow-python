@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FSHook(BaseHook):
@@ -44,29 +46,40 @@ class FSHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        log.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {"path": StringField(lazy_gettext("Path"), widget=BS3TextFieldWidget())}
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["host", "schema", "port", "login", "password", "extra"],
             "relabeling": {},
             "placeholders": {},
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, fs_conn_id: str = default_conn_name, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(fs_conn_id=%s)", fs_conn_id)
         conn = self.get_connection(fs_conn_id)
+        log.debug("__init__(self=%s,fs_conn_id=%s): conn → %s", self, fs_conn_id, conn)
         self.basepath = conn.extra_dejson.get("path", "")
+        log.debug("__init__(fs_conn_id=%s): self.basepath → %s", fs_conn_id, self.basepath)
         self.conn = conn
+        log.debug("__init__(self=%s,fs_conn_id=%s): self.conn → %s", self, fs_conn_id, self.conn)
+        log.debug("<<< Exiting __init__(fs_conn_id=%s)", fs_conn_id)
 
     def get_conn(self) -> None:
+        log.debug(">>> Entering get_conn()")
         pass
+        log.debug("<<< Exiting get_conn()")
 
     def get_path(self) -> str:
         """
@@ -74,16 +87,22 @@ class FSHook(BaseHook):
 
         :return: the path.
         """
+        log.debug(">>> Entering get_path()")
+        log.debug("<<< Exiting get_path()")
         return self.basepath
 
     def test_connection(self):
         """Test File connection."""
+        log.debug(">>> Entering test_connection()")
         try:
             p = self.get_path()
+            log.debug("test_connection(): p → %s", p)
             if not p:
                 return False, "File Path is undefined."
             if not Path(p).exists():
                 return False, f"Path {p} does not exist."
             return True, f"Path {p} is existing."
         except Exception as e:
+            log.error("Exception in test_connection(): %s", str(e), exc_info=True)
+            log.debug("<<< Exiting test_connection()")
             return False, str(e)

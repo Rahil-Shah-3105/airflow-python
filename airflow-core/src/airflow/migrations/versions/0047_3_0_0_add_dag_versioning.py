@@ -34,6 +34,8 @@ from airflow._shared.timezones import timezone
 from airflow.migrations.db_types import TIMESTAMP, StringID
 from airflow.migrations.utils import ignore_sqlite_value_error
 from airflow.models.base import naming_convention
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "2b47dc6bc8df"
@@ -45,9 +47,16 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply add dag versioning."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     dialect_name = op.get_bind().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
 
     op.execute("delete from dag_code;")
+    autoapi_log.debug("upgrade(): onupdate → %s", onupdate)
+    autoapi_log.info("upgrade()=: delete operation took %s ms", int((time.time() - __log_start) * 1000))
+    autoapi_log.debug("upgrade(): default → %s", default)
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
     op.execute("delete from serialized_dag;")
 
     op.create_table(
@@ -72,18 +81,24 @@ def upgrade():
         sa.PrimaryKeyConstraint("id", name=op.f("dag_version_pkey")),
         sa.UniqueConstraint("dag_id", "version_number", name="dag_id_v_name_v_number_unique_constraint"),
     )
+    autoapi_log.debug("upgrade(): name → %s", name)
 
     with ignore_sqlite_value_error(), op.batch_alter_table("dag_code") as batch_op:
+        autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
         if dialect_name == "mysql":
             # MySQL can't drop a primary key while an AUTO_INCREMENT column depends on it.
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.alter_column(
                 "fileloc_hash",
                 existing_type=sa.BigInteger(),
                 existing_nullable=False,
                 autoincrement=False,
             )
+            autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
         batch_op.drop_constraint("dag_code_pkey", type_="primary")
 
+        autoapi_log.debug("upgrade(): existing_nullable → %s", existing_nullable)
+        autoapi_log.debug("upgrade(): autoincrement → %s", autoincrement)
     with op.batch_alter_table("dag_code") as batch_op:
         batch_op.drop_column("fileloc_hash")
         batch_op.add_column(sa.Column("id", sa.Uuid(), nullable=False))
@@ -144,11 +159,14 @@ def upgrade():
             ["id"],
             ondelete="SET NULL",
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add dag versioning."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("task_instance", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("task_instance_dag_version_id_fkey"), type_="foreignkey")
         batch_op.drop_column("dag_version_id")
 
@@ -161,6 +179,7 @@ def downgrade():
         batch_op.drop_column("created_dag_version_id")
 
     op.execute("delete from dag_code;")
+    autoapi_log.info("downgrade()=: delete operation took %s ms", int((time.time() - __log_start) * 1000))
     op.execute("delete from serialized_dag;")
 
     with op.batch_alter_table("dag_code", schema=None) as batch_op:
@@ -184,4 +203,5 @@ def downgrade():
         batch_op.create_index("idx_fileloc_hash", ["fileloc_hash"], unique=False)
         batch_op.create_primary_key("serialized_dag_pkey", ["dag_id"])
 
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_version")

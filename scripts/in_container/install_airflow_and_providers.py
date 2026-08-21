@@ -35,6 +35,8 @@ from in_container_utils import (
     console,
     run_command,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 SOURCE_TARBALL = AIRFLOW_ROOT_PATH / ".build" / "airflow.tar.gz"
 EXTRACTED_SOURCE_DIR = AIRFLOW_ROOT_PATH / ".build" / "airflow_source"
@@ -52,15 +54,21 @@ UI_DIST_DIR_NAME = "dist"
 
 
 def get_provider_name(package_name: str) -> str:
+    logger.debug(">>> Entering get_provider_name(package_name=%s)", package_name)
+    logger.debug("<<< Exiting get_provider_name(package_name=%s)", package_name)
     return ".".join(package_name.split("-")[0].replace("apache_airflow_providers_", "").split("_"))
 
 
 def get_airflow_version_from_package(package_name: str) -> str:
+    logger.debug(">>> Entering get_airflow_version_from_package(package_name=%s)", package_name)
+    logger.debug("<<< Exiting get_airflow_version_from_package(package_name=%s)", package_name)
     return ".".join(Path(package_name).name.split("-")[1].split(".")[0:3])
 
 
 def find_airflow_package(extension: str) -> tuple[str, str | None]:
+    logger.debug(">>> Entering find_airflow_package(extension=%s)", extension)
     airflow_packages = [f.as_posix() for f in AIRFLOW_DIST_PATH.glob(f"apache_airflow-[0-9]*.{extension}")]
+    logger.debug("find_airflow_package(extension=%s): airflow_packages → %s", extension, airflow_packages)
     if len(airflow_packages) > 1:
         console.print(f"\n[red]Found multiple airflow packages: {airflow_packages}\n")
         sys.exit(1)
@@ -68,6 +76,8 @@ def find_airflow_package(extension: str) -> tuple[str, str | None]:
         console.print("\n[red]No airflow package found\n")
         sys.exit(1)
     airflow_package = airflow_packages[0]
+    logger.debug("find_airflow_package(extension=%s): airflow_package → %s", extension, airflow_package)
+    logger.debug("find_airflow_package(extension=%s): airflow_core_packages → %s", extension, airflow_core_packages)
     console.print(f"\n[bright_blue]Found airflow package: {airflow_package}\n")
     airflow_core_packages = [
         f.as_posix() for f in AIRFLOW_DIST_PATH.glob(f"apache_airflow_core-[0-9]*.{extension}")
@@ -76,41 +86,53 @@ def find_airflow_package(extension: str) -> tuple[str, str | None]:
         console.print(f"\n[red]Found multiple airflow core packages: {airflow_packages}\n")
         sys.exit(1)
     airflow_core_package = airflow_core_packages[0] if airflow_core_packages else None
+    logger.debug("find_airflow_package(extension=%s): airflow_core_package → %s", extension, airflow_core_package)
     if airflow_core_package:
         console.print(f"\n[bright_blue]Found airflow core package: {airflow_package}\n")
     else:
         console.print("\n[yellow]No airflow core package found.\n")
+    logger.debug("<<< Exiting find_airflow_package(extension=%s)", extension)
     return airflow_package, airflow_core_package
 
 
 def find_airflow_task_sdk_package(extension: str) -> str | None:
+    logger.debug(">>> Entering find_airflow_task_sdk_package(extension=%s)", extension)
     packages = [f.as_posix() for f in AIRFLOW_DIST_PATH.glob(f"apache_airflow_task_sdk-[0-9]*.{extension}")]
+    logger.debug("find_airflow_task_sdk_package(extension=%s): packages → %s", extension, packages)
     if len(packages) > 1:
         console.print(f"\n[red]Found multiple airflow task sdk packages: {packages}\n")
         sys.exit(1)
     airflow_task_sdk_package = packages[0] if packages else None
+    logger.debug("find_airflow_task_sdk_package(extension=%s): airflow_task_sdk_package → %s", extension, airflow_task_sdk_package)
     if airflow_task_sdk_package:
         console.print(f"\n[bright_blue]Found airflow task_sdk package: {airflow_task_sdk_package}\n")
     else:
         console.print("\n[yellow]No airflow task_sdk package found.\n")
+    logger.debug("<<< Exiting find_airflow_task_sdk_package(extension=%s)", extension)
     return airflow_task_sdk_package
 
 
 def find_airflow_ctl_sdk_package(extension: str) -> str | None:
+    logger.debug(">>> Entering find_airflow_ctl_sdk_package(extension=%s)", extension)
     packages = [f.as_posix() for f in AIRFLOW_DIST_PATH.glob(f"apache_airflow_ctl-[0-9]*.{extension}")]
+    logger.debug("find_airflow_ctl_sdk_package(extension=%s): packages → %s", extension, packages)
     if len(packages) > 1:
         console.print(f"\n[red]Found multiple airflow ctl packages: {packages}\n")
         sys.exit(1)
     airflow_ctl_package = packages[0] if packages else None
+    logger.debug("find_airflow_ctl_sdk_package(extension=%s): airflow_ctl_package → %s", extension, airflow_ctl_package)
     if airflow_ctl_package:
         console.print(f"\n[bright_blue]Found airflow ctl package: {airflow_ctl_package}\n")
     else:
         console.print("\n[yellow]No airflow ctl package found.\n")
+    logger.debug("<<< Exiting find_airflow_ctl_sdk_package(extension=%s)", extension)
     return airflow_ctl_package
 
 
 def find_provider_distributions(extension: str, selected_providers: list[str]) -> list[str]:
+    logger.debug(">>> Entering find_provider_distributions(extension=%s,selected_providers=%s)", extension, selected_providers)
     candidates = list(AIRFLOW_DIST_PATH.glob(f"apache_airflow_providers_*.{extension}"))
+    logger.debug("find_provider_distributions(extension=%s,selected_providers=%s): candidates → %s", extension, selected_providers, candidates)
     console.print("\n[bright_blue]Found the following provider distributions: ")
     for candidate in sorted(candidates):
         console.print(f"  {candidate.as_posix()}")
@@ -124,9 +146,11 @@ def find_provider_distributions(extension: str, selected_providers: list[str]) -
             console.print(f"  {candidate.as_posix()}")
         console.print()
     result = []
+    logger.debug("find_provider_distributions(extension=%s,selected_providers=%s): result → %s", extension, selected_providers, result)
     for candidate in candidates:
         # https://github.com/apache/airflow/pull/49339
         path_str = candidate.as_posix()
+        logger.debug("find_provider_distributions(extension=%s,selected_providers=%s): path_str → %s", extension, selected_providers, path_str)
         # Add optional extras that we test providers with
         if "apache_airflow_providers_common_sql" in path_str:
             console.print(f"[bright_blue]Adding [polars] extra to common.sql provider: {path_str}")
@@ -135,6 +159,7 @@ def find_provider_distributions(extension: str, selected_providers: list[str]) -
             console.print(f"[bright_blue]Adding [sqlalchemy] extra to databricks provider: {path_str}")
             path_str += "[sqlalchemy]"
         result.append(path_str)
+    logger.debug("<<< Exiting find_provider_distributions(extension=%s,selected_providers=%s)", extension, selected_providers)
     return result
 
 
@@ -239,14 +264,18 @@ def get_airflow_installation_path() -> Path:
     """Get the installation path of Airflow in the container.
     Will return somehow like `/usr/python/lib/python3.10/site-packages/airflow`.
     """
+    logger.debug(">>> Entering get_airflow_installation_path()")
     import importlib.util
 
     spec = importlib.util.find_spec("airflow")
+    logger.debug("get_airflow_installation_path(): spec → %s", spec)
     if spec is None or spec.origin is None:
         console.print("[red]Airflow not found - cannot mount sources")
         sys.exit(1)
 
     airflow_path = Path(spec.origin).parent
+    logger.debug("get_airflow_installation_path(): airflow_path → %s", airflow_path)
+    logger.debug("<<< Exiting get_airflow_installation_path()")
     return airflow_path
 
 
@@ -276,12 +305,17 @@ def resolve_pr_number_to_repo_branch(pr_number: str, github_repository: str) -> 
     :param github_repository: GitHub repository in format owner/repo (default: apache/airflow)
     :return: tuple of (owner, repo, branch)
     """
+    logger.debug(">>> Entering resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s)", pr_number, github_repository)
     import requests
 
     github_token = os.environ.get("GITHUB_TOKEN")
+    logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): github_token → %s", pr_number, github_repository, github_token)
+    logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): github_token → <redacted>", pr_number, github_repository)
     pr_url = f"https://api.github.com/repos/{github_repository}/pulls/{pr_number}"
+    logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): pr_url → %s", pr_number, github_repository, pr_url)
 
     headers = {"Accept": "application/vnd.github.v3+json"}
+    logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): headers → %s", pr_number, github_repository, headers)
     if github_token:
         headers["Authorization"] = f"Bearer {github_token}"
         headers["X-GitHub-Api-Version"] = "2022-11-28"
@@ -289,6 +323,7 @@ def resolve_pr_number_to_repo_branch(pr_number: str, github_repository: str) -> 
     try:
         console.print(f"[info]Fetching PR #{pr_number} information from GitHub API...")
         response = requests.get(pr_url, headers=headers, timeout=10)
+        logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): response → %s", pr_number, github_repository, response)
 
         if response.status_code == 404:
             console.print(f"[error]PR #{pr_number} not found in {github_repository}")
@@ -307,6 +342,7 @@ def resolve_pr_number_to_repo_branch(pr_number: str, github_repository: str) -> 
             sys.exit(1)
 
         pr_data = response.json()
+        logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): pr_data → %s", pr_number, github_repository, pr_data)
 
         # Check if the head repo exists (could be None if fork was deleted)
         if pr_data.get("head", {}).get("repo") is None:
@@ -317,10 +353,14 @@ def resolve_pr_number_to_repo_branch(pr_number: str, github_repository: str) -> 
             sys.exit(1)
 
         owner = pr_data["head"]["repo"]["owner"]["login"]
+        logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): owner → %s", pr_number, github_repository, owner)
         repo = pr_data["head"]["repo"]["name"]
+        logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): repo → %s", pr_number, github_repository, repo)
         branch = pr_data["head"]["ref"]
+        logger.debug("resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s): branch → %s", pr_number, github_repository, branch)
 
         console.print(f"[info]Resolved PR #{pr_number} to {owner}/{repo}:{branch}")
+        logger.debug("<<< Exiting resolve_pr_number_to_repo_branch(pr_number=%s,github_repository=%s)", pr_number, github_repository)
         return owner, repo, branch
 
     except requests.Timeout:
@@ -581,17 +621,21 @@ def find_installation_spec(
 
 
 def _add_pydantic_to_extras(airflow_extras: str) -> str:
+    logger.debug(">>> Entering _add_pydantic_to_extras(airflow_extras=%s)", airflow_extras)
     console.print("[yellow]Adding pydantic to airflow extras for Airflow 2.x")
     if airflow_extras:
         airflow_extras = "[" + airflow_extras.strip("[]") + ",pydantic]"
     else:
         airflow_extras = "[pydantic]"
+        logger.debug("_add_pydantic_to_extras(airflow_extras=%s): airflow_extras → %s", airflow_extras, airflow_extras)
     console.print(f"[yellow]New extras: {airflow_extras.strip('[]')}")
+    logger.debug("<<< Exiting _add_pydantic_to_extras(airflow_extras=%s)", airflow_extras)
     return airflow_extras
 
 
 def download_airflow_source_tarball(installation_spec: InstallationSpec):
     """Download Airflow source tarball from GitHub."""
+    logger.debug(">>> Entering download_airflow_source_tarball(installation_spec=%s)", installation_spec)
     if not installation_spec.compile_ui_assets:
         console.print(
             "[bright_blue]Skipping downloading Airflow source tarball since UI assets compilation is disabled."
@@ -611,7 +655,9 @@ def download_airflow_source_tarball(installation_spec: InstallationSpec):
     # Extract GitHub repository information from airflow_distribution
     # Expected format: "apache-airflow @ git+https://github.com/owner/repo.git@branch"
     airflow_dist = installation_spec.airflow_distribution
+    logger.debug("download_airflow_source_tarball(installation_spec=%s): airflow_dist → %s", installation_spec, airflow_dist)
     git_url_match = re.search(r"git\+https://github\.com/([^/]+)/([^/]+)\.git@([^#\s]+)", airflow_dist)
+    logger.debug("download_airflow_source_tarball(installation_spec=%s): git_url_match → %s", installation_spec, git_url_match)
 
     if not git_url_match:
         console.print(f"[yellow]Cannot extract GitHub repository info from: {airflow_dist}")
@@ -626,6 +672,10 @@ def download_airflow_source_tarball(installation_spec: InstallationSpec):
     # Download tarball from GitHub API if it doesn't exist
     if not SOURCE_TARBALL.exists():
         tarball_url = f"https://api.github.com/repos/{owner}/{repo}/tarball/{ref}"
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): tarball_url → %s", installation_spec, tarball_url)
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): check → %s", installation_spec, check)
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): shell → %s", installation_spec, shell)
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): github_actions → %s", installation_spec, github_actions)
         console.print(f"[bright_blue]Downloading from: {tarball_url}")
 
         try:
@@ -667,15 +717,18 @@ def download_airflow_source_tarball(installation_spec: InstallationSpec):
 
         # Rename extracted directory to a known name
         extracted_dirs = list(EXTRACTED_SOURCE_DIR.parent.glob(f"{owner}-{repo}-*"))
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): extracted_dirs → %s", installation_spec, extracted_dirs)
         if not extracted_dirs:
             console.print("[red]No extracted directory found after tarball extraction.")
             return
         extracted_dir = extracted_dirs[0]
+        logger.debug("download_airflow_source_tarball(installation_spec=%s): extracted_dir → %s", installation_spec, extracted_dir)
         extracted_dir.rename(EXTRACTED_SOURCE_DIR)
         console.print("[bright_blue]Source tarball downloaded and extracted successfully")
 
     except Exception as e:
         console.print(f"[red]Error extracting source tarball: {e}")
+        logger.debug("<<< Exiting download_airflow_source_tarball(installation_spec=%s)", installation_spec)
         return
 
 
@@ -799,9 +852,11 @@ def check_mounted_ui_dist(dist_prefix: str, host_source_prefix: str):
     :param dist_prefix: The dist directory prefix inside the airflow package
     :param host_source_prefix: The source directory prefix on the host
     """
+    logger.debug(">>> Entering check_mounted_ui_dist(dist_prefix=%s,host_source_prefix=%s)", dist_prefix, host_source_prefix)
 
     # Target dist directory in the installed airflow package
     dist_directory = get_airflow_installation_path() / dist_prefix
+    logger.debug("check_mounted_ui_dist(dist_prefix=%s,host_source_prefix=%s): dist_directory → %s", dist_prefix, host_source_prefix, dist_directory)
 
     if not dist_directory.exists():
         console.print(
@@ -815,6 +870,7 @@ def check_mounted_ui_dist(dist_prefix: str, host_source_prefix: str):
 
     if not dist_directory.is_dir():
         console.print(f"[red]Mounted UI dist path '{dist_directory}' exists but is not a directory.")
+        logger.debug("<<< Exiting check_mounted_ui_dist(dist_prefix=%s,host_source_prefix=%s)", dist_prefix, host_source_prefix)
         return
 
 
@@ -1174,6 +1230,7 @@ def _install_airflow_and_optionally_providers_together(
 
 
 def _install_airflow_ctl_with_constraints(installation_spec: InstallationSpec, github_actions: bool):
+    logger.debug(">>> Entering _install_airflow_ctl_with_constraints(installation_spec=%s,github_actions=%s)", installation_spec, github_actions)
     console.print(
         f"\n[bright_blue]Installing airflow ctl distribution: "
         f"{installation_spec.airflow_ctl_distribution} with constraints"
@@ -1191,11 +1248,13 @@ def _install_airflow_ctl_with_constraints(installation_spec: InstallationSpec, g
     if installation_spec.airflow_distribution:
         base_install_airflow_ctl_cmd.append(installation_spec.airflow_distribution)
     install_airflow_ctl_cmd = base_install_airflow_ctl_cmd.copy()
+    logger.debug("_install_airflow_ctl_with_constraints(installation_spec=%s,github_actions=%s): install_airflow_ctl_cmd → %s", installation_spec, github_actions, install_airflow_ctl_cmd)
     if installation_spec.airflow_ctl_constraints_location:
         console.print(f"[bright_blue]Use constraints: {installation_spec.airflow_ctl_constraints_location}")
         install_airflow_ctl_cmd.extend(["--constraint", installation_spec.airflow_ctl_constraints_location])
         console.print()
         result = run_command(install_airflow_ctl_cmd, github_actions=github_actions, check=False)
+        logger.debug("_install_airflow_ctl_with_constraints(installation_spec=%s,github_actions=%s): result → %s", installation_spec, github_actions, result)
         if result.returncode != 0:
             console.print(
                 "[warning]Installation with constraints failed - might be because there are"
@@ -1205,6 +1264,7 @@ def _install_airflow_ctl_with_constraints(installation_spec: InstallationSpec, g
     else:
         console.print()
         run_command(base_install_airflow_ctl_cmd, github_actions=github_actions, check=True)
+        logger.debug("<<< Exiting _install_airflow_ctl_with_constraints(installation_spec=%s,github_actions=%s)", installation_spec, github_actions)
 
 
 def _install_only_airflow_airflow_core_task_sdk_with_constraints(

@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.dbt.cloud.hooks.dbt import DbtCloudHook, DbtCloudJobRunStatus
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudRunJobTrigger(BaseTrigger):
@@ -62,6 +64,7 @@ class DbtCloudRunJobTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize DbtCloudRunJobTrigger arguments and classpath."""
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.dbt.cloud.triggers.dbt.DbtCloudRunJobTrigger",
             {
@@ -74,15 +77,22 @@ class DbtCloudRunJobTrigger(BaseTrigger):
                 "hook_params": self.hook_params,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make async connection to Dbt, polls for the pipeline run status."""
+        log.debug(">>> Entering run()")
+        log.debug("run(): now → %s", now)
+        log.debug("run(self=%s): now → %s", self, now)
         hook = DbtCloudHook(self.conn_id, **self.hook_params)
+        log.debug("run(self=%s): hook → %s", self, hook)
+        log.debug("run(): hook → %s", hook)
         try:
             while True:
                 now = time.time()
 
                 job_run_status = await hook.get_job_status(self.run_id, self.account_id)
+                log.debug("run(): job_run_status → %s", job_run_status)
 
                 if job_run_status == DbtCloudJobRunStatus.SUCCESS.value:
                     yield TriggerEvent(
@@ -139,12 +149,17 @@ class DbtCloudRunJobTrigger(BaseTrigger):
                 await asyncio.sleep(self.poll_interval)
 
         except Exception as e:
+            log.error("Exception in run(): %s", str(e), exc_info=True)
             yield TriggerEvent({"status": "error", "message": str(e), "run_id": self.run_id})
+            log.debug("<<< Exiting run()")
             return
 
     async def is_still_running(self, hook: DbtCloudHook) -> bool:
         """Check whether the submitted job is running."""
+        log.debug(">>> Entering is_still_running(hook=%s)", hook)
         job_run_status = await hook.get_job_status(self.run_id, self.account_id)
+        log.debug("is_still_running(hook=%s): job_run_status → %s", hook, job_run_status)
+        log.debug("is_still_running(self=%s,hook=%s): job_run_status → %s", self, hook, job_run_status)
         if not DbtCloudJobRunStatus.is_terminal(job_run_status):
             return True
         return False

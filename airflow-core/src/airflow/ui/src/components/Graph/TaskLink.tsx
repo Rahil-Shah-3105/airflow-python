@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -33,9 +34,11 @@ export const TaskLink = forwardRef<HTMLAnchorElement, Props>(({ id, isGroup, isM
 
   // Extract dagId and taskId from composite ID
   const parseCompositeId = (compositeId: string) => {
+	logger.debug(`>>> Entering parseCompositeId(compositeId=${compositeId})`);
     const match = new RegExp(`^task:(?<dagId>.*?)${taskNodeSeparator}(?<taskId>.+)$`, "u").exec(compositeId);
 
     if (match) {
+	logger.debug(`<<< Exiting parseCompositeId(compositeId=${compositeId})`);
       return { dagId: match[1], taskId: match[2] };
     }
 

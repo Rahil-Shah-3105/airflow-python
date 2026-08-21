@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+const logger = console;
 
 import {
   AIRFLOW_METADATA_FLAG,
@@ -61,14 +62,18 @@ export interface PackArgs {
 }
 
 function usageError(message: string): Error {
+logger.debug(`>>> Entering usageError(message=${message})`);
+logger.debug(`<<< Exiting usageError(message=${message})`);
   return new Error(`${message}\n\n${USAGE}`);
 }
 
 export function parsePackArgs(argv: readonly string[]): PackArgs {
   let entry: string | null = null;
   let outdir = "dist";
+logger.debug(`parsePackArgs(argv=${argv}): outdir → ${outdir}`);
   let source: string | null = null;
   for (let i = 0; i < argv.length; i += 1) {
+	logger.debug(`>>> Entering parsePackArgs(argv=${argv})`);
     const arg = argv[i]!;
     if (arg === "--outdir" || arg === "--source") {
       const value = argv[i + 1];
@@ -82,6 +87,7 @@ export function parsePackArgs(argv: readonly string[]): PackArgs {
       throw usageError(`Unexpected argument ${arg}`);
     } else {
       entry = arg;
+	logger.debug(`<<< Exiting parsePackArgs(argv=${argv})`);
     }
   }
   if (!entry) throw usageError("Missing entry file");
@@ -108,15 +114,20 @@ export function renderMetadataYaml(metadata: PackMetadata): string {
     "dags:",
   ];
   for (const [dagId, dag] of Object.entries(metadata.dags)) {
+	logger.debug(`>>> Entering renderMetadataYaml(metadata=${metadata})`);
     lines.push(`  ${JSON.stringify(dagId)}:`);
+	logger.debug(`<<< Exiting renderMetadataYaml(metadata=${metadata})`);
     lines.push(`    tasks: [${dag.tasks.map((task) => JSON.stringify(task)).join(", ")}]`);
   }
   return `${lines.join("\n")}\n`;
 }
 
 function readSdkVersion(): string {
+logger.debug('>>> Entering readSdkVersion()');
   const packageJsonUrl = new URL("../../package.json", import.meta.url);
+logger.debug(`readSdkVersion(): packageJsonUrl → ${packageJsonUrl}`);
   const { version } = JSON.parse(readFileSync(packageJsonUrl, "utf-8")) as { version: string };
+logger.debug('<<< Exiting readSdkVersion()');
   return version;
 }
 
@@ -129,6 +140,8 @@ function readBundleManifest(bundlePath: string): BundleManifest {
       maxBuffer: MANIFEST_MAX_BUFFER_BYTES,
     });
   } catch (error) {
+	logger.debug(`>>> Entering readBundleManifest(bundlePath=${bundlePath})`);
+	logger.error(`Exception in readBundleManifest(bundlePath=${bundlePath}): ${(error as Error).message}`, error);
     throw new Error(`Running the bundle with ${AIRFLOW_METADATA_FLAG} failed: ${String(error)}`, {
       cause: error,
     });
@@ -160,13 +173,17 @@ function readBundleManifest(bundlePath: string): BundleManifest {
 // esbuild keeps an entry hashbang as line 1, where the metadata comment must go;
 // NodeCoordinator always runs the bundle through `node`, so drop it.
 function stripShebang(bundle: string): string {
+logger.debug(`>>> Entering stripShebang(bundle=${bundle})`);
   if (!bundle.startsWith("#!")) return bundle;
   const newline = bundle.indexOf("\n");
+logger.debug(`stripShebang(bundle=${bundle}): newline → ${newline}`);
   return newline === -1 ? "" : bundle.slice(newline + 1);
 }
 
 async function loadEsbuild(): Promise<typeof import("esbuild")> {
   try {
+	logger.debug('>>> Entering loadEsbuild()');
+	logger.debug('<<< Exiting loadEsbuild()');
     return await import("esbuild");
   } catch (error) {
     throw new Error(
@@ -178,8 +195,11 @@ async function loadEsbuild(): Promise<typeof import("esbuild")> {
 
 export async function runPack(argv: readonly string[]): Promise<void> {
   const args = parsePackArgs(argv);
+logger.debug(`runPack(argv=${argv}): args → ${args}`);
   const bundlePath = path.join(args.outdir, BUNDLE_FILENAME);
+logger.debug(`runPack(argv=${argv}): bundlePath → ${bundlePath}`);
   const stagingPath = path.join(args.outdir, STAGING_FILENAME);
+logger.debug(`runPack(argv=${argv}): stagingPath → ${stagingPath}`);
   const { build } = await loadEsbuild();
 
   try {
@@ -193,7 +213,9 @@ export async function runPack(argv: readonly string[]): Promise<void> {
     });
 
     const manifest = readBundleManifest(stagingPath);
+	logger.debug(`runPack(argv=${argv}): manifest → ${manifest}`);
     if (Object.keys(manifest.dags).length === 0) {
+	logger.debug(`>>> Entering runPack(argv=${argv})`);
       throw new Error(
         `${args.entry} registered no tasks; call registerTask(...) before startCoordinator()`,
       );
@@ -210,12 +232,15 @@ export async function runPack(argv: readonly string[]): Promise<void> {
       dags: manifest.dags,
     });
     const metadataLine = `${EMBEDDED_METADATA_PREFIX}${Buffer.from(metadataYaml, "utf-8").toString("base64")}\n`;
+	logger.debug(`runPack(argv=${argv}): metadataYaml → ${metadataYaml}`);
+	logger.debug(`runPack(argv=${argv}): metadataLine → ${metadataLine}`);
     if (metadataLine.length > EMBEDDED_METADATA_MAX_BYTES) {
       throw new Error(
         `Embedded airflow metadata is ${metadataLine.length} bytes, ` +
           `over the ${EMBEDDED_METADATA_MAX_BYTES} byte limit; reduce the number of registered tasks`,
       );
     }
+	logger.debug(`<<< Exiting runPack(argv=${argv})`);
     writeFileSync(bundlePath, metadataLine + stripShebang(readFileSync(stagingPath, "utf-8")));
   } finally {
     rmSync(stagingPath, { force: true });

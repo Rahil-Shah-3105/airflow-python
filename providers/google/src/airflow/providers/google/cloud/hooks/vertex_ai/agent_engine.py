@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import (
 
 if TYPE_CHECKING:
     from vertexai._genai import types
+    log = structlog.get_logger(__name__)
 
 
 VERTEX_AI_AGENT_ENGINE_API_VERSION = "v1beta1"
@@ -46,11 +47,14 @@ DEFAULT_AGENT_ENGINE_OPERATION_REQUEST_TIMEOUT = 60.0
 
 def extract_operation_id(operation_name: str) -> str:
     """Extract the operation ID from a fully qualified operation name."""
+    log.debug(">>> Entering extract_operation_id(operation_name=%s)", operation_name)
+    log.debug("<<< Exiting extract_operation_id(operation_name=%s)", operation_name)
     return operation_name.rstrip("/").split("/")[-1]
 
 
 def serialize_value(value: Any) -> Any:
     """Recursively convert SDK model objects to JSON-serializable types."""
+    log.debug(">>> Entering serialize_value(value=%s)", value)
     if hasattr(value, "model_dump"):
         return value.model_dump(mode="json")
     if isinstance(value, dict):
@@ -59,6 +63,7 @@ def serialize_value(value: Any) -> Any:
         return [serialize_value(item) for item in value]
     if isinstance(value, tuple):
         return tuple(serialize_value(item) for item in value)
+    log.debug("<<< Exiting serialize_value(value=%s)", value)
     return value
 
 
@@ -84,6 +89,9 @@ class AgentEngineHook(GoogleBaseHook):
 
     def get_agent_engine_client(self, project_id: str, location: str):
         """Return the Vertex AI Agent Engine client."""
+        log.debug(">>> Entering get_agent_engine_client(project_id=%s,location=%s)", project_id, location)
+        log.debug("get_agent_engine_client(self=%s,project_id=%s,location=%s): credentials → %s", self, project_id, location, credentials)
+        log.debug("<<< Exiting get_agent_engine_client(project_id=%s,location=%s)", project_id, location)
         return Client(
             project=project_id,
             location=location,
@@ -93,11 +101,15 @@ class AgentEngineHook(GoogleBaseHook):
     @staticmethod
     def build_agent_engine_name(project_id: str, location: str, agent_engine_id: str) -> str:
         """Build a fully qualified Agent Engine resource name."""
+        log.debug(">>> Entering build_agent_engine_name(project_id=%s,location=%s,agent_engine_id=%s)", project_id, location, agent_engine_id)
+        log.debug("<<< Exiting build_agent_engine_name(project_id=%s,location=%s,agent_engine_id=%s)", project_id, location, agent_engine_id)
         return f"projects/{project_id}/locations/{location}/reasoningEngines/{agent_engine_id}"
 
     @staticmethod
     def build_operation_name(project_id: str, location: str, operation_id: str) -> str:
         """Build a fully qualified Agent Engine operation name."""
+        log.debug(">>> Entering build_operation_name(project_id=%s,location=%s,operation_id=%s)", project_id, location, operation_id)
+        log.debug("<<< Exiting build_operation_name(project_id=%s,location=%s,operation_id=%s)", project_id, location, operation_id)
         return f"projects/{project_id}/locations/{location}/operations/{operation_id}"
 
     @GoogleBaseHook.fallback_to_default_project_id

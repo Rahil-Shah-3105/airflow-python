@@ -1,6 +1,11 @@
+import logging
+logger = logging.getLogger(__name__)
 # Licensed to the Apache Software Foundation (ASF) under one
+import airflow.logging_config as alc
 # or more contributor license agreements.  See the NOTICE file
+from airflow.utils.log.logging_mixin import ExternalLoggingMixin, LoggingMixin
 # distributed with this work for additional information
+from airflow.logging_config import _ActiveLoggingConfig, get_remote_task_log
 # regarding copyright ownership.  The ASF licenses this file
 # to you under the Apache License, Version 2.0 (the
 # "License"); you may not use this file except in compliance
@@ -22,6 +27,7 @@
 
 
 def get_provider_info():
+    logger.debug(">>> Entering get_provider_info()")
     return {
         "package-name": "apache-airflow-providers-elasticsearch",
         "name": "Elasticsearch",

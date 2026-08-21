@@ -18,22 +18,29 @@
 from __future__ import annotations
 
 import oracledb
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _read_lob(val):
+    logger.debug(">>> Entering _read_lob(val=%s)", val)
     if isinstance(val, oracledb.LOB):
         return val.read()
+    logger.debug("<<< Exiting _read_lob(val=%s)", val)
     return val
 
 
 def _read_lobs(row):
+    logger.debug(">>> Entering _read_lobs(row=%s)", row)
     if row is not None:
         return tuple([_read_lob(value) for value in row])
+    logger.debug("<<< Exiting _read_lobs(row=%s)", row)
     return row
 
 
 def fetch_all_handler(cursor) -> list[tuple] | None:
     """Return results for DbApiHook.run(). If oracledb.LOB objects are present, then those will be read."""
+    logger.debug(">>> Entering fetch_all_handler(cursor=%s)", cursor)
     if not hasattr(cursor, "description"):
         raise RuntimeError(
             "The database we interact with does not support DBAPI 2.0. Use operator and "
@@ -41,12 +48,15 @@ def fetch_all_handler(cursor) -> list[tuple] | None:
         )
     if cursor.description is not None:
         results = [_read_lobs(row) for row in cursor.fetchall()]
+        logger.debug("fetch_all_handler(cursor=%s): results → %s", cursor, results)
         return results
+    logger.debug("<<< Exiting fetch_all_handler(cursor=%s)", cursor)
     return None
 
 
 def fetch_one_handler(cursor) -> tuple | None:
     """Return first result for DbApiHook.run(). If oracledb.LOB objects are present, then those will be read."""
+    logger.debug(">>> Entering fetch_one_handler(cursor=%s)", cursor)
     if not hasattr(cursor, "description"):
         raise RuntimeError(
             "The database we interact with does not support DBAPI 2.0. Use operator and "

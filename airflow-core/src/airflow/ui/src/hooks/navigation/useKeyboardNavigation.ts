@@ -20,6 +20,7 @@ import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 
 import type { ArrowKey, NavigationDirection } from "./types";
+const logger = console;
 
 type Props = {
   enabled?: boolean;
@@ -28,6 +29,7 @@ type Props = {
 };
 
 const mapKeyToDirection = (key: ArrowKey): NavigationDirection => {
+logger.debug(`>>> Entering mapKeyToDirection(key=${key})`);
   switch (key) {
     case "ArrowDown":
       return "down";
@@ -38,20 +40,26 @@ const mapKeyToDirection = (key: ArrowKey): NavigationDirection => {
     case "ArrowUp":
       return "up";
     default:
+	logger.debug(`<<< Exiting mapKeyToDirection(key=${key})`);
       return "down";
   }
 };
 
 export const useKeyboardNavigation = ({ enabled = true, onNavigate, onToggleGroup }: Props) => {
+logger.debug(`>>> Entering useKeyboardNavigation(enabled=${enabled},onNavigate=${onNavigate},onToggleGroup=${onToggleGroup})`);
   const handleNormalKeyPress = (event: KeyboardEvent) => {
+	logger.debug(`>>> Entering handleNormalKeyPress(event=${event})`);
     const direction = mapKeyToDirection(event.key as ArrowKey);
 
+	logger.debug(`handleNormalKeyPress(event=${event}): direction → ${direction}`);
     event.preventDefault();
     event.stopPropagation();
 
     onNavigate(direction);
+	logger.debug(`<<< Exiting handleNormalKeyPress(event=${event})`);
   };
 
+logger.debug(`<<< Exiting useKeyboardNavigation(enabled=${enabled},onNavigate=${onNavigate},onToggleGroup=${onToggleGroup})`);
   const hotkeyOptions = { enabled, preventDefault: true };
 
   useShortcut({

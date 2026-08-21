@@ -32,6 +32,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "665854ef0536"
 down_revision = "e812941398f4"
@@ -42,6 +44,7 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Apply Update ORM for asset partitioning."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "partitioned_asset_key_log",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -54,6 +57,7 @@ def upgrade():
         sa.Column("created_at", UtcDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("partitioned_asset_key_log_pkey")),
     )
+    autoapi_log.debug("upgrade(): columns → %s", columns)
     op.create_table(
         "asset_partition_dag_run",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -70,19 +74,26 @@ def upgrade():
             ondelete="CASCADE",
         ),
     )
+    autoapi_log.debug("upgrade(): refcolumns → %s", refcolumns)
 
     with op.batch_alter_table("asset_event", schema=None) as batch_op:
+        autoapi_log.debug("upgrade(): name → %s", name)
         batch_op.add_column(sa.Column("partition_key", StringID(), nullable=True))
 
+        autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("partition_key", StringID(), nullable=True))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply Update ORM for asset partitioning."""
+    autoapi_log.debug(">>> Entering downgrade()")
     from airflow.migrations.utils import disable_sqlite_fkeys
 
     with disable_sqlite_fkeys(op):
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         with op.batch_alter_table("dag_run", schema=None) as batch_op:
             batch_op.drop_column("partition_key")
 
@@ -90,4 +101,5 @@ def downgrade():
             batch_op.drop_column("partition_key")
 
         op.drop_table("partitioned_asset_key_log")
+        autoapi_log.debug("<<< Exiting downgrade()")
         op.drop_table("asset_partition_dag_run")

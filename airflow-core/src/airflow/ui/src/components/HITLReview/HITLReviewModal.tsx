@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { FiInfo } from "react-icons/fi";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 import { HITLReviewDetail } from "src/components/HITLReview/HITLReviewDetail.tsx";
 import { Tooltip } from "src/components/ui";
 import { ButtonGroupToggle } from "src/components/ui/ButtonGroupToggle";
@@ -61,6 +62,7 @@ export const HITLReviewModal = ({
   readonly open: boolean;
   readonly pendingHitl: HITLReviewListState;
 }) => {
+logger.debug(`>>> Entering HITLReviewModal(completedHitl=${completedHitl},headerAction=${headerAction},onClose=${onClose},open=${open},pendingHitl=${pendingHitl})`);
   const { t: translate } = useTranslation("hitl");
   const [selectedFilter, setSelectedFilter] = useState<HITLReviewFilterMode>(HITLReviewFilterMode.PENDING);
   const shouldShowCompletedHitl = completedHitl !== undefined;
@@ -73,10 +75,13 @@ export const HITLReviewModal = ({
     hitlDetails: visibleHitls,
   });
   const handleClose = () => {
+	logger.debug('>>> Entering handleClose()');
     setSelectedFilter(HITLReviewFilterMode.PENDING);
     onClose();
+	logger.debug('<<< Exiting handleClose()');
   };
 
+logger.debug(`<<< Exiting HITLReviewModal(completedHitl=${completedHitl},headerAction=${headerAction},onClose=${onClose},open=${open},pendingHitl=${pendingHitl})`);
   return (
     <Dialog.Root
       lazyMount

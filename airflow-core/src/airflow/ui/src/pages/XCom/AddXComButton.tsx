@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiPlus } from "react-icons/fi";
 
 import XComModal from "./XComModal";
+const logger = console;
 
 type AddXComButtonProps = {
   readonly dagId: string;

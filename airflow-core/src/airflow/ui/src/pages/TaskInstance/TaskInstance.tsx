@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,6 +36,7 @@ import { isStatePending, useAutoRefresh, useDocumentTitle } from "src/utils";
 import { Header } from "./Header";
 
 export const TaskInstance = () => {
+logger.debug('>>> Entering TaskInstance()');
   const { t: translate } = useTranslation(["dag", "common", "hitl"]);
   const { dagId = "", mapIndex = "-1", runId = "", taskId = "" } = useParams();
 
@@ -42,6 +44,7 @@ export const TaskInstance = () => {
 
   // Get external views with task_instance destination
   const externalTabs = usePluginTabs("task_instance");
+logger.debug(`TaskInstance(): externalTabs → ${externalTabs}`);
 
   const tabs = [
     { icon: <MdReorder />, label: translate("tabs.logs"), value: "" },
@@ -65,6 +68,7 @@ export const TaskInstance = () => {
   ];
 
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`TaskInstance(): refetchInterval → ${refetchInterval}`);
   const parsedMapIndex = parseInt(mapIndex, 10);
 
   const {
@@ -87,8 +91,10 @@ export const TaskInstance = () => {
 
   const { summariesByRunId } = useGridTiSummariesStream({ dagId, runIds: runId ? [runId] : [] });
   const gridTISummaries = summariesByRunId.get(runId);
+logger.debug(`TaskInstance(): gridTISummaries → ${gridTISummaries}`);
 
   const taskInstanceSummary = gridTISummaries?.task_instances.find((ti) => ti.task_id === taskId);
+logger.debug(`TaskInstance(): taskInstanceSummary → ${taskInstanceSummary}`);
   const taskCount = Object.entries(taskInstanceSummary?.child_states ?? {})
     .map(([_state, count]) => count)
     .reduce((sum, val) => sum + val, 0);
@@ -117,6 +123,7 @@ export const TaskInstance = () => {
     refetchInterval: isStatePending(taskInstance?.state) ? refetchInterval : false,
   });
 
+logger.debug('<<< Exiting TaskInstance()');
   return (
     <ReactFlowProvider>
       <DetailsLayout error={error} isLoading={isLoading} tabs={displayTabs}>

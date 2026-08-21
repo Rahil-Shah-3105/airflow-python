@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         RetryPolicy,
         SchemaSettings,
     )
+    log = structlog.get_logger(__name__)
 
 
 class PubSubException(Exception):
@@ -93,6 +94,9 @@ class PubSubHook(GoogleBaseHook):
         self.enable_message_ordering = enable_message_ordering
         self.enable_open_telemetry_tracing = enable_open_telemetry_tracing
         self._client = None
+        log.debug(">>> Entering __init__(project_id=%s)", project_id)
+        log.debug("__init__(self=%s,project_id=%s): self.project_id → %s", self, project_id, self.project_id)
+        log.debug("<<< Exiting __init__(project_id=%s)", project_id)
 
     def get_conn(self) -> PublisherClient:
         """
@@ -100,6 +104,13 @@ class PubSubHook(GoogleBaseHook):
 
         :return: Google Cloud Pub/Sub client object.
         """
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(): credentials → <redacted>")
+        log.debug("get_conn(self=%s): enable_open_telemetry_tracing → %s", self, enable_open_telemetry_tracing)
+        log.debug("get_conn(self=%s): publisher_options → %s", self, publisher_options)
+        log.debug("get_conn(self=%s): client_info → %s", self, client_info)
+        log.debug("get_conn(self=%s): enable_message_ordering → %s", self, enable_message_ordering)
+        log.debug("get_conn(self=%s): credentials → %s", self, credentials)
         if not self._client:
             self._client = PublisherClient(
                 credentials=self.get_credentials(),
@@ -110,6 +121,9 @@ class PubSubHook(GoogleBaseHook):
                 ),
                 client_options=self.get_client_options(),
             )
+            log.debug("get_conn(self=%s): client_options → %s", self, client_options)
+            log.debug("get_conn(): client_options → %s", client_options)
+        log.debug("<<< Exiting get_conn()")
         return self._client
 
     @cached_property
@@ -119,6 +133,11 @@ class PubSubHook(GoogleBaseHook):
 
         :return: Google Cloud Pub/Sub client object.
         """
+        log.debug(">>> Entering subscriber_client()")
+        log.debug("subscriber_client(self=%s): client_options → %s", self, client_options)
+        log.debug("subscriber_client(self=%s): client_info → %s", self, client_info)
+        log.debug("subscriber_client(self=%s): credentials → %s", self, credentials)
+        log.debug("<<< Exiting subscriber_client()")
         return SubscriberClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -162,12 +181,14 @@ class PubSubHook(GoogleBaseHook):
 
     @staticmethod
     def _validate_messages(messages) -> None:
+        log.debug(">>> Entering _validate_messages(messages=%s)", messages)
         for message in messages:
             # To warn about broken backward compatibility
             # TODO: remove one day
             if "data" in message and isinstance(message["data"], str):
                 try:
                     b64decode(message["data"])
+                    log.debug("_validate_messages(messages=%s): stacklevel → %s", messages, stacklevel)
                     warnings.warn(
                         "The base 64 encoded string as 'data' field has been deprecated. "
                         "You should pass bytestring (utf-8 encoded). Planned removal date: October 5, 2026.",
@@ -175,6 +196,7 @@ class PubSubHook(GoogleBaseHook):
                         stacklevel=4,
                     )
                 except ValueError:
+                    log.error("Exception in _validate_messages(messages=%s)", messages, exc_info=True)
                     pass
 
             if not isinstance(message, dict):
@@ -189,6 +211,7 @@ class PubSubHook(GoogleBaseHook):
                 raise PubSubException(
                     "Wrong message. If 'data' is not provided 'attributes' must be a non empty dictionary."
                 )
+                log.debug("<<< Exiting _validate_messages(messages=%s)", messages)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_topic(
@@ -615,6 +638,12 @@ class PubSubAsyncHook(GoogleBaseAsyncHook):
 
         :return: Google Pub/Sub asynchronous client.
         """
+        log.debug(">>> Entering _get_subscriber_client()")
+        log.debug("_get_subscriber_client(): client_options → %s", client_options)
+        log.debug("_get_subscriber_client(self=%s): credentials → %s", self, credentials)
+        log.debug("_get_subscriber_client(): sync_hook → %s", sync_hook)
+        log.debug("_get_subscriber_client(self=%s): sync_hook → %s", self, sync_hook)
+        log.debug("_get_subscriber_client(self=%s): client_options → %s", self, client_options)
         if not self._client:
             sync_hook = await self.get_sync_hook()
             credentials = sync_hook.get_credentials()
@@ -622,6 +651,7 @@ class PubSubAsyncHook(GoogleBaseAsyncHook):
             self._client = SubscriberAsyncClient(
                 credentials=credentials, client_info=CLIENT_INFO, client_options=client_options
             )
+        log.debug("<<< Exiting _get_subscriber_client()")
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id

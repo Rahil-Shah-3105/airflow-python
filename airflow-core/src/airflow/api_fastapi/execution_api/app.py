@@ -61,6 +61,10 @@ __all__ = [
 
 
 def _jwt_validator():
+    logger.debug(">>> Entering _jwt_validator()")
+    logger.debug("_jwt_validator(): audience → %s", audience)
+    logger.debug("_jwt_validator(): issuer → %s", issuer)
+    logger.debug("_jwt_validator(): required_claims → %s", required_claims)
     from airflow.configuration import conf
 
     required_claims = frozenset(["aud", "exp", "iat"])
@@ -73,10 +77,14 @@ def _jwt_validator():
         audience=conf.get_mandatory_list_value("execution_api", "jwt_audience"),
         **get_sig_validation_args(make_secret_key_if_needed=False),
     )
+    logger.debug("<<< Exiting _jwt_validator()")
     return validator
 
 
 def _jwt_generator():
+    logger.debug(">>> Entering _jwt_generator()")
+    logger.debug("_jwt_generator(): valid_for → %s", valid_for)
+    logger.debug("_jwt_generator(): generator → %s", generator)
     from airflow.configuration import conf
 
     generator = JWTGenerator(
@@ -87,11 +95,15 @@ def _jwt_generator():
         # instead
         **get_signing_args(make_secret_key_if_needed=False),
     )
+    logger.debug("_jwt_generator(): issuer → %s", issuer)
+    logger.debug("_jwt_generator(): audience → %s", audience)
+    logger.debug("<<< Exiting _jwt_generator()")
     return generator
 
 
 @svcs.fastapi.lifespan
 async def lifespan(app: FastAPI, registry: svcs.Registry):
+    logger.debug(">>> Entering lifespan(app=%s,registry=%s)", app, registry)
     app.state.lifespan_called = True
 
     # According to svcs's docs this shouldn't be needed, but something about SubApps is odd, and we need to
@@ -106,6 +118,7 @@ async def lifespan(app: FastAPI, registry: svcs.Registry):
         registry.register_value(JWTValidator, _jwt_validator(), ping=JWTValidator.status)
 
     yield
+    logger.debug("<<< Exiting lifespan(app=%s,registry=%s)", app, registry)
 
 
 class CorrelationIdMiddleware(BaseHTTPMiddleware):
@@ -132,6 +145,22 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         if correlation_id:
             response.headers["correlation-id"] = correlation_id
 
+        logger.debug(">>> Entering dispatch(request=%s,call_next=%s)", request, call_next)
+        logger.debug("dispatch(request=%s,call_next=%s): response → %s", request, call_next, response)
+        logger.debug("dispatch(request=%s,call_next=%s): auth_header → %s", request, call_next, auth_header)
+        logger.debug("dispatch(request=%s,call_next=%s): refreshed_token → <redacted>", request, call_next)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): auth_header → %s", self, request, call_next, auth_header)
+        logger.debug("dispatch(request=%s,call_next=%s): token → <redacted>", request, call_next)
+        logger.warning("dispatch(self=%s,request=%s,call_next=%s): token → %s", self, request, call_next, token)
+        logger.debug("dispatch(request=%s,call_next=%s): claims → %s", request, call_next, claims)
+        logger.debug("dispatch(request=%s,call_next=%s): validator → %s", request, call_next, validator)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): claims → %s", self, request, call_next, claims)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): now → %s", self, request, call_next, now)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): token_lifetime → %s", self, request, call_next, token_lifetime)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): refresh_when_less_than → %s", self, request, call_next, refresh_when_less_than)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): valid_left → %s", self, request, call_next, valid_left)
+        logger.debug("dispatch(self=%s,request=%s,call_next=%s): refreshed_token → %s", self, request, call_next, refreshed_token)
+        logger.debug("<<< Exiting dispatch(request=%s,call_next=%s)", request, call_next)
         return response
 
 
@@ -176,11 +205,17 @@ class CadwynWithOpenAPICustomization(Cadwyn):
     # Workaround lack of customzation https://github.com/zmievsa/cadwyn/issues/255
     async def openapi_jsons(self, req: Request) -> JSONResponse:
         resp = await super().openapi_jsons(req)
+        logger.debug(">>> Entering openapi_jsons(req=%s)", req)
+        logger.debug("openapi_jsons(self=%s,req=%s): resp → %s", self, req, resp)
+        logger.debug("openapi_jsons(req=%s): resp → %s", req, resp)
         open_apischema = json.loads(cast("bytes", resp.body))
         open_apischema = self.customize_openapi(open_apischema)
+        logger.debug("openapi_jsons(self=%s,req=%s): open_apischema → %s", self, req, open_apischema)
+        logger.debug("openapi_jsons(req=%s): open_apischema → %s", req, open_apischema)
 
         resp.body = resp.render(open_apischema)
 
+        logger.debug("<<< Exiting openapi_jsons(req=%s)", req)
         return resp
 
     def customize_openapi(self, openapi_schema: dict[str, Any]) -> dict[str, Any]:
@@ -197,7 +232,10 @@ class CadwynWithOpenAPICustomization(Cadwyn):
         References:
             - https://fastapi.tiangolo.com/how-to/extending-openapi/#modify-the-openapi-schema
         """
+        logger.debug(">>> Entering customize_openapi(openapi_schema=%s)", openapi_schema)
         extra_schemas = get_extra_schemas()
+        logger.debug("customize_openapi(self=%s,openapi_schema=%s): extra_schemas → %s", self, openapi_schema, extra_schemas)
+        logger.debug("customize_openapi(openapi_schema=%s): extra_schemas → %s", openapi_schema, extra_schemas)
         for schema_name, schema in extra_schemas.items():
             if schema_name not in openapi_schema["components"]["schemas"]:
                 openapi_schema["components"]["schemas"][schema_name] = schema
@@ -209,8 +247,10 @@ class CadwynWithOpenAPICustomization(Cadwyn):
                 {"type": t} for t in ("string", "number", "integer", "object", "array", "boolean", "null")
             ],
         }
+        logger.debug("<<< Exiting customize_openapi(openapi_schema=%s)", openapi_schema)
 
         def replace_any_of_with_one_of(spec):
+            logger.debug(">>> Entering replace_any_of_with_one_of(spec=%s)", spec)
             if isinstance(spec, dict):
                 return {
                     ("oneOf" if key == "anyOf" else key): replace_any_of_with_one_of(value)
@@ -218,6 +258,7 @@ class CadwynWithOpenAPICustomization(Cadwyn):
                 }
             if isinstance(spec, list):
                 return [replace_any_of_with_one_of(item) for item in spec]
+            logger.debug("<<< Exiting replace_any_of_with_one_of(spec=%s)", spec)
             return spec
 
         openapi_schema = replace_any_of_with_one_of(openapi_schema)
@@ -265,7 +306,9 @@ async def _extract_w3c_trace_context(
 
 
 def _inject_trace_context_dep(routes, mode: str) -> None:
+    logger.debug(">>> Entering _inject_trace_context_dep(routes=%s,mode=%s)", routes, mode)
     dep = Depends(_extract_w3c_trace_context)
+    logger.debug("_inject_trace_context_dep(routes=%s,mode=%s): dep → %s", routes, mode, dep)
     for route in routes:
         if not isinstance(route, APIRoute):
             continue
@@ -283,17 +326,22 @@ def _inject_trace_context_dep(routes, mode: str) -> None:
 
                 if any(getattr(d, "dependency", None) is require_auth for d in route.dependencies):
                     route.dependencies.append(dep)
+                    logger.debug("<<< Exiting _inject_trace_context_dep(routes=%s,mode=%s)", routes, mode)
 
 
 def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) -> FastAPI:
     """Create FastAPI app for task execution API."""
+    logger.debug(">>> Entering create_task_execution_api_app(lifespan=%s)", lifespan)
     from airflow.api_fastapi.common.exceptions import init_error_handlers
     from airflow.api_fastapi.execution_api.routes import execution_api_router
     from airflow.api_fastapi.execution_api.versions import bundle
     from airflow.configuration import conf
+    logger.debug("<<< Exiting create_task_execution_api_app(lifespan=%s)", lifespan)
 
     def custom_generate_unique_id(route: APIRoute):
+        logger.debug(">>> Entering custom_generate_unique_id(route=%s)", route)
         # This is called only if the route doesn't provide an explicit operation ID
+        logger.debug("<<< Exiting custom_generate_unique_id(route=%s)", route)
         return route.name
 
     # See https://docs.cadwyn.dev/concepts/version_changes/ for info about API versions
@@ -320,10 +368,13 @@ def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) ->
     # As we are mounted as a sub app, we don't get any logs for unhandled exceptions without this!
     @app.exception_handler(Exception)
     def handle_exceptions(request: Request, exc: Exception):
+        logger.debug(">>> Entering handle_exceptions(request=%s,exc=%s)", request, exc)
         logger.exception("Handle died with an error", exc_info=(type(exc), exc, exc.__traceback__))
         content = {"message": "Internal server error"}
+        logger.debug("handle_exceptions(request=%s,exc=%s): content → %s", request, exc, content)
         if correlation_id := request.headers.get("correlation-id"):
             content["correlation-id"] = correlation_id
+        logger.debug("<<< Exiting handle_exceptions(request=%s,exc=%s)", request, exc)
         return JSONResponse(status_code=500, content=content)
 
     return app
@@ -331,6 +382,7 @@ def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) ->
 
 def get_extra_schemas() -> dict[str, dict]:
     """Get all the extra schemas that are not part of the main FastAPI app."""
+    logger.debug(">>> Entering get_extra_schemas()")
     from airflow.api_fastapi.execution_api.datamodels.taskinstance import TaskInstance
     from airflow.executors.workloads import BundleInfo
     from airflow.serialization.enums import DagAttributeTypes
@@ -338,6 +390,7 @@ def get_extra_schemas() -> dict[str, dict]:
     from airflow.task.weight_rule import WeightRule
     from airflow.utils.state import TaskInstanceState, TerminalTIState
 
+    logger.debug("<<< Exiting get_extra_schemas()")
     return {
         "TaskInstance": TaskInstance.model_json_schema(),
         "BundleInfo": BundleInfo.model_json_schema(),
@@ -385,6 +438,7 @@ class InProcessExecutionAPI:
 
     @cached_property
     def app(self):
+        logger.debug(">>> Entering app()")
         if not self._app:
             from airflow.api_fastapi.common.dagbag import create_dag_bag
             from airflow.api_fastapi.execution_api.datamodels.token import TIClaims, TIToken
@@ -394,6 +448,11 @@ class InProcessExecutionAPI:
             from airflow.api_fastapi.execution_api.security import _jwt_bearer
 
             # Give this app its own lifespan + services registry so that stubbing services
+            logger.debug("app(): private_lifespan → %s", private_lifespan)
+            logger.debug("app(): registry → %s", registry)
+            logger.debug("app(self=%s): registry → %s", self, registry)
+            logger.debug("app(self=%s): private_lifespan → %s", self, private_lifespan)
+            logger.debug("app(): self._app → %s", self._app)
             # (e.g. JWTValidator) doesn't affect the module-level ``lifespan.registry``.
             registry = svcs.Registry()
             private_lifespan = attrs.evolve(lifespan, registry=registry)
@@ -405,14 +464,18 @@ class InProcessExecutionAPI:
 
             # Set up dag_bag in app state for dependency injection
             self._app.state.dag_bag = create_dag_bag()
+            logger.debug("<<< Exiting app()")
 
             async def always_allow(request: Request):
+                logger.debug(">>> Entering always_allow(request=%s)", request)
                 from uuid import UUID
 
                 ti_id = UUID(
                     request.path_params.get("task_instance_id", "00000000-0000-0000-0000-000000000000")
                 )
                 claims = TIClaims(scope="execution")
+                logger.debug("always_allow(request=%s): claims → %s", request, claims)
+                logger.debug("<<< Exiting always_allow(request=%s)", request)
                 return TIToken(id=ti_id, claims=claims)
 
             self._app.dependency_overrides[_jwt_bearer] = always_allow
@@ -424,20 +487,30 @@ class InProcessExecutionAPI:
 
     @cached_property
     def transport(self) -> httpx.WSGITransport:
+        logger.debug(">>> Entering transport()")
         import httpx
         from a2wsgi import ASGIMiddleware
 
         # We choose to own the event loop + executor thread here so that we can have explicit control over
+        logger.debug("transport(): thread → %s", thread)
+        logger.debug("transport(): loop → %s", loop)
+        logger.debug("transport(self=%s): loop → %s", self, loop)
+        logger.debug("transport(self=%s): thread → %s", self, thread)
+        logger.debug("transport(): middleware → %s", middleware)
+        logger.debug("transport(self=%s): middleware → %s", self, middleware)
         # their lifecycle.
         loop = asyncio.new_event_loop()
         thread = threading.Thread(target=loop.run_forever, name="InProcessExecutionAPI-loop", daemon=True)
         thread.start()
+        logger.debug("<<< Exiting transport()")
 
         middleware = ASGIMiddleware(self.app, loop=loop)
 
         # https://github.com/abersheeran/a2wsgi/discussions/64
         async def start_lifespan(cm: AsyncExitStack, app: FastAPI):
+            logger.debug(">>> Entering start_lifespan(cm=%s,app=%s)", cm, app)
             await cm.enter_async_context(app.router.lifespan_context(app))
+            logger.debug("<<< Exiting start_lifespan(cm=%s,app=%s)", cm, app)
 
         cm = AsyncExitStack()
 
@@ -458,6 +531,8 @@ class InProcessExecutionAPI:
 
     @cached_property
     def atransport(self) -> httpx.ASGITransport:
+        logger.debug(">>> Entering atransport()")
         import httpx
 
+        logger.debug("<<< Exiting atransport()")
         return httpx.ASGITransport(app=self.app)

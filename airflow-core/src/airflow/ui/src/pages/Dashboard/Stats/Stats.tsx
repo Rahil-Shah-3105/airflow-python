@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,6 +30,7 @@ import { DagImportErrors } from "./DagImportErrors";
 import { PluginImportErrors } from "./PluginImportErrors";
 
 export const Stats = () => {
+logger.debug('>>> Entering Stats()');
   const refetchInterval = useAutoRefresh({ checkPendingRuns: true });
   const { data: statsData, isLoading: isStatsLoading } = useDashboardServiceDagStats(undefined, {
     refetchInterval,
@@ -41,7 +43,9 @@ export const Stats = () => {
   const { i18n, t: translate } = useTranslation("dashboard");
 
   const isRTL = i18n.dir() === "rtl";
+logger.debug(`Stats(): isRTL → ${isRTL}`);
 
+logger.debug('<<< Exiting Stats()');
   return (
     <Box>
       <Flex alignItems="center" color="fg.muted" my={2}>

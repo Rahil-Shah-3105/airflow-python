@@ -29,6 +29,8 @@ from airflow.providers.yandex.utils.credentials import (
 from airflow.providers.yandex.utils.defaults import conn_name_attr, conn_type, default_conn_name
 from airflow.providers.yandex.utils.fields import get_field_from_extras
 from airflow.providers.yandex.utils.user_agent import provider_user_agent
+import logging
+log = logging.getLogger(__name__)
 
 
 class YandexCloudBaseHook(BaseHook):
@@ -49,10 +51,14 @@ class YandexCloudBaseHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to Yandex connection form."""
+        log.debug(">>> Entering get_connection_form_widgets()")
+        log.debug("get_connection_form_widgets(cls=%s): description → %s", cls, description)
+        log.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import PasswordField, StringField
 
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "service_account_json": PasswordField(
                 lazy_gettext("Service account auth JSON"),
@@ -96,10 +102,12 @@ class YandexCloudBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Yandex connection."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(
         self,
@@ -134,13 +142,19 @@ class YandexCloudBaseHook(BaseHook):
         self.client = self.sdk.client
 
     def _get_endpoint(self) -> dict[str, str]:
+        log.debug(">>> Entering _get_endpoint()")
         sdk_config = {}
+        log.debug("_get_endpoint(self=%s): sdk_config → %s", self, sdk_config)
         endpoint = self._get_field("endpoint")
+        log.debug("_get_endpoint(): endpoint → %s", endpoint)
+        log.info("_get_endpoint(self=%s): endpoint → %s", self, endpoint)
         if endpoint:
             sdk_config["endpoint"] = endpoint
+        log.debug("<<< Exiting _get_endpoint()")
         return sdk_config
 
     def _get_field(self, field_name: str, default: Any = None) -> Any:
+        log.debug(">>> Entering _get_field(field_name=%s,default=%s)", field_name, default)
         if not hasattr(self, "extras"):
             return default
         return get_field_from_extras(self.extras, field_name, default)

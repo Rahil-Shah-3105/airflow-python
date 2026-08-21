@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,6 +30,7 @@ import { useDocumentTitle } from "src/utils";
 import { Header } from "./Header";
 
 export const MappedTaskInstance = () => {
+logger.debug('>>> Entering MappedTaskInstance()');
   const { dagId = "", runId = "", taskId = "" } = useParams();
   const { t: translate } = useTranslation("dag");
 
@@ -45,8 +47,10 @@ export const MappedTaskInstance = () => {
     states: dagRun ? [dagRun.state] : undefined,
   });
   const gridTISummaries = summariesByRunId.get(runId);
+logger.debug(`MappedTaskInstance(): gridTISummaries → ${gridTISummaries}`);
 
   const taskInstance = gridTISummaries?.task_instances.find((ti) => ti.task_id === taskId);
+logger.debug(`MappedTaskInstance(): taskInstance → ${taskInstance}`);
   let taskCount: number = 0;
 
   Object.entries(taskInstance?.child_states ?? {}).forEach(([, count]) => {
@@ -58,6 +62,7 @@ export const MappedTaskInstance = () => {
     { icon: <MdDetails />, label: translate("tabs.details"), value: "details" },
   ];
 
+logger.debug('<<< Exiting MappedTaskInstance()');
   return (
     <ReactFlowProvider>
       <DetailsLayout outletContext={taskInstance} tabs={tabs}>

@@ -44,31 +44,39 @@ try:
 except ImportError:
 
     def inject_parent_job_information_into_spark_properties(properties: dict, context: Context) -> dict:
+        log.debug(">>> Entering inject_parent_job_information_into_spark_properties(properties=%s,context=%s)", properties, context)
         log.warning(
             "Could not import `airflow.providers.openlineage.plugins.macros`."
             "Skipping the injection of OpenLineage parent job information into Spark properties."
         )
+        log.debug("<<< Exiting inject_parent_job_information_into_spark_properties(properties=%s,context=%s)", properties, context)
         return properties
 
     def inject_transport_information_into_spark_properties(properties: dict, context: Context) -> dict:
+        log.debug(">>> Entering inject_transport_information_into_spark_properties(properties=%s,context=%s)", properties, context)
         log.warning(
             "Could not import `airflow.providers.openlineage.plugins.listener`."
             "Skipping the injection of OpenLineage transport information into Spark properties."
         )
+        log.debug("<<< Exiting inject_transport_information_into_spark_properties(properties=%s,context=%s)", properties, context)
         return properties
 
     def inject_parent_job_information_into_glue_arguments(script_args: dict, context: Context) -> dict:
+        log.debug(">>> Entering inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
         log.warning(
             "Could not import `airflow.providers.openlineage.plugins.macros`."
             "Skipping the injection of OpenLineage parent job information into Glue job arguments."
         )
+        log.debug("<<< Exiting inject_parent_job_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
         return script_args
 
     def inject_transport_information_into_glue_arguments(script_args: dict, context: Context) -> dict:
+        log.debug(">>> Entering inject_transport_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
         log.warning(
             "Could not import `airflow.providers.openlineage.plugins.listener`."
             "Skipping the injection of OpenLineage transport information into Glue job arguments."
         )
+        log.debug("<<< Exiting inject_transport_information_into_glue_arguments(script_args=%s,context=%s)", script_args, context)
         return script_args
 
     def inject_parent_job_information_into_emr_serverless_properties(

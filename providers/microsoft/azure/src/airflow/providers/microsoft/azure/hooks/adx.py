@@ -41,6 +41,8 @@ from airflow.providers.microsoft.azure.utils import (
 
 if TYPE_CHECKING:
     from azure.kusto.data.response import KustoResponseDataSet
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerHook(BaseHook):
@@ -86,10 +88,12 @@ class AzureDataExplorerHook(BaseHook):
     @add_managed_identity_connection_widgets
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import PasswordField, StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "tenant": StringField(lazy_gettext("Tenant ID"), widget=BS3TextFieldWidget()),
             "auth_method": StringField(lazy_gettext("Authentication Method"), widget=BS3TextFieldWidget()),
@@ -104,6 +108,7 @@ class AzureDataExplorerHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {
@@ -119,25 +124,39 @@ class AzureDataExplorerHook(BaseHook):
                 "thumbprint": "Used with AAD_APP_CERT",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_data_explorer_conn_id: str = default_conn_name) -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_data_explorer_conn_id=%s)", azure_data_explorer_conn_id)
+        logger.debug("<<< Exiting __init__(azure_data_explorer_conn_id=%s)", azure_data_explorer_conn_id)
         self.conn_id = azure_data_explorer_conn_id
+        logger.debug("__init__(self=%s,azure_data_explorer_conn_id=%s): self.conn_id → %s", self, azure_data_explorer_conn_id, self.conn_id)
 
     @cached_property
     def connection(self) -> KustoClient:
         """Return a KustoClient object (cached)."""
+        logger.debug(">>> Entering connection()")
+        logger.debug("<<< Exiting connection()")
         return self.get_conn()
 
     def get_conn(self) -> KustoClient:
         """Return a KustoClient object."""
+        logger.debug(">>> Entering get_conn()")
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): conn → %s", conn)
         extras = conn.extra_dejson
+        logger.debug("get_conn(self=%s): extras → %s", self, extras)
         cluster = conn.host
+        logger.debug("get_conn(self=%s): cluster → %s", self, cluster)
         if not cluster:
             raise AirflowException("Host connection option is required")
+            logger.debug("<<< Exiting get_conn()")
 
         def warn_if_collison(key, backcompat_key):
+            logger.debug(">>> Entering warn_if_collison(key=%s,backcompat_key=%s)", key, backcompat_key)
+            logger.debug("warn_if_collison(key=%s,backcompat_key=%s): stacklevel → %s", key, backcompat_key, stacklevel)
             if backcompat_key in extras:
                 warnings.warn(
                     f"Conflicting params `{key}` and `{backcompat_key}` found in extras for conn "
@@ -146,6 +165,7 @@ class AzureDataExplorerHook(BaseHook):
                     UserWarning,
                     stacklevel=2,
                 )
+                logger.debug("<<< Exiting warn_if_collison(key=%s,backcompat_key=%s)", key, backcompat_key)
 
         def get_required_param(name: str) -> str:
             """
@@ -155,13 +175,18 @@ class AzureDataExplorerHook(BaseHook):
 
             Prefers unprefixed field.
             """
+            logger.debug(">>> Entering get_required_param(name=%s)", name)
             backcompat_prefix = "extra__azure_data_explorer__"
+            logger.debug("get_required_param(name=%s): backcompat_prefix → %s", name, backcompat_prefix)
             backcompat_key = f"{backcompat_prefix}{name}"
+            logger.debug("get_required_param(name=%s): backcompat_key → %s", name, backcompat_key)
             value = extras.get(name)
+            logger.debug("get_required_param(name=%s): value → %s", name, value)
             if value:
                 warn_if_collison(name, backcompat_key)
             if not value:
                 raise AirflowException(f"Required connection parameter is missing: `{name}`")
+            logger.debug("<<< Exiting get_required_param(name=%s)", name)
             return value
 
         auth_method = get_required_param("auth_method")
@@ -218,11 +243,16 @@ class AzureDataExplorerHook(BaseHook):
            https://docs.microsoft.com/en-us/azure/kusto/api/netfx/request-properties#list-of-clientrequestproperties
         :return: dict
         """
+        logger.debug(">>> Entering run_query(query=%s,database=%s,options=%s)", database, options)
         properties = ClientRequestProperties()
+        logger.debug("run_query(self=%s,query=%s,database=%s,options=%s): properties → %s", self, database, options, properties)
+        logger.debug("run_query(query=%s,database=%s,options=%s): properties → %s", database, options, properties)
         if options:
             for k, v in options.items():
                 properties.set_option(k, v)
         try:
+            logger.debug("<<< Exiting run_query(query=%s,database=%s,options=%s)", database, options)
             return self.connection.execute(database, query, properties=properties)
         except KustoServiceError as error:
+            logger.error("Exception in run_query(query=%s,database=%s,options=%s): %s", database, options, str(error), exc_info=True)
             raise AirflowException(f"Error running Kusto query: {error}")

@@ -18,9 +18,14 @@ from __future__ import annotations
 
 from airflow.providers.elasticsearch.version_compat import AIRFLOW_V_3_3_PLUS
 from airflow.utils.log.json_formatter import JSONFormatter
+import logging
+logger = logging.getLogger(__name__)
+import airflow.logging_config as alc
 
 
+from airflow.utils.log.logging_mixin import ExternalLoggingMixin, LoggingMixin
 class ElasticsearchJSONFormatter(JSONFormatter):
+    from airflow.logging_config import _ActiveLoggingConfig, get_remote_task_log
     """Convert a log record to JSON with ISO 8601 date and time format."""
 
     default_time_format = "%Y-%m-%dT%H:%M:%S"
@@ -29,10 +34,12 @@ class ElasticsearchJSONFormatter(JSONFormatter):
 
     def formatTime(self, record, datefmt=None):
         """Return the creation time of the LogRecord in ISO 8601 date/time format in the local time zone."""
+        logger.debug(">>> Entering formatTime(record=%s,datefmt=%s)", record, datefmt)
         if AIRFLOW_V_3_3_PLUS:
             from airflow.sdk import timezone
 
             dt = timezone.from_timestamp(record.created, tz="local")
+            logger.debug("formatTime(record=%s,datefmt=%s): dt → %s", record, datefmt, dt)
         else:
             # TODO: Remove this fallback when the minimum Airflow version is 3.3.0
             from datetime import datetime
@@ -42,8 +49,10 @@ class ElasticsearchJSONFormatter(JSONFormatter):
             dt = datetime.fromtimestamp(record.created, tz=pendulum.local_timezone())
 
         s = dt.strftime(datefmt or self.default_time_format)
+        logger.debug("formatTime(record=%s,datefmt=%s): s → %s", record, datefmt, s)
         if self.default_msec_format:
             s = self.default_msec_format % (s, record.msecs)
         if self.default_tz_format:
             s += dt.strftime(self.default_tz_format)
+        logger.debug("<<< Exiting formatTime(record=%s,datefmt=%s)", record, datefmt)
         return s

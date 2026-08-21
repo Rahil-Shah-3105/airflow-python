@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -36,6 +37,7 @@ import (
 // AIRFLOW_VAR_<UPPER(key)> environment override short-circuits the comm
 // socket, matching the HTTP-backed sdk.client behaviour.
 func TestCoordinatorClientGetVariableEnvOverride(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientGetVariableEnvOverride(t=%v)", t)
 	t.Setenv("AIRFLOW_VAR_MY_KEY", "env_value")
 
 	// A nil reader would panic if the dispatcher ever read; an empty
@@ -48,11 +50,13 @@ func TestCoordinatorClientGetVariableEnvOverride(t *testing.T) {
 	val, err := client.GetVariable(context.Background(), "my_key")
 	require.NoError(t, err)
 	assert.Equal(t, "env_value", val)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientGetVariableEnvOverride(t=%v)", t)
 }
 
 // TestCoordinatorClientGetVariableNoEnvOverride verifies the supervisor
 // round trip still runs when no env override is set.
 func TestCoordinatorClientGetVariableNoEnvOverride(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientGetVariableNoEnvOverride(t=%v)", t)
 	responsePayload, err := encodeRequest(0, map[string]any{
 		"type":  "VariableResult",
 		"key":   "my_key",
@@ -71,6 +75,7 @@ func TestCoordinatorClientGetVariableNoEnvOverride(t *testing.T) {
 	val, err := client.GetVariable(context.Background(), "my_key")
 	require.NoError(t, err)
 	assert.Equal(t, "supervisor_value", val)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientGetVariableNoEnvOverride(t=%v)", t)
 }
 
 // TestCoordinatorClientErrorTranslation verifies that GetVariable,
@@ -78,6 +83,7 @@ func TestCoordinatorClientGetVariableNoEnvOverride(t *testing.T) {
 // codes into the SDK sentinel errors so call-site `errors.Is` checks behave
 // the same in coordinator and HTTP mode.
 func TestCoordinatorClientErrorTranslation(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientErrorTranslation(t=%v)", t)
 	tests := []struct {
 		name      string
 		errorCode string
@@ -137,11 +143,13 @@ func TestCoordinatorClientErrorTranslation(t *testing.T) {
 			)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientErrorTranslation(t=%v)", t)
 }
 
 // TestCoordinatorClientErrorPassThrough verifies that unrelated *ApiError
 // values (e.g. a generic API_SERVER_ERROR) are returned unchanged.
 func TestCoordinatorClientErrorPassThrough(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientErrorPassThrough(t=%v)", t)
 	responsePayload := encodeResponseFrame(t, 0, nil, map[string]any{
 		"type":   "ErrorResponse",
 		"error":  "API_SERVER_ERROR",
@@ -161,6 +169,7 @@ func TestCoordinatorClientErrorPassThrough(t *testing.T) {
 	var apiErr *ApiError
 	require.True(t, errors.As(err, &apiErr))
 	assert.Equal(t, "API_SERVER_ERROR", apiErr.Err)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientErrorPassThrough(t=%v)", t)
 }
 
 // TestCoordinatorClientGetConnectionPreservesEmptyCredentials verifies the
@@ -169,6 +178,7 @@ func TestCoordinatorClientErrorPassThrough(t *testing.T) {
 // empty credentials intentionally (e.g. a default-blank password) would
 // otherwise fall back to "no login set" URI behaviour.
 func TestCoordinatorClientGetConnectionPreservesEmptyCredentials(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientGetConnectionPreservesEmptyCredentials(t=%v)", t)
 	responsePayload := encodeResponseFrame(t, 0, map[string]any{
 		"type":     "ConnectionResult",
 		"conn_id":  "c",
@@ -188,12 +198,14 @@ func TestCoordinatorClientGetConnectionPreservesEmptyCredentials(t *testing.T) {
 	assert.Equal(t, "", *conn.Login)
 	require.NotNil(t, conn.Password, "explicit empty-string password must round-trip as &\"\"")
 	assert.Equal(t, "", *conn.Password)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientGetConnectionPreservesEmptyCredentials(t=%v)", t)
 }
 
 // TestCoordinatorClientGetConnectionAbsentCredentials verifies the
 // coordinator client leaves sdk.Connection's Login/Password as nil when the
 // supervisor omits or sends null for those fields.
 func TestCoordinatorClientGetConnectionAbsentCredentials(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientGetConnectionAbsentCredentials(t=%v)", t)
 	responsePayload := encodeResponseFrame(t, 0, map[string]any{
 		"type":    "ConnectionResult",
 		"conn_id": "c",
@@ -209,6 +221,7 @@ func TestCoordinatorClientGetConnectionAbsentCredentials(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, conn.Login, "absent login must remain nil")
 	assert.Nil(t, conn.Password, "absent password must remain nil")
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientGetConnectionAbsentCredentials(t=%v)", t)
 }
 
 // TestCoordinatorClientPushXComMapIndex verifies the SetXCom frame omits
@@ -216,6 +229,7 @@ func TestCoordinatorClientGetConnectionAbsentCredentials(t *testing.T) {
 // task is dynamically mapped. Sending the -1 sentinel on the wire would be
 // silently treated as a separate map element by the supervisor.
 func TestCoordinatorClientPushXComMapIndex(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientPushXComMapIndex(t=%v)", t)
 	mapped := -1
 	zero := 0
 	dynamic := 3
@@ -277,6 +291,7 @@ func TestCoordinatorClientPushXComMapIndex(t *testing.T) {
 			}
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientPushXComMapIndex(t=%v)", t)
 }
 
 // TestCoordinatorClientGetXComMapIndex verifies the GetXCom frame omits
@@ -284,6 +299,7 @@ func TestCoordinatorClientPushXComMapIndex(t *testing.T) {
 // including index 0: a plain deref into the nullable interface{} field would let
 // omitempty drop the 0 and the supervisor would resolve the unmapped XCom.
 func TestCoordinatorClientGetXComMapIndex(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorClientGetXComMapIndex(t=%v)", t)
 	zero := 0
 	dynamic := 5
 
@@ -332,6 +348,7 @@ func TestCoordinatorClientGetXComMapIndex(t *testing.T) {
 			assert.Equal(t, "GetXCom", sentMap["type"])
 			if tc.wantHasMapIndex {
 				require.Contains(t, sentMap, "map_index")
+				slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 				assert.EqualValues(t, tc.wantMapIndexVal, sentMap["map_index"])
 			} else {
 				assert.NotContains(t, sentMap, "map_index",
@@ -339,14 +356,17 @@ func TestCoordinatorClientGetXComMapIndex(t *testing.T) {
 			}
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorClientGetXComMapIndex(t=%v)", t)
 }
 
 // assertNoReadReader fails the test on any Read call.
 type assertNoReadReader struct{ t *testing.T }
 
 func (f assertNoReadReader) Read(p []byte) (int, error) {
+	logritelog.Default().Printf(">>> Entering Read(p=%v)", p)
 	f.t.Helper()
 	f.t.Fatalf("unexpected Read on comm socket: env override should have short-circuited")
+	logritelog.Default().Printf("<<< Exiting Read(p=%v)", p)
 	return 0, nil
 }
 
@@ -354,7 +374,9 @@ func (f assertNoReadReader) Read(p []byte) (int, error) {
 type assertNoWriteWriter struct{ t *testing.T }
 
 func (f assertNoWriteWriter) Write(p []byte) (int, error) {
+	logritelog.Default().Printf(">>> Entering Write(p=%v)", p)
 	f.t.Helper()
 	f.t.Fatalf("unexpected Write on comm socket: env override should have short-circuited")
+	logritelog.Default().Printf("<<< Exiting Write(p=%v)", p)
 	return 0, nil
 }

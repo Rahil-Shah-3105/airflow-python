@@ -18,12 +18,15 @@
  */
 import { Box, VStack, Badge } from "@chakra-ui/react";
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 import { TbLogicAnd } from "react-icons/tb";
 
 export const AndGateNode = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering AndGateNode(children=${children})`);
   const { t: translate } = useTranslation("common");
 
+logger.debug(`<<< Exiting AndGateNode(children=${children})`);
   return (
     <Box
       bg="bg.subtle"

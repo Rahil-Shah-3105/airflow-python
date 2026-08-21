@@ -33,6 +33,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a3c7f2b18d4e"
@@ -44,6 +46,8 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Create team table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     op.create_table(
         "team",
         sa.Column("id", sa.Uuid(), nullable=False),
@@ -51,8 +55,10 @@ def upgrade():
         sa.PrimaryKeyConstraint("id", name=op.f("team_pkey")),
         sa.UniqueConstraint("name", name="team_name_uq"),
     )
+    autoapi_log.info("upgrade()=: database operation took %s ms", int((time.time() - __log_start) * 1000))
 
     """Create Dag bundle <-> team association table."""
+    autoapi_log.debug("upgrade(): columns → %s", columns)
     op.create_table(
         "dag_bundle_team",
         sa.Column("dag_bundle_name", StringID(), nullable=False),
@@ -76,8 +82,10 @@ def upgrade():
         sa.Index("idx_dag_bundle_team_team_id", "team_id", unique=False),
     )
 
+    autoapi_log.debug("upgrade(): name → %s", name)
     """Update `connection` table to add `team_id` column"""
     with op.batch_alter_table("connection") as batch_op:
+        autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
         batch_op.add_column(sa.Column("team_id", sa.Uuid(), nullable=True))
         batch_op.create_foreign_key(batch_op.f("connection_team_id_fkey"), "team", ["team_id"], ["id"])
     """Update `variable` table to add `team_id` column"""
@@ -87,11 +95,16 @@ def upgrade():
     """Update `slot_pool` table to add `team_id` column"""
     with op.batch_alter_table("slot_pool") as batch_op:
         batch_op.add_column(sa.Column("team_id", sa.Uuid(), nullable=True))
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
         batch_op.create_foreign_key(batch_op.f("slot_pool_team_id_fkey"), "team", ["team_id"], ["id"])
 
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("connection") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("connection_team_id_fkey"), type_="foreignkey")
         batch_op.drop_column("team_id")
     with op.batch_alter_table("variable") as batch_op:
@@ -101,4 +114,5 @@ def downgrade():
         batch_op.drop_constraint(batch_op.f("slot_pool_team_id_fkey"), type_="foreignkey")
         batch_op.drop_column("team_id")
     op.drop_table("dag_bundle_team")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("team")

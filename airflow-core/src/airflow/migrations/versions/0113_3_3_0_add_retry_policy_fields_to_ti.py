@@ -39,6 +39,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "b8f3e4a1d2c9"
 down_revision = "fde9ed84d07b"
@@ -49,15 +51,21 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add retry policy fields to task_instance and task_instance_history."""
+    autoapi_log.debug(">>> Entering upgrade()")
     for table in ("task_instance", "task_instance_history"):
         with op.batch_alter_table(table, schema=None) as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.add_column(sa.Column("retry_delay_override", sa.Float, nullable=True))
             batch_op.add_column(sa.Column("retry_reason", sa.String(500), nullable=True))
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove retry policy fields from task_instance and task_instance_history."""
+    autoapi_log.debug(">>> Entering downgrade()")
     for table in ("task_instance", "task_instance_history"):
         with op.batch_alter_table(table, schema=None) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.drop_column("retry_reason")
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_column("retry_delay_override")

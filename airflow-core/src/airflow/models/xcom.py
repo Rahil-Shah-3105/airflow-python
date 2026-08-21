@@ -380,13 +380,18 @@ class XComModel(TaskInstanceDependencies):
         :param result: The XCom database row or object containing a ``value`` attribute.
         :return: The deserialized Python object.
         """
+        log.debug(">>> Entering deserialize_value(result=%s)", result)
+        log.debug("deserialize_value(result=%s): original_value → %s", result, original_value)
+        log.debug("deserialize_value(result=%s): serialized_value → %s", result, serialized_value)
         if result.value is None:
             return None
 
         try:
             return json.loads(result.value, cls=XComDecoder)
         except (ValueError, TypeError):
+            log.error("Exception in deserialize_value(result=%s)", result, exc_info=True)
             # Already deserialized (e.g., set via Task Execution API)
+            log.debug("<<< Exiting deserialize_value(result=%s)", result)
             return result.value
 
 
@@ -399,10 +404,14 @@ class LazyXComSelectSequence(LazySelectSequence[Any]):
 
     @staticmethod
     def _rebuild_select(stmt: TextClause) -> Select[tuple[Any]]:
+        log.debug(">>> Entering _rebuild_select(stmt=%s)", stmt)
+        log.debug("<<< Exiting _rebuild_select(stmt=%s)", stmt)
         return cast("Select[tuple[Any]]", select(XComModel.value).from_statement(stmt))
 
     @staticmethod
     def _process_row(row: Row) -> Any:
+        log.debug(">>> Entering _process_row(row=%s)", row)
+        log.debug("<<< Exiting _process_row(row=%s)", row)
         return XComModel.deserialize_value(row)
 
 
@@ -414,6 +423,7 @@ __compat_imports = {
 
 
 def __getattr__(name: str):
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     import importlib
     import warnings
 
@@ -421,7 +431,10 @@ def __getattr__(name: str):
 
     try:
         modpath = __compat_imports[name]
+        log.debug("__getattr__(name=%s): modpath → %s", name, modpath)
     except KeyError:
+        log.error("Exception in __getattr__(name=%s)", name, exc_info=True)
+        log.debug("__getattr__(name=%s): stacklevel → %s", name, stacklevel)
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
 
     warnings.warn(
@@ -432,6 +445,9 @@ def __getattr__(name: str):
     )
 
     mod = importlib.import_module(modpath)
+    log.debug("__getattr__(name=%s): mod → %s", name, mod)
     value = getattr(mod, name)
+    log.debug("__getattr__(name=%s): value → %s", name, value)
     globals()[name] = value
+    log.debug("<<< Exiting __getattr__(name=%s)", name)
     return value

@@ -32,6 +32,8 @@ from alembic import op
 
 import airflow
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "22ed7efa9da2"
@@ -43,6 +45,8 @@ airflow_version = "2.10.0"
 
 def upgrade():
     """Add dag_schedule_dataset_alias_reference table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): name → %s", name)
     op.create_table(
         "dag_schedule_dataset_alias_reference",
         sa.Column("alias_id", sa.Integer(), primary_key=True, nullable=False),
@@ -63,14 +67,20 @@ def upgrade():
         ),
         sa.PrimaryKeyConstraint("alias_id", "dag_id", name="dsdar_pkey"),
     )
+    autoapi_log.debug("upgrade(): columns → %s", columns)
     op.create_index(
         "idx_dag_schedule_dataset_alias_reference_dag_id",
         "dag_schedule_dataset_alias_reference",
         ["dag_id"],
         unique=False,
     )
+    autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
 
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
     """Drop dag_schedule_dataset_alias_reference table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_schedule_dataset_alias_reference")

@@ -24,6 +24,7 @@ import ReactMarkdown from "src/components/ReactMarkdown";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { FieldSelector } from "./FieldSelector";
 import { isRequired } from "./isParamRequired";
 
@@ -42,6 +43,7 @@ export const FieldRow = ({
   const [isValid, setIsValid] = useState(!(isRequired(param) && param.value === null));
 
   const onUpdate = (value?: string, _error?: unknown) => {
+	logger.debug(`>>> Entering onUpdate(value=${value},_error=${_error})`);
     if (Boolean(_error)) {
       setIsValid(false);
       setError(_error);
@@ -54,6 +56,7 @@ export const FieldRow = ({
       setIsValid(true);
       setError(undefined);
       rowOnUpdate();
+	logger.debug(`<<< Exiting onUpdate(value=${value},_error=${_error})`);
     }
   };
 

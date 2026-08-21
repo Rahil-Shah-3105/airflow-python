@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,6 +29,7 @@ import { useDocumentTitle } from "src/utils";
 import { PluginImportErrors } from "./Dashboard/Stats/PluginImportErrors";
 
 export const Plugins = () => {
+logger.debug('>>> Entering Plugins()');
   const { t: translate } = useTranslation(["admin", "common"]);
 
   useDocumentTitle(translate("common:admin.Plugins"));
@@ -52,6 +54,7 @@ export const Plugins = () => {
     },
   ];
 
+logger.debug('<<< Exiting Plugins()');
   return (
     <Box p={2}>
       <HStack>

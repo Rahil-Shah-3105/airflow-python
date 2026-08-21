@@ -53,9 +53,13 @@ class BaseCallbackRequest(BaseModel):
 
     @classmethod
     def from_json(cls, data: str | bytes | bytearray) -> Self:
+        log.debug(">>> Entering from_json(data=%s)", data)
+        log.debug("<<< Exiting from_json(data=%s)", data)
         return cls.model_validate_json(data)
 
     def to_json(self, **kwargs) -> str:
+        log.debug(">>> Entering to_json()")
+        log.debug("<<< Exiting to_json()")
         return self.model_dump_json(**kwargs)
 
 
@@ -78,7 +82,9 @@ class TaskCallbackRequest(BaseCallbackRequest):
     @property
     def is_failure_callback(self) -> bool:
         """Returns True if the callback is a failure callback."""
+        log.debug(">>> Entering is_failure_callback()")
         if self.task_callback_type is None:
+            log.debug("<<< Exiting is_failure_callback()")
             return True
         return self.task_callback_type in {
             TaskInstanceState.FAILED,
@@ -108,6 +114,7 @@ class DagRunContext(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def _sanitize_consumed_asset_events(cls, values: Mapping[str, Any]) -> Mapping[str, Any]:
+        log.debug(">>> Entering _sanitize_consumed_asset_events(values=%s)", values)
         if (dag_run := values.get("dag_run")) is None:
             return values
 
@@ -116,12 +123,14 @@ class DagRunContext(BaseModel):
         try:
             sa_inspect(dag_run)
         except NoInspectionAvailable:
+            log.error("Exception in _sanitize_consumed_asset_events(values=%s)", values, exc_info=True)
             return values
 
         # Relationship access may raise DetachedInstanceError; on that path, reload DagRun
         # from the DB to avoid crashing the scheduler.
         try:
             events = dag_run.consumed_asset_events
+            log.debug("_sanitize_consumed_asset_events(cls=%s,values=%s): events → %s", cls, values, events)
             set_committed_value(
                 dag_run,
                 "consumed_asset_events",
@@ -141,6 +150,7 @@ class DagRunContext(BaseModel):
 
             # Defensive guardrail: reload DagRun with eager-loaded relationships on
             # DetachedInstanceError to recover state without adding DB I/O to the hot path.
+            log.debug("_sanitize_consumed_asset_events(cls=%s,values=%s): dag_run_reloaded → %s", cls, values, dag_run_reloaded)
             with create_session() as session:
                 dag_run_reloaded = session.scalar(
                     select(DagRun)
@@ -154,12 +164,14 @@ class DagRunContext(BaseModel):
                 # DagRun exists; reload is expected to succeed.
                 dag_run_reloaded = cast("DagRun", dag_run_reloaded)
                 reloaded_events = dag_run_reloaded.consumed_asset_events
+                log.debug("_sanitize_consumed_asset_events(cls=%s,values=%s): reloaded_events → %s", cls, values, reloaded_events)
 
             # Install DB-backed relationship state on the detached instance.
             set_committed_value(
                 dag_run, "consumed_asset_events", list(reloaded_events) if reloaded_events is not None else []
             )
 
+        log.debug("<<< Exiting _sanitize_consumed_asset_events(values=%s)", values)
         return values
 
 

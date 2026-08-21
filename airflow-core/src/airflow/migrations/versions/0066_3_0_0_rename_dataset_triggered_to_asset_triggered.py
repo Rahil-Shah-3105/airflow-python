@@ -28,6 +28,8 @@ Create Date: 2025-04-05 11:15:24.526167
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0e9519b56710"
@@ -39,9 +41,16 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply rename run_type from 'dataset_triggered' to 'asset_triggered' in dag_run table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    import time; __log_start = time.time()
     op.execute("update dag_run set run_type = 'asset_triggered' where run_type = 'dataset_triggered'")  # noqa: MIG003 -- column rename data migration
+    autoapi_log.debug("<<< Exiting upgrade()")
+    autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
 
 
 def downgrade():
     """Unapply rename run_type from 'asset_triggered' to 'dataset_triggered' in dag_run table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    import time; __log_start = time.time()
     op.execute("update dag_run set run_type = 'dataset_triggered' where run_type = 'asset_triggered'")  # noqa: MIG003 -- column rename data migration
+    autoapi_log.info("downgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))

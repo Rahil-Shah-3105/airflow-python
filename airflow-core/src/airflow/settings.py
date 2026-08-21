@@ -130,15 +130,19 @@ AsyncSession: Callable[..., SAAsyncSession] | None = None
 
 def get_engine():
     """Get the configured engine, raising an error if not configured."""
+    log.debug(">>> Entering get_engine()")
     if engine is None:
         raise RuntimeError("Engine not configured. Call configure_orm() first.")
+    log.debug("<<< Exiting get_engine()")
     return engine
 
 
 def get_session():
     """Get the configured Session, raising an error if not configured."""
+    log.debug(">>> Entering get_session()")
     if Session is None:
         raise RuntimeError("Session not configured. Call configure_orm() first.")
+    log.debug("<<< Exiting get_session()")
     return Session
 
 
@@ -161,24 +165,31 @@ DASHBOARD_UIALERTS: list[UIAlert] = []
 
 @cache
 def _get_rich_console(file):
+    log.debug(">>> Entering _get_rich_console(file=%s)", file)
     # Delay imports until we need it
     import rich.console
 
+    log.debug("<<< Exiting _get_rich_console(file=%s)", file)
     return rich.console.Console(file=file)
 
 
 def custom_show_warning(message, category, filename, lineno, file=None, line=None):
     """Print rich and visible warnings."""
+    log.debug(">>> Entering custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s)", message, category, filename, lineno, file, line)
     # Delay imports until we need it
     import re
 
     from rich.markup import escape
 
     re_escape_regex = re.compile(r"(\\*)(\[[a-z#/@][^[]*?])").sub
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): re_escape_regex → %s", message, category, filename, lineno, file, line, re_escape_regex)
     msg = f"[bold]{line}" if line else f"[bold][yellow]{filename}:{lineno}"
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): msg → %s", message, category, filename, lineno, file, line, msg)
     msg += f" {category.__name__}[/bold]: {escape(str(message), _escape=re_escape_regex)}[/yellow]"
     write_console = _get_rich_console(file or sys.stderr)
+    log.debug("custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s): write_console → %s", message, category, filename, lineno, file, line, write_console)
     write_console.print(msg, soft_wrap=True)
+    log.debug("<<< Exiting custom_show_warning(message=%s,category=%s,filename=%s,lineno=%s,file=%s,line=%s)", message, category, filename, lineno, file, line)
 
 
 def replace_showwarning(replacement):
@@ -189,8 +200,12 @@ def replace_showwarning(replacement):
     avoid lazy-loading issues. If a warning is emitted after Python cleaned up
     the import system, we would no longer be able to import ``rich``.
     """
+    log.debug(">>> Entering replace_showwarning(replacement=%s)", replacement)
     original = warnings.showwarning
+    log.debug("replace_showwarning(replacement=%s): original → %s", replacement, original)
     warnings.showwarning = replacement
+    log.debug("replace_showwarning(replacement=%s): warnings.showwarning → %s", replacement, warnings.showwarning)
+    log.debug("<<< Exiting replace_showwarning(replacement=%s)", replacement)
     return original
 
 
@@ -199,14 +214,20 @@ atexit.register(partial(replace_showwarning, original_show_warning))
 
 
 def task_policy(task):
+    log.debug(">>> Entering task_policy(task=%s)", task)
+    log.debug("<<< Exiting task_policy(task=%s)", task)
     return get_policy_plugin_manager().hook.task_policy(task=task)
 
 
 def dag_policy(dag):
+    log.debug(">>> Entering dag_policy(dag=%s)", dag)
+    log.debug("<<< Exiting dag_policy(dag=%s)", dag)
     return get_policy_plugin_manager().hook.dag_policy(dag=dag)
 
 
 def task_instance_mutation_hook(task_instance: TaskInstance, dag_run: DagRun | None = None):
+    log.debug(">>> Entering task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
+    log.debug("<<< Exiting task_instance_mutation_hook(task_instance=%s,dag_run=%s)", task_instance, dag_run)
     return get_policy_plugin_manager().hook.task_instance_mutation_hook(
         task_instance=task_instance, dag_run=dag_run
     )
@@ -216,31 +237,44 @@ task_instance_mutation_hook.is_noop = True  # type: ignore
 
 
 def pod_mutation_hook(pod):
+    log.debug(">>> Entering pod_mutation_hook(pod=%s)", pod)
+    log.debug("<<< Exiting pod_mutation_hook(pod=%s)", pod)
     return get_policy_plugin_manager().hook.pod_mutation_hook(pod=pod)
 
 
 def get_airflow_context_vars(context):
+    log.debug(">>> Entering get_airflow_context_vars(context=%s)", context)
+    log.debug("<<< Exiting get_airflow_context_vars(context=%s)", context)
     return get_policy_plugin_manager().hook.get_airflow_context_vars(context=context)
 
 
 def get_dagbag_import_timeout(dag_file_path: str):
+    log.debug(">>> Entering get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
+    log.debug("<<< Exiting get_dagbag_import_timeout(dag_file_path=%s)", dag_file_path)
     return get_policy_plugin_manager().hook.get_dagbag_import_timeout(dag_file_path=dag_file_path)
 
 
 @cache
 def get_policy_plugin_manager() -> pluggy.PluginManager:
+    log.debug(">>> Entering get_policy_plugin_manager()")
     plugin_mgr = pluggy.PluginManager(policies.local_settings_hookspec.project_name)
+    log.debug("get_policy_plugin_manager(): plugin_mgr → %s", plugin_mgr)
     plugin_mgr.add_hookspecs(policies)
     plugin_mgr.register(policies.DefaultPolicy)
+    log.debug("<<< Exiting get_policy_plugin_manager()")
     return plugin_mgr
 
 
 def load_policy_plugins(pm: pluggy.PluginManager):
+    log.debug(">>> Entering load_policy_plugins(pm=%s)", pm)
     # We can't log duration etc  here, as logging hasn't yet been configured!
     pm.load_setuptools_entrypoints("airflow.policy")
+    log.debug("<<< Exiting load_policy_plugins(pm=%s)", pm)
 
 
 def _get_async_conn_uri_from_sync(sync_uri):
+    log.debug(">>> Entering _get_async_conn_uri_from_sync(sync_uri=%s)", sync_uri)
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): AIO_LIBS_MAPPING → %s", sync_uri, AIO_LIBS_MAPPING)
     # Mapping of backend to async driver:
     AIO_LIBS_MAPPING = {
         "sqlite": "aiosqlite",
@@ -250,28 +284,37 @@ def _get_async_conn_uri_from_sync(sync_uri):
 
     scheme, rest = sync_uri.split(":", maxsplit=1)
     scheme = scheme.split("+", maxsplit=1)[0]
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): scheme → %s", sync_uri, scheme)
     aiolib = AIO_LIBS_MAPPING.get(scheme)
+    log.debug("_get_async_conn_uri_from_sync(sync_uri=%s): aiolib → %s", sync_uri, aiolib)
     if aiolib:
         return f"{scheme}+{aiolib}:{rest}"
+    log.debug("<<< Exiting _get_async_conn_uri_from_sync(sync_uri=%s)", sync_uri)
     return sync_uri
 
 
 def configure_vars():
     """Configure Global Variables from airflow.cfg."""
+    log.debug(">>> Entering configure_vars()")
     global SQL_ALCHEMY_CONN
     global SQL_ALCHEMY_CONN_ASYNC
     global DAGS_FOLDER
     global PLUGINS_FOLDER
+    log.debug("<<< Exiting configure_vars()")
 
     SQL_ALCHEMY_CONN = conf.get("database", "sql_alchemy_conn")
+    log.debug("configure_vars(): SQL_ALCHEMY_CONN → %s", SQL_ALCHEMY_CONN)
     if conf.has_option("database", "sql_alchemy_conn_async"):
         SQL_ALCHEMY_CONN_ASYNC = conf.get("database", "sql_alchemy_conn_async")
+        log.debug("configure_vars(): SQL_ALCHEMY_CONN_ASYNC → %s", SQL_ALCHEMY_CONN_ASYNC)
     else:
         SQL_ALCHEMY_CONN_ASYNC = _get_async_conn_uri_from_sync(sync_uri=SQL_ALCHEMY_CONN)
 
     DAGS_FOLDER = os.path.expanduser(conf.get("core", "DAGS_FOLDER"))
+    log.debug("configure_vars(): DAGS_FOLDER → %s", DAGS_FOLDER)
 
     PLUGINS_FOLDER = conf.get("core", "plugins_folder", fallback=os.path.join(AIRFLOW_HOME, "plugins"))
+    log.debug("configure_vars(): PLUGINS_FOLDER → %s", PLUGINS_FOLDER)
 
 
 def _run_openlineage_runtime_check():

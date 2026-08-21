@@ -21,6 +21,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PoolResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Wrapper } from "src/utils/Wrapper";
 
 import { PoolSummary } from "./PoolSummary";
@@ -78,6 +79,7 @@ const createPool = (pool: Partial<PoolResponse>): PoolResponse => ({
 });
 
 const renderPoolSummary = (pools: Array<PoolResponse>) => {
+logger.debug(`>>> Entering renderPoolSummary(pools=${pools})`);
   mocks.useAuthLinksServiceGetAuthMenus.mockReturnValue({
     data: { authorized_menu_items: ["Pools"] },
   });
@@ -87,6 +89,7 @@ const renderPoolSummary = (pools: Array<PoolResponse>) => {
     isLoading: false,
   });
 
+logger.debug(`<<< Exiting renderPoolSummary(pools=${pools})`);
   return render(<PoolSummary />, { wrapper: Wrapper });
 };
 

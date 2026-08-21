@@ -26,6 +26,8 @@ from airflow.utils.state import DagRunState, State, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaDagRunCompletedTrigger(AwsBaseWaiterTrigger):
@@ -98,6 +100,10 @@ class MwaaDagRunCompletedTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): region_name → %s", self, region_name)
+        log.debug("hook(self=%s): aws_conn_id → %s", self, aws_conn_id)
+        log.debug("<<< Exiting hook()")
         return MwaaHook(
             aws_conn_id=self.aws_conn_id,
             region_name=self.region_name,

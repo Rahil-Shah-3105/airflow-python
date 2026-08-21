@@ -35,6 +35,8 @@ from pathlib import Path
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, insert_documentation
+import logging
+logger = logging.getLogger(__name__)
 
 CONTRIBUTING_DOCS_ROOT = AIRFLOW_ROOT_PATH / "contributing-docs"
 AGENTS_MD_PATH = AIRFLOW_ROOT_PATH / "AGENTS.md"
@@ -51,22 +53,32 @@ class CommandBlock:
 
 def _dedent_rst_comment_body(raw: str) -> str:
     """Remove the 3-space RST comment indentation from each line."""
+    logger.debug(">>> Entering _dedent_rst_comment_body(raw=%s)", raw)
     lines = raw.splitlines()
+    logger.debug("_dedent_rst_comment_body(raw=%s): lines → %s", raw, lines)
+    logger.debug("<<< Exiting _dedent_rst_comment_body(raw=%s)", raw)
     return "\n".join(line[3:] if line.startswith("   ") else line for line in lines).strip()
 
 
 def _parse_blocks_from_rst(rst_path: Path) -> list[CommandBlock]:
     """Extract all AGENT-SKILL command blocks from a single RST file."""
+    logger.debug(">>> Entering _parse_blocks_from_rst(rst_path=%s)", rst_path)
     text = rst_path.read_text()
+    logger.debug("_parse_blocks_from_rst(rst_path=%s): text → %s", rst_path, text)
     blocks: list[CommandBlock] = []
     for match in BLOCK_RE.finditer(text):
         block = yaml.safe_load(_dedent_rst_comment_body(match.group(1)))
+        logger.debug("_parse_blocks_from_rst(rst_path=%s): block → %s", rst_path, block)
         if not isinstance(block, dict) or block.get("type") != "agents-md-commands":
             continue
         order = int(block.get("order", 100))
+        logger.debug("_parse_blocks_from_rst(rst_path=%s): order → %s", rst_path, order)
         raw_lines = block.get("lines", [])
+        logger.debug("_parse_blocks_from_rst(rst_path=%s): raw_lines → %s", rst_path, raw_lines)
         lines = tuple(str(line).rstrip() for line in raw_lines)
+        logger.debug("_parse_blocks_from_rst(rst_path=%s): lines → %s", rst_path, lines)
         blocks.append(CommandBlock(order=order, lines=lines))
+    logger.debug("<<< Exiting _parse_blocks_from_rst(rst_path=%s)", rst_path)
     return blocks
 
 
@@ -83,17 +95,23 @@ def collect_blocks(
 
 def render_lines(blocks: list[CommandBlock]) -> list[str]:
     """Flatten all blocks into a list of lines for insert_documentation()."""
+    logger.debug(">>> Entering render_lines(blocks=%s)", blocks)
     result: list[str] = []
     for block in blocks:
         for line in block.lines:
             result.append(line + "\n")
+    logger.debug("<<< Exiting render_lines(blocks=%s)", blocks)
     return result
 
 
 def main() -> int:
+    logger.debug(">>> Entering main()")
     blocks = collect_blocks()
+    logger.debug("main(): blocks → %s", blocks)
     if not blocks:
         console.print("[red]No AGENT-SKILL blocks found in contributing docs.[/red]")
+        logger.debug("main(): content → %s", content)
+        logger.debug("main(): file_path → %s", file_path)
         return 1
     content = render_lines(blocks)
     insert_documentation(
@@ -103,6 +121,7 @@ def main() -> int:
         footer=AGENTS_MD_END,
         extra_information="AGENTS.md commands from contributing docs",
     )
+    logger.debug("<<< Exiting main()")
     return 0
 
 

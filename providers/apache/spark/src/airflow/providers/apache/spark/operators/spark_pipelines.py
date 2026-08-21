@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesOperator(BaseOperator):
@@ -115,7 +117,9 @@ class SparkPipelinesOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Execute the SparkPipelinesHook to run the specified pipeline command."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.conf = self.conf or {}
+        logger.debug("execute(self=%s,context=%s): self.conf → %s", self, context, self.conf)
         if self._openlineage_inject_parent_job_info:
             self.log.debug("Injecting OpenLineage parent job information into Spark properties.")
             self.conf = inject_parent_job_information_into_spark_properties(self.conf, context)
@@ -124,12 +128,16 @@ class SparkPipelinesOperator(BaseOperator):
             self.conf = inject_transport_information_into_spark_properties(self.conf, context)
 
         self.hook.submit_pipeline()
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         self.hook.on_kill()
+        logger.debug("<<< Exiting on_kill()")
 
     @cached_property
     def hook(self) -> SparkPipelinesHook:
+        logger.debug(">>> Entering hook()")
         return SparkPipelinesHook(
             pipeline_spec=self.pipeline_spec,
             pipeline_command=self.pipeline_command,

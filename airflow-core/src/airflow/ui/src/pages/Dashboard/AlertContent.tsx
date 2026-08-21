@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import type { UIAlert } from "openapi/requests/types.gen";
 import ReactMarkdown from "src/components/ReactMarkdown";
+const logger = console;
 import { Alert } from "src/components/ui";
 
 // Clamp by height rather than `-webkit-line-clamp`: alert text is rendered as markdown
@@ -34,14 +35,18 @@ const MAX_VISIBLE_HEIGHT = 120;
 const FADE_MASK = "linear-gradient(to bottom, black calc(100% - 1.5rem), transparent)";
 
 export const AlertContent = ({ alert }: { readonly alert: UIAlert }) => {
+logger.debug(`>>> Entering AlertContent(alert=${alert})`);
   const { t: translate } = useTranslation("dashboard");
   const [isExpanded, setIsExpanded] = useState(false);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
+logger.debug(`AlertContent(alert=${alert}): contentRef → ${contentRef}`);
   const isExpandedRef = useRef(isExpanded);
+logger.debug(`AlertContent: isExpandedRef → ${isExpandedRef}`);
 
   // Sync before effects run so the ResizeObserver sees the current value.
   isExpandedRef.current = isExpanded;
+logger.debug(`AlertContent(alert=${alert}): isExpandedRef.current → ${isExpandedRef.current}`);
 
   useLayoutEffect(() => {
     const element = contentRef.current;
@@ -51,8 +56,10 @@ export const AlertContent = ({ alert }: { readonly alert: UIAlert }) => {
     }
 
     const checkOverflow = () => {
+	logger.debug('>>> Entering checkOverflow()');
       if (!isExpandedRef.current) {
         setIsOverflowing(element.scrollHeight > MAX_VISIBLE_HEIGHT);
+		logger.debug('<<< Exiting checkOverflow()');
       }
     };
 
@@ -61,6 +68,7 @@ export const AlertContent = ({ alert }: { readonly alert: UIAlert }) => {
     observer.observe(element);
     checkOverflow();
 
+logger.debug(`<<< Exiting AlertContent(alert=${alert})`);
     return () => observer.disconnect();
   }, []);
 

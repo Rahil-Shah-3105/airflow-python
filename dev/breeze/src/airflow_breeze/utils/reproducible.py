@@ -44,35 +44,49 @@ from pathlib import Path
 
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, OUT_PATH, REPRODUCIBLE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_source_date_epoch(path: Path):
+    logger.debug(">>> Entering get_source_date_epoch(path=%s)", path)
     import yaml
 
     reproducible_build_yaml = path / "reproducible_build.yaml"
     reproducible_build_dict = yaml.safe_load(reproducible_build_yaml.read_text())
+    logger.debug("get_source_date_epoch(path=%s): reproducible_build_yaml → %s", path, reproducible_build_yaml)
+    logger.debug("get_source_date_epoch(path=%s): reproducible_build_dict → %s", path, reproducible_build_dict)
+    logger.debug("get_source_date_epoch(path=%s): source_date_epoch → %s", path, source_date_epoch)
     source_date_epoch: int = reproducible_build_dict["source-date-epoch"]
+    logger.debug("<<< Exiting get_source_date_epoch(path=%s)", path)
     return source_date_epoch
 
 
 @contextlib.contextmanager
 def cd(new_path: Path):
     """Context manager for changing the current working directory"""
+    logger.debug(">>> Entering cd(new_path=%s)", new_path)
     previous_path = os.getcwd()
+    logger.debug("cd(new_path=%s): previous_path → %s", new_path, previous_path)
     try:
         os.chdir(new_path.as_posix())
         yield
     finally:
         os.chdir(previous_path)
+        logger.debug("<<< Exiting cd(new_path=%s)", new_path)
 
 
 @contextlib.contextmanager
 def setlocale(name: str):
     """Context manager for changing the current locale"""
+    logger.debug(">>> Entering setlocale(name=%s)", name)
+    logger.debug("setlocale(name=%s): locale → %s", name, locale)
     saved_locale = locale.setlocale(locale.LC_ALL)
+    logger.debug("setlocale(name=%s): saved_locale → %s", name, saved_locale)
     try:
         yield locale.setlocale(locale.LC_ALL, name)
     finally:
+        logger.debug("<<< Exiting setlocale(name=%s)", name)
         locale.setlocale(locale.LC_ALL, saved_locale)
 
 
@@ -85,9 +99,14 @@ def repack_deterministically(
 
     def reset(tarinfo):
         """Helper to reset owner/group and modification time for tar entries"""
+        logger.debug(">>> Entering reset(tarinfo=%s)", tarinfo)
         tarinfo.uid = tarinfo.gid = 0
+        logger.debug("reset(tarinfo=%s): tarinfo.uid → %s", tarinfo, tarinfo.uid)
         tarinfo.uname = tarinfo.gname = "root"
+        logger.debug("reset(tarinfo=%s): tarinfo.uname → %s", tarinfo, tarinfo.uname)
         tarinfo.mtime = timestamp
+        logger.debug("reset(tarinfo=%s): tarinfo.mtime → %s", tarinfo, tarinfo.mtime)
+        logger.debug("<<< Exiting reset(tarinfo=%s)", tarinfo)
         return tarinfo
 
     OUT_PATH.mkdir(exist_ok=True)
@@ -150,10 +169,13 @@ def repack_deterministically(
 
 
 def main():
+    logger.debug(">>> Entering main()")
     parser = ArgumentParser()
+    logger.debug("main(): parser → %s", parser)
     parser.add_argument("-a", "--archive", help="archive to repack")
     parser.add_argument("-o", "--out", help="archive destination")
     parser.add_argument("-p", "--prepend", help="prepend path in the archive")
+    logger.debug("main(): help → %s", help)
     parser.add_argument(
         "-t",
         "--timestamp",
@@ -161,14 +183,20 @@ def main():
         type=int,
         default=get_source_date_epoch(AIRFLOW_ROOT_PATH / "airflow"),
     )
+    logger.debug("main(): type → %s", type)
+    logger.debug("main(): default → %s", default)
 
     args = parser.parse_args()
 
+    logger.debug("main(): args → %s", args)
     if not args.archive or not args.out:
         error = (
             "You should provide an archive to repack, and the target "
             f"archive file name, not {repr((args.archoive, args.out))}"
         )
+        logger.debug("main(): error → %s", error)
+        logger.debug("main(): source_archive → %s", source_archive)
+        logger.debug("main(): prepend_path → %s", prepend_path)
         raise ValueError(error)
 
     repack_deterministically(
@@ -178,6 +206,7 @@ def main():
         timestamp=args.timestamp,
     )
 
+    logger.debug("<<< Exiting main()")
 
 if __name__ == "__main__":
     main()

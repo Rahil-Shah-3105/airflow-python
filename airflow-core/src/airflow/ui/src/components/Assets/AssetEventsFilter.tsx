@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,8 +28,10 @@ const FILTER_KEYS: Array<FilterableSearchParamsKeys> = [
 ];
 
 export const AssetEventsFilter = () => {
+logger.debug('>>> Entering AssetEventsFilter()');
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(FILTER_KEYS);
 
+logger.debug('<<< Exiting AssetEventsFilter()');
   return (
     <FilterBar configs={filterConfigs} initialValues={initialValues} onFiltersChange={handleFiltersChange} />
   );

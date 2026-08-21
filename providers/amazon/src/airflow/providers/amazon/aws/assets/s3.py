@@ -27,23 +27,31 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import (
         Dataset as OpenLineageDataset,
     )
+    import logging
+log = logging.getLogger(__name__)
 
 
 def create_asset(*, bucket: str, key: str, extra=None) -> Asset:
+    log.debug(">>> Entering create_asset(bucket=%s,key=%s,extra=%s)", bucket, key, extra)
+    log.debug("<<< Exiting create_asset(bucket=%s,key=%s,extra=%s)", bucket, key, extra)
     return Asset(uri=f"s3://{bucket}/{key}", extra=extra)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
+    log.debug(">>> Entering sanitize_uri(uri=%s)", uri)
     if not uri.netloc:
         raise ValueError("URI format s3:// must contain a bucket name")
+    log.debug("<<< Exiting sanitize_uri(uri=%s)", uri)
     return uri
 
 
 def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDataset:
     """Translate Asset with valid AIP-60 uri to OpenLineage with assistance from the hook."""
+    log.debug(">>> Entering convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     from airflow.providers.common.compat.openlineage.facet import (
         Dataset as OpenLineageDataset,
     )
 
     bucket, key = S3Hook.parse_s3_url(asset.uri)
+    log.debug("<<< Exiting convert_asset_to_openlineage(asset=%s,lineage_context=%s)", asset, lineage_context)
     return OpenLineageDataset(namespace=f"s3://{bucket}", name=key if key else "/")

@@ -28,6 +28,8 @@ Create Date: 2026-01-22 16:25:42.164449
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "82dbd68e6171"
@@ -39,9 +41,12 @@ airflow_version = "3.1.8"
 
 def upgrade():
     """Add composite (ti_id, id DESC) index to task_reschedule."""
+    autoapi_log.debug(">>> Entering upgrade()")
     dialect_name = op.get_context().dialect.name
+    autoapi_log.debug("upgrade(): dialect_name → %s", dialect_name)
     if dialect_name == "mysql":
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.drop_constraint("task_reschedule_ti_fkey", type_="foreignkey")
         op.execute("CREATE INDEX idx_task_reschedule_ti_id_id_desc ON task_reschedule (ti_id, id DESC)")
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
@@ -51,6 +56,8 @@ def upgrade():
     elif dialect_name == "sqlite":
         op.execute("CREATE INDEX idx_task_reschedule_ti_id_id_desc ON task_reschedule (ti_id, id DESC)")
     else:
+        autoapi_log.debug("upgrade(): postgresql_ops → %s", postgresql_ops)
+        autoapi_log.debug("upgrade(): unique → %s", unique)
         # PostgreSQL
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
             batch_op.create_index(
@@ -59,13 +66,17 @@ def upgrade():
                 unique=False,
                 postgresql_ops={"id": "DESC"},
             )
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove composite index from task_reschedule."""
+    autoapi_log.debug(">>> Entering downgrade()")
     dialect_name = op.get_context().dialect.name
+    autoapi_log.debug("downgrade(): dialect_name → %s", dialect_name)
     if dialect_name == "mysql":
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.drop_constraint("task_reschedule_ti_fkey", type_="foreignkey")
             batch_op.drop_index("idx_task_reschedule_ti_id_id_desc")
             batch_op.create_foreign_key(
@@ -73,4 +84,5 @@ def downgrade():
             )
     else:
         with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
+            autoapi_log.debug("<<< Exiting downgrade()")
             batch_op.drop_index("idx_task_reschedule_ti_id_id_desc")

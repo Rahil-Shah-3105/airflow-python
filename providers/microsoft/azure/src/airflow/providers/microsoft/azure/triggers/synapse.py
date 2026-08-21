@@ -29,6 +29,8 @@ from airflow.providers.microsoft.azure.hooks.synapse import (
     AzureSynapsePipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureSynapsePipelineTrigger(BaseTrigger):
@@ -63,6 +65,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize trigger arguments and classpath."""
+        logger.debug(">>> Entering serialize()")
         return (
             f"{self.__class__.__module__}.{self.__class__.__name__}",
             {
@@ -73,6 +76,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
                 "check_interval": self.check_interval,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     def _build_trigger_event(self, pipeline_status: str) -> TriggerEvent | None:
         """
@@ -80,6 +84,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
 
         Returns None if the pipeline is still running.
         """
+        logger.debug(">>> Entering _build_trigger_event(pipeline_status=%s)", pipeline_status)
         if pipeline_status == AzureSynapsePipelineRunStatus.SUCCEEDED:
             return TriggerEvent(
                 {
@@ -98,24 +103,30 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
                 }
             )
 
+        logger.debug("<<< Exiting _build_trigger_event(pipeline_status=%s)", pipeline_status)
         return None
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Poll Synapse pipeline status until completion or timeout."""
+        logger.debug(">>> Entering run()")
+        logger.debug("run(self=%s): azure_synapse_conn_id → %s", self, azure_synapse_conn_id)
         async with AzureSynapsePipelineAsyncHook(
             azure_synapse_conn_id=self.azure_synapse_conn_id,
             azure_synapse_workspace_dev_endpoint=self.azure_synapse_workspace_dev_endpoint,
         ) as hook:
             try:
                 executed_after_token_refresh = True
+                logger.debug("run(self=%s): executed_after_token_refresh → %s", self, executed_after_token_refresh)
 
                 while time.time() < self.end_time:
                     try:
                         pipeline_status = await hook.get_pipeline_run_status(self.run_id)
+                        logger.debug("run(self=%s): pipeline_status → %s", self, pipeline_status)
 
                         executed_after_token_refresh = True
 
                         event = self._build_trigger_event(pipeline_status)
+                        logger.debug("run(self=%s): event → %s", self, event)
 
                         if event:
                             yield event
@@ -131,6 +142,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
                         await asyncio.sleep(self.check_interval)
 
                     except ServiceRequestError:
+                        logger.error("Exception in run(): %s", str(e), exc_info=True)
                         # Azure token may expire during long pipeline runs.
                         if not executed_after_token_refresh:
                             raise
@@ -152,6 +164,7 @@ class AzureSynapsePipelineTrigger(BaseTrigger):
 
                 if event:
                     yield event
+                    logger.debug("<<< Exiting run()")
                     return
 
                 try:

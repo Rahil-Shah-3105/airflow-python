@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.definitions.taskgroup import TaskGroup  # noqa: F401
     from airflow.sdk.types import Operator  # noqa: F401
+    log = structlog.get_logger(logger_name=__name__)
 
 
 KEY_REGEX = re.compile(r"^[\w.-]+$")
@@ -41,6 +42,7 @@ CAMELCASE_TO_SNAKE_CASE_REGEX = re.compile(r"(?!^)([A-Z]+)")
 
 def validate_key(k: str, max_length: int = 250):
     """Validate value used as a key."""
+    log.debug(">>> Entering validate_key(k=%s,max_length=%s)", k, max_length)
     if not isinstance(k, str):
         raise TypeError(f"The key has to be a string and is {type(k)}:{k}")
     if (length := len(k)) > max_length:
@@ -50,10 +52,12 @@ def validate_key(k: str, max_length: int = 250):
             f"The key {k!r} has to be made of alphanumeric characters, dashes, "
             f"dots, and underscores exclusively"
         )
+        log.debug("<<< Exiting validate_key(k=%s,max_length=%s)", k, max_length)
 
 
 def validate_group_key(k: str, max_length: int = 200):
     """Validate value used as a group key."""
+    log.debug(">>> Entering validate_group_key(k=%s,max_length=%s)", k, max_length)
     if not isinstance(k, str):
         raise TypeError(f"The key has to be a string and is {type(k)}:{k}")
     if (length := len(k)) > max_length:
@@ -62,6 +66,7 @@ def validate_group_key(k: str, max_length: int = 200):
         raise ValueError(
             f"The key {k!r} has to be made of alphanumeric characters, dashes, and underscores exclusively"
         )
+        log.debug("<<< Exiting validate_group_key(k=%s,max_length=%s)", k, max_length)
 
 
 class DAGNode(GenericDAGNode["DAG", "Operator", "TaskGroup"], DependencyMixin, metaclass=ABCMeta):  # type: ignore[type-var]
@@ -77,11 +82,15 @@ class DAGNode(GenericDAGNode["DAG", "Operator", "TaskGroup"], DependencyMixin, m
     @property
     @abstractmethod
     def roots(self) -> Sequence[DAGNode]:
+        log.debug(">>> Entering roots()")
+        log.debug("<<< Exiting roots()")
         raise NotImplementedError()
 
     @property
     @abstractmethod
     def leaves(self) -> Sequence[DAGNode]:
+        log.debug(">>> Entering leaves()")
+        log.debug("<<< Exiting leaves()")
         raise NotImplementedError()
 
     def _set_relatives(
@@ -159,4 +168,6 @@ class DAGNode(GenericDAGNode["DAG", "Operator", "TaskGroup"], DependencyMixin, m
 
     def serialize_for_task_group(self) -> tuple[DagAttributeTypes, Any]:
         """Serialize a task group's content; used by TaskGroupSerialization."""
+        log.debug(">>> Entering serialize_for_task_group()")
+        log.debug("<<< Exiting serialize_for_task_group()")
         raise NotImplementedError()

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,28 +25,37 @@ const modulesData = require("./modules.json");
 const { tryReadJson } = require("./utils");
 
 function parseMinAirflow(dependencies) {
+logger.debug(`>>> Entering parseMinAirflow(dependencies=${dependencies})`);
   if (!dependencies) return null;
   for (const dep of dependencies) {
     if (dep.startsWith("apache-airflow>=")) {
       const ver = dep.split(">=")[1].split(",")[0].trim();
+	logger.debug(`parseMinAirflow(dependencies=${dependencies}): ver → ${ver}`);
       const parts = ver.split(".");
+	logger.debug(`parseMinAirflow(dependencies=${dependencies}): parts → ${parts}`);
       if (parts.length >= 2) return parts[0] + "." + parts[1] + "+";
     }
   }
+logger.debug(`<<< Exiting parseMinAirflow(dependencies=${dependencies})`);
   return null;
 }
 
 function getAvailableVersions(provider) {
+logger.debug(`>>> Entering getAvailableVersions(provider=${provider})`);
   const versionsDir = path.join(__dirname, "versions", provider.id);
   const builtOlderVersions = fs.existsSync(versionsDir)
     ? fs.readdirSync(versionsDir).filter((entry) =>
         fs.existsSync(path.join(versionsDir, entry, "metadata.json")),
       )
     : [];
+	logger.debug(`getAvailableVersions(provider=${provider}): versionsDir → ${versionsDir}`);
+	logger.debug(`getAvailableVersions(provider=${provider}): builtOlderVersions → ${builtOlderVersions}`);
 
   const availableSet = new Set([provider.version, ...builtOlderVersions]);
+logger.debug(`getAvailableVersions(provider=${provider}): availableSet → ${availableSet}`);
 
   if (Array.isArray(provider.versions) && provider.versions.length > 0) {
+logger.debug(`<<< Exiting getAvailableVersions(provider=${provider})`);
     return provider.versions.filter((version) => availableSet.has(version));
   }
 
@@ -53,8 +63,10 @@ function getAvailableVersions(provider) {
 }
 
 module.exports = function () {
+logger.debug('>>> Entering moduleExport()');
   const result = [];
 
+logger.debug(`moduleExport(): result → ${result}`);
   // Index modules by provider_id for O(1) lookup
   const modulesByProvider = {};
   for (const m of modulesData.modules) {
@@ -64,8 +76,10 @@ module.exports = function () {
 
   for (const provider of providersData.providers) {
     const availableVersions = getAvailableVersions(provider);
+	logger.debug(`moduleExport(): availableVersions → ${availableVersions}`);
     const latestModules = modulesByProvider[provider.id] || [];
     const latestDir = path.join(__dirname, "versions", provider.id, provider.version);
+	logger.debug(`moduleExport(): latestDir → ${latestDir}`);
 
     // Latest version entry -- data comes from providers.json + modules.json,
     // with optional parameters/connections from versions/{id}/{version}/
@@ -93,10 +107,12 @@ module.exports = function () {
     // Older versions from _data/versions/{id}/{version}/metadata.json
     // These are produced by extract_versions.py for backfill or targeted builds.
     const versionsDir = path.join(__dirname, "versions", provider.id);
+	logger.debug(`moduleExport(): versionsDir → ${versionsDir}`);
     if (fs.existsSync(versionsDir)) {
       for (const entry of availableVersions) {
         if (entry === provider.version) continue; // skip latest, already added
         const metadata = tryReadJson(path.join(versionsDir, entry, "metadata.json"));
+		logger.debug(`moduleExport(): metadata → ${metadata}`);
         if (!metadata) continue;
 
         result.push({
@@ -114,5 +130,6 @@ module.exports = function () {
     }
   }
 
+logger.debug('<<< Exiting moduleExport()');
   return result;
 };

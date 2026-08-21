@@ -27,9 +27,11 @@
 # TODO: rewrite it all in Python (and all other scripts in scripts/docker)
 
 function install_airflow_and_providers_from_docker_context_files(){
+	echo ">>> Entering install_airflow_and_providers_from_docker_context_files()" >&2
     local flags=()
     if [[ ${INSTALL_MYSQL_CLIENT} != "true" ]]; then
         AIRFLOW_EXTRAS=${AIRFLOW_EXTRAS/mysql,}
+		echo "install_airflow_and_providers_from_docker_context_files(): AIRFLOW_EXTRAS → $AIRFLOW_EXTRAS" >&2
     fi
     if [[ ${INSTALL_POSTGRES_CLIENT} != "true" ]]; then
         AIRFLOW_EXTRAS=${AIRFLOW_EXTRAS/postgres,}
@@ -51,6 +53,7 @@ function install_airflow_and_providers_from_docker_context_files(){
 
     if [[ -n ${AIRFLOW_EXTRAS=} ]]; then
         AIRFLOW_EXTRAS_TO_INSTALL="[${AIRFLOW_EXTRAS}]"
+		echo "install_airflow_and_providers_from_docker_context_files(): AIRFLOW_EXTRAS_TO_INSTALL → $AIRFLOW_EXTRAS_TO_INSTALL" >&2
     else
         AIRFLOW_EXTRAS_TO_INSTALL=""
     fi
@@ -127,6 +130,7 @@ function install_airflow_and_providers_from_docker_context_files(){
         ${ADDITIONAL_PIP_INSTALL_FLAGS} \
         "${flags[@]}" \
         "${install_airflow_distribution[@]}" "${install_airflow_core_distribution[@]}" "${airflow_distributions[@]}"; then
+		echo "[ERROR] Exception in install_airflow_and_providers_from_docker_context_files(): failed at line ${LINENO}" >&2
         set +x
         if [[ ${AIRFLOW_FALLBACK_NO_CONSTRAINTS_INSTALLATION} != "true" ]]; then
             echo
@@ -149,6 +153,7 @@ function install_airflow_and_providers_from_docker_context_files(){
     common::install_packaging_tools
     # We use pip check here to make sure that whatever `uv` installs, is also "correct" according to `pip`
     pip check
+	echo "<<< Exiting install_airflow_and_providers_from_docker_context_files()" >&2
 }
 
 # Simply install all other (non-apache-airflow) distributions placed in docker-context files
@@ -156,6 +161,7 @@ function install_airflow_and_providers_from_docker_context_files(){
 # method on air-gaped system where you do not want to download any dependencies from remote hosts
 # which is a requirement for serious installations
 function install_all_other_distributions_from_docker_context_files() {
+	echo ">>> Entering install_all_other_distributions_from_docker_context_files()" >&2
     echo
     echo "${COLOR_BLUE}Force re-installing all other distributions from local files without dependencies${COLOR_RESET}"
     echo
@@ -164,12 +170,14 @@ function install_all_other_distributions_from_docker_context_files() {
     reinstalling_other_distributions=$(ls /docker-context-files/*.{whl,tar.gz} 2>/dev/null | \
         grep -v apache_airflow | grep -v apache-airflow || true)
     if [[ -n "${reinstalling_other_distributions}" ]]; then
+		echo "install_all_other_distributions_from_docker_context_files(): reinstalling_other_distributions → $reinstalling_other_distributions" >&2
         set -x
         ${PACKAGING_TOOL_CMD} install ${EXTRA_INSTALL_FLAGS} ${ADDITIONAL_PIP_INSTALL_FLAGS} \
             --force-reinstall --no-deps --no-index ${reinstalling_other_distributions}
         common::install_packaging_tools
         set +x
     fi
+	echo "<<< Exiting install_all_other_distributions_from_docker_context_files()" >&2
 }
 
 common::get_colors

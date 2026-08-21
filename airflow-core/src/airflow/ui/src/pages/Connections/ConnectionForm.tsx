@@ -34,6 +34,7 @@ import { useParamStore } from "src/queries/useParamStore";
 
 import StandardFields from "./ConnectionStandardFields";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 type AddConnectionFormProps = {
   readonly error: unknown;
@@ -96,7 +97,9 @@ const ConnectionForm = ({
   }, [extra, setValue]);
 
   const onSubmit = (data: ConnectionBody) => {
+	logger.debug(`>>> Entering onSubmit(data=${data})`);
     mutateConnection(data);
+	logger.debug(`<<< Exiting onSubmit(data=${data})`);
   };
 
   // Check if extra fields have changed by comparing with initial connection
@@ -113,6 +116,7 @@ const ConnectionForm = ({
   }
 
   const validateAndPrettifyJson = (value: string) => {
+	logger.debug(`>>> Entering validateAndPrettifyJson(value=${value})`);
     try {
       setErrors((prev) => ({ ...prev, conf: undefined }));
 
@@ -121,7 +125,9 @@ const ConnectionForm = ({
       }
 
       const parsedJson = JSON.parse(value) as Record<string, unknown>;
+	logger.debug(`validateAndPrettifyJson(value=${value}): parsedJson → ${parsedJson}`);
       const formattedJson = JSON.stringify(parsedJson, undefined, 2);
+	logger.debug(`validateAndPrettifyJson(value=${value}): formattedJson → ${formattedJson}`);
 
       if (formattedJson !== extra) {
         setConf(formattedJson); // Update only if the value is different
@@ -136,6 +142,8 @@ const ConnectionForm = ({
         conf: `Invalid JSON format: ${errorMessage}`,
       }));
 
+	logger.debug(`validateAndPrettifyJson(value=${value}): errorMessage → ${errorMessage}`);
+	logger.debug(`<<< Exiting validateAndPrettifyJson(value=${value})`);
       return value;
     }
   };

@@ -47,8 +47,11 @@ else
 fi
 
 function get_dev_apt_deps() {
+	echo ">>> Entering get_dev_apt_deps()" >&2
     if [[ "${DEV_APT_DEPS=}" == "" ]]; then
         DEV_APT_DEPS="\
+	echo "<<< Exiting get_dev_apt_deps()" >&2
+		echo "get_dev_apt_deps(): DEV_APT_DEPS → $DEV_APT_DEPS" >&2
 apt-transport-https \
 apt-utils \
 build-essential \
@@ -110,6 +113,7 @@ zlib1g-dev \
 }
 
 function get_runtime_apt_deps() {
+	echo ">>> Entering get_runtime_apt_deps()" >&2
     local debian_version
     local debian_version_apt_deps
     # Get debian version without installing lsb_release
@@ -119,6 +123,8 @@ function get_runtime_apt_deps() {
     echo "DEBIAN CODENAME: ${debian_version}"
     echo
     debian_version_apt_deps="\
+	echo "<<< Exiting get_runtime_apt_deps()" >&2
+	echo "get_runtime_apt_deps(): debian_version_apt_deps → $debian_version_apt_deps" >&2
 libffi8 \
 libldap-2.5-0 \
 libssl3 \
@@ -129,6 +135,7 @@ netcat-openbsd\
     echo
     if [[ "${RUNTIME_APT_DEPS=}" == "" ]]; then
         RUNTIME_APT_DEPS="\
+		echo "get_runtime_apt_deps(): RUNTIME_APT_DEPS → $RUNTIME_APT_DEPS" >&2
 ${debian_version_apt_deps} \
 apt-transport-https \
 apt-utils \
@@ -160,6 +167,8 @@ wget\
 }
 
 function install_docker_cli() {
+	echo ">>> Entering install_docker_cli()" >&2
+	__logStart=$SECONDS
     apt-get update
     apt-get install ca-certificates curl
     install -m 0755 -d /etc/apt/keyrings
@@ -171,10 +180,13 @@ function install_docker_cli() {
       $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
       tee /etc/apt/sources.list.d/docker.list > /dev/null
     apt-get update
+	echo "<<< Exiting install_docker_cli()" >&2
+	echo "install_docker_cli(): external service call took $((SECONDS - __logStart)) ms" >&2
     apt-get install -y --no-install-recommends docker-ce-cli
 }
 
 function install_debian_dev_dependencies() {
+	echo ">>> Entering install_debian_dev_dependencies()" >&2
     apt-get update
     apt-get install -yqq --no-install-recommends apt-utils >/dev/null 2>&1
     apt-get install -y --no-install-recommends wget curl gnupg2 lsb-release ca-certificates
@@ -197,22 +209,27 @@ function install_debian_dev_dependencies() {
     echo
     # shellcheck disable=SC2086
     apt-get install -y --no-install-recommends ${DEV_APT_DEPS}
+	echo "<<< Exiting install_debian_dev_dependencies()" >&2
 }
 
 function install_additional_dev_dependencies() {
+	echo ">>> Entering install_additional_dev_dependencies()" >&2
     if [[ "${ADDITIONAL_DEV_APT_DEPS=}" != "" ]]; then
         # shellcheck disable=SC2086
         apt-get install -y --no-install-recommends ${ADDITIONAL_DEV_APT_DEPS}
     fi
+	echo "<<< Exiting install_additional_dev_dependencies()" >&2
 }
 
 function link_python() {
+	echo ">>> Entering link_python()" >&2
     # link python binaries to /usr/local/bin and /usr/python/bin with and without 3 suffix
     # Links in /usr/local/bin are needed for tools that expect python to be there
     # Links in /usr/python/bin are needed for tools that are detecting home of python installation including
     # lib/site-packages. The /usr/python/bin should be first in PATH in order to help with the last part.
     for dst in pip3 python3 python3-config; do
         src="$(echo "${dst}" | tr -d 3)"
+		echo "link_python(): src → $src" >&2
         echo "Linking ${dst} in /usr/local/bin and /usr/python/bin"
         ln -sv "/usr/python/bin/${dst}" "/usr/local/bin/${dst}"
         for dir in /usr/local/bin /usr/python/bin; do
@@ -232,9 +249,11 @@ function link_python() {
         ln -sv "${dst}" "${src}"
     done
     ldconfig
+	echo "<<< Exiting link_python()" >&2
 }
 
 function install_debian_runtime_dependencies() {
+	echo ">>> Entering install_debian_runtime_dependencies()" >&2
     apt-get update
     apt-get install --no-install-recommends -yqq apt-utils >/dev/null 2>&1
     apt-get install -y --no-install-recommends wget curl gnupg2 lsb-release ca-certificates
@@ -256,8 +275,10 @@ function install_debian_runtime_dependencies() {
 }
 
 function install_cosign() {
+	echo ">>> Entering install_cosign()" >&2
     local arch
     arch="$(dpkg --print-architecture)"
+	echo "install_cosign(): arch → $arch" >&2
     declare -A cosign_sha256s=(
         # https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign_checksums.txt
         [amd64]="db15cc99e6e4837daabab023742aaddc3841ce57f193d11b7c3e06c8003642b2"
@@ -272,10 +293,13 @@ function install_cosign() {
         "https://github.com/sigstore/cosign/releases/download/v${COSIGN_VERSION}/cosign-linux-${arch}" \
         -o /tmp/cosign
     echo "${cosign_sha256}  /tmp/cosign" | sha256sum --check
+	echo "<<< Exiting install_cosign()" >&2
+	echo "install_cosign(): external service call took $((SECONDS - __logStart)) ms" >&2
     chmod +x /tmp/cosign
 }
 
 function install_python() {
+	echo ">>> Entering install_python()" >&2
     # If system python (3.11 in bookworm) is installed (via automatic installation of some dependencies for example), we need
     # to fail and make sure that it is not there, because there can be strange interactions if we install
     # newer version and system libraries are installed, because
@@ -300,8 +324,11 @@ function install_python() {
     wget --tries=3 --waitretry=5 -O python.tar.xz "https://www.python.org/ftp/python/${AIRFLOW_PYTHON_VERSION%%[a-z]*}/Python-${AIRFLOW_PYTHON_VERSION}.tar.xz"
     local major_minor_version
     major_minor_version="${AIRFLOW_PYTHON_VERSION%.*}"
+	echo "install_python(): major_minor_version → $major_minor_version" >&2
     local major minor
     major="${major_minor_version%.*}"
+	echo "install_python(): major → $major" >&2
+	echo "install_python(): minor → $minor" >&2
     minor="${major_minor_version#*.}"
     echo "Verifying Python ${AIRFLOW_PYTHON_VERSION} (${major_minor_version})"
     if [[ "${major}" -gt 3 ]] || [[ "${major}" -eq 3 && "${minor}" -ge 11 ]]; then
@@ -343,6 +370,7 @@ function install_python() {
         wget --tries=3 --waitretry=5 -O python.tar.xz.asc \
             "https://www.python.org/ftp/python/${AIRFLOW_PYTHON_VERSION%%[a-z]*}/Python-${AIRFLOW_PYTHON_VERSION}.tar.xz.asc"
         GNUPGHOME="$(mktemp -d)"; export GNUPGHOME
+		echo "install_python(): GNUPGHOME → $GNUPGHOME" >&2
         local gpg_key="${keys[${major_minor_version}]}"
         echo "Using GPG key ${gpg_key}"
         gpg --batch --import "/scripts/docker/keys/python-${major_minor_version}.asc"
@@ -355,11 +383,15 @@ function install_python() {
     rm python.tar.xz
     cd /usr/src/python
     arch="$(dpkg --print-architecture)"; arch="${arch##*-}"
+	echo "install_python(): arch → $arch" >&2
+	echo "install_python(): gnuArch → $gnuArch" >&2
+	echo "install_python(): EXTRA_CFLAGS → $EXTRA_CFLAGS" >&2
     gnuArch="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)"
     EXTRA_CFLAGS="$(dpkg-buildflags --get CFLAGS)"
     EXTRA_CFLAGS="${EXTRA_CFLAGS:-} -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer";
     LDFLAGS="$(dpkg-buildflags --get LDFLAGS)"
     LDFLAGS="${LDFLAGS:--Wl},--strip-all"
+	echo "install_python(): LDFLAGS → $LDFLAGS" >&2
     # Link-Time Optimization (LTO) uses MD5 checksums for object file verification during
     # compilation. In FIPS mode, MD5 is blocked as a non-approved algorithm, causing builds
     # to fail. The PYTHON_LTO variable allows disabling LTO for FIPS-compliant builds.
@@ -371,6 +403,7 @@ function install_python() {
     local build_log
     build_log=$(mktemp)
     echo "Building Python ${AIRFLOW_PYTHON_VERSION} from source..."
+	echo "install_python(): build_log → $build_log" >&2
     if ! (
         ./configure --enable-optimizations --prefix=/usr/python/ --with-ensurepip --build="$gnuArch" \
             --enable-loadable-sqlite-extensions --enable-option-checking=fatal \
@@ -380,6 +413,7 @@ function install_python() {
         make -s -j "$(nproc)" install
     ) > "${build_log}" 2>&1; then
         echo
+		echo "[ERROR] Exception in install_python(): failed at line ${LINENO}" >&2
         echo "ERROR! Python build failed. Build output:"
         echo
         cat "${build_log}"
@@ -389,20 +423,25 @@ function install_python() {
     rm -f "${build_log}"
     cd /
     rm -rf /usr/src/python
+	echo "<<< Exiting install_python()" >&2
     find /usr/python -depth \
       \( \
         \( -type d -a \( -name test -o -name tests -o -name idle_test \) \) \
         -o \( -type f -a \( -name 'libpython*.a' \) \) \
     \) -exec rm -rf '{}' +
     link_python
+	echo "install_python(): external service call took $((SECONDS - __logStart)) ms" >&2
 }
 
 function install_golang() {
+	echo ">>> Entering install_golang()" >&2
     curl --retry 3 --retry-delay 5 "https://dl.google.com/go/go${GOLANG_MAJOR_MINOR_VERSION}.linux-$(dpkg --print-architecture).tar.gz" -o "go${GOLANG_MAJOR_MINOR_VERSION}.linux.tar.gz"
     rm -rf /usr/local/go && tar -C /usr/local -xzf go"${GOLANG_MAJOR_MINOR_VERSION}".linux.tar.gz
+	echo "install_golang(): external service call took $((SECONDS - __logStart)) ms" >&2
 }
 
 function install_jdk() {
+	echo ">>> Entering install_jdk()" >&2
     # Install Eclipse Temurin JDK from the Adoptium apt repository (https://adoptium.net/installation/linux/).
     apt-get update -qq
     apt-get install -y --no-install-recommends wget gnupg apt-transport-https ca-certificates
@@ -411,6 +450,7 @@ function install_jdk() {
         | tee /etc/apt/keyrings/adoptium.asc > /dev/null
     # shellcheck disable=SC1091
     DISTRO_CODENAME=$(. /etc/os-release; echo "${VERSION_CODENAME}")
+	echo "install_jdk(): external service call took $((SECONDS - __logStart)) ms" >&2
     echo "deb [signed-by=/etc/apt/keyrings/adoptium.asc] \
 https://packages.adoptium.net/artifactory/deb ${DISTRO_CODENAME} main" \
         | tee /etc/apt/sources.list.d/adoptium.list > /dev/null
@@ -421,8 +461,10 @@ https://packages.adoptium.net/artifactory/deb ${DISTRO_CODENAME} main" \
 }
 
 function install_rustup() {
+	echo ">>> Entering install_rustup()" >&2
     local arch
     arch="$(dpkg --print-architecture)"
+	echo "install_rustup(): arch → $arch" >&2
     declare -A rustup_targets=(
         [amd64]="x86_64-unknown-linux-gnu"
         [arm64]="aarch64-unknown-linux-gnu"
@@ -444,10 +486,13 @@ function install_rustup() {
     echo "${rustup_sha256}  /tmp/rustup-init" | sha256sum --check
     chmod +x /tmp/rustup-init
     /tmp/rustup-init -y --default-toolchain "${RUSTUP_DEFAULT_TOOLCHAIN}"
+	echo "<<< Exiting install_rustup()" >&2
+	echo "install_rustup(): external service call took $((SECONDS - __logStart)) ms" >&2
     rm -f /tmp/rustup-init
 }
 
 function apt_clean() {
+	echo ">>> Entering apt_clean()" >&2
     apt-get purge -y --auto-remove -o APT::AutoRemove::RecommendsImportant=false
     rm -rf /var/lib/apt/lists/* /var/log/*
 }

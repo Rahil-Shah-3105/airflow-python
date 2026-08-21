@@ -28,6 +28,7 @@ import attrs
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class Window:
@@ -75,13 +76,20 @@ class Window:
     expected_decoded_type: ClassVar[type] = str
 
     def __init__(self, *, direction: Window.Direction = Direction.FORWARD) -> None:
+        log.debug(">>> Entering __init__(direction=%s)", direction)
+        log.debug("__init__(direction=%s): direction → %s", direction, direction)
         self.direction = self.Direction(direction)
+        log.debug("<<< Exiting __init__(direction=%s)", direction)
 
     def serialize(self) -> dict[str, Any]:
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
         return {"direction": self.direction.value}
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> Window:
+        log.debug(">>> Entering deserialize(data=%s)", data)
+        log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(direction=cls.Direction(data["direction"]))
 
 
@@ -128,6 +136,7 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
     Validates each element for type and non-emptiness (with index reporting)
     before collapsing into a frozenset, then checks the result is non-empty.
     """
+    log.debug(">>> Entering _convert_segments(segments=%s)", segments)
     validated: list[str] = []
     for i, item in enumerate(segments):
         if not isinstance(item, str):
@@ -140,8 +149,10 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
             )
         validated.append(item)
     result = frozenset(validated)
+    log.debug("_convert_segments(segments=%s): result → %s", segments, result)
     if not result:
         raise ValueError("SegmentWindow requires at least one segment key; got an empty iterable.")
+    log.debug("<<< Exiting _convert_segments(segments=%s)", segments)
     return result
 
 

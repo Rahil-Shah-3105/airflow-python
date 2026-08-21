@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,12 +23,16 @@ let searchResults = [];
 let selectedIndex = 0;
 
 async function initPagefind() {
+logger.debug('>>> Entering initPagefind()');
   if (!pagefind) {
     try {
       const pagefindPath = window.PAGEFIND_PATH || './_pagefind/pagefind.js';
+	logger.debug(`initPagefind(): pagefindPath → ${pagefindPath}`);
       const absoluteUrl = new URL(pagefindPath, document.baseURI || window.location.href).href;
+	logger.debug(`initPagefind(): absoluteUrl → ${absoluteUrl}`);
 
       const pf = await import(/* webpackIgnore: true */ absoluteUrl);
+	logger.debug(`initPagefind(): pf → ${pf}`);
       pagefind = pf;
       await pagefind.options({
         excerptLength: 15,
@@ -44,35 +49,47 @@ async function initPagefind() {
       return null;
     }
   }
+logger.debug('<<< Exiting initPagefind()');
   return pagefind;
 }
 
 function displaySearchError(message) {
+logger.debug(`>>> Entering displaySearchError(message=${message})`);
   const resultsDiv = document.getElementById('search-results');
   if (resultsDiv) {
+	logger.debug(`<<< Exiting displaySearchError(message=${message})`);
     resultsDiv.innerHTML = `
       <div class="search-modal__no-results">
         <p>${message}</p>
       </div>
     `;
   }
+logger.debug(`displaySearchError(message=${message}): resultsDiv.innerHTML → ${resultsDiv.innerHTML}`);
 }
 
 function openSearch() {
+logger.debug('>>> Entering openSearch()');
   const modal = document.getElementById('search-modal');
   const input = document.getElementById('search-input');
+logger.debug(`openSearch(): modal → ${modal}`);
+logger.debug(`openSearch(): input → ${input}`);
   if (modal && input) {
     modal.style.display = 'flex';
     input.focus();
     document.body.style.overflow = 'hidden';
+	logger.debug('<<< Exiting openSearch()');
   }
 }
 
 function closeSearch() {
+logger.debug('>>> Entering closeSearch()');
   const modal = document.getElementById('search-modal');
   const input = document.getElementById('search-input');
+logger.debug(`closeSearch(): modal → ${modal}`);
+logger.debug(`closeSearch(): input → ${input}`);
   const results = document.getElementById('search-results');
 
+logger.debug(`closeSearch(): results → ${results}`);
   if (modal) modal.style.display = 'none';
   if (input) input.value = '';
   if (results) results.innerHTML = '';
@@ -80,30 +97,40 @@ function closeSearch() {
   document.body.style.overflow = '';
   searchResults = [];
   selectedIndex = 0;
+logger.debug(`closeSearch(): searchResults → ${searchResults}`);
 }
 
 function debounce(func, wait) {
+logger.debug(`>>> Entering debounce(func=${func},wait=${wait})`);
   let timeout;
   return function executedFunction(...args) {
+logger.debug(`>>> Entering executedFunction(args=${args})`);
     const later = () => {
       clearTimeout(timeout);
+	logger.debug(`<<< Exiting executedFunction(args=${args})`);
       func(...args);
+	logger.debug('>>> Entering later()');
     };
     clearTimeout(timeout);
     timeout = setTimeout(later, wait);
   };
+logger.debug(`<<< Exiting debounce(func=${func},wait=${wait})`);
 }
 
 async function performSearch(query) {
+logger.debug(`>>> Entering performSearch(query=${query})`);
   const resultsContainer = document.getElementById('search-results');
   if (!resultsContainer) return;
+logger.debug(`performSearch(query=${query}): resultsContainer → ${resultsContainer}`);
 
   if (!query || query.length < 2) {
     resultsContainer.innerHTML = '';
+	logger.debug(`performSearch(query=${query}): resultsContainer.innerHTML → ${resultsContainer.innerHTML}`);
     return;
   }
 
   const pf = await initPagefind();
+logger.debug(`performSearch(query=${query}): pf → ${pf}`);
   if (!pf) {
     resultsContainer.innerHTML = `
       <div class="search-modal__no-results">
@@ -120,6 +147,7 @@ async function performSearch(query) {
       search.results.slice(0, 10).map(r => r.data())
     );
 
+	logger.debug(`performSearch(query=${query}): search → ${search}`);
     renderResults(searchResults);
   } catch (e) {
     console.error('Search error:', e);
@@ -130,11 +158,14 @@ async function performSearch(query) {
       </div>
     `;
   }
+logger.debug(`<<< Exiting performSearch(query=${query})`);
 }
 
 function renderResults(results) {
+logger.debug(`>>> Entering renderResults(results=${results})`);
   const container = document.getElementById('search-results');
   if (!container) return;
+logger.debug(`renderResults(results=${results}): container → ${container}`);
 
   if (results.length === 0) {
     container.innerHTML = `
@@ -143,6 +174,7 @@ function renderResults(results) {
         <p class="search-modal__no-results-hint">Try different keywords or check spelling</p>
       </div>
     `;
+logger.debug(`renderResults(results=${results}): container.innerHTML → ${container.innerHTML}`);
     return;
   }
 
@@ -167,9 +199,11 @@ function renderResults(results) {
       </div>
     </a>
   `).join('');
+logger.debug(`<<< Exiting renderResults(results=${results})`);
 }
 
 function handleKeyboardNav(e) {
+logger.debug(`>>> Entering handleKeyboardNav(e=${e})`);
   if (e.key === 'ArrowDown') {
     e.preventDefault();
     selectedIndex = Math.min(selectedIndex + 1, searchResults.length - 1);
@@ -185,13 +219,17 @@ function handleKeyboardNav(e) {
     window.location.href = searchResults[selectedIndex].url;
   } else if (e.key === 'Escape') {
     closeSearch();
+	logger.debug(`<<< Exiting handleKeyboardNav(e=${e})`);
   }
 }
 
 function scrollToSelected() {
+logger.debug('>>> Entering scrollToSelected()');
   const selected = document.querySelector('.search-modal__result-item--selected');
   if (selected) {
+	logger.debug(`scrollToSelected(): selected → ${selected}`);
     selected.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+	logger.debug('<<< Exiting scrollToSelected()');
   }
 }
 

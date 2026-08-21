@@ -46,12 +46,16 @@ console = Console(color_system="standard")
 
 if TYPE_CHECKING:
     from packaging.version import Version
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_constraints_generation_date(lines):
+    logger.debug(">>> Entering parse_constraints_generation_date(lines=%s)", lines)
     for line in lines[:5]:
         if "automatically generated on" in line:
             date_str = line.split("generated on")[-1].strip()
+            logger.debug("parse_constraints_generation_date(lines=%s): date_str → %s", lines, date_str)
             try:
                 return datetime.fromisoformat(date_str).replace(tzinfo=None)
             except ValueError:
@@ -59,13 +63,16 @@ def parse_constraints_generation_date(lines):
                     f"[yellow]Warning: Could not parse constraints generation date from: {date_str}[/]"
                 )
                 return None
+    logger.debug("<<< Exiting parse_constraints_generation_date(lines=%s)", lines)
     return None
 
 
 def is_yanked_release(release_files: list[dict] | None) -> bool:
     """Return True if the release has files and all of them are yanked on PyPI."""
+    logger.debug(">>> Entering is_yanked_release(release_files=%s)", release_files)
     if not release_files:
         return False
+    logger.debug("<<< Exiting is_yanked_release(release_files=%s)", release_files)
     return all(f.get("yanked", False) for f in release_files)
 
 
@@ -73,26 +80,34 @@ def is_valid_version(version_str: str, latest_version: Version) -> bool:
     """Check if the version string is a valid one.
 
     The version should not ve pre-release or dev release and should be below the latest version"""
+    logger.debug(">>> Entering is_valid_version(version_str=%s,latest_version=%s)", version_str, latest_version)
     from packaging import version
 
     try:
         parsed_version = version.parse(version_str)
+        logger.debug("is_valid_version(version_str=%s,latest_version=%s): parsed_version → %s", version_str, latest_version, parsed_version)
         return (
             not parsed_version.is_prerelease
             and not parsed_version.is_devrelease
             and parsed_version <= latest_version
         )
     except version.InvalidVersion:
+        logger.error("Exception in is_valid_version(version_str=%s,latest_version=%s)", version_str, latest_version, exc_info=True)
+        logger.debug("<<< Exiting is_valid_version(version_str=%s,latest_version=%s)", version_str, latest_version)
         return False
 
 
 def count_versions_between(releases: dict[str, Any], current_version: str, latest_version: str):
+    logger.debug(">>> Entering count_versions_between(releases=%s,current_version=%s,latest_version=%s)", releases, current_version, latest_version)
     from packaging import version
 
     current = version.parse(current_version)
+    logger.debug("count_versions_between(releases=%s,current_version=%s,latest_version=%s): current → %s", releases, current_version, latest_version, current)
     latest = version.parse(latest_version)
+    logger.debug("count_versions_between(releases=%s,current_version=%s,latest_version=%s): latest → %s", releases, current_version, latest_version, latest)
 
     if current == latest:
+        logger.debug("count_versions_between(releases=%s,current_version=%s,latest_version=%s): versions_between → %s", releases, current_version, latest_version, versions_between)
         return 0
 
     versions_between = [
@@ -103,6 +118,7 @@ def count_versions_between(releases: dict[str, Any], current_version: str, lates
         and is_valid_version(version_str=v, latest_version=latest)
         and current < version.parse(v) <= latest
     ]
+    logger.debug("<<< Exiting count_versions_between(releases=%s,current_version=%s,latest_version=%s)", releases, current_version, latest_version)
     return len(versions_between)
 
 
@@ -120,16 +136,23 @@ def get_status_emoji(constraint_date, latest_date, is_latest_version, cooldown_d
     Returns a tuple of (formatted_status_string, status_category) where status_category
     is one of "ok", "new", "warning", "critical".
     """
+    logger.debug(">>> Entering get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s)", constraint_date, latest_date, is_latest_version, cooldown_days)
     col_target = 11
+    logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): col_target → %s", constraint_date, latest_date, is_latest_version, cooldown_days, col_target)
     if is_latest_version:
         return "✅ OK".ljust(col_target), "ok"
 
     new_threshold = 5 + cooldown_days
+    logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): new_threshold → %s", constraint_date, latest_date, is_latest_version, cooldown_days, new_threshold)
     warning_threshold = 30 + cooldown_days
+    logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): warning_threshold → %s", constraint_date, latest_date, is_latest_version, cooldown_days, warning_threshold)
     try:
         constraint_dt = datetime.strptime(constraint_date, "%Y-%m-%d")
+        logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): constraint_dt → %s", constraint_date, latest_date, is_latest_version, cooldown_days, constraint_dt)
         latest_dt = datetime.strptime(latest_date, "%Y-%m-%d")
+        logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): latest_dt → %s", constraint_date, latest_date, is_latest_version, cooldown_days, latest_dt)
         days_diff = (latest_dt - constraint_dt).days
+        logger.debug("get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s): days_diff → %s", constraint_date, latest_date, is_latest_version, cooldown_days, days_diff)
 
         if days_diff <= new_threshold:
             return f"📢 <{new_threshold}d".ljust(col_target), "new"
@@ -137,26 +160,36 @@ def get_status_emoji(constraint_date, latest_date, is_latest_version, cooldown_d
             return f"🔶 <{warning_threshold}d".ljust(col_target), "warning"
         return f"🚨 >{days_diff}d".ljust(col_target), "critical"
     except Exception:
+        logger.error("Exception in get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s)", constraint_date, latest_date, is_latest_version, cooldown_days, exc_info=True)
+        logger.debug("<<< Exiting get_status_emoji(constraint_date=%s,latest_date=%s,is_latest_version=%s,cooldown_days=%s)", constraint_date, latest_date, is_latest_version, cooldown_days)
         return "📢 N/A".ljust(col_target), "new"
 
 
 def get_days_stale(latest_release_date: str) -> str:
     """Return the number of days since the latest release if >365, else empty string."""
+    logger.debug(">>> Entering get_days_stale(latest_release_date=%s)", latest_release_date)
     try:
         latest_release_dt = datetime.strptime(latest_release_date, "%Y-%m-%d")
+        logger.debug("get_days_stale(latest_release_date=%s): latest_release_dt → %s", latest_release_date, latest_release_dt)
         days_since = (datetime.now() - latest_release_dt).days
+        logger.debug("get_days_stale(latest_release_date=%s): days_since → %s", latest_release_date, days_since)
         if days_since > 365:
             return str(days_since)
     except Exception:
+        logger.error("Exception in get_days_stale(latest_release_date=%s)", latest_release_date, exc_info=True)
         pass
+    logger.debug("<<< Exiting get_days_stale(latest_release_date=%s)", latest_release_date)
     return ""
 
 
 def get_max_package_length(packages: list[tuple[str, str]]) -> int:
+    logger.debug(">>> Entering get_max_package_length(packages=%s)", packages)
+    logger.debug("<<< Exiting get_max_package_length(packages=%s)", packages)
     return max(len(pkg) for pkg, _ in packages)
 
 
 def should_show_package(releases, latest_version, constraints_date, mode, is_latest_version):
+    logger.debug(">>> Entering should_show_package(releases=%s,latest_version=%s,constraints_date=%s,mode=%s,is_latest_version=%s)", releases, latest_version, constraints_date, mode, is_latest_version)
     if mode == "full":
         return True
     if mode == "diff-all":
@@ -180,8 +213,10 @@ def should_show_package(releases, latest_version, constraints_date, mode, is_lat
             if release_date > constraints_date:
                 return False
         except (KeyError, IndexError, ValueError):
+            logger.error("Exception in should_show_package(releases=%s,latest_version=%s,constraints_date=%s,mode=%s,is_latest_version=%s)", releases, latest_version, constraints_date, mode, is_latest_version, exc_info=True)
             continue
 
+    logger.debug("<<< Exiting should_show_package(releases=%s,latest_version=%s,constraints_date=%s,mode=%s,is_latest_version=%s)", releases, latest_version, constraints_date, mode, is_latest_version)
     return True
 
 
@@ -190,9 +225,11 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
 
     Returns the version string, or None if no version qualifies.
     """
+    logger.debug(">>> Entering get_latest_version_with_cooldown(releases=%s,cooldown_days=%s)", releases, cooldown_days)
     from packaging import version
 
     cutoff = datetime.now() - timedelta(days=cooldown_days)
+    logger.debug("get_latest_version_with_cooldown(releases=%s,cooldown_days=%s): cutoff → %s", releases, cooldown_days, cutoff)
     candidates: list[tuple[version.Version, str]] = []
     for v, release_files in releases.items():
         if not release_files:
@@ -201,7 +238,9 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
             continue
         try:
             parsed_v = version.parse(v)
+            logger.debug("get_latest_version_with_cooldown(releases=%s,cooldown_days=%s): parsed_v → %s", releases, cooldown_days, parsed_v)
         except version.InvalidVersion:
+            logger.error("Exception in get_latest_version_with_cooldown(releases=%s,cooldown_days=%s)", releases, cooldown_days, exc_info=True)
             continue
         if parsed_v.is_prerelease or parsed_v.is_devrelease:
             continue
@@ -216,40 +255,50 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
     if not candidates:
         return None
     candidates.sort(key=lambda x: x[0], reverse=True)
+    logger.debug("<<< Exiting get_latest_version_with_cooldown(releases=%s,cooldown_days=%s)", releases, cooldown_days)
     return candidates[0][1]
 
 
 def get_first_newer_release_date_str(releases, current_version):
+    logger.debug(">>> Entering get_first_newer_release_date_str(releases=%s,current_version=%s)", releases, current_version)
     from packaging import version
 
     try:
         current = version.parse(current_version)
+        logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): current → %s", releases, current_version, current)
 
         # Filter and parse versions, excluding pre-releases, yanked, and invalid versions
         valid_versions = []
+        logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): valid_versions → %s", releases, current_version, valid_versions)
         for v in releases:
             try:
                 parsed_v = version.parse(v)
+                logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): parsed_v → %s", releases, current_version, parsed_v)
                 if not parsed_v.is_prerelease and releases[v] and not is_yanked_release(releases[v]):
                     valid_versions.append(parsed_v)
             except version.InvalidVersion:
+                logger.error("Exception in get_first_newer_release_date_str(releases=%s,current_version=%s): %s", releases, current_version, str(e), exc_info=True)
                 continue
 
         # Find newer versions
         newer_versions = [v for v in valid_versions if v > current]
+        logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): newer_versions → %s", releases, current_version, newer_versions)
 
         if not newer_versions:
             return None
 
         # Get the immediate next version
         first_newer_version = str(min(newer_versions))
+        logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): first_newer_version → %s", releases, current_version, first_newer_version)
         upload_time_str = releases[first_newer_version][0]["upload_time_iso_8601"]
+        logger.debug("get_first_newer_release_date_str(releases=%s,current_version=%s): upload_time_str → %s", releases, current_version, upload_time_str)
         return datetime.fromisoformat(upload_time_str.replace("Z", "+00:00")).strftime("%Y-%m-%d")
 
     except version.InvalidVersion as e:
         console_print(
             f"[yellow]Warning: Invalid version format for {current_version}. Skipping date check. Error: {str(e)}[/]"
         )
+        logger.debug("<<< Exiting get_first_newer_release_date_str(releases=%s,current_version=%s)", releases, current_version)
         return None
 
 
@@ -318,14 +367,19 @@ def constraints_version_check(
 
 
 def parse_packages_from_lines(lines: list[str], selected_packages: set[str] | None) -> list[tuple[str, str]]:
+    logger.debug(">>> Entering parse_packages_from_lines(lines=%s,selected_packages=%s)", lines, selected_packages)
     remaining_packages: set[str] = selected_packages.copy() if selected_packages else set()
     packages = []
+    logger.debug("parse_packages_from_lines(lines=%s,selected_packages=%s): packages → %s", lines, selected_packages, packages)
     for line_raw in lines:
         line = line_raw.strip()
+        logger.debug("parse_packages_from_lines(lines=%s,selected_packages=%s): line → %s", lines, selected_packages, line)
         if line and not line.startswith("#") and "@" not in line:
             match = re.match(r"^([a-zA-Z0-9_.\-]+)==([\w.\-]+)$", line)
+            logger.debug("parse_packages_from_lines(lines=%s,selected_packages=%s): match → %s", lines, selected_packages, match)
             if match:
                 pkg_name = match.group(1)
+                logger.debug("parse_packages_from_lines(lines=%s,selected_packages=%s): pkg_name → %s", lines, selected_packages, pkg_name)
                 if not selected_packages or (pkg_name in selected_packages):
                     packages.append((pkg_name, match.group(2)))
                 if pkg_name and selected_packages and pkg_name in selected_packages:
@@ -334,11 +388,14 @@ def parse_packages_from_lines(lines: list[str], selected_packages: set[str] | No
         console_print(
             f"[bold yellow]Warning:[/] [white]{len(remaining_packages)}[/] packages were selected but not found in constraints file: {', '.join(remaining_packages)}"
         )
+    logger.debug("<<< Exiting parse_packages_from_lines(lines=%s,selected_packages=%s)", lines, selected_packages)
     return packages
 
 
 def get_table_format(packages: list[tuple[str, str]]):
+    logger.debug(">>> Entering get_table_format(packages=%s)", packages)
     max_pkg_length = get_max_package_length(packages)
+    logger.debug("get_table_format(packages=%s): max_pkg_length → %s", packages, max_pkg_length)
     col_widths = {
         "Library Name": max(35, max_pkg_length),
         "Constraint Version": 18,
@@ -361,6 +418,7 @@ def get_table_format(packages: list[tuple[str, str]]):
         f"{{:<{col_widths['# Versions Behind']}}} | "
         f"{{:<{col_widths['PyPI Link']}}}"
     )
+    logger.debug("get_table_format(packages=%s): col_widths → %s", packages, col_widths)
     headers = [
         "Library Name",
         "Constraint Version",
@@ -372,13 +430,19 @@ def get_table_format(packages: list[tuple[str, str]]):
         "# Versions Behind",
         "PyPI Link",
     ]
+    logger.debug("get_table_format(packages=%s): format_str → %s", packages, format_str)
+    logger.debug("get_table_format(packages=%s): headers → %s", packages, headers)
     total_width = sum(col_widths.values()) + (len(col_widths) - 1) * 3
+    logger.debug("get_table_format(packages=%s): total_width → %s", packages, total_width)
+    logger.debug("<<< Exiting get_table_format(packages=%s)", packages)
     return col_widths, format_str, headers, total_width
 
 
 def print_table_header(format_str: str, headers: list[str], total_width: int):
+    logger.debug(">>> Entering print_table_header(format_str=%s,headers=%s,total_width=%s)", format_str, headers, total_width)
     console_print(f"[bold magenta]{format_str.format(*headers)}[/]")
     console_print(f"[magenta]{'=' * total_width}[/]")
+    logger.debug("<<< Exiting print_table_header(format_str=%s,headers=%s,total_width=%s)", format_str, headers, total_width)
 
 
 def print_table_footer(
@@ -406,17 +470,25 @@ def print_table_footer(
 
 
 def print_explanations(explanations: list[str]):
+    logger.debug(">>> Entering print_explanations(explanations=%s)", explanations)
     console_print("\n[bold magenta]Upgrade Explanations:[/]")
     for explanation in explanations:
         console_print(explanation)
+        logger.debug("<<< Exiting print_explanations(explanations=%s)", explanations)
 
 
 def update_pyproject_dependency(pyproject_path: Path, pkg: str, latest_version: str, python_version: str):
+    logger.debug(">>> Entering update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s)", pyproject_path, pkg, latest_version, python_version)
     lines = pyproject_path.read_text().splitlines()
+    logger.debug("update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s): lines → %s", pyproject_path, pkg, latest_version, python_version, lines)
     new_lines = []
     in_deps = False
+    logger.debug("update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s): new_lines → %s", pyproject_path, pkg, latest_version, python_version, new_lines)
+    logger.debug("update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s): in_deps → %s", pyproject_path, pkg, latest_version, python_version, in_deps)
     dep_added = False
+    logger.debug("update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s): dep_added → %s", pyproject_path, pkg, latest_version, python_version, dep_added)
     dep_string = f"    \"{pkg}=={latest_version}; python_version=='{python_version}'\","
+    logger.debug("update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s): dep_string → %s", pyproject_path, pkg, latest_version, python_version, dep_string)
     for line in lines:
         new_lines.append(line)
         if line.strip() == "dependencies = [":
@@ -432,6 +504,7 @@ def update_pyproject_dependency(pyproject_path: Path, pkg: str, latest_version: 
         console_print(
             f"[cyan]Fixed {pkg} at {latest_version} in [white]{pyproject_path}[/] [dim](pyproject.toml)[/]"
         )
+        logger.debug("<<< Exiting update_pyproject_dependency(pyproject_path=%s,pkg=%s,latest_version=%s,python_version=%s)", pyproject_path, pkg, latest_version, python_version)
 
 
 def process_packages(
@@ -453,19 +526,27 @@ def process_packages(
             yield
         finally:
             pyproject_path.write_text(original_content)
+            logger.debug(">>> Entering preserve_pyproject_file(pyproject_path=%s)", pyproject_path)
+            logger.debug("preserve_pyproject_file(pyproject_path=%s): original_content → %s", pyproject_path, original_content)
+            logger.debug("<<< Exiting preserve_pyproject_file(pyproject_path=%s)", pyproject_path)
 
     def fetch_pypi_data(pkg: str) -> dict:
         pypi_url = f"https://pypi.org/pypi/{pkg}/json"
+        logger.debug("fetch_pypi_data(pkg=%s): pypi_url → %s", pkg, pypi_url)
         with urllib.request.urlopen(pypi_url) as resp:
+            logger.error("Exception in fetch_pypi_data(pkg=%s)", pkg, exc_info=True)
+            logger.debug("<<< Exiting fetch_pypi_data(pkg=%s)", pkg)
             return json.loads(resp.read().decode("utf-8"))
 
     def get_release_dates(releases: dict, version: str) -> str:
+        logger.debug(">>> Entering get_release_dates(releases=%s,version=%s)", releases, version)
         if releases.get(version):
             return (
                 datetime.fromisoformat(releases[version][0]["upload_time_iso_8601"].replace("Z", "+00:00"))
                 .replace(tzinfo=None)
                 .strftime("%Y-%m-%d")
             )
+        logger.debug("<<< Exiting get_release_dates(releases=%s,version=%s)", releases, version)
         return "N/A"
 
     outdated_count = 0
@@ -576,13 +657,16 @@ def parse_freeze(freeze_text: str) -> dict[str, str]:
     Lines that are not simple ``name==version`` pins (editable installs, ``@`` URLs,
     log noise emitted by uv) are ignored.
     """
+    logger.debug(">>> Entering parse_freeze(freeze_text=%s)", freeze_text)
     from packaging.utils import canonicalize_name
 
     versions: dict[str, str] = {}
     for line in freeze_text.splitlines():
         match = re.match(r"^([A-Za-z0-9_.\-]+)==([\w.\-]+)$", line.strip())
+        logger.debug("parse_freeze(freeze_text=%s): match → %s", freeze_text, match)
         if match:
             versions[str(canonicalize_name(match.group(1)))] = match.group(2)
+    logger.debug("<<< Exiting parse_freeze(freeze_text=%s)", freeze_text)
     return versions
 
 
@@ -595,12 +679,16 @@ def extract_uv_conflict(text: str) -> str:
     of unrelated build/install output — this returns just the conflict block (with ANSI color
     codes stripped), or an empty string if no conflict was reported.
     """
+    logger.debug(">>> Entering extract_uv_conflict(text=%s)", text)
     ansi_re = re.compile(r"\x1b\[[0-9;]*m")
     clean = ansi_re.sub("", text)
+    logger.debug("extract_uv_conflict(text=%s): clean → %s", text, clean)
     lines = clean.splitlines()
+    logger.debug("extract_uv_conflict(text=%s): lines → %s", text, lines)
     for index, line in enumerate(lines):
         if "No solution found" in line:
             return "\n".join(lines[index:]).strip()
+    logger.debug("<<< Exiting extract_uv_conflict(text=%s)", text)
     return ""
 
 
@@ -643,6 +731,7 @@ def explain_package_upgrade(
 
     @contextmanager
     def preserve_pyproject_file(pyproject_path: Path):
+        logger.debug(">>> Entering preserve_pyproject_file(pyproject_path=%s)", pyproject_path)
         original_content = pyproject_path.read_text()
         try:
             yield pyproject_path
@@ -684,6 +773,11 @@ def explain_package_upgrade(
             when the sync succeeds and that a sync failure is still reflected in the return
             code. Returns ``(result, combined_output_text, {canonical_name: version})``.
             """
+            logger.debug(">>> Entering sync_and_freeze(title=%s)", title)
+            logger.debug("sync_and_freeze(title=%s): output → %s", title, output)
+            logger.debug("sync_and_freeze(title=%s): command → %s", title, command)
+            logger.debug("sync_and_freeze(title=%s): project_name → %s", title, project_name)
+            logger.debug("sync_and_freeze(title=%s): signal_error → %s", title, signal_error)
             sync = shlex.join(
                 [
                     "uv",
@@ -706,7 +800,10 @@ def explain_package_upgrade(
                 signal_error=False,
             )
             text = Path(output.file_name).read_text()
+            logger.debug("sync_and_freeze(title=%s): text → %s", title, text)
             versions = parse_freeze(text.split(freeze_marker, 1)[1]) if freeze_marker in text else {}
+            logger.debug("sync_and_freeze(title=%s): versions → %s", title, versions)
+            logger.debug("<<< Exiting sync_and_freeze(title=%s)", title)
             return result, text, versions
 
         # Baseline: resolve the workspace at --resolution highest *without* any pin and

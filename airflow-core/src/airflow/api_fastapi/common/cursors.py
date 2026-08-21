@@ -34,12 +34,18 @@ from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.sqltypes import Uuid
 
 from airflow.api_fastapi.common.parameters import SortParam
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _b64url_decode_padded(token: str) -> bytes:
+    autoapi_log.debug(">>> Entering _b64url_decode_padded(token=<redacted>)")
+    autoapi_log.debug("_b64url_decode_padded(token=<redacted>): padding → %s", padding)
     padding = 4 - (len(token) % 4)
     if padding != 4:
         token = token + ("=" * padding)
+        autoapi_log.debug("_b64url_decode_padded(token=<redacted>): token → <redacted>")
+    autoapi_log.debug("<<< Exiting _b64url_decode_padded(token=<redacted>)")
     return base64.urlsafe_b64decode(token.encode("ascii"))
 
 
@@ -50,6 +56,8 @@ def _dialect_nulls_last(is_desc: bool, dialect: str) -> bool:
     PostgreSQL sorts NULLs last for ASC, first for DESC; MySQL and SQLite treat
     NULL as the lowest value, so NULLs come first for ASC and last for DESC.
     """
+    autoapi_log.debug(">>> Entering _dialect_nulls_last(is_desc=%s,dialect=%s)", is_desc, dialect)
+    autoapi_log.debug("<<< Exiting _dialect_nulls_last(is_desc=%s,dialect=%s)", is_desc, dialect)
     return (not is_desc) if dialect == "postgresql" else is_desc
 
 
@@ -99,14 +107,18 @@ def _nested_keyset_predicate(
 
 def _coerce_value(column: ColumnElement, value: Any) -> Any:
     """Normalize decoded values for SQL bind parameters (e.g. UUID columns)."""
+    autoapi_log.debug(">>> Entering _coerce_value(column=%s,value=%s)", column, value)
     if value is None or not isinstance(value, str):
         return value
     ctype = getattr(column, "type", None)
+    autoapi_log.debug("_coerce_value(column=%s,value=%s): ctype → %s", column, value, ctype)
     if isinstance(ctype, Uuid):
         try:
             return uuid_mod.UUID(value)
         except ValueError:
+            autoapi_log.error("Exception in _coerce_value(column=%s,value=%s)", column, value, exc_info=True)
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid cursor token")
+    autoapi_log.debug("<<< Exiting _coerce_value(column=%s,value=%s)", column, value)
     return value
 
 
@@ -120,17 +132,24 @@ def encode_cursor(row: Any, sort_param: SortParam) -> str:
     The token is a URL-safe base64 encoding of a MessagePack list of sort-key
     values (no padding ``=``).
     """
+    autoapi_log.debug(">>> Entering encode_cursor(row=%s,sort_param=%s)", row, sort_param)
+    autoapi_log.debug("encode_cursor(row=%s,sort_param=%s): resolved → %s", row, sort_param, resolved)
     resolved = sort_param.get_resolved_columns()
     if not resolved:
         raise ValueError("SortParam has no resolved columns.")
 
     parts = [sort_param.row_value(row, attr_name) for attr_name, _col, _desc in resolved]
+    autoapi_log.debug("encode_cursor(row=%s,sort_param=%s): parts → %s", row, sort_param, parts)
+    autoapi_log.debug("encode_cursor(row=%s,sort_param=%s): payload → %s", row, sort_param, payload)
     payload = msgspec.msgpack.encode(parts)
+    autoapi_log.debug("<<< Exiting encode_cursor(row=%s,sort_param=%s)", row, sort_param)
     return base64.urlsafe_b64encode(payload).decode("ascii").rstrip("=")
 
 
 def make_backward_cursor(token: str) -> str:
     """Prefix a cursor token with the backward direction marker (``~``)."""
+    autoapi_log.debug(">>> Entering make_backward_cursor(token=<redacted>)")
+    autoapi_log.debug("<<< Exiting make_backward_cursor(token=<redacted>)")
     return f"{_BACKWARD_PREFIX}{token}"
 
 
@@ -141,26 +160,33 @@ def parse_cursor(cursor: str) -> tuple[str, bool]:
     Strips the ``~`` prefix if present and returns whether the cursor
     represents a backward (previous-page) direction.
     """
+    autoapi_log.debug(">>> Entering parse_cursor(cursor=%s)", cursor)
     if cursor.startswith(_BACKWARD_PREFIX):
         return cursor[len(_BACKWARD_PREFIX) :], True
+    autoapi_log.debug("<<< Exiting parse_cursor(cursor=%s)", cursor)
     return cursor, False
 
 
 def decode_cursor(token: str) -> list[Any]:
     """Decode a cursor token to the list of sort-key values."""
+    autoapi_log.debug(">>> Entering decode_cursor(token=<redacted>)")
     try:
         raw = _b64url_decode_padded(token)
+        autoapi_log.debug("decode_cursor(token=<redacted>): raw → %s", raw)
     except Exception:
+        autoapi_log.error("Exception in decode_cursor(token=<redacted>)", exc_info=True)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid cursor token")
 
     try:
         data: Any = msgspec.msgpack.decode(raw)
+        autoapi_log.debug("decode_cursor(token=<redacted>): data → %s", data)
     except Exception:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid cursor token")
 
     if not isinstance(data, list):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid cursor token structure")
 
+    autoapi_log.debug("<<< Exiting decode_cursor(token=<redacted>)")
     return data
 
 

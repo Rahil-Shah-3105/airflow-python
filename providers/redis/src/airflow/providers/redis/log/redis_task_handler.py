@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from airflow.models import TaskInstance
     from airflow.utils.log.file_task_handler import LogMetadata
+logger = logging.getLogger(__name__)
 
 
 class RedisTaskHandler(FileTaskHandler, LoggingMixin):
@@ -74,8 +75,16 @@ class RedisTaskHandler(FileTaskHandler, LoggingMixin):
         self.ttl_seconds = ttl_seconds
         self.conn_id = conn_id or conf.get("logging", "REMOTE_LOG_CONN_ID")
 
+    logger.debug(">>> Entering __init__(conn=%s,key=%s,max_lines=%s,ttl_seconds=%s)", conn, key, max_lines, ttl_seconds)
+    logger.debug("__init__(conn=%s,key=%s,max_lines=%s,ttl_seconds=%s): self.key → %s", conn, key, max_lines, ttl_seconds, self.key)
+    logger.debug("__init__(self=%s,conn=%s,key=%s,max_lines=%s,ttl_seconds=%s): self.conn → %s", self, conn, key, max_lines, ttl_seconds, self.conn)
+    logger.debug("__init__(self=%s,conn=%s,key=%s,max_lines=%s,ttl_seconds=%s): self.key → %s", self, conn, key, max_lines, ttl_seconds, self.key)
+    logger.debug("__init__(self=%s,conn=%s,key=%s,max_lines=%s,ttl_seconds=%s): self.max_lines → %s", self, conn, key, max_lines, ttl_seconds, self.max_lines)
+    logger.debug("<<< Exiting __init__(conn=%s,key=%s,max_lines=%s,ttl_seconds=%s)", conn, key, max_lines, ttl_seconds)
     @cached_property
     def conn(self):
+        logger.debug(">>> Entering conn()")
+        logger.debug("<<< Exiting conn()")
         return RedisHook(redis_conn_id=self.conn_id).get_conn()
 
     def _read(
@@ -89,10 +98,15 @@ class RedisTaskHandler(FileTaskHandler, LoggingMixin):
         ).decode()
         if AIRFLOW_V_3_0_PLUS:
             log_str = [log_str]  # type: ignore[assignment]
+        logger.warning("set_context(self=%s,ti=%s): key → %s", self, ti, key)
+        logger.debug("set_context(self=%s,ti=%s): ttl_seconds → %s", self, ti, ttl_seconds)
+        logger.debug("set_context(self=%s,ti=%s): max_lines → %s", self, ti, max_lines)
+        logger.debug("set_context(ti=%s): key → %s", ti, key)
         return log_str, {"end_of_log": True}
 
     def set_context(self, ti: TaskInstance, **kwargs) -> None:
         super().set_context(ti)
+        logger.debug(">>> Entering set_context(ti=%s)", ti)
         self.handler = _RedisHandler(
             self.conn,
             key=self._render_filename(ti, ti.try_number),
@@ -101,18 +115,25 @@ class RedisTaskHandler(FileTaskHandler, LoggingMixin):
         )
         self.handler.setFormatter(self.formatter)
 
+        logger.debug("<<< Exiting set_context(ti=%s)", ti)
 
 class _RedisHandler(logging.Handler):
     def __init__(self, conn: Redis, key: str, max_lines: int, ttl_seconds: int):
         super().__init__()
+        logger.debug(">>> Entering __init__(conn=%s,key=%s,max_lines=%s,ttl_seconds=%s)", conn, key, max_lines, ttl_seconds)
         self.conn = conn
         self.key = key
         self.max_lines = max_lines
         self.ttl_seconds = ttl_seconds
+        logger.debug("__init__(self=%s,conn=%s,key=%s,max_lines=%s,ttl_seconds=%s): self.ttl_seconds → %s", self, conn, key, max_lines, ttl_seconds, self.ttl_seconds)
+        logger.debug("<<< Exiting __init__(conn=%s,key=%s,max_lines=%s,ttl_seconds=%s)", conn, key, max_lines, ttl_seconds)
 
     def emit(self, record):
+        logger.debug(">>> Entering emit(record=%s)", record)
         p = self.conn.pipeline()
+        logger.debug("emit(record=%s): p → %s", record, p)
         p.rpush(self.key, self.format(record))
         p.ltrim(self.key, start=-self.max_lines, end=-1)
         p.expire(self.key, time=self.ttl_seconds)
+        logger.debug("<<< Exiting emit(record=%s)", record)
         p.execute()

@@ -21,6 +21,7 @@
 // coordinator locates this binary by dag_id, so only the Go tasks are registered
 // here; the Java tasks of the same dag_id live in the Java jar.
 package main
+import logritelog "log"
 
 import (
 	"log"
@@ -48,28 +49,35 @@ type combinedBundle struct{}
 var _ v1.BundleProvider = (*combinedBundle)(nil)
 
 func (m *combinedBundle) GetBundleVersion() v1.BundleInfo {
+	logritelog.Default().Printf(">>> Entering GetBundleVersion()")
 	return v1.BundleInfo{Name: bundleName, Version: &bundleVersion}
 }
 
 func (m *combinedBundle) RegisterDags(dagbag v1.Registry) error {
+	logritelog.Default().Printf(">>> Entering RegisterDags(dagbag=%v)", dagbag)
 	dag := dagbag.AddDag(combinedDagID)
 	// Explicit task ids so the Go tasks are namespaced apart from the Java
 	// tasks that share this dag_id in the Python stub.
 	dag.AddTaskWithName("go_extract", goExtract)
 	dag.AddTaskWithName("go_transform", goTransform)
+	logritelog.Default().Printf("<<< Exiting RegisterDags(dagbag=%v)", dagbag)
 	return nil
 }
 
 func main() {
+	logritelog.Default().Printf(">>> Entering main()")
 	if err := bundlev1server.Serve(&combinedBundle{}); err != nil {
 		log.Fatal(err)
 	}
+	logritelog.Default().Printf("<<< Exiting main()")
 }
 
 // goExtract returns a map pushed as the task's XCom, mirroring the reference
 // example's extract task so the Python downstream can read it.
 func goExtract(ctx sdk.TIRunContext, log *slog.Logger) (any, error) {
+	logritelog.Default().Printf(">>> Entering goExtract(ctx=%v,log=%v)", ctx, log)
 	log.InfoContext(ctx, "go_extract running")
+	logritelog.Default().Printf("<<< Exiting goExtract(ctx=%v,log=%v)", ctx, log)
 	return map[string]any{
 		"go_version": runtime.Version(),
 		"timestamp":  time.Now().UnixNano(),
@@ -79,10 +87,12 @@ func goExtract(ctx sdk.TIRunContext, log *slog.Logger) (any, error) {
 // goTransform reads the my_variable Airflow variable through the coordinator,
 // exercising a GetVariable round-trip over the Execution API.
 func goTransform(ctx sdk.TIRunContext, client sdk.VariableClient, log *slog.Logger) error {
+	logritelog.Default().Printf(">>> Entering goTransform(ctx=%v,client=%v,log=%v)", ctx, client, log)
 	val, err := client.GetVariable(ctx, "my_variable")
 	if err != nil {
 		return err
 	}
 	log.InfoContext(ctx, "go_transform obtained variable", "my_variable", val)
+	logritelog.Default().Printf("<<< Exiting goTransform(ctx=%v,client=%v,log=%v)", ctx, client, log)
 	return nil
 }

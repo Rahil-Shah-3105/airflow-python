@@ -68,6 +68,8 @@ else:
             from airflow.sdk.execution_time.secrets_masker import SecretsMasker, _secrets_masker
         except ImportError:
             from airflow.utils.log.secrets_masker import SecretsMasker, _secrets_masker
+            import logging
+log = logging.getLogger(__name__)
 
 
 set_producer(_PRODUCER)
@@ -81,19 +83,27 @@ class OpenLineageAdapter(LoggingMixin):
 
     def __init__(self, client: OpenLineageClient | None = None, secrets_masker: SecretsMasker | None = None):
         super().__init__()
+        log.debug(">>> Entering __init__(client=%s,secrets_masker=<redacted>)", client)
         self._client = client
+        log.debug("__init__(self=%s,client=%s,secrets_masker=<redacted>): self._client → %s", self, client, self._client)
+        log.debug("__init__(client=%s,secrets_masker=<redacted>): secrets_masker → <redacted>", client)
+        log.debug("__init__(client=%s,secrets_masker=<redacted>): self._redacter → %s", client, self._redacter)
         if not secrets_masker:
+            log.debug("<<< Exiting __init__(client=%s,secrets_masker=<redacted>)", client)
             secrets_masker = _secrets_masker()
         self._redacter = OpenLineageRedactor.from_masker(secrets_masker)
 
     def get_or_create_openlineage_client(self) -> OpenLineageClient:
+        log.debug(">>> Entering get_or_create_openlineage_client()")
         if not self._client:
             # If not already set explicitly - propagate airflow logging level to OpenLineage client
             airflow_core_log_level = airflow_conf.get("logging", "logging_level", fallback="INFO")
+            log.debug("get_or_create_openlineage_client(self=%s): airflow_core_log_level → %s", self, airflow_core_log_level)
             if not os.getenv("OPENLINEAGE_CLIENT_LOGGING") and airflow_core_log_level != "INFO":
                 os.environ["OPENLINEAGE_CLIENT_LOGGING"] = airflow_core_log_level
 
             config = self.get_openlineage_config()
+            log.info("get_or_create_openlineage_client(self=%s): config → %s", self, config)
             if config:
                 self.log.debug(
                     "OpenLineage configuration found. Transport type: `%s`",
@@ -106,21 +116,27 @@ class OpenLineageAdapter(LoggingMixin):
                     "Looking for legacy environment configuration. "
                 )
                 self._client = OpenLineageClient()
+        log.debug("<<< Exiting get_or_create_openlineage_client()")
         return self._client
 
     def get_openlineage_config(self) -> dict | None:
+        log.debug(">>> Entering get_openlineage_config()")
         # First, try to read from Airflow connection
         openlineage_config_conn_id = conf.config_conn_id()
+        log.debug("get_openlineage_config(self=%s): openlineage_config_conn_id → %s", self, openlineage_config_conn_id)
         if openlineage_config_conn_id:
             config = AirflowConnectionConfigProvider(openlineage_config_conn_id).get_config()
+            log.info("get_openlineage_config(self=%s): config → %s", self, config)
             resolve_airflow_connection_auth(config=config, config_conn_id=openlineage_config_conn_id)
             return config
         self.log.debug("OpenLineage config_conn_id configuration not found.")
 
         # Second, try to read from YAML file
         openlineage_config_path = conf.config_path(check_legacy_env_var=False)
+        log.debug("get_openlineage_config(self=%s): openlineage_config_path → %s", self, openlineage_config_path)
         if openlineage_config_path:
             yaml_config = self._read_yaml_config(openlineage_config_path)
+            log.debug("get_openlineage_config(self=%s): yaml_config → %s", self, yaml_config)
             if yaml_config is None:
                 return None
             resolve_airflow_connection_auth(yaml_config)
@@ -129,20 +145,27 @@ class OpenLineageAdapter(LoggingMixin):
 
         # Third, try to get transport config
         transport_config = conf.transport()
+        log.debug("get_openlineage_config(self=%s): transport_config → %s", self, transport_config)
         if not transport_config:
             self.log.debug("OpenLineage transport configuration not found.")
             return None
         config = {"transport": transport_config}
         resolve_airflow_connection_auth(config)
+        log.debug("<<< Exiting get_openlineage_config()")
         return config
 
     @staticmethod
     def _read_yaml_config(path: str) -> dict[str, Any] | None:
+        log.debug(">>> Entering _read_yaml_config(path=%s)", path)
         with open(path) as config_file:
+            log.error("Exception in _read_yaml_config(path=%s)", path, exc_info=True)
+            log.debug("<<< Exiting _read_yaml_config(path=%s)", path)
             return yaml.safe_load(config_file)
 
     @staticmethod
     def build_dag_run_id(dag_id: str, logical_date: datetime, clear_number: int) -> str:
+        log.debug(">>> Entering build_dag_run_id(dag_id=%s,logical_date=%s,clear_number=%s)", dag_id, logical_date, clear_number)
+        log.debug("<<< Exiting build_dag_run_id(dag_id=%s,logical_date=%s,clear_number=%s)", dag_id, logical_date, clear_number)
         return build_dag_run_ol_run_id(dag_id=dag_id, logical_date=logical_date, clear_number=clear_number)
 
     @staticmethod
@@ -168,30 +191,40 @@ class OpenLineageAdapter(LoggingMixin):
         :param event: Event to be emitted.
         :return: Redacted Event.
         """
+        log.debug(">>> Entering emit(event=%s)", event)
         if not self._client:
             self._client = self.get_or_create_openlineage_client()
         redacted_event: RunEvent = self._redacter.redact(event, max_depth=20)  # type: ignore[assignment]
         event_type = event.eventType.value.lower() if event.eventType else ""
+        log.debug("emit(self=%s,event=%s): event_type → %s", self, event, event_type)
         transport_type = f"{self._client.transport.kind}".lower()
+        log.debug("emit(self=%s,event=%s): transport_type → %s", self, event, transport_type)
 
         team_name = None
+        log.debug("emit(self=%s,event=%s): team_name → %s", self, event, team_name)
 
         facets = event.run.facets or {}
+        log.debug("emit(self=%s,event=%s): facets → %s", self, event, facets)
         airflow_facet = cast("AirflowRunFacet | None", facets.get("airflow"))
+        log.debug("emit(self=%s,event=%s): airflow_facet → %s", self, event, airflow_facet)
 
         if airflow_facet:
             team_name = airflow_facet.dagRun.get("dag_team_name")
         else:
             airflow_dagrun_facet = cast("AirflowDagRunFacet | None", facets.get("airflowDagRun"))
+            log.debug("emit(self=%s,event=%s): airflow_dagrun_facet → %s", self, event, airflow_dagrun_facet)
             if airflow_dagrun_facet:
                 dag_run = airflow_dagrun_facet.dagRun
+                log.debug("emit(self=%s,event=%s): dag_run → %s", self, event, dag_run)
                 team_name = (
                     dag_run.get("dag_team_name")
                     if isinstance(dag_run, dict)
                     else getattr(dag_run, "dag_team_name", None)
                 )
 
+                log.debug("emit(self=%s,event=%s): tags → %s", self, event, tags)
         try:
+            log.error("Exception in emit(event=%s): %s", event, str(e), exc_info=True)
             with Stats.timer(
                 "ol.emit.attempts",
                 tags=prune_dict(
@@ -222,6 +255,7 @@ class OpenLineageAdapter(LoggingMixin):
             )
             self.log.debug("OpenLineage emission failure details:", exc_info=True)
 
+        log.debug("<<< Exiting emit(event=%s)", event)
         return redacted_event
 
     def start_task(

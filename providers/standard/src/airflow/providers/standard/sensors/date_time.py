@@ -28,6 +28,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DateTimeSensor(BaseSensorOperator):
@@ -63,29 +65,36 @@ class DateTimeSensor(BaseSensorOperator):
 
     def __init__(self, *, target_time: str | datetime.datetime, **kwargs) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(target_time=%s)", target_time)
 
         # self.target_time can't be a datetime object as it is a template_field
         if isinstance(target_time, datetime.datetime):
             self.target_time = target_time.isoformat()
         elif isinstance(target_time, str):
             self.target_time = target_time
+            log.debug("__init__(self=%s,target_time=%s): self.target_time → %s", self, target_time, self.target_time)
         else:
             raise TypeError(
                 f"Expected str or datetime.datetime type for target_time. Got {type(target_time)}"
             )
+            log.debug("<<< Exiting __init__(target_time=%s)", target_time)
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Checking if the time (%s) has come", self.target_time)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return timezone.utcnow() > timezone.parse(self.target_time)
 
     @property
     def _moment(self) -> datetime.datetime:
+        log.debug(">>> Entering _moment()")
         # Note following is reachable code if Jinja is used for redering template fields and
         # render_template_as_native_obj=True is used.
         # In this case, the target_time is already a datetime object.
         if isinstance(self.target_time, datetime.datetime):  # type:ignore[unreachable]
             return self.target_time  # type:ignore[unreachable]
 
+        log.debug("<<< Exiting _moment()")
         return timezone.parse(self.target_time)
 
 
@@ -131,6 +140,8 @@ class DateTimeSensorAsync(DateTimeSensor):
             )
 
     def execute(self, context: Context) -> NoReturn:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(context=%s): method_name → %s", context, method_name)
         self.defer(
             method_name="execute_complete",
             trigger=DateTimeTrigger(
@@ -140,7 +151,11 @@ class DateTimeSensorAsync(DateTimeSensor):
             if AIRFLOW_V_3_0_PLUS
             else DateTimeTrigger(moment=self._moment),
         )
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
         """Handle the event when the trigger fires and return immediately."""
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return None

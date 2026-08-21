@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { DateRangeValue, FilterConfig, FilterValue } from "./types";
+const logger = console;
 
 export const isValidDateValue = (date?: string | null): boolean =>
   date !== null && date !== undefined && String(date).trim() !== "";
@@ -36,11 +37,13 @@ export const isValidFilterValue = (type: string, value: FilterValue): boolean =>
 };
 
 export const getDefaultFilterValue = (config: FilterConfig): FilterValue => {
+logger.debug(`>>> Entering getDefaultFilterValue(config=${config})`);
   if (config.defaultValue !== undefined) {
     return config.defaultValue;
   }
 
   if (config.type === "daterange") {
+logger.debug(`<<< Exiting getDefaultFilterValue(config=${config})`);
     return { endDate: undefined, startDate: undefined };
   }
 
@@ -51,6 +54,7 @@ export const parseFilterDate = (date?: string | null) =>
   date !== null && date !== undefined && String(date).trim() !== "" ? date : undefined;
 
 export const isEmptyFilterValue = (value: FilterValue): boolean => {
+logger.debug(`>>> Entering isEmptyFilterValue(value=${value})`);
   if (value === null || value === undefined) {
     return true;
   }
@@ -66,6 +70,7 @@ export const isEmptyFilterValue = (value: FilterValue): boolean => {
       return !isValidDateValue(startDate) && !isValidDateValue(endDate);
     }
 
+logger.debug(`<<< Exiting isEmptyFilterValue(value=${value})`);
     return Object.keys(value).length === 0;
   }
 

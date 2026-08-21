@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0bfc26bc256e"
@@ -40,6 +42,10 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Rename DagModel schedule_interval to timetable_summary."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): new_column_name → %s", new_column_name)
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
+    autoapi_log.debug("upgrade(): type_ → %s", type_)
     with op.batch_alter_table("dag", schema=None) as batch_op:
         batch_op.alter_column(
             "schedule_interval",
@@ -47,10 +53,14 @@ def upgrade():
             type_=sa.Text,
             nullable=True,
         )
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
 
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
     """Rename timetable_summary back to schedule_interval."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): new_column_name → %s", new_column_name)
     with op.batch_alter_table("dag", schema=None) as batch_op:
         batch_op.alter_column(
             "timetable_summary",
@@ -58,4 +68,6 @@ def downgrade():
             type_=sa.Text,
             nullable=True,
         )
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.execute("UPDATE dag SET schedule_interval=NULL;")

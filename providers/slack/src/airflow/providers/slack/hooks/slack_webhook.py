@@ -32,26 +32,34 @@ from airflow.providers.slack.utils import ConnectionExtraConfig
 
 if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
+    import logging
+logger = logging.getLogger(__name__)
 
 LEGACY_INTEGRATION_PARAMS = ("channel", "username", "icon_emoji", "icon_url")
 
 
 def _validate_response(resp):
     """Validate webhook response and raise error if status code != 200."""
+    logger.debug(">>> Entering _validate_response(resp=%s)", resp)
     if resp.status_code != 200:
         raise AirflowException(
             f"Response body: {resp.body!r}, Status Code: {resp.status_code}. "
             "See: https://api.slack.com/messaging/webhooks#handling_errors"
         )
+        logger.debug("<<< Exiting _validate_response(resp=%s)", resp)
 
 
 def check_webhook_response(func: Callable) -> Callable:
     """Check WebhookResponse and raise an error if status code != 200."""
+    logger.debug(">>> Entering check_webhook_response(func=%s)", func)
 
     @wraps(func)
     def wrapper(*args, **kwargs) -> Callable:
         resp = func(*args, **kwargs)
         _validate_response(resp)
+        logger.debug(">>> Entering wrapper()")
+        logger.debug("wrapper(): resp → %s", resp)
+        logger.debug("<<< Exiting wrapper()")
         return resp
 
     return wrapper
@@ -59,6 +67,7 @@ def check_webhook_response(func: Callable) -> Callable:
 
 def async_check_webhook_response(func: Callable) -> Callable:
     """Check WebhookResponse and raise an error if status code != 200 (async)."""
+    logger.debug(">>> Entering async_check_webhook_response(func=%s)", func)
 
     @wraps(func)
     async def wrapper(*args, **kwargs) -> Callable:
@@ -150,28 +159,43 @@ class SlackWebhookHook(BaseHook):
     @cached_property
     def client(self) -> WebhookClient:
         """Get the underlying slack_sdk.webhook.WebhookClient (cached)."""
+        logger.debug(">>> Entering client()")
+        logger.debug("<<< Exiting client()")
         return WebhookClient(**self._get_conn_params())
 
     async def get_async_client(self) -> AsyncWebhookClient:
         """Get the underlying `slack_sdk.webhook.async_client.AsyncWebhookClient`."""
+        logger.debug(">>> Entering get_async_client()")
+        logger.debug("<<< Exiting get_async_client()")
         return AsyncWebhookClient(**await self._async_get_conn_params())
 
     def get_conn(self) -> WebhookClient:
         """Get the underlying `slack_sdk.webhook.WebhookClient` (cached)."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     def _get_conn_params(self) -> dict[str, Any]:
         """Fetch connection params as a dict and merge it with hook parameters."""
+        logger.debug(">>> Entering _get_conn_params()")
         conn = self.get_connection(self.slack_webhook_conn_id)
+        logger.debug("_get_conn_params(self=%s): conn → %s", self, conn)
+        logger.debug("_get_conn_params(): conn → %s", conn)
+        logger.debug("<<< Exiting _get_conn_params()")
         return self._build_conn_params(conn)
 
     async def _async_get_conn_params(self) -> dict[str, Any]:
         """Fetch connection params as a dict and merge it with hook parameters (async)."""
+        logger.debug(">>> Entering _async_get_conn_params()")
         conn = await get_async_connection(self.slack_webhook_conn_id)
+        logger.debug("_async_get_conn_params(self=%s): conn → %s", self, conn)
+        logger.debug("_async_get_conn_params(): conn → %s", conn)
+        logger.debug("<<< Exiting _async_get_conn_params()")
         return self._build_conn_params(conn)
 
     def _build_conn_params(self, conn) -> dict[str, Any]:
         """Build connection parameters from connection object."""
+        logger.debug(">>> Entering _build_conn_params(conn=%s)", conn)
         if not conn.password or not conn.password.strip():
             raise AirflowNotFoundException(
                 f"Connection ID {self.slack_webhook_conn_id!r} does not contain password "
@@ -179,16 +203,21 @@ class SlackWebhookHook(BaseHook):
             )
 
         webhook_token = conn.password.strip()
+        logger.debug("_build_conn_params(self=%s,conn=%s): webhook_token → %s", self, conn, webhook_token)
         if webhook_token and "://" in conn.password:
             self.log.debug("Retrieving Slack Webhook Token URL from webhook token.")
             url = webhook_token
+            logger.info("_build_conn_params(self=%s,conn=%s): url → %s", self, conn, url)
         else:
             self.log.debug("Constructing Slack Webhook Token URL.")
             base_url = conn.host
+            logger.debug("_build_conn_params(self=%s,conn=%s): base_url → %s", self, conn, base_url)
             if not base_url or "://" not in base_url:
                 base_url = f"{conn.schema or 'https'}://{conn.host or 'hooks.slack.com/services'}"
             url = (base_url.rstrip("/") + "/" + webhook_token.lstrip("/")).rstrip("/")
 
+            logger.debug("_build_conn_params(self=%s,conn=%s): conn_type → %s", self, conn, conn_type)
+            logger.debug("_build_conn_params(self=%s,conn=%s): extra_config → %s", self, conn, extra_config)
         conn_params: dict[str, Any] = {"url": url, "retry_handlers": self.retry_handlers}
         extra_config = ConnectionExtraConfig(
             conn_type=self.conn_type, conn_id=conn.conn_id, extra=conn.extra_dejson
@@ -202,14 +231,18 @@ class SlackWebhookHook(BaseHook):
         )
         # Add additional client args
         conn_params.update(self.extra_client_args)
+        logger.debug("<<< Exiting _build_conn_params(conn=%s)", conn)
         return {k: v for k, v in conn_params.items() if v is not None}
 
     def _process_body(self, body: dict[str, Any] | str) -> dict[str, Any]:
         """Validate and process the request body."""
+        logger.debug(">>> Entering _process_body(body=%s)", body)
         if isinstance(body, str):
             try:
                 body = json.loads(body)
+                logger.debug("_process_body(body=%s): body → %s", body, body)
             except json.JSONDecodeError as err:
+                logger.error("Exception in _process_body(body=%s): %s", body, str(err), exc_info=True)
                 raise AirflowException(
                     f"Body expected valid JSON string, got {body!r}. Original error:\n * {err}"
                 ) from None
@@ -218,6 +251,7 @@ class SlackWebhookHook(BaseHook):
             raise TypeError(f"Body expected dictionary, got {type(body).__name__}.")
 
         if any(legacy_attr in body for legacy_attr in ("channel", "username", "icon_emoji", "icon_url")):
+            logger.debug("_process_body(self=%s,body=%s): stacklevel → %s", self, body, stacklevel)
             warnings.warn(
                 "You cannot override the default channel (chosen by the user who installed your app), "
                 "username, or icon when you're using Incoming Webhooks to post messages. "
@@ -228,6 +262,7 @@ class SlackWebhookHook(BaseHook):
                 UserWarning,
                 stacklevel=2,
             )
+        logger.debug("<<< Exiting _process_body(body=%s)", body)
         return body
 
     @check_webhook_response
@@ -238,7 +273,10 @@ class SlackWebhookHook(BaseHook):
         :param body: JSON data structure, expected dict or JSON-string.
         :param headers: Request headers for this request.
         """
+        logger.debug(">>> Entering send_dict(body=%s,headers=%s)", body, headers)
         body = self._process_body(body)
+        logger.debug("send_dict(body=%s,headers=%s): body → %s", body, headers, body)
+        logger.debug("<<< Exiting send_dict(body=%s,headers=%s)", body, headers)
         return self.client.send_dict(body, headers=headers)
 
     @async_check_webhook_response
@@ -249,8 +287,13 @@ class SlackWebhookHook(BaseHook):
         :param body: JSON data structure, expected dict or JSON-string.
         :param headers: Request headers for this request.
         """
+        logger.debug(">>> Entering async_send_dict(body=%s,headers=%s)", body, headers)
         body = self._process_body(body)
+        logger.debug("async_send_dict(body=%s,headers=%s): body → %s", body, headers, body)
         async_client = await self.get_async_client()
+        logger.debug("async_send_dict(self=%s,body=%s,headers=%s): async_client → %s", self, body, headers, async_client)
+        logger.debug("async_send_dict(body=%s,headers=%s): async_client → %s", body, headers, async_client)
+        logger.debug("<<< Exiting async_send_dict(body=%s,headers=%s)", body, headers)
         return await async_client.send_dict(body, headers=headers)
 
     def send(
@@ -366,11 +409,16 @@ class SlackWebhookHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return dictionary of widgets to be added for the hook to handle extra values."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
+        logger.debug("get_connection_form_widgets(cls=%s): description → %s", cls, description)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
+        logger.debug("get_connection_form_widgets(cls=%s): validators → %s", cls, validators)
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import IntegerField, StringField
         from wtforms.validators import NumberRange, Optional
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "timeout": IntegerField(
                 lazy_gettext("Timeout"),
@@ -389,6 +437,7 @@ class SlackWebhookHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["login", "port", "extra"],
             "relabeling": {

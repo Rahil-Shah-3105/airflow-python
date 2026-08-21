@@ -37,6 +37,8 @@ import sqlalchemy as sa
 from alembic import context, op
 from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e39a26ac59f6"
@@ -62,6 +64,7 @@ def _json_safe(obj):
     text: a blind string replace on the JSON output would also corrupt a genuinely
     escaped backslash sequence (an embedded literal backslash followed by ``u0000``).
     """
+    autoapi_log.debug(">>> Entering _json_safe(obj=%s)", obj)
     if isinstance(obj, float):
         if math.isnan(obj):
             return "NaN"
@@ -74,24 +77,31 @@ def _json_safe(obj):
         return {_json_safe(k): _json_safe(v) for k, v in obj.items()}
     if isinstance(obj, Sequence) and not isinstance(obj, (bytes, bytearray)):
         return [_json_safe(v) for v in obj]
+    autoapi_log.debug("<<< Exiting _json_safe(obj=%s)", obj)
     return obj
 
 
 def upgrade():
     """Apply remove pickled data from dagrun table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     empty_vals = {
         "mysql": "X'80057D942E'",
         "postgresql": r"'\x80057D942E'",
         "sqlite": "X'80057D942E'",
     }
+    autoapi_log.debug("upgrade(): empty_vals → %s", empty_vals)
+    autoapi_log.debug("upgrade(): dialect → %s", dialect)
     dialect = conn.dialect.name
     try:
         empty_val = empty_vals[dialect]
+        autoapi_log.debug("upgrade(): empty_val → %s", empty_val)
     except KeyError:
         raise RuntimeError(f"Dialect {dialect} not supported.")
 
     conf_type = sa.JSON().with_variant(postgresql.JSONB, "postgresql")
+    autoapi_log.debug("upgrade(): conf_type → %s", conf_type)
     op.add_column("dag_run", sa.Column("conf_json", conf_type, nullable=True))
 
     if context.is_offline_mode():
@@ -202,4 +212,5 @@ def downgrade():
 
     op.drop_column("dag_run", "conf")
 
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.alter_column("dag_run", "conf_pickle", existing_type=sa.PickleType(), new_column_name="conf")

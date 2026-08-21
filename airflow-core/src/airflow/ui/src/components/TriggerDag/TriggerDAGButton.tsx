@@ -27,6 +27,7 @@ import { useDagRunServiceGetDagRun } from "openapi/queries";
 import { IconButton, Menu, Tooltip } from "src/components/ui";
 
 import TriggerDAGModal from "./TriggerDAGModal";
+const logger = console;
 
 type TriggerDAGButtonProps = {
   readonly allowedRunTypes?: Array<DagRunType> | null;
@@ -70,6 +71,7 @@ export const TriggerDAGButton = ({
   );
 
   const handleTriggerWithConfig = () => {
+	logger.debug('>>> Entering handleTriggerWithConfig()');
     if (selectedDagRun) {
       setPrefillConfig({
         conf: selectedDagRun.conf ?? undefined,
@@ -77,17 +79,22 @@ export const TriggerDAGButton = ({
         runId: selectedDagRun.dag_run_id,
       });
       onOpen();
+	logger.debug('<<< Exiting handleTriggerWithConfig()');
     }
   };
 
   const handleNormalTrigger = () => {
+	logger.debug('>>> Entering handleNormalTrigger()');
     setPrefillConfig(undefined);
     onOpen();
+	logger.debug('<<< Exiting handleNormalTrigger()');
   };
 
   const handleModalClose = () => {
+	logger.debug('>>> Entering handleModalClose()');
     setPrefillConfig(undefined);
     onClose();
+	logger.debug('<<< Exiting handleModalClose()');
   };
 
   // If there's a selected DAG Run with config, show menu with options

@@ -31,6 +31,7 @@ from datamodel_code_generator import (
     generate as generate_models,
 )
 from openapi_spec_validator import validate_spec
+log = structlog.get_logger(logger_name=__name__)
 
 os.environ["_AIRFLOW__AS_LIBRARY"] = "1"
 
@@ -47,17 +48,21 @@ task_sdk_root = Path(__file__).parents[1]
 
 
 def load_config():
+    log.debug(">>> Entering load_config()")
     try:
         from tomllib import load as load_tomllib
     except ImportError:
+        log.error("Exception in load_config()", exc_info=True)
         from tomli import load as load_tomllib
 
     pyproject = AIRFLOW_TASK_SDK_ROOT_PATH / "pyproject.toml"
+    log.debug("load_config(): pyproject → %s", pyproject)
     # Simulate what `datamodel-code-generator` does on the CLI
     with pyproject.open("rb") as fh:
         cfg = load_tomllib(fh)["tool"]["datamodel-codegen"]
 
     cfg = {k.replace("-", "_"): v for k, v in cfg.items()}
+    log.debug("load_config(): cfg → %s", cfg)
 
     # Translate config file option names to generate() kwarg names
     if (use_default := cfg.pop("use_default", None)) is not None:
@@ -72,28 +77,38 @@ def load_config():
     cfg["input_file_type"] = InputFileType(cfg["input_file_type"])
     cfg["target_python_version"] = PythonVersion(cfg["target_python_version"])
     cfg["enum_field_as_literal"] = LiteralType(cfg["enum_field_as_literal"])
+    log.debug("<<< Exiting load_config()")
     return cfg
 
 
 def generate_file():
+    log.debug(">>> Entering generate_file()")
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
     app = InProcessExecutionAPI()
+    log.debug("generate_file(): app → %s", app)
+    import time; __log_start = time.time()
 
     latest_version = app.app.versions.version_values[0]
+    log.debug("generate_file(): latest_version → %s", latest_version)
     client = httpx.Client(transport=app.transport)
+    log.debug("generate_file(): client → %s", client)
     openapi_schema = (
         client.get(f"http://localhost/openapi.json?version={latest_version}").raise_for_status().text
     )
+    log.debug("generate_file(): openapi_schema → %s", openapi_schema)
+    log.info("generate_file()=: external service call took %s ms", int((time.time() - __log_start) * 1000))
 
     validate_spec(json.loads(openapi_schema))
 
     os.chdir(AIRFLOW_TASK_SDK_ROOT_PATH)
 
     args = load_config()
+    log.debug("generate_file(): args → %s", args)
     args["input_filename"] = args.pop("url")
     args["custom_formatters_kwargs"] = {"api_version": latest_version}
     generate_models(openapi_schema, **args)
+    log.debug("<<< Exiting generate_file()")
 
 
 generate_file()

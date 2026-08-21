@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -48,6 +49,7 @@ export const usePatchTaskInstance = ({
   const { t: translate } = useTranslation();
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -56,9 +58,11 @@ export const usePatchTaskInstance = ({
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccessFn = async () => {
+	logger.debug('>>> Entering onSuccessFn()');
     const queryKeys = [
       UseTaskInstanceServiceGetTaskInstanceKeyFn({ dagId, dagRunId, taskId }),
       [useTaskInstanceServiceGetTaskInstancesKey],
@@ -75,6 +79,7 @@ export const usePatchTaskInstance = ({
 
     if (onSuccess) {
       onSuccess();
+	logger.debug('<<< Exiting onSuccessFn()');
     }
   };
 

@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PigOperator(BaseOperator):
@@ -69,13 +71,20 @@ class PigOperator(BaseOperator):
         self.hook: PigCliHook | None = None
 
     def prepare_template(self):
+        logger.debug(">>> Entering prepare_template()")
+        logger.debug("prepare_template(): self.pig → %s", self.pig)
         if self.pigparams_jinja_translate:
+            logger.debug("<<< Exiting prepare_template()")
             self.pig = re.sub(r"(\$([a-zA-Z_][a-zA-Z0-9_]*))", r"{{ \g<2> }}", self.pig)
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Executing: %s", self.pig)
         self.hook = PigCliHook(pig_cli_conn_id=self.pig_cli_conn_id, pig_properties=self.pig_properties)
         self.hook.run_cli(pig=self.pig, pig_opts=self.pig_opts)
+        logger.debug("<<< Exiting execute(context=%s)", context)
 
     def on_kill(self):
+        logger.debug(">>> Entering on_kill()")
+        logger.debug("<<< Exiting on_kill()")
         self.hook.kill()

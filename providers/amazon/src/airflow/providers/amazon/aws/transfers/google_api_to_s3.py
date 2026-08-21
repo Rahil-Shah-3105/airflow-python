@@ -32,6 +32,8 @@ from airflow.providers.google.common.hooks.discovery_api import GoogleDiscoveryA
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import RuntimeTaskInstanceProtocol
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # MAX XCOM Size is 48KB
 # https://github.com/apache/airflow/pull/1618#discussion_r68249677
@@ -143,6 +145,7 @@ class GoogleApiToS3Operator(BaseOperator):
 
         :param context: The context that is being provided when executing.
         """
+        log.debug(">>> Entering execute(context=%s)", context)
         self.log.info("Transferring data from %s to s3", self.google_api_service_name)
 
         if self.google_api_endpoint_params_via_xcom:
@@ -154,14 +157,20 @@ class GoogleApiToS3Operator(BaseOperator):
 
         if self.google_api_response_via_xcom:
             self._expose_google_api_response_via_xcom(context["task_instance"], data)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def _retrieve_data_from_google_api(self) -> dict:
+        log.debug(">>> Entering _retrieve_data_from_google_api()")
         google_discovery_api_hook = GoogleDiscoveryApiHook(
             gcp_conn_id=self.gcp_conn_id,
             api_service_name=self.google_api_service_name,
             api_version=self.google_api_service_version,
             impersonation_chain=self.google_impersonation_chain,
         )
+        log.debug("_retrieve_data_from_google_api(self=%s): api_service_name → %s", self, api_service_name)
+        log.debug("_retrieve_data_from_google_api(self=%s): google_discovery_api_hook → %s", self, google_discovery_api_hook)
+        log.debug("_retrieve_data_from_google_api(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting _retrieve_data_from_google_api()")
         return google_discovery_api_hook.query(
             endpoint=self.google_api_endpoint_path,
             data=self.google_api_endpoint_params,
@@ -170,21 +179,31 @@ class GoogleApiToS3Operator(BaseOperator):
         )
 
     def _load_data_to_s3(self, data: dict) -> None:
+        log.debug(">>> Entering _load_data_to_s3(data=%s)", data)
+        log.debug("_load_data_to_s3(self=%s,data=%s): string_data → %s", self, data, string_data)
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
+        log.debug("_load_data_to_s3(self=%s,data=%s): s3_hook → %s", self, data, s3_hook)
         s3_hook.load_string(
             string_data=json.dumps(data),
             bucket_name=S3Hook.parse_s3_url(self.s3_destination_key)[0],
             key=S3Hook.parse_s3_url(self.s3_destination_key)[1],
             replace=self.s3_overwrite,
         )
+        log.debug("_load_data_to_s3(data=%s): s3_hook → %s", data, s3_hook)
+        log.debug("<<< Exiting _load_data_to_s3(data=%s)", data)
 
     def _update_google_api_endpoint_params_via_xcom(self, task_instance: RuntimeTaskInstanceProtocol) -> None:
+        log.debug(">>> Entering _update_google_api_endpoint_params_via_xcom(task_instance=%s)", task_instance)
+        log.debug("_update_google_api_endpoint_params_via_xcom(self=%s,task_instance=%s): google_api_endpoint_params → %s", self, task_instance, google_api_endpoint_params)
         if self.google_api_endpoint_params_via_xcom:
             google_api_endpoint_params = task_instance.xcom_pull(
                 task_ids=self.google_api_endpoint_params_via_xcom_task_ids,
                 key=self.google_api_endpoint_params_via_xcom,
             )
+            log.debug("_update_google_api_endpoint_params_via_xcom(self=%s,task_instance=%s): task_ids → %s", self, task_instance, task_ids)
+            log.warning("_update_google_api_endpoint_params_via_xcom(self=%s,task_instance=%s): key → %s", self, task_instance, key)
             self.google_api_endpoint_params.update(google_api_endpoint_params)
+            log.debug("<<< Exiting _update_google_api_endpoint_params_via_xcom(task_instance=%s)", task_instance)
 
     def _expose_google_api_response_via_xcom(
         self, task_instance: RuntimeTaskInstanceProtocol, data: dict

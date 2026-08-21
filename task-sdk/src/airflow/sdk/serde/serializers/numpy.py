@@ -42,6 +42,7 @@ serializers = [
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 deserializers = serializers
 
@@ -49,13 +50,16 @@ __version__ = 1
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.debug(">>> Entering serialize(o=%s)", o)
     import numpy as np
 
     if np is None:
         return "", "", 0, False
 
     name = qualname(o)
+    log.debug("serialize(o=%s): name → %s", o, name)
     metadata = (name, __version__, True)
+    log.debug("serialize(o=%s): metadata → %s", o, metadata)
     if isinstance(
         o,
         np.int_
@@ -78,11 +82,14 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     if isinstance(o, (np.float16, np.float32, np.float64, np.complex64, np.complex128)):
         return float(o), *metadata
 
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return "", "", 0, False
 
 
 def deserialize(cls: type, version: int, data: str) -> Any:
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     if version > __version__:
         raise TypeError("serialized version is newer than class version")
 
+    log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
     return cls(data)
