@@ -23,6 +23,8 @@ from airflow.providers.openlineage.extractors.base import OperatorLineage
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmptyOperator(BaseOperator):
@@ -36,13 +38,21 @@ class EmptyOperator(BaseOperator):
     ui_color = "#e8f7e4"
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         pass
+        log.debug("<<< Exiting execute(context=%s)", context)
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage:
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage()
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage:
+        log.debug(">>> Entering get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
+        log.debug("<<< Exiting get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         return OperatorLineage()
 
     def get_openlineage_facets_on_failure(self, task_instance) -> OperatorLineage:
+        log.debug(">>> Entering get_openlineage_facets_on_failure(task_instance=%s)", task_instance)
+        log.debug("<<< Exiting get_openlineage_facets_on_failure(task_instance=%s)", task_instance)
         return OperatorLineage()

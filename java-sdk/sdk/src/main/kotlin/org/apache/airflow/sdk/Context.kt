@@ -129,6 +129,8 @@ data class Context(
       Context(
         dagRun =
           with(request.tiContext.dagRun) {
+			logger.debug(">>> Entering from(request={})", request)
+            logger.error("Exception in from(request={}): {}", request, e.message, e)
             DagRun(
               dagId = dagId,
               runId = runId,
@@ -139,6 +141,7 @@ data class Context(
               runType = runType.toDagRunType(),
               conf = conf.toConf(),
             )
+			logger.debug("from(request={}): logicalDate → {}", request, logicalDate)
           },
         ti = with(request.ti) { TaskInstance(dagId, runId, taskId, mapIndex, tryNumber) },
       )

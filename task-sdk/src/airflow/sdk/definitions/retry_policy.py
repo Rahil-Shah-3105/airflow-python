@@ -76,16 +76,22 @@ class RetryDecision:
     @classmethod
     def fail(cls, reason: str | None = None) -> RetryDecision:
         """Don't retry.  Mark as failed."""
+        log.debug(">>> Entering fail(reason=%s)", reason)
+        log.debug("<<< Exiting fail(reason=%s)", reason)
         return cls(action=RetryAction.FAIL, reason=reason)
 
     @classmethod
     def retry(cls, delay: timedelta | None = None, reason: str | None = None) -> RetryDecision:
         """Retry, optionally with a custom delay."""
+        log.debug(">>> Entering retry(delay=%s,reason=%s)", delay, reason)
+        log.debug("<<< Exiting retry(delay=%s,reason=%s)", delay, reason)
         return cls(action=RetryAction.RETRY, retry_delay=delay, reason=reason)
 
     @classmethod
     def default(cls) -> RetryDecision:
         """Use the task's standard retry behaviour."""
+        log.debug(">>> Entering default()")
+        log.debug("<<< Exiting default()")
         return cls(action=RetryAction.DEFAULT)
 
 
@@ -131,9 +137,17 @@ class RetryPolicy(abc.ABC):
         """
         raise NotImplementedError(f"{type(self).__name__} must implement serialize()")
 
+    log.debug(">>> Entering serialize()")
+    log.debug("serialize(self=%s): specs → %s", self, specs)
+    log.debug("serialize(self=%s): exc_paths → %s", self, exc_paths)
+    log.debug("<<< Exiting serialize()")
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> RetryPolicy:
         """Deserialize from a JSON dict produced by :meth:`serialize`."""
+        log.debug(">>> Entering deserialize(data=%s)", data)
+        log.debug("deserialize(cls=%s,data=%s): action → %s", cls, data, action)
+        log.debug("deserialize(cls=%s,data=%s): exception → %s", cls, data, exception)
+        log.debug("<<< Exiting deserialize(data=%s)", data)
         raise NotImplementedError
 
 
@@ -176,6 +190,9 @@ class RetryRule:
     match_subclasses: bool = True
 
     def __post_init__(self) -> None:
+        log.debug(">>> Entering __post_init__()")
+        log.debug("__post_init__(): specs → %s", specs)
+        log.debug("__post_init__(self=%s): specs → %s", self, specs)
         # Normalise to a list for uniform handling.
         specs = self.exception if isinstance(self.exception, list) else [self.exception]
         for spec in specs:
@@ -195,30 +212,40 @@ class RetryRule:
                         "It may resolve on the worker, but check for typos.",
                         spec,
                     )
+                    log.debug("<<< Exiting __post_init__()")
 
     @property
     def _specs(self) -> list[ExceptionSpec]:
         """Normalised list of exception specs."""
+        log.debug(">>> Entering _specs()")
+        log.debug("<<< Exiting _specs()")
         return self.exception if isinstance(self.exception, list) else [self.exception]
 
     @property
     def exception_path(self) -> str:
         """Dotted import path(s) of the exception class(es)."""
+        log.debug(">>> Entering exception_path()")
         paths = []
+        log.debug("exception_path(self=%s): paths → %s", self, paths)
         for spec in self._specs:
             if isinstance(spec, str):
                 paths.append(spec)
             else:
                 paths.append(f"{spec.__module__}.{spec.__qualname__}")
+        log.debug("<<< Exiting exception_path()")
         return paths[0] if len(paths) == 1 else ",".join(paths)
 
     def matches(self, exc: BaseException) -> bool:
         """Return ``True`` if *exc* matches any exception in this rule."""
+        log.debug(">>> Entering matches(exc=%s)", exc)
         resolved = self._resolve_exception_classes()
+        log.debug("matches(self=%s,exc=%s): resolved → %s", self, exc, resolved)
+        log.debug("matches(exc=%s): resolved → %s", exc, resolved)
         if not resolved:
             return False
         if self.match_subclasses:
             return isinstance(exc, tuple(resolved))
+        log.debug("<<< Exiting matches(exc=%s)", exc)
         return type(exc) in resolved
 
     _resolved_classes: list[type[BaseException]] | None | object = field(
@@ -227,6 +254,7 @@ class RetryRule:
 
     def _resolve_exception_classes(self) -> list[type[BaseException]]:
         """Resolve all exception specs to classes, caching the result."""
+        log.debug(">>> Entering _resolve_exception_classes()")
         if self._resolved_classes is not object:
             return self._resolved_classes or []  # type: ignore[return-value]
 
@@ -243,11 +271,14 @@ class RetryRule:
                     log.warning("Could not import exception class %r, it will not match", spec)
 
         self._resolved_classes = resolved if resolved else None
+        log.debug("_resolve_exception_classes(self=%s): self._resolved_classes → %s", self, self._resolved_classes)
+        log.debug("<<< Exiting _resolve_exception_classes()")
         return resolved
 
     # -- Serialization -------------------------------------------------------
 
     def serialize(self) -> dict[str, Any]:
+        log.debug(">>> Entering serialize()")
         specs = self._specs
         exc_paths = []
         for spec in specs:

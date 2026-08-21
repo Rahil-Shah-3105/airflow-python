@@ -25,6 +25,8 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class QdrantHook(BaseHook):
@@ -42,10 +44,14 @@ class QdrantHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
+        logger.debug("get_connection_form_widgets(cls=%s): description → %s", cls, description)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, IntegerField, StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "url": StringField(
                 lazy_gettext("URL"),
@@ -77,32 +83,52 @@ class QdrantHook(BaseHook):
                 "Example: `service/v1` will result in http://localhost:6333/service/v1/{qdrant-endpoint} for REST API.",
             ),
         }
+        logger.debug("get_connection_form_widgets(cls=%s): default → %s", cls, default)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "login", "extra"],
             "relabeling": {"password": "API Key"},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, conn_id: str = default_conn_name, **kwargs) -> None:
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(conn_id=%s)", conn_id)
         self.conn_id = conn_id
+        logger.debug("__init__(self=%s,conn_id=%s): self.conn_id → %s", self, conn_id, self.conn_id)
+        logger.debug("<<< Exiting __init__(conn_id=%s)", conn_id)
 
     def get_conn(self) -> QdrantClient:
         """Get a Qdrant client instance for interfacing with the database."""
+        logger.debug(">>> Entering get_conn()")
         connection = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): connection → %s", self, connection)
+        logger.debug("get_conn(): connection → %s", connection)
         host = connection.host or None
+        logger.info("get_conn(self=%s): host → %s", self, host)
         port = connection.port or 6333
+        logger.info("get_conn(self=%s): port → %s", self, port)
         api_key = connection.password
+        logger.debug("get_conn(self=%s): api_key → %s", self, api_key)
         extra = connection.extra_dejson
+        logger.debug("get_conn(self=%s): extra → %s", self, extra)
         url = extra.get("url", None)
+        logger.info("get_conn(self=%s): url → %s", self, url)
         grpc_port = extra.get("grpc_port", 6334)
+        logger.debug("get_conn(self=%s): grpc_port → %s", self, grpc_port)
         prefer_gprc = extra.get("prefer_gprc", False)
+        logger.debug("get_conn(): prefer_gprc → %s", prefer_gprc)
+        logger.debug("get_conn(self=%s): prefer_gprc → %s", self, prefer_gprc)
         https = extra.get("https", None)
+        logger.debug("get_conn(self=%s): https → %s", self, https)
         prefix = extra.get("prefix", None)
+        logger.debug("get_conn(self=%s): prefix → %s", self, prefix)
 
+        logger.debug("<<< Exiting get_conn()")
         return QdrantClient(
             host=host,
             port=port,
@@ -117,16 +143,23 @@ class QdrantHook(BaseHook):
     @cached_property
     def conn(self) -> QdrantClient:
         """Get a Qdrant client instance for interfacing with the database."""
+        logger.debug(">>> Entering conn()")
+        logger.debug("<<< Exiting conn()")
         return self.get_conn()
 
     def verify_connection(self) -> tuple[bool, str]:
         """Check the connection to the Qdrant instance."""
+        logger.debug(">>> Entering verify_connection()")
         try:
             self.conn.get_collections()
             return True, "Connection established!"
         except (UnexpectedResponse, RpcError, ValueError) as e:
+            logger.error("Exception in verify_connection(): %s", str(e), exc_info=True)
+            logger.debug("<<< Exiting verify_connection()")
             return False, str(e)
 
     def test_connection(self) -> tuple[bool, str]:
         """Test the connection to the Qdrant instance."""
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("<<< Exiting test_connection()")
         return self.verify_connection()

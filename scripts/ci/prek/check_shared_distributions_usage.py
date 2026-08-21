@@ -42,17 +42,22 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, insert_documentation
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 
 
 def find_pyproject_files_with_tool_airflow(root: Path) -> list[Path]:
+    logger.debug(">>> Entering find_pyproject_files_with_tool_airflow(root=%s)", root)
     pyproject_files = []
+    logger.debug("find_pyproject_files_with_tool_airflow(root=%s): pyproject_files → %s", root, pyproject_files)
     for pyproject in root.glob("**/pyproject.toml"):
         console.print(f"[bold blue]Checking:[/bold blue] {pyproject}", end="")
         try:
             with open(pyproject, "rb") as f:
                 data = tomllib.load(f)
+                logger.debug("find_pyproject_files_with_tool_airflow(root=%s): data → %s", root, data)
             if "tool" in data and "airflow" in data["tool"]:
                 console.print("  [green]tool.airflow section found[/green]")
                 pyproject_files.append(pyproject)
@@ -61,12 +66,17 @@ def find_pyproject_files_with_tool_airflow(root: Path) -> list[Path]:
         except Exception as e:
             console.print(f"  [red]Error reading {pyproject}: {e}[/red]")
             continue
+    logger.debug("<<< Exiting find_pyproject_files_with_tool_airflow(root=%s)", root)
     return pyproject_files
 
 
 def get_shared_distributions(pyproject_path: Path) -> list[str]:
+    logger.debug(">>> Entering get_shared_distributions(pyproject_path=%s)", pyproject_path)
+    logger.debug("get_shared_distributions(pyproject_path=%s): data → %s", pyproject_path, data)
     with open(pyproject_path, "rb") as f:
+        logger.error("Exception in get_shared_distributions(pyproject_path=%s)", pyproject_path, exc_info=True)
         data = tomllib.load(f)
+    logger.debug("<<< Exiting get_shared_distributions(pyproject_path=%s)", pyproject_path)
     return data.get("tool", {}).get("airflow", {}).get("shared_distributions", [])
 
 
@@ -75,14 +85,20 @@ def normalize_package_name_to_directory(package_name: str) -> str:
     Normalize package name to directory name convention.
     Converts hyphens to underscores: 'secrets-masker' -> 'secrets_masker'
     """
+    logger.debug(">>> Entering normalize_package_name_to_directory(package_name=%s)", package_name)
+    logger.debug("<<< Exiting normalize_package_name_to_directory(package_name=%s)", package_name)
     return package_name.replace("-", "_")
 
 
 def verify_shared_distributions(shared_distributions: list[str], shared_dir: Path) -> list[str]:
+    logger.debug(">>> Entering verify_shared_distributions(shared_distributions=%s,shared_dir=%s)", shared_distributions, shared_dir)
     errors = []
+    logger.debug("verify_shared_distributions(shared_distributions=%s,shared_dir=%s): errors → %s", shared_distributions, shared_dir, errors)
 
     dup = Counter(shared_distributions)
+    logger.debug("verify_shared_distributions(shared_distributions=%s,shared_dir=%s): dup → %s", shared_distributions, shared_dir, dup)
     duplicates = {dist for dist, count in dup.items() if count > 1}
+    logger.debug("verify_shared_distributions(shared_distributions=%s,shared_dir=%s): duplicates → %s", shared_distributions, shared_dir, duplicates)
 
     if duplicates:
         errors.append(
@@ -101,13 +117,16 @@ def verify_shared_distributions(shared_distributions: list[str], shared_dir: Pat
             console.print("    [red]Invalid name[/red]")
             continue
         subfolder = dist.replace("apache-airflow-shared-", "")
+        logger.debug("verify_shared_distributions(shared_distributions=%s,shared_dir=%s): subfolder → %s", shared_distributions, shared_dir, subfolder)
         # Normalize package name to directory convention (hyphens -> underscores)
         normalized_subfolder = normalize_package_name_to_directory(subfolder)
+        logger.debug("verify_shared_distributions(shared_distributions=%s,shared_dir=%s): normalized_subfolder → %s", shared_distributions, shared_dir, normalized_subfolder)
         if not (shared_dir / normalized_subfolder).is_dir():
             errors.append(f"Shared distribution '{dist}' does not correspond to a subfolder in 'shared/'.")
             console.print("    [red]NOK[/red]")
         else:
             console.print("    [green]OK[/green]")
+    logger.debug("<<< Exiting verify_shared_distributions(shared_distributions=%s,shared_dir=%s)", shared_distributions, shared_dir)
     return errors
 
 
@@ -116,9 +135,12 @@ def find_shared_folder_in_src(pyproject_path: Path) -> Path | None:
     Checks if a _shared directory exists anywhere under the src folder of the project.
     Returns the Path if found, or None if missing.
     """
+    logger.debug(">>> Entering find_shared_folder_in_src(pyproject_path=%s)", pyproject_path)
     project_dir = pyproject_path.parent
+    logger.debug("find_shared_folder_in_src(pyproject_path=%s): project_dir → %s", pyproject_path, project_dir)
     src_dir = project_dir / "src"
     if not src_dir.is_dir():
+        logger.debug("find_shared_folder_in_src(pyproject_path=%s): src_dir → %s", pyproject_path, src_dir)
         console.print(
             f"  [red]The src directory not found in {project_dir}. Cannot check for _shared folder.[/red]"
         )
@@ -130,6 +152,7 @@ def find_shared_folder_in_src(pyproject_path: Path) -> Path | None:
             console.print(f"  The _shared directory found: {path}")
             return path
     console.print("[red]Not found.[/red]")
+    logger.debug("<<< Exiting find_shared_folder_in_src(pyproject_path=%s)", pyproject_path)
     return None
 
 
@@ -139,11 +162,15 @@ def check_force_include(pyproject: Path, shared_distributions: list[str], shared
     If missing, adds it automatically to pyproject.toml.
     Returns a list of error messages for missing or incorrect entries.
     """
+    logger.debug(">>> Entering check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s)", pyproject, shared_distributions, shared_folder)
     errors: list[str] = []
     try:
         with open(pyproject, "rb") as f:
+            logger.error("Exception in check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): %s", pyproject, shared_distributions, shared_folder, str(e), exc_info=True)
             data = tomllib.load(f)
+            logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): data → %s", pyproject, shared_distributions, shared_folder, data)
     except Exception as e:
+        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): force_include → %s", pyproject, shared_distributions, shared_folder, force_include)
         return [f"Error reading pyproject.toml: {e}"]
     force_include = (
         data.get("tool", {})
@@ -154,14 +181,20 @@ def check_force_include(pyproject: Path, shared_distributions: list[str], shared
         .get("force-include", {})
     )
     pyproject_text = pyproject.read_text()
+    logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): pyproject_text → %s", pyproject, shared_distributions, shared_folder, pyproject_text)
     updated = False
+    logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): updated → %s", pyproject, shared_distributions, shared_folder, updated)
     console.print(f"  Checking force-include entries in {pyproject} ", end="")
     for dist in shared_distributions:
         dist_name = dist.replace("apache-airflow-shared-", "")
+        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): dist_name → %s", pyproject, shared_distributions, shared_folder, dist_name)
         # Normalize package name to directory convention (hyphens -> underscores)
         normalized_dist_name = normalize_package_name_to_directory(dist_name)
+        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): normalized_dist_name → %s", pyproject, shared_distributions, shared_folder, normalized_dist_name)
         shared_src = f"../shared/{normalized_dist_name}/src/airflow_shared/{normalized_dist_name}"
+        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): shared_src → %s", pyproject, shared_distributions, shared_folder, shared_src)
         found = False
+        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): found → %s", pyproject, shared_distributions, shared_folder, found)
         for src, _ in force_include.items():
             if src == shared_src:
                 found = True
@@ -169,16 +202,21 @@ def check_force_include(pyproject: Path, shared_distributions: list[str], shared
         if not found:
             # Add missing entry to pyproject.toml
             rel_dest = f"{shared_folder.relative_to(pyproject.parent)}/{normalized_dist_name}"
+            logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): rel_dest → %s", pyproject, shared_distributions, shared_folder, rel_dest)
             entry = f'"{shared_src}" = "{rel_dest}"\n'
+            logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): entry → %s", pyproject, shared_distributions, shared_folder, entry)
             # Find or create the [tool.hatch.build.targets.sdist.force-include] section
             section_header = "[tool.hatch.build.targets.sdist.force-include]"
+            logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): section_header → %s", pyproject, shared_distributions, shared_folder, section_header)
             if section_header in pyproject_text:
                 # Insert entry after section header
                 lines = pyproject_text.splitlines(keepends=True)
+                logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): lines → %s", pyproject, shared_distributions, shared_folder, lines)
                 for i, line in enumerate(lines):
                     if line.strip() == section_header:
                         # Insert after header and any existing entries
                         insert_at = i + 1
+                        logger.debug("check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s): insert_at → %s", pyproject, shared_distributions, shared_folder, insert_at)
                         while (
                             insert_at < len(lines)
                             and lines[insert_at].startswith("[") is False
@@ -199,6 +237,7 @@ def check_force_include(pyproject: Path, shared_distributions: list[str], shared
     if updated:
         # Reload data for next checks if needed
         pass
+    logger.debug("<<< Exiting check_force_include(pyproject=%s,shared_distributions=%s,shared_folder=%s)", pyproject, shared_distributions, shared_folder)
     return errors
 
 
@@ -206,14 +245,19 @@ def get_workspace_pyproject_toml_files(main_pyproject_path: Path) -> list[Path]:
     """
     Parse the main pyproject.toml using tomllib to get the list of workspace project folders from [tool.uv.sources].
     """
+    logger.debug(">>> Entering get_workspace_pyproject_toml_files(main_pyproject_path=%s)", main_pyproject_path)
     try:
         with open(main_pyproject_path, "rb") as f:
             data = tomllib.load(f)
+            logger.debug("get_workspace_pyproject_toml_files(main_pyproject_path=%s): data → %s", main_pyproject_path, data)
+            logger.debug("get_workspace_pyproject_toml_files(main_pyproject_path=%s): pyproject_toml_candidates → %s", main_pyproject_path, pyproject_toml_candidates)
         members = data.get("tool", {}).get("uv", {}).get("workspace", {}).get("members", [])
+        logger.debug("get_workspace_pyproject_toml_files(main_pyproject_path=%s): members → %s", main_pyproject_path, members)
         pyproject_toml_candidates = [AIRFLOW_ROOT_PATH / member / "pyproject.toml" for member in members]
         return [file for file in pyproject_toml_candidates if file.is_file()]
     except Exception as e:
         console.print(f"[red]Error reading workspace projects from {main_pyproject_path}: {e}[/red]")
+        logger.debug("<<< Exiting get_workspace_pyproject_toml_files(main_pyproject_path=%s)", main_pyproject_path)
         return []
 
 
@@ -222,16 +266,22 @@ def ensure_symlinks(shared_folder: Path, shared_distributions: list[str]) -> lis
     Ensure symlinks for shared distributions exist in the _shared folder. Create if missing.
     Returns a list of errors if symlink creation fails.
     """
+    logger.debug(">>> Entering ensure_symlinks(shared_folder=%s,shared_distributions=%s)", shared_folder, shared_distributions)
     errors: list[str] = []
     for distribution in shared_distributions:
         subfolder = distribution.replace("apache-airflow-shared-", "")
+        logger.debug("ensure_symlinks(shared_folder=%s,shared_distributions=%s): subfolder → %s", shared_folder, shared_distributions, subfolder)
         # Normalize package name to directory convention (hyphens -> underscores)
         normalized_subfolder = normalize_package_name_to_directory(subfolder)
+        logger.debug("ensure_symlinks(shared_folder=%s,shared_distributions=%s): normalized_subfolder → %s", shared_folder, shared_distributions, normalized_subfolder)
         symlink_path = shared_folder / normalized_subfolder
+        logger.debug("ensure_symlinks(shared_folder=%s,shared_distributions=%s): symlink_path → %s", shared_folder, shared_distributions, symlink_path)
         console.print(f"  Checking for symlink: [magenta]{normalized_subfolder}[/magenta].   ", end="")
         target_path = SHARED_DIR / normalized_subfolder / "src" / "airflow_shared" / normalized_subfolder
+        logger.debug("ensure_symlinks(shared_folder=%s,shared_distributions=%s): target_path → %s", shared_folder, shared_distributions, target_path)
         # Make symlink relative
         rel_target_path = os.path.relpath(target_path, symlink_path.parent)
+        logger.debug("ensure_symlinks(shared_folder=%s,shared_distributions=%s): rel_target_path → %s", shared_folder, shared_distributions, rel_target_path)
         if not symlink_path.exists():
             try:
                 os.symlink(rel_target_path, symlink_path)
@@ -261,6 +311,7 @@ def ensure_symlinks(shared_folder: Path, shared_distributions: list[str]) -> lis
                 console.print(f"[red]Failed to fix symlink: {symlink_path} -> {rel_target_path}: {e}[/red]")
         else:
             console.print(f"[green]OK: {symlink_path} -> {rel_target_path}[green]")
+    logger.debug("<<< Exiting ensure_symlinks(shared_folder=%s,shared_distributions=%s)", shared_folder, shared_distributions)
     return errors
 
 
@@ -269,15 +320,19 @@ def find_dependencies_array_range(lines: list[str]) -> tuple[int | None, int | N
     Finds the start and end line indices of the dependencies array in a pyproject.toml file.
     Returns (dep_start, dep_end) or (None, None) if not found.
     """
+    logger.debug(">>> Entering find_dependencies_array_range(lines=%s)", lines)
     dep_start, dep_end = None, None
     for i, line in enumerate(lines):
         if re.match(r"^dependencies\s*=\s*\[", line.strip()):
             dep_start = i
+            logger.debug("find_dependencies_array_range(lines=%s): dep_start → %s", lines, dep_start)
             for j in range(i, len(lines)):
                 if lines[j].strip() == "]":
                     dep_end = j
+                    logger.debug("find_dependencies_array_range(lines=%s): dep_end → %s", lines, dep_end)
                     break
             break
+    logger.debug("<<< Exiting find_dependencies_array_range(lines=%s)", lines)
     return dep_start, dep_end
 
 
@@ -300,12 +355,17 @@ def extract_existing_dependencies(project_pyproject_path: Path) -> set[str]:
     Extract existing dependency names (without version constraints) from a pyproject.toml file.
     Returns a set of package names that are already in the main dependencies list.
     """
+    logger.debug(">>> Entering extract_existing_dependencies(project_pyproject_path=%s)", project_pyproject_path)
     try:
         with open(project_pyproject_path, "rb") as f:
+            logger.error("Exception in extract_existing_dependencies(project_pyproject_path=%s): %s", project_pyproject_path, str(e), exc_info=True)
             data = tomllib.load(f)
+            logger.debug("extract_existing_dependencies(project_pyproject_path=%s): data → %s", project_pyproject_path, data)
 
         deps = data.get("project", {}).get("dependencies", [])
+        logger.debug("extract_existing_dependencies(project_pyproject_path=%s): deps → %s", project_pyproject_path, deps)
         existing_deps = set()
+        logger.debug("extract_existing_dependencies(project_pyproject_path=%s): existing_deps → %s", project_pyproject_path, existing_deps)
 
         for dep in deps:
             # Extract package name (everything before >=, >, <, ==, etc.)
@@ -313,6 +373,7 @@ def extract_existing_dependencies(project_pyproject_path: Path) -> set[str]:
             package_name = re.split(r"[<>=!]", dep)[0].strip()
             # Remove any extras like [security]
             package_name = re.split(r"\[", package_name)[0].strip()
+            logger.debug("extract_existing_dependencies(project_pyproject_path=%s): package_name → %s", project_pyproject_path, package_name)
             # Remove quotes
             package_name = package_name.strip("\"'")
             if package_name:
@@ -321,6 +382,7 @@ def extract_existing_dependencies(project_pyproject_path: Path) -> set[str]:
         return existing_deps
     except Exception as e:
         console.print(f"[red]Error extracting dependencies from {project_pyproject_path}: {e}[/red]")
+        logger.debug("<<< Exiting extract_existing_dependencies(project_pyproject_path=%s)", project_pyproject_path)
         return set()
 
 
@@ -328,17 +390,21 @@ def filter_duplicate_dependencies(shared_deps: list[str], existing_deps: set[str
     """
     Filter out shared dependencies that already exist in the consuming package.
     """
+    logger.debug(">>> Entering filter_duplicate_dependencies(shared_deps=%s,existing_deps=%s)", shared_deps, existing_deps)
     filtered_deps = []
+    logger.debug("filter_duplicate_dependencies(shared_deps=%s,existing_deps=%s): filtered_deps → %s", shared_deps, existing_deps, filtered_deps)
     for dep in shared_deps:
         package_name = re.split(r"[<>=!]", dep)[0].strip()
         package_name = re.split(r"\[", package_name)[0].strip()
         package_name = package_name.strip("\"'")
+        logger.debug("filter_duplicate_dependencies(shared_deps=%s,existing_deps=%s): package_name → %s", shared_deps, existing_deps, package_name)
 
         if package_name not in existing_deps:
             filtered_deps.append(dep)
         else:
             console.print(f"[dim]  Skipping duplicate dependency: {dep}[/dim]")
 
+    logger.debug("<<< Exiting filter_duplicate_dependencies(shared_deps=%s,existing_deps=%s)", shared_deps, existing_deps)
     return filtered_deps
 
 
@@ -347,6 +413,7 @@ def get_all_shared_modules(shared_dir: Path) -> list[str]:
     Get all shared module names from the shared/ directory.
     Returns list of package names like 'apache-airflow-shared-configuration'.
     """
+    logger.debug(">>> Entering get_all_shared_modules(shared_dir=%s)", shared_dir)
     shared_modules: list[str] = []
     if not shared_dir.exists():
         return shared_modules
@@ -358,8 +425,10 @@ def get_all_shared_modules(shared_dir: Path) -> list[str]:
                 # Convert directory name to package name
                 # e.g., 'secrets_masker' -> 'apache-airflow-shared-secrets-masker'
                 package_name = f"apache-airflow-shared-{item.name.replace('_', '-')}"
+                logger.debug("get_all_shared_modules(shared_dir=%s): package_name → %s", shared_dir, package_name)
                 shared_modules.append(package_name)
 
+    logger.debug("<<< Exiting get_all_shared_modules(shared_dir=%s)", shared_dir)
     return sorted(shared_modules)
 
 
@@ -419,14 +488,18 @@ def sort_entries_in_section(file_text: str, entries: list[str], indices: list[in
     Returns:
         Updated file content with sorted entries
     """
+    logger.debug(">>> Entering sort_entries_in_section(file_text=%s,entries=%s,indices=%s)", file_text, entries, indices)
     if not entries or entries == sorted(entries):
         return file_text
 
     lines = file_text.splitlines(keepends=True)
+    logger.debug("sort_entries_in_section(file_text=%s,entries=%s,indices=%s): lines → %s", file_text, entries, indices, lines)
     sorted_entries = sorted(entries)
+    logger.debug("sort_entries_in_section(file_text=%s,entries=%s,indices=%s): sorted_entries → %s", file_text, entries, indices, sorted_entries)
     for idx, new_entry in zip(indices, sorted_entries):
         lines[idx] = new_entry
 
+    logger.debug("<<< Exiting sort_entries_in_section(file_text=%s,entries=%s,indices=%s)", file_text, entries, indices)
     return "".join(lines)
 
 
@@ -494,8 +567,10 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
     Also ensures they are sorted alphabetically.
     Returns list of errors if any.
     """
+    logger.debug(">>> Entering ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s)", main_pyproject_path, shared_dir)
     errors: list[str] = []
     shared_modules = get_all_shared_modules(shared_dir)
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): shared_modules → %s", main_pyproject_path, shared_dir, shared_modules)
 
     if not shared_modules:
         console.print("[yellow]No shared modules found in shared/ directory[/yellow]")
@@ -509,6 +584,7 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
 
     try:
         with open(main_pyproject_path, "rb") as f:
+            logger.error("Exception in ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): %s", main_pyproject_path, shared_dir, str(e), exc_info=True)
             data = tomllib.load(f)
     except Exception as e:
         return [f"Error reading main pyproject.toml: {e}"]
@@ -527,18 +603,24 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
         console.print(f"[red]Duplicate workspace members: {', '.join(sorted(workspace_duplicates))}[/red]")
 
     missing_in_workspace = []
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): missing_in_workspace → %s", main_pyproject_path, shared_dir, missing_in_workspace)
     for module in shared_modules:
         # Convert package name to directory path
         # e.g., 'apache-airflow-shared-secrets-masker' -> 'shared/secrets_masker'
         dir_name = module.replace("apache-airflow-shared-", "").replace("-", "_")
+        logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): dir_name → %s", main_pyproject_path, shared_dir, dir_name)
         workspace_path = f"shared/{dir_name}"
+        logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): workspace_path → %s", main_pyproject_path, shared_dir, workspace_path)
         if workspace_path not in workspace_members:
             missing_in_workspace.append(workspace_path)
 
     # Check [tool.uv.sources]
     uv_sources = data.get("tool", {}).get("uv", {}).get("sources", {})
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): uv_sources → %s", main_pyproject_path, shared_dir, uv_sources)
     uv_sources_list = list(uv_sources.keys())
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): uv_sources_list → %s", main_pyproject_path, shared_dir, uv_sources_list)
     uv_sources_dup = Counter(uv_sources_list)
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): uv_sources_dup → %s", main_pyproject_path, shared_dir, uv_sources_dup)
     uv_sources_duplicates = {
         src for src, count in uv_sources_dup.items() if count > 1 and src.startswith("apache-airflow-shared-")
     }
@@ -552,10 +634,13 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
         )
 
     missing_in_sources = [module for module in shared_modules if module not in uv_sources]
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): missing_in_sources → %s", main_pyproject_path, shared_dir, missing_in_sources)
 
     # Check dev dependencies
     dev_deps = data.get("dependency-groups", {}).get("dev", [])
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): dev_deps → %s", main_pyproject_path, shared_dir, dev_deps)
     dev_dup = Counter(dev_deps)
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): dev_dup → %s", main_pyproject_path, shared_dir, dev_dup)
     dev_duplicates = {
         dep for dep, count in dev_dup.items() if count > 1 and dep.startswith("apache-airflow-shared-")
     }
@@ -567,10 +652,13 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
         console.print(f"[red]Duplicate dev dependencies: {', '.join(sorted(dev_duplicates))}[/red]")
 
     missing_in_dev = [module for module in shared_modules if module not in dev_deps]
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): missing_in_dev → %s", main_pyproject_path, shared_dir, missing_in_dev)
 
     # Report and fix missing/unsorted entries
     file_text = main_pyproject_path.read_text()
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): file_text → %s", main_pyproject_path, shared_dir, file_text)
     updated = False
+    logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): updated → %s", main_pyproject_path, shared_dir, updated)
 
     # Handle workspace members
     if missing_in_workspace:
@@ -579,6 +667,8 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
         )
         for path in missing_in_workspace:
             console.print(f"  - {path}")
+            logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): find_last_prefix → %s", main_pyproject_path, shared_dir, find_last_prefix)
+            logger.debug("ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s): insert_before_marker → %s", main_pyproject_path, shared_dir, insert_before_marker)
 
         file_text, was_updated = add_missing_entries_to_section(
             file_text,
@@ -672,6 +762,7 @@ def ensure_shared_in_workspace_and_dev(main_pyproject_path: Path, shared_dir: Pa
             "\n[bold green]All shared modules are properly configured in main pyproject.toml[/bold green]"
         )
 
+    logger.debug("<<< Exiting ensure_shared_in_workspace_and_dev(main_pyproject_path=%s,shared_dir=%s)", main_pyproject_path, shared_dir)
     return errors
 
 
@@ -681,37 +772,52 @@ def sync_shared_dependencies(project_pyproject_path: Path, shared_distributions:
     Updates or inserts blocks marked with start/end comments for each shared distribution using insert_documentation.
     Adds the block if missing. Skips dependencies that already exist in the main dependencies list.
     """
+    logger.debug(">>> Entering sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s)", project_pyproject_path, shared_distributions)
     # Extract existing dependencies to avoid duplicates
     existing_deps = extract_existing_dependencies(project_pyproject_path)
+    logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): existing_deps → %s", project_pyproject_path, shared_distributions, existing_deps)
+    logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): end → %s", project_pyproject_path, shared_distributions, end)
 
     for dist in shared_distributions:
         dist_name = dist.replace("apache-airflow-shared-", "")
+        logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): dist_name → %s", project_pyproject_path, shared_distributions, dist_name)
         # Normalize package name to directory convention (hyphens -> underscores)
         normalized_dist_name = normalize_package_name_to_directory(dist_name)
+        logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): normalized_dist_name → %s", project_pyproject_path, shared_distributions, normalized_dist_name)
         console.print(
             f"  Synchronizing shared dependencies for [magenta]{dist_name}[/magenta] in {project_pyproject_path}  ",
             end="",
         )
         shared_pyproject = SHARED_DIR / normalized_dist_name / "pyproject.toml"
         if not shared_pyproject.exists():
+            logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): shared_pyproject → %s", project_pyproject_path, shared_distributions, shared_pyproject)
             continue
         with open(shared_pyproject, "rb") as f:
+            logger.error("Exception in sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s)", project_pyproject_path, shared_distributions, exc_info=True)
             shared_data = tomllib.load(f)
+            logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): shared_data → %s", project_pyproject_path, shared_distributions, shared_data)
         shared_deps = shared_data.get("project", {}).get("dependencies", [])
+        logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): shared_deps → %s", project_pyproject_path, shared_distributions, shared_deps)
         if shared_deps:
             # Filter out dependencies that already exist in the main dependencies
             filtered_deps = filter_duplicate_dependencies(shared_deps, existing_deps)
+            logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): filtered_deps → %s", project_pyproject_path, shared_distributions, filtered_deps)
 
             header = f"# Start of shared {dist_name} dependencies"
+            logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): header → %s", project_pyproject_path, shared_distributions, header)
             footer = f"# End of shared {dist_name} dependencies"
+            logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): footer → %s", project_pyproject_path, shared_distributions, footer)
 
             if filtered_deps:
                 content = [f'    "{dep}",\n' for dep in filtered_deps]
+                logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): content → %s", project_pyproject_path, shared_distributions, content)
                 # Check if header exists in file
                 file_text = project_pyproject_path.read_text()
+                logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): file_text → %s", project_pyproject_path, shared_distributions, file_text)
                 if header not in file_text:
                     # Insert at end of dependencies array
                     lines = file_text.splitlines(keepends=True)
+                    logger.debug("sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s): lines → %s", project_pyproject_path, shared_distributions, lines)
                     dep_start, dep_end = find_dependencies_array_range(lines)
                     if dep_start is not None and dep_end is not None:
                         add_shared_dependencies_block(
@@ -726,19 +832,24 @@ def sync_shared_dependencies(project_pyproject_path: Path, shared_distributions:
                     console.print("[green]OK[/green]")
             else:
                 console.print("[dim]No new dependencies to add (all already exist)[/dim]")
+                logger.debug("<<< Exiting sync_shared_dependencies(project_pyproject_path=%s,shared_distributions=%s)", project_pyproject_path, shared_distributions)
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     errors: dict[str, list[str]] = {}
 
     # First, ensure all shared modules are in the main pyproject.toml workspace and dev dependencies
     console.print("\n[bold blue]Step 1: Checking main pyproject.toml for all shared modules[/bold blue]")
     main_pyproject_path = AIRFLOW_ROOT_PATH / "pyproject.toml"
     workspace_errors = ensure_shared_in_workspace_and_dev(main_pyproject_path, SHARED_DIR)
+    logger.debug("main(): workspace_errors → %s", workspace_errors)
+    logger.debug("main(): main_pyproject_path → %s", main_pyproject_path)
     if workspace_errors:
         errors["main_pyproject.toml"] = workspace_errors
 
     pyproject_files = get_workspace_pyproject_toml_files(main_pyproject_path)
+    logger.debug("main(): pyproject_files → %s", pyproject_files)
     console.print(
         "\n[bold blue]Step 2: Checking for shared distributions for projects in airflow workspace.[/bold blue]\n"
     )
@@ -746,9 +857,11 @@ def main() -> None:
         console.print("[red]No pyproject.toml files found in workspace projects.[/red]")
         sys.exit(1)
     found_shared_distributions_usages = {}
+    logger.debug("main(): found_shared_distributions_usages → %s", found_shared_distributions_usages)
     for pyproject_file in pyproject_files:
         console.print(f"[bold blue]Verifying shared_distributions in:[/bold blue] {pyproject_file}", end="")
         shared_distributions = get_shared_distributions(pyproject_file)
+        logger.debug("main(): shared_distributions → %s", shared_distributions)
         if shared_distributions:
             console.print(f"  {shared_distributions}")
         else:
@@ -763,8 +876,10 @@ def main() -> None:
     for pyproject_file in found_shared_distributions_usages:
         shared_distributions = found_shared_distributions_usages[pyproject_file]
         file_errors = verify_shared_distributions(shared_distributions, SHARED_DIR)
+        logger.debug("main(): file_errors → %s", file_errors)
         sync_shared_dependencies(pyproject_file, shared_distributions)
         shared_folder = find_shared_folder_in_src(pyproject_file)
+        logger.debug("main(): shared_folder → %s", shared_folder)
         if not shared_folder:
             if str(pyproject_file) not in errors:
                 errors[str(pyproject_file)] = []
@@ -775,11 +890,13 @@ def main() -> None:
             errors[str(pyproject_file)].extend(file_errors)
         if shared_folder:
             symlink_errors = ensure_symlinks(shared_folder, shared_distributions)
+            logger.debug("main(): symlink_errors → %s", symlink_errors)
             if symlink_errors:
                 if str(pyproject_file) not in errors:
                     errors[str(pyproject_file)] = []
                 errors[str(pyproject_file)].extend(symlink_errors)
             force_include_errors = check_force_include(pyproject_file, shared_distributions, shared_folder)
+            logger.debug("main(): force_include_errors → %s", force_include_errors)
             if force_include_errors:
                 if str(pyproject_file) not in errors:
                     errors[str(pyproject_file)] = []
@@ -795,6 +912,7 @@ def main() -> None:
         "\n[bold green]All shared distributions are valid, _shared directories exist under "
         "src, and force-include entries are correct.[/bold green]"
     )
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

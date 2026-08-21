@@ -48,6 +48,8 @@ from typing import NoReturn
 from urllib.parse import urlparse
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDERS_ROOT = Path("/opt/airflow/providers")
 ALLOWED_EXTRACT_PREFIXES = ("/opt/", "/tmp/")
@@ -60,35 +62,46 @@ ALLOWED_DOWNLOAD_KEYS = REQUIRED_DOWNLOAD_KEYS | OPTIONAL_DOWNLOAD_KEYS
 
 
 def fail(msg: str) -> NoReturn:
+    logger.debug(">>> Entering fail(msg=%s)", msg)
     print(f"ERROR: {msg}", file=sys.stderr)
     sys.exit(1)
+    logger.debug("<<< Exiting fail(msg=%s)", msg)
 
 
 def validate_manifest(manifest: object, provider_id: str) -> dict:
+    logger.debug(">>> Entering validate_manifest(manifest=%s,provider_id=%s)", manifest, provider_id)
     if not isinstance(manifest, dict):
         fail(f"manifest for {provider_id} must be a mapping")
     extra = set(manifest) - ALLOWED_TOP_LEVEL_KEYS
+    logger.debug("validate_manifest(manifest=%s,provider_id=%s): extra → %s", manifest, provider_id, extra)
     if extra:
         fail(f"manifest for {provider_id} has unknown top-level keys: {sorted(extra)}")
     downloads = manifest.get("downloads", [])
+    logger.debug("validate_manifest(manifest=%s,provider_id=%s): downloads → %s", manifest, provider_id, downloads)
     if not isinstance(downloads, list):
         fail("'downloads' must be a list")
     for i, entry in enumerate(downloads):
         if not isinstance(entry, dict):
             fail(f"downloads[{i}] must be a mapping")
         unknown = set(entry) - ALLOWED_DOWNLOAD_KEYS
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): unknown → %s", manifest, provider_id, unknown)
         if unknown:
             fail(f"downloads[{i}] has unknown keys: {sorted(unknown)}")
         missing = REQUIRED_DOWNLOAD_KEYS - set(entry)
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): missing → %s", manifest, provider_id, missing)
         if missing:
             fail(f"downloads[{i}] is missing required keys: {sorted(missing)}")
         url = entry["url"]
+        logger.info("validate_manifest(manifest=%s,provider_id=%s): url → %s", manifest, provider_id, url)
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): url → %s", manifest, provider_id, url)
         if not isinstance(url, str) or not url.startswith("https://"):
             fail(f"downloads[{i}].url must be an https:// string (got {url!r})")
         sha256 = entry["sha256"]
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): sha256 → %s", manifest, provider_id, sha256)
         if not isinstance(sha256, str) or not SHA256_RE.match(sha256):
             fail(f"downloads[{i}].sha256 must be 64 lowercase hex chars")
         extract_to = entry["extract_to"]
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): extract_to → %s", manifest, provider_id, extract_to)
         if not isinstance(extract_to, str) or not any(
             extract_to.startswith(prefix) for prefix in ALLOWED_EXTRACT_PREFIXES
         ):
@@ -99,6 +112,7 @@ def validate_manifest(manifest: object, provider_id: str) -> dict:
         if ".." in Path(extract_to).parts:
             fail(f"downloads[{i}].extract_to cannot contain '..'")
         fallback_ips = entry.get("fallback_ips", [])
+        logger.debug("validate_manifest(manifest=%s,provider_id=%s): fallback_ips → %s", manifest, provider_id, fallback_ips)
         if not isinstance(fallback_ips, list):
             fail(f"downloads[{i}].fallback_ips must be a list of IP address strings")
         for j, ip in enumerate(fallback_ips):
@@ -107,8 +121,10 @@ def validate_manifest(manifest: object, provider_id: str) -> dict:
             try:
                 ipaddress.ip_address(ip)
             except ValueError:
+                logger.error("Exception in validate_manifest(manifest=%s,provider_id=%s)", manifest, provider_id, exc_info=True)
                 fail(f"downloads[{i}].fallback_ips[{j}] is not a valid IP address: {ip!r}")
     env = manifest.get("env", {})
+    logger.debug("validate_manifest(manifest=%s,provider_id=%s): env → %s", manifest, provider_id, env)
     if not isinstance(env, dict):
         fail("'env' must be a mapping")
     for name, value in env.items():
@@ -116,6 +132,7 @@ def validate_manifest(manifest: object, provider_id: str) -> dict:
             fail(f"env name {name!r} must match {ENV_NAME_RE.pattern}")
         if not isinstance(value, str):
             fail(f"env value for {name} must be a string (got {type(value).__name__})")
+    logger.debug("<<< Exiting validate_manifest(manifest=%s,provider_id=%s)", manifest, provider_id)
     return manifest
 
 
@@ -127,13 +144,20 @@ def override_dns(hostname: str, ip: str) -> Iterator[None]:
     the HTTPS SNI and certificate verification — we only change which IP the
     TCP connection dials.
     """
+    logger.debug(">>> Entering override_dns(hostname=%s,ip=%s)", hostname, ip)
     family = socket.AF_INET6 if ipaddress.ip_address(ip).version == 6 else socket.AF_INET
+    logger.debug("override_dns(hostname=%s,ip=%s): family → %s", hostname, ip, family)
+    logger.debug("<<< Exiting override_dns(hostname=%s,ip=%s)", hostname, ip)
     original = socket.getaddrinfo
+    logger.debug("override_dns(hostname=%s,ip=%s): original → %s", hostname, ip, original)
 
     def patched(host, port, *args, **kwargs):
+        logger.debug(">>> Entering patched(host=%s,port=%s)", host, port)
         if host == hostname:
             sockaddr = (ip, port, 0, 0) if family == socket.AF_INET6 else (ip, port)
+            logger.debug("patched(host=%s,port=%s): sockaddr → %s", host, port, sockaddr)
             return [(family, socket.SOCK_STREAM, socket.IPPROTO_TCP, "", sockaddr)]
+        logger.debug("<<< Exiting patched(host=%s,port=%s)", host, port)
         return original(host, port, *args, **kwargs)
 
     socket.getaddrinfo = patched
@@ -144,17 +168,27 @@ def override_dns(hostname: str, ip: str) -> Iterator[None]:
 
 
 def _attempt_download(url: str, expected_sha256: str, dest: Path) -> None:
+    logger.debug(">>> Entering _attempt_download(url=%s,expected_sha256=%s,dest=%s)", url, expected_sha256, dest)
+    import time; __log_start = time.time()
     digest = hashlib.sha256()
+    logger.debug("_attempt_download(url=%s,expected_sha256=%s,dest=%s): digest → %s", url, expected_sha256, dest, digest)
     with urllib.request.urlopen(url) as response, dest.open("wb") as out:
         while True:
+            logger.error("Exception in _attempt_download(url=%s,expected_sha256=%s,dest=%s)", url, expected_sha256, dest, exc_info=True)
+            logger.info("_attempt_download(url,expected_sha256,dest)=%s,%s,%s: external service call %s took %s ms", url, expected_sha256, dest, url, int((time.time() - __log_start) * 1000))
             chunk = response.read(64 * 1024)
+            logger.debug("_attempt_download(url=%s,expected_sha256=%s,dest=%s): chunk → %s", url, expected_sha256, dest, chunk)
             if not chunk:
                 break
             digest.update(chunk)
+            import time; __log_start_db = time.time()
+            logger.info("_attempt_download(url,expected_sha256,dest)=%s,%s,%s: update operation took %s ms", url, expected_sha256, dest, int((time.time() - __log_start_db) * 1000))
+            logger.debug("_attempt_download(url=%s,expected_sha256=%s,dest=%s): got → %s", url, expected_sha256, dest, got)
             out.write(chunk)
     got = digest.hexdigest()
     if got != expected_sha256:
         fail(f"sha256 mismatch for {url}: expected {expected_sha256}, got {got}")
+        logger.debug("<<< Exiting _attempt_download(url=%s,expected_sha256=%s,dest=%s)", url, expected_sha256, dest)
 
 
 def download_with_checksum(
@@ -196,13 +230,18 @@ def download_with_checksum(
 
 
 def safe_extract(archive: Path, target: Path) -> None:
+    logger.debug(">>> Entering safe_extract(archive=%s,target=%s)", archive, target)
     target = target.resolve()
+    logger.debug("safe_extract(archive=%s,target=%s): target → %s", archive, target, target)
     target.mkdir(parents=True, exist_ok=True)
     name = archive.name.lower()
+    logger.debug("safe_extract(archive=%s,target=%s): name → %s", archive, target, name)
     if name.endswith((".tar.gz", ".tgz", ".tar")):
         with tarfile.open(archive) as tf:
+            logger.error("Exception in safe_extract(archive=%s,target=%s)", archive, target, exc_info=True)
             for member in tf.getmembers():
                 member_path = (target / member.name).resolve()
+                logger.debug("safe_extract(archive=%s,target=%s): member_path → %s", archive, target, member_path)
                 if member_path != target and target not in member_path.parents:
                     fail(f"archive entry escapes target: {member.name}")
             tf.extractall(target)
@@ -215,21 +254,29 @@ def safe_extract(archive: Path, target: Path) -> None:
             zf.extractall(target)
     else:
         fail(f"unsupported archive extension: {archive.name}")
+        logger.debug("<<< Exiting safe_extract(archive=%s,target=%s)", archive, target)
 
 
 def manifest_path_for(provider_id: str) -> Path:
+    logger.debug(">>> Entering manifest_path_for(provider_id=%s)", provider_id)
     if not re.match(r"^[a-z0-9]+(?:[._-][a-z0-9]+)*$", provider_id):
         fail(f"invalid provider id: {provider_id!r}")
+    logger.debug("<<< Exiting manifest_path_for(provider_id=%s)", provider_id)
     return PROVIDERS_ROOT / provider_id.replace(".", "/") / "pre_extras_install.yaml"
 
 
 def emit_env_file(env: dict, env_file: Path) -> None:
+    logger.debug(">>> Entering emit_env_file(env=%s,env_file=%s)", env, env_file)
     lines = [f"export {name}={shlex.quote(value)}" for name, value in env.items()]
+    logger.debug("emit_env_file(env=%s,env_file=%s): lines → %s", env, env_file, lines)
     env_file.write_text("\n".join(lines) + ("\n" if lines else ""))
+    logger.debug("<<< Exiting emit_env_file(env=%s,env_file=%s)", env, env_file)
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description=__doc__)
+    logger.debug("main(): parser → %s", parser)
     parser.add_argument("provider_id", help="Dotted provider id (e.g. ibm.mq)")
     parser.add_argument(
         "--emit-env-to",
@@ -237,20 +284,28 @@ def main() -> None:
         type=Path,
         help="Path to write the export statements for env vars defined by the manifest",
     )
+    logger.debug("main(): required → %s", required)
+    logger.debug("main(): type → %s", type)
+    logger.debug("main(): help → %s", help)
     args = parser.parse_args()
 
     manifest_file = manifest_path_for(args.provider_id)
     if not manifest_file.is_file():
+        logger.debug("main(): args → %s", args)
         fail(f"manifest not found: {manifest_file}")
     with manifest_file.open() as fh:
+        logger.debug("main(): manifest_file → %s", manifest_file)
         manifest = validate_manifest(yaml.safe_load(fh), args.provider_id)
 
+        logger.error("Exception in main()", exc_info=True)
     with tempfile.TemporaryDirectory(
         prefix=f"pre_extras_install_{args.provider_id.replace('.', '_')}_"
     ) as tmpdir:
+        logger.debug("main(): manifest → %s", manifest)
         tmp = Path(tmpdir)
         for index, entry in enumerate(manifest.get("downloads", [])):
             archive_name = Path(entry["url"]).name or f"download_{index}"
+            logger.debug("main(): prefix → %s", prefix)
             archive = tmp / f"{index}_{archive_name}"
             download_with_checksum(
                 entry["url"],
@@ -258,11 +313,16 @@ def main() -> None:
                 archive,
                 fallback_ips=entry.get("fallback_ips") or None,
             )
+            logger.debug("main(): tmp → %s", tmp)
+            logger.debug("main(): archive_name → %s", archive_name)
             safe_extract(archive, Path(entry["extract_to"]))
             archive.unlink(missing_ok=True)
 
+            logger.debug("main(): fallback_ips → %s", fallback_ips)
+            logger.debug("main(): archive → %s", archive)
     emit_env_file(manifest.get("env", {}), args.emit_env_to)
 
+    logger.debug("<<< Exiting main()")
 
 if __name__ == "__main__":
     main()

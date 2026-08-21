@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 SUPPORTED_SOURCES = {"salesforce", "zendesk"}
 MANDATORY_FILTER_DATE_MSG = "The filter_date argument is mandatory for {entity}!"
@@ -96,11 +98,13 @@ class AppflowBaseOperator(AwsBaseOperator[AppflowHook]):
         self.wait_for_completion = wait_for_completion
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
         self.filter_date_parsed: datetime | None = (
             datetime.fromisoformat(self.filter_date) if self.filter_date else None
         )
         if self.source is not None:
             self.connector_type = self._get_connector_type()
+            log.debug("execute(context=%s): self.connector_type → %s", context, self.connector_type)
         if self.flow_update:
             self._update_flow()
             # while schedule flows will pick up the update right away, on-demand flows might use out of date
@@ -108,18 +112,32 @@ class AppflowBaseOperator(AwsBaseOperator[AppflowHook]):
             time.sleep(AppflowBaseOperator.UPDATE_PROPAGATION_TIME)
 
         self._run_flow(context)
+        log.debug("<<< Exiting execute(context=%s)", context)
 
     def _get_connector_type(self) -> str:
+        log.debug(">>> Entering _get_connector_type()")
         response = self.hook.conn.describe_flow(flowName=self.flow_name)
+        log.debug("_get_connector_type(): response → %s", response)
+        log.debug("_get_connector_type(self=%s): response → %s", self, response)
         connector_type = response["sourceFlowConfig"]["connectorType"]
+        log.debug("_get_connector_type(): connector_type → %s", connector_type)
+        log.debug("_get_connector_type(self=%s): connector_type → %s", self, connector_type)
         if self.source != connector_type.lower():
             raise ValueError(f"Incompatible source ({self.source} and connector type ({connector_type})!")
+        log.debug("<<< Exiting _get_connector_type()")
+        log.debug("_run_flow(self=%s,context=%s): execution_id → %s", self, context, execution_id)
+        log.debug("_run_flow(self=%s,context=%s): flow_name → %s", self, context, flow_name)
+        log.debug("_run_flow(self=%s,context=%s): wait_for_completion → %s", self, context, wait_for_completion)
+        log.debug("_run_flow(self=%s,context=%s): task_instance → %s", self, context, task_instance)
+        log.debug("_run_flow(self=%s,context=%s): poll_interval → %s", self, context, poll_interval)
+        log.debug("_run_flow(self=%s,context=%s): max_attempts → %s", self, context, max_attempts)
         return connector_type
 
     def _update_flow(self) -> None:
         self.hook.update_flow_filter(flow_name=self.flow_name, filter_tasks=[], set_trigger_ondemand=True)
 
     def _run_flow(self, context) -> str:
+        log.debug(">>> Entering _run_flow(context=%s)", context)
         execution_id = self.hook.run_flow(
             flow_name=self.flow_name,
             poll_interval=self.poll_interval,
@@ -128,6 +146,7 @@ class AppflowBaseOperator(AwsBaseOperator[AppflowHook]):
         )
         task_instance = context["task_instance"]
         task_instance.xcom_push("execution_id", execution_id)
+        log.debug("<<< Exiting _run_flow(context=%s)", context)
         return execution_id
 
 
@@ -331,6 +350,13 @@ class AppflowRunAfterOperator(AppflowBaseOperator):
             flow_name=self.flow_name, filter_tasks=[filter_task], set_trigger_ondemand=True
         )
 
+        log.debug(">>> Entering _update_flow()")
+        log.debug("_update_flow(): end_filter_date → %s", end_filter_date)
+        log.debug("_update_flow(): start_filter_date → %s", start_filter_date)
+        log.debug("_update_flow(self=%s): start_filter_date → %s", self, start_filter_date)
+        log.debug("_update_flow(self=%s): end_filter_date → %s", self, end_filter_date)
+        log.debug("<<< Exiting _update_flow()")
+        log.debug("_update_flow(self=%s): flow_name → %s", self, flow_name)
 
 class AppflowRunDailyOperator(AppflowBaseOperator):
     """
@@ -462,25 +488,34 @@ class AppflowRecordsShortCircuitOperator(ShortCircuitOperator, AwsBaseHookMixin[
         return None
 
     def _has_new_records_func(self, **kwargs) -> bool:
+        log.debug(">>> Entering _has_new_records_func()")
         appflow_task_id = kwargs["appflow_run_task_id"]
+        log.debug("_has_new_records_func(self=%s): appflow_task_id → %s", self, appflow_task_id)
         self.log.info("appflow_task_id: %s", appflow_task_id)
         flow_name = kwargs["flow_name"]
+        log.debug("_has_new_records_func(self=%s): flow_name → %s", self, flow_name)
         self.log.info("flow_name: %s", flow_name)
         af_client = self.hook.conn
+        log.debug("_has_new_records_func(self=%s): af_client → %s", self, af_client)
         task_instance = kwargs["task_instance"]
+        log.debug("_has_new_records_func(self=%s): task_instance → %s", self, task_instance)
         execution_id = task_instance.xcom_pull(task_ids=appflow_task_id, key="execution_id")
+        log.debug("_has_new_records_func(self=%s): execution_id → %s", self, execution_id)
         if not execution_id:
             raise AirflowException(f"No execution_id found from task_id {appflow_task_id}!")
         self.log.info("execution_id: %s", execution_id)
         args = {"flowName": flow_name, "maxResults": 100}
+        log.debug("_has_new_records_func(self=%s): args → %s", self, args)
         response: DescribeFlowExecutionRecordsResponseTypeDef = cast(
             "DescribeFlowExecutionRecordsResponseTypeDef", {}
         )
         record = None
+        log.debug("_has_new_records_func(self=%s): record → %s", self, record)
 
         while not record:
             if "nextToken" in response:
                 response = af_client.describe_flow_execution_records(nextToken=response["nextToken"], **args)
+                log.debug("_has_new_records_func(self=%s): response → %s", self, response)
             else:
                 response = af_client.describe_flow_execution_records(**args)
             record = AppflowRecordsShortCircuitOperator._get_target_execution_id(
@@ -490,9 +525,12 @@ class AppflowRecordsShortCircuitOperator(ShortCircuitOperator, AwsBaseHookMixin[
                 raise AirflowException(f"Flow ({execution_id}) without recordsProcessed info.")
 
         execution = record.get("executionResult", {})
+        log.debug("_has_new_records_func(self=%s): execution → %s", self, execution)
         if "recordsProcessed" not in execution:
             raise AirflowException(f"Flow ({execution_id}) without recordsProcessed info!")
         records_processed = execution["recordsProcessed"]
+        log.debug("_has_new_records_func(self=%s): records_processed → %s", self, records_processed)
         self.log.info("records_processed: %d", records_processed)
         task_instance.xcom_push("records_processed", records_processed)
+        log.debug("<<< Exiting _has_new_records_func()")
         return records_processed > 0

@@ -42,16 +42,21 @@ def _sanitize_for_stdlib_log(value: str) -> str:
     log lines. ``structlog``-style formatters are unaffected, but the access-log path uses
     the stdlib logger here, so the sanitisation is unconditional.
     """
+    logger.debug(">>> Entering _sanitize_for_stdlib_log(value=%s)", value)
+    logger.debug("<<< Exiting _sanitize_for_stdlib_log(value=%s)", value)
     return value.replace("\r", " ").replace("\n", " ")
 
 
 def _mask_connection_fields(extra_fields):
     """Mask connection fields."""
+    logger.debug(">>> Entering _mask_connection_fields(extra_fields=%s)", extra_fields)
     result = {}
+    logger.debug("_mask_connection_fields(extra_fields=%s): result → %s", extra_fields, result)
     for k, v in extra_fields.items():
         if k == "extra" and v:
             try:
                 parsed_extra = json.loads(v)
+                logger.debug("_mask_connection_fields(extra_fields=%s): parsed_extra → %s", extra_fields, parsed_extra)
                 if isinstance(parsed_extra, dict):
                     # Connection ``extra`` can carry values under arbitrary key names, so the
                     # audit-log entry records only *which* ``extra`` fields were present and masks
@@ -60,9 +65,11 @@ def _mask_connection_fields(extra_fields):
                 else:
                     result[k] = "Expected JSON object in `extra` field, got non-dict JSON"
             except json.JSONDecodeError:
+                logger.error("Exception in _mask_connection_fields(extra_fields=%s)", extra_fields, exc_info=True)
                 result[k] = "Encountered non-JSON in `extra` field"
         else:
             result[k] = secrets_masker.redact(v, k)
+    logger.debug("<<< Exiting _mask_connection_fields(extra_fields=%s)", extra_fields)
     return result
 
 
@@ -77,9 +84,12 @@ def _mask_variable_fields(extra_fields):
     changed, not its contents, so a secret stored under any key name (not just a
     sensitive-looking one) is never persisted to the log.
     """
+    logger.debug(">>> Entering _mask_variable_fields(extra_fields=%s)", extra_fields)
     result = {}
+    logger.debug("_mask_variable_fields(extra_fields=%s): result → %s", extra_fields, result)
     for k, v in extra_fields.items():
         result[k] = "***" if k in ("val", "value") else v
+    logger.debug("<<< Exiting _mask_variable_fields(extra_fields=%s)", extra_fields)
     return result
 
 

@@ -47,6 +47,8 @@ from airflow.sdk import (
     get_current_context,
     task,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 team_a_player_stats = Asset(uri="file://incoming/player-stats/team_a.csv", name="team_a_player_stats")
 combined_player_stats = Asset(uri="file://curated/player-stats/combined.csv", name="combined_player_stats")
@@ -62,7 +64,9 @@ with DAG(
     @task(outlets=[team_a_player_stats])
     def ingest_team_a_stats():
         """Materialize Team A player statistics for the current hourly partition."""
+        autoapi_log.debug(">>> Entering ingest_team_a_stats()")
         pass
+        autoapi_log.debug("<<< Exiting ingest_team_a_stats()")
 
     ingest_team_a_stats()
 
@@ -74,7 +78,9 @@ with DAG(
 )
 def team_b_player_stats():
     """Produce hourly partitioned stats for Team B."""
+    autoapi_log.debug(">>> Entering team_b_player_stats()")
     pass
+    autoapi_log.debug("<<< Exiting team_b_player_stats()")
 
 
 @asset(
@@ -84,7 +90,9 @@ def team_b_player_stats():
 )
 def team_c_player_stats():
     """Produce hourly partitioned stats for Team C."""
+    autoapi_log.debug(">>> Entering team_c_player_stats()")
     pass
+    autoapi_log.debug("<<< Exiting team_c_player_stats()")
 
 
 with DAG(
@@ -105,9 +113,11 @@ with DAG(
     @task(outlets=[combined_player_stats])
     def combine_player_stats(dag_run=None):
         """Merge the aligned hourly partitions into a combined dataset."""
+        autoapi_log.debug(">>> Entering combine_player_stats(dag_run=%s)", dag_run)
         if TYPE_CHECKING:
             assert dag_run
         print(dag_run.partition_key, dag_run.partition_date)
+        autoapi_log.debug("<<< Exiting combine_player_stats(dag_run=%s)", dag_run)
 
     combine_player_stats()
 
@@ -127,7 +137,9 @@ def compute_player_odds():
 
     This asset is partition-aware and triggered by the combined stats asset.
     """
+    autoapi_log.debug(">>> Entering compute_player_odds()")
     pass
+    autoapi_log.debug("<<< Exiting compute_player_odds()")
 
 
 with DAG(

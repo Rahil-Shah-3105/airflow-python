@@ -33,6 +33,8 @@ from sqlalchemy.dialects import mysql
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "fde9ed84d07b"
@@ -44,6 +46,7 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Apply add task_state_store and asset_state_store tables."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "asset_state_store",
         sa.Column("asset_id", sa.Integer(), nullable=False),
@@ -79,17 +82,22 @@ def upgrade():
         sa.UniqueConstraint("dag_run_id", "task_id", "map_index", "key", name="task_state_store_uq"),
     )
     with op.batch_alter_table("task_state_store", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.create_index(
             "idx_task_state_store_lookup", ["dag_id", "run_id", "task_id", "map_index"], unique=False
         )
         batch_op.create_index("idx_task_state_store_expires_at", ["expires_at"], unique=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Unapply add task_state_store and asset_state_store tables."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("task_state_store", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_index("idx_task_state_store_expires_at")
         batch_op.drop_index("idx_task_state_store_lookup")
 
     op.drop_table("task_state_store")
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("asset_state_store")

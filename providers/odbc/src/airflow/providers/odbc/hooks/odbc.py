@@ -27,6 +27,8 @@ from pyodbc import Connection, Row, connect
 
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.utils.helpers import merge_dicts
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OdbcHook(DbApiHook):
@@ -83,24 +85,33 @@ class OdbcHook(DbApiHook):
     @property
     def database(self) -> str | None:
         """Database provided in init if exists; otherwise, ``schema`` from ``Connection`` object."""
+        logger.debug(">>> Entering database()")
+        logger.debug("<<< Exiting database()")
         return self._database or self.connection.schema
 
     @property
     def sqlalchemy_scheme(self) -> str:
         """SQLAlchemy scheme either from constructor, connection extras or default."""
+        logger.debug(">>> Entering sqlalchemy_scheme()")
         extra_scheme = self.connection_extra_lower.get("sqlalchemy_scheme")
+        logger.debug("sqlalchemy_scheme(self=%s): extra_scheme → %s", self, extra_scheme)
+        logger.debug("sqlalchemy_scheme(): extra_scheme → %s", extra_scheme)
         if not self._sqlalchemy_scheme and extra_scheme and (":" in extra_scheme or "/" in extra_scheme):
             raise RuntimeError("sqlalchemy_scheme in connection extra should not contain : or / characters")
+        logger.debug("<<< Exiting sqlalchemy_scheme()")
         return self._sqlalchemy_scheme or extra_scheme or self.DEFAULT_SQLALCHEMY_SCHEME
 
     @property
     def driver(self) -> str | None:
         """Driver from init param if given; else try to find one in connection extra."""
+        logger.debug(">>> Entering driver()")
         extra_driver = self.connection_extra_lower.get("driver")
+        logger.debug("driver(self=%s): extra_driver → %s", self, extra_driver)
         from airflow.providers.common.compat.sdk import conf
 
         if extra_driver and conf.getboolean("providers.odbc", "allow_driver_in_extra", fallback=False):
             self._driver = extra_driver
+            logger.debug("driver(self=%s): self._driver → %s", self, self._driver)
         else:
             self.log.warning(
                 "You have supplied 'driver' via connection extra but it will not be used. In order to "
@@ -111,15 +122,21 @@ class OdbcHook(DbApiHook):
             )
         if not self._driver:
             self._driver = self.default_driver
+        logger.debug("<<< Exiting driver()")
         return self._driver.strip().lstrip("{").rstrip("}").strip() if self._driver else None
 
     @property
     def dsn(self) -> str | None:
         """DSN from init param if given; else try to find one in connection extra."""
+        logger.debug(">>> Entering dsn()")
+        logger.debug("dsn(): dsn → %s", dsn)
+        logger.debug("dsn(self=%s): dsn → %s", self, dsn)
         if not self._dsn:
             dsn = self.connection_extra_lower.get("dsn")
             if dsn:
                 self._dsn = dsn.strip()
+                logger.debug("dsn(): self._dsn → %s", self._dsn)
+        logger.debug("<<< Exiting dsn()")
         return self._dsn
 
     @property
@@ -132,6 +149,9 @@ class OdbcHook(DbApiHook):
         ``ApplicationIntent=ReadOnly``.  Any key-value pairs provided in
         ``Connection.extra`` will be added to the connection string.
         """
+        logger.debug(">>> Entering odbc_connection_string()")
+        logger.debug("odbc_connection_string(): conn_str → %s", conn_str)
+        logger.debug("odbc_connection_string(self=%s): conn_str → %s", self, conn_str)
         if not self._conn_str:
             conn_str = ""
             if self.driver:
@@ -141,6 +161,8 @@ class OdbcHook(DbApiHook):
             if self.connection.host:
                 conn_str += f"SERVER={self.connection.host};"
             database = self.database or self.connection.schema
+            logger.debug("odbc_connection_string(self=%s): database → %s", self, database)
+            logger.debug("odbc_connection_string(): database → %s", database)
             if database:
                 conn_str += f"DATABASE={database};"
             if self.connection.login:
@@ -149,13 +171,19 @@ class OdbcHook(DbApiHook):
                 conn_str += f"PWD={self.connection.password};"
             if self.connection.port:
                 conn_str += f"PORT={self.connection.port};"
+                logger.debug("odbc_connection_string(): extra_params → %s", extra_params)
+                logger.debug("odbc_connection_string(self=%s): extra_params → %s", self, extra_params)
 
             extra_exclude = {"driver", "dsn", "connect_kwargs", "sqlalchemy_scheme", "placeholder"}
+            logger.debug("odbc_connection_string(self=%s): extra_exclude → %s", self, extra_exclude)
+            logger.debug("odbc_connection_string(): extra_exclude → %s", extra_exclude)
             extra_params = {k: v for k, v in self.connection_extra.items() if k.lower() not in extra_exclude}
             for k, v in extra_params.items():
                 conn_str += f"{k}={v};"
 
             self._conn_str = conn_str
+            logger.debug("odbc_connection_string(self=%s): self._conn_str → %s", self, self._conn_str)
+        logger.debug("<<< Exiting odbc_connection_string()")
         return self._conn_str
 
     @property
@@ -170,15 +198,22 @@ class OdbcHook(DbApiHook):
         If ``attrs_before`` is provided, keys and values are converted to int,
         as required by pyodbc.
         """
+        logger.debug(">>> Entering connect_kwargs()")
         conn_connect_kwargs = self.connection_extra_lower.get("connect_kwargs", {})
+        logger.debug("connect_kwargs(self=%s): conn_connect_kwargs → %s", self, conn_connect_kwargs)
+        logger.debug("connect_kwargs(): conn_connect_kwargs → %s", conn_connect_kwargs)
         hook_connect_kwargs = self._connect_kwargs or {}
+        logger.debug("connect_kwargs(self=%s): hook_connect_kwargs → %s", self, hook_connect_kwargs)
         merged_connect_kwargs = merge_dicts(conn_connect_kwargs, hook_connect_kwargs)
+        logger.debug("connect_kwargs(self=%s): merged_connect_kwargs → %s", self, merged_connect_kwargs)
+        logger.debug("connect_kwargs(): merged_connect_kwargs → %s", merged_connect_kwargs)
 
         if "attrs_before" in merged_connect_kwargs:
             merged_connect_kwargs["attrs_before"] = {
                 int(k): int(v) for k, v in merged_connect_kwargs["attrs_before"].items()
             }
 
+        logger.debug("<<< Exiting connect_kwargs()")
         return merged_connect_kwargs
 
     def get_sqlalchemy_engine(self, engine_kwargs=None):
@@ -188,21 +223,33 @@ class OdbcHook(DbApiHook):
         :param engine_kwargs: Kwargs used in :func:`~sqlalchemy.create_engine`.
         :return: the created engine.
         """
+        logger.debug(">>> Entering get_sqlalchemy_engine(engine_kwargs=%s)", engine_kwargs)
         if engine_kwargs is None:
             engine_kwargs = {}
         engine_kwargs["creator"] = self.get_conn
 
+        logger.debug("<<< Exiting get_sqlalchemy_engine(engine_kwargs=%s)", engine_kwargs)
         return super().get_sqlalchemy_engine(engine_kwargs)
 
     def get_conn(self) -> Connection:
         """Return ``pyodbc`` connection object."""
+        logger.debug(">>> Entering get_conn()")
         conn = connect(self.odbc_connection_string, **self.connect_kwargs)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("<<< Exiting get_conn()")
         return conn
 
     def get_uri(self) -> str:
         """URI invoked in :meth:`~airflow.providers.common.sql.hooks.sql.DbApiHook.get_sqlalchemy_engine`."""
+        logger.debug(">>> Entering get_uri()")
         quoted_conn_str = quote_plus(self.odbc_connection_string)
+        logger.debug("get_uri(self=%s): quoted_conn_str → %s", self, quoted_conn_str)
+        logger.debug("get_uri(): quoted_conn_str → %s", quoted_conn_str)
         uri = f"{self.sqlalchemy_scheme}:///?odbc_connect={quoted_conn_str}"
+        logger.debug("get_uri(): uri → %s", uri)
+        logger.debug("get_uri(self=%s): uri → %s", self, uri)
+        logger.debug("<<< Exiting get_uri()")
         return uri
 
     def get_sqlalchemy_connection(
@@ -215,6 +262,7 @@ class OdbcHook(DbApiHook):
 
     def _make_common_data_structure(self, result: Sequence[Row] | Row) -> list[tuple] | tuple:
         """Transform the pyodbc.Row objects returned from an SQL command into namedtuples."""
+        logger.debug(">>> Entering _make_common_data_structure(result=%s)", result)
         # Below ignored lines respect namedtuple docstring, but mypy do not support dynamically
         # instantiated namedtuple, and will never do: https://github.com/python/mypy/issues/848
         field_names: list[tuple[str, type]] | None = None
@@ -222,7 +270,10 @@ class OdbcHook(DbApiHook):
             return []
         if isinstance(result, Sequence):
             field_names = [col[0] for col in result[0].cursor_description]
+            logger.debug("_make_common_data_structure(self=%s,result=%s): field_names → %s", self, result, field_names)
             row_object = namedtuple("Row", field_names, rename=True)  # type: ignore
+            logger.debug("_make_common_data_structure(self=%s,result=%s): row_object → %s", self, result, row_object)
             return cast("list[tuple]", [row_object(*row) for row in result])
         field_names = [col[0] for col in result.cursor_description]
+        logger.debug("<<< Exiting _make_common_data_structure(result=%s)", result)
         return cast("tuple", namedtuple("Row", field_names, rename=True)(*result))  # type: ignore

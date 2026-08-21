@@ -32,6 +32,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class SpannerDeployInstanceOperator(GoogleCloudBaseOperator):
@@ -103,6 +104,7 @@ class SpannerDeployInstanceOperator(GoogleCloudBaseOperator):
             raise AirflowException("The required parameter 'project_id' is empty")
         if not self.instance_id:
             raise AirflowException("The required parameter 'instance_id' is empty or None")
+            log.debug("<<< Exiting _validate_inputs()")
 
     def execute(self, context: Context) -> None:
         hook = SpannerHook(
@@ -128,6 +130,7 @@ class SpannerDeployInstanceOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 class SpannerDeleteInstanceOperator(GoogleCloudBaseOperator):
     """
@@ -194,6 +197,14 @@ class SpannerDeleteInstanceOperator(GoogleCloudBaseOperator):
             self.instance_id,
             self.project_id,
         )
+        log.debug(">>> Entering execute(context=%s)", context)
+        import time; __log_start = time.time()
+        log.debug("execute(self=%s,context=%s): queries → %s", self, context, queries)
+        log.info("execute(context)=%s: query operation took %s ms", context, int((time.time() - __log_start) * 1000))
+        log.debug("execute(self=%s,context=%s): database_id → %s", self, context, database_id)
+        log.debug("execute(self=%s,context=%s): instance_id → %s", self, context, instance_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): result_rows_count_per_query → %s", self, context, result_rows_count_per_query)
         return True
 
 
@@ -258,6 +269,9 @@ class SpannerQueryDatabaseInstanceOperator(GoogleCloudBaseOperator):
 
     @cached_property
     def hook(self) -> SpannerHook:
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): gcp_conn_id → %s", self, gcp_conn_id)
+        log.debug("<<< Exiting hook()")
         return SpannerHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -274,7 +288,10 @@ class SpannerQueryDatabaseInstanceOperator(GoogleCloudBaseOperator):
             raise AirflowException("The required parameter 'query' is empty")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        import time; __log_start = time.time()
         if isinstance(self.query, str):
+            log.info("execute(context)=%s: query operation took %s ms", context, int((time.time() - __log_start) * 1000))
             queries = [x.strip() for x in self.query.split(";")]
             self.sanitize_queries(queries)
         else:
@@ -307,13 +324,20 @@ class SpannerQueryDatabaseInstanceOperator(GoogleCloudBaseOperator):
 
         :param queries: queries
         """
+        log.debug(">>> Entering sanitize_queries(queries=%s)", queries)
         if queries and queries[-1] == "":
             queries.pop()
+            log.debug("<<< Exiting sanitize_queries(queries=%s)", queries)
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage | None:
         """Build a generic OpenLineage facet, aligned with SQL-based operators."""
+        log.debug(">>> Entering get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): sql → %s", self, task_instance, sql)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): hook → %s", self, task_instance, hook)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): database → %s", self, task_instance, database)
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
 
+        log.debug("<<< Exiting get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         return get_openlineage_facets_with_sql(
             hook=self.hook,
             sql=self.query,
@@ -387,6 +411,7 @@ class SpannerDeployDatabaseInstanceOperator(GoogleCloudBaseOperator):
             raise AirflowException("The required parameter 'instance_id' is empty or None")
         if not self.database_id:
             raise AirflowException("The required parameter 'database_id' is empty or None")
+            log.debug(">>> Entering _validate_inputs()")
 
     def execute(self, context: Context) -> bool | None:
         hook = SpannerHook(
@@ -486,6 +511,7 @@ class SpannerUpdateDatabaseInstanceOperator(GoogleCloudBaseOperator):
         super().__init__(**kwargs)
 
     def _validate_inputs(self) -> None:
+        log.debug(">>> Entering _validate_inputs()")
         if self.project_id == "":
             raise AirflowException("The required parameter 'project_id' is empty")
         if not self.instance_id:

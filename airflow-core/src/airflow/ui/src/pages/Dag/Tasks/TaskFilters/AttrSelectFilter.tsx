@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -28,14 +29,19 @@ type Props = {
 };
 
 export const AttrSelectFilter = ({ handleSelect, placeholderText, selectedValue, values }: Props) => {
+logger.debug(`>>> Entering AttrSelectFilter(handleSelect=${handleSelect},placeholderText=${placeholderText},selectedValue=${selectedValue},values=${values})`);
   const thingCollection = createListCollection({ items: values ?? [] });
   const handleValueChange = (details: SelectValueChangeDetails) => {
+	logger.debug(`>>> Entering handleValueChange(details=${details})`);
     if (Array.isArray(details.value)) {
       handleSelect(details.value[0]);
+	logger.debug(`<<< Exiting handleValueChange(details=${details})`);
     }
   };
   const selectedDisplay = values?.find((item) => item.key === selectedValue);
+logger.debug(`AttrSelectFilter(handleSelect=${handleSelect},placeholderText=${placeholderText},selectedValue=${selectedValue},values=${values}): selectedDisplay → ${selectedDisplay}`);
 
+logger.debug(`<<< Exiting AttrSelectFilter(handleSelect=${handleSelect},placeholderText=${placeholderText},selectedValue=${selectedValue},values=${values})`);
   return (
     <Select.Root
       collection={thingCollection}

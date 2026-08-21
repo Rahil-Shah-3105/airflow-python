@@ -32,6 +32,8 @@ import sys
 
 import astor as astor
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -45,6 +47,7 @@ class LogFinder(astor.TreeWalk):
     error_count = 0
 
     def pre_Call(self):
+        logger.debug(">>> Entering pre_Call()")
         if isinstance(self.cur_node.func, ast.Attribute) and (
             isinstance(self.cur_node.func.value, ast.Name)
             and (
@@ -55,29 +58,40 @@ class LogFinder(astor.TreeWalk):
             or (self.cur_node.func.attr in ["log", "debug", "warning", "info", "error", "critical"])
         ):
             line = astor.to_source(self.cur_node, add_line_information=True)
+            logger.debug("pre_Call(self=%s): line → %s", self, line)
+            logger.debug("pre_Call(): line → %s", line)
             if LOGGING_MATCHER.match(line) or SELF_LOG_MATCHER.match(line):
                 if not self.module_printed:
                     self.module_printed = True
+                    logger.debug("pre_Call(self=%s): self.module_printed → %s", self, self.module_printed)
                     console.print(f"[red]Error:[/] {self.name}")
                 console.print(f"{self.name}:{self.cur_node.lineno} -> {line}", end="")
                 self.error_count += 1
+                logger.debug("<<< Exiting pre_Call()")
 
 
 def check_logging() -> int:
+    logger.debug(">>> Entering check_logging()")
     total_error_count = 0
+    logger.debug("check_logging(): total_error_count → %s", total_error_count)
     for file_name in sys.argv[1:]:
         file_path = pathlib.Path(file_name)
+        logger.debug("check_logging(): file_path → %s", file_path)
         module = ast.parse(file_path.read_text("utf-8"), str(file_path))
+        logger.debug("check_logging(): module → %s", module)
         finder = LogFinder()
         finder.name = file_name
+        logger.debug("check_logging(): finder → %s", finder)
         finder.walk(node=module)
         total_error_count += finder.error_count
+        logger.debug("check_logging(): finder.name → %s", finder.name)
     if total_error_count > 0:
         console.print(
             "\n[yellow]Please convert all the logging instructions above "
             "to use '%-formatting' rather than f-strings."
         )
         console.print("Why?: https://docs.python.org/3/howto/logging.html#logging-variable-data\n")
+    logger.debug("<<< Exiting check_logging()")
     return 1 if total_error_count else 0
 
 

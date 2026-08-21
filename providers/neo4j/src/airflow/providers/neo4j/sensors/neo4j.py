@@ -25,6 +25,8 @@ from airflow.providers.neo4j.hooks.neo4j import Neo4jHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class Neo4jSensor(BaseSensorOperator):
@@ -81,23 +83,29 @@ class Neo4jSensor(BaseSensorOperator):
 
     @staticmethod
     def _row_to_tuple(record: Any) -> tuple[Any, ...]:
+        logger.debug(">>> Entering _row_to_tuple(record=%s)", record)
         if record is None:
             return ()
         if hasattr(record, "values"):
             try:
                 return tuple(record.values())
             except Exception:
+                logger.error("Exception in _row_to_tuple(record=%s)", record, exc_info=True)
                 pass
         if isinstance(record, dict):
             return tuple(record.values())
         if isinstance(record, (list, tuple)):
             return tuple(record)
+        logger.debug("<<< Exiting _row_to_tuple(record=%s)", record)
         return (record,)
 
     def poke(self, context: Context) -> bool:
+        logger.debug(">>> Entering poke(context=%s)", context)
         hook = Neo4jHook(conn_id=self.neo4j_conn_id)
+        logger.debug("poke(self=%s,context=%s): hook → %s", self, context, hook)
         self.log.info("Executing Cypher: %s (parameters=%s)", self.cypher, self.parameters)
         rows = hook.run(self.cypher, self.parameters)
+        logger.debug("poke(self=%s,context=%s): rows → %s", self, context, rows)
 
         if not rows:
             if self.fail_on_empty:
@@ -105,11 +113,13 @@ class Neo4jSensor(BaseSensorOperator):
             return False
 
         first_row = self._row_to_tuple(rows[0])
+        logger.debug("poke(self=%s,context=%s): first_row → %s", self, context, first_row)
 
         if not callable(self.selector):
             raise AirflowException(f"Parameter 'selector' is not callable: {self.selector!r}")
 
         value = self.selector(first_row)
+        logger.debug("poke(self=%s,context=%s): value → %s", self, context, value)
 
         if self.failure is not None:
             if callable(self.failure):
@@ -123,4 +133,5 @@ class Neo4jSensor(BaseSensorOperator):
                 return bool(self.success(value))
             raise AirflowException(f"Parameter 'success' is not callable: {self.success!r}")
 
+        logger.debug("<<< Exiting poke(context=%s)", context)
         return bool(value)

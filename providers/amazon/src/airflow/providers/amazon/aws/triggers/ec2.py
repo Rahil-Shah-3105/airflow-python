@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.amazon.aws.hooks.ec2 import EC2Hook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class EC2StateSensorTrigger(BaseTrigger):
@@ -60,6 +62,7 @@ class EC2StateSensorTrigger(BaseTrigger):
         self.botocore_config = botocore_config
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.amazon.aws.triggers.ec2.EC2StateSensorTrigger",
             {
@@ -72,9 +75,13 @@ class EC2StateSensorTrigger(BaseTrigger):
                 "botocore_config": self.botocore_config,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     @cached_property
     def hook(self):
+        log.debug(">>> Entering hook()")
+        log.debug("hook(self=%s): aws_conn_id → %s", self, aws_conn_id)
+        log.debug("<<< Exiting hook()")
         return EC2Hook(
             aws_conn_id=self.aws_conn_id,
             region_name=self.region_name,
@@ -84,6 +91,7 @@ class EC2StateSensorTrigger(BaseTrigger):
         )
 
     async def run(self):
+        log.debug(">>> Entering run()")
         while True:
             instance_state = await self.hook.get_instance_state_async(instance_id=self.instance_id)
             self.log.info("instance state: %s", instance_state)
@@ -91,4 +99,5 @@ class EC2StateSensorTrigger(BaseTrigger):
                 yield TriggerEvent({"status": "success", "message": "target state met"})
                 break
             else:
+                log.debug("<<< Exiting run()")
                 await asyncio.sleep(self.poll_interval)

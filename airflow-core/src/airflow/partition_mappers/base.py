@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from airflow.partition_mappers.window import Window
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PartitionMapper(ABC):
@@ -45,17 +47,23 @@ class PartitionMapper(ABC):
     expected_decoded_type: ClassVar[type] = str
 
     def __init__(self, *, max_downstream_keys: int | None = None) -> None:
+        autoapi_log.debug(">>> Entering __init__(max_downstream_keys=%s)", max_downstream_keys)
         if max_downstream_keys is not None and (
             not isinstance(max_downstream_keys, int) or max_downstream_keys < 1
         ):
             raise ValueError(
                 f"max_downstream_keys must be a positive integer or None, got {max_downstream_keys!r}"
             )
+            autoapi_log.debug("<<< Exiting __init__(max_downstream_keys=%s)", max_downstream_keys)
+            autoapi_log.debug("__init__(self=%s,max_downstream_keys=%s): self.max_downstream_keys → %s", self, max_downstream_keys, self.max_downstream_keys)
         self.max_downstream_keys = max_downstream_keys
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
+        autoapi_log.debug(">>> Entering __init_subclass__()")
         decode_overridden = cls.decode_downstream is not PartitionMapper.decode_downstream
+        autoapi_log.debug("__init_subclass__(cls=%s): decode_overridden → %s", cls, decode_overridden)
+        autoapi_log.debug("__init_subclass__(cls=%s): encode_overridden → %s", cls, encode_overridden)
         encode_overridden = cls.encode_upstream is not PartitionMapper.encode_upstream
         if decode_overridden ^ encode_overridden:
             raise TypeError(
@@ -65,10 +73,13 @@ class PartitionMapper(ABC):
                 "producing non-str members, causing the scheduler's upstream-window check "
                 "to silently never satisfy and the Dag run to be held forever."
             )
+            autoapi_log.debug("<<< Exiting __init_subclass__()")
 
     @abstractmethod
     def to_downstream(self, key: str) -> str | Iterable[str]:
         """Return the target key that the given source partition key maps to."""
+        autoapi_log.debug(">>> Entering to_downstream(key=%s)", key)
+        autoapi_log.debug("<<< Exiting to_downstream(key=%s)", key)
 
     def decode_downstream(self, downstream_key: str) -> Any:
         """
@@ -92,6 +103,8 @@ class PartitionMapper(ABC):
             scheduler's upstream-window check silently never satisfies, and
             the Dag run is held forever with no audit log entry.
         """
+        autoapi_log.debug(">>> Entering decode_downstream(downstream_key=%s)", downstream_key)
+        autoapi_log.debug("<<< Exiting decode_downstream(downstream_key=%s)", downstream_key)
         return downstream_key
 
     def encode_upstream(self, decoded: Any) -> str:
@@ -108,6 +121,8 @@ class PartitionMapper(ABC):
             str out). See :meth:`decode_downstream` for the consequences of
             overriding only one side of the pair.
         """
+        autoapi_log.debug(">>> Entering encode_upstream(decoded=%s)", decoded)
+        autoapi_log.debug("<<< Exiting encode_upstream(decoded=%s)", decoded)
         return decoded
 
     def to_partition_date(self, downstream_key: str) -> datetime | None:
@@ -121,6 +136,8 @@ class PartitionMapper(ABC):
         (:class:`RollupMapper`, :class:`~airflow.partition_mappers.temporal.FanOutMapper`)
         delegate to whichever child owns the downstream key's identity.
         """
+        autoapi_log.debug(">>> Entering to_partition_date(downstream_key=%s)", downstream_key)
+        autoapi_log.debug("<<< Exiting to_partition_date(downstream_key=%s)", downstream_key)
         return None
 
     def carry_partition_date(self, source_partition_date: datetime | None) -> datetime | None:
@@ -136,6 +153,8 @@ class PartitionMapper(ABC):
         pass it through, since the consumer's key equals the producer's and the
         key carries no temporal meaning to decode.
         """
+        autoapi_log.debug(">>> Entering carry_partition_date(source_partition_date=%s)", source_partition_date)
+        autoapi_log.debug("<<< Exiting carry_partition_date(source_partition_date=%s)", source_partition_date)
         return None
 
     def serialize(self) -> dict[str, Any]:
@@ -143,8 +162,16 @@ class PartitionMapper(ABC):
             return {}
         return {"max_downstream_keys": self.max_downstream_keys}
 
+    autoapi_log.debug(">>> Entering serialize()")
+    autoapi_log.debug("<<< Exiting serialize()")
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> PartitionMapper:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): upstream_mapper → %s", cls, data, upstream_mapper)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): max_downstream_keys → %s", cls, data, max_downstream_keys)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): wait_policy → %s", cls, data, wait_policy)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): window → %s", cls, data, window)
         return cls(max_downstream_keys=data.get("max_downstream_keys"))
 
 
@@ -190,7 +217,11 @@ class RollupMapper(PartitionMapper):
 
     def to_upstream(self, downstream_key: str) -> frozenset[str]:
         """Return the complete set of upstream partition keys required for *downstream_key*."""
+        autoapi_log.debug(">>> Entering to_upstream(downstream_key=%s)", downstream_key)
+        autoapi_log.debug("to_upstream(downstream_key=%s): decoded → %s", downstream_key, decoded)
+        autoapi_log.debug("to_upstream(self=%s,downstream_key=%s): decoded → %s", self, downstream_key, decoded)
         decoded = self.upstream_mapper.decode_downstream(downstream_key)
+        autoapi_log.debug("<<< Exiting to_upstream(downstream_key=%s)", downstream_key)
         return frozenset(
             self.upstream_mapper.encode_upstream(expected_upstream)
             for expected_upstream in self.window.to_upstream(decoded)
@@ -202,6 +233,7 @@ class RollupMapper(PartitionMapper):
         return self.upstream_mapper.to_partition_date(downstream_key)
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         # Builtin RollupMappers serialize through ``encode_partition_mapper``
         # (encoders.py), not this method. Keep the two in sync: a new field must
         # be added there (and to ``encode_wait_policy``) too, or it is silently
@@ -239,4 +271,6 @@ class RollupMapper(PartitionMapper):
 
 def is_rollup(mapper: PartitionMapper) -> TypeGuard[RollupMapper]:
     """Return ``True`` if *mapper* is a rollup mapper, narrowing the type to :class:`RollupMapper`."""
+    autoapi_log.debug(">>> Entering is_rollup(mapper=%s)", mapper)
+    autoapi_log.debug("<<< Exiting is_rollup(mapper=%s)", mapper)
     return mapper.is_rollup

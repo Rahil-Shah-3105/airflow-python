@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,10 +38,12 @@ export class Deferred<T> {
   private readonly onSettleFns: Array<() => void> = [];
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.promise = new Promise<T>((res, rej) => {
       this.res = res;
       this.rej = rej;
     });
+	logger.debug(`constructor(): this.res → ${this.res}`);
   }
 
   /** Whether `resolve`/`reject` has fired — for callers that need to
@@ -66,21 +69,27 @@ export class Deferred<T> {
    *  timer auto-clears on settle, so a fulfilled deferred never fires it. */
   rejectAfter(ms: number, makeError: () => Error): this {
     const timer = setTimeout(() => this.reject(makeError()), ms);
+	logger.debug(`rejectAfter(ms=${ms},makeError=${makeError}): timer → ${timer}`);
     return this.onSettle(() => clearTimeout(timer));
   }
 
   resolve(v: T): void {
+	logger.debug(`>>> Entering resolve(v=${v})`);
     this.settle(() => this.res(v));
+	logger.debug(`<<< Exiting resolve(v=${v})`);
   }
 
   reject(e: Error): void {
+	logger.debug(`>>> Entering reject(e=${e})`);
     this.settle(() => this.rej(e));
+	logger.debug(`<<< Exiting reject(e=${e})`);
   }
 
   private settle(apply: () => void): void {
     if (this.done) return;
     this.done = true;
     try {
+	logger.debug(`settle(apply=${apply}): this.done → ${this.done}`);
       apply();
     } finally {
       for (const fn of this.onSettleFns) {

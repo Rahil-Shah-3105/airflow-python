@@ -30,6 +30,8 @@ from airflow.providers.microsoft.mssql.dialects.mssql import MsSqlDialect
 if TYPE_CHECKING:
     from airflow.providers.common.sql.dialects.dialect import Dialect
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlHook(DbApiHook):
@@ -62,20 +64,29 @@ class MsSqlHook(DbApiHook):
     @property
     def sqlalchemy_scheme(self) -> str:
         """Sqlalchemy scheme either from constructor, connection extras or default."""
+        logger.debug(">>> Entering sqlalchemy_scheme()")
         extra_scheme = self.connection_extra_lower.get("sqlalchemy_scheme")
+        logger.debug("sqlalchemy_scheme(self=%s): extra_scheme → %s", self, extra_scheme)
+        logger.debug("sqlalchemy_scheme(): extra_scheme → %s", extra_scheme)
         if not self._sqlalchemy_scheme and extra_scheme and (":" in extra_scheme or "/" in extra_scheme):
             raise RuntimeError("sqlalchemy_scheme in connection extra should not contain : or / characters")
+        logger.debug("<<< Exiting sqlalchemy_scheme()")
         return self._sqlalchemy_scheme or extra_scheme or self.DEFAULT_SQLALCHEMY_SCHEME
 
     @property
     def dialect_name(self) -> str:
+        logger.debug(">>> Entering dialect_name()")
+        logger.debug("<<< Exiting dialect_name()")
         return "mssql"
 
     @property
     def dialect(self) -> Dialect:
+        logger.debug(">>> Entering dialect()")
+        logger.debug("<<< Exiting dialect()")
         return MsSqlDialect(self)
 
     def get_uri(self) -> str:
+        logger.debug(">>> Entering get_uri()")
         from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
         r = list(urlsplit(super().get_uri()))
@@ -83,10 +94,12 @@ class MsSqlHook(DbApiHook):
         r[0] = self.sqlalchemy_scheme
         # remove query string 'sqlalchemy_scheme' like parameters:
         qs = parse_qs(r[3], keep_blank_values=True)
+        logger.debug("get_uri(): qs → %s", qs)
         for k in list(qs.keys()):
             if k.lower() == "sqlalchemy_scheme":
                 qs.pop(k, None)
         r[3] = urlencode(qs, doseq=True)
+        logger.debug("<<< Exiting get_uri()")
         return urlunsplit(r)
 
     def get_sqlalchemy_connection(
@@ -98,8 +111,14 @@ class MsSqlHook(DbApiHook):
 
     def get_conn(self) -> PymssqlConnection:
         """Return ``pymssql`` connection object."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(self=%s): user → %s", self, user)
         conn = self.connection
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("<<< Exiting get_conn()")
         extra_conn_args = {key: val for key, val in conn.extra_dejson.items() if key != "sqlalchemy_scheme"}
+        logger.debug("get_conn(): extra_conn_args → %s", extra_conn_args)
+        logger.debug("get_conn(self=%s): server → %s", self, server)
         return pymssql.connect(
             server=conn.host or "",
             user=conn.login,
@@ -117,12 +136,19 @@ class MsSqlHook(DbApiHook):
         conn.autocommit(autocommit)
 
     def get_autocommit(self, conn: PymssqlConnection):
+        logger.debug(">>> Entering get_autocommit(conn=%s)", conn)
+        logger.debug("<<< Exiting get_autocommit(conn=%s)", conn)
         return conn.autocommit_state
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
         """Return MSSQL specific information for OpenLineage."""
+        logger.debug(">>> Entering get_openlineage_database_info(connection=%s)", connection)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): authority → %s", self, connection, authority)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): scheme → %s", self, connection, scheme)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): database → %s", self, connection, database)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
+        logger.debug("<<< Exiting get_openlineage_database_info(connection=%s)", connection)
         return DatabaseInfo(
             scheme=self.get_openlineage_database_dialect(connection),
             authority=DbApiHook.get_openlineage_authority_part(connection, default_port=1433),
@@ -140,8 +166,12 @@ class MsSqlHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """Return database dialect."""
+        logger.debug(">>> Entering get_openlineage_database_dialect(connection=%s)", connection)
+        logger.debug("<<< Exiting get_openlineage_database_dialect(connection=%s)", connection)
         return "mssql"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema."""
+        logger.debug(">>> Entering get_openlineage_default_schema()")
+        logger.debug("<<< Exiting get_openlineage_default_schema()")
         return self.get_first("SELECT SCHEMA_NAME();")[0]

@@ -23,6 +23,7 @@ from googleapiclient.discovery import Resource, build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDeploymentManagerHook(GoogleBaseHook):
@@ -34,7 +35,12 @@ class GoogleDeploymentManagerHook(GoogleBaseHook):
 
     def get_conn(self) -> Resource:
         """Return a Google Deployment Manager service object."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("get_conn(self=%s): http → %s", self, http)
         http_authorized = self._authorize()
+        log.debug("get_conn(self=%s): http_authorized → %s", self, http_authorized)
+        log.debug("get_conn(): http_authorized → %s", http_authorized)
+        log.debug("<<< Exiting get_conn()")
         return build(
             "deploymentmanager",
             "v2",

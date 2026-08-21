@@ -30,6 +30,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "0242ac120002"
 down_revision = "dfee8bd5d574"
@@ -40,7 +42,10 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Apply change to deadline column in the deadline table."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
     with op.batch_alter_table("deadline", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_index("deadline_idx")
         batch_op.alter_column(
             "deadline",
@@ -49,12 +54,19 @@ def upgrade():
             existing_nullable=False,
             new_column_name="deadline_time",
         )
+        autoapi_log.debug("upgrade(): type_ → %s", type_)
+        autoapi_log.debug("upgrade(): existing_nullable → %s", existing_nullable)
+        autoapi_log.debug("upgrade(): new_column_name → %s", new_column_name)
     op.create_index("deadline_time_idx", "deadline", ["deadline_time"], unique=False)
 
+    autoapi_log.debug("<<< Exiting upgrade()")
 
 def downgrade():
     """Unapply change to deadline column in the deadline table."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): existing_type → %s", existing_type)
     with op.batch_alter_table("deadline", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_index("deadline_time_idx")
         batch_op.alter_column(
             "deadline_time",
@@ -63,4 +75,7 @@ def downgrade():
             existing_nullable=False,
             new_column_name="deadline",
         )
+        autoapi_log.debug("downgrade(): type_ → %s", type_)
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.create_index("deadline_idx", "deadline", ["deadline"], unique=False)
+    autoapi_log.debug("downgrade(): existing_nullable → %s", existing_nullable)

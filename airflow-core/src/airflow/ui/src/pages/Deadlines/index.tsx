@@ -29,6 +29,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { FilterBar } from "src/components/FilterBar";
 import Time from "src/components/Time";
+const logger = console;
 import { TruncatedText } from "src/components/TruncatedText";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useDocumentTitle, useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
@@ -99,6 +100,7 @@ const deadlinesFilterKeys: Array<FilterableSearchParamsKeys> = [
 ];
 
 export const Deadlines = () => {
+logger.debug('>>> Entering Deadlines()');
   const { t: translate } = useTranslation(["browse", "common"]);
 
   useDocumentTitle(translate("common:browse.deadlines"));
@@ -109,15 +111,21 @@ export const Deadlines = () => {
   const { filterConfigs, handleFiltersChange, initialValues } = useFiltersHandler(deadlinesFilterKeys);
 
   const columns = createColumns(translate);
+logger.debug(`Deadlines(): columns → ${columns}`);
 
   const { pagination, sorting } = tableURLState;
   const [sort] = sorting;
   const orderBy = sort ? [`${sort.desc ? "-" : ""}${sort.id}`] : ["-deadline_time"];
+logger.debug(`Deadlines(): orderBy → ${orderBy}`);
 
   const filteredDagId = searchParams.get(SearchParamsKeys.DAG_ID);
+logger.debug(`Deadlines(): filteredDagId → ${filteredDagId}`);
   const filteredMissed = searchParams.get(SearchParamsKeys.MISSED);
+logger.debug(`Deadlines(): filteredMissed → ${filteredMissed}`);
   const deadlineTimeGte = searchParams.get(SearchParamsKeys.DEADLINE_TIME_GTE);
+logger.debug(`Deadlines(): deadlineTimeGte → ${deadlineTimeGte}`);
   const deadlineTimeLte = searchParams.get(SearchParamsKeys.DEADLINE_TIME_LTE);
+logger.debug(`Deadlines(): deadlineTimeLte → ${deadlineTimeLte}`);
 
   const missedFilter = filteredMissed === "true" ? true : filteredMissed === "false" ? false : undefined;
 
@@ -132,6 +140,7 @@ export const Deadlines = () => {
     orderBy,
   });
 
+logger.debug('<<< Exiting Deadlines()');
   return (
     <Box p={2}>
       <Heading>{translate("browse:deadlines.title")}</Heading>

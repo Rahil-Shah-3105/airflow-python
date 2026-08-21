@@ -26,29 +26,39 @@ from airflow_breeze.utils.path_utils import in_autocomplete
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_COLUMNS = 129
 
 
 def generating_command_images() -> bool:
+    logger.debug(">>> Entering generating_command_images()")
+    logger.debug("<<< Exiting generating_command_images()")
     return "RECORD_BREEZE_TITLE" in os.environ or "regenerate-command-images" in sys.argv
 
 
 def enable_recording_of_help_output(path: str, title: str | None, width: str | None, unique_id: str | None):
+    logger.debug(">>> Entering enable_recording_of_help_output(path=%s,title=%s,width=%s,unique_id=%s)", path, title, width, unique_id)
     import rich_click as click
 
     help_consoles: list[Console] = []
 
     if not title:
+        logger.debug("<<< Exiting enable_recording_of_help_output(path=%s,title=%s,width=%s,unique_id=%s)", path, title, width, unique_id)
         title = "Breeze screenshot"
+        logger.debug("enable_recording_of_help_output(path=%s,title=%s,width=%s,unique_id=%s): title → %s", path, title, width, unique_id, title)
     if not width:
         width_int = DEFAULT_COLUMNS
+        logger.debug("enable_recording_of_help_output(path=%s,title=%s,width=%s,unique_id=%s): width_int → %s", path, title, width, unique_id, width_int)
     else:
         width_int = int(width)
 
     def save_output_as_svg():
+        logger.debug(">>> Entering save_output_as_svg()")
         for console in help_consoles:
             console.save_svg(path=path, title=title, unique_id=unique_id)
+            logger.debug("<<< Exiting save_output_as_svg()")
 
     atexit.register(save_output_as_svg)
     click.rich_click.MAX_WIDTH = width_int

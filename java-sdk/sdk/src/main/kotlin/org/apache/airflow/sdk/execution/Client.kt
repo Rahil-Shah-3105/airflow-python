@@ -42,6 +42,7 @@ import org.apache.airflow.sdk.execution.comm.XComResult
  * constructor to exercise task logic without a live coordinator.
  */
 interface Client {
+private val logger = Logger(Client::class)
   fun getConnection(id: String): ConnectionResult
 
   fun getVariable(key: String): VariableResult
@@ -54,6 +55,7 @@ interface Client {
     mapIndex: Int? = null,
     includePriorDates: Boolean = false,
   ): XComResult
+logger.debug("<<< Exiting getXCom(key={},dagId={},taskId={},runId={},mapIndex=<redacted>,includePriorDates={})", key, dagId, taskId, runId, includePriorDates)
 
   fun setXCom(
     key: String,

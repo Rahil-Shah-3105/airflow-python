@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 README_SECTIONS_TO_EXTRACT = [
     "Apache Airflow",
@@ -42,16 +44,21 @@ PYPI_README_HEADER = (
 
 # Function to extract sections based on start and end comments
 def extract_section(content, section_name):
+    logger.debug(">>> Entering extract_section(content=%s,section_name=%s)", content, section_name)
     start_comment = (
         f"<!-- START {section_name}, please keep comment here to allow auto update of PyPI readme.md -->"
     )
+    logger.debug("extract_section(content=%s,section_name=%s): start_comment → %s", content, section_name, start_comment)
     end_comment = (
         f"<!-- END {section_name}, please keep comment here to allow auto update of PyPI readme.md -->"
     )
+    logger.debug("extract_section(content=%s,section_name=%s): end_comment → %s", content, section_name, end_comment)
     section_match = re.search(
         rf"{re.escape(start_comment)}(.*?)\n{re.escape(end_comment)}", content, re.DOTALL
     )
+    logger.debug("extract_section(content=%s,section_name=%s): section_match → %s", content, section_name, section_match)
     if section_match:
+        logger.debug("<<< Exiting extract_section(content=%s,section_name=%s)", content, section_name)
         return section_match.group(1)
     raise RuntimeError(f"Cannot find section {section_name} in README.md")
 

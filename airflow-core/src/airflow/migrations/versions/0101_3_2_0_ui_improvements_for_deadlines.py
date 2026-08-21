@@ -77,23 +77,32 @@ ENCODING_TYPE = "deadline_alert"
 
 
 def _has_matching_index(conn: Connection, table_name: str, columns: Iterable[str]) -> bool:
+    log.debug(">>> Entering _has_matching_index(conn=%s,table_name=%s,columns=%s)", conn, table_name, columns)
     log.debug("Targeting index check", table=table_name, columns=list(columns))
     target_columns = list(columns)
+    log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): target_columns → %s", conn, table_name, columns, target_columns)
     inspector = sa.inspect(conn)
+    log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): inspector → %s", conn, table_name, columns, inspector)
 
     for index in inspector.get_indexes(table_name):
         index_columns = index.get("column_names") or []
+        log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): index_columns → %s", conn, table_name, columns, index_columns)
         log.debug("Checking index", table=table_name, index=index.get("name"), columns=index_columns)
         if index_columns[: len(target_columns)] == target_columns:
             return True
 
     primary_key = inspector.get_pk_constraint(table_name) or {}
+    log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): primary_key → %s", conn, table_name, columns, primary_key)
     primary_key_columns = primary_key.get("constrained_columns") or []
+    log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): primary_key_columns → %s", conn, table_name, columns, primary_key_columns)
     log.info("Checking primary key", table=table_name, columns=primary_key_columns)
     if primary_key_columns[: len(target_columns)] == target_columns:
         return True
 
     with contextlib.suppress(Exception):
+        log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): constraint → %s", conn, table_name, columns, constraint)
+        log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): table → %s", conn, table_name, columns, table)
+        log.debug("_has_matching_index(conn=%s,table_name=%s,columns=%s): constraint_columns → %s", conn, table_name, columns, constraint_columns)
         for constraint in inspector.get_unique_constraints(table_name):
             constraint_columns = constraint.get("column_names") or []
             log.debug(
@@ -105,24 +114,33 @@ def _has_matching_index(conn: Connection, table_name: str, columns: Iterable[str
             if constraint_columns[: len(target_columns)] == target_columns:
                 return True
 
+    log.debug("<<< Exiting _has_matching_index(conn=%s,table_name=%s,columns=%s)", conn, table_name, columns)
     return False
 
 
 def _is_mysql_foreign_key_index_error(conn: Connection, exc: sa.exc.OperationalError) -> bool:
+    log.debug(">>> Entering _is_mysql_foreign_key_index_error(conn=%s,exc=%s)", conn, exc)
     if conn.dialect.name != "mysql":
         return False
 
     error_args = getattr(exc.orig, "args", ())
+    log.debug("_is_mysql_foreign_key_index_error(conn=%s,exc=%s): error_args → %s", conn, exc, error_args)
+    log.debug("<<< Exiting _is_mysql_foreign_key_index_error(conn=%s,exc=%s)", conn, exc)
     return bool(error_args) and error_args[0] == 1553
 
 
 def temporary_index(index_name, table_name, columns):
     """Create an index before the wrapped function runs and drop it after, even on error."""
+    log.debug(">>> Entering temporary_index(index_name=%s,table_name=%s,columns=%s)", index_name, table_name, columns)
 
+    log.debug("<<< Exiting temporary_index(index_name=%s,table_name=%s,columns=%s)", index_name, table_name, columns)
     def decorator(func):
+        log.debug(">>> Entering decorator(func=%s)", func)
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
+            log.debug(">>> Entering wrapper()")
             conn = op.get_bind()
+            log.debug("wrapper(): conn → %s", conn)
             if _has_matching_index(conn, table_name, columns):
                 log.info(
                     "Matching index already exists, skipping creation of temporary index",
@@ -130,10 +148,14 @@ def temporary_index(index_name, table_name, columns):
                     table_name=table_name,
                     columns=columns,
                 )
+                log.debug("wrapper(): index_name → %s", index_name)
+                log.debug("wrapper(): table_name → %s", table_name)
+                log.debug("wrapper(): columns → %s", columns)
                 return func(*args, **kwargs)
 
             op.create_index(index_name, table_name, columns)
             try:
+                log.debug("<<< Exiting wrapper()")
                 return func(*args, **kwargs)
             finally:
                 try:
@@ -164,6 +186,7 @@ deadline_alert_table = sa.table(
 
 def upgrade() -> None:
     """Make changes to enable adding DeadlineAlerts to the UI."""
+    log.debug(">>> Entering upgrade()")
     # TODO: We may finally have come up with a better naming convention. For ease of migration,
     #   we are going to keep deadline_alert here to match the model's name, but in the near future
     #   when this migration work is done we should deprecate the name DeadlineAlert (and all related
@@ -185,15 +208,18 @@ def upgrade() -> None:
     )
 
     conn = op.get_bind()
+    log.debug("upgrade(): conn → %s", conn)
     dialect_name = conn.dialect.name
 
     if dialect_name == "sqlite":
         conn.execute(sa.text("PRAGMA foreign_keys=OFF"))
 
     with op.batch_alter_table("deadline", schema=None) as batch_op:
+        log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("deadline_alert_id", sa.Uuid(), nullable=True))
         batch_op.add_column(sa.Column("created_at", UtcDateTime, nullable=True))
         batch_op.add_column(sa.Column("last_updated_at", UtcDateTime, nullable=True))
+        log.debug("upgrade(): ondelete → %s", ondelete)
         batch_op.create_foreign_key(
             batch_op.f("deadline_deadline_alert_id_fkey"),
             "deadline_alert",
@@ -205,6 +231,7 @@ def upgrade() -> None:
     # For migration/backcompat purposes if no timestamp is there from the migration, use now()
     # then lock the columns down so all new entries require the timestamps to be provided.
     now = timezone.utcnow()
+    log.debug("upgrade(): now → %s", now)
     conn.execute(
         sa.text("""
             UPDATE deadline

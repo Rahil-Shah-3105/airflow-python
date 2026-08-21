@@ -52,19 +52,27 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _is_fastapi_module(module: str) -> bool:
     """Return True if *module* is ``fastapi`` or a submodule of it."""
+    logger.debug(">>> Entering _is_fastapi_module(module=%s)", module)
+    logger.debug("<<< Exiting _is_fastapi_module(module=%s)", module)
     return module == "fastapi" or module.startswith("fastapi.")
 
 
 def check_file(file_path: Path) -> list[tuple[int, str]]:
     """Return list of ``(line_number, import_statement)`` violations."""
+    logger.debug(">>> Entering check_file(file_path=%s)", file_path)
     try:
         source = file_path.read_text(encoding="utf-8")
+        logger.debug("check_file(file_path=%s): source → %s", file_path, source)
         tree = ast.parse(source, filename=str(file_path))
+        logger.debug("check_file(file_path=%s): tree → %s", file_path, tree)
     except (OSError, UnicodeDecodeError, SyntaxError):
+        logger.error("Exception in check_file(file_path=%s)", file_path, exc_info=True)
         return []
 
     violations: list[tuple[int, str]] = []
@@ -82,21 +90,28 @@ def check_file(file_path: Path) -> list[tuple[int, str]]:
         )
         violations.append((node.lineno, f"from {node.module} import {rendered}"))
 
+    logger.debug("<<< Exiting check_file(file_path=%s)", file_path)
     return violations
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description="Check that HTTPException is imported from fastapi")
+    logger.debug("main(): parser → %s", parser)
     parser.add_argument("files", nargs="*", help="Files to check")
     args = parser.parse_args()
+    logger.debug("main(): args → %s", args)
 
     if not args.files:
+        logger.debug("<<< Exiting main()")
         return
 
     total_violations = 0
+    logger.debug("main(): total_violations → %s", total_violations)
 
     for file_path in [Path(f) for f in args.files]:
         violations = check_file(file_path)
+        logger.debug("main(): violations → %s", violations)
         if not violations:
             continue
         if console:

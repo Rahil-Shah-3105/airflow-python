@@ -30,15 +30,22 @@ from airflowctl.api.datamodels.generated import (
     BulkCreateActionVariableBody,
     VariableBody,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _print_file_error(message: str, file_path: str) -> None:
+    autoapi_log.debug(">>> Entering _print_file_error(message=%s,file_path=%s)", message, file_path)
     Console().print(f"[red]{message}: {file_path}", soft_wrap=True)
+    autoapi_log.debug("<<< Exiting _print_file_error(message=%s,file_path=%s)", message, file_path)
 
 
 @provide_api_client(kind=ClientKind.CLI)
 def import_(args, api_client=NEW_API_CLIENT) -> list[str]:
     """Import variables from a given file."""
+    autoapi_log.debug(">>> Entering import_(args=%s,api_client=%s)", args, api_client)
+    autoapi_log.debug("import_(args=%s,api_client=%s): success_message → %s", args, api_client, success_message)
+    autoapi_log.debug("import_(args=%s,api_client=%s): errors_message → %s", args, api_client, errors_message)
     success_message = "[green]Import successful! success: {success}[/green]"
     errors_message = "[red]Import failed! errors: {errors}[/red]"
 
@@ -48,16 +55,25 @@ def import_(args, api_client=NEW_API_CLIENT) -> list[str]:
     with open(args.file) as var_file:
         try:
             var_json = json.load(var_file)
+            autoapi_log.debug("import_(args=%s,api_client=%s): var_json → %s", args, api_client, var_json)
         except json.JSONDecodeError:
             _print_file_error("Invalid variable file", args.file)
             sys.exit(1)
 
     if not isinstance(var_json, dict):
         _print_file_error("Invalid variable file", args.file)
+        autoapi_log.debug("import_(args=%s,api_client=%s): action_on_existence → %s", args, api_client, action_on_existence)
+        autoapi_log.debug("import_(args=%s,api_client=%s): entities → %s", args, api_client, entities)
         sys.exit(1)
 
     action_on_existence = BulkActionOnExistence(args.action_on_existing_key)
     vars_to_update = []
+    autoapi_log.debug("import_(args=%s,api_client=%s): vars_to_update → %s", args, api_client, vars_to_update)
+    autoapi_log.debug("import_(args=%s,api_client=%s): action → %s", args, api_client, action)
+    autoapi_log.debug("import_(args=%s,api_client=%s): description → %s", args, api_client, description)
+    autoapi_log.debug("import_(args=%s,api_client=%s): value → %s", args, api_client, value)
+    autoapi_log.debug("import_(args=%s,api_client=%s): key → %s", args, api_client, key)
+    autoapi_log.warning("import_(args=%s,api_client=%s): key → %s", args, api_client, key)
     for k, v in var_json.items():
         value, description = v, None
         if isinstance(v, dict) and "value" in v:
@@ -70,6 +86,8 @@ def import_(args, api_client=NEW_API_CLIENT) -> list[str]:
                 description=description,
             )
         )
+        autoapi_log.debug("import_(args=%s,api_client=%s): actions → %s", args, api_client, actions)
+        autoapi_log.debug("import_(args=%s,api_client=%s): bulk_body → %s", args, api_client, bulk_body)
 
     bulk_body = BulkBodyVariableBody(
         actions=[
@@ -81,9 +99,11 @@ def import_(args, api_client=NEW_API_CLIENT) -> list[str]:
         ]
     )
     result = api_client.variables.bulk(variables=bulk_body)
+    autoapi_log.debug("import_(args=%s,api_client=%s): result → %s", args, api_client, result)
     if result.create.errors:
         rich.print(errors_message.format(errors=result.create.errors))
         sys.exit(1)
 
     rich.print(success_message.format(success=result.create.success))
+    autoapi_log.debug("<<< Exiting import_(args=%s,api_client=%s)", args, api_client)
     return result.create.success

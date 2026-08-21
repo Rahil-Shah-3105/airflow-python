@@ -27,6 +27,7 @@ from airflow.providers.google.cloud.hooks.dataform import DataformHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataformWorkflowInvocationStateSensor(BaseSensorOperator):
@@ -102,6 +103,16 @@ class DataformWorkflowInvocationStateSensor(BaseSensorOperator):
                 )
                 raise AirflowException(message)
 
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(context=%s): self.hook → %s", context, self.hook)
+        log.debug("poke(self=%s,context=%s): workflow_invocation_actions → %s", self, context, workflow_invocation_actions)
+        log.debug("poke(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("poke(self=%s,context=%s): region → %s", self, context, region)
+        log.debug("poke(self=%s,context=%s): repository_id → %s", self, context, repository_id)
+        log.debug("poke(self=%s,context=%s): workflow_invocation_id → %s", self, context, workflow_invocation_id)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
+        log.debug("poke(context=%s): state → %s", context, state)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return workflow_status in self.expected_statuses
 
 

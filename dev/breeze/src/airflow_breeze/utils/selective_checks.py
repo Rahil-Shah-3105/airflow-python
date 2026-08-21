@@ -78,6 +78,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.provider_dependencies import get_provider_dependencies, get_related_providers
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 ALL_VERSIONS_LABEL = "all versions"
 CANARY_LABEL = "canary"
@@ -576,7 +578,9 @@ TEST_TYPE_MATCHES: HashableDict[SelectiveTestType] = HashableDict(
 
 
 def find_provider_affected(changed_file: str, include_docs: bool) -> str | None:
+    logger.debug(">>> Entering find_provider_affected(changed_file=%s,include_docs=%s)", changed_file, include_docs)
     file_path = AIRFLOW_ROOT_PATH / changed_file
+    logger.debug("find_provider_affected(changed_file=%s,include_docs=%s): file_path → %s", changed_file, include_docs, file_path)
     if not include_docs:
         for parent_dir_path in file_path.parents:
             if parent_dir_path.name == "docs" and (parent_dir_path.parent / "provider.yaml").exists():
@@ -590,6 +594,7 @@ def find_provider_affected(changed_file: str, include_docs: bool) -> str | None:
             break
         if parent_dir_path.is_relative_to(AIRFLOW_PROVIDERS_ROOT_PATH):
             relative_path = parent_dir_path.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)
+            logger.debug("find_provider_affected(changed_file=%s,include_docs=%s): relative_path → %s", changed_file, include_docs, relative_path)
             # check if this path belongs to a specific provider
             if (parent_dir_path / "provider.yaml").exists():
                 # new providers structure
@@ -597,20 +602,25 @@ def find_provider_affected(changed_file: str, include_docs: bool) -> str | None:
     if file_path.is_relative_to(AIRFLOW_DEVEL_COMMON_PATH):
         # if devel-common changes, we want to run tests for all providers, as they might start failing
         return "Providers"
+    logger.debug("<<< Exiting find_provider_affected(changed_file=%s,include_docs=%s)", changed_file, include_docs)
     return None
 
 
 def _match_files_with_regexps(files: tuple[str, ...], matched_files, matching_regexps):
+    logger.debug(">>> Entering _match_files_with_regexps(files=%s,matched_files=%s,matching_regexps=%s)", files, matched_files, matching_regexps)
     for file in files:
         if any(re.match(regexp, file) for regexp in matching_regexps):
             matched_files.append(file)
+            logger.debug("<<< Exiting _match_files_with_regexps(files=%s,matched_files=%s,matching_regexps=%s)", files, matched_files, matching_regexps)
 
 
 def _exclude_files_with_regexps(files: tuple[str, ...], matched_files, exclude_regexps):
+    logger.debug(">>> Entering _exclude_files_with_regexps(files=%s,matched_files=%s,exclude_regexps=%s)", files, matched_files, exclude_regexps)
     for file in files:
         if any(re.match(regexp, file) for regexp in exclude_regexps):
             if file in matched_files:
                 matched_files.remove(file)
+                logger.debug("<<< Exiting _exclude_files_with_regexps(files=%s,matched_files=%s,exclude_regexps=%s)", files, matched_files, exclude_regexps)
 
 
 @clearable_cache
@@ -648,7 +658,10 @@ def _split_list(input_list, n) -> list[list[str]]:
         >>> _split_list([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3)
         [[1, 2, 3, 4], [5, 6, 7], [8, 9, 10]]
     """
+    logger.debug(">>> Entering _split_list(input_list=%s,n=%s)", input_list, n)
     it = iter(input_list)
+    logger.debug("_split_list(input_list=%s,n=%s): it → %s", input_list, n, it)
+    logger.debug("<<< Exiting _split_list(input_list=%s,n=%s)", input_list, n)
     return [
         list(itertools.islice(it, i))
         for i in [len(input_list) // n + (1 if x < len(input_list) % n else 0) for x in range(n)]

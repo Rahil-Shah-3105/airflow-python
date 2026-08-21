@@ -56,6 +56,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 DEFAULT_REQUEST_TIMEOUT = 60.0
@@ -100,10 +102,12 @@ class AzureAIAgentsHook(BaseHook):
     @add_managed_identity_connection_widgets
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "tenantId": StringField(lazy_gettext("Azure Tenant ID"), widget=BS3TextFieldWidget()),
             "cloud_environment": StringField(
@@ -115,6 +119,7 @@ class AzureAIAgentsHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -131,9 +136,16 @@ class AzureAIAgentsHook(BaseHook):
                 "endpoint": "Overrides Project Endpoint from host",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def get_conn(self) -> AIProjectClient:
         """Return the Azure AI Foundry project client."""
+        logger.debug(">>> Entering get_conn()")
+        logger.debug("get_conn(self=%s): credential → %s", self, credential)
+        logger.debug("get_conn(): conn → %s", conn)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): endpoint → %s", endpoint)
+        logger.info("get_conn(self=%s): endpoint → %s", self, endpoint)
         if self._sync_client is None:
             conn = self.get_connection(self.conn_id)
             # Hosted agents are a Foundry preview feature; allow_preview makes the SDK send
@@ -146,40 +158,65 @@ class AzureAIAgentsHook(BaseHook):
                 connection_timeout=self.timeout,
                 read_timeout=self.timeout,
             )
+            logger.debug("get_conn(): credential → <redacted>")
+            logger.debug("get_conn(self=%s): allow_preview → %s", self, allow_preview)
+            logger.debug("get_conn(self=%s): api_version → %s", self, api_version)
+        logger.debug("<<< Exiting get_conn()")
         return self._sync_client
 
     def _get_endpoint(self, conn: Connection) -> str:
         endpoint = self.endpoint or conn.host or self._get_field(conn.extra_dejson, "endpoint")
+        logger.debug(">>> Entering _get_endpoint(conn=%s)", conn)
+        logger.info("_get_endpoint(self=%s,conn=%s): endpoint → %s", self, conn, endpoint)
+        logger.debug("_get_endpoint(conn=%s): endpoint → %s", conn, endpoint)
         if not endpoint:
             raise ValueError(
                 "Azure AI Foundry project endpoint must be provided by the hook, connection host, "
                 "or connection extra."
             )
+        logger.debug("<<< Exiting _get_endpoint(conn=%s)", conn)
+        logger.debug("_get_authority(extras=%s): cloud_env_name → %s", extras, cloud_env_name)
+        logger.debug("_get_authority(self=%s,extras=%s): cloud_env → %s", self, extras, cloud_env)
         return endpoint.rstrip("/")
 
     def _get_authority(self, extras: dict[str, Any]) -> str:
+        logger.debug(">>> Entering _get_authority(extras=%s)", extras)
         cloud_env_name = self._get_field(extras, "cloud_environment") or "AzurePublicCloud"
+        logger.debug("_get_authority(self=%s,extras=%s): cloud_env_name → %s", self, extras, cloud_env_name)
         cloud_env = _AZURE_CLOUD_ENVIRONMENTS.get(
             cloud_env_name, _AZURE_CLOUD_ENVIRONMENTS["AzurePublicCloud"]
         )
+        logger.debug("<<< Exiting _get_authority(extras=%s)", extras)
         return cloud_env["authority"]
 
     @staticmethod
     def _should_use_client_secret_credential(conn: Connection, tenant: str | None) -> bool:
+        logger.debug(">>> Entering _should_use_client_secret_credential(conn=%s,tenant=%s)", conn, tenant)
         credential_fields = (conn.login, conn.password, tenant)
+        logger.debug("_should_use_client_secret_credential(conn=%s,tenant=%s): credential_fields → <redacted>", conn, tenant)
+        logger.debug("_should_use_client_secret_credential(conn=%s,tenant=%s): credential_fields → %s", conn, tenant, credential_fields)
         if any(credential_fields) and not all(credential_fields):
             raise ValueError(
                 "Azure Client ID, Azure Secret, and Azure Tenant ID must all be provided when "
                 "authenticating with a service principal."
             )
+        logger.debug("<<< Exiting _should_use_client_secret_credential(conn=%s,tenant=%s)", conn, tenant)
         return all(credential_fields)
 
     def _get_credential(self, conn: Connection) -> TokenCredential:
+        logger.debug(">>> Entering _get_credential(conn=%s)", conn)
+        logger.debug("_get_credential(self=%s,conn=%s): tenant_id → %s", self, conn, tenant_id)
+        logger.debug("_get_credential(self=%s,conn=%s): client_secret → %s", self, conn, client_secret)
+        logger.debug("_get_credential(self=%s,conn=%s): client_id → %s", self, conn, client_id)
         extras = conn.extra_dejson
+        logger.debug("_get_credential(self=%s,conn=%s): extras → %s", self, conn, extras)
         tenant = self._get_field(extras, "tenantId")
+        logger.debug("_get_credential(self=%s,conn=%s): tenant → %s", self, conn, tenant)
 
         if self._should_use_client_secret_credential(conn, tenant):
             self.log.info("Getting connection using specific credentials.")
+            logger.debug("_get_credential(self=%s,conn=%s): authority → %s", self, conn, authority)
+            logger.debug("_get_credential(self=%s,conn=%s): managed_identity_client_id → %s", self, conn, managed_identity_client_id)
             return ClientSecretCredential(
                 client_id=cast("str", conn.login),
                 client_secret=cast("str", conn.password),
@@ -188,12 +225,17 @@ class AzureAIAgentsHook(BaseHook):
             )
 
         self.log.info("Using DefaultAzureCredential as credential.")
+        logger.debug("<<< Exiting _get_credential(conn=%s)", conn)
+        logger.debug("_get_credential(self=%s,conn=%s): workload_identity_tenant_id → %s", self, conn, workload_identity_tenant_id)
         return get_sync_default_azure_credential(
             managed_identity_client_id=self._get_field(extras, "managed_identity_client_id"),
             workload_identity_tenant_id=self._get_field(extras, "workload_identity_tenant_id"),
         )
 
     def _get_field(self, extras: dict[str, Any], field_name: str) -> str | None:
+        logger.debug(">>> Entering _get_field(extras=%s,field_name=%s)", extras, field_name)
+        logger.debug("_get_field(self=%s,extras=%s,field_name=%s): conn_id → %s", self, extras, field_name, conn_id)
+        logger.debug("<<< Exiting _get_field(extras=%s,field_name=%s)", extras, field_name)
         return cast(
             "str | None",
             get_field(
@@ -239,6 +281,8 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.debug(">>> Entering get_agent_version(agent_name=%s,agent_version=%s)", agent_name, agent_version)
+        logger.debug("<<< Exiting get_agent_version(agent_name=%s,agent_version=%s)", agent_name, agent_version)
         return self.get_conn().agents.get_version(agent_name=agent_name, agent_version=agent_version)
 
     def get_agent(self, agent_name: str) -> AgentDetails:
@@ -248,6 +292,8 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_name: Hosted agent name.
         :return: Hosted agent details.
         """
+        logger.debug(">>> Entering get_agent(agent_name=%s)", agent_name)
+        logger.debug("<<< Exiting get_agent(agent_name=%s)", agent_name)
         return self.get_conn().agents.get(agent_name=agent_name)
 
     def delete_agent(self, agent_name: str, *, force: bool = False) -> DeleteAgentResponse:
@@ -259,6 +305,8 @@ class AzureAIAgentsHook(BaseHook):
             Default is ``False``.
         :return: Deletion response.
         """
+        logger.debug(">>> Entering delete_agent(agent_name=%s,force=%s)", agent_name, force)
+        logger.debug("<<< Exiting delete_agent(agent_name=%s,force=%s)", agent_name, force)
         return self.get_conn().agents.delete(agent_name=agent_name, force=force)
 
     def delete_agent_version(
@@ -285,10 +333,15 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_version: Hosted agent version.
         :return: ``True`` when the Hosted agent version no longer exists or has deleted status.
         """
+        logger.debug(">>> Entering is_agent_version_deleted(agent_name=%s,agent_version=%s)", agent_name, agent_version)
+        logger.debug("is_agent_version_deleted(agent_name=%s,agent_version=%s): version → %s", agent_name, agent_version, version)
+        logger.debug("is_agent_version_deleted(self=%s,agent_name=%s,agent_version=%s): version → %s", self, agent_name, agent_version, version)
         try:
             version = self.get_agent_version(agent_name=agent_name, agent_version=agent_version)
         except ResourceNotFoundError:
+            logger.error("Exception in is_agent_version_deleted(agent_name=%s,agent_version=%s)", agent_name, agent_version, exc_info=True)
             return True
+        logger.debug("<<< Exiting is_agent_version_deleted(agent_name=%s,agent_version=%s)", agent_name, agent_version)
         return _get_version_status(version) == VERSION_DELETED_STATUS
 
     def is_agent_deleted(self, agent_name: str) -> bool:
@@ -298,10 +351,13 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_name: Hosted agent name.
         :return: ``True`` when the Hosted agent no longer exists.
         """
+        logger.debug(">>> Entering is_agent_deleted(agent_name=%s)", agent_name)
         try:
             self.get_agent(agent_name=agent_name)
         except ResourceNotFoundError:
+            logger.error("Exception in is_agent_deleted(agent_name=%s)", agent_name, exc_info=True)
             return True
+        logger.debug("<<< Exiting is_agent_deleted(agent_name=%s)", agent_name)
         return False
 
     def invoke_agent_responses(
@@ -395,19 +451,30 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
 
     async def close(self) -> None:
         """Close the async Azure AI Foundry project client and credential."""
+        logger.debug(">>> Entering close()")
         try:
             if self._async_client is not None:
                 await self._async_client.close()
         finally:
             self._async_client = None
+            logger.debug("close(self=%s): self._async_client → %s", self, self._async_client)
             if self._async_credential is not None:
                 try:
                     await self._async_credential.close()
                 finally:
+                    logger.debug("<<< Exiting close()")
                     self._async_credential = None
+                    logger.debug("close(self=%s): self._async_credential → %s", self, self._async_credential)
 
     async def get_async_conn(self) -> AsyncAIProjectClient:
         """Return the async Azure AI Foundry project client."""
+        logger.debug(">>> Entering get_async_conn()")
+        logger.debug("get_async_conn(self=%s): connection_timeout → %s", self, connection_timeout)
+        logger.debug("get_async_conn(self=%s): allow_preview → %s", self, allow_preview)
+        logger.debug("get_async_conn(self=%s): api_version → %s", self, api_version)
+        logger.debug("get_async_conn(self=%s): credential → %s", self, credential)
+        logger.debug("get_async_conn(self=%s): conn → %s", self, conn)
+        logger.info("get_async_conn(self=%s): endpoint → %s", self, endpoint)
         if self._async_client is not None:
             return self._async_client
 
@@ -421,14 +488,23 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             connection_timeout=self.timeout,
             read_timeout=self.timeout,
         )
+        logger.debug("<<< Exiting get_async_conn()")
         return self._async_client
 
     def _get_async_credential(self, conn: Connection) -> AsyncTokenCredential:
+        logger.debug(">>> Entering _get_async_credential(conn=%s)", conn)
+        logger.debug("_get_async_credential(self=%s,conn=%s): tenant_id → %s", self, conn, tenant_id)
+        logger.debug("_get_async_credential(self=%s,conn=%s): client_secret → %s", self, conn, client_secret)
+        logger.debug("_get_async_credential(self=%s,conn=%s): client_id → %s", self, conn, client_id)
         extras = conn.extra_dejson
+        logger.debug("_get_async_credential(self=%s,conn=%s): extras → %s", self, conn, extras)
         tenant = self._get_field(extras, "tenantId")
+        logger.debug("_get_async_credential(self=%s,conn=%s): tenant → %s", self, conn, tenant)
 
         if self._should_use_client_secret_credential(conn, tenant):
             self.log.info("Getting connection using specific credentials.")
+            logger.debug("_get_async_credential(self=%s,conn=%s): authority → %s", self, conn, authority)
+            logger.debug("_get_async_credential(self=%s,conn=%s): managed_identity_client_id → %s", self, conn, managed_identity_client_id)
             return AsyncClientSecretCredential(
                 client_id=cast("str", conn.login),
                 client_secret=cast("str", conn.password),
@@ -437,6 +513,8 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             )
 
         self.log.info("Using DefaultAzureCredential as credential.")
+        logger.debug("<<< Exiting _get_async_credential(conn=%s)", conn)
+        logger.debug("_get_async_credential(self=%s,conn=%s): workload_identity_tenant_id → %s", self, conn, workload_identity_tenant_id)
         return get_async_default_azure_credential(
             managed_identity_client_id=self._get_field(extras, "managed_identity_client_id"),
             workload_identity_tenant_id=self._get_field(extras, "workload_identity_tenant_id"),
@@ -450,5 +528,8 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.debug(">>> Entering async_get_agent_version(agent_name=%s,agent_version=%s)", agent_name, agent_version)
         client = await self.get_async_conn()
+        logger.debug("async_get_agent_version(agent_name=%s,agent_version=%s): client → %s", agent_name, agent_version, client)
+        logger.debug("<<< Exiting async_get_agent_version(agent_name=%s,agent_version=%s)", agent_name, agent_version)
         return await client.agents.get_version(agent_name=agent_name, agent_version=agent_version)

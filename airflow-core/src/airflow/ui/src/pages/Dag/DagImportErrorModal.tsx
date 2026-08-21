@@ -23,6 +23,7 @@ import { PiFilePy } from "react-icons/pi";
 
 import type { ImportErrorResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardIconButton, Dialog } from "src/components/ui";
 
 type Props = {
@@ -32,8 +33,10 @@ type Props = {
 };
 
 export const DagImportErrorModal = ({ importError, onClose, open }: Props) => {
+logger.debug(`>>> Entering DagImportErrorModal(importError=${importError},onClose=${onClose},open=${open})`);
   const { t: translate } = useTranslation(["dashboard", "components"]);
 
+logger.debug(`<<< Exiting DagImportErrorModal(importError=${importError},onClose=${onClose},open=${open})`);
   return (
     <Dialog.Root lazyMount onOpenChange={onClose} open={open} scrollBehavior="inside" size="lg">
       <Dialog.Content backdrop p={4}>

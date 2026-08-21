@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivyOperator(BaseOperator):
@@ -147,6 +149,12 @@ class LivyOperator(BaseOperator):
 
         :return: LivyHook
         """
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): extra_headers → %s", self, extra_headers)
+        logger.debug("hook(self=%s): livy_conn_id → %s", self, livy_conn_id)
+        logger.debug("hook(self=%s): extra_options → %s", self, extra_options)
+        logger.debug("hook(self=%s): auth_type → %s", self, auth_type)
+        logger.debug("<<< Exiting hook()")
         return LivyHook(
             livy_conn_id=self._livy_conn_id,
             extra_headers=self._extra_headers,
@@ -156,6 +164,7 @@ class LivyOperator(BaseOperator):
         )
 
     def execute(self, context: Context) -> Any:
+        logger.debug(">>> Entering execute(context=%s)", context)
         if self.openlineage_inject_parent_job_info:
             self.log.debug("Injecting parent job information into Spark properties")
             self.spark_params["conf"] = inject_parent_job_information_into_spark_properties(
@@ -169,8 +178,20 @@ class LivyOperator(BaseOperator):
 
         _batch_id: int | str = self.hook.post_batch(**self.spark_params)
         self._batch_id = _batch_id
+        logger.debug("execute(self=%s,context=%s): self._batch_id → %s", self, context, self._batch_id)
         self.log.info("Generated batch-id is %s", self._batch_id)
 
+        logger.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        logger.debug("execute(self=%s,context=%s): execution_timeout → %s", self, context, execution_timeout)
+        logger.debug("execute(self=%s,context=%s): extra_headers → %s", self, context, extra_headers)
+        logger.debug("execute(self=%s,context=%s): extra_options → %s", self, context, extra_options)
+        logger.debug("execute(self=%s,context=%s): polling_interval → %s", self, context, polling_interval)
+        logger.debug("execute(self=%s,context=%s): livy_conn_id → %s", self, context, livy_conn_id)
+        logger.debug("execute(self=%s,context=%s): spark_params → %s", self, context, spark_params)
+        logger.debug("execute(self=%s,context=%s): batch_id → %s", self, context, batch_id)
+        logger.debug("execute(self=%s,context=%s): state → %s", self, context, state)
+        logger.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        logger.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
         # Wait for the job to complete
         if not self.deferrable:
             if self._polling_interval > 0:
@@ -201,6 +222,7 @@ class LivyOperator(BaseOperator):
                 raise AirflowException(f"Batch {self._batch_id} did not succeed")
 
             context["ti"].xcom_push(key="app_id", value=self.hook.get_batch(self._batch_id)["appId"])
+            logger.debug("<<< Exiting execute(context=%s)", context)
             return self._batch_id
 
     def poll_for_termination(self, batch_id: int | str) -> None:
@@ -209,7 +231,9 @@ class LivyOperator(BaseOperator):
 
         :param batch_id: id of the batch session to monitor.
         """
+        logger.debug(">>> Entering poll_for_termination(batch_id=%s)", batch_id)
         state = self.hook.get_batch_state(batch_id, retry_args=self.retry_args)
+        logger.debug("poll_for_termination(self=%s,batch_id=%s): state → %s", self, batch_id, state)
         while state not in self.hook.TERMINAL_STATES:
             self.log.debug("Batch with id %s is in state: %s", batch_id, state.value)
             time.sleep(self._polling_interval)
@@ -218,14 +242,19 @@ class LivyOperator(BaseOperator):
         self.hook.dump_batch_logs(batch_id)
         if state != BatchState.SUCCESS:
             raise AirflowException(f"Batch {batch_id} did not succeed")
+            logger.debug("<<< Exiting poll_for_termination(batch_id=%s)", batch_id)
 
     def on_kill(self) -> None:
+        logger.debug(">>> Entering on_kill()")
         self.kill()
+        logger.debug("<<< Exiting on_kill()")
 
     def kill(self) -> None:
         """Delete the current batch session."""
+        logger.debug(">>> Entering kill()")
         if self._batch_id is not None:
             self.hook.delete_batch(self._batch_id)
+            logger.debug("<<< Exiting kill()")
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> Any:
         """
@@ -233,6 +262,7 @@ class LivyOperator(BaseOperator):
 
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
+        logger.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         # dump the logs from livy to worker through triggerer.
         if event.get("log_lines", None) is not None:
             for log_line in event["log_lines"]:
@@ -250,4 +280,5 @@ class LivyOperator(BaseOperator):
             event["response"],
         )
         context["ti"].xcom_push(key="app_id", value=self.hook.get_batch(event["batch_id"])["appId"])
+        logger.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return event["batch_id"]

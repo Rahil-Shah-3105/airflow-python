@@ -44,36 +44,48 @@ from airflow.providers.amazon.aws.executors.ecs.utils import (
 )
 from airflow.providers.amazon.aws.hooks.ecs import EcsHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _fetch_templated_kwargs(conf) -> dict[str, str]:
+    log.debug(">>> Entering _fetch_templated_kwargs(conf=%s)", conf)
     run_task_kwargs_value = conf.get(
         CONFIG_GROUP_NAME,
         AllEcsConfigKeys.RUN_TASK_KWARGS,
         fallback=dict(),
     )
+    log.debug("_fetch_templated_kwargs(conf=%s): run_task_kwargs_value → %s", conf, run_task_kwargs_value)
+    log.debug("_fetch_templated_kwargs(conf=%s): fallback → %s", conf, fallback)
+    log.debug("<<< Exiting _fetch_templated_kwargs(conf=%s)", conf)
     return json.loads(str(run_task_kwargs_value))
 
 
 def _fetch_config_values(conf) -> dict[str, str]:
+    log.debug(">>> Entering _fetch_config_values(conf=%s)", conf)
     return prune_dict(
         {
             key: conf.get(CONFIG_GROUP_NAME, key, fallback=CONFIG_DEFAULTS.get(key, None))
             for key in RunTaskKwargsConfigKeys()
         }
     )
+    log.debug("<<< Exiting _fetch_config_values(conf=%s)", conf)
 
 
 def build_task_kwargs(conf) -> dict:
+    log.debug(">>> Entering build_task_kwargs(conf=%s)", conf)
     all_config_keys = AllEcsConfigKeys()
+    log.debug("build_task_kwargs(conf=%s): all_config_keys → %s", conf, all_config_keys)
     # This will put some kwargs at the root of the dictionary that do NOT belong there. However,
     # the code below expects them to be there and will rearrange them as necessary.
     task_kwargs = _fetch_config_values(conf)
+    log.debug("build_task_kwargs(conf=%s): task_kwargs → %s", conf, task_kwargs)
     task_kwargs.update(_fetch_templated_kwargs(conf))
 
     has_launch_type: bool = all_config_keys.LAUNCH_TYPE in task_kwargs
     has_capacity_provider: bool = all_config_keys.CAPACITY_PROVIDER_STRATEGY in task_kwargs
     is_launch_type_ec2: bool = task_kwargs.get(all_config_keys.LAUNCH_TYPE, None) == ECS_LAUNCH_TYPE_EC2
+    log.debug("build_task_kwargs(conf=%s): is_launch_type_ec2 → %s", conf, is_launch_type_ec2)
 
     if has_capacity_provider and has_launch_type:
         raise ValueError(
@@ -85,6 +97,7 @@ def build_task_kwargs(conf) -> dict:
         # before using it, and if there is not then use the FARGATE launch_type as
         # the final fallback.
         cluster = EcsHook().conn.describe_clusters(clusters=[task_kwargs["cluster"]])["clusters"][0]
+        log.debug("build_task_kwargs(conf=%s): cluster → %s", conf, cluster)
         if not cluster.get("defaultCapacityProviderStrategy"):
             task_kwargs[all_config_keys.LAUNCH_TYPE] = ECS_LAUNCH_TYPE_FARGATE
 
@@ -109,8 +122,12 @@ def build_task_kwargs(conf) -> dict:
     task_kwargs["overrides"]["containerOverrides"][0]["command"] = []  # type: ignore
 
     subnets = task_kwargs.pop(AllEcsConfigKeys.SUBNETS, None)
+    log.debug("build_task_kwargs(conf=%s): subnets → %s", conf, subnets)
+    log.debug("build_task_kwargs(conf=%s): network_config → %s", conf, network_config)
     security_groups = task_kwargs.pop(AllEcsConfigKeys.SECURITY_GROUPS, None)
+    log.debug("build_task_kwargs(conf=%s): security_groups → %s", conf, security_groups)
     assign_public_ip = task_kwargs.pop(AllEcsConfigKeys.ASSIGN_PUBLIC_IP, None)
+    log.debug("build_task_kwargs(conf=%s): assign_public_ip → %s", conf, assign_public_ip)
     if subnets or security_groups or assign_public_ip != "False":
         network_config = prune_dict(
             {
@@ -132,6 +149,8 @@ def build_task_kwargs(conf) -> dict:
     try:
         json.loads(json.dumps(task_kwargs))
     except JSONDecodeError:
+        log.error("Exception in build_task_kwargs(conf=%s)", conf, exc_info=True)
         raise ValueError("AWS ECS Executor config values must be JSON serializable.")
 
+    log.debug("<<< Exiting build_task_kwargs(conf=%s)", conf)
     return task_kwargs

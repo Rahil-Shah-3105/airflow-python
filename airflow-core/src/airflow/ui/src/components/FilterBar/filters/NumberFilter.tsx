@@ -22,20 +22,24 @@ import { NumberInputField, NumberInputRoot } from "src/components/ui/NumberInput
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
+logger.debug(`>>> Entering NumberFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   const hasValue = isValidFilterValue(filter.config.type, filter.value);
 
   const [inputValue, setInputValue] = useState(
     typeof filter.value === "number" ? filter.value.toString() : "",
   );
 
+logger.debug(`NumberFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hasValue → ${hasValue}`);
   useEffect(() => {
     setInputValue(typeof filter.value === "number" ? filter.value.toString() : "");
   }, [filter.value]);
 
   const handleValueChange = ({ value }: { value: string }) => {
+	logger.debug(`>>> Entering handleValueChange(value=${value})`);
     setInputValue(value);
 
     if (value === "") {
@@ -50,12 +54,15 @@ export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) 
     }
 
     const parsedValue = Number(value);
+	logger.debug(`handleValueChange(value=${value}): parsedValue → ${parsedValue}`);
 
     if (!isNaN(parsedValue)) {
       onChange(parsedValue);
     }
+	logger.debug(`<<< Exiting handleValueChange(value=${value})`);
   };
 
+logger.debug(`<<< Exiting NumberFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   return (
     <FilterPill
       displayValue={hasValue && typeof filter.value === "number" ? filter.value.toString() : ""}

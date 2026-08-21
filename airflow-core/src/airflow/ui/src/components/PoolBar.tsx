@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
 
 import type { PoolResponse, TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 import { StateIcon } from "src/components/StateIcon";
 import { Tooltip } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
@@ -37,17 +38,22 @@ export const PoolBar = ({
   readonly poolsWithSlotType?: Slots;
   readonly totalSlots: number;
 }) => {
+logger.debug(`>>> Entering PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots})`);
   const { t: translate } = useTranslation("common");
 
   const isUnlimited = totalSlots === UNLIMITED_SLOTS;
   const isDashboard = Boolean(poolsWithSlotType);
+logger.debug(`PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots}): isDashboard → ${isDashboard}`);
   const includeDeferredInBar = "include_deferred" in pool && pool.include_deferred;
+logger.debug(`PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots}): includeDeferredInBar → ${includeDeferredInBar}`);
   const barSlots = ["running", "queued", "open"];
+logger.debug(`PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots}): barSlots → ${barSlots}`);
 
   if (isDashboard || includeDeferredInBar) {
     barSlots.push("deferred");
   }
   const infoSlots = ["scheduled"];
+logger.debug(`PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots}): infoSlots → ${infoSlots}`);
 
   if (!isDashboard && !includeDeferredInBar) {
     infoSlots.push("deferred");
@@ -72,6 +78,8 @@ export const PoolBar = ({
     .filter((slot) => slot.slotType !== "open")
     .reduce((sum, slot) => sum + slot.slotValue, 0);
 
+logger.debug(`PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots}): preparedSlots → ${preparedSlots}`);
+logger.debug(`<<< Exiting PoolBar(pool=${pool},poolsWithSlotType=${poolsWithSlotType},totalSlots=${totalSlots})`);
   return (
     <VStack align="stretch" gap={1} w="100%">
       <Flex bg="bg.muted" borderRadius="md" h="20px" overflow="hidden" w="100%">

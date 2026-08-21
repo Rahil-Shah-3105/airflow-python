@@ -17,16 +17,21 @@
 from __future__ import annotations
 
 from airflow.sdk._shared.secrets_backend.base import BaseSecretsBackend as _BaseSecretsBackend
+log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseSecretsBackend(_BaseSecretsBackend):
     """Base class for secrets backend with SDK Connection as default."""
 
     def _get_connection_class(self) -> type:
+        log.debug(">>> Entering _get_connection_class()")
         conn_class = getattr(self, "_connection_class", None)
+        log.debug("_get_connection_class(): conn_class → %s", conn_class)
+        log.debug("_get_connection_class(self=%s): conn_class → %s", self, conn_class)
         if conn_class is None:
             from airflow.sdk.definitions.connection import Connection
 
             self._connection_class = Connection
+            log.debug("_get_connection_class(self=%s): self._connection_class → %s", self, self._connection_class)
             return Connection
         return conn_class

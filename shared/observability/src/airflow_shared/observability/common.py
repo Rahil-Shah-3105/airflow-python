@@ -40,8 +40,10 @@ def _format_url_host(host: str | None) -> str | None:
     are returned unchanged. ``None`` is passed through so existing
     error-logging paths keep their shape.
     """
+    log.debug(">>> Entering _format_url_host(host=%s)", host)
     if host is not None and ":" in host and not host.startswith("["):
         return f"[{host}]"
+    log.debug("<<< Exiting _format_url_host(host=%s)", host)
     return host
 
 

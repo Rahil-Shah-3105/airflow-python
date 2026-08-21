@@ -146,13 +146,18 @@ class SerializedDAG:
     _processor_dags_folder: str = attrs.field(init=False)
 
     def __init__(self, *, dag_id: str) -> None:
+        log.debug(">>> Entering __init__(dag_id=%s)", dag_id)
         self.__attrs_init__(dag_id=dag_id, dag_display_name=dag_id)  # type: ignore[attr-defined]
+        log.debug("<<< Exiting __init__(dag_id=%s)", dag_id)
 
     def __repr__(self) -> str:
+        log.debug(">>> Entering __repr__()")
+        log.debug("<<< Exiting __repr__()")
         return f"<SerializedDAG: {self.dag_id}>"
 
     @classmethod
     def get_serialized_fields(cls) -> frozenset[str]:
+        log.debug(">>> Entering get_serialized_fields()")
         return frozenset(
             {
                 "access_control",
@@ -186,6 +191,7 @@ class SerializedDAG:
                 "bundle_name",
             }
         )
+        log.debug("<<< Exiting get_serialized_fields()")
 
     @classmethod
     @provide_session
@@ -244,38 +250,54 @@ class SerializedDAG:
 
     @property
     def tasks(self) -> Sequence[SerializedOperator]:
+        log.debug(">>> Entering tasks()")
+        log.debug("<<< Exiting tasks()")
         return list(self.task_dict.values())
 
     @property
     def task_ids(self) -> list[str]:
+        log.debug(">>> Entering task_ids()")
+        log.debug("<<< Exiting task_ids()")
         return list(self.task_dict)
 
     @property
     def roots(self) -> list[SerializedOperator]:
+        log.debug(">>> Entering roots()")
+        log.debug("<<< Exiting roots()")
         return [task for task in self.tasks if not task.upstream_list]
 
     @property
     def owner(self) -> str:
+        log.debug(">>> Entering owner()")
+        log.debug("<<< Exiting owner()")
         return ", ".join({t.owner for t in self.tasks})
 
     def has_task(self, task_id: str) -> bool:
+        log.debug(">>> Entering has_task(task_id=%s)", task_id)
+        log.debug("<<< Exiting has_task(task_id=%s)", task_id)
         return task_id in self.task_dict
 
     def get_task(self, task_id: str) -> SerializedOperator:
+        log.debug(">>> Entering get_task(task_id=%s)", task_id)
         if task_id in self.task_dict:
+            log.debug("<<< Exiting get_task(task_id=%s)", task_id)
             return self.task_dict[task_id]
         raise TaskNotFound(f"Task {task_id} not found")
 
     def __getitem__(self, node_id: str) -> SerializedOperator | SerializedTaskGroup:
         """Return a task or task group by its fully-qualified ID."""
+        log.debug(">>> Entering __getitem__(node_id=%s)", node_id)
         if (node := self.task_dict.get(node_id)) is not None:
             return node
         if (tg := self.task_group_dict.get(node_id)) is not None:
+            log.debug("<<< Exiting __getitem__(node_id=%s)", node_id)
             return tg
         raise NodeNotFound(f"Task or group {node_id!r} not found")
 
     @property
     def task_group_dict(self):
+        log.debug(">>> Entering task_group_dict()")
+        log.debug("<<< Exiting task_group_dict()")
         return {k: v for k, v in self.task_group.get_task_group_dict().items() if k is not None}
 
     def partial_subset(
@@ -291,6 +313,8 @@ class SerializedDAG:
         from airflow.serialization.definitions.mappedoperator import SerializedMappedOperator
 
         def is_task(obj) -> TypeIs[SerializedOperator]:
+            log.debug(">>> Entering is_task(obj=%s)", obj)
+            log.debug("<<< Exiting is_task(obj=%s)", obj)
             return isinstance(obj, (SerializedMappedOperator, SerializedBaseOperator))
 
         # deep-copying self.task_dict and self.task_group takes a long time, and we don't want all
@@ -332,7 +356,10 @@ class SerializedDAG:
         # Make sure to not recursively deepcopy the dag or task_group while copying the task.
         # task_group is reset later
         def _deepcopy_task(t) -> SerializedOperator:
+            log.debug(">>> Entering _deepcopy_task(t=%s)", t)
+            log.debug("_deepcopy_task(t=%s): memo → %s", t, memo)
             memo.setdefault(id(t.task_group), None)
+            log.debug("<<< Exiting _deepcopy_task(t=%s)", t)
             return copy.deepcopy(t, memo)
 
         # Compiling the unique list of tasks that made the cut
@@ -397,19 +424,27 @@ class SerializedDAG:
 
     @functools.cached_property
     def _time_restriction(self) -> TimeRestriction:
+        log.debug(">>> Entering _time_restriction()")
+        log.debug("_time_restriction(): latest → %s", latest)
+        log.debug("_time_restriction(): earliest → %s", earliest)
+        log.debug("_time_restriction(self=%s): earliest → %s", self, earliest)
         start_dates = [t.start_date for t in self.tasks if t.start_date]
+        log.debug("_time_restriction(self=%s): start_dates → %s", self, start_dates)
         if self.start_date is not None:
             start_dates.append(self.start_date)
         earliest = None
         if start_dates:
             earliest = coerce_datetime(min(start_dates))
         latest = coerce_datetime(self.end_date)
+        log.debug("_time_restriction(self=%s): latest → %s", self, latest)
         end_dates = [t.end_date for t in self.tasks if t.end_date]
+        log.debug("_time_restriction(self=%s): end_dates → %s", self, end_dates)
         if len(end_dates) == len(self.tasks):  # not exists null end_date
             if self.end_date is not None:
                 end_dates.append(self.end_date)
             if end_dates:
                 latest = coerce_datetime(max(end_dates))
+        log.debug("<<< Exiting _time_restriction()")
         return TimeRestriction(earliest, latest, self.catchup)
 
     def next_dagrun_info(

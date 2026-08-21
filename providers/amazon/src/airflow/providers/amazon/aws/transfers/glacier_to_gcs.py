@@ -27,6 +27,8 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierToGCSOperator(BaseOperator):
@@ -85,19 +87,32 @@ class GlacierToGCSOperator(BaseOperator):
         self.impersonation_chain = google_impersonation_chain
 
     def execute(self, context: Context) -> str:
+        log.debug(">>> Entering execute(context=%s)", context)
         glacier_hook = GlacierHook(aws_conn_id=self.aws_conn_id)
+        log.debug("execute(self=%s,context=%s): glacier_hook → %s", self, context, glacier_hook)
         gcs_hook = GCSHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.debug("execute(context=%s): glacier_hook → %s", context, glacier_hook)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
         job_id = glacier_hook.retrieve_inventory(vault_name=self.vault_name)
 
         with tempfile.NamedTemporaryFile() as temp_file:
             glacier_data = glacier_hook.retrieve_inventory_results(
                 vault_name=self.vault_name, job_id=job_id["jobId"]
             )
+            log.debug("execute(self=%s,context=%s): job_id → %s", self, context, job_id)
+            log.debug("execute(context=%s): job_id → %s", context, job_id)
+            log.debug("execute(self=%s,context=%s): glacier_data → %s", self, context, glacier_data)
+            log.debug("execute(context=%s): glacier_data → %s", context, glacier_data)
+            log.debug("execute(self=%s,context=%s): vault_name → %s", self, context, vault_name)
+            log.debug("execute(context=%s): vault_name → %s", context, vault_name)
             # Read the file content in chunks using StreamingBody
             # https://botocore.amazonaws.com/v1/documentation/api/latest/reference/response.html
+            log.error("Exception in execute(context=%s)", context, exc_info=True)
             stream = glacier_data["body"]
             for chunk in stream.iter_chunks(chunk_size=self.chunk_size):
                 temp_file.write(chunk)
@@ -108,4 +123,6 @@ class GlacierToGCSOperator(BaseOperator):
                 filename=temp_file.name,
                 gzip=self.gzip,
             )
+            log.debug("execute(self=%s,context=%s): stream → %s", self, context, stream)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return f"gs://{self.bucket_name}/{self.object_name}"

@@ -22,6 +22,8 @@ import random
 from datetime import datetime, timezone
 
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TABLES = ["orders", "customers", "products"]
 
@@ -37,11 +39,15 @@ with DAG(
     @task
     def get_tables() -> list[str]:
         """Return the list of tables to process."""
+        autoapi_log.debug(">>> Entering get_tables()")
+        autoapi_log.debug("<<< Exiting get_tables()")
         return TABLES
 
     @task
     def process_table(table: str, task_state_store=None, ti=None) -> dict:
         """Process one table — each mapped instance gets its own task state."""
+        autoapi_log.debug(">>> Entering process_table(table=%s,task_state_store=%s,ti=%s)", table, task_state_store, ti)
+        autoapi_log.debug("process_table(table=%s,task_state_store=%s,ti=%s): row_count → %s", table, task_state_store, ti, row_count)
         row_count = random.randint(100, 10000)
         result = {
             "table": table,
@@ -49,10 +55,12 @@ with DAG(
             "row_count": row_count,
             "processed_at": datetime.now(tz=timezone.utc).isoformat(timespec="seconds"),
         }
+        autoapi_log.debug("process_table(table=%s,task_state_store=%s,ti=%s): result → %s", table, task_state_store, ti, result)
         task_state_store.set("status", "complete")
         task_state_store.set("result", result)
 
         print(f"[map_index={ti.map_index}] Processed {table}: {row_count} rows")
+        autoapi_log.debug("<<< Exiting process_table(table=%s,task_state_store=%s,ti=%s)", table, task_state_store, ti)
         return result
 
     tables = get_tables()

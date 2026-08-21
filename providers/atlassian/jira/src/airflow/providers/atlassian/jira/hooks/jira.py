@@ -38,6 +38,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook
 
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraHook(BaseHook):
@@ -71,10 +73,18 @@ class JiraHook(BaseHook):
         self.get_conn()
 
     def get_conn(self) -> Jira:
+        logger.debug(">>> Entering get_conn()")
         if not self.client:
             self.log.debug("Creating Jira client for conn_id: %s", self.jira_conn_id)
 
             verify = True
+            logger.debug("get_conn(self=%s): verify → %s", self, verify)
+            logger.debug("get_conn(self=%s): api_root → %s", self, api_root)
+            logger.debug("get_conn(self=%s): api_version → %s", self, api_version)
+            logger.debug("get_conn(self=%s): proxies → %s", self, proxies)
+            logger.debug("get_conn(self=%s): conn → %s", self, conn)
+            logger.debug("get_conn(self=%s): verify_ssl → %s", self, verify_ssl)
+            logger.debug("get_conn(self=%s): extra_options → %s", self, extra_options)
             if not self.jira_conn_id:
                 raise AirflowException("Failed to create jira client. no jira_conn_id provided")
 
@@ -84,6 +94,9 @@ class JiraHook(BaseHook):
                 verify = extra_options.get("verify", verify)
                 # only required attributes are taken for now,
                 # more can be added ex: timeout, cloud, session
+                logger.warning("get_conn(self=%s): password → %s", self, password)
+                logger.debug("get_conn(self=%s): username → %s", self, username)
+                logger.info("get_conn(self=%s): url → %s", self, url)
 
             self.client = Jira(
                 url=cast("str", conn.host),
@@ -95,14 +108,17 @@ class JiraHook(BaseHook):
                 api_root=self.api_root,
             )
 
+        logger.debug("<<< Exiting get_conn()")
         return self.client
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to Atlassian Jira Connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_babel import lazy_gettext
         from wtforms import BooleanField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "verify": BooleanField(lazy_gettext("Verify SSL"), default=True),
         }
@@ -110,9 +126,11 @@ class JiraHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Atlassian Jira Connection."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "extra"],
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
 
 class JiraAsyncHook(HttpAsyncHook):
@@ -174,12 +192,19 @@ class JiraAsyncHook(HttpAsyncHook):
         :param fields: JSON data. mandatory keys are issue type, summary and project
         :return: client response
         """
+        logger.debug(">>> Entering create_issue(fields=%s)", fields)
+        logger.debug("create_issue(self=%s,fields=%s): headers → %s", self, fields, headers)
+        logger.info("create_issue(self=%s,fields=%s): endpoint → %s", self, fields, endpoint)
+        logger.debug("create_issue(self=%s,fields=%s): session → %s", self, fields, session)
         path = self.get_resource_url("issue")
+        logger.debug("create_issue(self=%s,fields=%s): path → %s", self, fields, path)
+        logger.debug("create_issue(fields=%s): path → %s", fields, path)
 
         session_kwargs: dict[str, Any] = {}
         if self.proxies:
             session_kwargs["proxy"] = self.proxies
 
+            logger.debug("<<< Exiting create_issue(fields=%s)", fields)
         async with aiohttp.ClientSession(**session_kwargs) as session:
             return await super().run(
                 session=session,

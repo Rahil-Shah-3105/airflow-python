@@ -23,6 +23,8 @@ from airflow.plugins_manager import AirflowPlugin
 
 if TYPE_CHECKING:
     from typing import Any
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # [START custom_partition_mapper]
@@ -68,19 +70,28 @@ class PrefixStripMapper(PartitionMapper):
         self.separator = separator
 
     def to_downstream(self, key: str) -> str:
+        autoapi_log.debug(">>> Entering to_downstream(key=%s)", key)
+        autoapi_log.debug("to_downstream(self=%s,key=%s): full_prefix → %s", self, key, full_prefix)
         full_prefix = self.prefix + self.separator
         if key.startswith(full_prefix):
             return key[len(full_prefix) :]
+        autoapi_log.debug("<<< Exiting to_downstream(key=%s)", key)
         return key
 
     def serialize(self) -> dict[str, Any]:
+        autoapi_log.debug(">>> Entering serialize()")
         data: dict[str, Any] = {"prefix": self.prefix, "separator": self.separator}
         if self.max_downstream_keys is not None:
             data["max_downstream_keys"] = self.max_downstream_keys
+        autoapi_log.debug("<<< Exiting serialize()")
         return data
 
     @classmethod
     def deserialize(cls, data: dict[str, Any]) -> PartitionMapper:
+        autoapi_log.debug(">>> Entering deserialize(data=%s)", data)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): separator → %s", cls, data, separator)
+        autoapi_log.debug("deserialize(cls=%s,data=%s): prefix → %s", cls, data, prefix)
+        autoapi_log.debug("<<< Exiting deserialize(data=%s)", data)
         return cls(
             prefix=data["prefix"],
             separator=data.get("separator", "::"),

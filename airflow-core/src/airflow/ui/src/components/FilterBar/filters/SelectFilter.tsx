@@ -22,6 +22,7 @@ import { Select } from "src/components/ui";
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps, FilterConfig } from "../types";
+const logger = console;
 
 type SelectOption = {
   label: string;
@@ -33,9 +34,12 @@ type SelectFilterConfig = {
 };
 
 export const SelectFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
+logger.debug(`>>> Entering SelectFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   const config = filter.config as FilterConfig & SelectFilterConfig;
 
+logger.debug(`SelectFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): config → ${config}`);
   const handleValueChange = ({ value }: { value: Array<string> }) => {
+	logger.debug(`>>> Entering handleValueChange(value=${value})`);
     const [newValue] = value;
 
     onChange(newValue);
@@ -46,13 +50,16 @@ export const SelectFilter = ({ filter, onChange, onRemove }: FilterPluginProps) 
 
       activeElement.blur();
     }, 0);
+	logger.debug(`<<< Exiting handleValueChange(value=${value})`);
   };
 
   const hasValue = filter.value !== null && filter.value !== undefined && filter.value !== "";
   const displayValue = config.options.find(
     (option) => option.value === (typeof filter.value === "string" ? filter.value : ""),
   )?.label;
+logger.debug(`SelectFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove}): hasValue → ${hasValue}`);
 
+logger.debug(`<<< Exiting SelectFilter(filter=${filter},onChange=${onChange},onRemove=${onRemove})`);
   return (
     <FilterPill
       displayValue={displayValue ?? ""}

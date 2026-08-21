@@ -39,7 +39,9 @@ class LoggingMixin:
     _logger_name: str | None = None
 
     def __init__(self, context=None):
+        _log.debug(">>> Entering __init__(context=%s)", context)
         self._set_context(context)
+        _log.debug("<<< Exiting __init__(context=%s)", context)
         super().__init__()
 
     @staticmethod
@@ -63,10 +65,14 @@ class LoggingMixin:
 
         if log_config_logger_name:
             return f"{log_config_logger_name}.{logger_name}" if logger_name else log_config_logger_name
+            _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): log_config_logger_name → %s", cls, obj, clazz, log_config_logger_name)
+            _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): class_logger_name → %s", cls, obj, clazz, class_logger_name)
         return logger_name
 
     @classmethod
     def _get_log(cls, obj: Any, clazz: type[_T]) -> Logger:
+        _log.debug(">>> Entering _get_log(obj=%s,clazz=%s)", obj, clazz)
+        _log.debug("_get_log(cls=%s,obj=%s,clazz=%s): logged_class → %s", cls, obj, clazz, logged_class)
         if obj._log is None:
             logger_name: str = cls._create_logger_name(
                 logged_class=clazz,
@@ -74,16 +80,22 @@ class LoggingMixin:
                 class_logger_name=obj._logger_name,
             )
             obj._log = structlog.get_logger(logger_name)
+        _log.debug("<<< Exiting _get_log(obj=%s,clazz=%s)", obj, clazz)
         return obj._log
 
     @classmethod
     def logger(cls) -> Logger:
         """Return a logger."""
+        _log.debug(">>> Entering logger()")
+        _log.debug("<<< Exiting logger()")
         return LoggingMixin._get_log(cls, cls)
 
     @property
     def log(self) -> Logger:
         """Return a logger."""
+        _log.debug(">>> Entering log()")
+        _log.debug("<<< Exiting log()")
         return LoggingMixin._get_log(self, self.__class__)
 
     def _set_context(self, context): ...
+    _log.debug(">>> Entering _set_context(context=%s)", context)

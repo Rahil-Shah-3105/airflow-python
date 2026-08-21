@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -22,10 +23,12 @@
 const modulesData = require("./modules.json");
 
 module.exports = function () {
+logger.debug('>>> Entering moduleExport()');
   const counts = {};
   for (const m of modulesData.modules) {
     if (!counts[m.provider_id]) counts[m.provider_id] = {};
     counts[m.provider_id][m.type] = (counts[m.provider_id][m.type] || 0) + 1;
   }
+logger.debug('<<< Exiting moduleExport()');
   return counts;
 };

@@ -95,9 +95,13 @@ def run_command(*args, **kwargs) -> None:
     """
     Run command with given arguments and return the result.
     """
+    logger.debug(">>> Entering run_command()")
     cmd = " ".join([shlex.quote(arg) for arg in args[0]])
+    logger.debug("run_command(): cmd → %s", cmd)
     cwd = kwargs.get("cwd", os.getcwd())
+    logger.debug("run_command(): cwd → %s", cwd)
     text = f"Running command: `{cmd}` in directory: `{cwd}`"
+    logger.debug("run_command(): text → %s", text)
     if console:
         console.print(f"[magenta]{text}[/]")
     else:
@@ -105,8 +109,10 @@ def run_command(*args, **kwargs) -> None:
         print(text, file=sys.stderr)
         print("#" * min(len(text), 200), file=sys.stderr)
     time_start = time.monotonic()
+    logger.debug("run_command(): time_start → %s", time_start)
     subprocess.check_call(*args, **kwargs)
     time_end = time.monotonic()
+    logger.debug("run_command(): time_end → %s", time_end)
     if console:
         console.print(f"[green]After {text}[/]")
         console.print(f"[green]Command finished in {time_end - time_start:.2f} seconds[/]")
@@ -115,13 +121,17 @@ def run_command(*args, **kwargs) -> None:
         print(f"After {text}")
         print(f"Command finished in {time_end - time_start:.2f} seconds", file=sys.stderr)
         print("#" * min(len(text), 200), file=sys.stderr)
+        logger.debug("<<< Exiting run_command()")
 
 
 def read_airflow_version() -> str:
+    logger.debug(">>> Entering read_airflow_version()")
     ast_obj = ast.parse((AIRFLOW_CORE_SOURCES_PATH / "airflow" / "__init__.py").read_text())
+    logger.debug("read_airflow_version(): ast_obj → %s", ast_obj)
     for node in ast_obj.body:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
+                logger.debug("<<< Exiting read_airflow_version()")
                 return ast.literal_eval(node.value)
 
     raise RuntimeError("Couldn't find __version__ in AST")
@@ -139,7 +149,9 @@ def _read_global_constants_assignment(name: str) -> Any:
     (``NAME: type = ...``). The value must be a literal so it can be safely
     evaluated with ``ast.literal_eval``.
     """
+    logger.debug(">>> Entering _read_global_constants_assignment(name=%s)", name)
     tree = ast.parse(GLOBAL_CONSTANTS_PATH.read_text())
+    logger.debug("_read_global_constants_assignment(name=%s): tree → %s", name, tree)
     for node in tree.body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
@@ -147,6 +159,7 @@ def _read_global_constants_assignment(name: str) -> Any:
                     return ast.literal_eval(node.value)
         elif isinstance(node, ast.AnnAssign):
             if isinstance(node.target, ast.Name) and node.target.id == name and node.value is not None:
+                logger.debug("<<< Exiting _read_global_constants_assignment(name=%s)", name)
                 return ast.literal_eval(node.value)
     raise RuntimeError(f"{name} not found in global_constants.py")
 
@@ -156,17 +169,23 @@ def read_allowed_kubernetes_versions() -> list[str]:
 
     Returns versions without the ``v`` prefix, e.g. ``["1.30.13", "1.31.12", ...]``.
     """
+    logger.debug(">>> Entering read_allowed_kubernetes_versions()")
     versions: list[str] = _read_global_constants_assignment("ALLOWED_KUBERNETES_VERSIONS")
+    logger.debug("<<< Exiting read_allowed_kubernetes_versions()")
     return [v.lstrip("v") for v in versions]
 
 
 def read_allowed_python_major_minor_versions() -> list[str]:
     """Parse ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS from global_constants.py (single source of truth)."""
+    logger.debug(">>> Entering read_allowed_python_major_minor_versions()")
+    logger.debug("<<< Exiting read_allowed_python_major_minor_versions()")
     return list(_read_global_constants_assignment("ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS"))
 
 
 def read_current_postgres_versions() -> list[str]:
     """Parse CURRENT_POSTGRES_VERSIONS from global_constants.py (single source of truth)."""
+    logger.debug(">>> Entering read_current_postgres_versions()")
+    logger.debug("<<< Exiting read_current_postgres_versions()")
     return list(_read_global_constants_assignment("CURRENT_POSTGRES_VERSIONS"))
 
 
@@ -178,22 +197,28 @@ def read_current_mysql_versions() -> list[str]:
     configured. Returns the numeric versions only (e.g. ``["8.0", "8.4"]``); the
     docs add the textual "Innovation" annotation on top of these.
     """
+    logger.debug(">>> Entering read_current_mysql_versions()")
     versions: list[str] = list(_read_global_constants_assignment("MYSQL_OLD_RELEASES"))
     versions += list(_read_global_constants_assignment("MYSQL_LTS_RELEASES"))
     innovation = _read_global_constants_assignment("MYSQL_INNOVATION_RELEASE")
+    logger.debug("read_current_mysql_versions(): innovation → %s", innovation)
     if innovation:
         versions.append(innovation)
+    logger.debug("<<< Exiting read_current_mysql_versions()")
     return versions
 
 
 def read_default_python_major_minor_version_for_images() -> str:
     """Parse DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES from global_constants.py."""
+    logger.debug(">>> Entering read_default_python_major_minor_version_for_images()")
     value = _read_global_constants_assignment("DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES")
+    logger.debug("read_default_python_major_minor_version_for_images(): value → %s", value)
     if not isinstance(value, str):
         raise RuntimeError(
             "DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES in global_constants.py "
             f"must be a string, got {type(value).__name__}"
         )
+    logger.debug("<<< Exiting read_default_python_major_minor_version_for_images()")
     return value
 
 
@@ -204,16 +229,22 @@ def pre_process_mypy_files(files: list[str]) -> list[str]:
     * When running build on non-main branch do not take providers into account.
     * When running "airflow-core" package, then we need to exclude providers.
     """
+    logger.debug(">>> Entering pre_process_mypy_files(files=%s)", files)
 
     files = [file for file in files if not file.endswith("conftest.py") and not file.endswith("__init__.py")]
+    logger.debug("pre_process_mypy_files(files=%s): files → %s", files, files)
     default_branch = os.environ.get("DEFAULT_BRANCH")
+    logger.debug("pre_process_mypy_files(files=%s): default_branch → %s", files, default_branch)
     if not default_branch or default_branch == "main":
         return files
+    logger.debug("<<< Exiting pre_process_mypy_files(files=%s)", files)
     return [file for file in files if not file.startswith("providers")]
 
 
 def is_hidden_within_root(path: Path, root: Path) -> bool:
     """Whether any path component below ``root`` is dot-prefixed."""
+    logger.debug(">>> Entering is_hidden_within_root(path=%s,root=%s)", path, root)
+    logger.debug("<<< Exiting is_hidden_within_root(path=%s,root=%s)", path, root)
     return any(part.startswith(".") for part in path.relative_to(root).parts)
 
 
@@ -262,9 +293,12 @@ _UV_REQUIRED_VERSION_RE = re.compile(
 
 def _parse_version(ver: str) -> tuple[int, ...]:
     """Turn "0.9.17" into (0, 9, 17). Extra pre-release/build suffixes are ignored."""
+    logger.debug(">>> Entering _parse_version(ver=%s)", ver)
     match = re.match(r"^(\d+(?:\.\d+)*)", ver.strip())
+    logger.debug("_parse_version(ver=%s): match → %s", ver, match)
     if not match:
         raise ValueError(f"Cannot parse version: {ver!r}")
+    logger.debug("<<< Exiting _parse_version(ver=%s)", ver)
     return tuple(int(part) for part in match.group(1).split("."))
 
 
@@ -274,15 +308,21 @@ def read_uv_required_min_version() -> tuple[str, tuple[int, ...]]:
     Parses ``[tool.uv] required-version = ">=X.Y.Z"`` and returns ``(raw, tuple)``.
     We parse by regex to avoid pulling a TOML dep into every prek script.
     """
+    logger.debug(">>> Entering read_uv_required_min_version()")
     pyproject = (AIRFLOW_ROOT_PATH / "pyproject.toml").read_text()
+    logger.debug("read_uv_required_min_version(): pyproject → %s", pyproject)
     # Narrow to the [tool.uv] section so we don't match a different required-version.
     match = re.search(r"^\[tool\.uv\]\s*$(?P<body>.*?)(?=^\[|\Z)", pyproject, re.MULTILINE | re.DOTALL)
+    logger.debug("read_uv_required_min_version(): match → %s", match)
     if not match:
         raise RuntimeError("`[tool.uv]` section not found in root pyproject.toml")
     ver_match = _UV_REQUIRED_VERSION_RE.search(match.group("body"))
+    logger.debug("read_uv_required_min_version(): ver_match → %s", ver_match)
     if not ver_match:
         raise RuntimeError('`required-version = ">=X.Y.Z"` not found under `[tool.uv]` in pyproject.toml')
     raw = ver_match.group("ver")
+    logger.debug("read_uv_required_min_version(): raw → %s", raw)
+    logger.debug("<<< Exiting read_uv_required_min_version()")
     return raw, _parse_version(raw)
 
 
@@ -293,11 +333,13 @@ def check_uv_version(uv_bin: str = "uv") -> None:
     contributor with an outdated uv sees a clear error before the hook spends time
     running and emits a confusing downstream failure.
     """
+    logger.debug(">>> Entering check_uv_version(uv_bin=%s)", uv_bin)
     try:
         raw_min, min_tuple = read_uv_required_min_version()
     except Exception as exc:
         # Don't block hooks on parse bugs — warn and continue.
         message = f"Could not determine required uv version from pyproject.toml: {exc}"
+        logger.debug("check_uv_version(uv_bin=%s): message → %s", uv_bin, message)
         if console:
             console.print(f"[yellow]WARNING: {message}")
         else:
@@ -306,6 +348,7 @@ def check_uv_version(uv_bin: str = "uv") -> None:
 
     try:
         output = subprocess.check_output([uv_bin, "--version"], text=True).strip()
+        logger.debug("check_uv_version(uv_bin=%s): output → %s", uv_bin, output)
     except (FileNotFoundError, subprocess.CalledProcessError) as exc:
         message = (
             f"Could not run `{uv_bin} --version` to verify uv version (required: >= {raw_min}). Error: {exc}"
@@ -317,12 +360,16 @@ def check_uv_version(uv_bin: str = "uv") -> None:
         sys.exit(1)
 
     match = re.search(r"\b(\d+\.\d+(?:\.\d+)?)", output)
+    logger.debug("check_uv_version(uv_bin=%s): match → %s", uv_bin, match)
     if not match:
         message = f"Unexpected `uv --version` output: {output!r}"
         if console:
             console.print(f"[yellow]WARNING: {message}")
         else:
             print(f"WARNING: {message}")
+        logger.debug("<<< Exiting check_uv_version(uv_bin=%s)", uv_bin)
+        logger.debug("check_uv_version(uv_bin=%s): actual_raw → %s", uv_bin, actual_raw)
+        logger.debug("check_uv_version(uv_bin=%s): actual_tuple → %s", uv_bin, actual_tuple)
         return
     actual_raw = match.group(1)
     actual_tuple = _parse_version(actual_raw)
@@ -344,6 +391,7 @@ def check_uv_version(uv_bin: str = "uv") -> None:
 
 
 def initialize_breeze_prek(name: str, file: str):
+    logger.debug(">>> Entering initialize_breeze_prek(name=%s,file=%s)", name, file)
     if name not in ("__main__", "__mp_main__"):
         raise SystemExit(
             "This file is intended to be executed as an executable program. You cannot use it as a module."
@@ -367,6 +415,7 @@ def initialize_breeze_prek(name: str, file: str):
             "value to skip all breeze tests."
         )
         sys.exit(1)
+        logger.debug("<<< Exiting initialize_breeze_prek(name=%s,file=%s)", name, file)
 
 
 def run_command_via_breeze_shell(
@@ -510,6 +559,7 @@ def run_command_via_breeze_run(
 class ConsoleDiff(difflib.Differ):
     def _dump(self, tag, x, lo, hi):
         """Generate comparison results for a same-tagged range."""
+        logger.debug(">>> Entering _dump(tag=%s,x=%s,lo=%s,hi=%s)", tag, x, lo, hi)
         for i in range(lo, hi):
             if tag == "+":
                 yield f"[green]{tag} {x[i]}[/]"
@@ -517,10 +567,13 @@ class ConsoleDiff(difflib.Differ):
                 yield f"[red]{tag} {x[i]}[/]"
             else:
                 yield f"{tag} {x[i]}"
+                logger.debug("<<< Exiting _dump(tag=%s,x=%s,lo=%s,hi=%s)", tag, x, lo, hi)
 
 
 def check_list_sorted(the_list: list[str], message: str, errors: list[str]) -> bool:
+    logger.debug(">>> Entering check_list_sorted(the_list=%s,message=%s,errors=%s)", the_list, message, errors)
     sorted_list = sorted(set(the_list))
+    logger.debug("check_list_sorted(the_list=%s,message=%s,errors=%s): sorted_list → %s", the_list, message, errors, sorted_list)
     if the_list == sorted_list:
         console.print(f"{message} is [green]ok[/]")
         console.print(the_list)
@@ -530,10 +583,12 @@ def check_list_sorted(the_list: list[str], message: str, errors: list[str]) -> b
     console.print(textwrap.indent("\n".join(ConsoleDiff().compare(the_list, sorted_list)), " " * 4))
     console.print()
     errors.append(f"ERROR in {message}. The elements are not sorted/unique.")
+    logger.debug("<<< Exiting check_list_sorted(the_list=%s,message=%s,errors=%s)", the_list, message, errors)
     return False
 
 
 def validate_cmd_result(cmd_result, include_ci_env_check=False):
+    logger.debug(">>> Entering validate_cmd_result(cmd_result=%s,include_ci_env_check=%s)", cmd_result, include_ci_env_check)
     if include_ci_env_check:
         if cmd_result.returncode != 0 and os.environ.get("CI") != "true":
             if console:
@@ -562,12 +617,14 @@ def validate_cmd_result(cmd_result, include_ci_env_check=False):
                 "run `breeze ci-image build --python 3.10` and try again."
             )
     sys.exit(cmd_result.returncode)
+    logger.debug("<<< Exiting validate_cmd_result(cmd_result=%s,include_ci_env_check=%s)", cmd_result, include_ci_env_check)
 
 
 def get_provider_id_from_path(file_path: Path) -> str | None:
     """
     Get the provider id from the path of the file it belongs to.
     """
+    logger.debug(">>> Entering get_provider_id_from_path(file_path=%s)", file_path)
     for parent in file_path.parents:
         # This works fine for both new and old providers structure - because we moved provider.yaml to
         # the top-level of the provider and this code finding "providers"  will find the "providers" package
@@ -578,6 +635,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
             return None
+    logger.debug("<<< Exiting get_provider_id_from_path(file_path=%s)", file_path)
     return None
 
 
@@ -585,9 +643,11 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     """
     Get the provider base dir (where provider.yaml is) from the path of the file it belongs to.
     """
+    logger.debug(">>> Entering get_provider_base_dir_from_path(file_path=%s)", file_path)
     for parent in file_path.parents:
         if (parent / "provider.yaml").exists():
             return parent
+    logger.debug("<<< Exiting get_provider_base_dir_from_path(file_path=%s)", file_path)
     return None
 
 
@@ -595,7 +655,9 @@ def get_all_provider_ids(exclude_suspended_providers: bool = False) -> list[str]
     """
     Get all providers from the new provider structure
     """
+    logger.debug(">>> Entering get_all_provider_ids(exclude_suspended_providers=%s)", exclude_suspended_providers)
     all_provider_ids = []
+    logger.debug("get_all_provider_ids(exclude_suspended_providers=%s): all_provider_ids → %s", exclude_suspended_providers, all_provider_ids)
     for provider_file in AIRFLOW_PROVIDERS_ROOT_PATH.rglob("provider.yaml"):
         if provider_file.is_relative_to(AIRFLOW_PROVIDERS_ROOT_PATH / "src"):
             continue
@@ -603,11 +665,14 @@ def get_all_provider_ids(exclude_suspended_providers: bool = False) -> list[str]
             import yaml
 
             provider_info = yaml.safe_load(provider_file.read_text())
+            logger.debug("get_all_provider_ids(exclude_suspended_providers=%s): provider_info → %s", exclude_suspended_providers, provider_info)
             if provider_info.get("state") == "suspended":
                 continue
         provider_id = get_provider_id_from_path(provider_file)
+        logger.debug("get_all_provider_ids(exclude_suspended_providers=%s): provider_id → %s", exclude_suspended_providers, provider_id)
         if provider_id:
             all_provider_ids.append(provider_id)
+    logger.debug("<<< Exiting get_all_provider_ids(exclude_suspended_providers=%s)", exclude_suspended_providers)
     return all_provider_ids
 
 
@@ -615,11 +680,14 @@ def get_all_provider_yaml_files() -> list[Path]:
     """
     Get all providers from the new provider structure
     """
+    logger.debug(">>> Entering get_all_provider_yaml_files()")
     all_provider_yaml_files = []
+    logger.debug("get_all_provider_yaml_files(): all_provider_yaml_files → %s", all_provider_yaml_files)
     for provider_file in AIRFLOW_PROVIDERS_ROOT_PATH.rglob("provider.yaml"):
         if provider_file.is_relative_to(AIRFLOW_PROVIDERS_ROOT_PATH / "src"):
             continue
         all_provider_yaml_files.append(provider_file)
+    logger.debug("<<< Exiting get_all_provider_yaml_files()")
     return all_provider_yaml_files
 
 
@@ -627,14 +695,18 @@ def get_all_provider_info_dicts() -> dict[str, dict]:
     """
     Get provider yaml info for all providers from the new provider structure
     """
+    logger.debug(">>> Entering get_all_provider_info_dicts()")
     providers: dict[str, dict] = {}
     for provider_file in get_all_provider_yaml_files():
         provider_id = str(provider_file.parent.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)).replace(os.sep, ".")
+        logger.debug("get_all_provider_info_dicts(): provider_id → %s", provider_id)
         import yaml
 
         provider_info = yaml.safe_load(provider_file.read_text())
+        logger.debug("get_all_provider_info_dicts(): provider_info → %s", provider_info)
         if provider_info["state"] != "suspended":
             providers[provider_id] = provider_info
+    logger.debug("<<< Exiting get_all_provider_info_dicts()")
     return providers
 
 
@@ -651,15 +723,19 @@ def _parse_noqa_codes(line: str) -> set[str]:
     Anything after the first non-code token is treated as explanatory text and
     ignored, so ``# noqa: F401 - see SDK002 docs`` only yields ``{"F401"}``.
     """
+    logger.debug(">>> Entering _parse_noqa_codes(line=%s)", line)
     match = _NOQA_RE.search(line)
+    logger.debug("_parse_noqa_codes(line=%s): match → %s", line, match)
     if not match:
         return set()
     codes: set[str] = set()
     for raw in match.group(1).split(","):
         code_match = _NOQA_CODE_RE.match(raw.strip())
+        logger.debug("_parse_noqa_codes(line=%s): code_match → %s", line, code_match)
         if not code_match:
             break
         codes.add(code_match.group(0))
+    logger.debug("<<< Exiting _parse_noqa_codes(line=%s)", line)
     return codes
 
 
@@ -783,6 +859,8 @@ def get_imports_from_file(file_path: Path, *, only_top_level: bool) -> list[str]
         import json
         from pathlib import Path, PurePath
     from __future__ import annotations
+    import logging
+logger = logging.getLogger(__name__)
 
     When only_top_level = False then returns
         ['os', 'collections.defaultdict', 'numpy', 'pandas.DataFrame']

@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiAlertTriangle, FiClock } from "react-icons/fi";
 
 import type { CalendarCellData, CalendarColorMode } from "./types";
+const logger = console;
 
 const SQUARE_SIZE = "12px";
 const SQUARE_BORDER_RADIUS = "2px";
@@ -39,6 +40,7 @@ const stateColorMap = {
 };
 
 export const CalendarTooltip = ({ cellData, viewMode = "total" }: Props) => {
+logger.debug(`>>> Entering CalendarTooltip(cellData=${cellData},viewMode=${viewMode})`);
   const { t: translate } = useTranslation(["dag", "common"]);
 
   if (!cellData) {
@@ -48,6 +50,7 @@ export const CalendarTooltip = ({ cellData, viewMode = "total" }: Props) => {
   const { counts, date, deadlineCounts } = cellData;
 
   const relevantCount = viewMode === "failed" ? counts.failed : counts.total;
+logger.debug(`CalendarTooltip(cellData=${cellData},viewMode=${viewMode}): relevantCount → ${relevantCount}`);
   const hasRuns = relevantCount > 0;
 
   const missedDeadlines = deadlineCounts?.missed ?? 0;
@@ -58,6 +61,7 @@ export const CalendarTooltip = ({ cellData, viewMode = "total" }: Props) => {
   const states = Object.entries(counts)
     .filter(([key, value]) => {
       if (key === "total") {
+		logger.debug(`CalendarTooltip(cellData=${cellData},viewMode=${viewMode}): states → ${states}`);
         return false;
       }
       if (value === 0) {
@@ -75,6 +79,7 @@ export const CalendarTooltip = ({ cellData, viewMode = "total" }: Props) => {
       state: translate(`common:states.${state}`),
     }));
 
+logger.debug(`<<< Exiting CalendarTooltip(cellData=${cellData},viewMode=${viewMode})`);
   return hasRuns || hasDeadlines ? (
     <VStack align="start" data-testid="calendar-tooltip" data-view-mode={viewMode} gap={2}>
       <Text fontSize="sm" fontWeight="medium">

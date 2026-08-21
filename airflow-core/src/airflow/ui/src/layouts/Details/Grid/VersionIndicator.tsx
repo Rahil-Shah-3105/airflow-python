@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,8 +36,10 @@ type BundleVersionIndicatorProps = {
 };
 
 export const BundleVersionIndicator = ({ bundleVersion }: BundleVersionIndicatorProps) => {
+logger.debug(`>>> Entering BundleVersionIndicator(bundleVersion=${bundleVersion})`);
   const { t: translate } = useTranslation("components");
 
+logger.debug(`<<< Exiting BundleVersionIndicator(bundleVersion=${bundleVersion})`);
   return (
     <Tooltip content={`${translate("versionDetails.bundleVersion")}: ${bundleVersion}`}>
       <Box

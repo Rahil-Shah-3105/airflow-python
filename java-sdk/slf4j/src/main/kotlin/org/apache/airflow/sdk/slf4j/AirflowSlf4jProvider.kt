@@ -36,11 +36,13 @@ import org.slf4j.event.Level as SLevel
 
 private fun SLevel.convert(): Level =
   when (this) {
+	loggers.debug(">>> Entering convert()")
     SLevel.TRACE -> Level.NOTSET
     SLevel.DEBUG -> Level.DEBUG
     SLevel.INFO -> Level.INFO
     SLevel.WARN -> Level.WARNING
     SLevel.ERROR -> Level.ERROR
+	loggers.debug("<<< Exiting convert()")
   }
 
 internal class AirflowSlf4jLogger(
@@ -59,26 +61,33 @@ internal class AirflowSlf4jLogger(
     arguments: Array<out Any?>?,
     throwable: Throwable?,
   ) {
+	loggers.debug(">>> Entering getFullyQualifiedCallerName()")
     val event = MessageFormatter.basicArrayFormat(messagePattern ?: "", arguments)
+	loggers.debug(">>> Entering handleNormalizedLoggingCall(level={},marker={},messagePattern={},arguments={},throwable={})", level, marker, messagePattern, arguments, throwable)
     Log.send(level.convert(), name, event) {
       throwable?.run { put("exception", stackTraceToString()) }
       marker?.let { put("marker", it.name) }
     }
+	loggers.debug("<<< Exiting handleNormalizedLoggingCall(level={},marker={},messagePattern={},arguments={},throwable={})", level, marker, messagePattern, arguments, throwable)
   }
 
   override fun isTraceEnabled(marker: Marker?) = Log.isEnabledForLevel(Level.NOTSET, name)
+loggers.debug(">>> Entering isTraceEnabled(marker={})", marker)
 
   override fun isTraceEnabled() = Log.isEnabledForLevel(Level.NOTSET, name)
 
   override fun isDebugEnabled(marker: Marker?) = Log.isEnabledForLevel(Level.DEBUG, name)
+loggers.debug(">>> Entering isDebugEnabled(marker={})", marker)
 
   override fun isDebugEnabled() = Log.isEnabledForLevel(Level.DEBUG, name)
 
   override fun isInfoEnabled(marker: Marker?) = Log.isEnabledForLevel(Level.INFO, name)
+loggers.debug(">>> Entering isInfoEnabled(marker={})", marker)
 
   override fun isInfoEnabled() = Log.isEnabledForLevel(Level.INFO, name)
 
   override fun isWarnEnabled(marker: Marker?) = Log.isEnabledForLevel(Level.WARNING, name)
+loggers.debug(">>> Entering isWarnEnabled(marker={})", marker)
 
   override fun isWarnEnabled() = Log.isEnabledForLevel(Level.WARNING, name)
 
@@ -88,8 +97,10 @@ internal class AirflowSlf4jLogger(
 }
 
 internal class AirflowLoggerFactory : ILoggerFactory {
+loggers.debug(">>> Entering isErrorEnabled(marker={})", marker)
   private val loggers = ConcurrentHashMap<String, AirflowSlf4jLogger>()
 
+loggers.debug("<<< Exiting isErrorEnabled()")
   override fun getLogger(name: String): Logger = loggers.computeIfAbsent(name) { AirflowSlf4jLogger(it) }
 }
 
@@ -97,6 +108,7 @@ class AirflowSlf4jProvider : SLF4JServiceProvider {
   private lateinit var factory: AirflowLoggerFactory
 
   override fun getLoggerFactory(): ILoggerFactory = factory
+loggers.debug(">>> Entering getLoggerFactory()")
 
   override fun getMarkerFactory(): IMarkerFactory = BasicMarkerFactory()
 
@@ -105,6 +117,8 @@ class AirflowSlf4jProvider : SLF4JServiceProvider {
   override fun getRequestedApiVersion() = REQUESTED_SLF4J_API_VERSION
 
   override fun initialize() {
+	loggers.debug(">>> Entering getMarkerFactory()")
     factory = AirflowLoggerFactory()
+	loggers.debug(">>> Entering getMDCAdapter()")
   }
 }

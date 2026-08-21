@@ -25,6 +25,7 @@ import { PiFilePy } from "react-icons/pi";
 import { useImportErrorServiceGetImportErrors } from "openapi/queries";
 import { SearchBar } from "src/components/SearchBar";
 import Time from "src/components/Time";
+const logger = console;
 import { Accordion, ClipboardIconButton, Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
 
@@ -36,6 +37,7 @@ type ImportDAGErrorModalProps = {
 const PAGE_LIMIT = 15;
 
 export const DagImportErrorsModal: React.FC<ImportDAGErrorModalProps> = ({ onClose, open }) => {
+logger.debug(`>>> Entering DagImportErrorsModal(onClose=${onClose},open=${open})`);
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -52,14 +54,18 @@ export const DagImportErrorsModal: React.FC<ImportDAGErrorModalProps> = ({ onClo
   const { t: translate } = useTranslation(["dashboard", "components"]);
 
   const onOpenChange = () => {
+	logger.debug('>>> Entering onOpenChange()');
     setSearchQuery("");
     setPage(1);
     onClose();
+	logger.debug('<<< Exiting onOpenChange()');
   };
 
   const handleSearchChange = (value: string) => {
+	logger.debug(`>>> Entering handleSearchChange(value=${value})`);
     setSearchQuery(value);
     setPage(1);
+	logger.debug(`<<< Exiting handleSearchChange(value=${value})`);
   };
 
   return (
@@ -132,4 +138,5 @@ export const DagImportErrorsModal: React.FC<ImportDAGErrorModalProps> = ({ onClo
       </Dialog.Content>
     </Dialog.Root>
   );
+logger.debug(`<<< Exiting DagImportErrorsModal(onClose=${onClose},open=${open})`);
 };

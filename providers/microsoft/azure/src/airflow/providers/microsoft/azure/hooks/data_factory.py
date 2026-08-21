@@ -68,6 +68,8 @@ if TYPE_CHECKING:
         PipelineRun,
         TriggerResource,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | DefaultAzureCredential
 AsyncCredentials = AsyncClientSecretCredential | AsyncDefaultAzureCredential
@@ -82,7 +84,9 @@ def provide_targeted_factory(func: Callable) -> Callable:
     If ``resource_group_name`` or ``factory_name`` is not provided it defaults to the value specified in
     the connection extras.
     """
+    logger.debug(">>> Entering provide_targeted_factory(func=%s)", func)
     signature = inspect.signature(func)
+    logger.debug("provide_targeted_factory(func=%s): signature → %s", func, signature)
 
     @wraps(func)
     def wrapper(*args, **kwargs) -> Callable:
@@ -101,10 +105,19 @@ def provide_targeted_factory(func: Callable) -> Callable:
                     raise AirflowException("Could not determine the targeted data factory.")
 
                 bound_args.arguments[arg] = default_value
+                logger.debug(">>> Entering bind_argument(arg=%s,default_key=%s)", arg, default_key)
+                logger.debug("bind_argument(arg=%s,default_key=%s): default_value → %s", arg, default_key, default_value)
+                logger.debug("bind_argument(arg=%s,default_key=%s): self → %s", arg, default_key, self)
+                logger.debug("bind_argument(arg=%s,default_key=%s): conn → %s", arg, default_key, conn)
+                logger.debug("bind_argument(arg=%s,default_key=%s): extras → %s", arg, default_key, extras)
+                logger.debug("<<< Exiting bind_argument(arg=%s,default_key=%s)", arg, default_key)
 
         bind_argument("resource_group_name", "resource_group_name")
         bind_argument("factory_name", "factory_name")
 
+        logger.debug(">>> Entering wrapper()")
+        logger.debug("wrapper(): bound_args → %s", bound_args)
+        logger.debug("<<< Exiting wrapper()")
         return func(*bound_args.args, **bound_args.kwargs)
 
     return wrapper
@@ -131,7 +144,9 @@ class AzureDataFactoryPipelineRunException(AirflowException):
 
 def get_field(extras: dict, field_name: str, strict: bool = False):
     """Get field from extra, first checking short name, then for backcompat we check for prefixed name."""
+    logger.debug(">>> Entering get_field(extras=%s,field_name=%s,strict=%s)", extras, field_name, strict)
     backcompat_prefix = "extra__azure_data_factory__"
+    logger.debug("get_field(extras=%s,field_name=%s,strict=%s): backcompat_prefix → %s", extras, field_name, strict, backcompat_prefix)
     if field_name.startswith("extra__"):
         raise ValueError(
             f"Got prefixed name {field_name}; please remove the '{backcompat_prefix}' prefix "
@@ -140,7 +155,9 @@ def get_field(extras: dict, field_name: str, strict: bool = False):
     if field_name in extras:
         return extras[field_name] or None
     prefixed_name = f"{backcompat_prefix}{field_name}"
+    logger.debug("get_field(extras=%s,field_name=%s,strict=%s): prefixed_name → %s", extras, field_name, strict, prefixed_name)
     if prefixed_name in extras:
+        logger.debug("<<< Exiting get_field(extras=%s,field_name=%s,strict=%s)", extras, field_name, strict)
         return extras[prefixed_name] or None
     if strict:
         raise KeyError(f"Field {field_name} not found in extras")
@@ -162,10 +179,12 @@ class AzureDataFactoryHook(BaseHook):
     @add_managed_identity_connection_widgets
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "tenantId": StringField(lazy_gettext("Tenant ID"), widget=BS3TextFieldWidget()),
             "subscriptionId": StringField(lazy_gettext("Subscription ID"), widget=BS3TextFieldWidget()),
@@ -178,6 +197,7 @@ class AzureDataFactoryHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -185,33 +205,47 @@ class AzureDataFactoryHook(BaseHook):
                 "password": "Secret",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def __init__(self, azure_data_factory_conn_id: str = default_conn_name):
         self._conn: DataFactoryManagementClient | None = None
         self.conn_id = azure_data_factory_conn_id
         super().__init__()
+        logger.debug(">>> Entering __init__(azure_data_factory_conn_id=%s)", azure_data_factory_conn_id)
+        logger.debug("__init__(self=%s,azure_data_factory_conn_id=%s): self.conn_id → %s", self, azure_data_factory_conn_id, self.conn_id)
+        logger.debug("<<< Exiting __init__(azure_data_factory_conn_id=%s)", azure_data_factory_conn_id)
 
     def get_conn(self) -> DataFactoryManagementClient:
+        logger.debug(">>> Entering get_conn()")
         if self._conn is not None:
             return self._conn
 
         conn = self.get_connection(self.conn_id)
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
         extras = conn.extra_dejson
+        logger.debug("get_conn(self=%s): extras → %s", self, extras)
         tenant = get_field(extras, "tenantId")
+        logger.debug("get_conn(self=%s): tenant → %s", self, tenant)
 
         try:
             subscription_id = get_field(extras, "subscriptionId", strict=True)
+            logger.debug("get_conn(self=%s): subscription_id → %s", self, subscription_id)
         except KeyError:
+            logger.error("Exception in get_conn()", exc_info=True)
             raise ValueError("A Subscription ID is required to connect to Azure Data Factory.")
 
         credential: Credentials
         if conn.login is not None and conn.password is not None:
             if not tenant:
+                logger.debug("get_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+                logger.debug("get_conn(self=%s): client_id → %s", self, client_id)
+                logger.debug("get_conn(self=%s): credential → %s", self, credential)
                 raise ValueError("A Tenant ID is required when authenticating with Client ID and Secret.")
 
             credential = ClientSecretCredential(
                 client_id=conn.login, client_secret=conn.password, tenant_id=tenant
             )
+            logger.debug("get_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
         else:
             managed_identity_client_id = get_field(extras, "managed_identity_client_id")
             workload_identity_tenant_id = get_field(extras, "workload_identity_tenant_id")
@@ -221,12 +255,16 @@ class AzureDataFactoryHook(BaseHook):
             )
         self._conn = self._create_client(credential, subscription_id)
 
+        logger.debug("<<< Exiting get_conn()")
         return self._conn
 
     def refresh_conn(self) -> DataFactoryManagementClient:
         self._conn = None
         return self.get_conn()
 
+    logger.debug(">>> Entering refresh_conn()")
+    logger.debug("refresh_conn(self=%s): self._conn → %s", self, self._conn)
+    logger.debug("<<< Exiting refresh_conn()")
     @provide_targeted_factory
     def get_factory(self, resource_group_name: str, factory_name: str, **config: Any) -> Factory | None:
         """
@@ -237,18 +275,24 @@ class AzureDataFactoryHook(BaseHook):
         :param config: Extra parameters for the ADF client.
         :return: The factory.
         """
+        logger.debug(">>> Entering get_factory(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
+        logger.debug("<<< Exiting get_factory(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
         return self.get_conn().factories.get(resource_group_name, factory_name, **config)
 
     def _factory_exists(self, resource_group_name, factory_name) -> bool:
         """Return whether or not the factory already exists."""
+        logger.debug(">>> Entering _factory_exists(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
         factories = {
             factory.name for factory in self.get_conn().factories.list_by_resource_group(resource_group_name)
         }
 
+        logger.debug("<<< Exiting _factory_exists(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
         return factory_name in factories
 
     @staticmethod
     def _create_client(credential: Credentials, subscription_id: str):
+        logger.debug(">>> Entering _create_client(credential=<redacted>,subscription_id=%s)", subscription_id)
+        logger.debug("<<< Exiting _create_client(credential=<redacted>,subscription_id=%s)", subscription_id)
         return DataFactoryManagementClient(
             credential=credential,
             subscription_id=subscription_id,
@@ -321,7 +365,9 @@ class AzureDataFactoryHook(BaseHook):
         :param factory_name: The factory name.
         :param config: Extra parameters for the ADF client.
         """
+        logger.debug(">>> Entering delete_factory(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
         self.get_conn().factories.delete(resource_group_name, factory_name, **config)
+        logger.debug("<<< Exiting delete_factory(resource_group_name=%s,factory_name=%s)", resource_group_name, factory_name)
 
     @provide_targeted_factory
     def get_linked_service(
@@ -355,6 +401,7 @@ class AzureDataFactoryHook(BaseHook):
 
     def _linked_service_exists(self, resource_group_name, factory_name, linked_service_name) -> bool:
         """Return whether or not the linked service already exists."""
+        logger.debug(">>> Entering _linked_service_exists(resource_group_name=%s,factory_name=%s,linked_service_name=%s)", resource_group_name, factory_name, linked_service_name)
         linked_services = {
             linked_service.name
             for linked_service in self.get_conn().linked_services.list_by_factory(
@@ -362,6 +409,7 @@ class AzureDataFactoryHook(BaseHook):
             )
         }
 
+        logger.debug("<<< Exiting _linked_service_exists(resource_group_name=%s,factory_name=%s,linked_service_name=%s)", resource_group_name, factory_name, linked_service_name)
         return linked_service_name in linked_services
 
     @provide_targeted_factory
@@ -459,11 +507,14 @@ class AzureDataFactoryHook(BaseHook):
 
     def _dataset_exists(self, resource_group_name, factory_name, dataset_name) -> bool:
         """Return whether or not the dataset already exists."""
+        logger.debug(">>> Entering _dataset_exists(resource_group_name=%s,factory_name=%s,dataset_name=%s)", resource_group_name, factory_name, dataset_name)
         datasets = {
             dataset.name
             for dataset in self.get_conn().datasets.list_by_factory(resource_group_name, factory_name)
         }
+        logger.debug("_dataset_exists(resource_group_name=%s,factory_name=%s,dataset_name=%s): datasets → %s", resource_group_name, factory_name, dataset_name, datasets)
 
+        logger.debug("<<< Exiting _dataset_exists(resource_group_name=%s,factory_name=%s,dataset_name=%s)", resource_group_name, factory_name, dataset_name)
         return dataset_name in datasets
 
     @provide_targeted_factory
@@ -697,11 +748,13 @@ class AzureDataFactoryHook(BaseHook):
 
     def _pipeline_exists(self, resource_group_name, factory_name, pipeline_name) -> bool:
         """Return whether or not the pipeline already exists."""
+        logger.debug(">>> Entering _pipeline_exists(resource_group_name=%s,factory_name=%s,pipeline_name=%s)", resource_group_name, factory_name, pipeline_name)
         pipelines = {
             pipeline.name
             for pipeline in self.get_conn().pipelines.list_by_factory(resource_group_name, factory_name)
         }
 
+        logger.debug("<<< Exiting _pipeline_exists(resource_group_name=%s,factory_name=%s,pipeline_name=%s)", resource_group_name, factory_name, pipeline_name)
         return pipeline_name in pipelines
 
     @provide_targeted_factory
@@ -917,11 +970,13 @@ class AzureDataFactoryHook(BaseHook):
 
     def _trigger_exists(self, resource_group_name, factory_name, trigger_name) -> bool:
         """Return whether or not the trigger already exists."""
+        logger.debug(">>> Entering _trigger_exists(resource_group_name=%s,factory_name=%s,trigger_name=%s)", resource_group_name, factory_name, trigger_name)
         triggers = {
             trigger.name
             for trigger in self.get_conn().triggers.list_by_factory(resource_group_name, factory_name)
         }
 
+        logger.debug("<<< Exiting _trigger_exists(resource_group_name=%s,factory_name=%s,trigger_name=%s)", resource_group_name, factory_name, trigger_name)
         return trigger_name in triggers
 
     @provide_targeted_factory
@@ -1087,7 +1142,10 @@ class AzureDataFactoryHook(BaseHook):
 
     def test_connection(self) -> tuple[bool, str]:
         """Test a configured Azure Data Factory connection."""
+        logger.debug(">>> Entering test_connection()")
         success = (True, "Successfully connected to Azure Data Factory.")
+        logger.debug("test_connection(self=%s): success → %s", self, success)
+        logger.debug("test_connection(): success → %s", success)
 
         try:
             # Attempt to list existing factories under the configured subscription and retrieve the first in
@@ -1098,11 +1156,13 @@ class AzureDataFactoryHook(BaseHook):
             self.get_conn().factories.list()
             return success
         except StopIteration:
+            logger.error("Exception in test_connection(): %s", str(e), exc_info=True)
             # If the iterator returned is empty it should still be considered a successful connection since
             # it's possible to create a Data Factory via the ``AzureDataFactoryHook`` and none could
             # legitimately exist yet.
             return success
         except Exception as e:
+            logger.debug("<<< Exiting test_connection()")
             return False, str(e)
 
 
@@ -1113,13 +1173,16 @@ def provide_targeted_factory_async(func: T) -> T:
     If ``resource_group_name`` or ``factory_name`` is not provided it defaults to the value specified in
     the connection extras.
     """
+    logger.debug(">>> Entering provide_targeted_factory_async(func=%s)", func)
     signature = inspect.signature(func)
+    logger.debug("provide_targeted_factory_async(func=%s): signature → %s", func, signature)
 
     @wraps(func)
     async def wrapper(*args: Any, **kwargs: Any) -> Any:
         bound_args = signature.bind(*args, **kwargs)
 
         async def bind_argument(arg: Any, default_key: str) -> None:
+            logger.debug(">>> Entering bind_argument(arg=%s,default_key=%s)", arg, default_key)
             # Check if arg was not included in the function signature or, if it is, the value is not provided.
             if arg not in bound_args.arguments or bound_args.arguments[arg] is None:
                 self = args[0]
@@ -1157,40 +1220,57 @@ class AzureDataFactoryAsyncHook(AzureDataFactoryHook):
 
     async def __aenter__(self):
         """Enter async context manager - returns self for use in async with blocks."""
+        logger.debug(">>> Entering __aenter__()")
+        logger.debug("<<< Exiting __aenter__()")
         return self
 
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         """Exit async context manager - closes the async connection."""
+        logger.debug(">>> Entering __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
         await self.close()
+        logger.debug("<<< Exiting __aexit__(exc_type=%s,exc_val=%s,exc_tb=%s)", exc_type, exc_val, exc_tb)
 
     async def close(self) -> None:
         """Close the async connection to Azure Data Factory."""
+        logger.debug(">>> Entering close()")
         if self._async_conn is not None:
             await self._async_conn.close()
+            logger.debug("<<< Exiting close()")
             self._async_conn = None
+            logger.debug("close(self=%s): self._async_conn → %s", self, self._async_conn)
 
     async def get_async_conn(self) -> AsyncDataFactoryManagementClient:
         """Get async connection and connect to azure data factory."""
+        logger.debug(">>> Entering get_async_conn()")
         if self._async_conn is not None:
             return self._async_conn
 
         conn = await get_async_connection(self.conn_id)
+        logger.debug("get_async_conn(self=%s): conn → %s", self, conn)
         extras = conn.extra_dejson
+        logger.debug("get_async_conn(self=%s): extras → %s", self, extras)
         tenant = get_field(extras, "tenantId")
+        logger.debug("get_async_conn(self=%s): tenant → %s", self, tenant)
 
         try:
             subscription_id = get_field(extras, "subscriptionId", strict=True)
+            logger.debug("get_async_conn(self=%s): subscription_id → %s", self, subscription_id)
         except KeyError:
+            logger.error("Exception in get_async_conn()", exc_info=True)
             raise ValueError("A Subscription ID is required to connect to Azure Data Factory.")
 
         credential: AsyncCredentials
         if conn.login is not None and conn.password is not None:
             if not tenant:
+                logger.debug("get_async_conn(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+                logger.debug("get_async_conn(self=%s): client_id → %s", self, client_id)
+                logger.debug("get_async_conn(self=%s): credential → %s", self, credential)
                 raise ValueError("A Tenant ID is required when authenticating with Client ID and Secret.")
 
             credential = AsyncClientSecretCredential(
                 client_id=conn.login, client_secret=conn.password, tenant_id=tenant
             )
+            logger.debug("get_async_conn(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
         else:
             managed_identity_client_id = get_field(extras, "managed_identity_client_id")
             workload_identity_tenant_id = get_field(extras, "workload_identity_tenant_id")
@@ -1204,10 +1284,13 @@ class AzureDataFactoryAsyncHook(AzureDataFactoryHook):
             subscription_id=subscription_id,
         )
 
+        logger.debug("<<< Exiting get_async_conn()")
         return self._async_conn
 
     async def refresh_conn(self) -> AsyncDataFactoryManagementClient:  # type: ignore[override]
+        logger.debug(">>> Entering refresh_conn()")
         self._conn = None
+        logger.debug("<<< Exiting refresh_conn()")
         return await self.get_async_conn()
 
     @provide_targeted_factory_async

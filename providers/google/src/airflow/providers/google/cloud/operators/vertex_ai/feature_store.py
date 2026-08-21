@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class SyncFeatureViewOperator(GoogleCloudBaseOperator):
@@ -424,6 +425,21 @@ class GetFeatureViewSyncOperator(GoogleCloudBaseOperator):
         self.log.info("Retrieved Feature View sync: %s", self.feature_view_sync_name)
         self.log.info(response)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): feature_online_store → %s", self, context, feature_online_store)
+        log.debug("execute(self=%s,context=%s): feature_online_store_id → %s", self, context, feature_online_store_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.debug("execute(self=%s,context=%s): location → %s", self, context, location)
+        log.debug("execute(self=%s,context=%s): public_domain_name → %s", self, context, public_domain_name)
+        log.debug("execute(self=%s,context=%s): exc_msg → %s", self, context, exc_msg)
+        log.debug("execute(self=%s,context=%s): request_result → %s", self, context, request_result)
+        log.debug("execute(self=%s,context=%s): feature_view_id → %s", self, context, feature_view_id)
+        log.debug("execute(self=%s,context=%s): endpoint_domain_name → %s", self, context, endpoint_domain_name)
+        log.debug("execute(self=%s,context=%s): entity_id → %s", self, context, entity_id)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response
 
 

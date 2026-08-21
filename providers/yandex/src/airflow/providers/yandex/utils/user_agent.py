@@ -19,18 +19,25 @@ from __future__ import annotations
 import warnings
 
 from airflow.providers.yandex.utils.defaults import conn_type, hook_name
+import logging
+log = logging.getLogger(__name__)
 
 
 def provider_user_agent() -> str | None:
     """Construct User-Agent from Airflow core & provider package versions."""
+    log.debug(">>> Entering provider_user_agent()")
     from airflow import __version__ as airflow_version
     from airflow.providers.common.compat.sdk import conf
     from airflow.providers_manager import ProvidersManager
 
     try:
         manager = ProvidersManager()
+        log.debug("provider_user_agent(): manager → %s", manager)
         provider_name = manager.hooks[conn_type].package_name  # type: ignore[union-attr]
+        log.debug("provider_user_agent(): provider_name → %s", provider_name)
         provider = manager.providers[provider_name]
+        log.debug("provider_user_agent(): provider → %s", provider)
+        log.debug("provider_user_agent(): stacklevel → %s", stacklevel)
         return " ".join(
             (
                 conf.get("yandex", "sdk_user_agent_prefix", fallback=""),
@@ -39,6 +46,7 @@ def provider_user_agent() -> str | None:
             )
         ).strip()
     except KeyError:
+        log.error("Exception in provider_user_agent()", exc_info=True)
         warnings.warn(
             f"Hook '{hook_name}' info is not initialized in airflow.ProviderManager",
             UserWarning,

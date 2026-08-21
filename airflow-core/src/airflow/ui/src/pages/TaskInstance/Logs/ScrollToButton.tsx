@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,8 +30,10 @@ export const ScrollToButton = ({
   readonly direction: "bottom" | "top";
   readonly onClick: () => void;
 }) => {
+logger.debug(`>>> Entering ScrollToButton(direction=${direction},onClick=${onClick})`);
   const { t: translate } = useTranslation("common");
 
+logger.debug(`<<< Exiting ScrollToButton(direction=${direction},onClick=${onClick})`);
   return (
     <IconButton
       _ltr={{ left: "auto", right: 4 }}

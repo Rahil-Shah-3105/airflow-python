@@ -29,6 +29,8 @@ from flask_appbuilder.security.views import (
 from wtforms.validators import DataRequired
 
 from airflow.providers.fab.www.security import permissions
+import logging
+log = logging.getLogger(__name__)
 
 
 class MultiResourceUserMixin:
@@ -60,6 +62,9 @@ class MultiResourceUserMixin:
     @property
     def class_permission_name(self):
         """Returns appropriate permission name depending on request method name."""
+        log.debug(">>> Entering class_permission_name()")
+        log.debug("class_permission_name(): action_name → %s", action_name)
+        log.debug("class_permission_name(self=%s): action_name → %s", self, action_name)
         if request:
             action_name = request.view_args.get("name")
             _, method_name = request.url_rule.endpoint.rsplit(".", 1)
@@ -67,8 +72,12 @@ class MultiResourceUserMixin:
                 return self.class_permission_name_mapping.get(action_name, self._class_permission_name)
             if method_name:
                 return self.class_permission_name_mapping.get(method_name, self._class_permission_name)
+        log.debug("<<< Exiting class_permission_name()")
         return self._class_permission_name
 
+    log.debug(">>> Entering class_permission_name(name=%s)", name)
+    log.debug("<<< Exiting class_permission_name(name=%s)", name)
+    log.debug("class_permission_name(self=%s,name=%s): self._class_permission_name → %s", self, name, self._class_permission_name)
     @class_permission_name.setter
     def class_permission_name(self, name):
         self._class_permission_name = name
@@ -76,10 +85,15 @@ class MultiResourceUserMixin:
     @expose("/show/<pk>", methods=["GET"])
     @has_access
     def show(self, pk):
+        log.debug(">>> Entering show(pk=%s)", pk)
         pk = self._deserialize_pk_if_composite(pk)
         widgets = self._show(pk)
+        log.debug("show(self=%s,pk=%s): widgets → %s", self, pk, widgets)
         widgets["show"].template_args["actions"].pop("userinfoedit", None)
+        log.debug("show(self=%s,pk=%s): title → %s", self, pk, title)
         widgets["show"].template_args["actions"].pop("resetmypassword", None)
+        log.debug("<<< Exiting show(pk=%s)", pk)
+        log.debug("show(self=%s,pk=%s): related_views → %s", self, pk, related_views)
         return self.render_template(
             self.show_template,
             pk=pk,

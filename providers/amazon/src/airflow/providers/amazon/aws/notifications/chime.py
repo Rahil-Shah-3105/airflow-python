@@ -25,6 +25,8 @@ from airflow.providers.common.compat.notifier import BaseNotifier
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ChimeNotifier(BaseNotifier):
@@ -41,17 +43,25 @@ class ChimeNotifier(BaseNotifier):
 
     def __init__(self, *, chime_conn_id: str, message: str = "This is the default chime notifier message"):
         super().__init__()
+        log.debug(">>> Entering __init__(chime_conn_id=%s,message=%s)", chime_conn_id, message)
         self.chime_conn_id = chime_conn_id
+        log.debug("__init__(self=%s,chime_conn_id=%s,message=%s): self.chime_conn_id → %s", self, chime_conn_id, message, self.chime_conn_id)
+        log.debug("<<< Exiting __init__(chime_conn_id=%s,message=%s)", chime_conn_id, message)
         self.message = message
+        log.debug("__init__(self=%s,chime_conn_id=%s,message=%s): self.message → %s", self, chime_conn_id, message, self.message)
 
     @cached_property
     def hook(self):
         """To reduce overhead cache the hook for the notifier."""
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return ChimeWebhookHook(chime_conn_id=self.chime_conn_id)
 
     def notify(self, context: Context) -> None:
         """Send a message to a Chime Chat Room."""
+        log.debug(">>> Entering notify(context=%s)", context)
         self.hook.send_message(message=self.message)
+        log.debug("<<< Exiting notify(context=%s)", context)
 
 
 send_chime_notification = ChimeNotifier

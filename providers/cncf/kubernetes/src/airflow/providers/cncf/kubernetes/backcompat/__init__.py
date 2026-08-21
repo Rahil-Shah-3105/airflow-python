@@ -16,6 +16,8 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_logical_date_key() -> str:
@@ -26,6 +28,7 @@ def get_logical_date_key() -> str:
     do this, but the CLI key name has a very small import footprint (especially
     compared to importing ORM models).
     """
+    log.debug(">>> Entering get_logical_date_key()")
     from airflow.cli import cli_config
 
     if hasattr(cli_config, "ARG_LOGICAL_DATE"):

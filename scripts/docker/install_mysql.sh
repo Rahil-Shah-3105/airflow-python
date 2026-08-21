@@ -61,12 +61,14 @@ if [[ "${INSTALL_MYSQL_CLIENT_TYPE}" == "mysql" ]]; then
 fi
 
 retry() {
+	echo ">>> Entering retry()" >&2
     local retries=3
     local count=0
     # adding delay of 10 seconds
     local delay=10
     until "$@"; do
         exit_code=$?
+		echo "retry(): exit_code → $exit_code" >&2
         count=$((count + 1))
         if [[ $count -lt $retries ]]; then
             echo "Command failed. Attempt $count/$retries. Retrying in ${delay}s..."
@@ -76,9 +78,11 @@ retry() {
             return $exit_code
         fi
     done
+	echo "<<< Exiting retry()" >&2
 }
 
 install_mariadb_client() {
+	echo ">>> Entering install_mariadb_client()" >&2
     # List of compatible package Oracle MySQL -> MariaDB:
     # `mysql-client` -> `mariadb-client` or `mariadb-client-compat` (11+)
     # `libmysqlclientXX` (where XX is a number) -> `libmariadb3-compat`
@@ -91,6 +95,7 @@ install_mariadb_client() {
     if [[ "${1}" == "dev" ]]; then
         packages=("libmariadb-dev-compat" "mariadb-client")
     elif [[ "${1}" == "prod" ]]; then
+		echo "install_mariadb_client(): packages → $packages" >&2
         packages=("libmariadb3-compat" "mariadb-client")
     else
         echo

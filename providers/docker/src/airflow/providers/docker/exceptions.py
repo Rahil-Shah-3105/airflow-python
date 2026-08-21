@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowException, AirflowSkipException
+import logging
+log = logging.getLogger(__name__)
 
 
 class DockerContainerFailedException(AirflowException):
@@ -31,8 +33,11 @@ class DockerContainerFailedException(AirflowException):
 
     def __init__(self, message: str | None = None, logs: list[str | bytes] | None = None) -> None:
         super().__init__(message)
+        log.debug(">>> Entering __init__(message=%s,logs=%s)", message, logs)
         self.logs = logs
+        log.debug("__init__(self=%s,message=%s,logs=%s): self.logs → %s", self, message, logs, self.logs)
 
+        log.debug("<<< Exiting __init__(message=%s,logs=%s)", message, logs)
 
 class DockerContainerFailedSkipException(AirflowSkipException):
     """

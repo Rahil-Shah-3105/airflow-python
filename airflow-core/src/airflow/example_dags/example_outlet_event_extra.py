@@ -27,6 +27,8 @@ import datetime
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Asset, Metadata, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 asset = Asset(uri="s3://output/1.txt", name="test-asset")
 
@@ -40,7 +42,9 @@ with DAG(
 
     @task(outlets=[asset])
     def asset_with_extra_by_yield():
+        autoapi_log.debug(">>> Entering asset_with_extra_by_yield()")
         yield Metadata(asset, {"hi": "bye"})
+        autoapi_log.debug("<<< Exiting asset_with_extra_by_yield()")
 
     asset_with_extra_by_yield()
 
@@ -54,7 +58,9 @@ with DAG(
 
     @task(outlets=[asset])
     def asset_with_extra_by_context(*, outlet_events=None):
+        autoapi_log.debug(">>> Entering asset_with_extra_by_context(outlet_events=%s)", outlet_events)
         outlet_events[asset].extra = {"hi": "bye"}
+        autoapi_log.debug("<<< Exiting asset_with_extra_by_context(outlet_events=%s)", outlet_events)
 
     asset_with_extra_by_context()
 
@@ -67,7 +73,9 @@ with DAG(
 ):
 
     def _asset_with_extra_from_classic_operator_post_execute(context, result):
+        autoapi_log.debug(">>> Entering _asset_with_extra_from_classic_operator_post_execute(context=%s,result=%s)", context, result)
         context["outlet_events"][asset].extra = {"hi": "bye"}
+        autoapi_log.debug("<<< Exiting _asset_with_extra_from_classic_operator_post_execute(context=%s,result=%s)", context, result)
 
     BashOperator(
         task_id="asset_with_extra_from_classic_operator",

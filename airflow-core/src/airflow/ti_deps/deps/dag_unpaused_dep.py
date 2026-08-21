@@ -21,6 +21,8 @@ from sqlalchemy import select
 
 from airflow.ti_deps.deps.base_ti_dep import BaseTIDep
 from airflow.utils.session import provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagUnpausedDep(BaseTIDep):
@@ -32,11 +34,15 @@ class DagUnpausedDep(BaseTIDep):
     @staticmethod
     def _is_dag_paused(dag_id: str, session) -> bool:
         """Check if a dag is paused. Extracted to simplify testing."""
+        autoapi_log.debug(">>> Entering _is_dag_paused(dag_id=%s,session=%s)", dag_id, session)
         from airflow.models.dag import DagModel
 
+        autoapi_log.debug("<<< Exiting _is_dag_paused(dag_id=%s,session=%s)", dag_id, session)
         return session.scalar(select(DagModel.is_paused).where(DagModel.dag_id == dag_id))
 
     @provide_session
     def _get_dep_statuses(self, ti, dep_context, *, session):
+        autoapi_log.debug(">>> Entering _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
         if self._is_dag_paused(ti.dag_id, session):
+            autoapi_log.debug("<<< Exiting _get_dep_statuses(ti=%s,dep_context=%s,session=%s)", ti, dep_context, session)
             yield self._failing_status(reason=f"Task's DAG '{ti.dag_id}' is paused.")

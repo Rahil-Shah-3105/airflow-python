@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -39,10 +40,13 @@ type DeleteDagRunParams = {
 };
 
 export const useDeleteDagRun = ({ dagId, dagRunId, onSuccessConfirm }: DeleteDagRunParams) => {
+logger.debug(`>>> Entering useDeleteDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   const { t: translate } = useTranslation();
   const queryClient = useQueryClient();
+logger.debug(`useDeleteDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm}): queryClient → ${queryClient}`);
 
   const onError = (error: unknown) => {
+	logger.debug(`>>> Entering onError(error=${error})`);
     createErrorToaster(
       error,
       {
@@ -51,9 +55,11 @@ export const useDeleteDagRun = ({ dagId, dagRunId, onSuccessConfirm }: DeleteDag
       },
       translate,
     );
+	logger.debug(`<<< Exiting onError(error=${error})`);
   };
 
   const onSuccess = async () => {
+	logger.debug('>>> Entering onSuccess()');
     const queryKeys = [
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),
       [useDagRunServiceGetDagRunsKey],
@@ -78,8 +84,10 @@ export const useDeleteDagRun = ({ dagId, dagRunId, onSuccessConfirm }: DeleteDag
     });
 
     onSuccessConfirm();
+	logger.debug('<<< Exiting onSuccess()');
   };
 
+logger.debug(`<<< Exiting useDeleteDagRun(dagId=${dagId},dagRunId=${dagRunId},onSuccessConfirm=${onSuccessConfirm})`);
   return useDagRunServiceDeleteDagRun({
     onError,
     onSuccess,

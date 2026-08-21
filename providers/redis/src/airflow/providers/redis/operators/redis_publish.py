@@ -25,6 +25,8 @@ from airflow.providers.redis.hooks.redis import RedisHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class RedisPublishOperator(BaseOperator):
@@ -40,9 +42,14 @@ class RedisPublishOperator(BaseOperator):
 
     def __init__(self, *, channel: str, message: str, redis_conn_id: str = "redis_default", **kwargs) -> None:
         super().__init__(**kwargs)
+        logger.debug(">>> Entering __init__(channel=%s,message=%s,redis_conn_id=%s)", channel, message, redis_conn_id)
         self.redis_conn_id = redis_conn_id
+        logger.debug("__init__(self=%s,channel=%s,message=%s,redis_conn_id=%s): self.redis_conn_id → %s", self, channel, message, redis_conn_id, self.redis_conn_id)
         self.channel = channel
+        logger.debug("__init__(self=%s,channel=%s,message=%s,redis_conn_id=%s): self.channel → %s", self, channel, message, redis_conn_id, self.channel)
         self.message = message
+        logger.debug("__init__(self=%s,channel=%s,message=%s,redis_conn_id=%s): self.message → %s", self, channel, message, redis_conn_id, self.message)
+        logger.debug("<<< Exiting __init__(channel=%s,message=%s,redis_conn_id=%s)", channel, message, redis_conn_id)
 
     def execute(self, context: Context) -> None:
         """
@@ -50,10 +57,13 @@ class RedisPublishOperator(BaseOperator):
 
         :param context: the context object
         """
+        logger.debug(">>> Entering execute(context=%s)", context)
         redis_hook = RedisHook(redis_conn_id=self.redis_conn_id)
+        logger.debug("execute(self=%s,context=%s): redis_hook → %s", self, context, redis_hook)
 
         self.log.info("Sending message %s to Redis on channel %s", self.message, self.channel)
 
         result = redis_hook.get_conn().publish(channel=self.channel, message=self.message)
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         self.log.info("Result of publishing %s", result)

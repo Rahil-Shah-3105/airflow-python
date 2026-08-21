@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.serialization.definitions.mappedoperator import Operator
     from airflow.typing_compat import Self
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SchedulerXComArg:
@@ -58,6 +60,8 @@ class SchedulerXComArg:
         dicts to the correct ``_deserialize`` information, so this function does
         not need to validate whether the incoming data contains correct keys.
         """
+        autoapi_log.debug(">>> Entering _deserialize(data=%s,dag=%s)", data, dag)
+        autoapi_log.debug("<<< Exiting _deserialize(data=%s,dag=%s)", data, dag)
         raise NotImplementedError("This class should not be instantiated directly")
 
     @classmethod
@@ -68,6 +72,7 @@ class SchedulerXComArg:
         Recursively traverse ``arg`` and look for XComArg instances in any
         collection objects, and instances with ``template_fields`` set.
         """
+        autoapi_log.debug(">>> Entering iter_xcom_references(arg=%s)", arg)
         from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
         from airflow.serialization.definitions.mappedoperator import SerializedMappedOperator
 
@@ -82,8 +87,11 @@ class SchedulerXComArg:
         elif isinstance(arg, (SerializedMappedOperator, SerializedBaseOperator)):
             for attr in arg.template_fields:
                 yield from cls.iter_xcom_references(getattr(arg, attr))
+                autoapi_log.debug("<<< Exiting iter_xcom_references(arg=%s)", arg)
 
     def iter_references(self) -> Iterator[tuple[Operator, str]]:
+        autoapi_log.debug(">>> Entering iter_references()")
+        autoapi_log.debug("<<< Exiting iter_references()")
         raise NotImplementedError("This class should not be instantiated directly")
 
 
@@ -147,21 +155,27 @@ class SchedulerZipXComArg(SchedulerXComArg):
 
 @singledispatch
 def get_task_map_length(xcom_arg: SchedulerXComArg, run_id: str, *, session: Session) -> int | None:
+    autoapi_log.debug(">>> Entering get_task_map_length(xcom_arg=%s,run_id=%s,session=%s)", xcom_arg, run_id, session)
     # The base implementation -- specific XComArg subclasses have specialised implementations
+    autoapi_log.debug("<<< Exiting get_task_map_length(xcom_arg=%s,run_id=%s,session=%s)", xcom_arg, run_id, session)
     raise NotImplementedError(f"get_task_map_length not implemented for {type(xcom_arg)}")
 
 
 @get_task_map_length.register
 def _(xcom_arg: SchedulerPlainXComArg, run_id: str, *, session: Session) -> int | None:
+    autoapi_log.debug(">>> Entering _(xcom_arg=%s,run_id=%s,session=%s)", xcom_arg, run_id, session)
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskmap import TaskMap
     from airflow.models.xcom import XComModel
     from airflow.serialization.definitions.mappedoperator import is_mapped
 
     dag_id = xcom_arg.operator.dag_id
+    autoapi_log.debug("_(xcom_arg=%s,run_id=%s,session=%s): dag_id → %s", xcom_arg, run_id, session, dag_id)
+    autoapi_log.debug("_(xcom_arg=%s,run_id=%s,session=%s): task_id → %s", xcom_arg, run_id, session, task_id)
     task_id = xcom_arg.operator.task_id
 
     if is_mapped(xcom_arg.operator):
+        autoapi_log.debug("_(xcom_arg=%s,run_id=%s,session=%s): unfinished_ti_exists → %s", xcom_arg, run_id, session, unfinished_ti_exists)
         unfinished_ti_exists = exists_query(
             TaskInstance.dag_id == dag_id,
             TaskInstance.run_id == run_id,
@@ -176,6 +190,7 @@ def _(xcom_arg: SchedulerPlainXComArg, run_id: str, *, session: Session) -> int 
             session=session,
         )
         if unfinished_ti_exists:
+            autoapi_log.debug("_(xcom_arg=%s,run_id=%s,session=%s): query → %s", xcom_arg, run_id, session)
             return None  # Not all of the expanded tis are done yet.
         query = select(func.count(XComModel.map_index)).where(
             XComModel.dag_id == dag_id,
@@ -221,7 +236,10 @@ def _(xcom_arg: SchedulerConcatXComArg, run_id: str, *, session: Session) -> int
 
 def deserialize_xcom_arg(data: dict[str, Any], dag: SerializedDAG):
     """DAG serialization interface."""
+    autoapi_log.debug(">>> Entering deserialize_xcom_arg(data=%s,dag=%s)", data, dag)
+    autoapi_log.debug("deserialize_xcom_arg(data=%s,dag=%s): klass → %s", data, dag, klass)
     klass = _XCOM_ARG_TYPES[data.get("type", "")]
+    autoapi_log.debug("<<< Exiting deserialize_xcom_arg(data=%s,dag=%s)", data, dag)
     return klass._deserialize(data, dag)
 
 

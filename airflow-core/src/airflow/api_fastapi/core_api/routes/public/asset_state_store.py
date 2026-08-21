@@ -37,6 +37,8 @@ from airflow.api_fastapi.core_api.security import requires_access_asset
 from airflow.models.asset import AssetModel
 from airflow.models.asset_state_store import AssetStateStoreModel
 from airflow.state.metastore import _get_db_backend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 asset_state_store_router = AirflowRouter(
     tags=["Asset State Store"],
@@ -45,12 +47,19 @@ asset_state_store_router = AirflowRouter(
 
 
 def _get_asset_or_404(asset_id: int, session: SessionDep) -> int:
+    autoapi_log.debug(">>> Entering _get_asset_or_404(asset_id=%s,session=%s)", asset_id, session)
+    import time; __log_start = time.time()
     exists = session.scalar(select(AssetModel.id).where(AssetModel.id == asset_id))
+    autoapi_log.debug("_get_asset_or_404(asset_id=%s,session=%s): exists → %s", asset_id, session, exists)
+    autoapi_log.info("_get_asset_or_404(asset_id,session)=%s,%s: find operation took %s ms", asset_id, session, int((time.time() - __log_start) * 1000))
     if exists is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Asset with id {asset_id!r} not found",
         )
+        autoapi_log.debug("_get_asset_or_404(asset_id=%s,session=%s): status_code → %s", asset_id, session, status_code)
+        autoapi_log.debug("_get_asset_or_404(asset_id=%s,session=%s): detail → %s", asset_id, session, detail)
+    autoapi_log.debug("<<< Exiting _get_asset_or_404(asset_id=%s,session=%s)", asset_id, session)
     return asset_id
 
 

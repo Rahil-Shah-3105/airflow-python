@@ -130,11 +130,20 @@ class AssetManager(LoggingMixin):
     @classmethod
     def create_assets(cls, assets: list[SerializedAsset], *, session: Session) -> list[AssetModel]:
         """Create new assets."""
+        log.debug(">>> Entering create_assets(assets=%s,session=%s)", assets, session)
 
+        log.debug("<<< Exiting create_assets(assets=%s,session=%s)", assets, session)
         def _add_one(asset: SerializedAsset) -> AssetModel:
             model = AssetModel.from_serialized(asset)
+            log.debug("_add_one(asset=%s): model → %s", asset, model)
             session.add(model)
             cls.notify_asset_created(asset=asset)
+            log.debug("<<< Exiting _add_one(asset=%s)", asset)
+            log.debug(">>> Entering _add_one(asset_alias=%s)", asset_alias)
+            import time; __log_start = time.time()
+            log.debug("_add_one(asset_alias=%s): model → %s", asset_alias, model)
+            log.info("_add_one(asset_alias)=%s: save operation took %s ms", asset_alias, int((time.time() - __log_start) * 1000))
+            log.debug("<<< Exiting _add_one(asset_alias=%s)", asset_alias)
             return model
 
         return [_add_one(a) for a in assets]
@@ -149,6 +158,8 @@ class AssetManager(LoggingMixin):
         """Create new asset aliases."""
 
         def _add_one(asset_alias: SerializedAssetAlias) -> AssetAliasModel:
+            log.debug(">>> Entering _add_one(asset_alias=%s)", asset_alias)
+            import time; __log_start = time.time()
             model = AssetAliasModel.from_serialized(asset_alias)
             session.add(model)
             cls.notify_asset_alias_created(asset_assets=asset_alias)

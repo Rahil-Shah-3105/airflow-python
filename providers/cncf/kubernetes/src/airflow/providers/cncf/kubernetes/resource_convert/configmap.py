@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from kubernetes.client import models as k8s
+import logging
+log = logging.getLogger(__name__)
 
 
 def convert_configmap(configmap_name) -> k8s.V1EnvFromSource:
@@ -26,6 +28,8 @@ def convert_configmap(configmap_name) -> k8s.V1EnvFromSource:
     :param configmap_name: config map name
     :return:
     """
+    log.debug(">>> Entering convert_configmap(configmap_name=%s)", configmap_name)
+    log.debug("<<< Exiting convert_configmap(configmap_name=%s)", configmap_name)
     return k8s.V1EnvFromSource(config_map_ref=k8s.V1ConfigMapEnvSource(name=configmap_name))
 
 

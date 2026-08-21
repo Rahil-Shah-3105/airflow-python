@@ -37,10 +37,14 @@ from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.ssh.hooks.ssh import SSHHook
 from airflow.providers.teradata.hooks.bteq import BteqHook
 from airflow.providers.teradata.hooks.teradata import TeradataHook
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def contains_template(parameter_value):
+    logger.debug(">>> Entering contains_template(parameter_value=%s)", parameter_value)
     # Check if the parameter contains Jinja templating syntax
+    logger.debug("<<< Exiting contains_template(parameter_value=%s)", parameter_value)
     return "{{" in parameter_value and "}}" in parameter_value
 
 
@@ -110,12 +114,20 @@ class BteqOperator(BaseOperator):
 
     def execute(self, context: Context) -> int | None:
         """Execute BTEQ code using the BteqHook."""
+        logger.debug(">>> Entering execute(context=%s)", context)
         if not self.sql and not self.file_path:
             raise ValueError(Constants.BTEQ_MISSED_PARAMS)
         self._hook = BteqHook(teradata_conn_id=self.teradata_conn_id, ssh_conn_id=self.ssh_conn_id)
+        logger.debug("execute(context=%s): self._hook → %s", context, self._hook)
         self._ssh_hook = SSHHook(ssh_conn_id=self.ssh_conn_id) if self.ssh_conn_id else None
+        logger.debug("execute(context=%s): self._ssh_hook → %s", context, self._ssh_hook)
 
         # Validate and set BTEQ session and script encoding
+        logger.debug("execute(context=%s): self.bteq_script_encoding → %s", context, self.bteq_script_encoding)
+        logger.debug("execute(context=%s): self.bteq_session_encoding → %s", context, self.bteq_session_encoding)
+        logger.debug("execute(self=%s,context=%s): self.bteq_session_encoding → %s", self, context, self.bteq_session_encoding)
+        logger.debug("execute(context=%s): self.temp_file_read_encoding → %s", context, self.temp_file_read_encoding)
+        logger.debug("execute(self=%s,context=%s): self.temp_file_read_encoding → %s", self, context, self.temp_file_read_encoding)
         if not self.bteq_session_encoding or self.bteq_session_encoding == "ASCII":
             self.bteq_session_encoding = ""
             if self.bteq_script_encoding == "UTF8":
@@ -123,6 +135,7 @@ class BteqOperator(BaseOperator):
             elif self.bteq_script_encoding == "UTF16":
                 self.temp_file_read_encoding = "UTF-16"
             self.bteq_script_encoding = ""
+            logger.debug("execute(self=%s,context=%s): self.bteq_script_encoding → %s", self, context, self.bteq_script_encoding)
         elif self.bteq_session_encoding == "UTF8" and (
             not self.bteq_script_encoding or self.bteq_script_encoding == "ASCII"
         ):
@@ -138,6 +151,8 @@ class BteqOperator(BaseOperator):
 
         # Handling execution on local:
         if not self._ssh_hook:
+            logger.debug("execute(self=%s,context=%s): sql → %s", self, context, sql)
+            logger.debug("execute(self=%s,context=%s): bteq_script → %s", self, context, bteq_script)
             if self.sql:
                 bteq_script = prepare_bteq_script_for_local_execution(
                     sql=self.sql,
@@ -158,9 +173,12 @@ class BteqOperator(BaseOperator):
                 try:
                     is_valid_encoding(self.file_path, self.temp_file_read_encoding or "UTF-8")
                 except UnicodeDecodeError as e:
+                    logger.error("Exception in execute(context=%s): %s", context, str(e), exc_info=True)
                     errmsg = Constants.BTEQ_INVALID_CHARSET % (self.file_path, "UTF-8")
+                    logger.debug("execute(self=%s,context=%s): errmsg → %s", self, context, errmsg)
                     if self.bteq_script_encoding:
                         errmsg = Constants.BTEQ_INVALID_CHARSET % (self.file_path, self.bteq_script_encoding)
+                    logger.debug("execute(self=%s,context=%s): file_path → %s", self, context, file_path)
                     raise ValueError(errmsg) from e
                 return self._handle_local_bteq_file(
                     file_path=self.file_path,
@@ -169,6 +187,7 @@ class BteqOperator(BaseOperator):
         # Execution on Remote machine
         elif self._ssh_hook:
             # When sql statement is provided as input through sql parameter, Preparing the bteq script
+            logger.debug("execute(self=%s,context=%s): conn → %s", self, context, conn)
             if self.sql:
                 bteq_script = prepare_bteq_script_for_remote_execution(
                     conn=self._hook.get_conn(),
@@ -188,6 +207,7 @@ class BteqOperator(BaseOperator):
                 with self._ssh_hook.get_conn() as ssh_client:
                     # When .sql or .bteq remote file path is provided as input through file_path parameter, executing on remote machine
                     if self.file_path and is_valid_remote_bteq_script_file(ssh_client, self.file_path):
+                        logger.debug("execute(self=%s,context=%s): ssh_client → %s", self, context, ssh_client)
                         return self._handle_remote_bteq_file(
                             ssh_client=self._ssh_hook.get_conn(),
                             file_path=self.file_path,
@@ -196,6 +216,7 @@ class BteqOperator(BaseOperator):
                     raise ValueError(Constants.BTEQ_REMOTE_FILE_PATH_INVALID % self.file_path)
             else:
                 raise ValueError(Constants.BTEQ_MISSED_PARAMS)
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return None
 
     def _handle_remote_bteq_file(
@@ -263,7 +284,9 @@ class BteqOperator(BaseOperator):
 
     def on_kill(self) -> None:
         """Handle task termination by invoking the on_kill method of BteqHook."""
+        logger.debug(">>> Entering on_kill()")
         if self._hook:
             self._hook.on_kill()
         else:
+            logger.debug("<<< Exiting on_kill()")
             self.log.warning("BteqHook was not initialized. Nothing to terminate.")

@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class StsHook(AwsBaseHook):
@@ -34,6 +36,8 @@ class StsHook(AwsBaseHook):
 
     def __init__(self, *args, **kwargs):
         super().__init__(client_type="sts", *args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def get_account_number(self) -> str:
         """
@@ -42,7 +46,9 @@ class StsHook(AwsBaseHook):
         .. seealso::
             - :external+boto3:py:meth:`STS.Client.get_caller_identity`
         """
+        log.debug(">>> Entering get_account_number()")
         try:
+            log.debug("<<< Exiting get_account_number()")
             return self.get_conn().get_caller_identity()["Account"]
         except Exception as general_error:
             self.log.error("Failed to get the AWS Account Number, error: %s", general_error)

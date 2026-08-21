@@ -44,14 +44,19 @@ type TogglePauseContext = {
 };
 
 export const useTogglePause = ({ dagId }: { dagId: string }) => {
+logger.debug(`>>> Entering useTogglePause(dagId=${dagId})`);
   const queryClient = useQueryClient();
   const { t: translate } = useTranslation("common");
+logger.debug(`useTogglePause(dagId=${dagId}): queryClient → ${queryClient}`);
 
   const dagKey = UseDagServiceGetDagKeyFn({ dagId }, [{ dagId }]);
+logger.debug(`useTogglePause(dagId=${dagId}): dagKey → ${dagKey}`);
   const dagDetailsKey = UseDagServiceGetDagDetailsKeyFn({ dagId }, [{ dagId }]);
+logger.debug(`useTogglePause(dagId=${dagId}): dagDetailsKey → ${dagDetailsKey}`);
   const dagsListPrefix: QueryKey = [useDagServiceGetDagsUiKey];
 
   const onMutate = async ({ requestBody }: TogglePauseVariables): Promise<TogglePauseContext> => {
+	logger.debug(`>>> Entering onMutate(requestBody=${requestBody})`);
     const nextIsPaused = requestBody.is_paused;
 
     // Cancel in-flight refetches so they cannot overwrite the optimistic update.
@@ -62,11 +67,13 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
     ]);
 
     const previousDag = queryClient.getQueryData<DAGResponse>(dagKey);
+	logger.debug(`onMutate(requestBody=${requestBody}): previousDag → ${previousDag}`);
     const previousDagDetails = queryClient.getQueryData<DAGDetailsResponse>(dagDetailsKey);
     const previousDagsLists = queryClient.getQueriesData<DAGWithLatestDagRunsCollectionResponse>({
       queryKey: dagsListPrefix,
     });
 
+	logger.debug(`onMutate(requestBody=${requestBody}): previousDagDetails → ${previousDagDetails}`);
     // Optimistically reflect the new is_paused value so the Switch flips
     // immediately on click rather than waiting for the server round-trip.
     if (previousDag !== undefined) {
@@ -91,6 +98,7 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
             },
     );
 
+	logger.debug(`<<< Exiting onMutate(requestBody=${requestBody})`);
     return { previousDag, previousDagDetails, previousDagsLists };
   };
 
@@ -99,6 +107,7 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
     _variables: TogglePauseVariables,
     context: TogglePauseContext | undefined,
   ) => {
+	logger.debug(`>>> Entering onError(error=${error},_variables=${_variables},context=${context})`);
     // Roll back the optimistic update if the server rejected the change.
     if (context !== undefined) {
       if (context.previousDag !== undefined) {
@@ -113,9 +122,11 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
     }
 
     createErrorToaster(error, { titleKey: "common:error.title" }, translate);
+	logger.debug(`<<< Exiting onError(error=${error},_variables=${_variables},context=${context})`);
   };
 
   const onSettled = async () => {
+	logger.debug('>>> Entering onSettled()');
     // Invalidate after the mutation settles (success or error) so filtered list
     // queries (e.g. paused=true/false) refetch and may move the dag in or out
     // of the visible page.
@@ -128,8 +139,10 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
     ];
 
     await Promise.all(queryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
+	logger.debug('<<< Exiting onSettled()');
   };
 
+logger.debug(`<<< Exiting useTogglePause(dagId=${dagId})`);
   return useDagServicePatchDag({
     onError,
     onMutate,

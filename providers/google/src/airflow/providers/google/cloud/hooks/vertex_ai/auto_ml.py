@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.aiplatform_v1.services.pipeline_service.pagers import ListTrainingPipelinesPager
     from google.cloud.aiplatform_v1.types import TrainingPipeline
+    log = structlog.get_logger(__name__)
 
 
 class AutoMLHook(GoogleBaseHook, OperationHelper):
@@ -193,17 +194,23 @@ class AutoMLHook(GoogleBaseHook, OperationHelper):
     @staticmethod
     def extract_model_id(obj: dict) -> str:
         """Return unique id of the Model."""
+        log.debug(">>> Entering extract_model_id(obj=%s)", obj)
+        log.debug("<<< Exiting extract_model_id(obj=%s)", obj)
         return obj["name"].rpartition("/")[-1]
 
     @staticmethod
     def extract_training_id(resource_name: str) -> str:
         """Return unique id of the Training pipeline."""
+        log.debug(">>> Entering extract_training_id(resource_name=%s)", resource_name)
+        log.debug("<<< Exiting extract_training_id(resource_name=%s)", resource_name)
         return resource_name.rpartition("/")[-1]
 
     def cancel_auto_ml_job(self) -> None:
         """Cancel Auto ML Job for training pipeline."""
+        log.debug(">>> Entering cancel_auto_ml_job()")
         if self._job:
             self._job.cancel()
+            log.debug("<<< Exiting cancel_auto_ml_job()")
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_auto_ml_tabular_training_job(

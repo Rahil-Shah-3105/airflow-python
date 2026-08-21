@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_field_from_extras(extras: dict[str, Any], field_name: str, default: Any = None) -> Any:
@@ -28,7 +30,9 @@ def get_field_from_extras(extras: dict[str, Any], field_name: str, default: Any 
     :param default: Default value if field not found
     :return: Field value or default if not found
     """
+    log.debug(">>> Entering get_field_from_extras(extras=%s,field_name=%s,default=%s)", extras, field_name, default)
     backcompat_prefix = "extra__yandexcloud__"
+    log.debug("get_field_from_extras(extras=%s,field_name=%s,default=%s): backcompat_prefix → %s", extras, field_name, default, backcompat_prefix)
     if field_name.startswith("extra__"):
         raise ValueError(
             f"Got prefixed name {field_name}; please remove the '{backcompat_prefix}' prefix "
@@ -37,6 +41,7 @@ def get_field_from_extras(extras: dict[str, Any], field_name: str, default: Any 
     if field_name in extras:
         return extras[field_name]
     prefixed_name = f"{backcompat_prefix}{field_name}"
+    log.debug("get_field_from_extras(extras=%s,field_name=%s,default=%s): prefixed_name → %s", extras, field_name, default, prefixed_name)
     if prefixed_name in extras:
         return extras[prefixed_name]
     return default

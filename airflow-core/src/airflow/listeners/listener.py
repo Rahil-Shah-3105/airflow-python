@@ -23,6 +23,8 @@ from airflow._shared.listeners.listener import ListenerManager
 from airflow._shared.listeners.spec import lifecycle, taskinstance
 from airflow.listeners.spec import asset, dagrun, importerrors
 from airflow.plugins_manager import integrate_listener_plugins
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cache
@@ -37,6 +39,8 @@ def get_listener_manager() -> ListenerManager:
     - asset: on_asset_created, on_asset_changed, etc.
     - importerrors: on_new_dag_import_error, on_existing_dag_import_error
     """
+    autoapi_log.debug(">>> Entering get_listener_manager()")
+    autoapi_log.debug("get_listener_manager(): _listener_manager → %s", _listener_manager)
     _listener_manager = ListenerManager()
 
     _listener_manager.add_hookspecs(lifecycle)
@@ -46,6 +50,7 @@ def get_listener_manager() -> ListenerManager:
     _listener_manager.add_hookspecs(importerrors)
 
     integrate_listener_plugins(_listener_manager)
+    autoapi_log.debug("<<< Exiting get_listener_manager()")
     return _listener_manager
 
 

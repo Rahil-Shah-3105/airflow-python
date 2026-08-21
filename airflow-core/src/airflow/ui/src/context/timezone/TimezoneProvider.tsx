@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { useLocalStorage } from "usehooks-ts";
 
 import { TIMEZONE_KEY } from "src/constants/localStorage";
@@ -24,11 +25,14 @@ import { TIMEZONE_KEY } from "src/constants/localStorage";
 import { TimezoneContext, type TimezoneContextType } from "./Context";
 
 export const TimezoneProvider = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering TimezoneProvider(children=${children})`);
   const systemTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+logger.debug(`TimezoneProvider(children=${children}): systemTimezone → ${systemTimezone}`);
   const [selectedTimezone, setSelectedTimezone] = useLocalStorage(TIMEZONE_KEY, systemTimezone);
 
   const value: TimezoneContextType = { selectedTimezone, setSelectedTimezone };
 
+logger.debug(`<<< Exiting TimezoneProvider(children=${children})`);
   return <TimezoneContext.Provider value={value}>{children}</TimezoneContext.Provider>;
 };

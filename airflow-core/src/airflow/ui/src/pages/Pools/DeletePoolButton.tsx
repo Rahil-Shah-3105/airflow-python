@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiTrash2 } from "react-icons/fi";
 
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { useDeletePool } from "src/queries/useDeletePool";
 
@@ -29,12 +30,14 @@ type Props = {
 };
 
 const DeletePoolButton = ({ poolName }: Props) => {
+logger.debug(`>>> Entering DeletePoolButton(poolName=${poolName})`);
   const { t: translate } = useTranslation("admin");
   const { onClose, onOpen, open } = useDisclosure();
   const { isPending, mutate } = useDeletePool({
     onSuccessConfirm: onClose,
   });
 
+logger.debug(`<<< Exiting DeletePoolButton(poolName=${poolName})`);
   return (
     <>
       <IconButton colorPalette="danger" label={translate("pools.delete.title")} onClick={onOpen}>

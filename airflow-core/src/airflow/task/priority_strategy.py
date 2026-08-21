@@ -28,6 +28,8 @@ from airflow.task.weight_rule import WeightRule
 
 if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PriorityWeightStrategy(ABC):
@@ -49,9 +51,13 @@ class PriorityWeightStrategy(ABC):
 
     def __eq__(self, other: object) -> bool:
         """Equality comparison."""
+        autoapi_log.debug(">>> Entering __eq__(other=%s)", other)
+        autoapi_log.debug("<<< Exiting __eq__(other=%s)", other)
         return isinstance(other, type(self))
 
     def __hash__(self) -> int:
+        autoapi_log.debug(">>> Entering __hash__()")
+        autoapi_log.debug("<<< Exiting __hash__()")
         return hash(None)
 
 
@@ -61,6 +67,10 @@ class _AbsolutePriorityWeightStrategy(PriorityWeightStrategy):
     def get_weight(self, ti: TaskInstance) -> int:
         if TYPE_CHECKING:
             assert ti.task
+        autoapi_log.debug(">>> Entering get_weight(ti=%s)", ti)
+        autoapi_log.debug("get_weight(ti=%s): dag → %s", ti, dag)
+        autoapi_log.debug("get_weight(self=%s,ti=%s): dag → %s", self, ti, dag)
+        autoapi_log.debug("<<< Exiting get_weight(ti=%s)", ti)
         return ti.task.priority_weight
 
 
@@ -95,8 +105,10 @@ class _UpstreamPriorityWeightStrategy(PriorityWeightStrategy):
 
 @cache
 def get_airflow_priority_weight_strategies() -> dict[str, type[PriorityWeightStrategy]]:
+    autoapi_log.debug(">>> Entering get_airflow_priority_weight_strategies()")
     from airflow._shared.module_loading import qualname
 
+    autoapi_log.debug("<<< Exiting get_airflow_priority_weight_strategies()")
     return {
         qualname(_AbsolutePriorityWeightStrategy): _AbsolutePriorityWeightStrategy,
         qualname(_DownstreamPriorityWeightStrategy): _DownstreamPriorityWeightStrategy,
@@ -109,11 +121,13 @@ def get_airflow_priority_weight_strategies() -> dict[str, type[PriorityWeightStr
 
 @cache
 def get_weight_rule_from_priority_weight_strategy(strategy: type[PriorityWeightStrategy]) -> WeightRule:
+    autoapi_log.debug(">>> Entering get_weight_rule_from_priority_weight_strategy(strategy=%s)", strategy)
     return {
         _AbsolutePriorityWeightStrategy: WeightRule.ABSOLUTE,
         _DownstreamPriorityWeightStrategy: WeightRule.DOWNSTREAM,
         _UpstreamPriorityWeightStrategy: WeightRule.UPSTREAM,
     }[strategy]
+    autoapi_log.debug("<<< Exiting get_weight_rule_from_priority_weight_strategy(strategy=%s)", strategy)
 
 
 def validate_and_load_priority_weight_strategy(

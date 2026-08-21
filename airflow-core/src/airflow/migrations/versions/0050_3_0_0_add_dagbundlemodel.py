@@ -31,6 +31,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "e229247a6cb1"
 down_revision = "eed27faa34e3"
@@ -40,6 +42,7 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
     op.create_table(
         "dag_bundle",
         sa.Column("name", sa.String(length=250), nullable=False),
@@ -49,6 +52,7 @@ def upgrade():
         sa.PrimaryKeyConstraint("name", name=op.f("dag_bundle_pkey")),
     )
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.add_column(sa.Column("bundle_name", sa.String(length=250), nullable=True))
         batch_op.add_column(sa.Column("bundle_version", sa.String(length=200), nullable=True))
         batch_op.create_foreign_key(
@@ -63,10 +67,13 @@ def upgrade():
     with op.batch_alter_table("dag_version", schema=None) as batch_op:
         batch_op.add_column(sa.Column("bundle_name", StringID()))
         batch_op.add_column(sa.Column("bundle_version", StringID()))
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint(batch_op.f("dag_bundle_name_fkey"), type_="foreignkey")
         batch_op.drop_column("bundle_version")
         batch_op.drop_column("bundle_name")
@@ -80,4 +87,5 @@ def downgrade():
         batch_op.drop_column("bundle_version")
         batch_op.drop_column("bundle_name")
 
+    autoapi_log.debug("<<< Exiting downgrade()")
     op.drop_table("dag_bundle")

@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 client_type: TypeAlias = k8s.CoreV1Api | async_k8s.CoreV1Api
 
@@ -53,7 +55,9 @@ class KubernetesPodOperatorCallback:
 
         :param client: the created `kubernetes.client.CoreV1Api` client.
         """
+        log.debug(">>> Entering on_sync_client_creation(client=%s,operator=%s)", client, operator)
         pass
+        log.debug("<<< Exiting on_sync_client_creation(client=%s,operator=%s)", client, operator)
 
     @staticmethod
     def on_pod_manifest_created(

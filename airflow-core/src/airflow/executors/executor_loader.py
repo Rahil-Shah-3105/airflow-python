@@ -70,6 +70,7 @@ class ExecutorLoader:
         :param validate_teams: Whether to validate that team names exist in database
         :return: List of executor names from Airflow configuration
         """
+        log.debug(">>> Entering _get_executor_names(validate_teams=%s)", validate_teams)
         if _executor_names:
             return _executor_names
 
@@ -80,9 +81,11 @@ class ExecutorLoader:
         executor_names: list[ExecutorName] = []
         for team_name, executor_names_config in all_executor_names:
             executor_names_per_team = []
+            log.debug("_get_executor_names(cls=%s,validate_teams=%s): executor_names_per_team → %s", cls, validate_teams, executor_names_per_team)
             for executor_name_str in executor_names_config:
                 if len(split_name := executor_name_str.split(":")) == 1:
                     name = split_name[0]
+                    log.debug("_get_executor_names(cls=%s,validate_teams=%s): name → %s", cls, validate_teams, name)
                     # Check if this is a core airflow executor name. Use CORE_EXECUTOR_NAMES
                     # (immutable set) rather than cls.executors (mutable dict that may contain
                     # aliases added by init_executors at runtime).
@@ -98,7 +101,9 @@ class ExecutorLoader:
                 # An alias was provided with the module path or core executor name
                 elif len(split_name) == 2:
                     alias = split_name[0]
+                    log.debug("_get_executor_names(cls=%s,validate_teams=%s): alias → %s", cls, validate_teams, alias)
                     module_or_name = split_name[1]
+                    log.debug("_get_executor_names(cls=%s,validate_teams=%s): module_or_name → %s", cls, validate_teams, module_or_name)
                     if not module_or_name:
                         raise AirflowConfigException(
                             "Incorrectly formatted executor configuration. Second portion of an executor "
@@ -131,6 +136,8 @@ class ExecutorLoader:
             # As of now, we do not allow duplicate executors (within teams).
             # Add all module paths to a set, since the actual code is what is unique
             unique_modules = set([exec_name.module_path for exec_name in executor_names_per_team])
+            log.debug("_get_executor_names(cls=%s,validate_teams=%s): unique_modules → %s", cls, validate_teams, unique_modules)
+            log.debug("_get_executor_names(cls=%s,validate_teams=%s): msg → %s", cls, validate_teams, msg)
             if len(unique_modules) < len(executor_names_per_team):
                 msg = (
                     "At least one executor was configured twice. Duplicate executors are not yet supported.\n"
@@ -155,6 +162,7 @@ class ExecutorLoader:
             # Cache the executor names, so the logic of this method only runs once
             _executor_names.append(executor_name)
 
+        log.debug("<<< Exiting _get_executor_names(validate_teams=%s)", validate_teams)
         return executor_names
 
     @classmethod
@@ -165,16 +173,22 @@ class ExecutorLoader:
         :param team_names: Set of team names to validate
         :raises AirflowConfigException: If any team names don't exist in the database
         """
+        log.debug(">>> Entering _validate_teams_exist_in_database(team_names=%s)", team_names)
         if not team_names:
+            log.debug("<<< Exiting _validate_teams_exist_in_database(team_names=%s)", team_names)
             return
 
         existing_teams = Team.get_all_team_names()
+        log.debug("_validate_teams_exist_in_database(cls=%s,team_names=%s): existing_teams → %s", cls, team_names, existing_teams)
 
         missing_teams = team_names - existing_teams
+        log.debug("_validate_teams_exist_in_database(cls=%s,team_names=%s): missing_teams → %s", cls, team_names, missing_teams)
 
         if missing_teams:
             missing_teams_list = sorted(missing_teams)
+            log.debug("_validate_teams_exist_in_database(cls=%s,team_names=%s): missing_teams_list → %s", cls, team_names, missing_teams_list)
             missing_teams_str = ", ".join(missing_teams_list)
+            log.debug("_validate_teams_exist_in_database(cls=%s,team_names=%s): missing_teams_str → %s", cls, team_names, missing_teams_str)
 
             raise AirflowConfigException(
                 f"One or more teams specified in executor configuration do not exist in database: {missing_teams_str}. "
@@ -191,9 +205,12 @@ class ExecutorLoader:
 
         :param validate_teams: Whether to validate that team names exist in database
         """
+        log.debug(">>> Entering _get_team_executor_configs(validate_teams=%s)", validate_teams)
         from airflow.configuration import conf
 
         executor_config = conf.get_mandatory_value("core", "executor")
+        log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): executor_config → %s", cls, validate_teams, executor_config)
+        log.debug("_get_team_executor_configs(validate_teams=%s): executor_config → %s", validate_teams, executor_config)
         if not executor_config:
             raise AirflowConfigException(
                 "The 'executor' key in the 'core' section of the configuration is mandatory and cannot be empty"
@@ -213,7 +230,10 @@ class ExecutorLoader:
             # sign or no equal sign at all), which means it is a global executor config.
             if "=" not in team_executor_config or team_executor_config.startswith("="):
                 team_name = None
+                log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): team_name → %s", cls, validate_teams, team_name)
                 executor_names = team_executor_config.strip("=")
+                log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): executor_names → %s", cls, validate_teams, executor_names)
+                log.debug("_get_team_executor_configs(validate_teams=%s): executor_names → %s", validate_teams, executor_names)
             else:
                 if conf.getboolean("core", "multi_team", fallback=False):
                     team_name, executor_names = team_executor_config.split("=")
@@ -238,6 +258,8 @@ class ExecutorLoader:
 
         # Validate that at least one global executor exists
         has_global_executor = any(team_name is None for team_name, _ in configs)
+        log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): has_global_executor → %s", cls, validate_teams, has_global_executor)
+        log.debug("_get_team_executor_configs(validate_teams=%s): has_global_executor → %s", validate_teams, has_global_executor)
         if not has_global_executor:
             raise AirflowConfigException(
                 "At least one global executor must be configured. Current configuration only contains "
@@ -247,6 +269,7 @@ class ExecutorLoader:
 
         # Validate that global executors come before team executors
         seen_team_executor = False
+        log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): seen_team_executor → %s", cls, validate_teams, seen_team_executor)
         for team_name, _ in configs:
             if team_name is not None:
                 seen_team_executor = True
@@ -262,9 +285,11 @@ class ExecutorLoader:
 
         # Validate that all team names exist in the database (excluding None for global configs)
         team_names_to_validate = {team_name for team_name in seen_teams if team_name is not None}
+        log.debug("_get_team_executor_configs(cls=%s,validate_teams=%s): team_names_to_validate → %s", cls, validate_teams, team_names_to_validate)
         if team_names_to_validate and validate_teams:
             cls._validate_teams_exist_in_database(team_names_to_validate)
 
+        log.debug("<<< Exiting _get_team_executor_configs(validate_teams=%s)", validate_teams)
         return configs
 
     @classmethod
@@ -275,6 +300,8 @@ class ExecutorLoader:
         :param validate_teams: Whether to validate that team names exist in database
         :return: List of executor names from Airflow configuration
         """
+        log.debug(">>> Entering get_executor_names(validate_teams=%s)", validate_teams)
+        log.debug("<<< Exiting get_executor_names(validate_teams=%s)", validate_teams)
         return cls._get_executor_names(validate_teams=validate_teams)
 
     @classmethod
@@ -284,22 +311,34 @@ class ExecutorLoader:
 
         :return: executor name from Airflow configuration
         """
+        log.debug(">>> Entering get_default_executor_name(team_name=%s)", team_name)
         cls._get_executor_names()
         # The default executor is the first configured executor in the list
+        log.debug("<<< Exiting get_default_executor_name(team_name=%s)", team_name)
         return _team_name_to_executors[team_name][0]
 
     @classmethod
     def get_default_executor(cls) -> BaseExecutor:
         """Create a new instance of the configured executor if none exists and returns it."""
+        log.debug(">>> Entering get_default_executor()")
         default_executor = cls.load_executor(cls.get_default_executor_name())
+        log.debug("get_default_executor(cls=%s): default_executor → %s", cls, default_executor)
+        log.debug("get_default_executor(): default_executor → %s", default_executor)
 
+        log.debug("<<< Exiting get_default_executor()")
         return default_executor
 
     @classmethod
     def init_executors(cls) -> list[BaseExecutor]:
         """Create a new instance of all configured executors if not cached already."""
+        log.debug(">>> Entering init_executors()")
+        log.debug("init_executors(): loaded_executor → %s", loaded_executor)
+        log.debug("init_executors(cls=%s): loaded_executor → %s", cls, loaded_executor)
         executor_names = cls._get_executor_names()
+        log.debug("init_executors(cls=%s): executor_names → %s", cls, executor_names)
+        log.debug("init_executors(): executor_names → %s", executor_names)
         loaded_executors = []
+        log.debug("init_executors(cls=%s): loaded_executors → %s", cls, loaded_executors)
         for executor_name in executor_names:
             loaded_executor = cls.load_executor(executor_name)
             if executor_name.alias:
@@ -309,6 +348,7 @@ class ExecutorLoader:
 
             loaded_executors.append(loaded_executor)
 
+        log.debug("<<< Exiting init_executors()")
         return loaded_executors
 
     @classmethod
@@ -345,8 +385,10 @@ class ExecutorLoader:
 
         :return: an instance of executor class via executor_name
         """
+        log.debug(">>> Entering load_executor(executor_name=%s)", executor_name)
         if not executor_name:
             _executor_name = cls.get_default_executor_name()
+            log.debug("load_executor(cls=%s,executor_name=%s): _executor_name → %s", cls, executor_name, _executor_name)
         elif isinstance(executor_name, str):
             _executor_name = cls.lookup_executor_name_by_str(executor_name)
         else:
@@ -364,6 +406,7 @@ class ExecutorLoader:
                         f"Only executors with supports_multi_team=True can be used as team executors."
                     )
                 executor = executor_cls(team_name=_executor_name.team_name)
+                log.debug("load_executor(cls=%s,executor_name=%s): executor → %s", cls, executor_name, executor)
             else:
                 executor = executor_cls()
 
@@ -379,7 +422,9 @@ class ExecutorLoader:
         # instance. This makes it easier for the Scheduler, Backfill, etc to
         # know how we refer to this executor.
         executor.name = _executor_name
+        log.debug("load_executor(cls=%s,executor_name=%s): executor.name → %s", cls, executor_name, executor.name)
 
+        log.debug("<<< Exiting load_executor(executor_name=%s)", executor_name)
         return executor
 
     @classmethod
@@ -393,6 +438,8 @@ class ExecutorLoader:
 
         :return: executor class via executor_name and executor import source
         """
+        log.debug(">>> Entering import_executor_cls(executor_name=%s)", executor_name)
+        log.debug("<<< Exiting import_executor_cls(executor_name=%s)", executor_name)
         return import_string(executor_name.module_path), executor_name.connector_source
 
     @classmethod
@@ -402,6 +449,10 @@ class ExecutorLoader:
 
         :return: executor class and executor import source
         """
+        log.debug(">>> Entering import_default_executor_cls()")
         executor_name = cls.get_default_executor_name()
+        log.debug("import_default_executor_cls(cls=%s): executor_name → %s", cls, executor_name)
+        log.debug("import_default_executor_cls(): executor_name → %s", executor_name)
         executor, source = cls.import_executor_cls(executor_name)
+        log.debug("<<< Exiting import_default_executor_cls()")
         return executor, source

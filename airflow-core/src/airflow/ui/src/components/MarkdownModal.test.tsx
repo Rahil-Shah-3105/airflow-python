@@ -24,6 +24,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Wrapper } from "src/utils/Wrapper";
 
 import MarkdownModal, { MAX_NOTE_LENGTH } from "./MarkdownModal";
+const logger = console;
 
 const defaultProps = {
   header: "Note",
@@ -41,8 +42,10 @@ const renderModal = (props: Partial<typeof defaultProps> = {}) =>
 
 // The modal is controlled, so drive mdContent from a stateful wrapper.
 const ControlledModal = () => {
+logger.debug('>>> Entering ControlledModal()');
   const [value, setValue] = useState("");
 
+logger.debug('<<< Exiting ControlledModal()');
   return <MarkdownModal {...defaultProps} mdContent={value} setMdContent={setValue} />;
 };
 

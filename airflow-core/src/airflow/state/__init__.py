@@ -25,18 +25,23 @@ from airflow._shared.state import (
     StoreScope as StoreScope,
     TaskScope as TaskScope,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def resolve_state_backend() -> type[BaseStoreBackend]:
+    autoapi_log.debug(">>> Entering resolve_state_backend()")
     from airflow.configuration import conf
 
     clazz = conf.getimport("state_store", "backend")
+    autoapi_log.debug("resolve_state_backend(): clazz → %s", clazz)
     if clazz is None:
         raise ValueError("state_store.backend is not configured or resolved to None.")
     if not issubclass(clazz, BaseStoreBackend):
         raise TypeError(
             f"Your custom state backend `{clazz.__name__}` is not a subclass of `BaseStoreBackend`."
         )
+    autoapi_log.debug("<<< Exiting resolve_state_backend()")
     return clazz
 
 
@@ -46,9 +51,13 @@ _backend_lock = threading.Lock()
 
 def get_state_backend() -> BaseStoreBackend:
     """Return a cached instance of the configured state backend."""
+    autoapi_log.debug(">>> Entering get_state_backend()")
     global _backend_instance
     if _backend_instance is None:
         with _backend_lock:
+            autoapi_log.error("Exception in get_state_backend()", exc_info=True)
             if _backend_instance is None:
                 _backend_instance = resolve_state_backend()()
+                autoapi_log.debug("get_state_backend(): _backend_instance → %s", _backend_instance)
+    autoapi_log.debug("<<< Exiting get_state_backend()")
     return _backend_instance

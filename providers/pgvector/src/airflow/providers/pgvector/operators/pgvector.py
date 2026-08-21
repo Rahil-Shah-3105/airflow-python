@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PgVectorIngestOperator(SQLExecuteQueryOperator):
@@ -37,15 +39,19 @@ class PgVectorIngestOperator(SQLExecuteQueryOperator):
     def __init__(self, *args, **kwargs) -> None:
         """Initialize a new PgVectorIngestOperator."""
         super().__init__(*args, **kwargs)
+        logger.debug(">>> Entering __init__()")
+        logger.debug("<<< Exiting __init__()")
 
     def _register_vector(self) -> None:
         """Register the vector type with your connection."""
+        logger.debug(">>> Entering _register_vector()")
         from airflow.providers.postgres.hooks.postgres import USE_PSYCOPG3
 
         if USE_PSYCOPG3:
             try:
                 from pgvector.psycopg import register_vector
             except (ImportError, ModuleNotFoundError) as err:
+                logger.error("Exception in _register_vector(): %s", str(err), exc_info=True)
                 raise AirflowOptionalProviderFeatureException(
                     "pgvector's psycopg (v3) integration is not installed. Please install it with "
                     "`pip install --upgrade pgvector`."
@@ -59,8 +65,13 @@ class PgVectorIngestOperator(SQLExecuteQueryOperator):
                     "`pip install apache-airflow-providers-postgres[psycopg2]`."
                 ) from err
         conn = self.get_db_hook().get_conn()
+        logger.debug("_register_vector(self=%s): conn → %s", self, conn)
+        logger.debug("_register_vector(): conn → %s", conn)
         register_vector(conn)
+        logger.debug("<<< Exiting _register_vector()")
 
     def execute(self, context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         self._register_vector()
         super().execute(context)
+        logger.debug("<<< Exiting execute(context=%s)", context)

@@ -33,6 +33,8 @@ from typing import Any, Generic, NamedTuple, TypeVar
 from typing_extensions import final
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+import logging
+log = logging.getLogger(__name__)
 
 AwsHookType = TypeVar("AwsHookType", bound=AwsGenericHook)
 
@@ -109,17 +111,20 @@ class AwsBaseHookMixin(Generic[AwsHookType]):
 
     def validate_attributes(self):
         """Validate class attributes."""
+        log.debug(">>> Entering validate_attributes()")
         if hasattr(self, "aws_hook_class"):  # Validate if ``aws_hook_class`` is properly set.
             try:
                 if not issubclass(self.aws_hook_class, AwsGenericHook):
                     raise TypeError
             except TypeError:
+                log.error("Exception in validate_attributes()", exc_info=True)
                 # Raise if ``aws_hook_class`` is not a class or not a subclass of Generic/Base AWS Hook
                 raise AttributeError(
                     f"Class attribute '{type(self).__name__}.aws_hook_class' "
                     f"is not a subclass of AwsGenericHook."
                 ) from None
         else:
+            log.debug("<<< Exiting validate_attributes()")
             raise AttributeError(f"Class attribute '{type(self).__name__}.aws_hook_class' should be set.")
 
     @property
@@ -129,12 +134,14 @@ class AwsBaseHookMixin(Generic[AwsHookType]):
 
         Only required to be overwritten for thick-wrapped Hooks.
         """
+        log.debug(">>> Entering _hook_parameters()")
         return {
             "aws_conn_id": self.aws_conn_id,
             "region_name": self.region_name,
             "verify": self.verify,
             "config": self.botocore_config,
         }
+        log.debug("<<< Exiting _hook_parameters()")
 
     @cached_property
     @final
@@ -146,16 +153,21 @@ class AwsBaseHookMixin(Generic[AwsHookType]):
         thin-wrapped Hooks around boto3.  For thick-wrapped Hooks developer
         should consider to overwrite ``_hook_parameters`` method instead.
         """
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return self.aws_hook_class(**self._hook_parameters)
 
 
 @cache
 def aws_template_fields(*template_fields: str) -> tuple[str, ...]:
     """Merge provided template_fields with generic one and return in alphabetical order."""
+    log.debug(">>> Entering aws_template_fields()")
+    log.debug("aws_template_fields(): msg → %s", msg)
     if not all(isinstance(tf, str) for tf in template_fields):
         msg = (
             "Expected that all provided arguments are strings, but got "
             f"{', '.join(map(repr, template_fields))}."
         )
         raise TypeError(msg)
+    log.debug("<<< Exiting aws_template_fields()")
     return tuple(sorted({"aws_conn_id", "region_name", "verify"} | set(template_fields)))

@@ -33,6 +33,8 @@ from pathlib import Path
 import requests
 from packaging.version import Version, parse
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", stderr=True, width=400)
 
@@ -44,14 +46,21 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
     airflow_version: The Airflow version to check.
     returns: tuple containing the version and a boolean indicating if it's latest.
     """
+    logger.debug(">>> Entering check_airflow_version(airflow_version=%s)", airflow_version)
+    logger.debug("check_airflow_version(airflow_version=%s): reverse → %s", airflow_version, reverse)
+    logger.debug("check_airflow_version(airflow_version=%s): response → %s", airflow_version, response)
     latest = False
+    logger.debug("check_airflow_version(airflow_version=%s): latest → %s", airflow_version, latest)
     try:
         response = requests.get(
             "https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"}
         )
+        logger.debug("check_airflow_version(airflow_version=%s): all_versions → %s", airflow_version, all_versions)
         response.raise_for_status()
         data = response.json()
+        logger.debug("check_airflow_version(airflow_version=%s): data → %s", airflow_version, data)
         latest_version = Version(data["info"]["version"])
+        logger.debug("check_airflow_version(airflow_version=%s): latest_version → %s", airflow_version, latest_version)
         all_versions = sorted(
             (parse(v) for v in data["releases"].keys()),
             reverse=True,
@@ -65,9 +74,12 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
             latest = True
         # find requires-python = ">=VERSION" in pyproject.toml file of airflow
         pyproject_toml_conntent = (Path(__file__).parents[2] / "pyproject.toml").read_text()
+        logger.debug("check_airflow_version(airflow_version=%s): pyproject_toml_conntent → %s", airflow_version, pyproject_toml_conntent)
         matched_version = re.search('requires-python = ">=([0-9]+.[0-9]+)', pyproject_toml_conntent)
+        logger.debug("check_airflow_version(airflow_version=%s): matched_version → %s", airflow_version, matched_version)
         if matched_version:
             min_version = matched_version.group(1)
+            logger.debug("check_airflow_version(airflow_version=%s): min_version → %s", airflow_version, min_version)
         else:
             console.print("[red]Error: requires-python version not found in pyproject.toml")
             sys.exit(1)
@@ -85,6 +97,7 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
             sys.exit(1)
         response.raise_for_status()
         console.print(f"[green]Constraints file found for version {airflow_version}, Python {min_version}")
+        logger.debug("<<< Exiting check_airflow_version(airflow_version=%s)", airflow_version)
         return str(airflow_version), latest
     except Exception as e:
         console.print(f"[red]Error fetching latest version: {e}")
@@ -92,7 +105,9 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
 
 
 def normalize_version(version: str) -> Version:
+    logger.debug(">>> Entering normalize_version(version=%s)", version)
     try:
+        logger.debug("<<< Exiting normalize_version(version=%s)", version)
         return Version(version)
     except Exception as e:
         console.print(f"[red]Error normalizing version: {e}")
@@ -100,8 +115,10 @@ def normalize_version(version: str) -> Version:
 
 
 def print_both_outputs(output: str):
+    logger.debug(">>> Entering print_both_outputs(output=%s)", output)
     print(output)
     console.print(output)
+    logger.debug("<<< Exiting print_both_outputs(output=%s)", output)
 
 
 if __name__ == "__main__":

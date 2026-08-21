@@ -98,12 +98,14 @@ if TYPE_CHECKING:
 
 
 def _make_execution_api() -> InProcessExecutionAPI:
+    underlying_logger.debug(">>> Entering _make_execution_api()")
     # This is a seriously weighty import, pulling in svcs, cadwyn, fastapi, aiohttp, etc.
     #
     # Defer it so that an import of this module for types (e.g. DagFileStat, DagFileInto) doesn't need to pay
     # that cost.
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
+    underlying_logger.debug("<<< Exiting _make_execution_api()")
     return InProcessExecutionAPI()
 
 
@@ -144,46 +146,64 @@ class DagFileInfo:
 
     @property
     def absolute_path(self) -> Path:
+        underlying_logger.debug(">>> Entering absolute_path()")
         if not self.bundle_path:
             raise ValueError("bundle_path not set")
+        underlying_logger.debug("<<< Exiting absolute_path()")
         return self.bundle_path / self.rel_path
 
     @property
     def presence_key(self) -> tuple[str, Path]:
         """Return the stable file identity used for presence checks."""
+        underlying_logger.debug(">>> Entering presence_key()")
+        underlying_logger.debug("<<< Exiting presence_key()")
         return self.bundle_name, self.rel_path
 
     @property
     def normalized_file_path_for_stats(self) -> str:
         """Return the relative file path normalized for use in stats tags."""
+        underlying_logger.debug(">>> Entering normalized_file_path_for_stats()")
+        underlying_logger.debug("<<< Exiting normalized_file_path_for_stats()")
         return normalize_name_for_stats(str(self.rel_path))
 
 
 def _config_int_factory(section: str, key: str):
+    underlying_logger.debug(">>> Entering _config_int_factory(section=%s,key=%s)", section, key)
+    underlying_logger.debug("<<< Exiting _config_int_factory(section=%s,key=%s)", section, key)
     return functools.partial(conf.getint, section, key)
 
 
 def _config_bool_factory(section: str, key: str):
+    underlying_logger.debug(">>> Entering _config_bool_factory(section=%s,key=%s)", section, key)
+    underlying_logger.debug("<<< Exiting _config_bool_factory(section=%s,key=%s)", section, key)
     return functools.partial(conf.getboolean, section, key)
 
 
 def _config_get_factory(section: str, key: str):
+    underlying_logger.debug(">>> Entering _config_get_factory(section=%s,key=%s)", section, key)
+    underlying_logger.debug("<<< Exiting _config_get_factory(section=%s,key=%s)", section, key)
     return functools.partial(conf.get, section, key)
 
 
 def _resolve_path(instance: Any, attribute: attrs.Attribute, val: str | os.PathLike[str] | None):
+    underlying_logger.debug(">>> Entering _resolve_path(instance=%s,attribute=%s,val=%s)", instance, attribute, val)
     if val is not None:
         val = Path(val).resolve()
+        underlying_logger.debug("_resolve_path(instance=%s,attribute=%s,val=%s): val → %s", instance, attribute, val, val)
+    underlying_logger.debug("<<< Exiting _resolve_path(instance=%s,attribute=%s,val=%s)", instance, attribute, val)
     return val
 
 
 def utc_epoch() -> datetime:
+    underlying_logger.debug(">>> Entering utc_epoch()")
     # pendulum utcnow() is not used as that sets a TimezoneInfo object
     # instead of a Timezone. This is not picklable and also creates issues
     # when using replace()
     result = datetime(1970, 1, 1)
+    underlying_logger.debug("utc_epoch(): result → %s", result)
     result = result.replace(tzinfo=timezone.utc)
 
+    underlying_logger.debug("<<< Exiting utc_epoch()")
     return result
 
 

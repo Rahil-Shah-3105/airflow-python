@@ -83,7 +83,10 @@ class SalesforceHook(BaseHook):
 
     def _get_field(self, extras: dict, field_name: str):
         """Get field from extra, first checking short name, then for backcompat we check for prefixed name."""
+        log.debug(">>> Entering _get_field(extras=%s,field_name=%s)", extras, field_name)
         backcompat_prefix = "extra__salesforce__"
+        log.debug("_get_field(self=%s,extras=%s,field_name=%s): backcompat_prefix → %s", self, extras, field_name, backcompat_prefix)
+        log.debug("_get_field(extras=%s,field_name=%s): backcompat_prefix → %s", extras, field_name, backcompat_prefix)
         if field_name.startswith("extra__"):
             raise ValueError(
                 f"Got prefixed name {field_name}; please remove the '{backcompat_prefix}' prefix "
@@ -92,15 +95,19 @@ class SalesforceHook(BaseHook):
         if field_name in extras:
             return extras[field_name] or None
         prefixed_name = f"{backcompat_prefix}{field_name}"
+        log.debug("_get_field(self=%s,extras=%s,field_name=%s): prefixed_name → %s", self, extras, field_name, prefixed_name)
+        log.debug("<<< Exiting _get_field(extras=%s,field_name=%s)", extras, field_name)
         return extras.get(prefixed_name) or None
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        log.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import PasswordField, StringField
 
+        log.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "security_token": PasswordField(lazy_gettext("Security Token"), widget=BS3PasswordFieldWidget()),
             "domain": StringField(lazy_gettext("Domain"), widget=BS3TextFieldWidget()),
@@ -123,18 +130,29 @@ class SalesforceHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "port", "extra", "host"],
             "relabeling": {
                 "login": "Username",
             },
         }
+        log.debug("<<< Exiting get_ui_field_behaviour()")
 
     @cached_property
     def conn(self) -> api.Salesforce:
         """Returns a Salesforce instance. (cached)."""
+        log.debug(">>> Entering conn()")
+        log.debug("conn(self=%s): security_token → %s", self, security_token)
+        log.warning("conn(self=%s): password → %s", self, password)
+        log.debug("conn(): username → %s", username)
+        log.debug("conn(self=%s): username → %s", self, username)
+        log.debug("conn(self=%s): conn → %s", self, conn)
         connection = self.get_connection(self.conn_id)
+        log.debug("conn(self=%s): connection → %s", self, connection)
+        log.debug("conn(): connection → %s", connection)
         extras = connection.extra_dejson
+        log.debug("conn(self=%s): extras → %s", self, extras)
         # all extras below (besides the version one) are explicitly defaulted to None
         # because simple-salesforce has a built-in authentication-choosing method that
         # relies on which arguments are None and without "or None" setting this connection
@@ -158,10 +176,16 @@ class SalesforceHook(BaseHook):
             privatekey_file=self._get_field(extras, "private_key_file_path") or None,
             privatekey=self._get_field(extras, "private_key") or None,
         )
+        log.debug("conn(): domain → %s", domain)
+        log.debug("conn(): security_token → <redacted>")
+        log.debug("conn(self=%s): domain → %s", self, domain)
+        log.debug("<<< Exiting conn()")
         return conn
 
     def get_conn(self) -> api.Salesforce:
         """Return a Salesforce instance. (cached)."""
+        log.debug(">>> Entering get_conn()")
+        log.debug("<<< Exiting get_conn()")
         return self.conn
 
     def make_query(self, query: str, include_deleted: bool = False, query_params: dict | None = None) -> dict:
@@ -173,16 +197,20 @@ class SalesforceHook(BaseHook):
         :param query_params: Additional optional arguments
         :return: The query result.
         """
+        log.debug(">>> Entering make_query(query=%s,include_deleted=%s,query_params=%s)", include_deleted, query_params)
         conn = self.get_conn()
+        log.debug("make_query(self=%s,query=%s,include_deleted=%s,query_params=%s): conn → %s", self, include_deleted, query_params, conn)
 
         self.log.info("Querying for all objects")
         query_params = query_params or {}
         query_results = conn.query_all(query, include_deleted=include_deleted, **query_params)
+        log.debug("make_query(self=%s,query=%s,include_deleted=%s,query_params=%s): query_results → %s", self, include_deleted, query_params, query_results)
 
         self.log.info(
             "Received results: Total size: %s; Done: %s", query_results["totalSize"], query_results["done"]
         )
 
+        log.debug("<<< Exiting make_query(query=%s,include_deleted=%s,query_params=%s)", include_deleted, query_params)
         return query_results
 
     def describe_object(self, obj: str) -> dict:
@@ -195,9 +223,14 @@ class SalesforceHook(BaseHook):
         :param obj: The name of the Salesforce object that we are getting a description of.
         :return: the description of the Salesforce object.
         """
+        log.debug(">>> Entering describe_object(obj=%s)", obj)
+        log.debug("describe_object(obj=%s): sftype → %s", obj, sftype)
         conn = self.get_conn()
+        log.debug("describe_object(self=%s,obj=%s): conn → %s", self, obj, conn)
+        log.debug("describe_object(obj=%s): conn → %s", obj, conn)
         sftype: SFType = cast("SFType", conn.__getattr__(obj))
 
+        log.debug("<<< Exiting describe_object(obj=%s)", obj)
         return sftype.describe()
 
     def get_available_fields(self, obj: str) -> list[str]:
@@ -207,8 +240,12 @@ class SalesforceHook(BaseHook):
         :param obj: The name of the Salesforce object that we are getting a description of.
         :return: the names of the fields.
         """
+        log.debug(">>> Entering get_available_fields(obj=%s)", obj)
         obj_description = self.describe_object(obj)
+        log.debug("get_available_fields(self=%s,obj=%s): obj_description → %s", self, obj, obj_description)
+        log.debug("get_available_fields(obj=%s): obj_description → %s", obj, obj_description)
 
+        log.debug("<<< Exiting get_available_fields(obj=%s)", obj)
         return [field["name"] for field in obj_description["fields"]]
 
     def get_object_from_salesforce(self, obj: str, fields: Iterable[str]) -> dict:
@@ -224,13 +261,16 @@ class SalesforceHook(BaseHook):
         :param fields: The fields to get from the object.
         :return: all instances of the object from Salesforce.
         """
+        log.debug(">>> Entering get_object_from_salesforce(obj=%s,fields=%s)", obj, fields)
         query = f"SELECT {','.join(fields)} FROM {obj}"
+        log.debug("get_object_from_salesforce(self=%s,obj=%s,fields=%s): query → %s", self, obj, fields)
 
         self.log.info(
             "Making query to Salesforce: %s",
             query if len(query) < 30 else " ... ".join([query[:15], query[-15:]]),
         )
 
+        log.debug("<<< Exiting get_object_from_salesforce(obj=%s,fields=%s)", obj, fields)
         return self.make_query(query)
 
     @classmethod
@@ -241,6 +281,7 @@ class SalesforceHook(BaseHook):
         :param column: A Series object representing a column of a dataframe.
         :return: a new series that maintains the same index as the original
         """
+        log.debug(">>> Entering _to_timestamp(column=%s)", column)
         # try and convert the column to datetimes
         # the column MUST have a four digit year somewhere in the string
         # there should be a better way to do this,
@@ -264,12 +305,15 @@ class SalesforceHook(BaseHook):
         # because NaT cannot be converted to a timestamp
         # so we have to return NaN
         converted = []
+        log.debug("_to_timestamp(cls=%s,column=%s): converted → %s", cls, column, converted)
         for value in column:
             try:
                 converted.append(value.timestamp())
             except (ValueError, AttributeError):
+                log.error("Exception in _to_timestamp(column=%s)", column, exc_info=True)
                 converted.append(np.nan)
 
+        log.debug("<<< Exiting _to_timestamp(column=%s)", column)
         return pd.Series(converted, index=column.index)
 
     def write_object_to_file(
@@ -409,12 +453,19 @@ class SalesforceHook(BaseHook):
 
     def test_connection(self):
         """Test the Salesforce connectivity."""
+        log.debug(">>> Entering test_connection()")
+        log.debug("test_connection(): status → %s", status)
+        log.debug("test_connection(): message → %s", message)
+        log.debug("test_connection(self=%s): status → %s", self, status)
+        log.debug("test_connection(self=%s): message → %s", self, message)
         try:
             self.describe_object("Account")
             status = True
             message = "Connection successfully tested"
         except Exception as e:
+            log.error("Exception in test_connection(): %s", str(e), exc_info=True)
             status = False
             message = str(e)
 
+        log.debug("<<< Exiting test_connection()")
         return status, message

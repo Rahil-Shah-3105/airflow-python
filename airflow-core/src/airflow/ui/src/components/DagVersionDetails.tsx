@@ -21,11 +21,14 @@ import { useTranslation } from "react-i18next";
 
 import type { DagVersionResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 
 export const DagVersionDetails = ({ dagVersion }: { readonly dagVersion?: DagVersionResponse | null }) => {
+logger.debug(`>>> Entering DagVersionDetails(dagVersion=${dagVersion})`);
   const { t: translate } = useTranslation("components");
 
   if (dagVersion === null || dagVersion === undefined) {
+logger.debug(`<<< Exiting DagVersionDetails(dagVersion=${dagVersion})`);
     return undefined;
   }
 

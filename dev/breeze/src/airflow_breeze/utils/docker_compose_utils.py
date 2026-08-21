@@ -33,6 +33,8 @@ from cryptography.fernet import Fernet
 
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def setup_airflow_docker_compose_environment(
@@ -112,18 +114,23 @@ def start_docker_compose_and_wait_for_health(
 
 def stop_docker_compose(tmp_dir: Path, remove_volumes: bool = True) -> None:
     """Stop and cleanup docker-compose services."""
+    logger.debug(">>> Entering stop_docker_compose(tmp_dir=%s,remove_volumes=%s)", tmp_dir, remove_volumes)
     console_print("[info]Stopping docker-compose services...[/]")
     cmd = ["docker", "compose", "down"]
+    logger.debug("stop_docker_compose(tmp_dir=%s,remove_volumes=%s): cmd → %s", tmp_dir, remove_volumes, cmd)
     if remove_volumes:
         cmd.append("-v")
     run_command(cmd, cwd=tmp_dir, check=False)
     console_print("[success]Docker-compose cleaned up.[/]")
+    logger.debug("<<< Exiting stop_docker_compose(tmp_dir=%s,remove_volumes=%s)", tmp_dir, remove_volumes)
 
 
 def ensure_image_exists_and_build_if_needed(image_name: str, python: str) -> None:
+    logger.debug(">>> Entering ensure_image_exists_and_build_if_needed(image_name=%s,python=%s)", image_name, python)
     inspect_result = run_command(
         ["docker", "inspect", image_name], check=False, capture_output=True, text=True
     )
+    logger.debug("ensure_image_exists_and_build_if_needed(image_name=%s,python=%s): inspect_result → %s", image_name, python, inspect_result)
     if inspect_result.returncode == 0:
         return
 
@@ -133,6 +140,7 @@ def ensure_image_exists_and_build_if_needed(image_name: str, python: str) -> Non
     if image_name.startswith("apache/airflow:"):
         console_print(f"[info]Pulling image from Docker Hub: {image_name}[/]")
         pull_result = run_command(["docker", "pull", image_name], check=False)
+        logger.debug("ensure_image_exists_and_build_if_needed(image_name=%s,python=%s): pull_result → %s", image_name, python, pull_result)
         if pull_result.returncode == 0:
             console_print(f"[success]Successfully pulled {image_name}[/]")
             return
@@ -140,6 +148,7 @@ def ensure_image_exists_and_build_if_needed(image_name: str, python: str) -> Non
 
     console_print(f"[info]Building image with: breeze prod-image build --python {python}[/]")
     build_result = run_command(["breeze", "prod-image", "build", "--python", python], check=False)
+    logger.debug("ensure_image_exists_and_build_if_needed(image_name=%s,python=%s): build_result → %s", image_name, python, build_result)
     if build_result.returncode != 0:
         console_print("[error]Failed to build image[/]")
         sys.exit(1)
@@ -147,8 +156,10 @@ def ensure_image_exists_and_build_if_needed(image_name: str, python: str) -> Non
     # After building, check if the image now exists with the expected name.
     # breeze prod-image build tags the image with the correct name, so no fallback search is needed.
     re_inspect = run_command(["docker", "inspect", image_name], check=False, capture_output=True, text=True)
+    logger.debug("ensure_image_exists_and_build_if_needed(image_name=%s,python=%s): re_inspect → %s", image_name, python, re_inspect)
     if re_inspect.returncode == 0:
         console_print(f"[success]Image {image_name} is now available[/]")
+        logger.debug("<<< Exiting ensure_image_exists_and_build_if_needed(image_name=%s,python=%s)", image_name, python)
         return
 
     console_print(

@@ -40,6 +40,8 @@ else:
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient, CustomObjectsApi
+    import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["KubernetesCreateResourceOperator", "KubernetesDeleteResourceOperator"]
 
@@ -89,35 +91,59 @@ class KubernetesResourceBaseOperator(BaseOperator):
 
     @cached_property
     def client(self) -> ApiClient:
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.hook.api_client
 
     @cached_property
     def custom_object_client(self) -> CustomObjectsApi:
+        log.debug(">>> Entering custom_object_client()")
+        log.debug("<<< Exiting custom_object_client()")
         return self.hook.custom_object_client
 
     @cached_property
     def hook(self) -> KubernetesHook:
+        log.debug(">>> Entering hook()")
         hook = KubernetesHook(conn_id=self.kubernetes_conn_id, config_file=self.config_file)
+        log.debug("hook(): hook → %s", hook)
+        log.debug("hook(self=%s): hook → %s", self, hook)
+        log.debug("<<< Exiting hook()")
         return hook
 
     def get_namespace(self) -> str:
+        log.debug(">>> Entering get_namespace()")
         if self._namespace:
             return self._namespace
+        log.debug("<<< Exiting get_namespace()")
         return self.hook.get_namespace() or "default"
 
     def get_crd_fields(self, body: dict) -> tuple[str, str, str, str]:
+        log.debug(">>> Entering get_crd_fields(body=%s)", body)
+        log.debug("get_crd_fields(body=%s): plural → %s", body, plural)
+        log.debug("get_crd_fields(self=%s,body=%s): plural → %s", self, body, plural)
         api_version = body["apiVersion"]
+        log.debug("get_crd_fields(body=%s): api_version → %s", body, api_version)
+        log.debug("get_crd_fields(self=%s,body=%s): api_version → %s", self, body, api_version)
         group = api_version[0 : api_version.find("/")]
+        log.debug("get_crd_fields(body=%s): group → %s", body, group)
+        log.debug("get_crd_fields(self=%s,body=%s): group → %s", self, body, group)
         version = api_version[api_version.find("/") + 1 :]
+        log.debug("get_crd_fields(body=%s): version → %s", body, version)
+        log.debug("get_crd_fields(self=%s,body=%s): version → %s", self, body, version)
 
         metadata = body.get("metadata", {}) if body else None
+        log.debug("get_crd_fields(body=%s): metadata → %s", body, metadata)
+        log.debug("get_crd_fields(self=%s,body=%s): metadata → %s", self, body, metadata)
         namespace = metadata.get("namespace") if metadata else None
+        log.debug("get_crd_fields(body=%s): namespace → %s", body, namespace)
+        log.debug("get_crd_fields(self=%s,body=%s): namespace → %s", self, body, namespace)
 
         if namespace is None:
             namespace = self.get_namespace()
 
         plural = body["kind"].lower() + "s"
 
+        log.debug("<<< Exiting get_crd_fields(body=%s)", body)
         return group, version, namespace, plural
 
 
@@ -125,14 +151,19 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
     """Create a resource in a kubernetes."""
 
     def create_custom_from_yaml_object(self, body: dict):
+        log.debug(">>> Entering create_custom_from_yaml_object(body=%s)", body)
         group, version, namespace, plural = self.get_crd_fields(body)
         if self.namespaced:
             self.custom_object_client.create_namespaced_custom_object(group, version, namespace, plural, body)
         else:
             self.custom_object_client.create_cluster_custom_object(group, version, plural, body)
+            log.debug("<<< Exiting create_custom_from_yaml_object(body=%s)", body)
 
     @generic_api_retry
     def _create_objects(self, objects):
+        log.debug("_create_objects(self=%s,objects=%s): namespace → %s", self, objects, namespace)
+        log.debug("_create_objects(self=%s,objects=%s): yaml_objects → %s", self, objects, yaml_objects)
+        log.debug("_create_objects(self=%s,objects=%s): k8s_client → %s", self, objects, k8s_client)
         self.log.info("Starting resource creation")
         if not self.custom_resource_definition:
             create_from_yaml(
@@ -142,8 +173,10 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
             )
         else:
             k8s_resource_iterator(self.create_custom_from_yaml_object, objects)
+            log.debug("<<< Exiting _create_objects(objects=%s)", objects)
 
     def execute(self, context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.yaml_conf:
             self._create_objects(yaml.safe_load_all(self.yaml_conf))
         elif self.yaml_conf_file and os.path.exists(self.yaml_conf_file):
@@ -152,28 +185,39 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
         else:
             raise AirflowException("File %s not found", self.yaml_conf_file)
         self.log.info("Resource was created")
+        log.debug("<<< Exiting execute(context=%s)", context)
 
 
 class KubernetesDeleteResourceOperator(KubernetesResourceBaseOperator):
     """Delete a resource in a kubernetes."""
 
     def delete_custom_from_yaml_object(self, body: dict):
+        log.debug(">>> Entering delete_custom_from_yaml_object(body=%s)", body)
         name = body["metadata"]["name"]
+        log.debug("delete_custom_from_yaml_object(body=%s): name → %s", body, name)
+        log.debug("delete_custom_from_yaml_object(self=%s,body=%s): name → %s", self, body, name)
         group, version, namespace, plural = self.get_crd_fields(body)
         if self.namespaced:
             self.custom_object_client.delete_namespaced_custom_object(group, version, namespace, plural, name)
         else:
             self.custom_object_client.delete_cluster_custom_object(group, version, plural, name)
+            log.debug("<<< Exiting delete_custom_from_yaml_object(body=%s)", body)
 
     def _delete_objects(self, objects):
+        log.debug(">>> Entering _delete_objects(objects=%s)", objects)
+        log.debug("_delete_objects(self=%s,objects=%s): k8s_client → %s", self, objects, k8s_client)
         if not self.custom_resource_definition:
             delete_from_yaml(
                 k8s_client=self.client,
                 yaml_objects=objects,
                 namespace=self.get_namespace(),
             )
+            log.debug("_delete_objects(self=%s,objects=%s): yaml_objects → %s", self, objects, yaml_objects)
+            log.debug("_delete_objects(self=%s,objects=%s): namespace → %s", self, objects, namespace)
+            log.debug("_delete_objects(objects=%s): namespace → %s", objects, namespace)
         else:
             k8s_resource_iterator(self.delete_custom_from_yaml_object, objects)
+            log.debug("<<< Exiting _delete_objects(objects=%s)", objects)
 
     def execute(self, context) -> None:
         if self.yaml_conf:

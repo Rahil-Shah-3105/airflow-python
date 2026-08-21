@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -24,6 +25,7 @@ import { type ReactNode, useEffect, useState } from "react";
  * This ensures detectLanguage() can detect SQL on the first render.
  */
 export const SqlParserProvider = ({ children }: { readonly children: ReactNode }) => {
+logger.debug(`>>> Entering SqlParserProvider(children=${children})`);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
@@ -34,7 +36,9 @@ export const SqlParserProvider = ({ children }: { readonly children: ReactNode }
       .finally(() => setIsReady(true));
   }, []);
 
+logger.error(`Exception in SqlParserProvider(children=${children}): (no error binding)`);
   if (!isReady) {
+logger.debug(`<<< Exiting SqlParserProvider(children=${children})`);
     return undefined;
   }
 

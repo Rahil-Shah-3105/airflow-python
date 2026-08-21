@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridNodeResponse, NodeResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 export type GridTask = {
   depth: number;
@@ -40,10 +41,13 @@ const indentRem = (depth: number) => depth * 0.75 + 0.5;
  * Task rows use absolute positioning, so the parent needs an explicit width.
  */
 export const estimateTaskNameColumnWidthPx = (nodes: Array<GridTask>): number => {
+logger.debug(`>>> Entering estimateTaskNameColumnWidthPx(nodes=${nodes})`);
   let max = TASK_NAME_COLUMN_MIN_WIDTH_PX;
 
+logger.debug(`estimateTaskNameColumnWidthPx(nodes=${nodes}): max → ${max}`);
   for (const node of nodes) {
     const indentPx = indentRem(node.depth) * ROOT_FONT_SIZE_PX;
+	logger.debug(`estimateTaskNameColumnWidthPx(nodes=${nodes}): indentPx → ${indentPx}`);
     // TaskNames uses fontSize="sm" (~14px); average glyph width ~8px for mixed labels.
     const labelChars =
       node.label.length +
@@ -56,6 +60,7 @@ export const estimateTaskNameColumnWidthPx = (nodes: Array<GridTask>): number =>
     max = Math.max(max, Math.ceil(indentPx + textPx + groupChevronPx + paddingPx));
   }
 
+logger.debug(`<<< Exiting estimateTaskNameColumnWidthPx(nodes=${nodes})`);
   return max;
 };
 
@@ -64,6 +69,7 @@ export const flattenNodes = (
   openGroupIds: Array<string>,
   depth: number = 0,
 ) => {
+logger.debug(`>>> Entering flattenNodes(nodes=${nodes},openGroupIds=${openGroupIds},depth=${depth})`);
   let flatNodes: Array<GridTask> = [];
   let allGroupIds: Array<string> = [];
 
@@ -87,14 +93,17 @@ export const flattenNodes = (
     }
   });
 
+logger.debug(`<<< Exiting flattenNodes(nodes=${nodes},openGroupIds=${openGroupIds},depth=${depth})`);
   return { allGroupIds, flatNodes };
 };
 
 export const flattenGraphNodes = (
   nodes: Array<NodeResponse>,
 ): { allGroupIds: Array<string>; allOperators: Array<string> } => {
+logger.debug(`>>> Entering flattenGraphNodes(nodes=${nodes})`);
   let allGroupIds: Array<string> = [];
   const operators = new Set<string>();
+logger.debug(`flattenGraphNodes(nodes=${nodes}): operators → ${operators}`);
 
   nodes.forEach((node) => {
     if (node.operator !== undefined && node.operator !== null) {
@@ -106,9 +115,11 @@ export const flattenGraphNodes = (
       const { allGroupIds: childGroupIds, allOperators: childOperators } = flattenGraphNodes(node.children);
 
       allGroupIds = [...allGroupIds, ...childGroupIds];
+	logger.debug(`flattenGraphNodes(nodes=${nodes}): allGroupIds → ${allGroupIds}`);
       childOperators.forEach((op) => operators.add(op));
     }
   });
 
+logger.debug(`<<< Exiting flattenGraphNodes(nodes=${nodes})`);
   return { allGroupIds, allOperators: [...operators].sort() };
 };

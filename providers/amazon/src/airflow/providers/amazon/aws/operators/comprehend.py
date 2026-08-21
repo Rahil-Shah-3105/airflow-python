@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     import boto3
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ComprehendBaseOperator(AwsBaseOperator[ComprehendHook]):
@@ -77,6 +79,8 @@ class ComprehendBaseOperator(AwsBaseOperator[ComprehendHook]):
     @cached_property
     def client(self) -> boto3.client:
         """Create and return the Comprehend client."""
+        log.debug(">>> Entering client()")
+        log.debug("<<< Exiting client()")
         return self.hook.conn
 
     def execute(self, context: Context):
@@ -202,6 +206,28 @@ class ComprehendStartPiiEntitiesDetectionJobOperator(ComprehendBaseOperator):
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): InputDataConfig → %s", self, context, InputDataConfig)
+        log.debug("execute(self=%s,context=%s): DocumentClassifierName → %s", self, context, DocumentClassifierName)
+        log.debug("execute(self=%s,context=%s): document_classifier_arn → %s", self, context, document_classifier_arn)
+        log.debug("execute(self=%s,context=%s): Mode → %s", self, context, Mode)
+        log.debug("execute(self=%s,context=%s): DataAccessRoleArn → %s", self, context, DataAccessRoleArn)
+        log.debug("execute(self=%s,context=%s): LanguageCode → %s", self, context, LanguageCode)
+        log.debug("execute(self=%s,context=%s): job_url → %s", self, context, job_url)
+        log.debug("execute(self=%s,context=%s): aws_domain → %s", self, context, aws_domain)
+        log.debug("execute(self=%s,context=%s): region_name → %s", self, context, region_name)
+        log.debug("execute(self=%s,context=%s): arn → %s", self, context, arn)
+        log.debug("execute(self=%s,context=%s): operator → %s", self, context, operator)
+        log.debug("execute(self=%s,context=%s): aws_partition → %s", self, context, aws_partition)
+        log.debug("execute(self=%s,context=%s): message_description → %s", self, context, message_description)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
+        log.debug("execute(self=%s,context=%s): waiter_delay → %s", self, context, waiter_delay)
+        log.debug("execute(self=%s,context=%s): waiter_max_attempts → %s", self, context, waiter_max_attempts)
+        log.debug("execute(self=%s,context=%s): aws_conn_id → %s", self, context, aws_conn_id)
+        log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
+        log.debug("execute(self=%s,context=%s): DocumentClassifierArn → %s", self, context, DocumentClassifierArn)
+        log.debug("execute(self=%s,context=%s): WaiterConfig → %s", self, context, WaiterConfig)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return job_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -210,6 +236,11 @@ class ComprehendStartPiiEntitiesDetectionJobOperator(ComprehendBaseOperator):
             raise AirflowException("Error while running job: %s", validated_event)
 
         self.log.info("Comprehend pii entities detection job `%s` complete.", validated_event["job_id"])
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): fail_on_warnings → %s", self, context, event, fail_on_warnings)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): document_classifier_arn → %s", self, context, event, document_classifier_arn)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return validated_event["job_id"]
 
 

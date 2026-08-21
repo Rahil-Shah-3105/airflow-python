@@ -33,6 +33,8 @@ from airflow.utils.sqlalchemy import UtcDateTime
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DeadlineAlert(Base):
@@ -54,6 +56,9 @@ class DeadlineAlert(Base):
     callback_def: Mapped[dict] = mapped_column(JSON, nullable=False)
 
     def __repr__(self):
+        autoapi_log.debug(">>> Entering __repr__()")
+        autoapi_log.debug("__repr__(): interval_seconds → %s", interval_seconds)
+        autoapi_log.debug("__repr__(self=%s): interval_seconds → %s", self, interval_seconds)
 
         interval_seconds = None
 
@@ -64,6 +69,8 @@ class DeadlineAlert(Base):
             interval_seconds = int(self.interval.total_seconds())
 
         if interval_seconds is None:
+            autoapi_log.debug("__repr__(): interval_display → %s", interval_display)
+            autoapi_log.debug("__repr__(self=%s): interval_display → %s", self, interval_display)
             interval_display = "dynamic"
         elif interval_seconds >= 3600:
             interval_display = f"{interval_seconds // 3600}h"
@@ -72,6 +79,7 @@ class DeadlineAlert(Base):
         else:
             interval_display = f"{interval_seconds}s"
 
+            autoapi_log.debug("<<< Exiting __repr__()")
         return (
             f"[DeadlineAlert] "
             f"id={str(self.id)[:8]}, "
@@ -84,7 +92,9 @@ class DeadlineAlert(Base):
 
     def matches_definition(self, other: DeadlineAlert) -> bool:
         """Check if two DeadlineAlerts share the same reference, interval, and callback definition."""
+        autoapi_log.debug(">>> Entering matches_definition(other=%s)", other)
         if not isinstance(other, DeadlineAlert):
+            autoapi_log.debug("<<< Exiting matches_definition(other=%s)", other)
             return NotImplemented
         return (
             self.reference == other.reference
@@ -95,9 +105,13 @@ class DeadlineAlert(Base):
     @property
     def reference_class(self) -> type[SerializedReferenceModels.SerializedBaseDeadlineReference]:
         """Return the deserialized reference class."""
+        autoapi_log.debug(">>> Entering reference_class()")
+        autoapi_log.debug("reference_class(): ref_name → %s", ref_name)
+        autoapi_log.debug("reference_class(self=%s): ref_name → %s", self, ref_name)
         ref_name = self.reference.get(SerializedReferenceModels.REFERENCE_TYPE_FIELD)
         if ref_name and SerializedReferenceModels.is_builtin_reference(ref_name):
             return SerializedReferenceModels.get_reference_class(ref_name)
+        autoapi_log.debug("<<< Exiting reference_class()")
         return SerializedReferenceModels.SerializedCustomReference
 
     @classmethod
@@ -109,10 +123,14 @@ class DeadlineAlert(Base):
         :param deadline_alert_id: The UUID of the DeadlineAlert to retrieve (as string or UUID object)
         :param session: Database session
         """
+        autoapi_log.debug(">>> Entering get_by_id(deadline_alert_id=%s,session=%s)", deadline_alert_id, session)
         # Convert string to UUID if needed
         if isinstance(deadline_alert_id, str):
             deadline_alert_id = UUID(deadline_alert_id)
+            autoapi_log.debug("get_by_id(deadline_alert_id=%s,session=%s): deadline_alert_id → %s", deadline_alert_id, session, deadline_alert_id)
+            autoapi_log.debug("get_by_id(deadline_alert_id=%s,session=%s): result → %s", deadline_alert_id, session, result)
         result = session.scalar(select(cls).where(cls.id == deadline_alert_id))
         if result is None:
             raise NoResultFound(f"No DeadlineAlert found with id {deadline_alert_id}")
+        autoapi_log.debug("<<< Exiting get_by_id(deadline_alert_id=%s,session=%s)", deadline_alert_id, session)
         return result

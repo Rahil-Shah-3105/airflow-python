@@ -58,8 +58,11 @@ def _read_embedded_metadata(bundle_path: pathlib.Path) -> dict[str, Any] | None:
     ``//# airflowMetadata=<base64>`` line comment, keeping bundle and metadata
     a single artifact. Returns ``None`` when the bundle has no such marker.
     """
+    FilteringBoundLogger.debug(">>> Entering _read_embedded_metadata(bundle_path=%s)", bundle_path)
     try:
         with bundle_path.open("rb") as bundle_file:
+            FilteringBoundLogger.error("Exception in _read_embedded_metadata(bundle_path=%s): %s", bundle_path, str(exc), exc_info=True)
+            FilteringBoundLogger.debug("_read_embedded_metadata(bundle_path=%s): line → %s", bundle_path, line)
             line = bundle_file.readline(EMBEDDED_METADATA_MAX_BYTES + 1)
     except OSError as exc:
         raise ValueError(f"cannot read {bundle_path.name}: {exc}") from exc
@@ -73,22 +76,29 @@ def _read_embedded_metadata(bundle_path: pathlib.Path) -> dict[str, Any] | None:
         )
 
     payload = line[len(EMBEDDED_METADATA_MARKER) :].strip()
+    FilteringBoundLogger.debug("_read_embedded_metadata(bundle_path=%s): payload → %s", bundle_path, payload)
     try:
         decoded = base64.b64decode(payload, validate=True)
+        FilteringBoundLogger.debug("_read_embedded_metadata(bundle_path=%s): decoded → %s", bundle_path, decoded)
     except ValueError as exc:
         raise ValueError(f"cannot parse embedded airflow metadata: {exc}") from exc
+    FilteringBoundLogger.debug("<<< Exiting _read_embedded_metadata(bundle_path=%s)", bundle_path)
     return parse_metadata_mapping(decoded, source="embedded airflow metadata")
 
 
 def _read_bundle_metadata(metadata_path: pathlib.Path) -> dict[str, Any]:
+    FilteringBoundLogger.debug(">>> Entering _read_bundle_metadata(metadata_path=%s)", metadata_path)
     if not metadata_path.is_file():
         raise ValueError(f"missing {METADATA_FILENAME}")
 
     try:
         content = metadata_path.read_text(encoding="utf-8")
+        FilteringBoundLogger.debug("_read_bundle_metadata(metadata_path=%s): content → %s", metadata_path, content)
     except OSError as exc:
+        FilteringBoundLogger.error("Exception in _read_bundle_metadata(metadata_path=%s): %s", metadata_path, str(exc), exc_info=True)
         raise ValueError(f"cannot read {METADATA_FILENAME}: {exc}") from exc
 
+    FilteringBoundLogger.debug("<<< Exiting _read_bundle_metadata(metadata_path=%s)", metadata_path)
     return parse_metadata_mapping(content, source=METADATA_FILENAME)
 
 
@@ -105,16 +115,24 @@ def _find_bundle(bundles_root: Sequence[pathlib.Path]) -> ResolvedBundle:
     metadata's ``dags`` section together with ``TaskInstance.dag_id`` and
     ``TaskInstance.task_id`` to select the bundle that owns a specific task.
     """
+    FilteringBoundLogger.debug(">>> Entering _find_bundle(bundles_root=%s)", bundles_root)
     rejected: list[tuple[pathlib.Path, str]] = []
     for root in bundles_root:
+        FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): exc_info → %s", bundles_root, exc_info)
+        FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): candidate → %s", bundles_root, candidate)
+        FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): schema_version → %s", bundles_root, schema_version)
+        FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): path → %s", bundles_root, path)
         candidate = root / BUNDLE_FILENAME
         if not candidate.is_file():
             continue
         try:
             metadata = _read_embedded_metadata(candidate)
+            FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): metadata → %s", bundles_root, metadata)
             if metadata is None:
                 metadata = _read_bundle_metadata(root / METADATA_FILENAME)
             log.debug("Selected TypeScript bundle", path=candidate, root=root)
+            FilteringBoundLogger.debug("<<< Exiting _find_bundle(bundles_root=%s)", bundles_root)
+            FilteringBoundLogger.warning("_find_bundle(bundles_root=%s): root → %s", bundles_root, root)
             return ResolvedBundle(
                 path=candidate,
                 schema_version=extract_supervisor_schema_version(metadata),
@@ -129,6 +147,7 @@ def _find_bundle(bundles_root: Sequence[pathlib.Path]) -> ResolvedBundle:
             rejected.append((candidate.resolve(), str(exc)))
 
     searched = os.pathsep.join(os.fspath(p.resolve()) for p in bundles_root)
+    FilteringBoundLogger.debug("_find_bundle(bundles_root=%s): searched → %s", bundles_root, searched)
     if rejected:
         details = "; ".join(f"{path}: {reason}" for path, reason in rejected)
         raise FileNotFoundError(
@@ -174,7 +193,11 @@ class NodeCoordinator(SubprocessCoordinator):
     )
 
     def _build_execute_task_command(self, *, what: TaskInstance) -> tuple[list[str], str | None]:
+        FilteringBoundLogger.debug(">>> Entering _build_execute_task_command(what=%s)", what)
         # Multi-bundle routing should be added here by passing `what.dag_id` and
         # `what.task_id` into bundle selection and matching against metadata["dags"].
+        FilteringBoundLogger.debug("_build_execute_task_command(what=%s): bundle → %s", what, bundle)
+        FilteringBoundLogger.debug("_build_execute_task_command(self=%s,what=%s): bundle → %s", self, what, bundle)
         bundle = _find_bundle(self.bundles_root)
+        FilteringBoundLogger.debug("<<< Exiting _build_execute_task_command(what=%s)", what)
         return [self.node_executable, os.fspath(bundle.path)], bundle.schema_version

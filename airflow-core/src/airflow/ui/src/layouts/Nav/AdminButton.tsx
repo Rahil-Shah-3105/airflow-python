@@ -23,6 +23,7 @@ import { Link as RouterLink } from "react-router-dom";
 import type { MenuItem } from "openapi/requests/types.gen";
 import { Menu } from "src/components/ui";
 import type { NavItemResponse } from "src/utils/types";
+const logger = console;
 
 import { NavButton } from "./NavButton";
 import { PluginMenuItem } from "./PluginMenuItem";
@@ -61,6 +62,7 @@ export const AdminButton = ({
   readonly authorizedMenuItems: Array<MenuItem>;
   readonly externalViews: Array<NavItemResponse>;
 }) => {
+logger.debug(`>>> Entering AdminButton(authorizedMenuItems=${authorizedMenuItems},externalViews=${externalViews})`);
   const { t: translate } = useTranslation("common");
   const authorizedLinks = links.filter(({ title }) => authorizedMenuItems.includes(title as MenuItem));
   const menuItems = authorizedLinks.map((link) => (
@@ -70,8 +72,11 @@ export const AdminButton = ({
       </RouterLink>
     </Menu.Item>
   ));
+logger.debug(`AdminButton(authorizedMenuItems=${authorizedMenuItems},externalViews=${externalViews}): authorizedLinks → ${authorizedLinks}`);
+logger.debug(`AdminButton(authorizedMenuItems=${authorizedMenuItems},externalViews=${externalViews}): menuItems → ${menuItems}`);
 
   if (!menuItems.length && !externalViews.length) {
+logger.debug(`<<< Exiting AdminButton(authorizedMenuItems=${authorizedMenuItems},externalViews=${externalViews})`);
     return undefined;
   }
 

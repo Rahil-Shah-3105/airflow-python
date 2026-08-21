@@ -50,6 +50,13 @@ def _get_parent_run_facet(task_instance):
     external systems (e.g., Databricks) by the Airflow task - to the original Airflow task execution.
     Establishing this connection enables better lineage tracking and observability.
     """
+    log.debug(">>> Entering _get_parent_run_facet(task_instance=%s)", task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): run → %s", task_instance, run)
+    log.debug("_get_parent_run_facet(task_instance=%s): name → %s", task_instance, name)
+    log.debug("_get_parent_run_facet(task_instance=%s): namespace → %s", task_instance, namespace)
+    log.debug("_get_parent_run_facet(task_instance=%s): job → %s", task_instance, job)
+    log.warning("_get_parent_run_facet(task_instance=%s): root → %s", task_instance, root)
+    log.debug("_get_parent_run_facet(task_instance=%s): rot_parent_job_name → <redacted>", task_instance)
     from openlineage.client.facet_v2 import parent_run
 
     from airflow.providers.openlineage.plugins.macros import (
@@ -61,19 +68,29 @@ def _get_parent_run_facet(task_instance):
     )
 
     parent_run_id = lineage_run_id(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_run_id → %s", task_instance, parent_run_id)
     parent_job_name = lineage_job_name(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_job_name → %s", task_instance, parent_job_name)
     parent_job_namespace = lineage_job_namespace()
+    log.debug("_get_parent_run_facet(task_instance=%s): parent_job_namespace → %s", task_instance, parent_job_namespace)
 
     root_parent_run_id = lineage_root_run_id(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): root_parent_run_id → %s", task_instance, root_parent_run_id)
+    log.debug("_get_parent_run_facet(task_instance=%s): root_parent_run_id → <redacted>", task_instance)
     rot_parent_job_name = lineage_root_job_name(task_instance)
+    log.debug("_get_parent_run_facet(task_instance=%s): rot_parent_job_name → %s", task_instance, rot_parent_job_name)
 
     try:  # Added in OL provider 2.9.0, try to use it if possible
         from airflow.providers.openlineage.plugins.macros import lineage_root_job_namespace
 
         root_parent_job_namespace = lineage_root_job_namespace(task_instance)
+        log.debug("_get_parent_run_facet(task_instance=%s): root_parent_job_namespace → <redacted>", task_instance)
+        log.debug("_get_parent_run_facet(task_instance=%s): root_parent_job_namespace → %s", task_instance, root_parent_job_namespace)
     except ImportError:
+        log.error("Exception in _get_parent_run_facet(task_instance=%s)", task_instance, exc_info=True)
         root_parent_job_namespace = lineage_job_namespace()
 
+        log.debug("<<< Exiting _get_parent_run_facet(task_instance=%s)", task_instance)
     return parent_run.ParentRunFacet(
         run=parent_run.Run(runId=parent_run_id),
         job=parent_run.Job(
@@ -92,7 +109,10 @@ def _get_parent_run_facet(task_instance):
 
 def _run_api_call(hook: DatabricksSqlHook | DatabricksHook, query_ids: list[str]) -> list[dict]:
     """Retrieve execution details for specific queries from Databricks's query history API."""
+    log.debug(">>> Entering _run_api_call(hook=%s,query_ids=%s)", hook, query_ids)
+    log.warning("_run_api_call(hook=%s,query_ids=%s): token → %s", hook, query_ids, token)
     token = hook._get_token(raise_error=True)
+    log.debug("_run_api_call(hook=%s,query_ids=%s): token → <redacted>", hook, query_ids)
     # https://docs.databricks.com/api/azure/workspace/queryhistory/list
     response = requests.get(
         url=f"https://{hook.host}/api/2.0/sql/history/queries",
@@ -100,17 +120,24 @@ def _run_api_call(hook: DatabricksSqlHook | DatabricksHook, query_ids: list[str]
         data=json.dumps({"filter_by": {"statement_ids": query_ids}}),
         timeout=3,
     )
+    log.debug("_run_api_call(hook=%s,query_ids=%s): response → %s", hook, query_ids, response)
     response.raise_for_status()
 
+    log.debug("_run_api_call(hook=%s,query_ids=%s): url → %s", hook, query_ids, url)
+    log.debug("_run_api_call(hook=%s,query_ids=%s): headers → %s", hook, query_ids, headers)
+    log.info("_run_api_call(hook=%s,query_ids=%s): url → %s", hook, query_ids, url)
+    log.debug("<<< Exiting _run_api_call(hook=%s,query_ids=%s)", hook, query_ids)
     return response.json()["res"]
 
 
 def _process_data_from_api(data: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Convert timestamp fields to UTC datetime objects."""
+    log.debug(">>> Entering _process_data_from_api(data=%s)", data)
     for row in data:
         for key in ("query_start_time_ms", "query_end_time_ms"):
             row[key] = datetime.datetime.fromtimestamp(row[key] / 1000, tz=datetime.timezone.utc)
 
+    log.debug("<<< Exiting _process_data_from_api(data=%s)", data)
     return data
 
 
@@ -338,6 +365,7 @@ def _is_openlineage_provider_accessible() -> bool:
     Returns:
         True if the OpenLineage provider is accessible, False otherwise.
     """
+    log.debug(">>> Entering _is_openlineage_provider_accessible()")
     try:
         from airflow.providers.openlineage.conf import is_disabled
         from airflow.providers.openlineage.plugins.listener import get_openlineage_listener
@@ -353,6 +381,7 @@ def _is_openlineage_provider_accessible() -> bool:
         log.debug("OpenLineage listener could not be found.")
         return False
 
+    log.debug("<<< Exiting _is_openlineage_provider_accessible()")
     return True
 
 
@@ -372,7 +401,9 @@ def _extract_new_clusters_from_databricks_job(job: dict) -> list[dict]:
     Returns:
         The list of ``new_cluster`` dicts found in the job definition.
     """
+    log.debug(">>> Entering _extract_new_clusters_from_databricks_job(job=%s)", job)
     new_clusters = []
+    log.debug("_extract_new_clusters_from_databricks_job(job=%s): new_clusters → %s", job, new_clusters)
     if isinstance(job.get("new_cluster"), dict):
         new_clusters.append(job["new_cluster"])
     for key in ("tasks", "job_clusters"):
@@ -384,9 +415,12 @@ def _extract_new_clusters_from_databricks_job(job: dict) -> list[dict]:
         for task in job["tasks"]:
             # ``for_each_task`` wraps a nested task that can carry its own ``new_cluster``.
             for_each = task.get("for_each_task") if isinstance(task, dict) else None
+            log.debug("_extract_new_clusters_from_databricks_job(job=%s): for_each → %s", job, for_each)
             nested = for_each.get("task") if isinstance(for_each, dict) else None
+            log.debug("_extract_new_clusters_from_databricks_job(job=%s): nested → %s", job, nested)
             if isinstance(nested, dict) and isinstance(nested.get("new_cluster"), dict):
                 new_clusters.append(nested["new_cluster"])
+    log.debug("<<< Exiting _extract_new_clusters_from_databricks_job(job=%s)", job)
     return new_clusters
 
 

@@ -21,6 +21,8 @@ import airflow
 from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.datamodels.version import VersionInfo
 from airflow.utils.platform import get_airflow_git_version
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 version_router = AirflowRouter(tags=["Version"], prefix="/version")
 
@@ -28,7 +30,12 @@ version_router = AirflowRouter(tags=["Version"], prefix="/version")
 @version_router.get("")
 def get_version() -> VersionInfo:
     """Get version information."""
+    autoapi_log.debug(">>> Entering get_version()")
+    autoapi_log.debug("get_version(): airflow_version → %s", airflow_version)
+    autoapi_log.debug("get_version(): git_version → %s", git_version)
+    autoapi_log.debug("get_version(): version_info → %s", version_info)
     airflow_version = airflow.__version__
     git_version = get_airflow_git_version()
     version_info = VersionInfo(version=airflow_version, git_version=git_version)
+    autoapi_log.debug("<<< Exiting get_version()")
     return version_info

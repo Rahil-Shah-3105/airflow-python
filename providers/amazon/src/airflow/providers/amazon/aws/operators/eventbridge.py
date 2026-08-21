@@ -27,6 +27,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
@@ -56,10 +58,15 @@ class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
 
     def __init__(self, *, entries: list[dict], endpoint_id: str | None = None, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(entries=%s,endpoint_id=%s)", entries, endpoint_id)
         self.entries = entries
+        log.debug("__init__(self=%s,entries=%s,endpoint_id=%s): self.entries → %s", self, entries, endpoint_id, self.entries)
         self.endpoint_id = endpoint_id
+        log.debug("__init__(self=%s,entries=%s,endpoint_id=%s): self.endpoint_id → %s", self, entries, endpoint_id, self.endpoint_id)
+        log.debug("<<< Exiting __init__(entries=%s,endpoint_id=%s)", entries, endpoint_id)
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         response = self.hook.conn.put_events(
             **prune_dict(
                 {
@@ -68,6 +75,7 @@ class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
                 }
             )
         )
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
 
         self.log.info("Sent %d events to EventBridge.", len(self.entries))
 
@@ -81,6 +89,7 @@ class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
             )
 
         if self.do_xcom_push:
+            log.debug("<<< Exiting execute(context=%s)", context)
             return [e["EventId"] for e in response["Entries"]]
 
 
@@ -146,6 +155,10 @@ class EventBridgePutRuleOperator(AwsBaseOperator[EventBridgeHook]):
         self.schedule_expression = schedule_expression
         self.state = state
         self.tags = tags
+        log.debug(">>> Entering __init__(name=%s,event_bus_name=%s)", name, event_bus_name)
+        log.debug("__init__(name=%s,event_bus_name=%s): name → %s", name, event_bus_name, name)
+        log.debug("__init__(self=%s,name=%s,event_bus_name=%s): self.name → %s", self, name, event_bus_name, self.name)
+        log.debug("<<< Exiting __init__(name=%s,event_bus_name=%s)", name, event_bus_name)
 
     def execute(self, context: Context):
         self.log.info('Sending rule "%s" to EventBridge.', self.name)
@@ -191,6 +204,7 @@ class EventBridgeEnableRuleOperator(AwsBaseOperator[EventBridgeHook]):
         super().__init__(**kwargs)
         self.name = name
         self.event_bus_name = event_bus_name
+        log.debug("__init__(self=%s,name=%s,event_bus_name=%s): self.event_bus_name → %s", self, name, event_bus_name, self.event_bus_name)
 
     def execute(self, context: Context):
         self.hook.conn.enable_rule(

@@ -18,6 +18,7 @@
  */
 import { Center, Flex } from "@chakra-ui/react";
 import axios from "axios";
+const logger = console;
 import { useQuery } from "@tanstack/react-query";
 import { OpenAPI } from "openapi/requests/core/OpenAPI";
 import { useRef, type ReactNode } from "react";
@@ -30,12 +31,17 @@ type Props = {
 };
 
 export const NavTabs = ({ tabs }: Props) => {
+logger.debug(`>>> Entering NavTabs(tabs=${tabs})`);
   const containerRef = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(containerRef);
 
   const { data } = useQuery<{version: string, git_version: string | null}>({
     queryFn: async () => {
       const res = await axios.get(`${OpenAPI.BASE}/api/v2/version`);
+	const _start_NavTabs = Date.now();
+	logger.info(`NavTabs(tabs=${tabs}): API call took ${Date.now() - _start_NavTabs} ms`);
+logger.debug(`NavTabs(tabs=${tabs}): containerRef → ${containerRef}`);
+logger.debug(`NavTabs(tabs=${tabs}): containerWidth → ${containerWidth}`);
       return res.data;
     },
     queryKey: ["appVersion"],
@@ -47,6 +53,7 @@ export const NavTabs = ({ tabs }: Props) => {
     legacyRouterNavigation = getLegacyRouterNavigation(data.version);
   }
 
+logger.debug(`<<< Exiting NavTabs(tabs=${tabs})`);
   return (
     <Flex alignItems="center" borderBottomWidth={1} mb={2} ref={containerRef}>
       {legacyRouterNavigation !== undefined ? tabs.map(({ icon, label, value }) => (

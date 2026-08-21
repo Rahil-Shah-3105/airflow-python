@@ -19,6 +19,8 @@ from __future__ import annotations
 import time
 
 from airflow.sdk import DAG, task
+import logging
+logger = logging.getLogger(__name__)
 
 dag = DAG("test_dag", description="Test DAG for Task SDK testing with long-running task", schedule=None)
 
@@ -26,32 +28,40 @@ dag = DAG("test_dag", description="Test DAG for Task SDK testing with long-runni
 @task(dag=dag)
 def get_task_instance_id(ti=None):
     """Task that returns its own task instance ID"""
+    logger.debug(">>> Entering get_task_instance_id(ti=%s)", ti)
+    logger.debug("<<< Exiting get_task_instance_id(ti=%s)", ti)
     return str(ti.id)
 
 
 @task(dag=dag)
 def return_tuple_task(ti=None):
     """Task that returns a tuple for testing XCom serialization/deserialization"""
+    logger.debug(">>> Entering return_tuple_task(ti=%s)", ti)
+    logger.debug("<<< Exiting return_tuple_task(ti=%s)", ti)
     return 1, "test_value"
 
 
 @task(dag=dag)
 def mapped_task(value, ti=None):
     """Mapped task that processes individual values for testing XCom sequence operations"""
+    logger.debug(">>> Entering mapped_task(value=%s,ti=%s)", value, ti)
     print(f"Processing value: {value} with TI ID: {ti.id}, map_index: {ti.map_index}")
     # Return a modified value for XCom testing
+    logger.debug("<<< Exiting mapped_task(value=%s,ti=%s)", value, ti)
     return f"processed_{value}"
 
 
 @task(dag=dag)
 def long_running_task(ti=None):
     """Long-running task that sleeps for 5 minutes to allow testing"""
+    logger.debug(">>> Entering long_running_task(ti=%s)", ti)
     print(f"Starting long-running task with TI ID: {ti.id}")
     print("This task will run for 5 minutes to allow API testing...")
 
     time.sleep(3000)
 
     print("Long-running task completed!")
+    logger.debug("<<< Exiting long_running_task(ti=%s)", ti)
     return "test completed"
 
 

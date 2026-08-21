@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToHiveOperator(BaseOperator):
@@ -139,15 +141,19 @@ class S3ToHiveOperator(BaseOperator):
             raise AirflowException("To check_headers provide field_dict and headers")
 
     def execute(self, context: Context):
+        logger.debug(">>> Entering execute(context=%s)", context)
         # Downloading file from S3
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id, verify=self.verify)
+        logger.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
         hive_hook = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id, auth=self.hive_auth)
+        logger.debug("execute(self=%s,context=%s): hive_hook → %s", self, context, hive_hook)
         self.log.info("Downloading S3 file")
 
         if self.wildcard_match:
             if not s3_hook.check_for_wildcard_key(self.s3_key):
                 raise AirflowException(f"No key matches {self.s3_key}")
             s3_key_object = s3_hook.get_wildcard_key(self.s3_key)
+            logger.debug("execute(self=%s,context=%s): s3_key_object → %s", self, context, s3_key_object)
         elif s3_hook.check_for_key(self.s3_key):
             s3_key_object = s3_hook.get_key(self.s3_key)
 
@@ -166,13 +172,20 @@ class S3ToHiveOperator(BaseOperator):
             NamedTemporaryFile(mode="wb", dir=tmp_dir, suffix=file_ext) as f,
         ):
             self.log.info("Dumping S3 key %s contents to local file %s", s3_key_object.key, f.name)
+            import time; __log_start = time.time()
             if self.select_expression:
                 option = {}
+                logger.debug("execute(self=%s,context=%s): option → %s", self, context, option)
                 if self.headers:
                     option["FileHeaderInfo"] = "USE"
                 if self.delimiter:
                     option["FieldDelimiter"] = self.delimiter
 
+                    logger.debug("execute(self=%s,context=%s): input_serialization → %s", self, context, input_serialization)
+                    logger.debug("execute(self=%s,context=%s): expression → %s", self, context, expression)
+                    logger.warning("execute(self=%s,context=%s): key → %s", self, context, key)
+                    logger.debug("execute(self=%s,context=%s): bucket_name → %s", self, context, bucket_name)
+                    logger.debug("execute(self=%s,context=%s): content → %s", self, context, content)
                 input_serialization: dict[str, Any] = {"CSV": option}
                 if self.input_compressed:
                     input_serialization["CompressionType"] = "GZIP"
@@ -183,9 +196,16 @@ class S3ToHiveOperator(BaseOperator):
                     expression=self.select_expression,
                     input_serialization=input_serialization,
                 )
+                logger.debug("execute(self=%s,context=%s): tblproperties → %s", self, context, tblproperties)
+                logger.debug("execute(self=%s,context=%s): recreate → %s", self, context, recreate)
                 f.write(content.encode("utf-8"))
             else:
                 s3_key_object.download_fileobj(f)
+                logger.debug("execute(self=%s,context=%s): delimiter → %s", self, context, delimiter)
+                logger.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+                logger.debug("execute(self=%s,context=%s): partition → %s", self, context, partition)
+                logger.debug("execute(self=%s,context=%s): create → %s", self, context, create)
+                logger.debug("execute(self=%s,context=%s): field_dict → %s", self, context, field_dict)
             f.flush()
 
             if self.select_expression or not self.headers:
@@ -205,6 +225,7 @@ class S3ToHiveOperator(BaseOperator):
                 if self.input_compressed:
                     self.log.info("Uncompressing file %s", f.name)
                     fn_uncompressed = uncompress_file(f.name, file_ext, tmp_dir)
+                    logger.debug("execute(self=%s,context=%s): fn_uncompressed → %s", self, context, fn_uncompressed)
                     self.log.info("Uncompressed to %s", fn_uncompressed)
                     # uncompressed file available now so deleting
                     # compressed file to save disk space
@@ -216,12 +237,14 @@ class S3ToHiveOperator(BaseOperator):
                 if self.check_headers:
                     self.log.info("Matching file header against field_dict")
                     header_list = self._get_top_row_as_list(fn_uncompressed)
+                    logger.debug("execute(self=%s,context=%s): header_list → %s", self, context, header_list)
                     if not self._match_headers(header_list):
                         raise AirflowException("Header check failed")
 
                 # Deleting top header row
                 self.log.info("Removing header from file %s", fn_uncompressed)
                 headless_file = self._delete_top_row_and_compress(fn_uncompressed, file_ext, tmp_dir)
+                logger.debug("execute(self=%s,context=%s): headless_file → %s", self, context, headless_file)
                 self.log.info("Headless file %s", headless_file)
                 self.log.info("Loading file %s into Hive", headless_file)
                 hive_hook.load_file(
@@ -234,16 +257,24 @@ class S3ToHiveOperator(BaseOperator):
                     recreate=self.recreate,
                     tblproperties=self.tblproperties,
                 )
+                logger.debug("<<< Exiting execute(context=%s)", context)
 
     def _get_top_row_as_list(self, file_name):
+        logger.debug(">>> Entering _get_top_row_as_list(file_name=%s)", file_name)
+        logger.debug("_get_top_row_as_list(self=%s,file_name=%s): header_line → %s", self, file_name, header_line)
+        logger.debug("_get_top_row_as_list(file_name=%s): header_line → %s", file_name, header_line)
         with open(file_name) as file:
+            logger.error("Exception in _get_top_row_as_list(file_name=%s)", file_name, exc_info=True)
             header_line = file.readline().strip()
+            logger.debug("<<< Exiting _get_top_row_as_list(file_name=%s)", file_name)
             return header_line.split(self.delimiter)
 
     def _match_headers(self, header_list):
+        logger.debug(">>> Entering _match_headers(header_list=%s)", header_list)
         if not header_list:
             raise AirflowException("Unable to retrieve header row from file")
         field_names = self.field_dict.keys()
+        logger.debug("_match_headers(self=%s,header_list=%s): field_names → %s", self, header_list, field_names)
         if len(field_names) != len(header_list):
             self.log.warning(
                 "Headers count mismatch File headers:\n %s\nField names: \n %s\n", header_list, field_names
@@ -257,12 +288,15 @@ class S3ToHiveOperator(BaseOperator):
             header_list,
             field_names,
         )
+        logger.debug("<<< Exiting _match_headers(header_list=%s)", header_list)
         return False
 
     @staticmethod
     def _delete_top_row_and_compress(input_file_name, output_file_ext, dest_dir):
+        logger.debug(">>> Entering _delete_top_row_and_compress(input_file_name=%s,output_file_ext=%s,dest_dir=%s)", input_file_name, output_file_ext, dest_dir)
         # When output_file_ext is not defined, file is not compressed
         open_fn = open
+        logger.debug("_delete_top_row_and_compress(input_file_name=%s,output_file_ext=%s,dest_dir=%s): open_fn → %s", input_file_name, output_file_ext, dest_dir, open_fn)
         if output_file_ext.lower() == ".gz":
             open_fn = gzip.GzipFile
         elif output_file_ext.lower() == ".bz2":
@@ -270,26 +304,32 @@ class S3ToHiveOperator(BaseOperator):
 
         _, fn_output = tempfile.mkstemp(suffix=output_file_ext, dir=dest_dir)
         with open(input_file_name, "rb") as f_in, open_fn(fn_output, "wb") as f_out:
+            logger.error("Exception in _delete_top_row_and_compress(input_file_name=%s,output_file_ext=%s,dest_dir=%s)", input_file_name, output_file_ext, dest_dir, exc_info=True)
             f_in.seek(0)
             next(f_in)
             for line in f_in:
                 f_out.write(line)
+        logger.debug("<<< Exiting _delete_top_row_and_compress(input_file_name=%s,output_file_ext=%s,dest_dir=%s)", input_file_name, output_file_ext, dest_dir)
         return fn_output
 
 
 def uncompress_file(input_file_name, file_extension, dest_dir):
     """Uncompress gz and bz2 files."""
+    logger.debug(">>> Entering uncompress_file(input_file_name=%s,file_extension=%s,dest_dir=%s)", input_file_name, file_extension, dest_dir)
     if file_extension.lower() not in (".gz", ".bz2"):
         raise NotImplementedError(
             f"Received {file_extension} format. Only gz and bz2 files can currently be uncompressed."
         )
     if file_extension.lower() == ".gz":
         fmodule = gzip.GzipFile
+        logger.debug("uncompress_file(input_file_name=%s,file_extension=%s,dest_dir=%s): fmodule → %s", input_file_name, file_extension, dest_dir, fmodule)
     elif file_extension.lower() == ".bz2":
+        logger.error("Exception in uncompress_file(input_file_name=%s,file_extension=%s,dest_dir=%s)", input_file_name, file_extension, dest_dir, exc_info=True)
         fmodule = bz2.BZ2File
     with (
         fmodule(input_file_name, mode="rb") as f_compressed,
         NamedTemporaryFile(dir=dest_dir, mode="wb", delete=False) as f_uncompressed,
     ):
         shutil.copyfileobj(f_compressed, f_uncompressed)
+    logger.debug("<<< Exiting uncompress_file(input_file_name=%s,file_extension=%s,dest_dir=%s)", input_file_name, file_extension, dest_dir)
     return f_uncompressed.name

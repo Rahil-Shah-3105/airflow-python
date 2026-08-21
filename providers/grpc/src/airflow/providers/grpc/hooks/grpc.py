@@ -31,6 +31,8 @@ from google.auth.transport import (
 
 from airflow.exceptions import AirflowConfigException
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcHook(BaseHook):
@@ -56,10 +58,12 @@ class GrpcHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to GRPC connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "auth_type": StringField(lazy_gettext("Grpc Auth Type"), widget=BS3TextFieldWidget()),
             "credential_pem_file": StringField(
@@ -82,26 +86,43 @@ class GrpcHook(BaseHook):
         self.custom_connection_func = custom_connection_func
 
     def get_conn(self) -> grpc.Channel:
+        logger.debug(">>> Entering get_conn()")
         base_url = self.conn.host or ""
+        logger.debug("get_conn(): base_url → %s", base_url)
+        logger.debug("get_conn(self=%s): base_url → %s", self, base_url)
 
         if self.conn.port:
             base_url += f":{self.conn.port}"
+            logger.debug("get_conn(): channel → %s", channel)
 
         auth_type = self._get_field("auth_type")
+        logger.debug("get_conn(): auth_type → %s", auth_type)
+        logger.debug("get_conn(): creds → %s", creds)
 
         if auth_type == "NO_AUTH":
             channel = grpc.insecure_channel(base_url)
+            logger.debug("get_conn(self=%s): channel → %s", self, channel)
+            logger.debug("get_conn(): credential_file_name → <redacted>")
+            logger.debug("get_conn(self=%s): credential_file_name → %s", self, credential_file_name)
+            logger.debug("get_conn(self=%s): creds → %s", self, creds)
         elif auth_type in {"SSL", "TLS"}:
             credential_file_name = self._get_field("credential_pem_file")
             with open(credential_file_name, "rb") as credential_file:
+                logger.error("Exception in get_conn()", exc_info=True)
                 creds = grpc.ssl_channel_credentials(credential_file.read())
             channel = grpc.secure_channel(base_url, creds)
         elif auth_type == "JWT_GOOGLE":
             credentials, _ = google_auth.default()
             jwt_creds = google_auth_jwt.OnDemandCredentials.from_signing_credentials(credentials)
+            logger.debug("get_conn(self=%s): jwt_creds → %s", self, jwt_creds)
+            logger.debug("get_conn(): jwt_creds → %s", jwt_creds)
             channel = google_auth_transport_grpc.secure_authorized_channel(jwt_creds, None, base_url)
         elif auth_type == "OATH_GOOGLE":
+            logger.debug("get_conn(): request → %s", request)
+            logger.debug("get_conn(self=%s): request → %s", self, request)
             scopes = self._get_field("scopes").split(",")
+            logger.debug("get_conn(self=%s): scopes → %s", self, scopes)
+            logger.debug("get_conn(): scopes → %s", scopes)
             credentials, _ = google_auth.default(scopes=scopes)
             request = google_auth_transport_requests.Request()
             channel = google_auth_transport_grpc.secure_authorized_channel(credentials, request, base_url)
@@ -121,6 +142,7 @@ class GrpcHook(BaseHook):
             for interceptor in self.interceptors:
                 channel = grpc.intercept_channel(channel, interceptor)
 
+        logger.debug("<<< Exiting get_conn()")
         return channel
 
     def run(
@@ -151,7 +173,10 @@ class GrpcHook(BaseHook):
 
     def _get_field(self, field_name: str):
         """Get field from extra, first checking short name, then for backcompat we check for prefixed name."""
+        logger.debug(">>> Entering _get_field(field_name=%s)", field_name)
         backcompat_prefix = "extra__grpc__"
+        logger.debug("_get_field(self=%s,field_name=%s): backcompat_prefix → %s", self, field_name, backcompat_prefix)
+        logger.debug("_get_field(field_name=%s): backcompat_prefix → %s", field_name, backcompat_prefix)
         if field_name.startswith("extra__"):
             raise ValueError(
                 f"Got prefixed name {field_name}; please remove the '{backcompat_prefix}' prefix "
@@ -160,6 +185,8 @@ class GrpcHook(BaseHook):
         if field_name in self.extras:
             return self.extras[field_name]
         prefixed_name = f"{backcompat_prefix}{field_name}"
+        logger.debug("_get_field(self=%s,field_name=%s): prefixed_name → %s", self, field_name, prefixed_name)
         if prefixed_name in self.extras:
+            logger.debug("<<< Exiting _get_field(field_name=%s)", field_name)
             return self.extras[prefixed_name]
         raise KeyError(f"Param {field_name} not found in extra dict")

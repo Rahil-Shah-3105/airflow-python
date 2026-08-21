@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 import calendar
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # NOTE: Keep in sync with CRON_PRESETS in task-sdk/src/airflow/sdk/definitions/timetables/_cron.py
 # The SDK cannot import from core, so both dicts must be updated together.
@@ -33,10 +35,12 @@ cron_presets: dict[str, str] = {
 
 def datetime_to_nano(datetime) -> int | None:
     """Convert datetime to nanoseconds."""
+    autoapi_log.debug(">>> Entering datetime_to_nano(datetime=%s)", datetime)
     if datetime:
         if datetime.tzinfo is None:
             # There is no timezone info, handle it the same as UTC.
             timestamp = calendar.timegm(datetime.timetuple()) + datetime.microsecond / 1e6
+            autoapi_log.debug("datetime_to_nano(datetime=%s): timestamp → %s", datetime, timestamp)
         else:
             # The datetime is timezone-aware. Use timestamp directly.
             timestamp = datetime.timestamp()

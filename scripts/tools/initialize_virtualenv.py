@@ -24,6 +24,8 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -33,12 +35,16 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 def clean_up_airflow_home(airflow_home: Path):
+    logger.debug(">>> Entering clean_up_airflow_home(airflow_home=%s)", airflow_home)
     if airflow_home.exists():
         print(f"Removing {airflow_home}")
         shutil.rmtree(airflow_home, ignore_errors=True)
+        logger.debug("<<< Exiting clean_up_airflow_home(airflow_home=%s)", airflow_home)
 
 
 def check_if_in_virtualenv() -> bool:
+    logger.debug(">>> Entering check_if_in_virtualenv()")
+    logger.debug("<<< Exiting check_if_in_virtualenv()")
     return hasattr(sys, "real_prefix") or (hasattr(sys, "base_prefix") and sys.base_prefix != sys.prefix)
 
 
@@ -47,11 +53,13 @@ def check_for_package_extras() -> str:
     check if the user provided any extra packages to install.
     defaults to package 'dev'.
     """
+    logger.debug(">>> Entering check_for_package_extras()")
     if len(sys.argv) > 1:
         if len(sys.argv) > 2:
             print('Provide extras as 1 argument like: "dev,google,snowflake"')
             sys.exit(1)
         return sys.argv[1]
+    logger.debug("<<< Exiting check_for_package_extras()")
     return "dev"
 
 
@@ -59,11 +67,15 @@ def get_dependency_groups(pyproject_toml_path: Path) -> list[str]:
     """
     Get the dependency groups from pyproject.toml
     """
+    logger.debug(">>> Entering get_dependency_groups(pyproject_toml_path=%s)", pyproject_toml_path)
     try:
         import tomllib
     except ImportError:
+        logger.error("Exception in get_dependency_groups(pyproject_toml_path=%s)", pyproject_toml_path, exc_info=True)
         import tomli as tomllib  # type: ignore[no-redef]
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
+    logger.debug("get_dependency_groups(pyproject_toml_path=%s): airflow_core_toml_dict → %s", pyproject_toml_path, airflow_core_toml_dict)
+    logger.debug("<<< Exiting get_dependency_groups(pyproject_toml_path=%s)", pyproject_toml_path)
     return airflow_core_toml_dict["dependency-groups"].keys()
 
 
@@ -72,8 +84,11 @@ def uv_install_requirements(airflow_pyproject_toml_file: Path) -> int:
     install the requirements of the current python version.
     return 0 if success, anything else is an error.
     """
+    logger.debug(">>> Entering uv_install_requirements(airflow_pyproject_toml_file=%s)", airflow_pyproject_toml_file)
 
+    logger.debug("<<< Exiting uv_install_requirements(airflow_pyproject_toml_file=%s)", airflow_pyproject_toml_file)
     extras = check_for_package_extras()
+    logger.debug("uv_install_requirements(airflow_pyproject_toml_file=%s): extras → %s", airflow_pyproject_toml_file, extras)
     print(
         f"""
 Installing requirements.
@@ -117,9 +132,14 @@ def get_python_version() -> str:
     """
     return the version of python we are running.
     """
+    logger.debug(">>> Entering get_python_version()")
     major = sys.version_info[0]
+    logger.debug("get_python_version(): major → %s", major)
     minor = sys.version_info[1]
+    logger.debug("get_python_version(): minor → %s", minor)
     micro = sys.version_info[2]
+    logger.debug("get_python_version(): micro → %s", micro)
+    logger.debug("<<< Exiting get_python_version()")
     return f"{major}.{minor}.{micro}"
 
 
@@ -127,18 +147,24 @@ def main():
     """
     Setup local virtual environment.
     """
+    logger.debug(">>> Entering main()")
     airflow_home_dir = Path(os.environ.get("AIRFLOW_HOME", Path.home() / "airflow"))
+    logger.debug("main(): airflow_home_dir → %s", airflow_home_dir)
     airflow_sources = Path(__file__).resolve().parents[2]
+    logger.debug("main(): airflow_sources → %s", airflow_sources)
 
     if not check_if_in_virtualenv():
         version = get_python_version()
+        logger.debug("main(): version → %s", version)
         e = subprocess.run(["uv", "venv", "--python", version], check=False)
+        logger.debug("main(): e → %s", e)
         if e.returncode != 0:
             print(f"There was a problem with 'uv venv'. Error code: {e.returncode}")
 
     print("Initializing environment...")
     print(f"This will remove the folder {airflow_home_dir} and reset all the databases!")
     response = input("Are you sure? (y/N/q)")
+    logger.debug("main(): response → %s", response)
     if response != "y":
         sys.exit(2)
 
@@ -158,6 +184,8 @@ def main():
 
     airflow_pyproject_toml_file = airflow_sources / "pyproject.toml"
     return_code = uv_install_requirements(airflow_pyproject_toml_file)
+    logger.debug("main(): return_code → %s", return_code)
+    logger.debug("main(): airflow_pyproject_toml_file → %s", airflow_pyproject_toml_file)
 
     if return_code != 0:
         print(
@@ -180,6 +208,7 @@ def main():
 
     print("\nResetting AIRFLOW sqlite database...")
     env = os.environ.copy()
+    logger.debug("main(): env → %s", env)
     env["AIRFLOW__CORE__LOAD_EXAMPLES"] = "False"
     env["AIRFLOW__CORE__UNIT_TEST_MODE"] = "False"
     env["AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_ENABLED"] = "False"
@@ -197,6 +226,7 @@ def main():
     subprocess.run(["uv", "run", "airflow", "db", "reset", "--yes"], check=False, env=env)
 
     print("\nInitialization of environment complete! Go ahead and develop Airflow!")
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

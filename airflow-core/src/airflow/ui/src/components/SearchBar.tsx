@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -65,14 +66,18 @@ export const SearchBar = ({
   }, [defaultValue]);
 
   const onSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+	logger.debug(`>>> Entering onSearchChange(event=${event})`);
     setValue(event.target.value);
     handleSearchChange(event.target.value);
+	logger.debug(`<<< Exiting onSearchChange(event=${event})`);
   };
   const clearSearch = () => {
+	logger.debug('>>> Entering clearSearch()');
     handleSearchChange.cancel();
     lastSentValue.current = "";
     setValue("");
     onChange("");
+	logger.debug('<<< Exiting clearSearch()');
   };
 
   useShortcut({

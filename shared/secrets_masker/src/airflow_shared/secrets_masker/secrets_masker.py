@@ -40,8 +40,10 @@ if TYPE_CHECKING:
 
     class _V1EnvVarLike(Protocol):
         def to_dict(self) -> dict[str, Any]: ...
+        log.debug(">>> Entering to_dict()")
 
 
+        log.debug("<<< Exiting to_dict()")
 V1EnvVar = TypeVar("V1EnvVar")
 Redactable: TypeAlias = str | V1EnvVar | dict[Any, Any] | tuple[Any, ...] | list[Any]
 Redacted: TypeAlias = Redactable | str
@@ -86,6 +88,11 @@ def should_hide_value_for_key(name):
 
     Name might be a Variable name, or key in conn.extra_dejson, for example.
     """
+    log.debug(">>> Entering should_hide_value_for_key(name=%s)", name)
+    log.debug("<<< Exiting should_hide_value_for_key(name=%s)", name)
+    log.debug("should_hide_value_for_key(name=%s): normalized → %s", name, normalized)
+    log.debug("should_hide_value_for_key(name=%s): name → %s", name, name)
+    log.debug("should_hide_value_for_key(self=%s,name=%s): normalized → %s", self, name, normalized)
     return _secrets_masker().should_hide_value_for_key(name)
 
 
@@ -103,7 +110,9 @@ def mask_secret(secret: JsonValue, name: str | None = None) -> None:
     :ref:`[logging] min_length_masked_secret <config:logging__min_length_masked_secret>` setting) it will not
     be masked
     """
+    log.debug(">>> Entering mask_secret(secret=<redacted>,name=%s)", name)
     if not secret:
+        log.debug("<<< Exiting mask_secret(secret=<redacted>,name=%s)", name)
         return
 
     _secrets_masker().add_mask(secret, name)
@@ -122,8 +131,10 @@ def merge(new_value: str, old_value: str, name: str | None = None, max_depth: in
 
 @overload
 def merge(new_value: dict, old_value: dict, name: str | None = None, max_depth: int | None = None) -> str: ...
+log.debug(">>> Entering merge(new_value=%s,old_value=%s,name=%s,max_depth=%s)", new_value, old_value, name, max_depth)
 
 
+log.debug("<<< Exiting merge(new_value=%s,old_value=%s,name=%s,max_depth=%s)", new_value, old_value, name, max_depth)
 def merge(
     new_value: Redacted, old_value: Redactable, name: str | None = None, max_depth: int | None = None
 ) -> Redacted:
@@ -147,6 +158,8 @@ def _secrets_masker() -> SecretsMasker:
     airflow.sdk._shared) will have separate global variables and thus separate
     masker instances.
     """
+    log.debug(">>> Entering _secrets_masker()")
+    log.debug("<<< Exiting _secrets_masker()")
     return SecretsMasker()
 
 
@@ -160,29 +173,37 @@ def reset_secrets_masker() -> None:
     New processor types should invoke this method when setting up their own masking to avoid
     inheriting masking rules from existing execution environments.
     """
+    log.debug(">>> Entering reset_secrets_masker()")
     _secrets_masker().reset_masker()
+    log.debug("<<< Exiting reset_secrets_masker()")
 
 
 def _is_v1_env_var(v: Any) -> TypeGuard[_V1EnvVarLike]:
     """Check if object is V1EnvVar, avoiding unnecessary imports."""
+    log.debug(">>> Entering _is_v1_env_var(v=%s)", v)
     # Quick check: if k8s not imported, can't be a V1EnvVar instance
     if "kubernetes.client" not in sys.modules:
         return False
 
     # K8s is loaded, safe to get/cache the type
     v1_type = _get_v1_env_var_type_cached()
+    log.debug("_is_v1_env_var(v=%s): v1_type → %s", v, v1_type)
+    log.debug("<<< Exiting _is_v1_env_var(v=%s)", v)
     return isinstance(v, v1_type)
 
 
 @cache
 def _get_v1_env_var_type_cached() -> type:
     """Get V1EnvVar type (cached, only called when k8s is already loaded)."""
+    log.debug(">>> Entering _get_v1_env_var_type_cached()")
     try:
         from kubernetes.client import V1EnvVar
 
         return V1EnvVar
     except ImportError:
+        log.error("Exception in _get_v1_env_var_type_cached()", exc_info=True)
         # Shouldn't happen since we check sys.modules first
+        log.debug("<<< Exiting _get_v1_env_var_type_cached()")
         return type("V1EnvVar", (), {})
 
 
@@ -202,16 +223,24 @@ class SecretsMasker(logging.Filter):
 
     def __init__(self):
         super().__init__()
+        log.debug(">>> Entering __init__()")
         self.patterns = set()
+        log.debug("__init__(): self.patterns → %s", self.patterns)
         self.sensitive_variables_fields = []
+        log.debug("__init__(self=%s): self.sensitive_variables_fields → %s", self, self.sensitive_variables_fields)
+        log.debug("<<< Exiting __init__()")
         self.hide_sensitive_var_conn_fields = True
+        log.debug("__init__(self=%s): self.hide_sensitive_var_conn_fields → %s", self, self.hide_sensitive_var_conn_fields)
 
     @classmethod
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
+        log.debug(">>> Entering __init_subclass__()")
 
         if cls._redact is not SecretsMasker._redact:
             sig = inspect.signature(cls._redact)
+            log.debug("__init_subclass__(cls=%s): sig → %s", cls, sig)
+            log.debug("__init_subclass__(): sig → %s", sig)
             # Compat for older versions of the OpenLineage plugin which subclasses this -- call the method
             # without the replacement character
             for param in sig.parameters.values():
@@ -224,6 +253,8 @@ class SecretsMasker(logging.Filter):
 
                 @functools.wraps(f)
                 def _redact(*args, replacement: str = "***", **kwargs):
+                    log.debug(">>> Entering _redact(replacement=%s)", replacement)
+                    log.debug("<<< Exiting _redact(replacement=%s)", replacement)
                     return f(*args, **kwargs)
 
                 cls._redact = _redact
@@ -232,22 +263,36 @@ class SecretsMasker(logging.Filter):
     @classmethod
     def enable_log_masking(cls) -> None:
         """Enable secret masking in logs."""
+        log.debug(">>> Entering enable_log_masking()")
         cls.mask_secrets_in_logs = True
+        log.debug("enable_log_masking(cls=%s): cls.mask_secrets_in_logs → %s", cls, cls.mask_secrets_in_logs)
+        log.debug("<<< Exiting enable_log_masking()")
 
     @classmethod
     def disable_log_masking(cls) -> None:
         """Disable secret masking in logs."""
+        log.debug(">>> Entering disable_log_masking()")
         cls.mask_secrets_in_logs = False
+        log.debug("disable_log_masking(cls=%s): cls.mask_secrets_in_logs → %s", cls, cls.mask_secrets_in_logs)
+        log.debug("<<< Exiting disable_log_masking()")
 
     @classmethod
     def is_log_masking_enabled(cls) -> bool:
         """Check if secret masking in logs is enabled."""
+        log.debug(">>> Entering is_log_masking_enabled()")
+        log.debug("<<< Exiting is_log_masking_enabled()")
         return cls.mask_secrets_in_logs
 
     @cached_property
     def _record_attrs_to_ignore(self) -> Iterable[str]:
+        log.debug(">>> Entering _record_attrs_to_ignore()")
         # Doing log.info(..., extra={'foo': 2}) sets extra properties on
         # record, i.e. record.foo. And we need to filter those too. Fun
+        log.debug("_record_attrs_to_ignore(): func → %s", func)
+        log.debug("_record_attrs_to_ignore(self=%s): func → %s", self, func)
+        log.debug("_record_attrs_to_ignore(self=%s): exc_info → %s", self, exc_info)
+        log.debug("_record_attrs_to_ignore(): record → %s", record)
+        log.debug("_record_attrs_to_ignore(self=%s): record → %s", self, record)
         #
         # Create a record, and look at what attributes are on it, and ignore
         # all the default ones!
@@ -263,14 +308,18 @@ class SecretsMasker(logging.Filter):
             exc_info=None,
             func="funcname",
         )
+        log.debug("<<< Exiting _record_attrs_to_ignore()")
         return frozenset(record.__dict__).difference({"msg", "args"})
 
     def _redact_exception_with_context_or_cause(self, exception, visited=None):
+        log.debug(">>> Entering _redact_exception_with_context_or_cause(exception=%s,visited=%s)", exception, visited)
         # Exception class may not be modifiable (e.g. declared by an
         # extension module such as JDBC).
         with contextlib.suppress(AttributeError):
+            log.error("Exception in _redact_exception_with_context_or_cause(exception=%s,visited=%s)", exception, visited, exc_info=True)
             if visited is None:
                 visited = set()
+                log.debug("_redact_exception_with_context_or_cause(exception=%s,visited=%s): visited → %s", exception, visited, visited)
 
             if id(exception) in visited:
                 # already visited - it was redacted earlier
@@ -296,9 +345,11 @@ class SecretsMasker(logging.Filter):
                 exception.__cause__ = self._redact_exception_with_context_or_cause(
                     exception.__cause__, visited
                 )
+        log.debug("<<< Exiting _redact_exception_with_context_or_cause(exception=%s,visited=%s)", exception, visited)
         return exception
 
     def filter(self, record) -> bool:
+        log.debug(">>> Entering filter(record=%s)", record)
         if not self.is_log_masking_enabled():
             return True
 
@@ -313,9 +364,11 @@ class SecretsMasker(logging.Filter):
                     record.__dict__[k] = self.redact(v)
             if record.exc_info and record.exc_info[1] is not None:
                 exc = record.exc_info[1]
+                log.debug("filter(self=%s,record=%s): exc → %s", self, record, exc)
                 self._redact_exception_with_context_or_cause(exc)
         record.__dict__[self.ALREADY_FILTERED_FLAG] = True
 
+        log.debug("<<< Exiting filter(record=%s)", record)
         return True
 
     # Default on `max_depth` is to support versions of the OpenLineage plugin (not the provider) which called
@@ -564,16 +617,20 @@ class SecretsMasker(logging.Filter):
 
     def _adaptations(self, secret: str) -> Generator[str, None, None]:
         """Yield the secret along with any adaptations to the secret that should be masked."""
+        log.debug(">>> Entering _adaptations(secret=<redacted>)")
         yield secret
 
         if self.secret_mask_adapter:
             # This can return an iterable of secrets to mask OR a single secret as a string
             secret_or_secrets = self.secret_mask_adapter(secret)
+            log.debug("_adaptations(self=%s,secret=<redacted>): secret_or_secrets → %s", self, secret_or_secrets)
+            log.debug("_adaptations(secret=<redacted>): secret_or_secrets → <redacted>")
             if not isinstance(secret_or_secrets, str):
                 # if its not a string, it must be an iterable
                 yield from secret_or_secrets
             else:
                 yield secret_or_secrets
+                log.debug("<<< Exiting _adaptations(secret=<redacted>)")
 
     def should_hide_value_for_key(self, name):
         """
@@ -589,6 +646,7 @@ class SecretsMasker(logging.Filter):
 
     def add_mask(self, secret: JsonValue, name: str | None = None):
         """Add a new secret to be masked to this filter instance."""
+        log.debug(">>> Entering add_mask(secret=<redacted>,name=%s)", name)
         if isinstance(secret, dict):
             for k, v in secret.items():
                 self.add_mask(v, k)
@@ -600,17 +658,22 @@ class SecretsMasker(logging.Filter):
                 return
 
             min_length = self.min_length_to_mask
+            log.debug("add_mask(self=%s,secret=<redacted>,name=%s): min_length → %s", self, name, min_length)
             if len(secret) < min_length:
                 if not SecretsMasker._has_warned_short_secret:
+                    log.debug("add_mask(self=%s,secret=<redacted>,name=%s): extra → %s", self, name, extra)
                     log.warning(
                         "Skipping masking for a secret as it's too short (<%d chars)",
                         min_length,
                         extra={self.ALREADY_FILTERED_FLAG: True},
                     )
                     SecretsMasker._has_warned_short_secret = True
+                    log.debug("add_mask(self=%s,secret=<redacted>,name=%s): SecretsMasker._has_warned_short_secret → %s", self, name, SecretsMasker._has_warned_short_secret)
+                log.debug("<<< Exiting add_mask(secret=<redacted>,name=%s)", name)
                 return
 
             new_mask = False
+            log.debug("add_mask(self=%s,secret=<redacted>,name=%s): new_mask → %s", self, name, new_mask)
             for s in self._adaptations(secret):
                 if s:
                     if len(s) < min_length:
@@ -620,6 +683,7 @@ class SecretsMasker(logging.Filter):
                         continue
 
                     pattern = re.escape(s)
+                    log.debug("add_mask(self=%s,secret=<redacted>,name=%s): pattern → %s", self, name, pattern)
                     if pattern not in self.patterns and (not name or self.should_hide_value_for_key(name)):
                         self.patterns.add(pattern)
                         new_mask = True
@@ -632,8 +696,12 @@ class SecretsMasker(logging.Filter):
 
     def reset_masker(self):
         """Reset the patterns and the replacer in the masker instance."""
+        log.debug(">>> Entering reset_masker()")
         self.patterns = set()
+        log.debug("reset_masker(): self.patterns → %s", self.patterns)
+        log.debug("<<< Exiting reset_masker()")
         self.replacer = None
+        log.debug("reset_masker(self=%s): self.replacer → %s", self, self.replacer)
 
 
 class RedactedIO(TextIO):
@@ -650,59 +718,97 @@ class RedactedIO(TextIO):
         self.target = sys.stdout
 
     def __enter__(self) -> TextIO:
+        log.debug(">>> Entering __enter__()")
+        log.debug("<<< Exiting __enter__()")
         return self.target.__enter__()
 
     def __exit__(self, t, v, b) -> None:
+        log.debug(">>> Entering __exit__(t=%s,v=%s,b=%s)", t, v, b)
+        log.debug("<<< Exiting __exit__(t=%s,v=%s,b=%s)", t, v, b)
         return self.target.__exit__(t, v, b)
 
     def __iter__(self) -> Iterator[str]:
+        log.debug(">>> Entering __iter__()")
+        log.debug("<<< Exiting __iter__()")
         return iter(self.target)
 
     def __next__(self) -> str:
+        log.debug(">>> Entering __next__()")
+        log.debug("<<< Exiting __next__()")
         return next(self.target)
 
     def close(self) -> None:
+        log.debug(">>> Entering close()")
+        log.debug("<<< Exiting close()")
         return self.target.close()
 
     def fileno(self) -> int:
+        log.debug(">>> Entering fileno()")
+        log.debug("<<< Exiting fileno()")
         return self.target.fileno()
 
     def flush(self) -> None:
+        log.debug("<<< Exiting flush()")
         return self.target.flush()
 
     def isatty(self) -> bool:
+        log.debug(">>> Entering isatty()")
+        log.debug("<<< Exiting isatty()")
         return self.target.isatty()
 
     def read(self, n: int = -1) -> str:
+        log.debug(">>> Entering read(n=%s)", n)
+        log.debug("<<< Exiting read(n=%s)", n)
         return self.target.read(n)
 
     def readable(self) -> bool:
+        log.debug(">>> Entering readable()")
+        log.debug("<<< Exiting readable()")
         return self.target.readable()
 
     def readline(self, n: int = -1) -> str:
+        log.debug(">>> Entering readline(n=%s)", n)
+        log.debug("<<< Exiting readline(n=%s)", n)
         return self.target.readline(n)
 
     def readlines(self, n: int = -1) -> list[str]:
+        log.debug(">>> Entering readlines(n=%s)", n)
+        log.debug("<<< Exiting readlines(n=%s)", n)
         return self.target.readlines(n)
 
     def seek(self, offset: int, whence: int = 0) -> int:
+        log.debug(">>> Entering seek(offset=%s,whence=%s)", offset, whence)
+        log.debug("<<< Exiting seek(offset=%s,whence=%s)", offset, whence)
         return self.target.seek(offset, whence)
 
     def seekable(self) -> bool:
+        log.debug(">>> Entering seekable()")
+        log.debug("<<< Exiting seekable()")
         return self.target.seekable()
 
     def tell(self) -> int:
+        log.debug(">>> Entering tell()")
+        log.debug("<<< Exiting tell()")
         return self.target.tell()
 
     def truncate(self, s: int | None = None) -> int:
+        log.debug(">>> Entering truncate(s=%s)", s)
+        log.debug("<<< Exiting truncate(s=%s)", s)
         return self.target.truncate(s)
 
     def writable(self) -> bool:
+        log.debug(">>> Entering writable()")
+        log.debug("<<< Exiting writable()")
         return self.target.writable()
 
     def write(self, s: str) -> int:
+        log.debug(">>> Entering write(s=%s)", s)
         s = str(redact(s))
+        log.debug("write(s=%s): s → %s", s, s)
+        log.debug("<<< Exiting write(s=%s)", s)
         return self.target.write(s)
 
     def writelines(self, lines) -> None:
+        log.debug(">>> Entering writelines(lines=%s)", lines)
+        log.debug("<<< Exiting writelines(lines=%s)", lines)
         self.target.writelines(lines)

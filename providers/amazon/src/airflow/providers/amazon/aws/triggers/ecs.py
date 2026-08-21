@@ -34,6 +34,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ClusterActiveTrigger(AwsBaseWaiterTrigger):
@@ -74,6 +76,8 @@ class ClusterActiveTrigger(AwsBaseWaiterTrigger):
         )
 
     def hook(self) -> AwsGenericHook:
+        log.debug(">>> Entering hook()")
+        log.debug("<<< Exiting hook()")
         return EcsHook(aws_conn_id=self.aws_conn_id, region_name=self.region_name)
 
 
@@ -169,6 +173,7 @@ class TaskDoneTrigger(BaseTrigger):
         self.log_stream = log_stream
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        log.debug(">>> Entering serialize()")
         return (
             self.__class__.__module__ + "." + self.__class__.__qualname__,
             {
@@ -184,8 +189,10 @@ class TaskDoneTrigger(BaseTrigger):
                 "botocore_config": self.botocore_config,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
+        log.debug(">>> Entering run()")
         async with (
             await EcsHook(
                 aws_conn_id=self.aws_conn_id,
@@ -200,6 +207,10 @@ class TaskDoneTrigger(BaseTrigger):
                 config=self.botocore_config,
             ).get_async_conn() as logs_client,
         ):
+            log.debug("run(self=%s): aws_conn_id → %s", self, aws_conn_id)
+            log.debug("run(self=%s): region_name → %s", self, region_name)
+            log.debug("run(self=%s): verify → %s", self, verify)
+            log.info("run(self=%s): config → %s", self, config)
             waiter = ecs_client.get_waiter("tasks_stopped")
             logs_token = None
             while self.waiter_max_attempts:
@@ -212,9 +223,13 @@ class TaskDoneTrigger(BaseTrigger):
                     yield TriggerEvent(
                         {"status": "success", "task_arn": self.task_arn, "cluster": self.cluster}
                     )
+                    log.debug("run(self=%s): waiter → %s", self, waiter)
+                    log.debug("run(self=%s): logs_token → %s", self, logs_token)
+                    log.debug("run(self=%s): cluster → %s", self, cluster)
                     return
                 except WaiterError as error:
                     if "terminal failure" in str(error):
+                        log.debug("<<< Exiting run()")
                         raise
                     self.log.info("Status of the task is %s", error.last_response["tasks"][0]["lastStatus"])
                     await asyncio.sleep(int(self.waiter_delay))
@@ -229,8 +244,14 @@ class TaskDoneTrigger(BaseTrigger):
 
         :return: the token to pass to the next iteration to resume where we started.
         """
+        log.debug(">>> Entering _forward_logs(logs_client=%s,next_token=<redacted>)", logs_client)
         while True:
             if next_token is not None:
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): startFromHead → %s", self, logs_client, startFromHead)
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): logStreamName → %s", self, logs_client, logStreamName)
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): logGroupName → %s", self, logs_client, logGroupName)
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): token_arg → %s", self, logs_client, token_arg)
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): response → %s", self, logs_client, response)
                 token_arg: dict[str, str] = {"nextToken": next_token}
             else:
                 token_arg = {}
@@ -253,10 +274,13 @@ class TaskDoneTrigger(BaseTrigger):
                 raise
 
             events = response["events"]
+            log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): events → %s", self, logs_client, events)
             for log_event in events:
                 level = _parse_log_level(log_event["message"])
+                log.debug("_forward_logs(self=%s,logs_client=%s,next_token=<redacted>): level → %s", self, logs_client, level)
                 self.log.log(level, AwsTaskLogFetcher.event_to_str(log_event))
 
             if len(events) == 0 or next_token == response["nextForwardToken"]:
+                log.debug("<<< Exiting _forward_logs(logs_client=%s,next_token=<redacted>)", logs_client)
                 return response["nextForwardToken"]
             next_token = response["nextForwardToken"]

@@ -49,7 +49,9 @@ def normalize_pool_name_for_stats(name: str) -> str:
     :param name: The pool name to normalize
     :return: Normalized pool name safe for stats reporting
     """
+    logger.debug(">>> Entering normalize_pool_name_for_stats(name=%s)", name)
     normalized = normalize_name_for_stats(name, log_warning=False)
+    logger.debug("normalize_pool_name_for_stats(name=%s): normalized → %s", name, normalized)
     if normalized != name:
         logger.warning(
             "Pool name '%s' contains invalid characters for stats reporting. "
@@ -58,6 +60,7 @@ def normalize_pool_name_for_stats(name: str) -> str:
             name,
             normalized,
         )
+    logger.debug("<<< Exiting normalize_pool_name_for_stats(name=%s)", name)
     return normalized
 
 
@@ -90,12 +93,15 @@ class Pool(Base):
     DEFAULT_POOL_NAME = "default_pool"
 
     def __repr__(self):
+        logger.debug(">>> Entering __repr__()")
+        logger.debug("<<< Exiting __repr__()")
         return str(self.pool)
 
     @staticmethod
     @provide_session
     def get_pools(*, session: Session = NEW_SESSION) -> Sequence[Pool]:
         """Get all pools."""
+        logger.debug("<<< Exiting get_pools(session=%s)", session)
         return session.scalars(select(Pool)).all()
 
     @staticmethod
@@ -108,6 +114,8 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.debug(">>> Entering get_pool(pool_name=%s,session=%s)", pool_name, session)
+        logger.debug("<<< Exiting get_pool(pool_name=%s,session=%s)", pool_name, session)
         return session.scalar(select(Pool).where(Pool.pool == pool_name))
 
     @staticmethod
@@ -119,6 +127,8 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.debug(">>> Entering get_default_pool(session=%s)", session)
+        logger.debug("<<< Exiting get_default_pool(session=%s)", session)
         return Pool.get_pool(Pool.DEFAULT_POOL_NAME, session=session)
 
     @staticmethod
@@ -165,15 +175,20 @@ class Pool(Base):
     @provide_session
     def delete_pool(name: str, *, session: Session = NEW_SESSION) -> Pool:
         """Delete pool by a given name."""
+        logger.debug(">>> Entering delete_pool(name=%s,session=%s)", name, session)
         if name == Pool.DEFAULT_POOL_NAME:
             raise AirflowException(f"{Pool.DEFAULT_POOL_NAME} cannot be deleted")
 
         pool = session.scalar(select(Pool).filter_by(pool=name))
+        logger.debug("delete_pool(name=%s,session=%s): pool → %s", name, session, pool)
         if pool is None:
             raise PoolNotFound(f"Pool '{name}' doesn't exist")
+            import time; __log_start = time.time()
 
         session.delete(pool)
+        logger.info("delete_pool(name,session)=%s,%s: delete operation took %s ms", name, session, int((time.time() - __log_start) * 1000))
 
+        logger.debug("<<< Exiting delete_pool(name=%s,session=%s)", name, session)
         return pool
 
     @staticmethod
@@ -256,6 +271,7 @@ class Pool(Base):
 
         :return: the pool object in json format
         """
+        logger.debug(">>> Entering to_json()")
         return {
             "id": self.id,
             "pool": self.pool,
@@ -264,6 +280,7 @@ class Pool(Base):
             "include_deferred": self.include_deferred,
             "team": self.team_name,
         }
+        logger.debug("<<< Exiting to_json()")
 
     @provide_session
     def occupied_slots(self, *, session: Session = NEW_SESSION) -> int:
@@ -273,7 +290,11 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the used number of slots
         """
+        logger.debug(">>> Entering occupied_slots(session=%s)", session)
+        logger.debug("occupied_slots(session=%s): occupied_states → %s", session, occupied_states)
+        logger.debug("occupied_slots(self=%s,session=%s): occupied_states → %s", self, session, occupied_states)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
+        logger.debug("<<< Exiting occupied_slots(session=%s)", session)
 
         occupied_states = self.get_occupied_states()
 
@@ -287,10 +308,12 @@ class Pool(Base):
         )
 
     def get_occupied_states(self):
+        logger.debug(">>> Entering get_occupied_states()")
         if self.include_deferred:
             return EXECUTION_STATES | {
                 TaskInstanceState.DEFERRED,
             }
+        logger.debug("<<< Exiting get_occupied_states()")
         return EXECUTION_STATES
 
     @provide_session
@@ -301,7 +324,9 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the used number of slots
         """
+        logger.debug(">>> Entering running_slots(session=%s)", session)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
+        logger.debug("<<< Exiting running_slots(session=%s)", session)
 
         return int(
             session.scalar(
@@ -320,7 +345,9 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the used number of slots
         """
+        logger.debug(">>> Entering queued_slots(session=%s)", session)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
+        logger.debug("<<< Exiting queued_slots(session=%s)", session)
 
         return int(
             session.scalar(
@@ -339,7 +366,9 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the number of scheduled slots
         """
+        logger.debug(">>> Entering scheduled_slots(session=%s)", session)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
+        logger.debug("<<< Exiting scheduled_slots(session=%s)", session)
 
         return int(
             session.scalar(
@@ -358,7 +387,9 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the number of deferred slots
         """
+        logger.debug(">>> Entering deferred_slots(session=%s)", session)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
+        logger.debug("<<< Exiting deferred_slots(session=%s)", session)
 
         return int(
             session.scalar(
@@ -377,14 +408,18 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the number of slots
         """
+        logger.debug(">>> Entering open_slots(session=%s)", session)
         if self.slots == -1:
             return float("inf")
+        logger.debug("<<< Exiting open_slots(session=%s)", session)
         return self.slots - self.occupied_slots(session=session)
 
     @staticmethod
     @provide_session
     def get_team_name(pool_name: str, *, session: Session = NEW_SESSION) -> str | None:
         stmt = select(Pool.team_name).where(Pool.pool == pool_name)
+        logger.debug("get_team_name(pool_name=%s,session=%s): stmt → %s", pool_name, session, stmt)
+        logger.debug("<<< Exiting get_team_name(pool_name=%s,session=%s)", pool_name, session)
         return session.scalar(stmt)
 
     @staticmethod

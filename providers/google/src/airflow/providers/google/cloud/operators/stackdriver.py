@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class StackdriverListAlertPoliciesOperator(GoogleCloudBaseOperator):
@@ -467,6 +468,15 @@ class StackdriverDeleteAlertOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): channels → %s", self, context, channels)
+        log.debug("execute(self=%s,context=%s): format_ → %s", self, context, format_)
+        log.debug("execute(self=%s,context=%s): order_by → %s", self, context, order_by)
+        log.debug("execute(self=%s,context=%s): page_size → %s", self, context, page_size)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
 
 class StackdriverListNotificationChannelsOperator(GoogleCloudBaseOperator):
     """
@@ -578,6 +588,7 @@ class StackdriverListNotificationChannelsOperator(GoogleCloudBaseOperator):
             context=context,
             project_id=self.project_id or self.hook.project_id,
         )
+        log.debug("execute(self=%s,context=%s): filter_ → %s", self, context, filter_)
         return [NotificationChannel.to_dict(channel) for channel in channels]
 
 

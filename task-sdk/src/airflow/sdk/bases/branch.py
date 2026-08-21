@@ -28,6 +28,7 @@ from airflow.sdk.bases.skipmixin import SkipMixin
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.types import RuntimeTaskInstanceProtocol
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BranchMixIn(SkipMixin):
@@ -97,7 +98,11 @@ class BaseBranchOperator(BaseOperator, BranchMixIn):
 
         :param context: Context dictionary as passed to execute()
         """
+        log.debug(">>> Entering choose_branch(context=%s)", context)
+        log.debug("<<< Exiting choose_branch(context=%s)", context)
         raise NotImplementedError
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return self.do_branch(context, self.choose_branch(context))

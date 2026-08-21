@@ -18,6 +18,7 @@
  */
 import type { EdgeWorkerState } from "openapi/requests/types.gen";
 import type { IconBaseProps } from "react-icons";
+const logger = console;
 import { BiSolidLeaf } from "react-icons/bi";
 import { FiActivity, FiArrowDownRight, FiWatch } from "react-icons/fi";
 import { HiOutlineWrench, HiOutlineWrenchScrewdriver } from "react-icons/hi2";
@@ -30,6 +31,7 @@ type Props = {
 } & IconBaseProps;
 
 export const WorkerStateIcon = ({ state, ...rest }: Props) => {
+logger.debug(`>>> Entering WorkerStateIcon(state=${state},rest=${rest})`);
   switch (state) {
     case "starting":
       return <FiWatch {...rest} />;
@@ -52,6 +54,7 @@ export const WorkerStateIcon = ({ state, ...rest }: Props) => {
     case "offline maintenance":
       return <HiOutlineWrenchScrewdriver {...rest} />;
     default:
+	logger.debug(`<<< Exiting WorkerStateIcon(state=${state},rest=${rest})`);
       return <LuCircleDashed {...rest} />;
   }
 };

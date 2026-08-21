@@ -25,6 +25,8 @@ from airflow.api_fastapi.core_api.openapi.exceptions import create_openapi_http_
 from airflow.api_fastapi.core_api.security import requires_access_dag_from_file_token
 from airflow.api_fastapi.logging.decorators import action_logging
 from airflow.models.dagbag import DagPriorityParsingRequest
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_parsing_router = AirflowRouter(tags=["DAG Parsing"], prefix="/parseDagFile/{file_token}")
 
@@ -37,8 +39,13 @@ dag_parsing_router = AirflowRouter(tags=["DAG Parsing"], prefix="/parseDagFile/{
 )
 def reparse_dag_file(file_token: str, session: SessionDep, request: Request) -> None:
     """Request re-parsing a Dag file."""
+    autoapi_log.debug(">>> Entering reparse_dag_file(file_token=<redacted>,session=%s,request=%s)", session, request)
+    autoapi_log.debug("reparse_dag_file(file_token=<redacted>,session=%s,request=%s): payload → %s", session, request, payload)
     payload = URLSafeSerializer(request.app.state.secret_key).loads(file_token)
     parsing_request = DagPriorityParsingRequest(
         bundle_name=payload["bundle_name"], relative_fileloc=payload["relative_fileloc"]
     )
+    autoapi_log.debug("reparse_dag_file(file_token=<redacted>,session=%s,request=%s): parsing_request → %s", session, request, parsing_request)
+    autoapi_log.debug("<<< Exiting reparse_dag_file(file_token=<redacted>,session=%s,request=%s)", session, request)
     session.add(parsing_request)
+    autoapi_log.debug("reparse_dag_file(file_token=<redacted>,session=%s,request=%s): bundle_name → %s", session, request, bundle_name)

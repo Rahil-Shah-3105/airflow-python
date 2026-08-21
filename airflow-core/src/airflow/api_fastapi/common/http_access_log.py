@@ -44,17 +44,22 @@ def _redact_query_string(query: str) -> str:
     gets its value replaced with ``***``. Also catches values that were previously registered
     via ``mask_secret()``.
     """
+    logger.debug(">>> Entering _redact_query_string(query=%s)")
     if not query:
         return query
     try:
         pairs = parse_qsl(query, keep_blank_values=True)
+        logger.debug("_redact_query_string(query=%s): pairs → %s", pairs)
     except ValueError:
+        logger.error("Exception in _redact_query_string(query=%s)", exc_info=True)
         # Malformed query string — leave it alone; we'd rather log the raw bytes than
         # silently drop diagnostic information.
         return query
     if not pairs:
         return query
     redacted_pairs = [(k, secrets_masker.redact(v, k)) for k, v in pairs]
+    logger.debug("_redact_query_string(query=%s): redacted_pairs → %s", redacted_pairs)
+    logger.debug("<<< Exiting _redact_query_string(query=%s)")
     return urlencode(redacted_pairs)
 
 
@@ -79,18 +84,25 @@ class HttpAccessLogMiddleware:
         self.request_id_header = request_id_header.lower().encode("ascii")
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        logger.debug(">>> Entering __call__(scope=%s,receive=%s,send=%s)", scope, receive, send)
         if scope["type"] != "http":
             await self.app(scope, receive, send)
+            logger.debug("<<< Exiting __call__(scope=%s,receive=%s,send=%s)", scope, receive, send)
             return
 
         start = time.monotonic_ns()
+        logger.debug("__call__(self=%s,scope=%s,receive=%s,send=%s): start → %s", self, scope, receive, send, start)
         response: Message | None = None
+        logger.error("Exception in __call__(scope=%s,receive=%s,send=%s)", scope, receive, send, exc_info=True)
 
         async def capture_send(message: Message) -> None:
+            logger.debug(">>> Entering capture_send(message=%s)", message)
             nonlocal response
             if message["type"] == "http.response.start":
                 response = message
+                logger.debug("capture_send(message=%s): response → %s", message, response)
             await send(message)
+            logger.debug("<<< Exiting capture_send(message=%s)", message)
 
         request_id: str | None = None
         for name, value in scope["headers"]:

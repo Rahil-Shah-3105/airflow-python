@@ -35,17 +35,24 @@ from airflow.task.priority_strategy import (
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
     from airflow.task.priority_strategy import PriorityWeightStrategy
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_class_ref(obj) -> dict[str, str | None]:
     """Return the class_ref dict for obj."""
+    autoapi_log.debug(">>> Entering _get_class_ref(obj=%s)", obj)
+    autoapi_log.debug("_get_class_ref(obj=%s): module_path → %s", obj, module_path)
     module_path = getattr(obj, "_task_module", None)
     if module_path is None:
         module_type = inspect.getmodule(obj)
+        autoapi_log.debug("_get_class_ref(obj=%s): module_type → %s", obj, module_type)
         module_path = module_type.__name__ if module_type else None
 
     class_name = obj.task_type
+    autoapi_log.debug("_get_class_ref(obj=%s): class_name → %s", obj, class_name)
 
+    autoapi_log.debug("<<< Exiting _get_class_ref(obj=%s)", obj)
     return {
         "module_path": module_path,
         "class_name": class_name,
@@ -85,29 +92,37 @@ class TaskResponse(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def validate_model(cls, task: Any) -> Any:
+        autoapi_log.debug(">>> Entering validate_model(task=%s)", task)
         task.__dict__.update({"class_ref": _get_class_ref(task), "is_mapped": task.is_mapped})
+        autoapi_log.debug("<<< Exiting validate_model(task=%s)", task)
         return task
 
     @field_validator("weight_rule", mode="before")
     @classmethod
     def validate_weight_rule(cls, wr: str | PriorityWeightStrategy | None) -> str | None:
         """Validate the weight_rule property."""
+        autoapi_log.debug(">>> Entering validate_weight_rule(wr=%s)", wr)
         if wr is None:
             return None
         if isinstance(wr, str):
             return wr
         strat_type = type(validate_and_load_priority_weight_strategy(wr))
+        autoapi_log.debug("validate_weight_rule(cls=%s,wr=%s): strat_type → %s", cls, wr, strat_type)
         try:
             return get_weight_rule_from_priority_weight_strategy(strat_type)
         except KeyError:
+            autoapi_log.error("Exception in validate_weight_rule(wr=%s)", wr, exc_info=True)
+            autoapi_log.debug("<<< Exiting validate_weight_rule(wr=%s)", wr)
             return qualname(strat_type)
 
     @field_validator("params", mode="before")
     @classmethod
     def get_params(cls, params: SerializedParamsDict | None) -> dict | None:
         """Convert params attribute to dict representation."""
+        autoapi_log.debug(">>> Entering get_params(params=%s)", params)
         if params is None:
             return None
+        autoapi_log.debug("<<< Exiting get_params(params=%s)", params)
         return {k: v.dump() for k, v in params.items()}
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -115,6 +130,8 @@ class TaskResponse(BaseModel):
     @property
     def extra_links(self) -> list[str]:
         """Extract and return extra_links."""
+        autoapi_log.debug(">>> Entering extra_links()")
+        autoapi_log.debug("<<< Exiting extra_links()")
         return getattr(self, "operator_extra_links", [])
 
 

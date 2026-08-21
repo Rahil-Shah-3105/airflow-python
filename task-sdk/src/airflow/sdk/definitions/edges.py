@@ -23,6 +23,7 @@ from airflow.sdk.definitions._internal.mixins import DependencyMixin
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class EdgeModifier(DependencyMixin):
@@ -45,16 +46,23 @@ class EdgeModifier(DependencyMixin):
     """
 
     def __init__(self, label: str | None = None):
+        log.debug(">>> Entering __init__(label=%s)", label)
         self.label = label
+        log.debug("__init__(self=%s,label=%s): self.label → %s", self, label, self.label)
         self._upstream: list[DependencyMixin] = []
         self._downstream: list[DependencyMixin] = []
+        log.debug("<<< Exiting __init__(label=%s)", label)
 
     @property
     def roots(self):
+        log.debug(">>> Entering roots()")
+        log.debug("<<< Exiting roots()")
         return self._downstream
 
     @property
     def leaves(self):
+        log.debug(">>> Entering leaves()")
+        log.debug("<<< Exiting leaves()")
         return self._upstream
 
     @staticmethod
@@ -92,11 +100,14 @@ class EdgeModifier(DependencyMixin):
         the nodes are from the same TaskGroup, we will leave them as DAGNodes and not
         convert them to TaskGroups
         """
+        log.debug(">>> Entering _convert_streams_to_task_groups()")
         from airflow.sdk.definitions._internal.node import DAGNode
         from airflow.sdk.definitions.taskgroup import TaskGroup
         from airflow.sdk.definitions.xcom_arg import XComArg
 
         group_ids = set()
+        log.debug("_convert_streams_to_task_groups(self=%s): group_ids → %s", self, group_ids)
+        log.debug("_convert_streams_to_task_groups(): group_ids → %s", group_ids)
         for node in [*self._upstream, *self._downstream]:
             if isinstance(node, DAGNode) and node.task_group:
                 if node.task_group.is_root:
@@ -114,12 +125,17 @@ class EdgeModifier(DependencyMixin):
 
         # If all nodes originate from the same TaskGroup, we will not convert them
         if len(group_ids) != 1:
+            log.debug("<<< Exiting _convert_streams_to_task_groups()")
             self._upstream = self._convert_stream_to_task_groups(self._upstream)
+            log.debug("_convert_streams_to_task_groups(): self._upstream → %s", self._upstream)
             self._downstream = self._convert_stream_to_task_groups(self._downstream)
+            log.debug("_convert_streams_to_task_groups(): self._downstream → %s", self._downstream)
 
     def _convert_stream_to_task_groups(self, stream: Sequence[DependencyMixin]) -> Sequence[DependencyMixin]:
+        log.debug(">>> Entering _convert_stream_to_task_groups(stream=%s)", stream)
         from airflow.sdk.definitions._internal.node import DAGNode
 
+        log.debug("<<< Exiting _convert_stream_to_task_groups(stream=%s)", stream)
         return [
             node.task_group
             if isinstance(node, DAGNode) and node.task_group and not node.task_group.is_root
@@ -180,12 +196,17 @@ class EdgeModifier(DependencyMixin):
         Called either from our relationship trigger methods above, or directly
         by set_upstream/set_downstream in operators.
         """
+        log.debug(">>> Entering add_edge_info(dag=%s,upstream_id=%s,downstream_id=%s)", dag, upstream_id, downstream_id)
+        log.debug("add_edge_info(self=%s,dag=%s,upstream_id=%s,downstream_id=%s): dag → %s", self, dag, upstream_id, downstream_id, dag)
         dag.set_edge_info(upstream_id, downstream_id, {"label": self.label})
+        log.debug("<<< Exiting add_edge_info(dag=%s,upstream_id=%s,downstream_id=%s)", dag, upstream_id, downstream_id)
 
 
 # Factory functions
 def Label(label: str):
     """Create an EdgeModifier that sets a human-readable label on the edge."""
+    log.debug(">>> Entering Label(label=%s)", label)
+    log.debug("<<< Exiting Label(label=%s)", label)
     return EdgeModifier(label=label)
 
 

@@ -29,6 +29,8 @@ from collections.abc import Iterator
 
 import requests
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 K8S_DEFINITIONS = (
     "https://raw.githubusercontent.com/yannh/kubernetes-json-schema"
@@ -42,6 +44,7 @@ with open(VALUES_SCHEMA_FILE) as f:
 
 
 def find_refs(props: dict) -> Iterator[str]:
+    logger.debug(">>> Entering find_refs(props=%s)", props)
     for value in props.values():
         if "$ref" in value:
             yield value["$ref"]
@@ -52,11 +55,17 @@ def find_refs(props: dict) -> Iterator[str]:
 
         if "properties" in value:
             yield from find_refs(value["properties"])
+            logger.debug("<<< Exiting find_refs(props=%s)", props)
 
 
 def get_remote_schema(url: str) -> dict:
+    logger.debug(">>> Entering get_remote_schema(url=%s)", url)
+    import time; __log_start = time.time()
     req = requests.get(url)
+    logger.debug("get_remote_schema(url=%s): req → %s", url, req)
+    logger.info("get_remote_schema(url)=%s: external service call %s took %s ms", url, url, int((time.time() - __log_start) * 1000))
     req.raise_for_status()
+    logger.debug("<<< Exiting get_remote_schema(url=%s)", url)
     return req.json()
 
 

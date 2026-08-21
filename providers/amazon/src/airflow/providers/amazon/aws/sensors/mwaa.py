@@ -30,6 +30,8 @@ from airflow.utils.state import DagRunState, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
@@ -141,13 +143,25 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
                 f"failed with state: {state}"
             )
 
+        log.debug(">>> Entering poke(context=%s)", context)
+        log.debug("poke(self=%s,context=%s): env_name → %s", self, context, env_name)
+        log.debug("poke(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("poke(self=%s,context=%s): path → %s", self, context, path)
+        log.debug("poke(self=%s,context=%s): method → %s", self, context, method)
+        log.debug("poke(self=%s,context=%s): airflow_version → %s", self, context, airflow_version)
+        log.debug("poke(self=%s,context=%s): state → %s", self, context, state)
+        log.debug("<<< Exiting poke(context=%s)", context)
         return state in self.success_states
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
         validated_event = validate_execute_complete_event(event)
+        log.debug("execute_complete(context=%s,event=%s): validated_event → %s", context, event, validated_event)
+        log.debug("execute_complete(self=%s,context=%s,event=%s): validated_event → %s", self, context, event, validated_event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error in MWAA Dag run: {validated_event}")
+            log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
 
     def execute(self, context: Context):
         if self.deferrable:
@@ -167,6 +181,14 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
         else:
             super().execute(context=context)
 
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+            log.debug("execute(context=%s): response → %s", context, response)
+            log.debug("execute(self=%s,context=%s): env_name → %s", self, context, env_name)
+            log.debug("execute(self=%s,context=%s): path → %s", self, context, path)
+            log.debug("execute(context=%s): path → %s", context, path)
+            log.debug("execute(self=%s,context=%s): method → %s", self, context, method)
+            log.debug("execute(context=%s): method → %s", context, method)
 
 class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
     """
@@ -291,6 +313,7 @@ class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
             raise AirflowException(f"Error in MWAA task: {validated_event}")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.external_dag_run_id is None:
             response = self.hook.invoke_rest_api(
                 env_name=self.external_env_name,
@@ -317,3 +340,5 @@ class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
             )
         else:
             super().execute(context=context)
+            log.debug("<<< Exiting execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): self.external_dag_run_id → %s", self, context, self.external_dag_run_id)

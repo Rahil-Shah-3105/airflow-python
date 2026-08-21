@@ -32,19 +32,25 @@ import re
 import shutil
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 AI_AGENT_RULES_DIR = "ai-agent-rules"
 
 
 def get_template_dir() -> Path:
     """Get the template directory path."""
+    logger.debug(">>> Entering get_template_dir()")
     script_dir = Path(__file__).parent
+    logger.debug("get_template_dir(): script_dir → %s", script_dir)
     template_dir = script_dir / "react_plugin_template"
+    logger.debug("get_template_dir(): template_dir → %s", template_dir)
 
     if not template_dir.exists():
         print(f"Error: Template directory not found at {template_dir}")
         sys.exit(1)
 
+    logger.debug("<<< Exiting get_template_dir()")
     return template_dir
 
 
@@ -56,14 +62,19 @@ def should_include_ai_agent_rules() -> bool:
 
 def replace_template_variables(content: str, project_name: str) -> str:
     """Replace template variables in file content."""
+    logger.debug(">>> Entering replace_template_variables(content=%s,project_name=%s)", content, project_name)
+    logger.debug("<<< Exiting replace_template_variables(content=%s,project_name=%s)", content, project_name)
     return content.replace("{{PROJECT_NAME}}", project_name)
 
 
 def remove_apache_license_header(content: str, file_extension: str) -> str:
     """Remove Apache license header from file content based on file type."""
+    logger.debug(">>> Entering remove_apache_license_header(content=%s,file_extension=%s)", content, file_extension)
     if file_extension in [".ts", ".tsx", ".js", ".jsx"]:
         license_pattern = r"/\*!\s*\*\s*Licensed to the Apache Software Foundation.*?\*/\s*"
+        logger.debug("remove_apache_license_header(content=%s,file_extension=%s): license_pattern → %s", content, file_extension, license_pattern)
         content = re.sub(license_pattern, "", content, flags=re.DOTALL)
+        logger.debug("remove_apache_license_header(content=%s,file_extension=%s): content → %s", content, file_extension, content)
     elif file_extension in [".md"]:
         license_pattern = r"<!--\s*Licensed to the Apache Software Foundation.*?-->\s*"
         content = re.sub(license_pattern, "", content, flags=re.DOTALL)
@@ -71,6 +82,7 @@ def remove_apache_license_header(content: str, file_extension: str) -> str:
         license_pattern = r"<!--\s*Licensed to the Apache Software Foundation.*?-->\s*"
         content = re.sub(license_pattern, "", content, flags=re.DOTALL)
 
+    logger.debug("<<< Exiting remove_apache_license_header(content=%s,file_extension=%s)", content, file_extension)
     return content
 
 
@@ -103,11 +115,16 @@ def copy_template_files(
 
 def bootstrap_react_plugin(args) -> None:
     """Bootstrap a new React plugin project."""
+    logger.debug(">>> Entering bootstrap_react_plugin(args=%s)", args)
     project_name = args.name
+    logger.debug("bootstrap_react_plugin(args=%s): project_name → %s", args, project_name)
     target_dir = args.dir if args.dir else project_name
+    logger.debug("bootstrap_react_plugin(args=%s): target_dir → %s", args, target_dir)
 
     project_path = Path(target_dir).resolve()
+    logger.debug("bootstrap_react_plugin(args=%s): project_path → %s", args, project_path)
     template_dir = get_template_dir()
+    logger.debug("bootstrap_react_plugin(args=%s): template_dir → %s", args, template_dir)
 
     if project_path.exists():
         print(f"Error: Directory '{project_path}' already exists!")
@@ -118,6 +135,7 @@ def bootstrap_react_plugin(args) -> None:
         sys.exit(1)
 
     include_ai_agent_rules = should_include_ai_agent_rules()
+    logger.debug("bootstrap_react_plugin(args=%s): include_ai_agent_rules → %s", args, include_ai_agent_rules)
 
     print(f"Creating React plugin project: {project_name}")
     print(f"Target directory: {project_path}")
@@ -147,10 +165,12 @@ def bootstrap_react_plugin(args) -> None:
         if project_path.exists():
             shutil.rmtree(project_path)
         sys.exit(1)
+        logger.debug("<<< Exiting bootstrap_react_plugin(args=%s)", args)
 
 
 def main():
     """Main CLI entry point."""
+    logger.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(
         description="Bootstrap a new React UI plugin project",
         formatter_class=argparse.RawDescriptionHelpFormatter,

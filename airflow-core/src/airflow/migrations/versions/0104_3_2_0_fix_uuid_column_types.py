@@ -42,6 +42,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "f8c9d7e6b5a4"
@@ -59,11 +61,14 @@ def upgrade():
     On MySQL/SQLite: Convert UUID values from 36-char dashed format to 32-char hex format
     and change column type from VARCHAR(36) to CHAR(32) to match sa.Uuid() behavior.
     """
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
 
     # PostgreSQL uses native UUID type, no fix needed
     if dialect_name == "postgresql":
+        autoapi_log.debug("<<< Exiting upgrade()")
         return
 
     # Step 1: Drop all incoming FK constraints that reference the columns being changed.
@@ -73,6 +78,7 @@ def upgrade():
 
     # FKs referencing task_instance.id
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.drop_constraint("task_instance_note_ti_fkey", type_="foreignkey")
 
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
@@ -87,6 +93,7 @@ def upgrade():
 
     # Step 2: Convert UUID values from 36-char (with dashes) to 32-char (hex only)
     # This must happen BEFORE changing the column type to avoid truncation.
+    import time; __log_start = time.time()
     for table, column in [
         ("task_instance", "id"),
         ("task_instance_note", "ti_id"),
@@ -96,9 +103,12 @@ def upgrade():
         ("hitl_detail_history", "ti_history_id"),
     ]:
         conn.execute(sa.text(f"UPDATE {table} SET {column} = REPLACE({column}, '-', '')"))
+        autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
 
     # Step 3: Change column types from String(36) to Uuid()
     # Using sa.Uuid() directly so Alembic renders the correct dialect-specific type
+    autoapi_log.debug("upgrade(): existing_nullable → %s", existing_nullable)
+    autoapi_log.debug("upgrade(): type_ → %s", type_)
     # (CHAR(32) on SQLite/MySQL) and schema comparison matches the ORM models.
     for table, column in [
         ("task_instance", "id"),
@@ -108,6 +118,7 @@ def upgrade():
         ("task_instance_history", "task_instance_id"),
         ("hitl_detail_history", "ti_history_id"),
     ]:
+        autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
         with op.batch_alter_table(table, schema=None) as batch_op:
             batch_op.alter_column(
                 column,
@@ -116,6 +127,8 @@ def upgrade():
                 existing_nullable=False,
             )
 
+            autoapi_log.debug("upgrade(): onupdate → %s", onupdate)
+            autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
     # Step 4: Recreate all FK constraints
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
         batch_op.create_foreign_key(
@@ -165,15 +178,19 @@ def downgrade():
     On MySQL/SQLite: Revert CHAR(32) back to VARCHAR(36) and convert UUID values
     from 32-char hex format to 36-char dashed format.
     """
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     conn = op.get_bind()
     dialect_name = conn.dialect.name
 
     # PostgreSQL uses native UUID type, no fix needed
     if dialect_name == "postgresql":
+        autoapi_log.debug("<<< Exiting downgrade()")
         return
 
     # Step 1: Drop all FK constraints before modifying columns
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_constraint("task_instance_note_ti_fkey", type_="foreignkey")
 
     with op.batch_alter_table("task_reschedule", schema=None) as batch_op:
@@ -185,6 +202,8 @@ def downgrade():
     with op.batch_alter_table("hitl_detail_history", schema=None) as batch_op:
         batch_op.drop_constraint("hitl_detail_history_tih_fkey", type_="foreignkey")
 
+        autoapi_log.debug("downgrade(): existing_nullable → %s", existing_nullable)
+        autoapi_log.debug("downgrade(): type_ → %s", type_)
     # Step 2: Expand column types back to String(36) to make room for dashes
     for table, column in [
         ("task_instance", "id"),
@@ -194,6 +213,7 @@ def downgrade():
         ("task_instance_history", "task_instance_id"),
         ("hitl_detail_history", "ti_history_id"),
     ]:
+        autoapi_log.debug("downgrade(): existing_type → %s", existing_type)
         with op.batch_alter_table(table, schema=None) as batch_op:
             batch_op.alter_column(
                 column,
@@ -235,6 +255,8 @@ def downgrade():
                 )
             )
 
+            autoapi_log.debug("downgrade(): onupdate → %s", onupdate)
+            autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
     # Step 4: Recreate all FK constraints
     with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
         batch_op.create_foreign_key(

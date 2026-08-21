@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from airflow.models.dagrun import DagRun
     from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
     from airflow.utils.state import TaskInstanceState
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # [START howto_listen_ti_running_task]
@@ -179,11 +181,15 @@ def on_dag_run_success(dag_run: DagRun, msg: str):
     """
     This method is called when dag run state changes to SUCCESS.
     """
+    autoapi_log.debug(">>> Entering on_dag_run_success(dag_run=%s,msg=%s)", dag_run, msg)
     print("Dag run in success state")
     start_date = dag_run.start_date
+    autoapi_log.debug("on_dag_run_success(dag_run=%s,msg=%s): start_date → %s", dag_run, msg, start_date)
+    autoapi_log.debug("on_dag_run_success(dag_run=%s,msg=%s): end_date → %s", dag_run, msg, end_date)
     end_date = dag_run.end_date
 
     print(f"Dag run start:{start_date} end:{end_date}")
+    autoapi_log.debug("<<< Exiting on_dag_run_success(dag_run=%s,msg=%s)", dag_run, msg)
 
 
 # [END howto_listen_dagrun_success_task]
@@ -195,13 +201,18 @@ def on_dag_run_failed(dag_run: DagRun, msg: str):
     """
     This method is called when dag run state changes to FAILED.
     """
+    autoapi_log.debug(">>> Entering on_dag_run_failed(dag_run=%s,msg=%s)", dag_run, msg)
     print("Dag run  in failure state")
     dag_id = dag_run.dag_id
+    autoapi_log.debug("on_dag_run_failed(dag_run=%s,msg=%s): dag_id → %s", dag_run, msg, dag_id)
+    autoapi_log.debug("on_dag_run_failed(dag_run=%s,msg=%s): run_id → %s", dag_run, msg, run_id)
+    autoapi_log.debug("on_dag_run_failed(dag_run=%s,msg=%s): run_type → %s", dag_run, msg, run_type)
     run_id = dag_run.run_id
     run_type = dag_run.run_type
 
     print(f"Dag information:{dag_id} Run id: {run_id} Run type: {run_type}")
     print(f"Failed with message: {msg}")
+    autoapi_log.debug("<<< Exiting on_dag_run_failed(dag_run=%s,msg=%s)", dag_run, msg)
 
 
 # [END howto_listen_dagrun_failure_task]
@@ -213,12 +224,16 @@ def on_dag_run_running(dag_run: DagRun, msg: str):
     """
     This method is called when dag run state changes to RUNNING.
     """
+    autoapi_log.debug(">>> Entering on_dag_run_running(dag_run=%s,msg=%s)", dag_run, msg)
     print("Dag run  in running state")
     queued_at = dag_run.queued_at
+    autoapi_log.debug("on_dag_run_running(dag_run=%s,msg=%s): queued_at → %s", dag_run, msg, queued_at)
 
     version = dag_run.version_number
+    autoapi_log.debug("on_dag_run_running(dag_run=%s,msg=%s): version → %s", dag_run, msg, version)
 
     print(f"Dag information Queued at: {queued_at} version: {version}")
+    autoapi_log.debug("<<< Exiting on_dag_run_running(dag_run=%s,msg=%s)", dag_run, msg)
 
 
 # [END howto_listen_dagrun_running_task]

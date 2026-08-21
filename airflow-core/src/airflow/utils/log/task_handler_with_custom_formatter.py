@@ -45,23 +45,31 @@ class TaskHandlerWithCustomFormatter(logging.StreamHandler):
         :param ti:
         :return:
         """
+        logger.debug(">>> Entering set_context(ti=%s)", ti)
         # Returns if there is no formatter or if the prefix has already been set
         if ti.raw or self.formatter is None or self.prefix_jinja_template is not None:
+            logger.debug("<<< Exiting set_context(ti=%s)", ti)
+            logger.debug("set_context(self=%s,ti=%s): prefix → %s", self, ti, prefix)
             return
         prefix = conf.get("logging", "task_log_prefix_template")
 
         if prefix:
             _, self.prefix_jinja_template = parse_template_string(prefix)
             rendered_prefix = self._render_prefix(ti)
+            logger.debug("set_context(self=%s,ti=%s): rendered_prefix → %s", self, ti, rendered_prefix)
         else:
             rendered_prefix = ""
         formatter = logging.Formatter(f"{rendered_prefix}:{self.formatter._fmt}")
+        logger.debug("set_context(self=%s,ti=%s): formatter → %s", self, ti, formatter)
         self.setFormatter(formatter)
         self.setLevel(self.level)
 
     def _render_prefix(self, ti: TaskInstance) -> str:
+        logger.debug(">>> Entering _render_prefix(ti=%s)", ti)
         if self.prefix_jinja_template:
             jinja_context = ti.get_template_context()
+            logger.debug("_render_prefix(self=%s,ti=%s): jinja_context → %s", self, ti, jinja_context)
             return _render_template_to_string(self.prefix_jinja_template, jinja_context)
         logger.warning("'task_log_prefix_template' is in invalid format, ignoring the variable value")
+        logger.debug("<<< Exiting _render_prefix(ti=%s)", ti)
         return ""

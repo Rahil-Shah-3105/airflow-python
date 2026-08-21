@@ -25,6 +25,8 @@ import requests
 from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaHook(AwsBaseHook):
@@ -47,8 +49,10 @@ class MwaaHook(AwsBaseHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "mwaa"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def invoke_rest_api(
         self,
@@ -162,8 +166,13 @@ class MwaaHook(AwsBaseHook):
 
     # Based on: https://docs.aws.amazon.com/mwaa/latest/userguide/access-mwaa-apache-airflow-rest-api.html#create-web-server-session-token
     def _get_session_conn(self, env_name: str, airflow_version: Literal[2, 3]) -> tuple:
+        log.debug(">>> Entering _get_session_conn(env_name=%s,airflow_version=%s)", env_name, airflow_version)
         create_token_response = self.conn.create_web_login_token(Name=env_name)
+        log.debug("_get_session_conn(env_name=%s,airflow_version=%s): create_token_response → <redacted>", env_name, airflow_version)
+        log.debug("_get_session_conn(self=%s,env_name=%s,airflow_version=%s): create_token_response → %s", self, env_name, airflow_version, create_token_response)
         web_server_hostname = create_token_response["WebServerHostname"]
+        log.debug("_get_session_conn(env_name=%s,airflow_version=%s): web_server_hostname → %s", env_name, airflow_version, web_server_hostname)
+        log.debug("_get_session_conn(self=%s,env_name=%s,airflow_version=%s): web_server_hostname → %s", self, env_name, airflow_version, web_server_hostname)
         web_token = create_token_response["WebToken"]
 
         login_url = (
@@ -171,9 +180,16 @@ class MwaaHook(AwsBaseHook):
             if airflow_version == 2
             else f"https://{web_server_hostname}/pluginsv2/aws_mwaa/login"
         )
+        log.debug("_get_session_conn(self=%s,env_name=%s,airflow_version=%s): web_token → %s", self, env_name, airflow_version, web_token)
+        log.debug("_get_session_conn(env_name=%s,airflow_version=%s): web_token → <redacted>", env_name, airflow_version)
+        log.debug("_get_session_conn(self=%s,env_name=%s,airflow_version=%s): login_url → %s", self, env_name, airflow_version, login_url)
         login_payload = {"token": web_token}
         session = requests.Session()
         login_response = session.post(login_url, data=login_payload, timeout=10)
         login_response.raise_for_status()
+        log.debug("_get_session_conn(self=%s,env_name=%s,airflow_version=%s): login_payload → %s", self, env_name, airflow_version, login_payload)
+        log.debug("_get_session_conn(env_name=%s,airflow_version=%s): login_payload → %s", env_name, airflow_version, login_payload)
 
+        log.debug("<<< Exiting _get_session_conn(env_name=%s,airflow_version=%s)", env_name, airflow_version)
+        log.debug("_get_session_conn(env_name=%s,airflow_version=%s): session → %s", env_name, airflow_version, session)
         return session, web_server_hostname, login_response

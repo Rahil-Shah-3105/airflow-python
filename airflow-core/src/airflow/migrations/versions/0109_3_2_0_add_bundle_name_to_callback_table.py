@@ -34,6 +34,8 @@ from alembic import context, op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1d6611b6ab7c"
@@ -45,6 +47,7 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Add bundle_name to callback rows and backfill dag-processor callbacks."""
+    autoapi_log.debug(">>> Entering upgrade()")
     with op.batch_alter_table("callback", schema=None) as batch_op:
         batch_op.add_column(sa.Column("bundle_name", StringID(), nullable=True))
 
@@ -56,6 +59,9 @@ def upgrade():
             --  Run this migration in online mode if you need existing pending callbacks backfilled.
             """
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
+        autoapi_log.debug("upgrade(): callback → %s", callback)
+        autoapi_log.debug("upgrade(): conn → %s", conn)
         return
 
     conn = op.get_bind()
@@ -67,6 +73,7 @@ def upgrade():
         sa.column("bundle_name", StringID()),
     )
 
+    autoapi_log.debug("upgrade(): rows → %s", rows)
     rows = conn.execute(
         sa.select(callback.c.id, callback.c.data).where(callback.c.type == "dag_processor")
     ).mappings()
@@ -76,12 +83,14 @@ def upgrade():
             data = json.loads(data)
 
         req_data = data.get("req_data")
+        autoapi_log.debug("upgrade(): req_data → %s", req_data)
         if isinstance(req_data, str):
             req_data = json.loads(req_data)
         elif not isinstance(req_data, dict):
             continue
 
         bundle_name = req_data.get("bundle_name")
+        autoapi_log.debug("upgrade(): bundle_name → %s", bundle_name)
         if bundle_name is None:
             continue
 
@@ -90,5 +99,8 @@ def upgrade():
 
 def downgrade():
     """Remove bundle_name from callback rows."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("callback", schema=None) as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("bundle_name")

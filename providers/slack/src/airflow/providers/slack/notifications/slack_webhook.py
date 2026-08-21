@@ -26,6 +26,8 @@ from airflow.providers.slack.hooks.slack_webhook import SlackWebhookHook
 
 if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SlackWebhookNotifier(BaseNotifier):
@@ -83,6 +85,9 @@ class SlackWebhookNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> SlackWebhookHook:
         """Slack Incoming Webhook Hook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("hook(self=%s): proxy → %s", self, proxy)
+        logger.debug("<<< Exiting hook()")
         return SlackWebhookHook(
             slack_webhook_conn_id=self.slack_webhook_conn_id,
             proxy=self.proxy,
@@ -92,6 +97,7 @@ class SlackWebhookNotifier(BaseNotifier):
 
     def notify(self, context):
         """Send a message to a Slack Incoming Webhook."""
+        logger.debug(">>> Entering notify(context=%s)", context)
         resp = self.hook.send(
             text=self.text,
             blocks=self.blocks,
@@ -99,12 +105,17 @@ class SlackWebhookNotifier(BaseNotifier):
             unfurl_media=self.unfurl_media,
             attachments=self.attachments,
         )
+        logger.debug("notify(self=%s,context=%s): text → %s", self, context, text)
+        logger.debug("notify(self=%s,context=%s): unfurl_links → %s", self, context, unfurl_links)
         self.log.debug(
             "Slack webhook notification sent using notify(): %s %s", resp.status_code, resp.api_url
         )
+        logger.debug("notify(self=%s,context=%s): blocks → %s", self, context, blocks)
+        logger.debug("<<< Exiting notify(context=%s)", context)
 
     async def async_notify(self, context):
         """Send a message to a Slack Incoming Webhook (async)."""
+        logger.debug(">>> Entering async_notify(context=%s)", context)
         resp = await self.hook.async_send(
             text=self.text,
             blocks=self.blocks,
@@ -112,9 +123,14 @@ class SlackWebhookNotifier(BaseNotifier):
             unfurl_media=self.unfurl_media,
             attachments=self.attachments,
         )
+        logger.debug("async_notify(self=%s,context=%s): text → %s", self, context, text)
+        logger.debug("async_notify(self=%s,context=%s): unfurl_media → %s", self, context, unfurl_media)
+        logger.debug("async_notify(self=%s,context=%s): unfurl_links → %s", self, context, unfurl_links)
+        logger.debug("async_notify(self=%s,context=%s): blocks → %s", self, context, blocks)
         self.log.debug(
             "Slack webhook notification sent using notify_async(): %s %s", resp.status_code, resp.api_url
         )
 
+        logger.debug("<<< Exiting async_notify(context=%s)", context)
 
 send_slack_webhook_notification = SlackWebhookNotifier

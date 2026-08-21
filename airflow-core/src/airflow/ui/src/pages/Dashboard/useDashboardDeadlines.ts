@@ -17,6 +17,7 @@
  * under the License.
  */
 import dayjs from "dayjs";
+const logger = console;
 
 import { useDeadlinesServiceGetDeadlines } from "openapi/queries";
 
@@ -33,8 +34,11 @@ type DashboardMissedDeadlinesQueryOptions = {
 };
 
 export const useDashboardPendingDeadlines = ({ refetchInterval }: DashboardPendingDeadlinesQueryOptions) => {
+logger.debug(`>>> Entering useDashboardPendingDeadlines(refetchInterval=${refetchInterval})`);
   const now = dayjs().startOf("minute").toISOString();
 
+logger.debug(`useDashboardPendingDeadlines(refetchInterval=${refetchInterval}): now → ${now}`);
+logger.debug(`<<< Exiting useDashboardPendingDeadlines(refetchInterval=${refetchInterval})`);
   return useDeadlinesServiceGetDeadlines(
     {
       dagId: "~",

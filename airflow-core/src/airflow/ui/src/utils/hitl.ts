@@ -20,6 +20,7 @@ import type { TFunction } from "i18next";
 
 import type { HITLDetail, HITLDetailHistory, TaskInstanceState } from "openapi/requests/types.gen";
 import type { ParamSchema, ParamsSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export type HITLResponseParams = {
   chosen_options?: Array<string>;
@@ -33,13 +34,16 @@ export const isHITLPending = (state?: TaskInstanceState | null): boolean =>
   state === "deferred" || state === "awaiting_input";
 
 const getChosenOptionsValue = (hitlDetail: HITLDetailHistory) => {
+logger.debug(`>>> Entering getChosenOptionsValue(hitlDetail=${hitlDetail})`);
   // if response_received is true, display the chosen_options, otherwise display the defaults
   const sourceValues = hitlDetail.response_received ? hitlDetail.chosen_options : hitlDetail.defaults;
 
+logger.debug(`<<< Exiting getChosenOptionsValue(hitlDetail=${hitlDetail})`);
   return hitlDetail.multiple ? sourceValues : sourceValues?.[0];
 };
 
 export const getPreloadHITLFormData = (searchParams: URLSearchParams, hitlDetail: HITLDetailHistory) => {
+logger.debug(`>>> Entering getPreloadHITLFormData(searchParams=${searchParams},hitlDetail=${hitlDetail})`);
   const preloadedHITLParams: Record<string, number | string> = Object.fromEntries(
     [...searchParams.entries()]
       .filter(([key]) => key !== "_options")
@@ -47,14 +51,17 @@ export const getPreloadHITLFormData = (searchParams: URLSearchParams, hitlDetail
   );
 
   const options = searchParams.get("_options") ?? "";
+logger.debug(`getPreloadHITLFormData(searchParams=${searchParams},hitlDetail=${hitlDetail}): options → ${options}`);
   let preloadedHITLOptions: Array<string> = [];
 
   if (options) {
     try {
       const decoded = JSON.parse(decodeURIComponent(options)) as Array<string>;
+	logger.debug(`getPreloadHITLFormData(searchParams=${searchParams},hitlDetail=${hitlDetail}): decoded → ${decoded}`);
 
       preloadedHITLOptions = Array.isArray(decoded) ? decoded : [];
     } catch {
+	logger.error(`Exception in getPreloadHITLFormData(searchParams=${searchParams},hitlDetail=${hitlDetail}): (no error binding)`);
       preloadedHITLOptions = [];
     }
   }
@@ -64,6 +71,7 @@ export const getPreloadHITLFormData = (searchParams: URLSearchParams, hitlDetail
     (option) => hitlDetail.options.includes(option),
   );
 
+logger.debug(`<<< Exiting getPreloadHITLFormData(searchParams=${searchParams},hitlDetail=${hitlDetail})`);
   return {
     preloadedHITLOptions: filteredPreloadedHITLOptions,
     preloadedHITLParams,
@@ -75,6 +83,7 @@ export const getHITLParamsDict = (
   translate: TFunction,
   searchParams: URLSearchParams,
 ): ParamsSpec => {
+logger.debug(`>>> Entering getHITLParamsDict(hitlDetail=${hitlDetail},translate=${translate},searchParams=${searchParams})`);
   const paramsDict: ParamsSpec = {};
   const { preloadedHITLOptions } = getPreloadHITLFormData(searchParams, hitlDetail);
   const isApprovalTask =
@@ -110,6 +119,7 @@ export const getHITLParamsDict = (
     };
   }
 
+logger.debug(`getHITLParamsDict(hitlDetail=${hitlDetail},translate=${translate},searchParams=${searchParams}): paramsDict.chosen_options → ${paramsDict.chosen_options}`);
   if (hitlDetail.params) {
     const sourceParams = hitlDetail.response_received ? hitlDetail.params_input : hitlDetail.params;
 
@@ -131,6 +141,7 @@ export const getHITLParamsDict = (
             finalValue = parsed;
           }
         } catch {
+		logger.error(`Exception in getHITLParamsDict(hitlDetail=${hitlDetail},translate=${translate},searchParams=${searchParams}): (no error binding)`);
           // If parsing fails, keep the string value
         }
       }
@@ -175,10 +186,12 @@ export const getHITLParamsDict = (
     });
   }
 
+logger.debug(`<<< Exiting getHITLParamsDict(hitlDetail=${hitlDetail},translate=${translate},searchParams=${searchParams})`);
   return paramsDict;
 };
 
 export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLResponseParams => {
+logger.debug(`>>> Entering getHITLFormData(paramsDict=${paramsDict},option=${option})`);
   const chosenOptionsValue = paramsDict.chosen_options?.value;
   let chosenOptions: Array<string> = [];
 
@@ -198,7 +211,9 @@ export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLRe
     .filter((key) => key !== "chosen_options")
     .reduce<Record<string, unknown>>((acc, key) => {
       acc[key] = paramsDict[key]?.value;
+	logger.debug(`getHITLFormData(paramsDict=${paramsDict},option=${option}): paramsInput → ${paramsInput}`);
 
+logger.debug(`<<< Exiting getHITLFormData(paramsDict=${paramsDict},option=${option})`);
       return acc;
     }, {});
 
@@ -209,6 +224,7 @@ export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLRe
 };
 
 export const getHITLState = (translate: TFunction, hitlDetail: HITLDetail) => {
+logger.debug(`>>> Entering getHITLState(translate=${translate},hitlDetail=${hitlDetail})`);
   const {
     chosen_options: chosenOptions,
     options,
@@ -236,5 +252,6 @@ export const getHITLState = (translate: TFunction, hitlDetail: HITLDetail) => {
 
   const [required, received] = stateType;
 
+logger.debug(`<<< Exiting getHITLState(translate=${translate},hitlDetail=${hitlDetail})`);
   return translate(`state.${responseReceived ? received : required}`);
 };

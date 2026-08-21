@@ -27,6 +27,8 @@ import pendulum
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task(task_id="run_this")
@@ -36,12 +38,14 @@ def my_py_command(params, test_mode=None, task=None):
     `airflow tasks test example_passing_params_via_test_command run_this <date>
     -t '{"foo":"bar"}'`
     """
+    autoapi_log.debug(">>> Entering my_py_command(params=%s,test_mode=%s,task=%s)", params, test_mode, task)
     if test_mode:
         print(
             f" 'foo' was passed in via test={test_mode} command : kwargs[params][foo] = {task.params['foo']}"
         )
     # Print out the value of "miff", passed in below via the Python Operator
     print(f" 'miff' was passed in via task params = {params['miff']}")
+    autoapi_log.debug("<<< Exiting my_py_command(params=%s,test_mode=%s,task=%s)", params, test_mode, task)
     return 1
 
 
@@ -50,10 +54,12 @@ def print_env_vars():
     """
     Print out the "foo" param passed in via
     `airflow tasks test example_passing_params_via_test_command env_var_test_task <date>
+    autoapi_log.debug(">>> Entering print_env_vars()")
     --env-vars '{"foo":"bar"}'`
     """
     print(f"foo={os.environ.get('foo')}")
     print(f"AIRFLOW_TEST_MODE={os.environ.get('AIRFLOW_TEST_MODE')}")
+    autoapi_log.debug("<<< Exiting print_env_vars()")
 
 
 with DAG(

@@ -35,6 +35,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleBidManagerCreateQueryOperator(BaseOperator):
@@ -85,9 +86,13 @@ class GoogleBidManagerCreateQueryOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def prepare_template(self) -> None:
+        log.debug(">>> Entering prepare_template()")
         # If .json is passed then we have to read the file
         if isinstance(self.body, str) and self.body.endswith(".json"):
+            log.debug("<<< Exiting prepare_template()")
+            log.debug("prepare_template(): self.body → %s", self.body)
             with open(self.body) as file:
+                log.error("Exception in prepare_template()", exc_info=True)
                 self.body = json.load(file)
 
     def execute(self, context: Context) -> dict:
@@ -101,6 +106,8 @@ class GoogleBidManagerCreateQueryOperator(BaseOperator):
         query_id = response["queryId"]
         context["task_instance"].xcom_push(key="query_id", value=query_id)
         self.log.info("Created query with ID: %s", query_id)
+        import time; __log_start = time.time()
+        log.debug("<<< Exiting execute(context=%s)", context)
         return response
 
 
@@ -226,6 +233,18 @@ class GoogleBidManagerDeleteQueryOperator(BaseOperator):
         hook.delete_query(query_id=self.query_id)
         self.log.info("Report deleted.")
 
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): api_version → %s", self, context, api_version)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): gcs_hook → %s", self, context, gcs_hook)
+        log.debug("execute(self=%s,context=%s): resource → %s", self, context, resource)
+        log.debug("execute(self=%s,context=%s): status → %s", self, context, status)
+        log.debug("execute(self=%s,context=%s): file_url → %s", self, context, file_url)
+        log.debug("execute(self=%s,context=%s): parsed_url → %s", self, context, parsed_url)
+        log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+        log.debug("execute(self=%s,context=%s): report_name → %s", self, context, report_name)
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
 
 class GoogleBidManagerDownloadReportOperator(BaseOperator):
     """
@@ -291,13 +310,20 @@ class GoogleBidManagerDownloadReportOperator(BaseOperator):
         self.impersonation_chain = impersonation_chain
 
     def _resolve_file_name(self, name: str) -> str:
+        log.debug(">>> Entering _resolve_file_name(name=%s)", name)
         new_name = name if name.endswith(".csv") else f"{name}.csv"
         new_name = f"{new_name}.gz" if self.gzip else new_name
+        log.debug("_resolve_file_name(self=%s,name=%s): new_name → %s", self, name, new_name)
+        log.debug("_resolve_file_name(name=%s): new_name → %s", name, new_name)
+        log.debug("<<< Exiting _resolve_file_name(name=%s)", name)
         return new_name
 
     @staticmethod
     def _set_bucket_name(name: str) -> str:
+        log.debug(">>> Entering _set_bucket_name(name=%s)", name)
         bucket = name if not name.startswith("gs://") else name[5:]
+        log.debug("_set_bucket_name(name=%s): bucket → %s", name, bucket)
+        log.debug("<<< Exiting _set_bucket_name(name=%s)", name)
         return bucket.strip("/")
 
     def execute(self, context: Context):
@@ -327,13 +353,17 @@ class GoogleBidManagerDownloadReportOperator(BaseOperator):
                 f"Unexpected report URL: {file_url!r}. "
                 "Only https://storage.googleapis.com and https://storage.cloud.google.com URLs are allowed."
             )
+            log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
         report_name = self.report_name or urlsplit(file_url).path.split("/")[-1]
         report_name = self._resolve_file_name(report_name)
 
         # Download the report using an opener that rejects redirects so a crafted
         # 302 from a compromised GCS endpoint cannot bounce to an internal host.
         class _NoRedirect(urllib.request.HTTPRedirectHandler):
+            log.debug("<<< Exiting execute(context=%s)", context)
             def redirect_request(self, req, fp, code, msg, headers, newurl):
+                log.debug(">>> Entering redirect_request(req=%s,fp=%s,code=%s,msg=%s,headers=%s,newurl=%s)", req, fp, code, msg, headers, newurl)
+                log.debug("<<< Exiting redirect_request(req=%s,fp=%s,code=%s,msg=%s,headers=%s,newurl=%s)", req, fp, code, msg, headers, newurl)
                 raise AirflowException(f"Redirect from GCS report URL to {newurl!r} is not allowed.")
 
         no_redirect_opener = urllib.request.build_opener(_NoRedirect)

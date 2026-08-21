@@ -69,11 +69,16 @@ def dynamic_class_import(class_path):
     :param class_path: string with class path
     :return: class
     """
+    log.debug(">>> Entering dynamic_class_import(class_path=%s)", class_path)
     # Split first occurrence of path
     try:
         tmp = class_path.split(".")
+        log.debug("dynamic_class_import(class_path=%s): tmp → %s", class_path, tmp)
         module_path = ".".join(tmp[0:-1])
+        log.debug("dynamic_class_import(class_path=%s): module_path → %s", class_path, module_path)
         package = __import__(module_path)
+        log.debug("dynamic_class_import(class_path=%s): package → %s", class_path, package)
+        log.debug("<<< Exiting dynamic_class_import(class_path=%s)", class_path)
         return reduce(getattr, tmp[1:], package)
     except Exception as e:
         log.exception(e)
@@ -165,10 +170,12 @@ class AirflowAppBuilder:
         :param app:
         :param session: The SQLAlchemy session
         """
+        log.debug(">>> Entering init_app(app=%s,session=%s)", app, session)
         from airflow.providers.fab.www.utils import get_fab_auth_manager
 
         log.info("Initializing AppBuilder")
         app.config.setdefault("APP_NAME", "F.A.B.")
+        log.info("init_app(self=%s,app=%s,session=%s): config → %s", self, app, session, config)
         app.config.setdefault("APP_THEME", "")
         app.config.setdefault("APP_ICON", "")
         app.config.setdefault("LANGUAGES", {"en": {"flag": "gb", "name": "English"}})
@@ -181,28 +188,44 @@ class AirflowAppBuilder:
         app.config.setdefault("AUTH_RATE_LIMIT", self.auth_rate_limit)
 
         self.base_template = app.config.get("FAB_BASE_TEMPLATE", self.base_template)
+        log.debug("init_app(app=%s,session=%s): self.base_template → %s", app, session, self.base_template)
         self.static_folder = app.config.get("FAB_STATIC_FOLDER", self.static_folder)
+        log.debug("init_app(app=%s,session=%s): self.static_folder → %s", app, session, self.static_folder)
         self.static_url_path = app.config.get("FAB_STATIC_URL_PATH", self.static_url_path)
+        log.debug("init_app(app=%s,session=%s): self.static_url_path → %s", app, session, self.static_url_path)
         _index_view = app.config.get("FAB_INDEX_VIEW", None)
+        log.debug("init_app(self=%s,app=%s,session=%s): _index_view → %s", self, app, session, _index_view)
+        log.debug("init_app(app=%s,session=%s): _index_view → %s", app, session, _index_view)
         if _index_view is not None:
             self.indexview = dynamic_class_import(_index_view)
         elif not self.enable_plugins:
             self.indexview = FabIndexView
+            log.debug("init_app(self=%s,app=%s,session=%s): self.indexview → %s", self, app, session, self.indexview)
+            log.debug("init_app(app=%s,session=%s): _menu → %s", app, session, _menu)
         else:
             self.indexview = IndexView
         _menu = app.config.get("FAB_MENU", None)
+        log.debug("init_app(self=%s,app=%s,session=%s): _menu → %s", self, app, session, _menu)
+        log.debug("init_app(app=%s,session=%s): auth_manager → %s", app, session, auth_manager)
+        log.debug("init_app(app=%s,session=%s): self.menu → %s", app, session, self.menu)
+        log.debug("init_app(app=%s,session=%s): self._addon_managers → %s", app, session, self._addon_managers)
         if _menu is not None:
             self.menu = dynamic_class_import(_menu)
         else:
             self.menu = self.menu or Menu()
         self._addon_managers = app.config["ADDON_MANAGERS"]
+        log.debug("init_app(self=%s,app=%s,session=%s): self._addon_managers → %s", self, app, session, self._addon_managers)
         self.session = session
+        log.debug("init_app(self=%s,app=%s,session=%s): self.session → %s", self, app, session, self.session)
         try:
             auth_manager = get_fab_auth_manager()
+            log.debug("init_app(self=%s,app=%s,session=%s): auth_manager → %s", self, app, session, auth_manager)
         except RuntimeError:
+            log.error("Exception in init_app(app=%s,session=%s)", app, session, exc_info=True)
             auth_manager = create_auth_manager()
         with _init_app_lock:
             auth_manager.appbuilder = self
+            log.debug("init_app(self=%s,app=%s,session=%s): auth_manager.appbuilder → %s", self, app, session, auth_manager.appbuilder)
             # Invalidate cached security_manager so it binds to the current Flask app.
             if "security_manager" in auth_manager.__dict__:
                 del auth_manager.__dict__["security_manager"]
@@ -210,9 +233,12 @@ class AirflowAppBuilder:
                 auth_manager.init_flask_resources()
             if hasattr(auth_manager, "security_manager"):
                 self.sm = auth_manager.security_manager
+                log.debug("init_app(self=%s,app=%s,session=%s): self.sm → %s", self, app, session, self.sm)
+                log.debug("init_app(app=%s,session=%s): self.sm → %s", app, session, self.sm)
             else:
                 self.sm = AirflowSecurityManagerV2(self)
             self.bm = BabelManager(self)
+            log.debug("init_app(app=%s,session=%s): self.bm → %s", app, session, self.bm)
             self._add_global_static()
             self._add_global_filters()
             app.before_request(self.sm.before_request)
@@ -220,35 +246,48 @@ class AirflowAppBuilder:
             self._add_addon_views()
         self._init_extension(app)
         self._swap_url_filter()
+        log.debug("<<< Exiting init_app(app=%s,session=%s)", app, session)
 
     def _swap_url_filter(self):
         """Use our url filtering util function so there is consistency between FAB and Airflow routes."""
+        log.debug(">>> Entering _swap_url_filter()")
         from flask_appbuilder.security import views as fab_sec_views
 
         from airflow.providers.fab.www.views import get_safe_url
 
+        log.debug("<<< Exiting _swap_url_filter()")
         fab_sec_views.get_safe_redirect = get_safe_url
+        log.debug("_swap_url_filter(self=%s): fab_sec_views.get_safe_redirect → %s", self, fab_sec_views.get_safe_redirect)
         fab_sec_views.redirect = redirect
+        log.debug("_swap_url_filter(self=%s): fab_sec_views.redirect → %s", self, fab_sec_views.redirect)
 
     def _init_extension(self, app):
+        log.debug(">>> Entering _init_extension(app=%s)", app)
         app.appbuilder = self
+        log.debug("_init_extension(self=%s,app=%s): app.appbuilder → %s", self, app, app.appbuilder)
         if not hasattr(app, "extensions"):
             app.extensions = {}
+            log.debug("_init_extension(self=%s,app=%s): app.extensions → %s", self, app, app.extensions)
         app.extensions["appbuilder"] = self
+        log.debug("<<< Exiting _init_extension(app=%s)", app)
 
     @property
     def app(self) -> Flask:
+        log.debug(">>> Entering app()")
         log.warning(
             "appbuilder.app is deprecated and will be removed in a future version. Use current_app instead"
         )
+        log.debug("<<< Exiting app()")
         return current_app
 
     @property
     def get_app(self) -> Flask:
+        log.debug(">>> Entering get_app()")
         log.warning(
             "appbuilder.get_app is deprecated and will be removed in a future version. "
             "Use current_app instead"
         )
+        log.debug("<<< Exiting get_app()")
         return self.app
 
     @property
@@ -258,6 +297,8 @@ class AirflowAppBuilder:
 
         :return: String with app name
         """
+        log.debug(">>> Entering app_name()")
+        log.debug("<<< Exiting app_name()")
         return current_app.config["APP_NAME"]
 
     @property
@@ -267,6 +308,8 @@ class AirflowAppBuilder:
 
         :return: String app theme name
         """
+        log.debug(">>> Entering app_theme()")
+        log.debug("<<< Exiting app_theme()")
         return current_app.config["APP_THEME"]
 
     @property
@@ -276,10 +319,14 @@ class AirflowAppBuilder:
 
         :return: String with relative app icon location
         """
+        log.debug(">>> Entering app_icon()")
+        log.debug("<<< Exiting app_icon()")
         return current_app.config["APP_ICON"]
 
     @property
     def languages(self):
+        log.debug(">>> Entering languages()")
+        log.debug("<<< Exiting languages()")
         return current_app.config["LANGUAGES"]
 
     @property
@@ -289,12 +336,18 @@ class AirflowAppBuilder:
 
         :return: String with the current F.A.B. version
         """
+        log.debug(">>> Entering version()")
+        log.debug("<<< Exiting version()")
         return __version__
 
     def _add_global_filters(self):
+        log.debug(">>> Entering _add_global_filters()")
         self.template_filters = TemplateFilters(current_app, self.sm)
+        log.debug("_add_global_filters(): self.template_filters → %s", self.template_filters)
+        log.debug("<<< Exiting _add_global_filters()")
 
     def _add_global_static(self):
+        log.debug(">>> Entering _add_global_static()")
         bp = Blueprint(
             "appbuilder",
             "flask_appbuilder.base",
@@ -303,19 +356,31 @@ class AirflowAppBuilder:
             static_folder=self.static_folder,
             static_url_path=self.static_url_path,
         )
+        log.debug("_add_global_static(self=%s): url_prefix → %s", self, url_prefix)
+        log.debug("_add_global_static(self=%s): template_folder → %s", self, template_folder)
+        log.debug("_add_global_static(): url_prefix → %s", url_prefix)
         current_app.register_blueprint(bp)
+        log.debug("<<< Exiting _add_global_static()")
 
     def _add_admin_views(self):
         """Register indexview, utilview (back function), babel views and Security views."""
+        log.debug(">>> Entering _add_admin_views()")
         self.indexview = self._check_and_init(self.indexview)
+        log.debug("_add_admin_views(): self.indexview → %s", self.indexview)
         self.add_view_no_menu(self.indexview)
         self.add_view_no_menu(UtilView())
         auth_manager = get_auth_manager()
+        log.debug("_add_admin_views(self=%s): auth_manager → %s", self, auth_manager)
+        log.debug("_add_admin_views(): auth_manager → %s", auth_manager)
         if hasattr(auth_manager, "register_views"):
             auth_manager.register_views()
+            log.debug("<<< Exiting _add_admin_views()")
 
     def _add_addon_views(self):
         """Register declared addons."""
+        log.debug(">>> Entering _add_addon_views()")
+        log.debug("_add_addon_views(): addon_class → %s", addon_class)
+        log.debug("_add_addon_views(self=%s): addon_class → %s", self, addon_class)
         for addon in self._addon_managers:
             addon_class = dynamic_class_import(addon)
             if addon_class:
@@ -330,10 +395,14 @@ class AirflowAppBuilder:
                 except Exception as e:
                     log.exception(e)
                     log.error(LOGMSG_ERR_FAB_ADDON_PROCESS, addon, e)
+                    log.debug("<<< Exiting _add_addon_views()")
 
     def _check_and_init(self, baseview):
+        log.debug(">>> Entering _check_and_init(baseview=%s)", baseview)
         if callable(baseview):
             baseview = baseview()
+            log.debug("_check_and_init(baseview=%s): baseview → %s", baseview, baseview)
+        log.debug("<<< Exiting _check_and_init(baseview=%s)", baseview)
         return baseview
 
     def add_view(
@@ -504,7 +573,9 @@ class AirflowAppBuilder:
             it will not be included in the menu items. Defaults to
             :code:`None`, meaning the separator will always be present.
         """
+        log.debug(">>> Entering add_separator(category=%s,cond=%s)", category, cond)
         self.menu.add_separator(category, cond=cond)
+        log.debug("<<< Exiting add_separator(category=%s,cond=%s)", category, cond)
 
     def add_view_no_menu(self, baseview, endpoint=None, static_folder=None):
         """
@@ -512,17 +583,20 @@ class AirflowAppBuilder:
 
         :param baseview: A BaseView type class instantiated.
         """
+        log.debug(">>> Entering add_view_no_menu(baseview=%s,endpoint=%s,static_folder=%s)", baseview, endpoint, static_folder)
         baseview = self._check_and_init(baseview)
         log.debug(LOGMSG_INF_FAB_ADD_VIEW, baseview.__class__.__name__, "")
 
         if not self._view_exists(baseview):
             baseview.appbuilder = self
+            log.debug("add_view_no_menu(self=%s,baseview=%s,endpoint=%s,static_folder=%s): baseview.appbuilder → %s", self, baseview, endpoint, static_folder, baseview.appbuilder)
             self.baseviews.append(baseview)
             self._process_inner_views()
             self.register_blueprint(baseview, endpoint=endpoint, static_folder=static_folder)
             self._add_permission(baseview)
         else:
             log.warning(LOGMSG_WAR_FAB_VIEW_EXISTS, baseview.__class__.__name__)
+        log.debug("<<< Exiting add_view_no_menu(baseview=%s,endpoint=%s,static_folder=%s)", baseview, endpoint, static_folder)
         return baseview
 
     def add_api(self, baseview):
@@ -531,30 +605,44 @@ class AirflowAppBuilder:
 
         :param baseview: A BaseApi type class
         """
+        log.debug(">>> Entering add_api(baseview=%s)", baseview)
+        log.debug("<<< Exiting add_api(baseview=%s)", baseview)
         return self.add_view_no_menu(baseview)
 
     @property
     def get_url_for_index(self):
+        log.debug(">>> Entering get_url_for_index()")
+        log.debug("<<< Exiting get_url_for_index()")
         return url_for(f"{self.indexview.endpoint}.{self.indexview.default_view}")
 
     def get_url_for_login_with(self, next_url: str | None = None) -> str:
+        log.debug(">>> Entering get_url_for_login_with(next_url=%s)", next_url)
+        log.debug("<<< Exiting get_url_for_login_with(next_url=%s)", next_url)
         return get_auth_manager().get_url_login(next_url=next_url)
 
     @property
     def get_url_for_login(self):
+        log.debug(">>> Entering get_url_for_login()")
+        log.debug("<<< Exiting get_url_for_login()")
         return get_auth_manager().get_url_login()
 
     def get_url_for_locale(self, lang):
+        log.debug(">>> Entering get_url_for_locale(lang=%s)", lang)
+        log.debug("get_url_for_locale(self=%s,lang=%s): locale → %s", self, lang, locale)
+        log.debug("<<< Exiting get_url_for_locale(lang=%s)", lang)
         return url_for(
             f"{self.bm.locale_view.endpoint}.{self.bm.locale_view.default_view}",
             locale=lang,
         )
 
     def add_limits(self, baseview) -> None:
+        log.debug(">>> Entering add_limits(baseview=%s)", baseview)
         if hasattr(baseview, "limits"):
             self.sm.add_limit_view(baseview)
+            log.debug("<<< Exiting add_limits(baseview=%s)", baseview)
 
     def _add_permission(self, baseview, update_perms=False):
+        log.debug(">>> Entering _add_permission(baseview=%s,update_perms=%s)", baseview, update_perms)
         if self.update_perms or update_perms:
             try:
                 if hasattr(self.sm, "add_permissions_view"):
@@ -562,14 +650,18 @@ class AirflowAppBuilder:
             except Exception as e:
                 log.exception(e)
                 log.error(LOGMSG_ERR_FAB_ADD_PERMISSION_VIEW, e)
+                log.debug("<<< Exiting _add_permission(baseview=%s,update_perms=%s)", baseview, update_perms)
 
     def add_permissions(self, update_perms=False):
+        log.debug(">>> Entering add_permissions(update_perms=%s)", update_perms)
         if self.update_perms or update_perms:
             for baseview in self.baseviews:
                 self._add_permission(baseview, update_perms=update_perms)
             self._add_menu_permissions(update_perms=update_perms)
+            log.debug("<<< Exiting add_permissions(update_perms=%s)", update_perms)
 
     def _add_permissions_menu(self, name, update_perms=False):
+        log.debug(">>> Entering _add_permissions_menu(name=%s,update_perms=%s)", name, update_perms)
         if self.update_perms or update_perms:
             try:
                 if hasattr(self.sm, "add_permissions_menu"):
@@ -577,8 +669,10 @@ class AirflowAppBuilder:
             except Exception as e:
                 log.exception(e)
                 log.error(LOGMSG_ERR_FAB_ADD_PERMISSION_MENU, e)
+                log.debug("<<< Exiting _add_permissions_menu(name=%s,update_perms=%s)", name, update_perms)
 
     def _add_menu_permissions(self, update_perms=False):
+        log.debug(">>> Entering _add_menu_permissions(update_perms=%s)", update_perms)
         if self.update_perms or update_perms:
             for category in self.menu.get_list():
                 self._add_permissions_menu(category.name, update_perms=update_perms)
@@ -586,25 +680,35 @@ class AirflowAppBuilder:
                     # don't add permission for menu separator
                     if item.name != "-":
                         self._add_permissions_menu(item.name, update_perms=update_perms)
+                        log.debug("<<< Exiting _add_menu_permissions(update_perms=%s)", update_perms)
 
     def register_blueprint(self, baseview, endpoint=None, static_folder=None):
+        log.debug(">>> Entering register_blueprint(baseview=%s,endpoint=%s,static_folder=%s)", baseview, endpoint, static_folder)
         current_app.register_blueprint(
             baseview.create_blueprint(self, endpoint=endpoint, static_folder=static_folder)
         )
+        log.debug("<<< Exiting register_blueprint(baseview=%s,endpoint=%s,static_folder=%s)", baseview, endpoint, static_folder)
 
     def _view_exists(self, view):
+        log.debug(">>> Entering _view_exists(view=%s)", view)
+        log.debug("<<< Exiting _view_exists(view=%s)", view)
         return any(baseview.__class__ == view.__class__ for baseview in self.baseviews)
 
     def _process_inner_views(self):
+        log.debug(">>> Entering _process_inner_views()")
         for view in self.baseviews:
             for inner_class in view.get_uninit_inner_views():
                 for v in self.baseviews:
                     if isinstance(v, inner_class) and v not in view.get_init_inner_views():
                         view.get_init_inner_views().append(v)
+                        log.debug("<<< Exiting _process_inner_views()")
 
 
 def init_appbuilder(app: Flask, enable_plugins: bool) -> AirflowAppBuilder:
     """Init `Flask App Builder <https://flask-appbuilder.readthedocs.io/en/latest/>`__."""
+    log.debug(">>> Entering init_appbuilder(app=%s,enable_plugins=%s)", app, enable_plugins)
+    log.debug("init_appbuilder(app=%s,enable_plugins=%s): base_template → %s", app, enable_plugins, base_template)
+    log.debug("init_appbuilder(app=%s,enable_plugins=%s): session → %s", app, enable_plugins, session)
     if settings.Session is None:
         raise RuntimeError("Session not configured. Call configure_orm() first.")
     return AirflowAppBuilder(

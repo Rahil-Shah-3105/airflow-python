@@ -19,14 +19,21 @@ from __future__ import annotations
 from pathlib import Path
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 CHART_YAML_PATH = Path(__file__).resolve().parents[5] / "chart" / "Chart.yaml"
 
 
 def chart_yaml() -> dict:
+    logger.debug(">>> Entering chart_yaml()")
     with CHART_YAML_PATH.open() as f:
+        logger.error("Exception in chart_yaml()", exc_info=True)
+        logger.debug("<<< Exiting chart_yaml()")
         return yaml.safe_load(f)
 
 
 def chart_version() -> str:
+    logger.debug(">>> Entering chart_version()")
+    logger.debug("<<< Exiting chart_version()")
     return chart_yaml()["version"]

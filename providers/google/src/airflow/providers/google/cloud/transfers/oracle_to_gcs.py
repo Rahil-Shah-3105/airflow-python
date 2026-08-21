@@ -31,6 +31,7 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class OracleToGCSOperator(BaseSQLToGCSOperator):
@@ -64,30 +65,45 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
 
     def __init__(self, *, oracle_conn_id="oracle_default", ensure_utc=False, **kwargs):
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__(oracle_conn_id=%s,ensure_utc=%s)", oracle_conn_id, ensure_utc)
         self.ensure_utc = ensure_utc
+        log.debug("__init__(self=%s,oracle_conn_id=%s,ensure_utc=%s): self.ensure_utc → %s", self, oracle_conn_id, ensure_utc, self.ensure_utc)
+        log.debug("<<< Exiting __init__(oracle_conn_id=%s,ensure_utc=%s)", oracle_conn_id, ensure_utc)
         self.oracle_conn_id = oracle_conn_id
+        log.debug("__init__(self=%s,oracle_conn_id=%s,ensure_utc=%s): self.oracle_conn_id → %s", self, oracle_conn_id, ensure_utc, self.oracle_conn_id)
 
     @cached_property
     def db_hook(self) -> OracleHook:
+        log.debug(">>> Entering db_hook()")
+        log.debug("<<< Exiting db_hook()")
         return OracleHook(oracle_conn_id=self.oracle_conn_id)
 
     def query(self):
         """Query Oracle and returns a cursor to the results."""
+        log.debug(">>> Entering query()")
         conn = self.db_hook.get_conn()
+        log.debug("query(self=%s): conn → %s", self, conn)
         cursor = conn.cursor()
+        log.debug("query(self=%s): cursor → %s", self, cursor)
         if self.ensure_utc:
             # Ensure TIMESTAMP results are in UTC
             tz_query = "SET time_zone = '+00:00'"
+            log.debug("query(self=%s): tz_query → %s", self, tz_query)
             self.log.info("Executing: %s", tz_query)
             cursor.execute(tz_query)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
+        log.debug("<<< Exiting query()")
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.debug(">>> Entering field_to_bigquery(field=%s)", field)
         field_type = self.type_map.get(field[1], "STRING")
+        log.debug("field_to_bigquery(field=%s): field_type → %s", field, field_type)
 
+        log.debug("<<< Exiting field_to_bigquery(field=%s)", field)
         field_mode = "NULLABLE" if not field[6] or field_type == "TIMESTAMP" else "REQUIRED"
+        log.debug("field_to_bigquery(field=%s): field_mode → %s", field, field_mode)
         return {
             "name": field[0],
             "type": field_type,
@@ -110,6 +126,7 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
         :param value: Oracle db column value
         :param schema_type: BigQuery data type
         """
+        log.debug(">>> Entering convert_type(value=%s,schema_type=%s)", value, schema_type)
         if value is None:
             return value
         if isinstance(value, datetime):
@@ -128,9 +145,15 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
                 value = int.from_bytes(value, "big")
             else:
                 value = base64.standard_b64encode(value).decode("ascii")
+        log.debug("<<< Exiting convert_type(value=%s,schema_type=%s)", value, schema_type)
         return value
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage | None:
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(self=%s): sql → %s", self, sql)
+        log.debug("get_openlineage_facets_on_start(self=%s): hook → %s", self, hook)
+        log.debug("get_openlineage_facets_on_start(): sql_parsing_result → %s", sql_parsing_result)
+        log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result → %s", self, sql_parsing_result)
         from airflow.providers.common.compat.openlineage.facet import SQLJobFacet
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
         from airflow.providers.openlineage.extractors import OperatorLineage
@@ -141,8 +164,14 @@ class OracleToGCSOperator(BaseSQLToGCSOperator):
             conn_id=self.oracle_conn_id,
             database=self.db_hook.service_name or self.db_hook.sid,
         )
+        log.debug("get_openlineage_facets_on_start(self=%s): conn_id → %s", self, conn_id)
+        log.debug("get_openlineage_facets_on_start(self=%s): database → %s", self, database)
+        log.debug("get_openlineage_facets_on_start(): database → %s", database)
         gcs_output_datasets = self._get_openlineage_output_datasets()
+        log.debug("get_openlineage_facets_on_start(): gcs_output_datasets → %s", gcs_output_datasets)
+        log.debug("get_openlineage_facets_on_start(self=%s): gcs_output_datasets → %s", self, gcs_output_datasets)
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.debug("get_openlineage_facets_on_start(self=%s): sql_parsing_result.outputs → %s", self, sql_parsing_result.outputs)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

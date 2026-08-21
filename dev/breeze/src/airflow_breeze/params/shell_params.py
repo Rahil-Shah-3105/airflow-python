@@ -108,6 +108,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.run_utils import commit_sha, run_command
 from airflow_breeze.utils.shared_options import get_forced_answer, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def generated_socket_compose_file(local_socket_path: str) -> str:
@@ -121,6 +123,7 @@ services:
 
 
 def generated_docker_host_environment() -> str:
+    logger.debug(">>> Entering generated_docker_host_environment()")
     return """
 ---
 services:
@@ -140,6 +143,7 @@ def _set_var(env: dict[str, str], variable: str, attribute: str | bool | None, d
     4. if default is None, then the key is not set at all in dictionary
 
     """
+    logger.debug(">>> Entering _set_var(env=%s,variable=%s,attribute=%s,default=%s)", env, variable, attribute, default)
     if attribute is not None:
         if isinstance(attribute, bool):
             env[variable] = str(attribute).lower()
@@ -147,10 +151,12 @@ def _set_var(env: dict[str, str], variable: str, attribute: str | bool | None, d
             env[variable] = str(attribute)
     else:
         os_variable_value = os.environ.get(variable)
+        logger.debug("_set_var(env=%s,variable=%s,attribute=%s,default=%s): os_variable_value → %s", env, variable, attribute, default, os_variable_value)
         if os_variable_value is not None:
             env[variable] = os_variable_value
         elif default is not None:
             env[variable] = default
+            logger.debug("<<< Exiting _set_var(env=%s,variable=%s,attribute=%s,default=%s)", env, variable, attribute, default)
 
 
 @dataclass
@@ -254,84 +260,131 @@ class ShellParams:
     warn_image_upgrade_needed: bool = False
 
     def clone_with_test(self, test_type: str) -> ShellParams:
+        logger.debug(">>> Entering clone_with_test(test_type=%s)", test_type)
         new_params = deepcopy(self)
+        logger.debug("clone_with_test(test_type=%s): new_params → %s", test_type, new_params)
+        logger.debug("clone_with_test(self=%s,test_type=%s): new_params → %s", self, test_type, new_params)
         new_params.test_type = test_type
+        logger.debug("clone_with_test(self=%s,test_type=%s): new_params.test_type → %s", self, test_type, new_params.test_type)
+        logger.debug("<<< Exiting clone_with_test(test_type=%s)", test_type)
         return new_params
 
     @cached_property
     def host_user_id(self) -> str:
+        logger.debug(">>> Entering host_user_id()")
+        logger.debug("<<< Exiting host_user_id()")
         return get_host_group_id()
 
     @cached_property
     def host_group_id(self) -> str:
+        logger.debug(">>> Entering host_group_id()")
+        logger.debug("<<< Exiting host_group_id()")
         return get_host_group_id()
 
     @cached_property
     def host_os(self) -> str:
+        logger.debug(">>> Entering host_os()")
+        logger.debug("<<< Exiting host_os()")
         return get_host_os()
 
     @cached_property
     def airflow_version(self):
+        logger.debug(">>> Entering airflow_version()")
+        logger.debug("<<< Exiting airflow_version()")
         return get_airflow_version()
 
     @cached_property
     def airflow_version_for_production_image(self):
+        logger.debug(">>> Entering airflow_version_for_production_image()")
+        logger.debug("airflow_version_for_production_image(self=%s): output → %s", self, output)
+        logger.debug("airflow_version_for_production_image(): output → %s", output)
         cmd = ["docker", "run", "--rm", "--entrypoint", "/bin/bash", f"{self.airflow_image_name}"]
+        logger.debug("airflow_version_for_production_image(): cmd → %s", cmd)
+        logger.debug("airflow_version_for_production_image(self=%s): cmd → %s", self, cmd)
         cmd.extend(["-c", 'echo "${AIRFLOW_VERSION}"'])
         output = run_command(cmd, capture_output=True, text=True)
+        logger.debug("<<< Exiting airflow_version_for_production_image()")
         return output.stdout.strip() if output.stdout else "UNKNOWN_VERSION"
 
     @cached_property
     def airflow_base_image_name(self) -> str:
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.debug("airflow_base_image_name(self=%s): image → %s", self, image)
+        logger.debug("airflow_base_image_name(): image → %s", image)
+        logger.debug("<<< Exiting airflow_base_image_name()")
         return image
 
     @cached_property
     def airflow_image_name(self) -> str:
         """Construct CI image link"""
+        logger.debug(">>> Entering airflow_image_name()")
         image = f"{self.airflow_base_image_name}/{self.airflow_branch}/ci/python{self.python}"
+        logger.debug("airflow_image_name(self=%s): image → %s", self, image)
+        logger.debug("airflow_image_name(): image → %s", image)
+        logger.debug("<<< Exiting airflow_image_name()")
         return image
 
     @cached_property
     def airflow_image_kubernetes(self) -> str:
+        logger.debug(">>> Entering airflow_image_kubernetes()")
         image = f"{self.airflow_base_image_name}/{self.airflow_branch}/kubernetes/python{self.python}"
+        logger.debug("airflow_image_kubernetes(): image → %s", image)
+        logger.debug("airflow_image_kubernetes(self=%s): image → %s", self, image)
+        logger.debug("<<< Exiting airflow_image_kubernetes()")
         return image
 
     @cached_property
     def airflow_sources(self):
+        logger.debug(">>> Entering airflow_sources()")
+        logger.debug("<<< Exiting airflow_sources()")
         return AIRFLOW_ROOT_PATH
 
     @cached_property
     def auth_manager_path(self):
+        logger.debug(">>> Entering auth_manager_path()")
         auth_manager_paths = {
             SIMPLE_AUTH_MANAGER: "airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager",
             FAB_AUTH_MANAGER: "airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager",
         }
+        logger.debug("auth_manager_path(self=%s): auth_manager_paths → %s", self, auth_manager_paths)
+        logger.debug("<<< Exiting auth_manager_path()")
         return auth_manager_paths[self.auth_manager]
 
     @cached_property
     def image_type(self) -> str:
+        logger.debug(">>> Entering image_type()")
+        logger.debug("<<< Exiting image_type()")
         return "CI"
 
     @cached_property
     def md5sum_cache_dir(self) -> Path:
+        logger.debug(">>> Entering md5sum_cache_dir()")
         cache_dir = Path(BUILD_CACHE_PATH, self.airflow_branch, self.python, self.image_type)
+        logger.debug("md5sum_cache_dir(): cache_dir → %s", cache_dir)
+        logger.debug("md5sum_cache_dir(self=%s): cache_dir → %s", self, cache_dir)
+        logger.debug("<<< Exiting md5sum_cache_dir()")
         return cache_dir
 
     @cached_property
     def backend_version(self) -> str:
+        logger.debug(">>> Entering backend_version()")
         version = ""
+        logger.debug("backend_version(self=%s): version → %s", self, version)
         if self.backend == "postgres":
             version = self.postgres_version
         if self.backend == "mysql":
             version = self.mysql_version
+        logger.debug("<<< Exiting backend_version()")
         return version
 
     @cached_property
     def sqlite_url(self) -> str:
+        logger.debug(">>> Entering sqlite_url()")
+        logger.debug("<<< Exiting sqlite_url()")
         return "sqlite:////root/airflow/sqlite/airflow.db"
 
     def print_badge_info(self):
+        logger.debug(">>> Entering print_badge_info()")
         if get_verbose():
             console_print(f"[info]Use {self.image_type} image[/]")
             console_print(f"[info]Branch Name: {self.airflow_branch}[/]")
@@ -340,13 +393,17 @@ class ShellParams:
             console_print(f"[info]Python Version: {self.python}[/]")
             console_print(f"[info]Backend: {self.backend} {self.backend_version}[/]")
             console_print(f"[info]Airflow used at runtime: {self.use_airflow_version}[/]")
+            logger.debug("<<< Exiting print_badge_info()")
 
     def get_backend_compose_files(self, backend: str) -> list[Path]:
+        logger.debug(">>> Entering get_backend_compose_files(backend=%s)", backend)
         if backend == "sqlite" and self.project_name != "breeze":
             # When running scripts, we do not want to mount the volume to make sure that the
             # sqlite database is not persisted between runs of the script and that the
             # breeze database is not cleaned accidentally
             backend_docker_compose_file = SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}-no-volume.yml"
+            logger.debug("get_backend_compose_files(self=%s,backend=%s): backend_docker_compose_file → %s", self, backend, backend_docker_compose_file)
+            logger.debug("get_backend_compose_files(backend=%s): backend_docker_compose_file → %s", backend, backend_docker_compose_file)
         else:
             backend_docker_compose_file = SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}.yml"
         if backend in ("sqlite", "none", "custom") or not self.forward_ports:
@@ -354,14 +411,18 @@ class ShellParams:
         if self.project_name == "prek":
             # do not forward ports for prek - to not clash with running containers from breeze
             return [backend_docker_compose_file]
+        logger.debug("<<< Exiting get_backend_compose_files(backend=%s)", backend)
         return [backend_docker_compose_file, SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}-port.yml"]
 
     @cached_property
     def compose_file(self) -> str:
+        logger.debug(">>> Entering compose_file()")
         compose_file_list: list[Path] = []
         backend_files: list[Path] = []
+        logger.debug("compose_file(): backend_files → %s", backend_files)
         if self.backend != "all":
             backend_files = self.get_backend_compose_files(self.backend)
+            logger.debug("compose_file(self=%s): backend_files → %s", self, backend_files)
         else:
             for backend in ALLOWED_BACKENDS:
                 backend_files.extend(self.get_backend_compose_files(backend))
@@ -370,6 +431,7 @@ class ShellParams:
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_INTEGRATION_CELERY_PATH)
             if self.use_airflow_version:
                 current_extras = self.airflow_extras
+                logger.debug("compose_file(self=%s): current_extras → %s", self, current_extras)
                 if "celery" not in current_extras.split(","):
                     console_print(
                         "[warning]Adding `celery` extras as it is implicitly needed by celery executor"
@@ -404,6 +466,7 @@ class ShellParams:
                 f"{USE_AIRFLOW_MOUNT_SOURCES} in such case[/]\n"
             )
             self.mount_sources = MOUNT_REMOVE
+            logger.debug("compose_file(self=%s): self.mount_sources → %s", self, self.mount_sources)
         if self.mount_sources in USE_AIRFLOW_MOUNT_SOURCES and self.use_airflow_version is None:
             console_print(
                 "[error]You need to specify `--use-airflow-version wheel | sdist` when using one of the"
@@ -435,6 +498,7 @@ class ShellParams:
         if "all-testable" in self.integration:
             if self.test_group == GroupOfTests.INTEGRATION_CORE:
                 integrations = TESTABLE_CORE_INTEGRATIONS
+                logger.debug("compose_file(self=%s): integrations → %s", self, integrations)
             elif self.test_group == GroupOfTests.INTEGRATION_PROVIDERS:
                 integrations = TESTABLE_PROVIDERS_INTEGRATIONS
             else:
@@ -463,34 +527,49 @@ class ShellParams:
                 "[warning]Adding `kerberos` integration as it is implicitly needed by trino",
             )
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_INTEGRATION_KERBEROS_PATH)
+        logger.debug("<<< Exiting compose_file()")
         return os.pathsep.join([os.fspath(f) for f in compose_file_list])
 
     @cached_property
     def command_passed(self):
+        logger.debug(">>> Entering command_passed()")
+        logger.debug("<<< Exiting command_passed()")
         return str(self.extra_args[0]) if self.extra_args else None
 
     @cached_property
     def airflow_celery_broker_url(self) -> str:
+        logger.debug(">>> Entering airflow_celery_broker_url()")
         if not self.celery_broker:
             return ""
         broker_url = CELERY_BROKER_URLS_MAP.get(self.celery_broker)
+        logger.debug("airflow_celery_broker_url(self=%s): broker_url → %s", self, broker_url)
         if not broker_url:
             console_print(
                 f"[warning]The broker {self.celery_broker} should be one of {CELERY_BROKER_URLS_MAP.keys()}"
             )
             return ""
         # Map from short form (rabbitmq/redis) to actual urls
+        logger.debug("<<< Exiting airflow_celery_broker_url()")
         return broker_url
 
     @cached_property
     def suspended_providers_folders(self):
+        logger.debug(">>> Entering suspended_providers_folders()")
         from airflow_breeze.utils.packages import get_suspended_provider_folders
 
+        logger.debug("<<< Exiting suspended_providers_folders()")
         return " ".join(get_suspended_provider_folders()).strip()
 
     def add_docker_in_docker(self, compose_file_list: list[Path]):
+        logger.debug(">>> Entering add_docker_in_docker(compose_file_list=%s)", compose_file_list)
         generated_compose_file = SCRIPTS_CI_DOCKER_COMPOSE_PATH / "_generated_docker_in_docker.yml"
         unix_prefix = "unix://"
+        logger.debug("add_docker_in_docker(compose_file_list=%s): generated_compose_file → %s", compose_file_list, generated_compose_file)
+        logger.debug("add_docker_in_docker(self=%s,compose_file_list=%s): generated_compose_file → %s", self, compose_file_list, generated_compose_file)
+        logger.debug("add_docker_in_docker(self=%s,compose_file_list=%s): unix_prefix → %s", self, compose_file_list, unix_prefix)
+        logger.debug("add_docker_in_docker(compose_file_list=%s): unix_prefix → %s", compose_file_list, unix_prefix)
+        logger.debug("add_docker_in_docker(compose_file_list=%s): socket_path → %s", compose_file_list, socket_path)
+        logger.debug("add_docker_in_docker(self=%s,compose_file_list=%s): socket_path → %s", self, compose_file_list, socket_path)
         if self.docker_host:
             if self.docker_host.startswith(unix_prefix):
                 # Socket is locally available
@@ -503,6 +582,7 @@ class ShellParams:
                     # We need to pretend that we are running on Linux and use the default socket
                     # in the VM instead - see https://github.com/docker/for-mac/issues/6545
                     compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_DOCKER_SOCKET_PATH)
+                    logger.debug("<<< Exiting add_docker_in_docker(compose_file_list=%s)", compose_file_list)
                     return
                 if socket_path.is_socket():
                     generated_compose_file.write_text(generated_socket_compose_file(socket_path.as_posix()))
@@ -520,6 +600,7 @@ class ShellParams:
                 compose_file_list.append(generated_compose_file)
         elif self.rootless_docker:
             xdg_runtime_dir = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{get_host_user_id()}"))
+            logger.debug("add_docker_in_docker(self=%s,compose_file_list=%s): xdg_runtime_dir → %s", self, compose_file_list, xdg_runtime_dir)
             socket_path = xdg_runtime_dir / "docker.sock"
             if socket_path.is_socket():
                 generated_compose_file.write_text(generated_socket_compose_file(socket_path.as_posix()))
@@ -539,12 +620,16 @@ class ShellParams:
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_DOCKER_SOCKET_PATH)
 
     def add_git_worktree_mount(self, compose_file_list: list[Path]):
+        logger.debug(">>> Entering add_git_worktree_mount(compose_file_list=%s)", compose_file_list)
         main_git_directory = get_main_git_dir_for_worktree()
+        logger.debug("add_git_worktree_mount(compose_file_list=%s): main_git_directory → %s", compose_file_list, main_git_directory)
+        logger.debug("add_git_worktree_mount(self=%s,compose_file_list=%s): main_git_directory → %s", self, compose_file_list, main_git_directory)
         if main_git_directory:
             console_print(
                 f"[info]Detected git worktree. Mounting main git directory: {main_git_directory}[/]"
             )
             generated_compose_file = SCRIPTS_CI_DOCKER_COMPOSE_PATH / "_generated_git_worktree_mount.yml"
+            logger.debug("add_git_worktree_mount(compose_file_list=%s): generated_compose_file → %s", compose_file_list, generated_compose_file)
             generated_compose_file.write_text(
                 f"""---
 services:
@@ -560,6 +645,8 @@ services:
 
     @cached_property
     def rootless_docker(self) -> bool:
+        logger.debug(">>> Entering rootless_docker()")
+        logger.debug("<<< Exiting rootless_docker()")
         return is_docker_rootless()
 
     @property
@@ -575,6 +662,7 @@ services:
 
         :return: dictionary of env variables to use for docker-compose and docker command
         """
+        logger.debug(">>> Entering env_variables_for_docker_commands()")
 
         _env: dict[str, str] = {}
         _set_var(_env, "AIRFLOW_CI_IMAGE", self.airflow_image_name)
@@ -623,6 +711,7 @@ services:
             )
 
             port = 8080
+            logger.info("env_variables_for_docker_commands(self=%s): port → %s", self, port)
             _set_var(_env, "AIRFLOW__EDGE__API_URL", f"http://localhost:{port}/edge_worker/v1/rpcapi")
         _set_var(_env, "ANSWER", get_forced_answer() or "")
         _set_var(_env, "ALLOW_PRE_RELEASES", self.allow_pre_releases)
@@ -731,14 +820,17 @@ services:
 
         _target_env: dict[str, str] = os.environ.copy()
         _target_env.update(_env)
+        logger.debug("<<< Exiting env_variables_for_docker_commands()")
         return _target_env
 
     def _set_debug_variables(self, env) -> None:
         """Set debug environment variables based on selected debug components."""
+        logger.debug(">>> Entering _set_debug_variables(env=%s)", env)
         if self.debugger == "pydevd-pycharm":
             print("Pycharm-pydevd debugger is under development and not yet supported in Breeze.")
             return
         if not self.debug_components:
+            logger.debug("<<< Exiting _set_debug_variables(env=%s)", env)
             return
 
         _set_var(env, "BREEZE_DEBUG_SCHEDULER_PORT", None, BREEZE_DEBUG_SCHEDULER_PORT)
@@ -762,6 +854,7 @@ services:
 
         for component in self.debug_components:
             env_var = component_mappings[component]
+            logger.debug("_set_debug_variables(self=%s,env=%s): env_var → %s", self, env, env_var)
             _set_var(env, env_var, None, "true")
 
     @staticmethod
@@ -807,14 +900,17 @@ services:
         > in such cases the variable is unset.
 
         """
+        logger.debug(">>> Entering _generate_env_for_docker_compose_file_if_needed(env=%s)", env)
         from filelock import FileLock
 
         with FileLock(GENERATED_DOCKER_LOCK_PATH):
             if GENERATED_DOCKER_ENV_PATH.exists():
                 generated_keys = GENERATED_DOCKER_ENV_PATH.read_text().splitlines()
+                logger.debug("_generate_env_for_docker_compose_file_if_needed(env=%s): generated_keys → %s", env, generated_keys)
                 if set(env.keys()) == set(generated_keys):
                     # we check if the set of env variables had not changed since last run
                     # if so - cool, we do not need to do anything else
+                    logger.debug("<<< Exiting _generate_env_for_docker_compose_file_if_needed(env=%s)", env)
                     return
                 if get_verbose():
                     console_print(
@@ -833,10 +929,13 @@ services:
             )
 
     def __post_init__(self):
+        logger.debug(">>> Entering __post_init__()")
         if self.airflow_constraints_reference == "default":
             self.airflow_constraints_reference = self.default_constraints_branch
+            logger.debug("__post_init__(self=%s): self.airflow_constraints_reference → %s", self, self.airflow_constraints_reference)
         if self.providers_constraints_reference == "default":
             self.providers_constraints_reference = self.default_constraints_branch
+            logger.debug("__post_init__(self=%s): self.providers_constraints_reference → %s", self, self.providers_constraints_reference)
 
         if (
             self.backend
@@ -846,11 +945,16 @@ services:
         ):
             console_print("[error]When using the Keycloak integration the backend must be Postgres![/]\n")
             sys.exit(2)
+            logger.debug("<<< Exiting __post_init__()")
 
     def __eq__(self, other) -> bool:
+        logger.debug(">>> Entering __eq__(other=%s)", other)
         if not isinstance(other, ShellParams):
             return False
+        logger.debug("<<< Exiting __eq__(other=%s)", other)
         return self.__dict__ == other.__dict__
 
     def __hash__(self) -> int:
+        logger.debug(">>> Entering __hash__()")
+        logger.debug("<<< Exiting __hash__()")
         return hash(str(self.__dict__))

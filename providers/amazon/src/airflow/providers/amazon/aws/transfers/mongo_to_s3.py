@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from pymongo.cursor import Cursor
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MongoToS3Operator(BaseOperator):
@@ -97,16 +99,23 @@ class MongoToS3Operator(BaseOperator):
 
     def execute(self, context: Context):
         """Is written to depend on transform method."""
+        log.debug(">>> Entering execute(context=%s)", context)
         s3_conn = S3Hook(self.aws_conn_id)
+        log.debug("execute(self=%s,context=%s): s3_conn → %s", self, context, s3_conn)
+        log.debug("execute(context=%s): s3_conn → %s", context, s3_conn)
 
         # Grab collection and execute query according to whether or not it is a pipeline
         if self.is_pipeline:
+            log.debug("execute(context=%s): results → %s", context, results)
             results: CommandCursor[Any] | Cursor = MongoHook(self.mongo_conn_id).aggregate(
                 mongo_collection=self.mongo_collection,
                 aggregate_query=cast("list", self.mongo_query),
                 mongo_db=self.mongo_db,
                 allowDiskUse=self.allow_disk_use,
             )
+            log.debug("execute(self=%s,context=%s): mongo_collection → %s", self, context, mongo_collection)
+            log.debug("execute(self=%s,context=%s): aggregate_query → %s", self, context, aggregate_query)
+            log.debug("execute(context=%s): aggregate_query → %s", context, aggregate_query)
 
         else:
             results = MongoHook(self.mongo_conn_id).find(
@@ -116,10 +125,14 @@ class MongoToS3Operator(BaseOperator):
                 mongo_db=self.mongo_db,
                 find_one=False,
             )
+            log.debug("execute(self=%s,context=%s): mongo_db → %s", self, context, mongo_db)
+            log.debug("execute(self=%s,context=%s): allowDiskUse → %s", self, context, allowDiskUse)
+            log.debug("execute(self=%s,context=%s): results → %s", self, context, results)
 
         # Performs transform then stringifies the docs results into json format
         docs_str = self._stringify(self.transform(results))
 
+        log.debug("execute(context=%s): query → %s", context, query)
         s3_conn.load_string(
             string_data=docs_str,
             key=self.s3_key,
@@ -127,7 +140,9 @@ class MongoToS3Operator(BaseOperator):
             replace=self.replace,
             compression=self.compression,
         )
+        log.debug("execute(self=%s,context=%s): query → %s", self, context, query)
 
+        log.debug("<<< Exiting execute(context=%s)", context)
     @staticmethod
     def _stringify(iterable: Iterable, joinable: str = "\n") -> str:
         """
@@ -135,6 +150,8 @@ class MongoToS3Operator(BaseOperator):
 
         This dumps each dict with JSON, and joins them with ``joinable``.
         """
+        log.debug(">>> Entering _stringify(iterable=%s,joinable=%s)", iterable, joinable)
+        log.debug("<<< Exiting _stringify(iterable=%s,joinable=%s)", iterable, joinable)
         return joinable.join(json.dumps(doc, default=json_util.default) for doc in iterable)
 
     @staticmethod
@@ -152,4 +169,6 @@ class MongoToS3Operator(BaseOperator):
 
         Override this method for custom transformations.
         """
+        log.debug(">>> Entering transform(docs=%s)", docs)
+        log.debug("<<< Exiting transform(docs=%s)", docs)
         return docs

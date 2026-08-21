@@ -28,20 +28,29 @@ from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
 if TYPE_CHECKING:
     from airflow.utils.log.file_task_handler import ParsedLog, StructuredLogMessage
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def extract_events(logs: Iterable[StructuredLogMessage], skip_source_info=True) -> list[str]:
     """Helper function to return just the event (a.k.a message) from a list of StructuredLogMessage"""
+    autoapi_log.debug(">>> Entering extract_events(logs=%s,skip_source_info=%s)", logs, skip_source_info)
+    autoapi_log.debug("extract_events(logs=%s,skip_source_info=%s): logs → %s", logs, skip_source_info, logs)
+    autoapi_log.debug("extract_events(logs=%s,skip_source_info=%s): in_source_group → %s", logs, skip_source_info, in_source_group)
     logs = iter(logs)
     if skip_source_info:
+        autoapi_log.debug("<<< Exiting extract_events(logs=%s,skip_source_info=%s)", logs, skip_source_info)
         in_source_group = False
 
         def is_source_group(log: StructuredLogMessage) -> bool:
+            autoapi_log.debug(">>> Entering is_source_group(log=%s)", log)
             nonlocal in_source_group
             if not in_source_group and log.event == "::group::Log message source details":
                 in_source_group = True
+                autoapi_log.debug("is_source_group(log=%s): in_source_group → %s", log, in_source_group)
             elif in_source_group and log.event == "::endgroup::":
                 in_source_group = False
+            autoapi_log.debug("<<< Exiting is_source_group(log=%s)", log)
             return not hasattr(log, "timestamp") or log.event == "::endgroup::" or in_source_group
 
         logs = itertools.dropwhile(is_source_group, logs)
@@ -54,7 +63,9 @@ def convert_list_to_stream(input_list: list[str]) -> Generator[str, None, None]:
     Convert a list of strings to a stream-like object.
     This function yields each string in the list one by one.
     """
+    autoapi_log.debug(">>> Entering convert_list_to_stream(input_list=%s)", input_list)
     yield from input_list
+    autoapi_log.debug("<<< Exiting convert_list_to_stream(input_list=%s)", input_list)
 
 
 def mock_parsed_logs_factory(

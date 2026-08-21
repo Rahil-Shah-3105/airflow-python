@@ -24,20 +24,25 @@ import { useTaskServiceGetTask } from "openapi/queries";
 import type { LightGridTaskInstanceSummary } from "openapi/requests/types.gen";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { getDuration } from "src/utils";
 
 export const Details = () => {
+logger.debug('>>> Entering Details()');
   const { dagId = "", taskId = "" } = useParams();
   const { t: translate } = useTranslation("common");
 
   // The aggregate summary (per-state counts, dates) is streamed once by the parent page and
   // shared through the router outlet, so this tab does not re-open the TI summaries stream.
   const taskInstance = useOutletContext<LightGridTaskInstanceSummary | undefined>();
+logger.debug(`Details(): taskInstance → ${taskInstance}`);
 
   const { data: task } = useTaskServiceGetTask({ dagId, taskId }, undefined, { enabled: Boolean(taskId) });
 
   const childStates = Object.entries(taskInstance?.child_states ?? {});
+logger.debug(`Details(): childStates → ${childStates}`);
 
+logger.debug('<<< Exiting Details()');
   return (
     <Box p={2}>
       <Table.Root striped>

@@ -136,6 +136,10 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
     @cached_property
     def client(self) -> SecretClient:
         """Create a Azure Key Vault client."""
+        logger.debug(">>> Entering client()")
+        logger.debug("client(self=%s): workload_identity_tenant_id → %s", self, workload_identity_tenant_id)
+        logger.debug("client(self=%s): managed_identity_client_id → %s", self, managed_identity_client_id)
+        logger.debug("client(self=%s): credential → %s", self, credential)
         credential: ClientSecretCredential | DefaultAzureCredential
         if all([self.tenant_id, self.client_id, self.client_secret]):
             credential = ClientSecretCredential(self.tenant_id, self.client_id, self.client_secret)
@@ -145,6 +149,9 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
                 workload_identity_tenant_id=self.workload_identity_tenant_id,
             )
         client = SecretClient(vault_url=self.vault_url, credential=credential, **self.kwargs)
+        logger.debug("client(self=%s): client → %s", self, client)
+        logger.debug("client(): client → %s", client)
+        logger.debug("<<< Exiting client()")
         return client
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
@@ -154,12 +161,14 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :param conn_id: The Airflow connection id to retrieve
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
+        logger.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self.connections_prefix is None:
             return None
 
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
             return None
 
+        logger.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return self._get_secret(self.connections_prefix, conn_id, team_name=team_name)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -170,12 +179,14 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        logger.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self.variables_prefix is None:
             return None
 
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
+        logger.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return self._get_secret(self.variables_prefix, key, team_name=team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -185,9 +196,11 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        logger.debug(">>> Entering get_config(key=%s)", key)
         if self.config_prefix is None:
             return None
 
+        logger.debug("<<< Exiting get_config(key=%s)", key)
         return self._get_secret(self.config_prefix, key)
 
     @staticmethod
@@ -202,21 +215,34 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :param secret_id: Name of the secret
         :param sep: Separator used to concatenate path_prefix and secret_id
         """
+        logger.debug(">>> Entering build_path(path_prefix=%s,secret_id=<redacted>,sep=%s)", path_prefix, sep)
         # When an empty prefix is given, do not add a separator to the secret name
         if path_prefix == "":
             path = f"{secret_id}"
+            logger.debug("build_path(path_prefix=%s,secret_id=<redacted>,sep=%s): path → %s", path_prefix, sep, path)
         else:
             path = f"{path_prefix}{sep}{secret_id}"
+        logger.debug("<<< Exiting build_path(path_prefix=%s,secret_id=<redacted>,sep=%s)", path_prefix, sep)
         return path.replace("_", sep)
 
     def _build_team_secret_name(self, path_prefix: str, team_name: str, secret_id: str) -> str:
         """Build a team-scoped secret name using a dedicated separator before the secret id."""
+        logger.debug(">>> Entering _build_team_secret_name(path_prefix=%s,team_name=%s,secret_id=<redacted>)", path_prefix, team_name)
         team_prefix = self.build_path(path_prefix, team_name, self.sep)
+        logger.debug("_build_team_secret_name(self=%s,path_prefix=%s,team_name=%s,secret_id=<redacted>): team_prefix → %s", self, path_prefix, team_name, team_prefix)
+        logger.debug("_build_team_secret_name(path_prefix=%s,team_name=%s,secret_id=<redacted>): team_prefix → %s", path_prefix, team_name, team_prefix)
         normalized_secret_id = secret_id.replace("_", self.sep)
+        logger.debug("_build_team_secret_name(path_prefix=%s,team_name=%s,secret_id=<redacted>): normalized_secret_id → <redacted>", path_prefix, team_name)
+        logger.debug("_build_team_secret_name(self=%s,path_prefix=%s,team_name=%s,secret_id=<redacted>): normalized_secret_id → %s", self, path_prefix, team_name, normalized_secret_id)
+        logger.debug("<<< Exiting _build_team_secret_name(path_prefix=%s,team_name=%s,secret_id=<redacted>)", path_prefix, team_name)
         return f"{team_prefix}{TEAM_SEP}{normalized_secret_id}"
 
     def _is_team_specific_accessed_as_global(self, secret_id: str, team_name: str | None = None) -> bool:
         normalized_secret_id = self.build_path("", secret_id, self.sep)
+        logger.debug(">>> Entering _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
+        logger.debug("_is_team_specific_accessed_as_global(self=%s,secret_id=<redacted>,team_name=%s): normalized_secret_id → %s", self, team_name, normalized_secret_id)
+        logger.debug("_is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s): normalized_secret_id → <redacted>", team_name)
+        logger.debug("<<< Exiting _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
         return team_name is None and bool(re.fullmatch(rf".+{re.escape(TEAM_SEP)}.+", normalized_secret_id))
 
     def _get_secret(self, path_prefix: str, secret_id: str, team_name: str | None = None) -> str | None:
@@ -226,6 +252,8 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :param path_prefix: Prefix for the Path to get Secret
         :param secret_id: Secret Key
         """
+        logger.debug(">>> Entering _get_secret(path_prefix=%s,secret_id=<redacted>,team_name=%s)", path_prefix, team_name)
+        logger.debug("_get_secret(self=%s,path_prefix=%s,secret_id=<redacted>,team_name=%s): team_secret → %s", self, path_prefix, team_name, team_secret)
         if team_name:
             team_secret = self._get_secret_value(
                 path_prefix, self._build_team_secret_name("", team_name, secret_id)
@@ -233,11 +261,14 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
             if team_secret is not None:
                 return team_secret
 
+        logger.debug("<<< Exiting _get_secret(path_prefix=%s,secret_id=<redacted>,team_name=%s)", path_prefix, team_name)
         return self._get_secret_value(path_prefix, secret_id)
 
     def _get_secret_value(self, path_prefix: str, secret_id: str) -> str | None:
         """Get an Azure Key Vault secret value for the given prefix and key."""
+        logger.debug(">>> Entering _get_secret_value(path_prefix=%s,secret_id=<redacted>)", path_prefix)
         name = self.build_path(path_prefix, secret_id, self.sep)
+        logger.debug("_get_secret_value(self=%s,path_prefix=%s,secret_id=<redacted>): name → %s", self, path_prefix, name)
         # Azure Key Vault secret names must be 1-127 characters, containing only 0-9, a-z, A-Z, and -.
         # https://learn.microsoft.com/en-us/azure/key-vault/general/about-keys-secrets-certificates#object-identifiers
         if not re.fullmatch(r"[0-9a-zA-Z-]{1,127}", name):
@@ -250,7 +281,9 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
             return None
         try:
             secret = self.client.get_secret(name=name)
+            logger.warning("_get_secret_value(self=%s,path_prefix=%s,secret_id=<redacted>): secret → %s", self, path_prefix, secret)
             return secret.value
         except ResourceNotFoundError as ex:
             self.log.debug("Secret %s not found: %s", name, ex)
+            logger.debug("<<< Exiting _get_secret_value(path_prefix=%s,secret_id=<redacted>)", path_prefix)
             return None

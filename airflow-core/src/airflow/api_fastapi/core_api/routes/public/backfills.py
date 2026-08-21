@@ -64,12 +64,17 @@ from airflow.models.backfill import (
 )
 from airflow.utils.sqlalchemy import is_lock_not_available_error
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 backfills_router = AirflowRouter(tags=["Backfill"], prefix="/backfills")
 
 
 def _raise_locked_response_or_reraise(e: OperationalError, action: str) -> NoReturn:
     """Map a database lock OperationalError to HTTP 503, or re-raise if not a lock error."""
+    autoapi_log.debug(">>> Entering _raise_locked_response_or_reraise(e=%s,action=%s)", e, action)
+    autoapi_log.debug("_raise_locked_response_or_reraise(e=%s,action=%s): detail → %s", e, action, detail)
+    autoapi_log.debug("_raise_locked_response_or_reraise(e=%s,action=%s): status_code → %s", e, action, status_code)
     if not is_lock_not_available_error(e):
         raise
     raise HTTPException(
@@ -79,6 +84,7 @@ def _raise_locked_response_or_reraise(e: OperationalError, action: str) -> NoRet
             "under concurrent access. Please use PostgreSQL or MySQL."
         ),
     )
+    autoapi_log.debug("<<< Exiting _raise_locked_response_or_reraise(e=%s,action=%s)", e, action)
 
 
 @backfills_router.get(
@@ -181,15 +187,20 @@ def list_backfill_dag_runs(
     ],
 )
 def pause_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> BackfillResponse:
+    autoapi_log.debug(">>> Entering pause_backfill(backfill_id=%s,session=%s)", backfill_id, session)
+    import time; __log_start = time.time()
     b = session.scalars(
         select(Backfill).where(Backfill.id == backfill_id).options(joinedload(Backfill.dag_model))
     ).one_or_none()
+    autoapi_log.info("pause_backfill(backfill_id,session)=%s,%s: database operation took %s ms", backfill_id, session, int((time.time() - __log_start) * 1000))
     if not b:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Could not find backfill with id {backfill_id}")
     if b.completed_at:
         raise HTTPException(status.HTTP_409_CONFLICT, "Backfill is already completed.")
     if b.is_paused is False:
         b.is_paused = True
+        autoapi_log.debug("pause_backfill(backfill_id=%s,session=%s): b.is_paused → %s", backfill_id, session, b.is_paused)
+    autoapi_log.debug("<<< Exiting pause_backfill(backfill_id=%s,session=%s)", backfill_id, session)
     return b
 
 
@@ -207,15 +218,20 @@ def pause_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> Backfill
     ],
 )
 def unpause_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> BackfillResponse:
+    autoapi_log.debug(">>> Entering unpause_backfill(backfill_id=%s,session=%s)", backfill_id, session)
+    import time; __log_start = time.time()
     b = session.scalars(
         select(Backfill).where(Backfill.id == backfill_id).options(joinedload(Backfill.dag_model))
     ).one_or_none()
+    autoapi_log.info("unpause_backfill(backfill_id,session)=%s,%s: database operation took %s ms", backfill_id, session, int((time.time() - __log_start) * 1000))
     if not b:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Could not find backfill with id {backfill_id}")
     if b.completed_at:
         raise HTTPException(status.HTTP_409_CONFLICT, "Backfill is already completed.")
     if b.is_paused:
         b.is_paused = False
+        autoapi_log.debug("unpause_backfill(backfill_id=%s,session=%s): b.is_paused → %s", backfill_id, session, b.is_paused)
+    autoapi_log.debug("<<< Exiting unpause_backfill(backfill_id=%s,session=%s)", backfill_id, session)
     return b
 
 
@@ -233,9 +249,12 @@ def unpause_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> Backfi
     ],
 )
 def cancel_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> BackfillResponse:
+    autoapi_log.debug(">>> Entering cancel_backfill(backfill_id=%s,session=%s)", backfill_id, session)
+    import time; __log_start = time.time()
     b = session.scalars(
         select(Backfill).where(Backfill.id == backfill_id).options(joinedload(Backfill.dag_model))
     ).one_or_none()
+    autoapi_log.info("cancel_backfill(backfill_id,session)=%s,%s: database operation took %s ms", backfill_id, session, int((time.time() - __log_start) * 1000))
     if not b:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Could not find backfill with id {backfill_id}")
     if b.completed_at is not None:
@@ -244,8 +263,10 @@ def cancel_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> Backfil
     # first, pause, and commit immediately to ensure no other dag runs are started
     if not b.is_paused:
         b.is_paused = True
+        autoapi_log.debug("cancel_backfill(backfill_id=%s,session=%s): b.is_paused → %s", backfill_id, session, b.is_paused)
         session.commit()  # ensure no new runs started
 
+        autoapi_log.debug("cancel_backfill(backfill_id=%s,session=%s): query → %s", backfill_id, session)
     query = (
         update(DagRun)
         .where(
@@ -267,6 +288,7 @@ def cancel_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> Backfil
     # this is in separate transaction just to avoid potential conflicts
     session.refresh(b)
     b.completed_at = timezone.utcnow()
+    autoapi_log.debug("<<< Exiting cancel_backfill(backfill_id=%s,session=%s)", backfill_id, session)
     return b
 
 

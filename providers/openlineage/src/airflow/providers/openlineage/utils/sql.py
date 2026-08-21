@@ -151,6 +151,12 @@ def parse_query_result(cursor) -> list[TableSchema]:
 
     For each row it creates :class:`TableSchema`.
     """
+    log.debug(">>> Entering parse_query_result(cursor=%s)", cursor)
+    log.debug("parse_query_result(cursor=%s): description → %s", cursor, description)
+    log.debug("parse_query_result(cursor=%s): type → %s", cursor, type)
+    log.debug("parse_query_result(cursor=%s): columns → %s", cursor, columns)
+    log.debug("parse_query_result(cursor=%s): name → %s", cursor, name)
+    log.debug("parse_query_result(cursor=%s): table_column → %s", cursor, table_column)
     schemas: dict = {}
     columns: dict = defaultdict(list)
     for row in cursor.fetchall():
@@ -162,13 +168,18 @@ def parse_query_result(cursor) -> list[TableSchema]:
             description=None,
         )
         ordinal_position = row[ColumnIndex.ORDINAL_POSITION]
+        log.debug("parse_query_result(cursor=%s): ordinal_position → %s", cursor, ordinal_position)
         try:
             table_database = row[ColumnIndex.DATABASE]
+            log.debug("parse_query_result(cursor=%s): table_database → %s", cursor, table_database)
         except IndexError:
+            log.error("Exception in parse_query_result(cursor=%s)", cursor, exc_info=True)
             table_database = None
 
         # Attempt to get table schema
         table_key = ".".join(filter(None, [table_database, table_schema_name, table_name]))
+        log.debug("parse_query_result(cursor=%s): table_key → %s", cursor, table_key)
+        log.debug("parse_query_result(cursor=%s): table → %s", cursor, table)
 
         schemas[table_key] = TableSchema(
             table=table_name, schema=table_schema_name, database=table_database, fields=[]
@@ -179,6 +190,7 @@ def parse_query_result(cursor) -> list[TableSchema]:
         table_key = ".".join(filter(None, [schema.database, schema.schema, schema.table]))
         schema.fields = [x for _, x in sorted(columns[table_key])]
 
+    log.debug("<<< Exiting parse_query_result(cursor=%s)", cursor)
     return list(schemas.values())
 
 

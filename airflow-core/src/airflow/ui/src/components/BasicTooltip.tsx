@@ -18,6 +18,7 @@
  */
 import { Box, Portal } from "@chakra-ui/react";
 import type { ReactElement, ReactNode } from "react";
+const logger = console;
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Props = {
@@ -28,22 +29,29 @@ type Props = {
 const offset = 8;
 
 export const BasicTooltip = ({ children, content }: Props): ReactElement => {
+logger.debug(`>>> Entering BasicTooltip(children=${children},content=${content})`);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
+logger.debug(`BasicTooltip(children=${children},content=${content}): triggerRef → ${triggerRef}`);
+logger.debug(`BasicTooltip(children=${children},content=${content}): tooltipRef → ${tooltipRef}`);
   const [isOpen, setIsOpen] = useState(false);
   const [showOnTop, setShowOnTop] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+logger.debug(`BasicTooltip(children=${children},content=${content}): timeoutRef → ${timeoutRef}`);
 
   const handleMouseEnter = () => {
+	logger.debug('>>> Entering handleMouseEnter()');
     if (timeoutRef.current !== null) {
       clearTimeout(timeoutRef.current);
     }
     timeoutRef.current = setTimeout(() => {
       setIsOpen(true);
     }, 500);
+	logger.debug('<<< Exiting handleMouseEnter()');
   };
 
   const handleMouseLeave = () => {
+	logger.debug('>>> Entering handleMouseLeave()');
     if (timeoutRef.current !== null) {
       clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
@@ -51,6 +59,7 @@ export const BasicTooltip = ({ children, content }: Props): ReactElement => {
     setIsOpen(false);
   };
 
+logger.debug(`BasicTooltip(children=${children},content=${content}): timeoutRef.current → ${timeoutRef.current}`);
   // Calculate position based on actual tooltip height before paint
   useLayoutEffect(() => {
     if (isOpen && triggerRef.current && tooltipRef.current) {
@@ -89,8 +98,10 @@ export const BasicTooltip = ({ children, content }: Props): ReactElement => {
   }
 
   const rect = triggerRef.current.getBoundingClientRect();
+logger.debug(`BasicTooltip(children=${children},content=${content}): rect → ${rect}`);
   const { scrollX, scrollY } = globalThis;
 
+logger.debug(`<<< Exiting BasicTooltip(children=${children},content=${content})`);
   return (
     <>
       {trigger}

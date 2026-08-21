@@ -27,6 +27,8 @@ import pendulum
 
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import DAG, TriggerRule, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="example_nested_branch_dag",
@@ -38,6 +40,8 @@ with DAG(
 
     @task.branch()
     def branch(task_id_to_return: str) -> str:
+        autoapi_log.debug(">>> Entering branch(task_id_to_return=%s)", task_id_to_return)
+        autoapi_log.debug("<<< Exiting branch(task_id_to_return=%s)", task_id_to_return)
         return task_id_to_return
 
     branch_1 = branch.override(task_id="branch_1")(task_id_to_return="true_1")

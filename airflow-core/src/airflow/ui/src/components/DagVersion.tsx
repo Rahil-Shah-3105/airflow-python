@@ -22,12 +22,15 @@ import { useTranslation } from "react-i18next";
 import type { DagVersionResponse } from "openapi/requests/types.gen";
 
 import Time from "./Time";
+const logger = console;
 import { Tooltip } from "./ui";
 
 export const DagVersion = ({ version }: { readonly version: DagVersionResponse | null | undefined }) => {
+logger.debug(`>>> Entering DagVersion(version=${version})`);
   const { t: translate } = useTranslation("components");
 
   if (version === null || version === undefined) {
+logger.debug(`<<< Exiting DagVersion(version=${version})`);
     return undefined;
   }
 

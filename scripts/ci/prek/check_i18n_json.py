@@ -34,22 +34,30 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 LOCALES_DIR = AIRFLOW_ROOT_PATH / "airflow-core" / "src" / "airflow" / "ui" / "public" / "i18n" / "locales"
 
 
 def main():
+    logger.debug(">>> Entering main()")
     failed = False
+    logger.debug("main(): failed → %s", failed)
     for json_file in LOCALES_DIR.rglob("*.json"):
         console.print(f"[bright_blue]Checking {json_file.relative_to(LOCALES_DIR)}[/]")
         rel_path = json_file.relative_to(Path.cwd()) if Path.cwd() in json_file.parents else json_file
+        logger.debug("main(): rel_path → %s", rel_path)
         try:
             content = json_file.read_text(encoding="utf-8")
+            logger.debug("main(): content → %s", content)
             if "TODO:" in content:
                 console.print(f"[bold red][FAIL][/bold red] 'TODO:' found in [yellow]{rel_path}[/yellow]")
+                logger.debug("main(): formatted_content → %s", formatted_content)
                 failed = True
             try:
                 parsed_json = json.loads(content)
+                logger.debug("main(): parsed_json → %s", parsed_json)
                 formatted_content = (
                     json.dumps(parsed_json, indent=2, ensure_ascii=False, sort_keys=False) + "\n"
                 )
@@ -75,6 +83,7 @@ def main():
         "[bold green][OK][/bold green] All JSON files are valid, do not contain 'TODO:', and are properly formatted."
     )
     sys.exit(0)
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

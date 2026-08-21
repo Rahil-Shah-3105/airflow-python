@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.asset import BaseAsset
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseTimetable:
@@ -63,4 +64,5 @@ class BaseTimetable:
         is put into a dagbag. The default implementation does nothing.
 
         :raises: :class:`~airflow.sdk.exceptions.AirflowTimetableInvalid` on validation failure.
+        log.debug("<<< Exiting validate()")
         """

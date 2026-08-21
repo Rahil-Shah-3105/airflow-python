@@ -16,6 +16,7 @@
 // under the License.
 
 package main
+import logritelog "log"
 
 import (
 	"errors"
@@ -34,6 +35,7 @@ import (
 )
 
 func TestRenderManifest_DeterministicDagOrdering(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRenderManifest_DeterministicDagOrdering(t=%v)", t)
 	meta := airflowmetadata.Manifest{
 		AirflowBundleMetadataVersion: "1.0",
 		SDK: airflowmetadata.SDK{
@@ -54,6 +56,7 @@ func TestRenderManifest_DeterministicDagOrdering(t *testing.T) {
 
 	assert.Equal(t, got1, got2, "manifest should be byte-identical for identical input")
 
+	logritelog.Default().Printf("<<< Exiting TestRenderManifest_DeterministicDagOrdering(t=%v)", t)
 	expected := `airflow_bundle_metadata_version: "1.0"
 sdk:
   language: "go"
@@ -75,6 +78,7 @@ dags:
 // Values (task IDs, source, SDK fields) are quoted so a scalar-looking value
 // stays a string; Dag ID keys stay plain scalars.
 func TestRenderManifest_QuotesValuesNotKeys(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRenderManifest_QuotesValuesNotKeys(t=%v)", t)
 	meta := airflowmetadata.Manifest{
 		AirflowBundleMetadataVersion: "1.0",
 		SDK: airflowmetadata.SDK{
@@ -96,9 +100,11 @@ func TestRenderManifest_QuotesValuesNotKeys(t *testing.T) {
 	// The Dag ID key is a plain scalar, not quoted.
 	assert.Contains(t, string(got), "\n  my_dag:\n")
 	assert.NotContains(t, string(got), `"my_dag"`)
+	logritelog.Default().Printf("<<< Exiting TestRenderManifest_QuotesValuesNotKeys(t=%v)", t)
 }
 
 func TestRenderManifest_EmptyDags(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRenderManifest_EmptyDags(t=%v)", t)
 	meta := airflowmetadata.Manifest{
 		AirflowBundleMetadataVersion: "1.0",
 		SDK: airflowmetadata.SDK{
@@ -111,10 +117,12 @@ func TestRenderManifest_EmptyDags(t *testing.T) {
 	got, err := renderManifest(meta, "main.go")
 	require.NoError(t, err)
 	assert.Contains(t, string(got), "dags: {}")
+	logritelog.Default().Printf("<<< Exiting TestRenderManifest_EmptyDags(t=%v)", t)
 }
 
 // Forwarded `go build` flags after "--" must not count against MaximumNArgs(1).
 func TestRootArgs_AllowsBuildFlagsAfterDoubleDash(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRootArgs_AllowsBuildFlagsAfterDoubleDash(t=%v)", t)
 	cases := [][]string{
 		{"--", "-ldflags", "-X main.dagId=foo"},
 		{"./pkg", "--", "-ldflags", "-X main.dagId=foo"},
@@ -127,11 +135,13 @@ func TestRootArgs_AllowsBuildFlagsAfterDoubleDash(t *testing.T) {
 		cmd.SetArgs(argv)
 		assert.NoError(t, cmd.Execute(), "args=%v should validate", argv)
 	}
+	logritelog.Default().Printf("<<< Exiting TestRootArgs_AllowsBuildFlagsAfterDoubleDash(t=%v)", t)
 }
 
 // A file the OS refuses to exec is errExecNotStartable; a binary that runs and
 // exits non-zero is not.
 func TestRunIntrospect_ClassifiesExecFailure(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunIntrospect_ClassifiesExecFailure(t=%v)", t)
 	if runtime.GOOS == "windows" {
 		t.Skip("exec-format semantics differ on Windows")
 	}
@@ -156,18 +166,22 @@ func TestRunIntrospect_ClassifiesExecFailure(t *testing.T) {
 		errors.Is(err, errExecNotStartable),
 		"non-zero exit should not be errExecNotStartable",
 	)
+	logritelog.Default().Printf("<<< Exiting TestRunIntrospect_ClassifiesExecFailure(t=%v)", t)
 }
 
 func TestRootArgs_RejectsExtraPositionalBeforeDash(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRootArgs_RejectsExtraPositionalBeforeDash(t=%v)", t)
 	cmd := newRootCmd()
 	cmd.RunE = func(*cobra.Command, []string) error { return nil }
 	cmd.SetArgs([]string{"./pkg1", "./pkg2", "--", "-ldflags", "-X main.dagId=foo"})
 	err := cmd.Execute()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "accepts at most 1 arg")
+	logritelog.Default().Printf("<<< Exiting TestRootArgs_RejectsExtraPositionalBeforeDash(t=%v)", t)
 }
 
 func TestSameFile(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestSameFile(t=%v)", t)
 	dir := t.TempDir()
 	a := filepath.Join(dir, "a")
 	b := filepath.Join(dir, "b")
@@ -198,11 +212,13 @@ func TestSameFile(t *testing.T) {
 	same, err = sameFile(link, a)
 	require.NoError(t, err)
 	assert.True(t, same, "a symlink to the file should alias it")
+	logritelog.Default().Printf("<<< Exiting TestSameFile(t=%v)", t)
 }
 
 // When --output resolves to the same file as --executable, runPack must refuse
 // before copyFile truncates the input; the executable's bytes survive.
 func TestRunPack_RejectsOutputAliasingExecutable(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_RejectsOutputAliasingExecutable(t=%v)", t)
 	dir := t.TempDir()
 	exec := filepath.Join(dir, "bundle")
 	source := filepath.Join(dir, "main.go")
@@ -222,11 +238,13 @@ func TestRunPack_RejectsOutputAliasingExecutable(t *testing.T) {
 	got, readErr := os.ReadFile(exec)
 	require.NoError(t, readErr)
 	assert.Equal(t, original, got, "executable must not be truncated when output aliases it")
+	logritelog.Default().Printf("<<< Exiting TestRunPack_RejectsOutputAliasingExecutable(t=%v)", t)
 }
 
 // When --output resolves to the same file as --airflow-metadata, runPack must
 // refuse before the bundle is renamed onto it; the manifest file survives.
 func TestRunPack_RejectsOutputAliasingMetadataFile(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_RejectsOutputAliasingMetadataFile(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "foreign")
 	require.NoError(t, os.WriteFile(exe, []byte("foreign-arch-binary-bytes"), 0o755))
@@ -253,11 +271,13 @@ func TestRunPack_RejectsOutputAliasingMetadataFile(t *testing.T) {
 	got, readErr := os.ReadFile(meta)
 	require.NoError(t, readErr)
 	assert.Equal(t, original, got, "metadata file must not be clobbered when output aliases it")
+	logritelog.Default().Printf("<<< Exiting TestRunPack_RejectsOutputAliasingMetadataFile(t=%v)", t)
 }
 
 // When the default output path names an existing directory, the packer must
 // reject it with --output guidance, not a bare os.Rename "file exists".
 func TestRunPack_RejectsDirectoryOutput(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_RejectsDirectoryOutput(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "prebuilt")
 	require.NoError(t, os.WriteFile(exe, []byte("prebuilt-binary-bytes"), 0o755))
@@ -275,11 +295,13 @@ func TestRunPack_RejectsDirectoryOutput(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "is an existing directory")
 	assert.Contains(t, err.Error(), "--output", "error must point the user at --output")
+	logritelog.Default().Printf("<<< Exiting TestRunPack_RejectsDirectoryOutput(t=%v)", t)
 }
 
 // --executable and --goos/--goarch are mutually exclusive: --executable packs
 // the binary as-is and never builds, so it cannot cross-compile.
 func TestRunPack_RejectsExecutableWithCrossFlags(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_RejectsExecutableWithCrossFlags(t=%v)", t)
 	for _, tc := range []struct {
 		name string
 		opts packOptions
@@ -297,12 +319,14 @@ func TestRunPack_RejectsExecutableWithCrossFlags(t *testing.T) {
 			)
 		})
 	}
+	logritelog.Default().Printf("<<< Exiting TestRunPack_RejectsExecutableWithCrossFlags(t=%v)", t)
 }
 
 // A foreign-arch --executable that cannot be exec'd on the host is a hard error
 // with remediation guidance, never a silent host rebuild that could describe a
 // different DAG/task set than the shipped binary.
 func TestRunPack_FailsFastWhenExecutableUnrunnableAndNoMetadata(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_FailsFastWhenExecutableUnrunnableAndNoMetadata(t=%v)", t)
 	if runtime.GOOS == "windows" {
 		t.Skip("exec-format semantics differ on Windows")
 	}
@@ -332,11 +356,13 @@ func TestRunPack_FailsFastWhenExecutableUnrunnableAndNoMetadata(t *testing.T) {
 
 	_, statErr := os.Stat(out)
 	assert.True(t, os.IsNotExist(statErr), "no bundle should be written on a fail-fast")
+	logritelog.Default().Printf("<<< Exiting TestRunPack_FailsFastWhenExecutableUnrunnableAndNoMetadata(t=%v)", t)
 }
 
 // --airflow-metadata short-circuits introspection: a binary that cannot run on
 // the host is packed using the supplied JSON manifest, and its bytes survive.
 func TestRunPack_UsesMetadataFile(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_UsesMetadataFile(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "foreign")
 	exeBytes := []byte("foreign-arch-binary-bytes")
@@ -375,11 +401,13 @@ func TestRunPack_UsesMetadataFile(t *testing.T) {
 	require.NoError(t, err)
 	binaryRegion := bundleBytes[:len(bundleBytes)-len(gotSource)-len(gotMeta)-bundlefooter.TrailerSize]
 	assert.Equal(t, exeBytes, binaryRegion, "the supplied --executable must be packed verbatim")
+	logritelog.Default().Printf("<<< Exiting TestRunPack_UsesMetadataFile(t=%v)", t)
 }
 
 // --airflow-metadata also accepts a YAML manifest, not only the JSON the
 // binary prints.
 func TestRunPack_AcceptsYAMLMetadataFile(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_AcceptsYAMLMetadataFile(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "foreign")
 	require.NoError(t, os.WriteFile(exe, []byte("foreign-arch-binary-bytes"), 0o755))
@@ -415,11 +443,13 @@ func TestRunPack_AcceptsYAMLMetadataFile(t *testing.T) {
 		"yaml_dag:",
 		"Dag from a YAML --airflow-metadata file must appear in the manifest",
 	)
+	logritelog.Default().Printf("<<< Exiting TestRunPack_AcceptsYAMLMetadataFile(t=%v)", t)
 }
 
 // With no explicit --output, packing "./bundle" from a package dir named
 // "bundle" derives a default output that collides with the pre-built binary.
 func TestRunPack_RejectsDefaultOutputAliasingExecutable(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestRunPack_RejectsDefaultOutputAliasingExecutable(t=%v)", t)
 	parent := t.TempDir()
 	pkgDir := filepath.Join(parent, "bundle")
 	require.NoError(t, os.Mkdir(pkgDir, 0o755))
@@ -448,12 +478,14 @@ func TestRunPack_RejectsDefaultOutputAliasingExecutable(t *testing.T) {
 		got,
 		"executable must not be truncated by the default output collision",
 	)
+	logritelog.Default().Printf("<<< Exiting TestRunPack_RejectsDefaultOutputAliasingExecutable(t=%v)", t)
 }
 
 // --goos/--goarch > env > host precedence. The flags let `go tool
 // airflow-go-pack` cross-compile without GOOS/GOARCH in the env (which would
 // cross-build the packer itself).
 func TestTargetPlatform(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestTargetPlatform(t=%v)", t)
 	// An empty value reads like an unset var to os.Getenv, so this clears any
 	// ambient cross-compile setting for the default case.
 	t.Setenv("GOOS", "")
@@ -488,11 +520,13 @@ func TestTargetPlatform(t *testing.T) {
 		assert.Equal(t, "windows", goos, "goos from flag")
 		assert.Equal(t, "arm64", goarch, "goarch from env")
 	})
+	logritelog.Default().Printf("<<< Exiting TestTargetPlatform(t=%v)", t)
 }
 
 // When the --output parent directory does not exist, the packer must create it
 // instead of failing with an opaque temp-file error.
 func TestWriteBundle_CreatesMissingOutputDir(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestWriteBundle_CreatesMissingOutputDir(t=%v)", t)
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "input-bin")
 	require.NoError(t, os.WriteFile(exe, []byte("binary-bytes"), 0o755))
@@ -502,5 +536,7 @@ func TestWriteBundle_CreatesMissingOutputDir(t *testing.T) {
 
 	info, err := os.Stat(output)
 	require.NoError(t, err, "bundle should be written into the created directory")
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 	assert.False(t, info.IsDir())
+	logritelog.Default().Printf("<<< Exiting TestWriteBundle_CreatesMissingOutputDir(t=%v)", t)
 }

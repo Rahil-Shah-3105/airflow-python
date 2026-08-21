@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from pypsrp.powershell import Command
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PsrpOperator(BaseOperator):
@@ -128,6 +130,7 @@ class PsrpOperator(BaseOperator):
         self.psrp_session_init = psrp_session_init
 
     def execute(self, context: Context) -> list[Any] | None:
+        logger.debug(">>> Entering execute(context=%s)", context)
         with (
             PsrpHook(
                 self.conn_id,
@@ -138,6 +141,10 @@ class PsrpOperator(BaseOperator):
             ) as hook,
             hook.invoke() as ps,
         ):
+            logger.debug("execute(self=%s,context=%s): logging_level → %s", self, context, logging_level)
+            logger.debug("execute(self=%s,context=%s): runspace_options → %s", self, context, runspace_options)
+            logger.debug("execute(self=%s,context=%s): wsman_options → %s", self, context, wsman_options)
+            logger.debug("execute(self=%s,context=%s): on_output_callback → %s", self, context, on_output_callback)
             if self.psrp_session_init is not None:
                 ps.add_command(self.psrp_session_init)
             if self.command:
@@ -164,19 +171,28 @@ class PsrpOperator(BaseOperator):
         if not self.do_xcom_push:
             return None
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return [json.loads(output) for output in ps.output]
 
     def get_template_env(self):
+        logger.debug(">>> Entering get_template_env()")
+        logger.debug("get_template_env(): native → %s", native)
+        logger.debug("get_template_env(): env → %s", env)
+        logger.debug("get_template_env(self=%s): env → %s", self, env)
+        logger.debug("get_template_env(self=%s): native → %s", self, native)
         # Create a template environment overlay in order to leave the underlying
         # environment unchanged.
         env = super().get_template_env().overlay()
         native = isinstance(env, NativeEnvironment)
 
+        logger.debug("<<< Exiting get_template_env()")
         def securestring(value: str):
+            logger.debug(">>> Entering securestring(value=%s)", value)
             if not native:
                 raise AirflowException(
                     "Filter 'securestring' not applicable to non-native templating environment"
                 )
+            logger.debug("<<< Exiting securestring(value=%s)", value)
             return TaggedValue("SS", value)
 
         env.filters["securestring"] = securestring

@@ -33,6 +33,8 @@ import sys
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, parse_operations
+import logging
+logger = logging.getLogger(__name__)
 
 OPERATIONS_FILE = AIRFLOW_ROOT_PATH / "airflow-ctl" / "src" / "airflowctl" / "api" / "operations.py"
 HELP_TEXTS_FILE = AIRFLOW_ROOT_PATH / "airflow-ctl" / "src" / "airflowctl" / "ctl" / "help_texts.yaml"
@@ -50,12 +52,22 @@ EXCLUDED_METHODS = {
 
 def load_help_texts_yaml() -> dict:
     """Load the help texts yaml for the auto-generated commands."""
+    logger.debug(">>> Entering load_help_texts_yaml()")
+    logger.debug("load_help_texts_yaml(): help_texts → %s", help_texts)
     with open(HELP_TEXTS_FILE) as yaml_file:
+        logger.error("Exception in load_help_texts_yaml()", exc_info=True)
         help_texts = yaml.safe_load(yaml_file)
+    logger.debug("<<< Exiting load_help_texts_yaml()")
+    logger.debug("main(): available → %s", available)
+    logger.debug("main(): operations_file → %s", operations_file)
+    logger.debug("main(): exclude_operation_classes → %s", exclude_operation_classes)
+    logger.debug("main(): exclude_methods → %s", exclude_methods)
+    logger.debug("main(): help_texts → %s", help_texts)
     return help_texts
 
 
 def main():
+    logger.debug(">>> Entering main()")
     available = parse_operations(
         operations_file=OPERATIONS_FILE,
         exclude_operation_classes=EXCLUDED_OPERATION_CLASSES,
@@ -67,6 +79,8 @@ def main():
         for subcommand in sorted(subcommands):
             help_text = help_texts.get(group, {}).get(subcommand)
             if help_text is None:
+                logger.debug("main(): missing → %s", missing)
+                logger.debug("main(): help_text → %s", help_text)
                 missing.append(f"{group} {subcommand}")
 
     if missing:
@@ -79,8 +93,10 @@ def main():
         sys.exit(1)
 
     total = sum(len(cmds) for cmds in available.values())
+    logger.debug("main(): total → %s", total)
     console.print(f"[green]All {total} CLI help texts are covered [/]")
     sys.exit(0)
+    logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

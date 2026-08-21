@@ -30,6 +30,8 @@ from kubernetes.config import load_incluster_config
 from airflow.exceptions import AirflowException
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
@@ -125,11 +127,14 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
     @cached_property
     def namespace(self) -> str:
         """Return the configured namespace, or auto-detect from service account metadata."""
+        log.debug(">>> Entering namespace()")
         if self._namespace:
             return self._namespace
         try:
+            log.debug("<<< Exiting namespace()")
             return Path(self.SERVICE_ACCOUNT_NAMESPACE_PATH).read_text().strip()
         except FileNotFoundError:
+            log.error("Exception in namespace()", exc_info=True)
             raise AirflowException(
                 f"Could not auto-detect Kubernetes namespace from "
                 f"{self.SERVICE_ACCOUNT_NAMESPACE_PATH}. "
@@ -140,7 +145,9 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
     @cached_property
     def client(self) -> CoreV1Api:
         """Lazy-init Kubernetes CoreV1Api client using in-cluster config directly."""
+        log.debug(">>> Entering client()")
         load_incluster_config()
+        log.debug("<<< Exiting client()")
         return CoreV1Api(ApiClient())
 
     def get_conn_value(self, conn_id: str, team_name: str | None = None) -> str | None:
@@ -150,7 +157,9 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param conn_id: connection id
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
+        log.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
+            log.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
             return None
 
         return self._get_secret(
@@ -165,9 +174,11 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        log.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
+        log.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
         return self._get_secret(self.variables_label, key, self.variables_data_key, team_name=team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -177,10 +188,14 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        log.debug(">>> Entering get_config(key=%s)", key)
+        log.debug("<<< Exiting get_config(key=%s)", key)
         return self._get_secret(self.config_label, key, self.config_data_key)
 
     @staticmethod
     def _is_team_specific_accessed_as_global(secret_id: str, team_name: str | None = None) -> bool:
+        log.debug(">>> Entering _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
+        log.debug("<<< Exiting _is_team_specific_accessed_as_global(secret_id=<redacted>,team_name=%s)", team_name)
         return team_name is None and bool(re.fullmatch(r"_[^_]+___.+", secret_id))
 
     def _get_secret(

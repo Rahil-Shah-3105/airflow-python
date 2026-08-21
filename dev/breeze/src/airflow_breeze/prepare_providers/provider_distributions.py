@@ -36,6 +36,8 @@ from airflow_breeze.utils.packages import (
 from airflow_breeze.utils.path_utils import AIRFLOW_DIST_PATH, AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.version_utils import is_local_package_version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_flit_worktree_compatibility(distribution_format: str) -> None:
@@ -75,13 +77,16 @@ def check_flit_worktree_compatibility(distribution_format: str) -> None:
     the tracking issue are met):
     https://github.com/apache/airflow/issues/65772
     """
+    logger.debug(">>> Entering check_flit_worktree_compatibility(distribution_format=%s)", distribution_format)
     if distribution_format == "wheel":
         return
 
     git_marker = AIRFLOW_ROOT_PATH / ".git"
     if not git_marker.is_file():
+        logger.debug("check_flit_worktree_compatibility(distribution_format=%s): git_marker → %s", distribution_format, git_marker)
         # Regular .git directory (or missing entirely) — flit's VCS detection
         # works correctly, nothing to do.
+        logger.debug("<<< Exiting check_flit_worktree_compatibility(distribution_format=%s)", distribution_format)
         return
 
     # .git is a file — typical in a git worktree (or submodule). Parse the
@@ -89,6 +94,7 @@ def check_flit_worktree_compatibility(distribution_format: str) -> None:
     # we detect the Breeze-in-Docker case where the target is unreachable.
     try:
         content = git_marker.read_text(encoding="utf-8").strip()
+        logger.debug("check_flit_worktree_compatibility(distribution_format=%s): content → %s", distribution_format, content)
     except OSError as err:
         console_print(
             f"\n[error]Cannot read {git_marker}: {err}.[/]\n"
@@ -108,6 +114,7 @@ def check_flit_worktree_compatibility(distribution_format: str) -> None:
         sys.exit(1)
 
     gitdir = Path(content[len("gitdir:") :].strip())
+    logger.debug("check_flit_worktree_compatibility(distribution_format=%s): gitdir → %s", distribution_format, gitdir)
     if not gitdir.exists():
         console_print(
             "\n[error]Cannot build provider sdists: git worktree pointer "
@@ -165,19 +172,23 @@ def should_skip_the_package(provider_id: str, version_suffix: str) -> tuple[bool
     marked for release in this wave. For "dev" suffixes, we always build all packages.
     A local version of an RC release will always be built.
     """
+    logger.debug(">>> Entering should_skip_the_package(provider_id=%s,version_suffix=%s)", provider_id, version_suffix)
     if version_suffix != "" and (
         not version_suffix.startswith("rc") or is_local_package_version(version_suffix)
     ):
         return False, version_suffix
     if version_suffix == "":
         current_tag = get_latest_provider_tag(provider_id, "")
+        logger.debug("should_skip_the_package(provider_id=%s,version_suffix=%s): current_tag → %s", provider_id, version_suffix, current_tag)
         if tag_exists_for_provider(provider_id, current_tag):
             console_print(f"[warning]The 'final' tag {current_tag} exists. Skipping the package.[/]")
             return True, version_suffix
         return False, version_suffix
     # version_suffix starts with "rc"
     current_version = int(version_suffix[2:])
+    logger.debug("should_skip_the_package(provider_id=%s,version_suffix=%s): current_version → %s", provider_id, version_suffix, current_version)
     release_tag = get_latest_provider_tag(provider_id, "")
+    logger.debug("should_skip_the_package(provider_id=%s,version_suffix=%s): release_tag → %s", provider_id, version_suffix, release_tag)
     if tag_exists_for_provider(provider_id, release_tag):
         console_print(f"[warning]The tag {release_tag} exists. Provider is released. Skipping it.[/]")
         return True, version_suffix
@@ -187,10 +198,12 @@ def should_skip_the_package(provider_id: str, version_suffix: str) -> tuple[bool
             current_version += 1
             console_print(f"[warning]The tag {current_tag} exists. Checking rc{current_version}.[/]")
         else:
+            logger.debug("<<< Exiting should_skip_the_package(provider_id=%s,version_suffix=%s)", provider_id, version_suffix)
             return False, f"rc{current_version}"
 
 
 def cleanup_build_remnants(target_provider_root_sources_path: Path):
+    logger.debug(">>> Entering cleanup_build_remnants(target_provider_root_sources_path=%s)", target_provider_root_sources_path)
     console_print(f"\n[info]Cleaning remnants in {target_provider_root_sources_path}")
     for file in target_provider_root_sources_path.glob("*.egg-info"):
         shutil.rmtree(file, ignore_errors=True)
@@ -236,6 +249,7 @@ def cleanup_build_remnants(target_provider_root_sources_path: Path):
     run_command([*git_clean_cmd[:2], "-ndx", *git_clean_cmd[3:]], cwd=AIRFLOW_ROOT_PATH, check=False)
     run_command(git_clean_cmd, cwd=AIRFLOW_ROOT_PATH, check=False)
     console_print(f"[info]Cleaned remnants in {target_provider_root_sources_path}\n")
+    logger.debug("<<< Exiting cleanup_build_remnants(target_provider_root_sources_path=%s)", target_provider_root_sources_path)
 
 
 def build_provider_distribution(

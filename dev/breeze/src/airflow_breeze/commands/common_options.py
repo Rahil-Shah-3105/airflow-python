@@ -60,9 +60,12 @@ from airflow_breeze.utils.custom_param_types import (
 )
 from airflow_breeze.utils.packages import get_available_distributions
 from airflow_breeze.utils.recording import generating_command_images
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _set_default_from_parent(ctx: click.core.Context, option: click.core.Option, value):
+    logger.debug(">>> Entering _set_default_from_parent(ctx=%s,option=%s,value=%s)", ctx, option, value)
     from click.core import ParameterSource
 
     if (
@@ -77,6 +80,7 @@ def _set_default_from_parent(ctx: click.core.Context, option: click.core.Option,
         # Current value is the default, use the parent's value (i.e. for `breeze
         # # -v static-checks` respect the "global" option)
         value = ctx.parent.params[option.name]
+    logger.debug("<<< Exiting _set_default_from_parent(ctx=%s,option=%s,value=%s)", ctx, option, value)
     return value
 
 
@@ -549,15 +553,19 @@ option_debugger = click.option(
 
 
 def _is_number_greater_than_expected(value: str) -> bool:
+    logger.debug(">>> Entering _is_number_greater_than_expected(value=%s)", value)
     digits = [c for c in value.split("+")[0] if c.isdigit()]
+    logger.debug("_is_number_greater_than_expected(value=%s): digits → %s", value, digits)
     if not digits:
         return False
     if len(digits) == 1 and digits[0] == "0" and not value.startswith(".dev"):
         return False
+    logger.debug("<<< Exiting _is_number_greater_than_expected(value=%s)", value)
     return True
 
 
 def _validate_version_suffix(ctx: click.core.Context, param: click.core.Option, value: str):
+    logger.debug(">>> Entering _validate_version_suffix(ctx=%s,param=%s,value=%s)", ctx, param, value)
     if not value:
         return value
     if any(
@@ -590,8 +598,10 @@ option_auth_manager = click.option(
 
 
 def _normalize_platform(ctx: click.core.Context, param: click.core.Option, value: str):
+    logger.debug(">>> Entering _normalize_platform(ctx=%s,param=%s,value=%s)", ctx, param, value)
     if not value:
         return value
+    logger.debug("<<< Exiting _normalize_platform(ctx=%s,param=%s,value=%s)", ctx, param, value)
     return normalize_platform_machine(value)
 
 

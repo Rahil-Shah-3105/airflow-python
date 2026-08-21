@@ -26,6 +26,8 @@ import requests
 import semver
 import yaml
 from packaging import version
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_DIR = Path(__file__).resolve().parent / ".."
 
@@ -47,9 +49,13 @@ CONFIG_TEMPLATE_FORMAT_UPDATE = "2.6.0"
 
 def fetch_pypi_versions() -> list[str]:
     r = requests.get("https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"})
+    logger.debug("fetch_pypi_versions(): r → %s", r)
     r.raise_for_status()
     all_version = r.json()["releases"].keys()
+    logger.debug("fetch_pypi_versions(): all_version → %s", all_version)
     released_versions = [d for d in all_version if not (("rc" in d) or ("b" in d))]
+    logger.debug("fetch_pypi_versions(): released_versions → %s", released_versions)
+    logger.debug("<<< Exiting fetch_pypi_versions()")
     return released_versions
 
 
@@ -57,8 +63,11 @@ def parse_config_template_new_format(config_content: str) -> set[tuple[str, str,
     """
     Parses config_template.yaml new format and returns config_options
     """
+    logger.debug(">>> Entering parse_config_template_new_format(config_content=%s)", config_content)
     config_sections = yaml.safe_load(config_content)
+    logger.debug("parse_config_template_new_format(config_content=%s): config_sections → %s", config_content, config_sections)
 
+    logger.debug("<<< Exiting parse_config_template_new_format(config_content=%s)", config_content)
     return {
         (config_section_name, config_option_name, config_option_value["version_added"])
         for config_section_name, config_section_value in config_sections.items()
@@ -70,8 +79,11 @@ def parse_config_template_old_format(config_content: str) -> set[tuple[str, str,
     """
     Parses config_template.yaml old format and returns config_options
     """
+    logger.debug(">>> Entering parse_config_template_old_format(config_content=%s)", config_content)
     config_sections = yaml.safe_load(config_content)
+    logger.debug("parse_config_template_old_format(config_content=%s): config_sections → %s", config_content, config_sections)
 
+    logger.debug("<<< Exiting parse_config_template_old_format(config_content=%s)", config_content)
     return {
         (
             config_section["name"],
@@ -85,25 +97,34 @@ def parse_config_template_old_format(config_content: str) -> set[tuple[str, str,
 
 @functools.lru_cache
 def fetch_config_options_for_version(version_str: str) -> set[tuple[str, str]]:
+    logger.debug(">>> Entering fetch_config_options_for_version(version_str=%s)", version_str)
     url = f"https://raw.githubusercontent.com/apache/airflow/{version_str}/"
+    logger.debug("fetch_config_options_for_version(version_str=%s): url → %s", version_str, url)
+    logger.info("fetch_config_options_for_version(version_str=%s): url → %s", version_str, url)
     if version.parse(version_str) >= version.parse("3.0.0"):
         url += "airflow-core/src/airflow/config_templates/config.yml"
     else:
         url += "airflow/config_templates/config.yml"
 
     r = requests.get(url)
+    logger.debug("fetch_config_options_for_version(version_str=%s): r → %s", version_str, r)
     r.raise_for_status()
     content = r.text
+    logger.debug("fetch_config_options_for_version(version_str=%s): content → %s", version_str, content)
     if version.parse(version_str) >= version.parse(CONFIG_TEMPLATE_FORMAT_UPDATE):
         config_options = parse_config_template_new_format(content)
+        logger.debug("fetch_config_options_for_version(version_str=%s): config_options → %s", version_str, config_options)
     else:
         config_options = parse_config_template_old_format(content)
 
+    logger.debug("<<< Exiting fetch_config_options_for_version(version_str=%s)", version_str)
     return {(section_name, option_name) for section_name, option_name, _ in config_options}
 
 
 def read_local_config_options() -> set[tuple[str, str, str]]:
+    logger.debug(">>> Entering read_local_config_options()")
     # main is on new format
+    logger.debug("<<< Exiting read_local_config_options()")
     return parse_config_template_new_format(
         (ROOT_DIR / "airflow-core/src/airflow/config_templates/config.yml").read_text()
     )

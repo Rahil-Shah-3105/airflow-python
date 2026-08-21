@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import EditableMarkdown from "./EditableMarkdown";
 import type { DagRunTriggerParams } from "./types";
+const logger = console;
 
 type TriggerDAGAdvancedOptionsProps = {
   readonly control: Control<DagRunTriggerParams>;
@@ -29,9 +30,11 @@ type TriggerDAGAdvancedOptionsProps = {
 };
 
 const TriggerDAGAdvancedOptions = ({ control, isPartitioned }: TriggerDAGAdvancedOptionsProps) => {
+logger.debug(`>>> Entering TriggerDAGAdvancedOptions(control=${control},isPartitioned=${isPartitioned})`);
   const { t: translate } = useTranslation(["common", "components"]);
   const { t: rootTranslate } = useTranslation();
 
+logger.debug(`<<< Exiting TriggerDAGAdvancedOptions(control=${control},isPartitioned=${isPartitioned})`);
   return (
     <>
       <Controller

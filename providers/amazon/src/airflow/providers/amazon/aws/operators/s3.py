@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 BUCKET_DOES_NOT_EXIST_MSG = "Bucket with name: %s doesn't exist"
 
@@ -91,6 +93,7 @@ class S3CreateBucketOperator(AwsBaseOperator[S3Hook]):
         else:
             self.log.info("Bucket with name: %s already exists", self.bucket_name)
 
+            log.debug("<<< Exiting execute(context=%s)", context)
 
 class S3DeleteBucketOperator(AwsBaseOperator[S3Hook]):
     """
@@ -126,6 +129,9 @@ class S3DeleteBucketOperator(AwsBaseOperator[S3Hook]):
         super().__init__(**kwargs)
         self.bucket_name = bucket_name
         self.force_delete = force_delete
+        log.debug(">>> Entering __init__(bucket_name=%s)", bucket_name)
+        log.debug("<<< Exiting __init__(bucket_name=%s)", bucket_name)
+        log.debug("__init__(self=%s,bucket_name=%s): self.bucket_name → %s", self, bucket_name, self.bucket_name)
 
     def execute(self, context: Context):
         if self.hook.check_for_bucket(self.bucket_name):
@@ -637,6 +643,15 @@ class S3CreateObjectOperator(AwsBaseOperator[S3Hook]):
             outputs=[output_dataset],
         )
 
+        log.debug(">>> Entering get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(): key → %s", key)
+        log.warning("get_openlineage_facets_on_start(self=%s): key → %s", self, key)
+        log.debug("get_openlineage_facets_on_start(self=%s): bucket → %s", self, bucket)
+        log.debug("get_openlineage_facets_on_start(self=%s): bucket_param_name → %s", self, bucket_param_name)
+        log.debug("get_openlineage_facets_on_start(): bucket_param_name → %s", bucket_param_name)
+        log.debug("get_openlineage_facets_on_start(self=%s): key_param_name → %s", self, key_param_name)
+        log.debug("<<< Exiting get_openlineage_facets_on_start()")
+        log.debug("get_openlineage_facets_on_start(): key_param_name → %s", key_param_name)
 
 class S3DeleteObjectsOperator(AwsBaseOperator[S3Hook]):
     """
@@ -728,25 +743,48 @@ class S3DeleteObjectsOperator(AwsBaseOperator[S3Hook]):
         if keys:
             self.hook.delete_objects(bucket=self.bucket, keys=keys)
             self._keys = keys
+            log.debug(">>> Entering execute(context=%s)", context)
+            log.debug("execute(self=%s,context=%s): source_s3 → %s", self, context, source_s3)
+            log.debug("execute(self=%s,context=%s): dest_s3 → %s", self, context, dest_s3)
+            log.debug("execute(self=%s,context=%s): source_s3_key_object → %s", self, context, source_s3_key_object)
+            log.debug("execute(self=%s,context=%s): output_serialization → %s", self, context, output_serialization)
+            log.debug("execute(self=%s,context=%s): input_serialization → %s", self, context, input_serialization)
+            log.debug("execute(self=%s,context=%s): expression → %s", self, context, expression)
+            log.warning("execute(self=%s,context=%s): key → %s", self, context, key)
+            log.debug("execute(self=%s,context=%s): content → %s", self, context, content)
+            log.debug("execute(self=%s,context=%s): close_fds → %s", self, context, close_fds)
+            log.debug("execute(self=%s,context=%s): stderr → %s", self, context, stderr)
+            log.debug("execute(self=%s,context=%s): stdout → %s", self, context, stdout)
+            log.debug("execute(self=%s,context=%s): replace → %s", self, context, replace)
+            log.debug("execute(self=%s,context=%s): filename → %s", self, context, filename)
 
     def get_openlineage_facets_on_complete(self, task_instance):
         """Implement _on_complete because object keys are resolved in execute()."""
+        log.debug(">>> Entering get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         from airflow.providers.common.compat.openlineage.facet import (
             Dataset,
             LifecycleStateChange,
             LifecycleStateChangeDatasetFacet,
             PreviousIdentifier,
         )
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): name → %s", self, task_instance, name)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): namespace → %s", self, task_instance, namespace)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): previousIdentifier → %s", self, task_instance, previousIdentifier)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): lifecycleStateChange → %s", self, task_instance, lifecycleStateChange)
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): facets → %s", self, task_instance, facets)
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         if not self._keys:
             return OperatorLineage()
 
         keys = self._keys
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): keys → %s", self, task_instance, keys)
         if isinstance(keys, str):
             keys = [keys]
 
+            log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): input_datasets → %s", self, task_instance, input_datasets)
         bucket_url = f"s3://{self.bucket}"
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): bucket_url → %s", self, task_instance, bucket_url)
         input_datasets = [
             Dataset(
                 namespace=bucket_url,
@@ -763,7 +801,9 @@ class S3DeleteObjectsOperator(AwsBaseOperator[S3Hook]):
             )
             for key in keys
         ]
+        log.debug("get_openlineage_facets_on_complete(self=%s,task_instance=%s): inputs → %s", self, task_instance, inputs)
 
+        log.debug("<<< Exiting get_openlineage_facets_on_complete(task_instance=%s)", task_instance)
         return OperatorLineage(
             inputs=input_datasets,
         )
@@ -851,6 +891,7 @@ class S3FileTransformOperator(AwsBaseOperator[S3Hook]):
         self.output_encoding = sys.getdefaultencoding()
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
         if self.transform_script is None and self.select_expression is None:
             raise AirflowException("Either transform_script or select_expression must be specified")
 

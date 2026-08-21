@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -36,13 +37,16 @@ window.isoDateToTimeEl = isoDateToTimeEl;
 window.moment = Airflow.moment;
 
 function displayTime() {
+logger.debug('>>> Entering displayTime()');
   const now = moment();
   $("#clock")
     .attr("datetime", now.format(dateTimeAttrFormat))
     .html(`${now.format("HH:mm")} <strong>${formatTimezone(now)}</strong>`);
+	logger.debug('<<< Exiting displayTime()');
 }
 
 function changeDisplayedTimezone(tz) {
+logger.debug(`>>> Entering changeDisplayedTimezone(tz=${tz})`);
   localStorage.setItem("selected-timezone", tz);
 
   // dispatch an event that React can listen for
@@ -50,8 +54,10 @@ function changeDisplayedTimezone(tz) {
     detail: tz,
   });
   document.dispatchEvent(event);
+logger.debug(`changeDisplayedTimezone(tz=${tz}): event → ${event}`);
 
   setDisplayedTimezone(tz);
+logger.debug(`<<< Exiting changeDisplayedTimezone(tz=${tz})`);
   displayTime();
   $("body").trigger({
     type: "airflow.timezone-change",
@@ -62,6 +68,7 @@ function changeDisplayedTimezone(tz) {
 const el = document.createElement("span");
 
 export function escapeHtml(text) {
+logger.debug(`>>> Entering escapeHtml(text=${text})`);
   el.textContent = text;
   return el.innerHTML;
 }
@@ -69,9 +76,12 @@ export function escapeHtml(text) {
 window.escapeHtml = escapeHtml;
 
 export function convertSecsToHumanReadable(seconds) {
+logger.debug(`>>> Entering convertSecsToHumanReadable(seconds=${seconds})`);
   let processedSeconds = seconds;
   const oriSeconds = seconds;
+logger.debug(`convertSecsToHumanReadable(seconds=${seconds}): processedSeconds → ${processedSeconds}`);
   const floatingPart = oriSeconds - Math.floor(oriSeconds);
+logger.debug(`convertSecsToHumanReadable(seconds=${seconds}): floatingPart → ${floatingPart}`);
 
   processedSeconds = Math.floor(processedSeconds);
 
@@ -79,9 +89,11 @@ export function convertSecsToHumanReadable(seconds) {
   const secondsPerMinute = 60;
 
   const hours = Math.floor(processedSeconds / secondsPerHour);
+logger.debug(`convertSecsToHumanReadable(seconds=${seconds}): hours → ${hours}`);
   processedSeconds -= hours * secondsPerHour;
 
   const minutes = Math.floor(processedSeconds / secondsPerMinute);
+logger.debug(`convertSecsToHumanReadable(seconds=${seconds}): minutes → ${minutes}`);
   processedSeconds -= minutes * secondsPerMinute;
 
   let readableFormat = "";
@@ -99,13 +111,16 @@ export function convertSecsToHumanReadable(seconds) {
       readableFormat += `${processedSeconds.toFixed(3)}Sec`;
     }
   }
+logger.debug(`convertSecsToHumanReadable(seconds=${seconds}): readableFormat → ${readableFormat}`);
   return readableFormat;
 }
 window.convertSecsToHumanReadable = convertSecsToHumanReadable;
 
 function postAsForm(url, parameters) {
+logger.debug(`>>> Entering postAsForm(url=${url},parameters=${parameters})`);
   const form = $("<form></form>");
 
+logger.debug(`postAsForm(url=${url},parameters=${parameters}): form → ${form}`);
   form.attr("method", "POST");
   form.attr("action", url);
 
@@ -120,6 +135,7 @@ function postAsForm(url, parameters) {
   });
 
   const field = $("<input></input>");
+logger.debug(`postAsForm(url=${url},parameters=${parameters}): field → ${field}`);
 
   field.attr("type", "hidden");
   field.attr("name", "csrf_token");
@@ -131,18 +147,24 @@ function postAsForm(url, parameters) {
   // to submit it.
   $(document.body).append(form);
   form.submit();
+logger.debug(`<<< Exiting postAsForm(url=${url},parameters=${parameters})`);
 }
 
 window.postAsForm = postAsForm;
 
 function initializeUITimezone() {
+logger.debug('>>> Entering initializeUITimezone()');
   const local = moment.tz.guess();
 
+logger.debug(`initializeUITimezone(): local → ${local}`);
   const selectedTz = localStorage.getItem("selected-timezone");
   const manualTz = localStorage.getItem("chosen-timezone");
+logger.debug(`initializeUITimezone(): selectedTz → ${selectedTz}`);
+logger.debug(`initializeUITimezone(): manualTz → ${manualTz}`);
 
   function setManualTimezone(tz) {
     localStorage.setItem("chosen-timezone", tz);
+	logger.debug(`>>> Entering setManualTimezone(tz=${tz})`);
     if (tz === local && tz === Airflow.serverTimezone) {
       $("#timezone-manual").hide();
       return;
@@ -150,6 +172,7 @@ function initializeUITimezone() {
 
     $("#timezone-manual a").data("timezone", tz).text(formatTimezone(tz));
     $("#timezone-manual").show();
+	logger.debug(`<<< Exiting setManualTimezone(tz=${tz})`);
   }
 
   if (manualTz) {
@@ -188,7 +211,9 @@ function initializeUITimezone() {
 
   // Create a custom filter function to include categories
   function filterByCategory(array, term) {
+	logger.debug(`>>> Entering filterByCategory(array=${array},term=${term})`);
     const matcher = new RegExp($.ui.autocomplete.escapeRegex(term), "i");
+	logger.debug(`<<< Exiting filterByCategory(array=${array},term=${term})`);
     return $.grep(
       array,
       (item) => matcher.test(item.label) || matcher.test(item.category)
@@ -220,10 +245,12 @@ function initializeUITimezone() {
       },
     })
     .data("ui-autocomplete")._renderItem = function (ul, item) {
+	logger.debug('>>> Entering function()');
     const $li = $("<li>");
     $li.append(
       `<a class='dropdown-item' href='#' role='option'>${item.label}</a>`
     );
+	logger.debug('<<< Exiting function()');
     return $li.appendTo(ul);
   };
 
@@ -244,11 +271,15 @@ function initializeUITimezone() {
       this._renderItemData(ul, item);
     });
   };
+logger.debug('<<< Exiting initializeUITimezone()');
 }
 
 function filterOpSelected(ele) {
+logger.debug(`>>> Entering filterOpSelected(ele=${ele})`);
   const op = $(ele);
   const filterVal = $(".filter_val.form-control", op.parents("tr"));
+logger.debug(`filterOpSelected(ele=${ele}): op → ${op}`);
+logger.debug(`filterOpSelected(ele=${ele}): filterVal → ${filterVal}`);
 
   if (op.text() === "Is Null" || op.text() === "Is not Null") {
     if (filterVal.attr("required") !== undefined) {
@@ -271,15 +302,19 @@ function filterOpSelected(ele) {
       filterVal.parent(".datetime").show();
     } else {
       filterVal.show();
+	logger.debug(`<<< Exiting filterOpSelected(ele=${ele})`);
     }
   }
 }
 
 // Apply color scheme from main UI's theme preference (stored by next-themes)
 function applyColorScheme() {
+logger.debug('>>> Entering applyColorScheme()');
   const theme = localStorage.getItem("theme");
   if (theme === "dark" || theme === "light") {
+	logger.debug(`applyColorScheme(): theme → ${theme}`);
     document.documentElement.setAttribute("data-color-scheme", theme);
+	logger.debug('<<< Exiting applyColorScheme()');
   }
 }
 
@@ -300,11 +335,13 @@ $(document).ready(() => {
 
   $.ajaxSetup({
     beforeSend(xhr, settings) {
+	logger.debug(`>>> Entering beforeSend(xhr=${xhr},settings=${settings})`);
       if (
         !/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) &&
         !this.crossDomain
       ) {
         xhr.setRequestHeader("X-CSRFToken", csrfToken);
+		logger.debug(`<<< Exiting beforeSend(xhr=${xhr},settings=${settings})`);
       }
     },
   });

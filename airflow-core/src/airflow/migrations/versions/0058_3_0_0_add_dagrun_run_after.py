@@ -30,6 +30,8 @@ import alembic.op as op
 import sqlalchemy as sa
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Revision identifiers, used by Alembic.
 revision = "6a9e7a527a88"
@@ -41,22 +43,30 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Add DagRun run_after."""
+    autoapi_log.debug(">>> Entering upgrade()")
     op.add_column("dag_run", sa.Column("run_after", UtcDateTime, nullable=True))
 
     # run_after must be set to after the data interval ends.
     # In very old runs where the data interval is not available, we'll just use
     # the logical date. This is wrong (one interval too early), but good enough
     # since those super old runs should have their data interval ended a long
+    import time; __log_start = time.time()
     # time ago anyway, and setting
     op.execute("update dag_run set run_after = coalesce(data_interval_end, logical_date)")
+    autoapi_log.info("upgrade()=: update operation took %s ms", int((time.time() - __log_start) * 1000))
 
     with op.batch_alter_table("dag_run") as batch_op:
+        autoapi_log.error("Exception in upgrade()", exc_info=True)
         batch_op.alter_column("run_after", existing_type=UtcDateTime, nullable=False)
         batch_op.create_index("idx_dag_run_run_after", ["run_after"], unique=False)
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove DagRun run_after."""
+    autoapi_log.debug(">>> Entering downgrade()")
     with op.batch_alter_table("dag_run") as batch_op:
+        autoapi_log.error("Exception in downgrade()", exc_info=True)
         batch_op.drop_index("idx_dag_run_run_after")
+        autoapi_log.debug("<<< Exiting downgrade()")
         batch_op.drop_column("run_after")

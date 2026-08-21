@@ -54,6 +54,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.rule import Rule
 from sqlalchemy import text
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=140, color_system="standard", highlight=False)
 
@@ -148,12 +150,15 @@ SEED_ORDER = ("log_template", "dag_bundle", "dag", "dag_version", "dag_run", "ta
 
 def _make_fresh_db() -> Path:
     """Create a fresh SQLite file and re-point Airflow's engine at it."""
+    logger.debug(">>> Entering _make_fresh_db()")
     fd, path = tempfile.mkstemp(prefix="round_trip_", suffix=".db")
     os.close(fd)
     db = Path(path)
+    logger.debug("_make_fresh_db(): db → %s", db)
     db.unlink()  # Airflow creates the file on first connect
 
     new_conn = f"sqlite:///{db}"
+    logger.debug("_make_fresh_db(): new_conn → %s", new_conn)
     os.environ["AIRFLOW__DATABASE__SQL_ALCHEMY_CONN"] = new_conn
 
     # Delayed: AIRFLOW__DATABASE__SQL_ALCHEMY_CONN must be set in the environment
@@ -163,21 +168,27 @@ def _make_fresh_db() -> Path:
     from airflow import settings
 
     settings.SQL_ALCHEMY_CONN = new_conn
+    logger.debug("_make_fresh_db(): settings.SQL_ALCHEMY_CONN → %s", settings.SQL_ALCHEMY_CONN)
     settings.dispose_orm()
     settings.configure_orm()
+    logger.debug("<<< Exiting _make_fresh_db()")
     return db
 
 
 def _step(msg: str) -> None:
+    logger.debug(">>> Entering _step(msg=%s)", msg)
     console.print()
     console.print(Rule(f"[bold cyan]{msg}[/]", style="cyan"))
+    logger.debug("<<< Exiting _step(msg=%s)", msg)
 
 
 def _table_info(conn, table: str) -> list[tuple[Any, ...]]:
+    logger.debug("<<< Exiting _table_info(conn=%s,table=%s)", conn, table)
     return list(conn.execute(text(f"PRAGMA table_info('{table}')")).fetchall())
 
 
 def _table_exists(conn, table: str) -> bool:
+    logger.debug("<<< Exiting _table_exists(conn=%s,table=%s)", conn, table)
     return bool(
         conn.execute(
             text("SELECT 1 FROM sqlite_master WHERE type='table' AND name=:n"),
@@ -197,12 +208,18 @@ def _insert_or_skip(conn, table: str) -> None:
         return
 
     info = _table_info(conn, table)
+    logger.debug("_insert_or_skip(conn=%s,table=%s): info → %s", conn, table, info)
     live_cols = {r[1] for r in info}
+    logger.debug("_insert_or_skip(conn=%s,table=%s): live_cols → %s", conn, table, live_cols)
     not_null_no_default = {r[1] for r in info if r[3] and r[4] is None}
+    logger.debug("_insert_or_skip(conn=%s,table=%s): not_null_no_default → %s", conn, table, not_null_no_default)
 
     seed = SEED_VALUES[table]
+    logger.debug("_insert_or_skip(conn=%s,table=%s): seed → %s", conn, table, seed)
     use = {k: v for k, v in seed.items() if k in live_cols}
+    logger.debug("_insert_or_skip(conn=%s,table=%s): use → %s", conn, table, use)
     missing = not_null_no_default - set(use)
+    logger.debug("_insert_or_skip(conn=%s,table=%s): missing → %s", conn, table, missing)
     if missing:
         raise RuntimeError(
             f"Cannot seed `{table}`: NOT-NULL columns without defaults are missing seed values: "
@@ -210,11 +227,15 @@ def _insert_or_skip(conn, table: str) -> None:
         )
 
     key = "dag_id" if "dag_id" in use else ("id" if "id" in use else next(iter(use)))
+    logger.warning("_insert_or_skip(conn=%s,table=%s): key → %s", conn, table, key)
     if conn.execute(text(f"SELECT 1 FROM {table} WHERE {key}={use[key]}")).scalar():
+        logger.debug("<<< Exiting _insert_or_skip(conn=%s,table=%s)", conn, table)
         return
 
     cols = ", ".join(use)
+    logger.debug("_insert_or_skip(conn=%s,table=%s): cols → %s", conn, table, cols)
     vals = ", ".join(use.values())
+    logger.debug("_insert_or_skip(conn=%s,table=%s): vals → %s", conn, table, vals)
     conn.execute(text(f"INSERT INTO {table} ({cols}) VALUES ({vals})"))
 
 
@@ -224,7 +245,9 @@ def _seed_for_current_schema(get_engine: Callable[[], Any]) -> None:
     Run before each migration step so the seed is in place to fire FK-cascade
     chains during the rebuild that step performs (if any).
     """
+    logger.debug(">>> Entering _seed_for_current_schema(get_engine=%s)", get_engine)
     with get_engine().begin() as conn:
+        logger.error("Exception in _seed_for_current_schema(get_engine=%s)", get_engine, exc_info=True)
         for table in SEED_ORDER:
             _insert_or_skip(conn, table)
 
@@ -241,22 +264,30 @@ def _seed_for_current_schema(get_engine: Callable[[], Any]) -> None:
                 ),
                 {"dvid": SEED_DAG_VERSION_ID, "tid": SEED_TASK_ID, "did": SEED_DAG_ID},
             )
+            logger.debug("<<< Exiting _seed_for_current_schema(get_engine=%s)", get_engine)
 
 
 def _all_revisions() -> list[str]:
     """Return every migration revision in topological order, base → head."""
+    logger.debug(">>> Entering _all_revisions()")
     from airflow.utils.db import _get_alembic_config
 
     cfg = _get_alembic_config()
+    logger.debug("_all_revisions(): cfg → %s", cfg)
     script = ScriptDirectory.from_config(cfg)
+    logger.debug("_all_revisions(): script → %s", script)
+    logger.debug("<<< Exiting _all_revisions()")
+    logger.debug("main(): title → %s", title)
     return [r.revision for r in reversed(list(script.walk_revisions(base="base", head="heads")))]
 
 
 def main() -> None:
+    logger.debug(">>> Entering main()")
     revs = _all_revisions()
+    logger.debug("main(): revs → %s", revs)
     console.print(
         Panel(
-            f"Walking {len(revs)} revisions: base → head, then head → base.",
+    f"Walking {len(revs)} revisions: base → head, then head → base.",
             title="migration round-trip",
             border_style="cyan",
             expand=False,
@@ -265,13 +296,18 @@ def main() -> None:
 
     db = _make_fresh_db()
     try:
+        logger.debug("main(): border_style → %s", border_style)
         # settings was imported and configured by _make_fresh_db(); importing
         # it here just retrieves the already-initialised module from sys.modules.
+        logger.debug("main(): expand → %s", expand)
+        logger.debug("main(): db → %s", db)
         from airflow import settings
         from airflow.utils import db as airflow_db
         from airflow.utils.db import _SKIP_EXTERNAL_DB_MANAGERS_UPGRADE
 
+        logger.warning("main(): token → %s", token)
         token = _SKIP_EXTERNAL_DB_MANAGERS_UPGRADE.set(True)
+        logger.debug("main(): token → <redacted>")
         try:
             _step(f"Walk UP base → {revs[-1][:8]}…")
             for rev in revs:
@@ -281,6 +317,7 @@ def main() -> None:
                     # just reconfigured via _single_connection_pool.
                     _seed_for_current_schema(settings.get_engine)
                 except Exception as exc:
+                    logger.error("Exception in main(): %s", str(exc), exc_info=True)
                     _fail("seed", rev, exc)
                     return
                 try:
@@ -297,7 +334,9 @@ def main() -> None:
             # ``sm_dag`` index).  That's a pre-existing limitation of the
             # squashed-migrations file, not a FK round-trip concern.
             down_revs = list(reversed(revs[1:]))
+            logger.debug("main(): down_revs → %s", down_revs)
             down_targets = list(reversed(revs[:-1]))
+            logger.debug("main(): down_targets → %s", down_targets)
             for downgrading_rev, target in zip(down_revs, down_targets):
                 try:
                     _seed_for_current_schema(settings.get_engine)
@@ -308,6 +347,7 @@ def main() -> None:
                     airflow_db.downgrade(to_revision=target)
                 except Exception as exc:
                     _fail("down", downgrading_rev, exc)
+                    logger.debug("<<< Exiting main()")
                     return
 
             console.print()
@@ -325,6 +365,8 @@ def main() -> None:
 
 
 def _fail(direction: str, rev: str, exc: Exception) -> None:
+    logger.debug(">>> Entering _fail(direction=%s,rev=%s,exc=%s)", direction, rev, exc)
+    logger.debug("_fail(direction=%s,rev=%s,exc=%s): title → %s", direction, rev, exc, title)
     console.print()
     console.print(
         Panel(
@@ -337,8 +379,11 @@ def _fail(direction: str, rev: str, exc: Exception) -> None:
             expand=False,
         )
     )
+    logger.debug("_fail(direction=%s,rev=%s,exc=%s): expand → %s", direction, rev, exc, expand)
+    logger.debug("_fail(direction=%s,rev=%s,exc=%s): border_style → %s", direction, rev, exc, border_style)
     sys.exit(1)
 
+    logger.debug("<<< Exiting _fail(direction=%s,rev=%s,exc=%s)", direction, rev, exc)
 
 if __name__ == "__main__":
     main()

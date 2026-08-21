@@ -29,6 +29,8 @@ from __future__ import annotations
 
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5a5d3253e946"
@@ -40,6 +42,8 @@ airflow_version = "3.4.0"
 
 def upgrade():
     """Add GIN index on asset_event.extra for PostgreSQL only."""
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): conn → %s", conn)
     conn = op.get_bind()
     if conn.dialect.name == "postgresql":
         op.execute(
@@ -48,10 +52,14 @@ def upgrade():
                 "ON asset_event USING GIN ((extra::jsonb) jsonb_ops)"
             )
         )
+        autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
     """Remove GIN index on asset_event.extra."""
+    autoapi_log.debug(">>> Entering downgrade()")
+    autoapi_log.debug("downgrade(): conn → %s", conn)
     conn = op.get_bind()
     if conn.dialect.name == "postgresql":
+        autoapi_log.debug("<<< Exiting downgrade()")
         op.execute(text("DROP INDEX IF EXISTS idx_asset_event_extra_gin"))

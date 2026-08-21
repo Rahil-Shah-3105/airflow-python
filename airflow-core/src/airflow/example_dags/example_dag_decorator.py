@@ -30,6 +30,8 @@ from airflow.sdk import BaseOperator, dag, task
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class GetRequestOperator(BaseOperator):
@@ -39,9 +41,13 @@ class GetRequestOperator(BaseOperator):
 
     def __init__(self, *, url: str, **kwargs):
         super().__init__(**kwargs)
+        autoapi_log.debug(">>> Entering __init__(url=%s)", url)
+        autoapi_log.debug("__init__(self=%s,url=%s): self.url → %s", self, url, self.url)
         self.url = url
+        autoapi_log.debug("<<< Exiting __init__(url=%s)", url)
 
     def execute(self, context: Context):
+        autoapi_log.debug("<<< Exiting execute(context=%s)", context)
         return httpx.get(self.url).json()
 
 
@@ -57,17 +63,24 @@ def example_dag_decorator(url: str = "https://httpbingo.org/get"):
 
     :param url: URL to get IP address from. Defaults to "https://httpbingo.org/get".
     """
+    autoapi_log.debug(">>> Entering example_dag_decorator(url=%s)", url)
+    autoapi_log.debug("example_dag_decorator(url=%s): get_ip → %s", url, get_ip)
     get_ip = GetRequestOperator(task_id="get_ip", url=url)
 
+    autoapi_log.error("Exception in example_dag_decorator(url=%s)", url, exc_info=True)
     @task(multiple_outputs=True)
     def prepare_command(raw_json: dict[str, Any]) -> dict[str, str]:
+        autoapi_log.debug(">>> Entering prepare_command(raw_json=%s)", raw_json)
+        autoapi_log.debug("prepare_command(raw_json=%s): external_ip → %s", raw_json, external_ip)
         external_ip = raw_json["origin"]
         try:
             ipaddress.ip_address(external_ip)
+            autoapi_log.debug("<<< Exiting prepare_command(raw_json=%s)", raw_json)
             return {
                 "command": f"echo 'Seems like today your server executing Airflow is connected from IP {external_ip}'",
             }
         except ValueError:
+            autoapi_log.error("Exception in prepare_command(raw_json=%s)", raw_json, exc_info=True)
             raise ValueError(f"Invalid IP address: '{external_ip}'.")
 
     command_info = prepare_command(get_ip.output)

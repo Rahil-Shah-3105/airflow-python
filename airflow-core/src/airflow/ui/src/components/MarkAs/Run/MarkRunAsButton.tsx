@@ -30,6 +30,7 @@ import { useShortcut } from "src/hooks/useShortcut";
 
 import { allowedStates } from "../utils";
 import MarkRunAsDialog from "./MarkRunAsDialog";
+const logger = console;
 
 type Props = {
   readonly dagRun: DAGRunResponse;
@@ -37,6 +38,7 @@ type Props = {
 };
 
 const MarkRunAsButton = ({ dagRun, isHotkeyEnabled = false }: Props) => {
+logger.debug(`>>> Entering MarkRunAsButton(dagRun=${dagRun},isHotkeyEnabled=${isHotkeyEnabled})`);
   const { onClose, onOpen, open } = useDisclosure();
   const [state, setState] = useState<DagRunMutableStates>("success");
   const { t: translate } = useTranslation();
@@ -63,6 +65,7 @@ const MarkRunAsButton = ({ dagRun, isHotkeyEnabled = false }: Props) => {
     type: translate("dagRun_one"),
   });
 
+logger.debug(`<<< Exiting MarkRunAsButton(dagRun=${dagRun},isHotkeyEnabled=${isHotkeyEnabled})`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "bottom" }} tooltipLabel={label}>

@@ -23,6 +23,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SmoothOperator(BaseOperator):
@@ -33,6 +35,10 @@ class SmoothOperator(BaseOperator):
 
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def execute(self, context: Context):
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("<<< Exiting execute(context=%s)", context)
         self.log.info("Enjoy Sade - Smooth Operator: %s", self.yt_link)

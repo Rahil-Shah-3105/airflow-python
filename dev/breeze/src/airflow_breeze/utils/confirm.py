@@ -22,22 +22,29 @@ from enum import Enum
 
 from airflow_breeze.utils.console import console_print, get_console
 from airflow_breeze.utils.shared_options import get_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 STANDARD_TIMEOUT = 10
 
 
 def _has_tty() -> bool:
     """Check if a TTY is available for single-keypress input."""
+    logger.debug(">>> Entering _has_tty()")
     try:
         f = open("/dev/tty")
+        logger.debug("_has_tty(): f → %s", f)
         f.close()
         return True
     except OSError:
+        logger.error("Exception in _has_tty()", exc_info=True)
+        logger.debug("<<< Exiting _has_tty()")
         return False
 
 
 def _read_char() -> str:
     """Read a single character — uses click.getchar() if TTY is available, else input()."""
+    logger.debug(">>> Entering _read_char()")
     if _has_tty():
         import click
 
@@ -45,6 +52,7 @@ def _read_char() -> str:
     # No TTY (CI) — fall back to line-buffered input
     from inputimeout import inputimeout
 
+    logger.debug("<<< Exiting _read_char()")
     return inputimeout(prompt="", timeout=None)
 
 
@@ -156,11 +164,16 @@ class TriageAction(Enum):
 
 def _show_pr_diff(token: str, github_repository: str, pr_number: int, pr_url: str | None) -> None:
     """Fetch and display a nicely formatted diff for a PR."""
+    logger.debug(">>> Entering _show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s)", github_repository, pr_number, pr_url)
+    logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): headers → %s", github_repository, pr_number, pr_url, headers)
     import requests
     from rich.panel import Panel
     from rich.syntax import Syntax
+    logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): url → %s", github_repository, pr_number, pr_url, url)
 
     console = get_console()
+    logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): console → %s", github_repository, pr_number, pr_url, console)
+    logger.info("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): url → %s", github_repository, pr_number, pr_url, url)
     console.print(f"  Fetching diff for PR #{pr_number}...")
     url = f"https://api.github.com/repos/{github_repository}/pulls/{pr_number}"
     try:
@@ -170,6 +183,7 @@ def _show_pr_diff(token: str, github_repository: str, pr_number: int, pr_url: st
             timeout=60,
         )
     except Exception as e:
+        logger.info("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): timeout → %s", github_repository, pr_number, pr_url, timeout)
         console.print(f"  [warning]Failed to fetch diff: {e}[/]")
         return
 
@@ -181,8 +195,13 @@ def _show_pr_diff(token: str, github_repository: str, pr_number: int, pr_url: st
         return
 
     diff_text = response.text
+    logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): diff_text → %s", github_repository, pr_number, pr_url, diff_text)
     if not diff_text.strip():
         console.print("  [info]Diff is empty (no file changes).[/]")
+        logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): border_style → %s", github_repository, pr_number, pr_url, border_style)
+        logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): title → %s", github_repository, pr_number, pr_url, title)
+        logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): pr_link → %s", github_repository, pr_number, pr_url, pr_link)
+        logger.debug("<<< Exiting _show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s)", github_repository, pr_number, pr_url)
         return
 
     pr_link = f"[link={pr_url}]#{pr_number}[/link]" if pr_url else f"#{pr_number}"
@@ -200,6 +219,7 @@ def _show_pr_diff(token: str, github_repository: str, pr_number: int, pr_url: st
     sensitive_paths: list[str] = []
     for match in re.finditer(r"^diff --git a/\S+ b/(\S+)", diff_text, re.MULTILINE):
         path = match.group(1)
+        logger.debug("_show_pr_diff(token=<redacted>,github_repository=%s,pr_number=%s,pr_url=%s): path → %s", github_repository, pr_number, pr_url, path)
         if path.startswith((".github/", "scripts/")):
             if path not in sensitive_paths:
                 sensitive_paths.append(path)

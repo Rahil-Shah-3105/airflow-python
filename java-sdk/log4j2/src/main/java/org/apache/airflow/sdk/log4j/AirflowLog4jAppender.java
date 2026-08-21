@@ -52,36 +52,48 @@ public final class AirflowLog4jAppender extends AbstractAppender {
 
   private AirflowLog4jAppender(String name, Filter filter) {
     super(name, filter, null, true, Property.EMPTY_ARRAY);
+	logger.debug("<<< Exiting AirflowLog4jAppender(name={},filter={})", name, filter);
   }
 
   @PluginFactory
   public static AirflowLog4jAppender createAppender(
       @PluginAttribute("name") String name, @PluginElement("Filter") Filter filter) {
+	logger.debug(">>> Entering createAppender(name={},filter={})", name, filter);
+	logger.debug("<<< Exiting createAppender(name={},filter={})", name, filter);
     return new AirflowLog4jAppender(name == null ? "AirflowAppender" : name, filter);
   }
 
   @Override
   public void append(LogEvent event) {
+	logger.debug(">>> Entering append(event={})", event);
     var level = convert(event.getLevel());
     var logger = event.getLoggerName();
+	logger.debug("append(event={}): logger → {}", event, logger);
+	logger.debug("append(event={}): level → {}", event, level);
     if (!Log.INSTANCE.isEnabledForLevel(level, logger)) return;
     // Log4J does not really provide a good way to access the underlying unformatted data
     // since it allows vastly different logging mechanisms. We pre-format the message here
     // and send the exception and marker separately as structured metadata.
     String message = event.getMessage().getFormattedMessage();
+	logger.debug("append(event={}): message → {}", event, message);
     Map<String, Object> args = new HashMap<>();
+	logger.debug("append(event={}): args → {}", event, args);
     var thrown = event.getThrown();
+	logger.debug("append(event={}): thrown → {}", event, thrown);
     if (thrown != null) {
       args.put("exception", stackTrace(thrown));
     }
     var marker = event.getMarker();
+	logger.debug("append(event={}): marker → {}", event, marker);
     if (marker != null) {
       args.put("marker", marker.getName());
     }
     Log.INSTANCE.send(level, logger, message, args);
+	logger.debug("<<< Exiting append(event={})", event);
   }
 
   private static Level convert(org.apache.logging.log4j.Level level) {
+	logger.debug(">>> Entering convert(level={})", level);
     var v = level.intLevel();
     if (v < StandardLevel.ERROR.intLevel()) return Level.CRITICAL;
     if (v < StandardLevel.WARN.intLevel()) return Level.ERROR;

@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.apache.kafka.hooks.consume import KafkaConsumerHook
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
+import logging
+local_logger = logging.getLogger("airflow")
 
 VALID_COMMIT_CADENCE = {"never", "end_of_batch", "end_of_operator"}
 
@@ -120,11 +122,15 @@ class ConsumeFromTopicOperator(BaseOperator):
     @cached_property
     def hook(self):
         """Return the KafkaConsumerHook instance."""
+        local_logger.debug(">>> Entering hook()")
+        local_logger.debug("<<< Exiting hook()")
         return KafkaConsumerHook(topics=self.topics, kafka_config_id=self.kafka_config_id)
 
     def execute(self, context) -> Any:
+        local_logger.debug(">>> Entering execute(context=%s)", context)
         self._validate_commit_cadence_before_execute()
         consumer = self.hook.get_consumer()
+        local_logger.debug("execute(self=%s,context=%s): consumer → %s", self, context, consumer)
 
         if isinstance(self.apply_function, str):
             self.apply_function = import_string(self.apply_function)
@@ -136,6 +142,7 @@ class ConsumeFromTopicOperator(BaseOperator):
             raise TypeError(f"apply_function is not a callable, got {type(self.apply_function)} instead.")
 
         if self.apply_function:
+            local_logger.debug("execute(self=%s,context=%s): apply_callable → %s", self, context, apply_callable)
             apply_callable = partial(
                 self.apply_function,
                 *self.apply_function_args,
@@ -155,16 +162,19 @@ class ConsumeFromTopicOperator(BaseOperator):
             )
 
         messages_left = self.max_messages or True
+        local_logger.debug("execute(self=%s,context=%s): messages_left → %s", self, context, messages_left)
 
         while self.read_to_end or (
             messages_left > 0
         ):  # bool(True > 0) == True in the case where self.max_messages isn't set by the user
             if not isinstance(messages_left, bool):
                 batch_size = self.max_batch_size if messages_left > self.max_batch_size else messages_left
+                local_logger.debug("execute(self=%s,context=%s): batch_size → %s", self, context, batch_size)
             else:
                 batch_size = self.max_batch_size
 
             msgs = consumer.consume(num_messages=batch_size, timeout=self.poll_timeout)
+            local_logger.debug("execute(self=%s,context=%s): msgs → %s", self, context, msgs)
             if not self.read_to_end:
                 messages_left -= len(msgs)
 
@@ -193,16 +203,21 @@ class ConsumeFromTopicOperator(BaseOperator):
 
     def _validate_commit_cadence_on_construct(self):
         """Validate the commit_cadence parameter when the operator is constructed."""
+        local_logger.debug(">>> Entering _validate_commit_cadence_on_construct()")
         if self.commit_cadence and self.commit_cadence not in VALID_COMMIT_CADENCE:
             raise AirflowException(
                 f"commit_cadence must be one of {VALID_COMMIT_CADENCE}. Got {self.commit_cadence}"
             )
+            local_logger.debug("<<< Exiting _validate_commit_cadence_on_construct()")
 
     def _validate_commit_cadence_before_execute(self):
         """Validate the commit_cadence parameter before executing the operator."""
+        local_logger.debug(">>> Entering _validate_commit_cadence_before_execute()")
+        local_logger.debug("_validate_commit_cadence_before_execute(self=%s): kafka_config → %s", self, kafka_config)
         kafka_config = self.hook.get_connection(self.kafka_config_id).extra_dejson
         # Same as kafka's behavior, default to "true" if not set
         enable_auto_commit = str(kafka_config.get("enable.auto.commit", "true")).lower()
+        local_logger.debug("_validate_commit_cadence_before_execute(self=%s): enable_auto_commit → %s", self, enable_auto_commit)
 
         if self.commit_cadence and enable_auto_commit != "false":
             self.log.warning(
@@ -212,4 +227,5 @@ class ConsumeFromTopicOperator(BaseOperator):
                 "the consumer to auto-commit offsets every 5 seconds. "
                 "See: https://kafka.apache.org/documentation/#consumerconfigs_enable.auto.commit for more information",
                 self.commit_cadence,
+            local_logger.debug("<<< Exiting _validate_commit_cadence_before_execute()")
             )

@@ -29,6 +29,7 @@ import warnings
 
 # Note: This import from airflow-core is ok, as this is a compatibility module which we will remove in 3.2 anyways
 from airflow.utils.deprecation_tools import DeprecatedImportWarning
+log = structlog.get_logger(logger_name=__name__)
 
 warnings.warn(
     "Importing from 'airflow.sdk.execution_time.secrets_masker' is deprecated and will be removed in a future version. "
@@ -40,6 +41,7 @@ warnings.warn(
 
 def __getattr__(name: str):
     """Dynamically import attributes from the shared secrets_masker location."""
+    log.debug(">>> Entering __getattr__(name=%s)", name)
     try:
         if name == "mask_secret":
             from airflow.sdk.log import mask_secret
@@ -48,6 +50,8 @@ def __getattr__(name: str):
 
         import airflow.sdk._shared.secrets_masker as new_module
 
+        log.debug("<<< Exiting __getattr__(name=%s)", name)
         return getattr(new_module, name)
     except AttributeError:
+        log.error("Exception in __getattr__(name=%s)", name, exc_info=True)
         raise AttributeError(f"module '{__name__}' has no attribute '{name}'")

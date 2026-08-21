@@ -34,12 +34,15 @@ public class AnnotationExample {
 
   @Builder.Task(id = "extract")
   public long extractValue(Client client) throws InterruptedException {
+	log.debug(">>> Entering extractValue(client={})", client);
     log.log(INFO, "Hello from task");
 
     var pythonXcom = client.getXCom("python_task_1");
+	log.debug("extractValue(client={}): pythonXcom → {}", client, pythonXcom);
     log.log(INFO, "Got XCom from python_task_1: {0}", pythonXcom);
 
     var connection = client.getConnection("test_http");
+	log.debug("extractValue(client={}): connection → {}", client, connection);
     log.log(INFO, "Got connection: {0}", connection);
 
     for (var i = 0; i < 3; i++) {
@@ -48,17 +51,21 @@ public class AnnotationExample {
     }
 
     log.log(INFO, "Goodbye from task");
+	log.debug("<<< Exiting extractValue(client={})", client);
     return new Date().getTime();
   }
 
   @Builder.Task(id = "transform")
   public long transformValue(Client client, @Builder.XCom(task = "extract") long extracted) {
+	log.debug(">>> Entering transformValue(client={})", client);
     log.log(INFO, "Got XCom from extract: {0}", extracted);
 
     var variable = client.getVariable("my_variable");
+	log.debug("transformValue(client={}): variable → {}", client, variable);
     log.log(INFO, "Got variable: {0}", variable);
 
     log.log(INFO, "Push XCom to python task 2");
+	log.debug("<<< Exiting transformValue(client={})", client);
     return new Date().getTime();
   }
 
@@ -69,25 +76,32 @@ public class AnnotationExample {
   // set. The retry then runs this task again and it returns normally.
   @Builder.Task
   public void load(Context context, @Builder.XCom(task = "transform") long transformed) {
+	log.debug(">>> Entering load(context={})", context);
     log.log(INFO, "Got XCom from transform: {0}", transformed);
     if (context.ti.tryNumber == 1) {
       throw new RuntimeException("I failed");
     }
     log.log(INFO, "Recovered on retry, try number {0}", context.ti.tryNumber);
+	log.debug("<<< Exiting load(context={})", context);
   }
 
   // Verify one supervisor channel can handle client calls across threads.
   @Builder.Task(id = "concurrent")
   public void concurrentClientCalls(Client client) throws Exception {
+	log.debug(">>> Entering concurrentClientCalls(client={})", client);
     var pool = Executors.newFixedThreadPool(8);
     try {
+	log.debug("concurrentClientCalls(client={}): pool → {}", client, pool);
       var calls = new ArrayList<Callable<String>>();
+	log.debug("concurrentClientCalls(client={}): calls → {}", client, calls);
       for (var i = 0; i < 32; i++) {
         calls.add(() -> client.getConnection("test_http").host);
       }
       for (var future : pool.invokeAll(calls)) {
         var host = future.get();
+		log.debug("concurrentClientCalls(client={}): host → {}", client, host);
         if (!"example.com".equals(host)) {
+		log.warn("Throwing RuntimeException from concurrentClientCalls(client={})", client);
           throw new RuntimeException("concurrent getConnection returned wrong host: " + host);
         }
       }
@@ -95,5 +109,6 @@ public class AnnotationExample {
     } finally {
       pool.shutdown();
     }
+	log.debug("<<< Exiting concurrentClientCalls(client={})", client);
   }
 }

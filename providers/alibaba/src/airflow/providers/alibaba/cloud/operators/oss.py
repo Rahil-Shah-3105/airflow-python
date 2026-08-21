@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OSSCreateBucketOperator(BaseOperator):
@@ -111,6 +113,10 @@ class OSSUploadObjectOperator(BaseOperator):
         oss_hook = OSSHook(oss_conn_id=self.oss_conn_id, region=self.region)
         oss_hook.upload_local_file(bucket_name=self.bucket_name, key=self.key, file=self.file)
 
+        logger.debug(">>> Entering execute(context=%s)", context)
+        logger.debug("execute(self=%s,context=%s): oss_hook → %s", self, context, oss_hook)
+        logger.debug("<<< Exiting execute(context=%s)", context)
+        logger.debug("execute(context=%s): oss_hook → %s", context, oss_hook)
 
 class OSSDownloadObjectOperator(BaseOperator):
     """

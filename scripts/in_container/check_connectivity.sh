@@ -18,15 +18,18 @@
 EXIT_CODE=0
 
 function run_nc() {
+	echo ">>> Entering run_nc()" >&2
     local host=${1}
     local port=${2}
     local ip
     ip=$(python -c "import socket; print(socket.gethostbyname('${host}'))")
 
     nc -zvvn "${ip}" "${port}"
+	echo "<<< Exiting run_nc()" >&2
 }
 
 function check_service_connection {
+	echo ">>> Entering check_service_connection()" >&2
     local label=$1
     local call=$2
     local max_check=${3:=1}
@@ -38,6 +41,7 @@ function check_service_connection {
         local last_check_result
         last_check_result=$(eval "${call}" 2>&1)
         local res=$?
+		echo "check_service_connection(): last_check_result → $last_check_result" >&2
         set -e
         if [[ ${res} == 0 ]]; then
             echo  "${COLOR_GREEN}OK.  ${COLOR_RESET}"
@@ -60,6 +64,8 @@ function check_service_connection {
         echo "${last_check_result}"
         echo
         EXIT_CODE=${res}
+		echo "check_service_connection(): EXIT_CODE → $EXIT_CODE" >&2
     fi
+	echo "<<< Exiting check_service_connection()" >&2
     return "${EXIT_CODE}"
 }

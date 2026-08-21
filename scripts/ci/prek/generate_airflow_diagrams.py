@@ -31,23 +31,33 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _get_file_hash(file_to_check: Path) -> str:
+    logger.debug(">>> Entering _get_file_hash(file_to_check=%s)", file_to_check)
     hash_md5 = hashlib.md5()
+    logger.debug("_get_file_hash(file_to_check=%s): hash_md5 → %s", file_to_check, hash_md5)
     hash_md5.update(Path(file_to_check).resolve().read_bytes())
+    logger.debug("<<< Exiting _get_file_hash(file_to_check=%s)", file_to_check)
     return hash_md5.hexdigest()
 
 
 def main():
+    logger.debug(">>> Entering main()")
     # get all files as arguments
     for arg in sys.argv[1:]:
         source_file = Path(arg).resolve()
+        logger.debug("main(): source_file → %s", source_file)
         checksum = _get_file_hash(source_file)
+        logger.debug("main(): checksum → %s", checksum)
         hash_file = source_file.with_suffix(".md5sum")
+        logger.debug("main(): hash_file → %s", hash_file)
         if not hash_file.exists() or not hash_file.read_text().strip() == str(checksum).strip():
             console.print(f"[bright_blue]Changes in {source_file}. Regenerating the image.")
             process = subprocess.run(
+            logger.debug("main(): process → %s", process)
                 [sys.executable, source_file.resolve().as_posix()], check=False, cwd=source_file.parent
             )
             if process.returncode != 0:
@@ -63,6 +73,7 @@ def main():
             hash_file.write_text(str(checksum) + "\n")
         else:
             console.print(f"[bright_blue]No changes in {source_file}. Not regenerating the image.")
+            logger.debug("<<< Exiting main()")
 
 
 if __name__ == "__main__":

@@ -18,18 +18,22 @@
  */
 import { Mark } from "@chakra-ui/react";
 import type { PropsWithChildren } from "react";
+const logger = console;
 
 import { splitBySearchQuery } from "./utils";
 
 type HighlightedTextProps = PropsWithChildren<{ readonly query?: string }>;
 
 export const HighlightedText = ({ children, query }: HighlightedTextProps) => {
+logger.debug(`>>> Entering HighlightedText(children=${children},query=${query})`);
   if (typeof query !== "string" || query.length === 0 || typeof children !== "string") {
     return children;
   }
 
   const segments = splitBySearchQuery(children, query);
+logger.debug(`HighlightedText(children=${children},query=${query}): segments → ${segments}`);
 
+logger.debug(`<<< Exiting HighlightedText(children=${children},query=${query})`);
   return (
     <span>
       {segments.map((segment, idx) =>

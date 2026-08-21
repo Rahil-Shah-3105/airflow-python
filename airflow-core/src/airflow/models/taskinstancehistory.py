@@ -58,6 +58,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancekey import TaskInstanceKey
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskInstanceHistory(Base):
@@ -180,19 +182,26 @@ class TaskInstanceHistory(Base):
     @property
     def id(self) -> UUID:
         """Alias for primary key field to support TaskInstance."""
+        autoapi_log.debug(">>> Entering id()")
+        autoapi_log.debug("<<< Exiting id()")
         return self.task_instance_id
 
     @property
     def key(self) -> TaskInstanceKey:
         """Returns a key that identifies this history record, mirroring TaskInstance.key."""
+        autoapi_log.debug(">>> Entering key()")
         from airflow.models.taskinstancekey import TaskInstanceKey
 
+        autoapi_log.debug("<<< Exiting key()")
+        autoapi_log.debug("record_ti(ti=%s,session=%s): exists_q → %s", ti, session, exists_q)
         return TaskInstanceKey(self.dag_id, self.task_id, self.run_id, self.try_number, self.map_index)
 
     @staticmethod
     @provide_session
     def record_ti(ti: TaskInstance, *, session: Session = NEW_SESSION) -> None:
         """Record a TaskInstance to TaskInstanceHistory."""
+        autoapi_log.debug(">>> Entering record_ti(ti=%s,session=%s)", ti, session)
+        import time; __log_start = time.time()
         exists_q = session.scalar(
             select(func.count(TaskInstanceHistory.task_id)).where(
                 TaskInstanceHistory.dag_id == ti.dag_id,
@@ -202,7 +211,10 @@ class TaskInstanceHistory(Base):
                 TaskInstanceHistory.try_number == ti.try_number,
             )
         )
+        autoapi_log.info("record_ti(ti,session)=%s,%s: database operation took %s ms", ti, session, int((time.time() - __log_start) * 1000))
         if exists_q:
+            autoapi_log.debug("<<< Exiting record_ti(ti=%s,session=%s)", ti, session)
+            autoapi_log.debug("record_ti(ti=%s,session=%s): ti_history_state → %s", ti, session, ti_history_state)
             return
         ti_history_state = ti.state
         if ti.state not in State.finished:
@@ -211,8 +223,11 @@ class TaskInstanceHistory(Base):
             # retry path) pre-set end_date and duration; only stamp archive time when unset.
             if ti.end_date is None:
                 ti.end_date = timezone.utcnow()
+                autoapi_log.debug("record_ti(ti=%s,session=%s): ti → %s", ti, session, ti)
                 ti.set_duration()
         ti_history = TaskInstanceHistory(ti, state=ti_history_state)
+        autoapi_log.debug("record_ti(ti=%s,session=%s): ti_history → %s", ti, session, ti_history)
+        autoapi_log.info("record_ti(ti,session)=%s,%s: save operation took %s ms", ti, session, int((time.time() - __log_start) * 1000))
         session.add(ti_history)
 
         ti_hitl_detail = session.scalar(select(HITLDetail).where(HITLDetail.ti_id == ti.id))
@@ -222,4 +237,6 @@ class TaskInstanceHistory(Base):
     @provide_session
     def get_dagrun(self, *, session: Session = NEW_SESSION) -> DagRun:
         """Return the DagRun for this TaskInstanceHistory, matching TaskInstance."""
+        autoapi_log.debug(">>> Entering get_dagrun(session=%s)", session)
+        autoapi_log.debug("<<< Exiting get_dagrun(session=%s)", session)
         return self.dag_run

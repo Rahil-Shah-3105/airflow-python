@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,7 +28,9 @@ type Props = {
 };
 
 export const WarningAlert = ({ warning }: Props) => {
+logger.debug(`>>> Entering WarningAlert(warning=${warning})`);
   if (!Boolean(warning)) {
+logger.debug(`<<< Exiting WarningAlert(warning=${warning})`);
     return undefined;
   }
 

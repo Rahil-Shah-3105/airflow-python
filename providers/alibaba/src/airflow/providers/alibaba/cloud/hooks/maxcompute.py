@@ -27,6 +27,8 @@ from airflow.providers.alibaba.cloud.hooks.base_alibaba import AlibabaBaseHook
 
 if TYPE_CHECKING:
     from odps.models import Instance
+    import logging
+logger = logging.getLogger(__name__)
 
 RT = TypeVar("RT")
 
@@ -41,10 +43,14 @@ def fallback_to_default_project_endpoint(func: Callable[..., RT]) -> Callable[..
     :param func: function to wrap
     :return: result of the function call
     """
+    logger.debug(">>> Entering fallback_to_default_project_endpoint(func=%s)", func)
 
     @functools.wraps(func)
     def inner_wrapper(self, **kwargs) -> RT:
+        logger.debug(">>> Entering inner_wrapper()")
         required_args = ("project", "endpoint")
+        logger.debug("inner_wrapper(): required_args → %s", required_args)
+        logger.debug("inner_wrapper(self=%s): required_args → %s", self, required_args)
         for arg_name in required_args:
             # Use the value from kwargs if it is provided and value is not None, otherwise use the
             # value from the connection extra property.
@@ -56,6 +62,7 @@ def fallback_to_default_project_endpoint(func: Callable[..., RT]) -> Callable[..
                     "in the MaxCompute connection definition. Both are not set!"
                 )
 
+        logger.debug("<<< Exiting inner_wrapper()")
         return func(self, **kwargs)
 
     return inner_wrapper
@@ -74,17 +81,25 @@ class MaxComputeHook(AlibabaBaseHook):
     hook_name = "MaxCompute"
 
     def __init__(self, maxcompute_conn_id: str = "maxcompute_default", **kwargs) -> None:
+        logger.debug(">>> Entering __init__(maxcompute_conn_id=%s)", maxcompute_conn_id)
         self.maxcompute_conn_id = maxcompute_conn_id
+        logger.debug("__init__(self=%s,maxcompute_conn_id=%s): self.maxcompute_conn_id → %s", self, maxcompute_conn_id, self.maxcompute_conn_id)
+        logger.debug("<<< Exiting __init__(maxcompute_conn_id=%s)", maxcompute_conn_id)
         super().__init__(alibabacloud_conn_id=maxcompute_conn_id, **kwargs)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.debug("get_connection_form_widgets(): widget → %s", widget)
         from wtforms import StringField
 
         connection_form_widgets = super().get_connection_form_widgets()
+        logger.debug("get_connection_form_widgets(): connection_form_widgets → %s", connection_form_widgets)
+        logger.debug("get_connection_form_widgets(cls=%s): connection_form_widgets → %s", cls, connection_form_widgets)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
 
         connection_form_widgets["project"] = StringField(
             lazy_gettext("Project"),
@@ -95,15 +110,18 @@ class MaxComputeHook(AlibabaBaseHook):
             widget=BS3TextFieldWidget(),
         )
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return connection_form_widgets
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     @property
     def project(self) -> str:
@@ -112,6 +130,8 @@ class MaxComputeHook(AlibabaBaseHook):
 
         :return: ID of the project
         """
+        logger.debug(">>> Entering project()")
+        logger.debug("<<< Exiting project()")
         return self._get_field("project")
 
     @property
@@ -121,6 +141,8 @@ class MaxComputeHook(AlibabaBaseHook):
 
         :return: Endpoint of the MaxCompute project
         """
+        logger.debug(">>> Entering endpoint()")
+        logger.debug("<<< Exiting endpoint()")
         return self._get_field("endpoint")
 
     @fallback_to_default_project_endpoint
@@ -131,8 +153,12 @@ class MaxComputeHook(AlibabaBaseHook):
         :param project_id: Project ID for the project which the client acts on behalf of.
         :param location: Default location for jobs / datasets / tables.
         """
+        logger.debug(">>> Entering get_client(project=%s,endpoint=%s)", project, endpoint)
         creds = self.get_access_key_credential()
+        logger.debug("get_client(self=%s,project=%s,endpoint=%s): creds → %s", self, project, endpoint, creds)
+        logger.debug("get_client(project=%s,endpoint=%s): creds → %s", project, endpoint, creds)
 
+        logger.debug("<<< Exiting get_client(project=%s,endpoint=%s)", project, endpoint)
         return ODPS(
             creds.access_key_id,
             creds.access_key_secret,

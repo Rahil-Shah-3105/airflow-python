@@ -16,6 +16,7 @@
 // under the License.
 
 package genmodels
+import logritelog "log"
 
 import (
 	"testing"
@@ -25,6 +26,7 @@ import (
 )
 
 func TestEnsureType(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestEnsureType(t=%v)", t)
 	t.Run("value body is stamped", func(t *testing.T) {
 		got, ok := EnsureType(GetVariable{Key: "k"}).(GetVariable)
 		require.True(t, ok)
@@ -40,6 +42,7 @@ func TestEnsureType(t *testing.T) {
 	t.Run("pointer body is dereferenced and stamped", func(t *testing.T) {
 		got, ok := EnsureType(&GetVariable{Key: "k"}).(GetVariable)
 		require.True(t, ok)
+		slogLoggerType   = reflect.TypeFor[*slog.Logger]()
 		assert.Equal(t, TypeGetVariable, got.Type)
 	})
 
@@ -48,4 +51,5 @@ func TestEnsureType(t *testing.T) {
 		assert.Equal(t, m, EnsureType(m))
 		assert.Nil(t, EnsureType(nil))
 	})
+	logritelog.Default().Printf("<<< Exiting TestEnsureType(t=%v)", t)
 }

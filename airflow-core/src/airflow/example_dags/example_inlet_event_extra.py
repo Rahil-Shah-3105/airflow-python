@@ -27,6 +27,8 @@ import datetime
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, Asset, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 asset = Asset("s3://output/1.txt")
 
@@ -40,8 +42,10 @@ with DAG(
 
     @task(inlets=[asset])
     def read_asset_event(*, inlet_events=None):
+        autoapi_log.debug(">>> Entering read_asset_event(inlet_events=%s)", inlet_events)
         for event in inlet_events[asset][:-2]:
             print(event.extra["hi"])
+            autoapi_log.debug("<<< Exiting read_asset_event(inlet_events=%s)", inlet_events)
 
     read_asset_event()
 

@@ -23,6 +23,7 @@ import { useLocalStorage } from "usehooks-ts";
 import { useStructureServiceStructureData } from "openapi/queries";
 import { allGroupsKey, dependenciesKey, openGroupsKey } from "src/constants/localStorage";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { flattenGraphNodes } from "src/layouts/Details/Grid/utils";
 
 import { GroupsContext, type GroupsContextType } from "./Context";
@@ -32,16 +33,20 @@ type Props = {
 } & PropsWithChildren;
 
 export const GroupsProvider = ({ children, dagId }: Props) => {
+logger.debug(`>>> Entering GroupsProvider(children=${children},dagId=${dagId})`);
   const [openGroupIds, setOpenGroupIds] = useLocalStorage<Array<string>>(openGroupsKey(dagId), []);
   const [allGroupIds, setAllGroupIds] = useLocalStorage<Array<string>>(allGroupsKey(dagId), []);
 
   const allGroupIdsRef = useRef(allGroupIds);
+logger.debug(`GroupsProvider: allGroupIdsRef → ${allGroupIdsRef}`);
 
   useEffect(() => {
     allGroupIdsRef.current = allGroupIds;
   }, [allGroupIds]);
 
+logger.debug(`GroupsProvider(children=${children},dagId=${dagId}): allGroupIdsRef.current → ${allGroupIdsRef.current}`);
   const selectedVersion = useSelectedVersion();
+logger.debug(`GroupsProvider(children=${children},dagId=${dagId}): selectedVersion → ${selectedVersion}`);
   const [dependencies] = useLocalStorage<"all" | "immediate" | "tasks">(dependenciesKey(dagId), "tasks");
 
   const { data: structure = { edges: [], nodes: [] } } = useStructureServiceStructureData(
@@ -66,17 +71,22 @@ export const GroupsProvider = ({ children, dagId }: Props) => {
     setOpenGroupIds(newGroupIds);
   }, 100);
 
+logger.debug(`GroupsProvider(children=${children},dagId=${dagId}): debouncedSetOpenGroupIds → ${debouncedSetOpenGroupIds}`);
   const toggleGroupId = (groupId: string) => {
+	logger.debug(`>>> Entering toggleGroupId(groupId=${groupId})`);
     if (openGroupIds.includes(groupId)) {
       debouncedSetOpenGroupIds(openGroupIds.filter((id) => id !== groupId));
     } else {
       debouncedSetOpenGroupIds([...openGroupIds, groupId]);
+	logger.debug(`<<< Exiting toggleGroupId(groupId=${groupId})`);
     }
   };
 
   const setOpenGroupIdsImmediate = (newGroupIds: Array<string>) => {
+	logger.debug(`>>> Entering setOpenGroupIdsImmediate(newGroupIds=${newGroupIds})`);
     debouncedSetOpenGroupIds.cancel();
     setOpenGroupIds(newGroupIds);
+	logger.debug(`<<< Exiting setOpenGroupIdsImmediate(newGroupIds=${newGroupIds})`);
   };
 
   const value: GroupsContextType = {
@@ -88,5 +98,6 @@ export const GroupsProvider = ({ children, dagId }: Props) => {
     toggleGroupId,
   };
 
+logger.debug(`<<< Exiting GroupsProvider(children=${children},dagId=${dagId})`);
   return <GroupsContext.Provider value={value}>{children}</GroupsContext.Provider>;
 };

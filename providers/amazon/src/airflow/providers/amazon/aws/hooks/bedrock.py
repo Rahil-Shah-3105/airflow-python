@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class BedrockHook(AwsBaseHook):
@@ -37,14 +39,20 @@ class BedrockHook(AwsBaseHook):
     def __init__(self, *args, **kwargs) -> None:
         kwargs["client_type"] = self.client_type
         super().__init__(*args, **kwargs)
+        log.debug(">>> Entering __init__()")
+        log.debug("<<< Exiting __init__()")
 
     def get_guardrail_id_by_name(self, guardrail_name: str) -> str | None:
         """Get the guardrail ID by name, or None if not found."""
+        log.debug(">>> Entering get_guardrail_id_by_name(guardrail_name=%s)", guardrail_name)
         paginator = self.conn.get_paginator("list_guardrails")
+        log.debug("get_guardrail_id_by_name(self=%s,guardrail_name=%s): paginator → %s", self, guardrail_name, paginator)
+        log.debug("get_guardrail_id_by_name(guardrail_name=%s): paginator → %s", guardrail_name, paginator)
         for page in paginator.paginate():
             for g in page.get("guardrails", []):
                 if g.get("name") == guardrail_name:
                     return g["id"]
+        log.debug("<<< Exiting get_guardrail_id_by_name(guardrail_name=%s)", guardrail_name)
         return None
 
 

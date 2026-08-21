@@ -23,6 +23,7 @@
 import { createListCollection } from "@chakra-ui/react";
 
 import type { TaskInstancesLogResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 export enum LogLevel {
   DEBUG = "debug",
@@ -57,6 +58,7 @@ export const logLevelOptions = createListCollection<{
 export const parseStreamingLogContent = (
   data: TaskInstancesLogResponse | undefined,
 ): TaskInstancesLogResponse["content"] => {
+logger.debug(`>>> Entering parseStreamingLogContent(data=${data})`);
   if (data?.content) {
     return data.content;
   }
@@ -68,12 +70,14 @@ export const parseStreamingLogContent = (
         .filter((line) => line.trim() !== "")
         .map((line) => JSON.parse(line) as string);
     } catch {
+	logger.error(`Exception in parseStreamingLogContent(data=${data}): (no error binding)`);
       return [];
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (typeof data === "object" && data !== null) {
+logger.debug(`<<< Exiting parseStreamingLogContent(data=${data})`);
     return [data] as unknown as TaskInstancesLogResponse["content"];
   }
 

@@ -20,6 +20,7 @@ import type { ParamSchema, ParamSpec } from "src/queries/useDagParams";
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { FieldAdvancedArray } from "./FieldAdvancedArray";
 import { FieldBool } from "./FieldBool";
 import { FieldDateTime } from "./FieldDateTime";
@@ -34,6 +35,7 @@ import { FieldString } from "./FieldString";
 import { FieldStringArray } from "./FieldStringArray";
 
 const inferType = (param: ParamSpec) => {
+logger.debug(`>>> Entering inferType(param=${param})`);
   if (Boolean(param.schema.type)) {
     // If there are multiple types, we assume that the first one is the correct one that is not "null".
     // "null" is only used to signal the value is optional.
@@ -51,6 +53,7 @@ const inferType = (param: ParamSpec) => {
 
   // Missing value, return 'null' as typeof(null) = 'dict'
   if (param.value === null) {
+logger.debug(`<<< Exiting inferType(param=${param})`);
     return "null";
   }
 
@@ -83,8 +86,11 @@ const isFieldMultiSelect = (fieldType: string, fieldSchema: ParamSchema) =>
   fieldType === "array" && (Array.isArray(fieldSchema.examples) || Array.isArray(fieldSchema.enum));
 
 const isFieldNumber = (fieldType: string) => {
+logger.debug(`>>> Entering isFieldNumber(fieldType=${fieldType})`);
   const numberTypes = ["integer", "number"];
 
+logger.debug(`isFieldNumber(fieldType=${fieldType}): numberTypes → ${numberTypes}`);
+logger.debug(`<<< Exiting isFieldNumber(fieldType=${fieldType})`);
   return numberTypes.includes(fieldType);
 };
 
@@ -103,6 +109,7 @@ const isFieldTime = (fieldType: string, fieldSchema: ParamSchema) =>
   fieldType === "string" && fieldSchema.format === "time";
 
 export const FieldSelector = ({ name, namespace = "default", onUpdate }: FlexibleFormElementProps) => {
+logger.debug(`>>> Entering FieldSelector(namespace=${namespace})`);
   // FUTURE: Add support for other types as described in AIP-68 via Plugins
   const { initialParamDict, paramsDict } = useParamStore(namespace);
 
@@ -123,6 +130,7 @@ export const FieldSelector = ({ name, namespace = "default", onUpdate }: Flexibl
   }
 
   const fieldType = inferType(param);
+logger.debug(`FieldSelector(namespace=${namespace}): fieldType → ${fieldType}`);
 
   if (isFieldBool(fieldType)) {
     return <FieldBool name={name} namespace={namespace} onUpdate={onUpdate} />;
@@ -149,6 +157,7 @@ export const FieldSelector = ({ name, namespace = "default", onUpdate }: Flexibl
   } else if (isFieldMultilineText(fieldType, param.schema)) {
     return <FieldMultilineText name={name} namespace={namespace} onUpdate={onUpdate} />;
   } else {
+	logger.debug(`<<< Exiting FieldSelector(namespace=${namespace})`);
     return <FieldString name={name} namespace={namespace} onUpdate={onUpdate} />;
   }
 };

@@ -18,12 +18,17 @@
  */
 
 import type { SessionResponse } from "src/types/feedback";
+const logger = console;
 
 function getBase(): string {
+logger.debug('>>> Entering getBase()');
   if (typeof document === "undefined") return "/hitl-review";
   const baseHref = document.querySelector("head > base")?.getAttribute("href") ?? "";
+logger.debug(`getBase(): baseHref → ${baseHref}`);
   const baseUrl = new URL(baseHref, globalThis.location.origin);
+logger.debug(`getBase(): baseUrl → ${baseUrl}`);
   const basePath = baseUrl.pathname.replace(/\/$/, "") || "";
+logger.debug(`getBase(): basePath → ${basePath}`);
   return basePath ? `${basePath}/hitl-review` : "/hitl-review";
 }
 
@@ -43,7 +48,9 @@ export class ApiError extends Error {
 
   constructor(message: string, taskActive?: boolean) {
     super(message);
+	logger.debug(`>>> Entering constructor(message=${message},taskActive=${taskActive})`);
     this.taskActive = taskActive;
+	logger.debug(`constructor(message=${message},taskActive=${taskActive}): this.taskActive → ${this.taskActive}`);
   }
 }
 

@@ -28,6 +28,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class TimeSensor(BaseSensorOperator):
@@ -86,6 +88,8 @@ class TimeSensor(BaseSensorOperator):
             )
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): trigger → %s", self, context, trigger)
         if self.deferrable:
             self.defer(
                 trigger=DateTimeTrigger(
@@ -94,16 +98,25 @@ class TimeSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.debug("execute(self=%s,context=%s): moment → %s", self, context, moment)
+            log.debug("execute(context=%s): method_name → %s", context, method_name)
+            log.debug("execute(self=%s,context=%s): end_from_trigger → %s", self, context, end_from_trigger)
+            log.debug("execute(self=%s,context=%s): method_name → %s", self, context, method_name)
         else:
             super().execute(context)
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
+        log.debug(">>> Entering execute_complete(context=%s,event=%s)", context, event)
+        log.debug("<<< Exiting execute_complete(context=%s,event=%s)", context, event)
         return None
 
     def poke(self, context: Context) -> bool:
+        log.debug(">>> Entering poke(context=%s)", context)
         self.log.info("Checking if the time (%s) has come", self.target_datetime)
 
         # self.target_date has been converted to UTC, so we do not need to convert timezone
+        log.debug("<<< Exiting poke(context=%s)", context)
         return timezone.utcnow() > self.target_datetime
 
 
@@ -115,9 +128,12 @@ class TimeSensorAsync(TimeSensor):
     """
 
     def __init__(self, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         warnings.warn(
             "TimeSensorAsync is deprecated and will be removed in a future version. Use `TimeSensor` with deferrable=True instead.",
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
         super().__init__(deferrable=True, **kwargs)
+        log.debug("__init__(self=%s): stacklevel → %s", self, stacklevel)
+        log.debug("<<< Exiting __init__()")

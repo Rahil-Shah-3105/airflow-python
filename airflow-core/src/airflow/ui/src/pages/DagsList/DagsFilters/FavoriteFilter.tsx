@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -29,8 +30,10 @@ type Props = {
 };
 
 export const FavoriteFilter = ({ onChange, value }: Props) => {
+logger.debug(`>>> Entering FavoriteFilter(onChange=${onChange},value=${value})`);
   const { t: translate } = useTranslation("dags");
 
+logger.debug(`<<< Exiting FavoriteFilter(onChange=${onChange},value=${value})`);
   return (
     <ButtonGroupToggle<FavoriteValue>
       onChange={onChange}

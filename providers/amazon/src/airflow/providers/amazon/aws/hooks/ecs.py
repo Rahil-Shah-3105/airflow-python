@@ -25,16 +25,20 @@ from airflow.providers.amazon.aws.utils import _StringCompareEnum
 
 if TYPE_CHECKING:
     from botocore.waiter import Waiter
+    import logging
+log = logging.getLogger(__name__)
 
 
 def should_retry(exception: Exception):
     """Check if exception is related to ECS resource quota (CPU, MEM)."""
+    log.debug(">>> Entering should_retry(exception=%s)", exception)
     if isinstance(exception, EcsOperatorError):
         return any(
             quota_reason in failure["reason"]
             for quota_reason in ["RESOURCE:MEMORY", "RESOURCE:CPU"]
             for failure in exception.failures
         )
+    log.debug("<<< Exiting should_retry(exception=%s)", exception)
     return False
 
 
@@ -86,8 +90,10 @@ class EcsHook(AwsGenericHook):
     """
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = "ecs"
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")
 
     def get_cluster_state(self, cluster_name: str) -> str:
         """
@@ -98,6 +104,8 @@ class EcsHook(AwsGenericHook):
 
         :param cluster_name: ECS Cluster name or full cluster Amazon Resource Name (ARN) entry.
         """
+        log.debug(">>> Entering get_cluster_state(cluster_name=%s)", cluster_name)
+        log.debug("<<< Exiting get_cluster_state(cluster_name=%s)", cluster_name)
         return self.conn.describe_clusters(clusters=[cluster_name])["clusters"][0]["status"]
 
     def get_task_definition_state(self, task_definition: str) -> str:
@@ -111,6 +119,8 @@ class EcsHook(AwsGenericHook):
             family and revision ( family:revision ) for a specific revision in the family,
             or full Amazon Resource Name (ARN) of the task definition to describe.
         """
+        log.debug(">>> Entering get_task_definition_state(task_definition=%s)", task_definition)
+        log.debug("<<< Exiting get_task_definition_state(task_definition=%s)", task_definition)
         return self.conn.describe_task_definition(taskDefinition=task_definition)["taskDefinition"]["status"]
 
     def get_task_state(self, cluster, task) -> str:
@@ -124,6 +134,8 @@ class EcsHook(AwsGenericHook):
             of the cluster that hosts the task or tasks to describe.
         :param task: Task ID or full ARN entry.
         """
+        log.debug(">>> Entering get_task_state(cluster=%s,task=%s)", cluster, task)
+        log.debug("<<< Exiting get_task_state(cluster=%s,task=%s)", cluster, task)
         return self.conn.describe_tasks(cluster=cluster, tasks=[task])["tasks"][0]["lastStatus"]
 
 
@@ -146,7 +158,9 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.run_task
         """
+        log.debug(">>> Entering run_task()")
         ...
+        log.debug("<<< Exiting run_task()")
 
     def get_waiter(self, x: str) -> Waiter:
         """
@@ -154,7 +168,9 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.get_waiter
         """
+        log.debug(">>> Entering get_waiter(x=%s)", x)
         ...
+        log.debug("<<< Exiting get_waiter(x=%s)", x)
 
     def describe_tasks(self, cluster: str, tasks) -> dict:
         """
@@ -162,7 +178,9 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.describe_tasks
         """
+        log.debug(">>> Entering describe_tasks(cluster=%s,tasks=%s)", cluster, tasks)
         ...
+        log.debug("<<< Exiting describe_tasks(cluster=%s,tasks=%s)", cluster, tasks)
 
     def stop_task(self, cluster, task, reason: str) -> dict:
         """
@@ -170,7 +188,9 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.stop_task
         """
+        log.debug(">>> Entering stop_task(cluster=%s,task=%s,reason=%s)", cluster, task, reason)
         ...
+        log.debug("<<< Exiting stop_task(cluster=%s,task=%s,reason=%s)", cluster, task, reason)
 
     def describe_task_definition(self, taskDefinition: str) -> dict:
         """
@@ -178,7 +198,9 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.describe_task_definition
         """
+        log.debug(">>> Entering describe_task_definition(taskDefinition=%s)", taskDefinition)
         ...
+        log.debug("<<< Exiting describe_task_definition(taskDefinition=%s)", taskDefinition)
 
     def list_tasks(self, cluster: str, launchType: str, desiredStatus: str, family: str) -> dict:
         """
@@ -186,4 +208,6 @@ class EcsProtocol(Protocol):
 
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.list_tasks
         """
+        log.debug(">>> Entering list_tasks(cluster=%s,launchType=%s,desiredStatus=%s,family=%s)", cluster, launchType, desiredStatus, family)
+        log.debug("<<< Exiting list_tasks(cluster=%s,launchType=%s,desiredStatus=%s,family=%s)", cluster, launchType, desiredStatus, family)
         ...

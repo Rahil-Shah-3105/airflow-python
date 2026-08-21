@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook, Base
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToSqlOperator(BaseOperator):
@@ -102,13 +104,24 @@ class S3ToSqlOperator(BaseOperator):
         self.sql_hook_params = sql_hook_params
 
     def execute(self, context: Context) -> None:
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): commit_every → %s", self, context, commit_every)
+        log.debug("execute(self=%s,context=%s): rows → %s", self, context, rows)
+        log.debug("execute(self=%s,context=%s): s3_hook → %s", self, context, s3_hook)
+        log.debug("execute(self=%s,context=%s): s3_obj → %s", self, context, s3_obj)
+        import time; __log_start = time.time()
         self.log.info("Loading %s to SQL table %s...", self.s3_key, self.table)
 
         s3_hook = S3Hook(aws_conn_id=self.aws_conn_id)
         s3_obj = s3_hook.get_key(key=self.s3_key, bucket_name=self.s3_bucket)
 
+        log.error("Exception in execute(context=%s)", context, exc_info=True)
         with NamedTemporaryFile() as local_tempfile:
             s3_obj.download_fileobj(local_tempfile)
+            log.debug("execute(self=%s,context=%s): target_fields → %s", self, context, target_fields)
+            log.info("execute(context)=%s: database operation took %s ms", context, int((time.time() - __log_start) * 1000))
+            log.debug("execute(self=%s,context=%s): schema → %s", self, context, schema)
+            log.debug("execute(self=%s,context=%s): table → %s", self, context, table)
             local_tempfile.flush()
             local_tempfile.seek(0)
 
@@ -119,14 +132,19 @@ class S3ToSqlOperator(BaseOperator):
                 rows=self.parser(local_tempfile.name),
                 commit_every=self.commit_every,
             )
+            log.debug("<<< Exiting execute(context=%s)", context)
 
     @cached_property
     def db_hook(self):
+        log.debug(">>> Entering db_hook()")
         self.log.debug("Get connection for %s", self.sql_conn_id)
         conn = BaseHook.get_connection(self.sql_conn_id)
+        log.debug("db_hook(self=%s): conn → %s", self, conn)
         hook = conn.get_hook(hook_params=self.sql_hook_params)
+        log.debug("db_hook(self=%s): hook → %s", self, hook)
         if not callable(getattr(hook, "insert_rows", None)):
             raise AirflowException(
                 "This hook is not supported. The hook class must have an `insert_rows` method."
             )
+        log.debug("<<< Exiting db_hook()")
         return hook

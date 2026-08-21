@@ -44,12 +44,15 @@ PATH_TO_PYTHON_BINARY = sys.executable
     tags=["example"],
 )
 def example_python_decorator():
+    log.debug(">>> Entering example_python_decorator()")
     # [START howto_operator_python]
     @task(task_id="print_the_context")
     def print_context(ds=None, **kwargs):
         """Print the Airflow context and ds variable from the context."""
+        log.debug(">>> Entering print_context(ds=%s)", ds)
         pprint(kwargs)
         print(ds)
+        log.debug("<<< Exiting print_context(ds=%s)", ds)
         return "Whatever you return gets printed in the logs"
 
     run_this = print_context()
@@ -58,7 +61,9 @@ def example_python_decorator():
     # [START howto_operator_python_render_sql]
     @task(task_id="log_sql_query", templates_dict={"query": "sql/sample.sql"}, templates_exts=[".sql"])
     def log_sql(**kwargs):
+        log.debug(">>> Entering log_sql()")
         log.info("Python task decorator query: %s", str(kwargs["templates_dict"]["query"]))
+        log.debug("<<< Exiting log_sql()")
 
     log_the_sql = log_sql()
     # [END howto_operator_python_render_sql]
@@ -68,7 +73,9 @@ def example_python_decorator():
     @task
     def my_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
+        log.debug(">>> Entering my_sleeping_function(random_base=%s)", random_base)
         time.sleep(random_base)
+        log.debug("<<< Exiting my_sleeping_function(random_base=%s)", random_base)
 
     for i in range(5):
         sleeping_task = my_sleeping_function.override(task_id=f"sleep_for_{i}")(random_base=i / 10)
@@ -82,7 +89,9 @@ def example_python_decorator():
     @task
     async def my_async_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
+        log.debug(">>> Entering my_async_sleeping_function(random_base=%s)", random_base)
         await asyncio.sleep(random_base)
+        log.debug("<<< Exiting my_async_sleeping_function(random_base=%s)", random_base)
 
     for i in range(5):
         async_sleeping_task = my_async_sleeping_function.override(task_id=f"async_sleep_for_{i}")(
@@ -103,6 +112,7 @@ def example_python_decorator():
         Importing at the module level ensures that it will not attempt to import the
         library before it is installed.
         """
+        log.debug(">>> Entering callable_virtualenv()")
         from time import sleep
 
         from colorama import Back, Fore, Style
@@ -115,6 +125,7 @@ def example_python_decorator():
             print(Style.DIM + "Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.debug("<<< Exiting callable_virtualenv()")
 
     virtualenv_task = callable_virtualenv()
     # [END howto_operator_python_venv]
@@ -130,6 +141,7 @@ def example_python_decorator():
         Importing at the module level ensures that it will not attempt to import the
         library before it is installed.
         """
+        log.debug(">>> Entering callable_external_python()")
         import sys
         from time import sleep
 
@@ -139,6 +151,7 @@ def example_python_decorator():
             print("Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.debug("<<< Exiting callable_external_python()")
 
     external_python_task = callable_external_python()
     # [END howto_operator_external_python]

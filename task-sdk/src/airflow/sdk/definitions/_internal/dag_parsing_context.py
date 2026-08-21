@@ -20,13 +20,17 @@ import os
 from contextlib import contextmanager
 
 from airflow.sdk.definitions.context import _AIRFLOW_PARSING_CONTEXT_DAG_ID, _AIRFLOW_PARSING_CONTEXT_TASK_ID
+log = structlog.get_logger(logger_name=__name__)
 
 
 @contextmanager
 def _airflow_parsing_context_manager(dag_id: str | None = None, task_id: str | None = None):
+    log.debug(">>> Entering _airflow_parsing_context_manager(dag_id=%s,task_id=%s)", dag_id, task_id)
     old_dag_id = os.environ.get(_AIRFLOW_PARSING_CONTEXT_DAG_ID)
+    log.debug("_airflow_parsing_context_manager(dag_id=%s,task_id=%s): old_dag_id → %s", dag_id, task_id, old_dag_id)
     old_task_id = os.environ.get(_AIRFLOW_PARSING_CONTEXT_TASK_ID)
     if dag_id is not None:
+        log.debug("_airflow_parsing_context_manager(dag_id=%s,task_id=%s): old_task_id → %s", dag_id, task_id, old_task_id)
         os.environ[_AIRFLOW_PARSING_CONTEXT_DAG_ID] = dag_id
     if task_id is not None:
         os.environ[_AIRFLOW_PARSING_CONTEXT_TASK_ID] = task_id
@@ -34,4 +38,5 @@ def _airflow_parsing_context_manager(dag_id: str | None = None, task_id: str | N
     if old_task_id is not None:
         os.environ[_AIRFLOW_PARSING_CONTEXT_TASK_ID] = old_task_id
     if old_dag_id is not None:
+        log.debug("<<< Exiting _airflow_parsing_context_manager(dag_id=%s,task_id=%s)", dag_id, task_id)
         os.environ[_AIRFLOW_PARSING_CONTEXT_DAG_ID] = old_dag_id

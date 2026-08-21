@@ -68,11 +68,15 @@ if TYPE_CHECKING:
     from github import Github
     from github.IssueEvent import IssueEvent
     from github.Repository import Issue, Milestone, Repository
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="ci", help="Tools that CI workflows use to cleanup/manage CI environment")
 def ci_group():
+    logger.debug(">>> Entering ci_group()")
     pass
+    logger.debug("<<< Exiting ci_group()")
 
 
 @ci_group.command(name="free-space", help="Free space for jobs run in CI.")
@@ -80,10 +84,13 @@ def ci_group():
 @option_dry_run
 @option_answer
 def free_space():
+    logger.debug(">>> Entering free_space()")
     if user_confirm("Are you sure to run free-space and perform cleanup?") == Answer.YES:
         run_command(["sudo", "swapoff", "-a"])
         run_command(["sudo", "rm", "-f", "/swapfile"])
         for file in Path(tempfile.gettempdir()).iterdir():
+            logger.debug("free_space(): title → %s", title)
+            logger.debug("free_space(): check → %s", check)
             if file.name.startswith("parallel"):
                 run_command(
                     ["sudo", "rm", "-rvf", os.fspath(file)],
@@ -97,15 +104,19 @@ def free_space():
         shutil.rmtree(AIRFLOW_HOME_PATH, ignore_errors=True)
         AIRFLOW_HOME_PATH.mkdir(exist_ok=True, parents=True)
         run_command(["pip", "uninstall", "apache-airflow", "--yes"], check=False)
+        logger.debug("<<< Exiting free_space()")
 
 
 @ci_group.command(name="resource-check", help="Check if available docker resources are enough.")
 @option_verbose
 @option_dry_run
 def resource_check():
+    logger.debug(">>> Entering resource_check()")
     perform_environment_checks()
     shell_params = ShellParams(python=DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
+    logger.debug("resource_check(): shell_params → %s", shell_params)
     check_docker_resources(shell_params.airflow_image_name)
+    logger.debug("<<< Exiting resource_check()")
 
 
 HOME_DIR = Path(os.path.expanduser("~")).resolve()
@@ -120,17 +131,23 @@ DIRECTORIES_TO_FIX = [
 
 
 def fix_ownership_for_file(file: Path):
+    logger.debug(">>> Entering fix_ownership_for_file(file=%s)", file)
+    logger.debug("fix_ownership_for_file(file=%s): result → %s", file, result)
     console_print(f"[info]Fixing ownership of {file}")
     result = run_command(
         ["sudo", "chown", f"{os.getuid}:{os.getgid()}", str(file.resolve())],
         check=False,
         stderr=subprocess.STDOUT,
     )
+    logger.debug("fix_ownership_for_file(file=%s): check → %s", file, check)
+    logger.debug("fix_ownership_for_file(file=%s): stderr → %s", file, stderr)
     if result.returncode != 0:
         console_print(f"[warning]Could not fix ownership for {file}: {result.stdout}")
+        logger.debug("<<< Exiting fix_ownership_for_file(file=%s)", file)
 
 
 def fix_ownership_for_path(path: Path):
+    logger.debug(">>> Entering fix_ownership_for_path(path=%s)", path)
     if path.is_dir():
         for p in Path(path).rglob("*"):
             if p.owner == "root":
@@ -138,11 +155,14 @@ def fix_ownership_for_path(path: Path):
     else:
         if path.owner == "root":
             fix_ownership_for_file(path)
+            logger.debug("<<< Exiting fix_ownership_for_path(path=%s)", path)
 
 
 def fix_ownership_without_docker():
+    logger.debug(">>> Entering fix_ownership_without_docker()")
     for directory_to_fix in DIRECTORIES_TO_FIX:
         fix_ownership_for_path(directory_to_fix)
+        logger.debug("<<< Exiting fix_ownership_without_docker()")
 
 
 @ci_group.command(name="fix-ownership", help="Fix ownership of source files to be same as host user.")
@@ -155,7 +175,9 @@ def fix_ownership_without_docker():
 @option_verbose
 @option_dry_run
 def fix_ownership(use_sudo: bool):
+    logger.debug(">>> Entering fix_ownership(use_sudo=%s)", use_sudo)
     system = platform.system().lower()
+    logger.debug("fix_ownership(use_sudo=%s): system → %s", use_sudo, system)
     if system != "linux":
         console_print(
             f"[warning]You should only need to run fix-ownership on Linux and your system is {system}"
@@ -169,10 +191,13 @@ def fix_ownership(use_sudo: bool):
     fix_ownership_using_docker(quiet=False)
     # Always succeed
     sys.exit(0)
+    logger.debug("<<< Exiting fix_ownership(use_sudo=%s)", use_sudo)
 
 
 def get_changed_files(commit_ref: str | None) -> tuple[str, ...]:
+    logger.debug(">>> Entering get_changed_files(commit_ref=%s)", commit_ref)
     if commit_ref is None:
+        logger.debug("get_changed_files(commit_ref=%s): cmd → %s", commit_ref, cmd)
         return ()
     cmd = [
         "git",
@@ -188,9 +213,11 @@ def get_changed_files(commit_ref: str | None) -> tuple[str, ...]:
         console_print(f"[warning] Error when running diff-tree command [/]\n{result.stdout}\n{result.stderr}")
         return ()
     changed_files = tuple(result.stdout.splitlines()) if result.stdout else ()
+    logger.debug("get_changed_files(commit_ref=%s): changed_files → %s", commit_ref, changed_files)
     console_print("\n[info]Changed files:[/]\n")
     console_print(changed_files)
     console_print()
+    logger.debug("<<< Exiting get_changed_files(commit_ref=%s)", commit_ref)
     return changed_files
 
 
@@ -322,6 +349,7 @@ class WorkflowInfo(NamedTuple):
     head_ref: str | None = None
 
     def get_all_ga_outputs(self) -> Iterable[str]:
+        logger.debug(">>> Entering get_all_ga_outputs()")
         from airflow_breeze.utils.github import get_ga_output
 
         yield get_ga_output(name="pr_labels", value=str(self.pull_request_labels))
@@ -333,19 +361,25 @@ class WorkflowInfo(NamedTuple):
         yield get_ga_output(name="canary-run", value=self.is_canary_run())
         yield get_ga_output(name="run-coverage", value=self.run_coverage())
         yield get_ga_output(name="head-ref", value=self.head_ref)
+        logger.debug("<<< Exiting get_all_ga_outputs()")
 
     def print_all_ga_outputs(self):
+        logger.debug(">>> Entering print_all_ga_outputs()")
         for output in self.get_all_ga_outputs():
             print(output, file=sys.stderr)
+            logger.debug("<<< Exiting print_all_ga_outputs()")
 
     def get_runs_on(self) -> str:
+        logger.debug(">>> Entering get_runs_on()")
         for label in self.pull_request_labels:
             if "use public runners" in label:
                 console_print("[info]Force running on public runners")
                 return PUBLIC_AMD_RUNNERS
+        logger.debug("<<< Exiting get_runs_on()")
         return PUBLIC_AMD_RUNNERS
 
     def is_canary_run(self) -> str:
+        logger.debug(">>> Entering is_canary_run()")
         if (
             self.event_name
             in [
@@ -360,43 +394,57 @@ class WorkflowInfo(NamedTuple):
             return "true"
         if "canary" in self.pull_request_labels:
             return "true"
+        logger.debug("<<< Exiting is_canary_run()")
         return "false"
 
     def run_coverage(self) -> str:
+        logger.debug(">>> Entering run_coverage()")
         if (
             self.event_name == GithubEvents.PUSH.value
             and self.head_repo == "apache/airflow"
             and self.ref == "refs/heads/main"
         ):
             return "true"
+        logger.debug("<<< Exiting run_coverage()")
         return "false"
 
 
 def workflow_info(context: str) -> WorkflowInfo:
+    logger.debug(">>> Entering workflow_info(context=%s)", context)
     ctx: dict[Any, Any] = json.loads(context)
     event_name = ctx.get("event_name")
     if not event_name:
         console_print(f"[error]Missing event_name in: {ctx}")
         sys.exit(1)
     pull_request_labels = []
+    logger.debug("workflow_info(context=%s): pull_request_labels → %s", context, pull_request_labels)
     head_repo = ""
+    logger.debug("workflow_info(context=%s): head_repo → %s", context, head_repo)
     target_repo = ""
+    logger.debug("workflow_info(context=%s): target_repo → %s", context, target_repo)
     pr_number: int | None = None
     ref_name = ctx.get("ref_name")
+    logger.debug("workflow_info(context=%s): ref_name → %s", context, ref_name)
     ref = ctx.get("ref")
+    logger.debug("workflow_info(context=%s): ref → %s", context, ref)
     head_ref = ctx.get("head_ref")
+    logger.debug("workflow_info(context=%s): head_ref → %s", context, head_ref)
     if event_name == GithubEvents.PULL_REQUEST.value:
         event = ctx.get("event")
+        logger.debug("workflow_info(context=%s): event → %s", context, event)
         if event:
             pr = event.get(GithubEvents.PULL_REQUEST.value)
+            logger.debug("workflow_info(context=%s): pr → %s", context, pr)
             if pr:
                 labels = pr.get("labels")
+                logger.debug("workflow_info(context=%s): labels → %s", context, labels)
                 if labels:
                     for label in labels:
                         pull_request_labels.append(label["name"])
                 target_repo = pr["base"]["repo"]["full_name"]
                 head_repo = pr["head"]["repo"]["full_name"]
                 pr_number = pr["number"]
+                logger.debug("workflow_info(context=%s): pr_number → %s", context, pr_number)
     elif event_name == GithubEvents.PUSH.value:
         target_repo = ctx["repository"]
         head_repo = ctx["repository"]
@@ -416,6 +464,7 @@ def workflow_info(context: str) -> WorkflowInfo:
     else:
         console_print(f"[error]Wrong event name: {event_name}")
         sys.exit(1)
+        logger.debug("<<< Exiting workflow_info(context=%s)", context)
     return WorkflowInfo(
         event_name=event_name,
         pull_request_labels=pull_request_labels,
@@ -441,39 +490,52 @@ def workflow_info(context: str) -> WorkflowInfo:
     envvar="GITHUB_CONTEXT_INPUT",
 )
 def get_workflow_info(github_context: str, github_context_input: StringIO):
+    logger.debug(">>> Entering get_workflow_info(github_context=%s,github_context_input=%s)", github_context, github_context_input)
     if github_context and github_context_input:
         console_print("[error]You can only specify one of the two --github-context or --github-context-file")
         sys.exit(1)
     if github_context:
         context = github_context
+        logger.debug("get_workflow_info(github_context=%s,github_context_input=%s): context → %s", github_context, github_context_input, context)
     elif github_context_input:
         context = github_context_input.read()
     else:
         console_print("[error]You must specify one of the two --github-context or --github-context-file")
         sys.exit(1)
     wi = workflow_info(context=context)
+    logger.debug("get_workflow_info(github_context=%s,github_context_input=%s): wi → %s", github_context, github_context_input, wi)
     wi.print_all_ga_outputs()
+    logger.debug("<<< Exiting get_workflow_info(github_context=%s,github_context_input=%s)", github_context, github_context_input)
 
 
 def _check_k8s_schema_published(version: str) -> bool:
     """Check if K8s schemas for a given version are published on airflow.apache.org."""
+    logger.debug(">>> Entering _check_k8s_schema_published(version=%s)", version)
     from urllib.error import HTTPError, URLError
     from urllib.request import Request, urlopen
 
     url = f"https://airflow.apache.org/k8s-schemas/v{version}-standalone-strict/configmap-v1.json"
+    logger.info("_check_k8s_schema_published(version=%s): url → %s", version, url)
+    logger.debug("_check_k8s_schema_published(version=%s): url → %s", version, url)
     req = Request(url, method="HEAD")
+    logger.debug("_check_k8s_schema_published(version=%s): req → %s", version, req)
     try:
         resp = urlopen(req, timeout=15)
+        logger.debug("_check_k8s_schema_published(version=%s): resp → %s", version, resp)
         return resp.status == 200
     except (HTTPError, URLError):
+        logger.error("Exception in _check_k8s_schema_published(version=%s)", version, exc_info=True)
+        logger.debug("<<< Exiting _check_k8s_schema_published(version=%s)", version)
         return False
 
 
 def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_env: dict[str, str]) -> None:
     """Sync K8s schemas to airflow-site directory if needed."""
+    logger.debug(">>> Entering _sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s)", airflow_site, force, command_env)
     from airflow_breeze.global_constants import ALLOWED_KUBERNETES_VERSIONS
 
     versions = [v.lstrip("v") for v in ALLOWED_KUBERNETES_VERSIONS]
+    logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): versions → %s", airflow_site, force, command_env, versions)
     missing: list[str] = []
     for version in versions:
         if not _check_k8s_schema_published(version):
@@ -493,6 +555,10 @@ def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_e
             f"[error]airflow-site directory not found at {airflow_site}. "
             "Use --airflow-site to specify the path to the airflow-site checkout.[/]"
         )
+        logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): check → %s", airflow_site, force, command_env, check)
+        logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): text → %s", airflow_site, force, command_env, text)
+        logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): capture_output → %s", airflow_site, force, command_env, capture_output)
+        logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): remote_result → %s", airflow_site, force, command_env, remote_result)
         return
 
     # Verify this is the airflow-site repo by checking git remote
@@ -510,6 +576,7 @@ def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_e
 
     static_dir = airflow_site / "landing-pages" / "site" / "static"
     if not static_dir.is_dir():
+        logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): static_dir → %s", airflow_site, force, command_env, static_dir)
         console_print(
             f"[error]Expected directory structure not found: {static_dir}\n"
             "The airflow-site checkout should contain landing-pages/site/static/.[/]"
@@ -517,6 +584,7 @@ def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_e
         return
 
     output_dir = static_dir / "k8s-schemas"
+    logger.debug("_sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s): output_dir → %s", airflow_site, force, command_env, output_dir)
 
     # Filter out versions already present in the local airflow-site checkout
     versions_to_download = missing if (missing and not force) else versions
@@ -531,6 +599,7 @@ def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_e
         console_print(
             "[success]All required K8s schema versions already exist in airflow-site. Skipping download.[/]"
         )
+        logger.debug("<<< Exiting _sync_k8s_schemas_to_airflow_site(airflow_site=%s,force=%s,command_env=%s)", airflow_site, force, command_env)
         return
 
     console_print(
@@ -1080,37 +1149,50 @@ BACKPORT_LABEL_PATTERN = re.compile(r"^backport-to-v(\d+)-(\d+)-test$")
 
 def _parse_version_from_branch(branch: str) -> tuple[int, int] | None:
     """Parse major and minor version from a branch name like 'v3-1-test'."""
+    logger.debug(">>> Entering _parse_version_from_branch(branch=%s)", branch)
     match = VERSION_BRANCH_PATTERN.match(branch)
+    logger.debug("_parse_version_from_branch(branch=%s): match → %s", branch, match)
     if match:
         return int(match.group(1)), int(match.group(2))
+    logger.debug("<<< Exiting _parse_version_from_branch(branch=%s)", branch)
     return None
 
 
 def _parse_version_from_backport_label(label: str) -> tuple[int, int] | None:
     """Parse major and minor version from a backport label like 'backport-to-v3-1-test'."""
+    logger.debug(">>> Entering _parse_version_from_backport_label(label=%s)", label)
     match = BACKPORT_LABEL_PATTERN.match(label)
+    logger.debug("_parse_version_from_backport_label(label=%s): match → %s", label, match)
     if match:
         return int(match.group(1)), int(match.group(2))
+    logger.debug("<<< Exiting _parse_version_from_backport_label(label=%s)", label)
     return None
 
 
 def _get_milestone_prefix(major: int, minor: int) -> str:
     """Get the milestone prefix for a given version like 'Airflow 3.1'."""
+    logger.debug(">>> Entering _get_milestone_prefix(major=%s,minor=%s)", major, minor)
+    logger.debug("<<< Exiting _get_milestone_prefix(major=%s,minor=%s)", major, minor)
     return f"Airflow {major}.{minor}"
 
 
 def _get_github_client(github_token: str) -> Github:
     """Create a GitHub client with the given token."""
+    logger.debug(">>> Entering _get_github_client(github_token=<redacted>)")
     from github import Github
 
+    logger.debug("<<< Exiting _get_github_client(github_token=<redacted>)")
     return Github(github_token)
 
 
 def _find_matching_milestone(repo: Repository, milestone_prefix: str) -> Milestone | None:
     """Find the latest matching milestone that starts with the given prefix."""
+    logger.debug(">>> Entering _find_matching_milestone(repo=%s,milestone_prefix=%s)", repo, milestone_prefix)
     try:
         milestones = list(repo.get_milestones(state="open"))
+        logger.debug("_find_matching_milestone(repo=%s,milestone_prefix=%s): milestones → %s", repo, milestone_prefix, milestones)
         matching = [m for m in milestones if m.title.startswith(milestone_prefix)]
+        logger.debug("_find_matching_milestone(repo=%s,milestone_prefix=%s): matching → %s", repo, milestone_prefix, matching)
         if not matching:
             return None
         # Sort by title to get the latest patch version (e.g., Airflow 3.1.8 > Airflow 3.1.7)
@@ -1118,34 +1200,46 @@ def _find_matching_milestone(repo: Repository, milestone_prefix: str) -> Milesto
         return matching[0]
     except Exception as e:
         console_print(f"[error]Failed to get milestones: {e}[/]")
+        logger.debug("<<< Exiting _find_matching_milestone(repo=%s,milestone_prefix=%s)", repo, milestone_prefix)
         return None
 
 
 def _parse_milestone_version(title: str) -> tuple[int, int, int] | None:
     """Parse version from milestone title like 'Airflow 3.1.8' or 'Airflow 3.2'."""
+    logger.debug(">>> Entering _parse_milestone_version(title=%s)", title)
     if not title.startswith("Airflow "):
         return None
     version_part = title.replace("Airflow ", "")
+    logger.debug("_parse_milestone_version(title=%s): version_part → %s", title, version_part)
     parts = version_part.split(".")
+    logger.debug("_parse_milestone_version(title=%s): parts → %s", title, parts)
     if len(parts) < 2:
         return None
     try:
         major = int(parts[0])
+        logger.debug("_parse_milestone_version(title=%s): major → %s", title, major)
         minor = int(parts[1])
+        logger.debug("_parse_milestone_version(title=%s): minor → %s", title, minor)
         patch = int(parts[2]) if len(parts) > 2 else 0
+        logger.debug("_parse_milestone_version(title=%s): patch → %s", title, patch)
         return major, minor, patch
     except ValueError:
+        logger.error("Exception in _parse_milestone_version(title=%s)", title, exc_info=True)
+        logger.debug("<<< Exiting _parse_milestone_version(title=%s)", title)
         return None
 
 
 def _find_latest_milestone(repo: Repository) -> Milestone | None:
     """Find the latest (highest version) open milestone."""
+    logger.debug(">>> Entering _find_latest_milestone(repo=%s)", repo)
     try:
         milestones = list(repo.get_milestones(state="open"))
+        logger.debug("_find_latest_milestone(repo=%s): milestones → %s", repo, milestones)
         # Filter for Airflow milestones and parse versions
         airflow_milestones: list[tuple[Milestone, tuple[int, int, int]]] = []
         for m in milestones:
             version = _parse_milestone_version(m.title)
+            logger.debug("_find_latest_milestone(repo=%s): version → %s", repo, version)
             if version:
                 airflow_milestones.append((m, version))
 
@@ -1157,11 +1251,14 @@ def _find_latest_milestone(repo: Repository) -> Milestone | None:
         return airflow_milestones[0][0]
     except Exception as e:
         console_print(f"[error]Failed to get milestones: {e}[/]")
+        logger.debug("<<< Exiting _find_latest_milestone(repo=%s)", repo)
         return None
 
 
 def _get_mention(merged_by_login: str) -> str:
     """Get the mention string for a user."""
+    logger.debug(">>> Entering _get_mention(merged_by_login=%s)", merged_by_login)
+    logger.debug("<<< Exiting _get_mention(merged_by_login=%s)", merged_by_login)
     return f"@{merged_by_login}" if merged_by_login and merged_by_login != "unknown" else "maintainer"
 
 

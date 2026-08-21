@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { useMonaco } from "@monaco-editor/react";
+const logger = console;
 import { formatHex, parse } from "culori";
 
 import { useColorMode } from "./useColorMode";
@@ -37,12 +38,16 @@ let themesRegistered = false;
 // handles parsing and gamut mapping; we fall back to black for unset or
 // unparsable values so Monaco never sees an invalid color.
 const toHex = (cssVar: string): string => {
+logger.debug(`>>> Entering toHex(cssVar=${cssVar})`);
   const value = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
 
+logger.debug(`toHex(cssVar=${cssVar}): value → ${value}`);
+logger.debug(`<<< Exiting toHex(cssVar=${cssVar})`);
   return formatHex(parse(value)) ?? "#000000";
 };
 
 const defineAirflowMonacoThemes = (monaco: Monaco) => {
+logger.debug(`>>> Entering defineAirflowMonacoThemes(monaco=${monaco})`);
   if (themesRegistered) {
     return;
   }
@@ -92,11 +97,14 @@ const defineAirflowMonacoThemes = (monaco: Monaco) => {
   });
 
   themesRegistered = true;
+logger.debug(`<<< Exiting defineAirflowMonacoThemes(monaco=${monaco})`);
 };
 
 export const useMonacoTheme = () => {
+logger.debug('>>> Entering useMonacoTheme()');
   const { colorMode } = useColorMode();
 
+logger.debug('<<< Exiting useMonacoTheme()');
   return {
     beforeMount: defineAirflowMonacoThemes,
     theme: colorMode === "dark" ? DARK_THEME_NAME : LIGHT_THEME_NAME,

@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+import logging
+log = logging.getLogger(__name__)
 
 
 class CategoryContract(BaseModel):
@@ -223,41 +225,59 @@ class ProviderVersionsContract(BaseModel):
 
     @model_validator(mode="after")
     def ensure_latest_is_listed(self) -> ProviderVersionsContract:
+        log.debug(">>> Entering ensure_latest_is_listed()")
         if self.latest not in self.versions:
             raise ValueError("latest version must be included in versions list")
+        log.debug("<<< Exiting ensure_latest_is_listed()")
         return self
 
 
 def _validate(model_type: type[BaseModel], payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering _validate(model_type=%s,payload=%s)", model_type, payload)
     model_type.model_validate(payload)
+    log.debug("<<< Exiting _validate(model_type=%s,payload=%s)", model_type, payload)
     return payload
 
 
 def validate_providers_catalog(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_providers_catalog(payload=%s)", payload)
+    log.debug("<<< Exiting validate_providers_catalog(payload=%s)", payload)
     return _validate(ProvidersCatalogContract, payload)
 
 
 def validate_modules_catalog(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_modules_catalog(payload=%s)", payload)
+    log.debug("<<< Exiting validate_modules_catalog(payload=%s)", payload)
     return _validate(ModulesCatalogContract, payload)
 
 
 def validate_provider_modules(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_provider_modules(payload=%s)", payload)
+    log.debug("<<< Exiting validate_provider_modules(payload=%s)", payload)
     return _validate(ProviderModulesContract, payload)
 
 
 def validate_provider_parameters(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_provider_parameters(payload=%s)", payload)
+    log.debug("<<< Exiting validate_provider_parameters(payload=%s)", payload)
     return _validate(ProviderParametersContract, payload)
 
 
 def validate_provider_connections(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_provider_connections(payload=%s)", payload)
+    log.debug("<<< Exiting validate_provider_connections(payload=%s)", payload)
     return _validate(ProviderConnectionsContract, payload)
 
 
 def validate_provider_version_metadata(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_provider_version_metadata(payload=%s)", payload)
+    log.debug("<<< Exiting validate_provider_version_metadata(payload=%s)", payload)
     return _validate(ProviderVersionMetadataContract, payload)
 
 
 def validate_provider_versions(payload: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering validate_provider_versions(payload=%s)", payload)
+    log.debug("<<< Exiting validate_provider_versions(payload=%s)", payload)
     return _validate(ProviderVersionsContract, payload)
 
 
@@ -364,9 +384,12 @@ OPENAPI_ENDPOINTS: tuple[OpenApiEndpoint, ...] = (
 
 
 def _strip_schema_meta(schema: dict[str, Any]) -> dict[str, Any]:
+    log.debug(">>> Entering _strip_schema_meta(schema=%s)", schema)
     sanitized = dict(schema)
+    log.debug("_strip_schema_meta(schema=%s): sanitized → %s", schema, sanitized)
     sanitized.pop("$schema", None)
     sanitized.pop("$id", None)
+    log.debug("<<< Exiting _strip_schema_meta(schema=%s)", schema)
     return sanitized
 
 
@@ -401,6 +424,7 @@ def _collect_openapi_component_schemas(
 
 
 def _build_openapi_get_operation(endpoint: OpenApiEndpoint) -> dict[str, Any]:
+    log.debug(">>> Entering _build_openapi_get_operation(endpoint=%s)", endpoint)
     operation: dict[str, Any] = {
         "tags": [endpoint.tag],
         "operationId": endpoint.operation_id,
@@ -422,18 +446,24 @@ def _build_openapi_get_operation(endpoint: OpenApiEndpoint) -> dict[str, Any]:
         ]
     if endpoint.include_not_found:
         operation["responses"]["404"] = {"$ref": "#/components/responses/NotFound"}
+    log.debug("<<< Exiting _build_openapi_get_operation(endpoint=%s)", endpoint)
     return operation
 
 
 def _build_openapi_paths(endpoints: tuple[OpenApiEndpoint, ...]) -> dict[str, dict[str, Any]]:
+    log.debug(">>> Entering _build_openapi_paths(endpoints=%s)", endpoints)
+    log.debug("<<< Exiting _build_openapi_paths(endpoints=%s)", endpoints)
     return {endpoint.path: {"get": _build_openapi_get_operation(endpoint)} for endpoint in endpoints}
 
 
 def build_openapi_document() -> dict[str, Any]:
     """Build OpenAPI 3.1 schema from shared registry contracts."""
+    log.debug(">>> Entering build_openapi_document()")
 
     component_schemas = _collect_openapi_component_schemas(_OPENAPI_COMPONENT_MODELS)
+    log.debug("build_openapi_document(): component_schemas → %s", component_schemas)
 
+    log.debug("<<< Exiting build_openapi_document()")
     return {
         "openapi": "3.1.0",
         "jsonSchemaDialect": "https://spec.openapis.org/oas/3.1/dialect/base",

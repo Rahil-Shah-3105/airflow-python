@@ -25,6 +25,8 @@ from airflow.providers.databricks.hooks.databricks import DatabricksHook
 from airflow.providers.databricks.utils.databricks import extract_failed_task_errors_async
 from airflow.providers.databricks.utils.retry import validate_deferrable_databricks_retry_args
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksExecutionTrigger(BaseTrigger):
@@ -77,6 +79,7 @@ class DatabricksExecutionTrigger(BaseTrigger):
         )
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
+        log.debug(">>> Entering serialize()")
         return (
             "airflow.providers.databricks.triggers.databricks.DatabricksExecutionTrigger",
             {
@@ -91,6 +94,7 @@ class DatabricksExecutionTrigger(BaseTrigger):
                 "caller": self.caller,
             },
         )
+        log.debug("<<< Exiting serialize()")
 
     async def on_kill(self) -> None:
         """Cancel the Databricks run when the trigger is cancelled by a user action."""
@@ -99,6 +103,8 @@ class DatabricksExecutionTrigger(BaseTrigger):
 
             self.log.info("Cancelling Databricks run %s.", self.run_id)
             await sync_to_async(self.hook.cancel_run)(self.run_id)
+            log.debug(">>> Entering on_kill()")
+            log.debug("<<< Exiting on_kill()")
 
     async def run(self):
         async with self.hook:
@@ -125,6 +131,10 @@ class DatabricksExecutionTrigger(BaseTrigger):
                         "errors": failed_tasks,
                     }
                 )
+                log.debug(">>> Entering run()")
+                log.debug("run(self=%s): statement_state → %s", self, statement_state)
+                log.debug("run(self=%s): error → %s", self, error)
+                log.debug("<<< Exiting run()")
                 return
 
 
@@ -191,6 +201,7 @@ class DatabricksSQLStatementExecutionTrigger(BaseTrigger):
 
     async def on_kill(self) -> None:
         """Cancel the Databricks SQL statement when the trigger is cancelled by a user action."""
+        log.debug(">>> Entering on_kill()")
         if self.statement_id:
             from asgiref.sync import sync_to_async
 
@@ -198,6 +209,7 @@ class DatabricksSQLStatementExecutionTrigger(BaseTrigger):
             await sync_to_async(self.hook.cancel_sql_statement)(self.statement_id)
 
     async def run(self):
+        log.debug(">>> Entering run()")
         async with self.hook:
             while self.end_time > time.time():
                 statement_state = await self.hook.a_get_sql_statement_state(self.statement_id)

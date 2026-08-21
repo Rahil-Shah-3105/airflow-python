@@ -16,6 +16,7 @@
 // under the License.
 
 package execution
+import logritelog "log"
 
 import (
 	"bytes"
@@ -35,6 +36,7 @@ import (
 )
 
 func TestCoordinatorCommReadMessage(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommReadMessage(t=%v)", t)
 	body := map[string]any{
 		"type": "StartupDetails",
 		"ti": map[string]any{
@@ -55,9 +57,11 @@ func TestCoordinatorCommReadMessage(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), frame.ID)
 	assert.Equal(t, "StartupDetails", peekBodyType(frame.Body))
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommReadMessage(t=%v)", t)
 }
 
 func TestCoordinatorCommSendRequest(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommSendRequest(t=%v)", t)
 	var buf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	comm := NewCoordinatorComm(bytes.NewReader(nil), &buf, logger)
@@ -75,9 +79,11 @@ func TestCoordinatorCommSendRequest(t *testing.T) {
 	sent := rawToMap(t, frame.Body)
 	assert.Equal(t, "GetVariable", sent["type"])
 	assert.Equal(t, "test_key", sent["key"])
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommSendRequest(t=%v)", t)
 }
 
 func TestCoordinatorCommCommunicate(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicate(t=%v)", t)
 	// Prepare a response frame for the mock supervisor to "return".
 	responseBody := map[string]any{
 		"type":  "VariableResult",
@@ -107,9 +113,11 @@ func TestCoordinatorCommCommunicate(t *testing.T) {
 	sentFrame, err := readFrame(&requestBuf)
 	require.NoError(t, err)
 	assert.Equal(t, "GetVariable", peekBodyType(sentFrame.Body))
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicate(t=%v)", t)
 }
 
 func TestCoordinatorCommCommunicateError(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateError(t=%v)", t)
 	// Build a 3-element response frame with an error.
 	responsePayload := encodeResponseFrame(t, 0, nil, map[string]any{
 		"type":   "ErrorResponse",
@@ -133,9 +141,11 @@ func TestCoordinatorCommCommunicateError(t *testing.T) {
 	apiErr, ok := err.(*ApiError)
 	require.True(t, ok)
 	assert.Equal(t, "not_found", apiErr.Err)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateError(t=%v)", t)
 }
 
 func TestCoordinatorCommCommunicateBodyError(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateBodyError(t=%v)", t)
 	// Error can also come in the body element of a 2-element frame.
 	errorBody := map[string]any{
 		"type":   "ErrorResponse",
@@ -161,18 +171,22 @@ func TestCoordinatorCommCommunicateBodyError(t *testing.T) {
 	apiErr, ok := err.(*ApiError)
 	require.True(t, ok)
 	assert.Equal(t, "server_error", apiErr.Err)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateBodyError(t=%v)", t)
 }
 
 func TestApiErrorFormat(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestApiErrorFormat(t=%v)", t)
 	err := &ApiError{Err: "not_found", Detail: "Variable 'x' not found"}
 	assert.Equal(t, "[not_found] Variable 'x' not found", err.Error())
 
 	err2 := &ApiError{Err: "server_error"}
 	assert.Equal(t, "server_error", err2.Error())
+	logritelog.Default().Printf("<<< Exiting TestApiErrorFormat(t=%v)", t)
 }
 
 // encodeResponseFrame encodes a 3-element response frame for testing.
 func encodeResponseFrame(t *testing.T, id int64, body, errBody map[string]any) []byte {
+	logritelog.Default().Printf(">>> Entering encodeResponseFrame(t=%v,id=%v,body=%v,errBody=%v)", t, id, body, errBody)
 	t.Helper()
 	var buf bytes.Buffer
 	enc := msgpack.NewEncoder(&buf)
@@ -182,6 +196,8 @@ func encodeResponseFrame(t *testing.T, id int64, body, errBody map[string]any) [
 	require.NoError(t, enc.EncodeInt(id))
 	require.NoError(t, enc.Encode(body))
 	require.NoError(t, enc.Encode(errBody))
+	slogLoggerType   = reflect.TypeFor[*slog.Logger]()
+	logritelog.Default().Printf("<<< Exiting encodeResponseFrame(t=%v,id=%v,body=%v,errBody=%v)", t, id, body, errBody)
 	return buf.Bytes()
 }
 
@@ -191,6 +207,7 @@ func encodeResponseFrame(t *testing.T, id int64, body, errBody map[string]any) [
 // whose ID matches the request it sent, even though responses arrive in a
 // different order than requests.
 func TestCoordinatorCommCommunicateConcurrentOutOfOrder(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateConcurrentOutOfOrder(t=%v)", t)
 	const N = 8
 
 	reqR, reqW := io.Pipe()
@@ -289,6 +306,7 @@ func TestCoordinatorCommCommunicateConcurrentOutOfOrder(t *testing.T) {
 	for i := 0; i < N; i++ {
 		require.True(t, seen[i], "missing echo id %d from supervisor responses", i)
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateConcurrentOutOfOrder(t=%v)", t)
 }
 
 // TestCoordinatorCommCommunicateResponseIDMatch verifies that a caller blocks
@@ -296,6 +314,7 @@ func TestCoordinatorCommCommunicateConcurrentOutOfOrder(t *testing.T) {
 // first. The single-mutex baseline would have returned the wrong response
 // here.
 func TestCoordinatorCommCommunicateResponseIDMatch(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateResponseIDMatch(t=%v)", t)
 	reqR, reqW := io.Pipe()
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
@@ -381,12 +400,14 @@ func TestCoordinatorCommCommunicateResponseIDMatch(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("first caller did not receive its response")
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateResponseIDMatch(t=%v)", t)
 }
 
 // TestCoordinatorCommCommunicateDispatcherClosed verifies that a Communicate
 // caller blocked on a response returns wrapped ErrDispatcherClosed when the
 // reader side of the connection is closed without delivering a response.
 func TestCoordinatorCommCommunicateDispatcherClosed(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateDispatcherClosed(t=%v)", t)
 	reqR, reqW := io.Pipe()
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
@@ -438,11 +459,13 @@ func TestCoordinatorCommCommunicateDispatcherClosed(t *testing.T) {
 	_, err := comm.Communicate(context.Background(), map[string]any{"type": "GetVariable"})
 	require.Error(t, err)
 	assert.ErrorIs(t, err, ErrDispatcherClosed)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateDispatcherClosed(t=%v)", t)
 }
 
 // TestCoordinatorCommReadMessageAfterDispatcherStarted ensures we surface a
 // clear error instead of silently racing the dispatcher for input bytes.
 func TestCoordinatorCommReadMessageAfterDispatcherStarted(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommReadMessageAfterDispatcherStarted(t=%v)", t)
 	reqR, reqW := io.Pipe()
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
@@ -483,12 +506,14 @@ func TestCoordinatorCommReadMessageAfterDispatcherStarted(t *testing.T) {
 		err.Error(),
 		"coordinator comm: ReadMessage cannot be used after the dispatcher has started",
 	)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommReadMessageAfterDispatcherStarted(t=%v)", t)
 }
 
 // TestCoordinatorCommUnknownIDDiscarded verifies that a frame whose ID does
 // not match any pending waiter is logged and skipped rather than confusing the
 // next caller.
 func TestCoordinatorCommUnknownIDDiscarded(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommUnknownIDDiscarded(t=%v)", t)
 	reqR, reqW := io.Pipe()
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
@@ -550,6 +575,7 @@ func TestCoordinatorCommUnknownIDDiscarded(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("Communicate did not return")
 	}
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommUnknownIDDiscarded(t=%v)", t)
 }
 
 // failingWriter is an io.Writer that always returns the same error. Used by
@@ -560,6 +586,8 @@ type failingWriter struct {
 }
 
 func (w *failingWriter) Write(_ []byte) (int, error) {
+	logritelog.Default().Printf(">>> Entering Write()")
+	logritelog.Default().Printf("<<< Exiting Write(p=%v)", p)
 	return 0, w.err
 }
 
@@ -569,6 +597,7 @@ func (w *failingWriter) Write(_ []byte) (int, error) {
 // dropped, the entry would leak in c.pending and a stale supervisor reply
 // arriving on that id would silently land on a channel nobody is reading.
 func TestCoordinatorCommSendRequestErrorCleansPending(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommSendRequestErrorCleansPending(t=%v)", t)
 	// The reader side is a never-fed pipe; the dispatcher started by
 	// Communicate parks on readFrame until t.Cleanup closes it.
 	respR, respW := io.Pipe()
@@ -598,6 +627,7 @@ func TestCoordinatorCommSendRequestErrorCleansPending(t *testing.T) {
 		"pending map should be empty after SendRequest failure, got %d entries",
 		pendingLen,
 	)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommSendRequestErrorCleansPending(t=%v)", t)
 }
 
 // TestCoordinatorCommCommunicateContextCancelled verifies that a Communicate
@@ -606,6 +636,7 @@ func TestCoordinatorCommSendRequestErrorCleansPending(t *testing.T) {
 // late supervisor reply lands in the dispatcher's "no matching waiter" path
 // instead of leaking memory.
 func TestCoordinatorCommCommunicateContextCancelled(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateContextCancelled(t=%v)", t)
 	reqR, reqW := io.Pipe()
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
@@ -661,6 +692,7 @@ func TestCoordinatorCommCommunicateContextCancelled(t *testing.T) {
 		"pending map should be empty after ctx cancellation, got %d entries",
 		pendingLen,
 	)
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateContextCancelled(t=%v)", t)
 }
 
 // TestCoordinatorCommCommunicateCancelDuringSend verifies that Communicate
@@ -669,6 +701,7 @@ func TestCoordinatorCommCommunicateContextCancelled(t *testing.T) {
 // the send goroutine is allowed to remain parked on the wedged writer (it
 // would otherwise corrupt the stream if force-unblocked mid-frame).
 func TestCoordinatorCommCommunicateCancelDuringSend(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateCancelDuringSend(t=%v)", t)
 	respR, respW := io.Pipe()
 	t.Cleanup(func() {
 		respR.Close()
@@ -684,6 +717,7 @@ func TestCoordinatorCommCommunicateCancelDuringSend(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	errCh := make(chan error, 1)
 	go func() {
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateCancelDuringSend(t=%v)", t)
 		_, err := comm.Communicate(ctx, map[string]any{"type": "GetVariable"})
 		errCh <- err
 	}()
@@ -719,6 +753,7 @@ type blockingWriter struct {
 }
 
 func newBlockingWriter() *blockingWriter {
+	logritelog.Default().Printf(">>> Entering newBlockingWriter()")
 	w := &blockingWriter{
 		gate:    make(chan struct{}),
 		entered: make(chan struct{}),
@@ -726,6 +761,7 @@ func newBlockingWriter() *blockingWriter {
 	w.release = func() {
 		w.once.Do(func() { close(w.gate) })
 	}
+	logritelog.Default().Printf("<<< Exiting newBlockingWriter()")
 	return w
 }
 
@@ -740,18 +776,21 @@ func (w *blockingWriter) Write(p []byte) (int, error) {
 }
 
 func (w *blockingWriter) waitForWrite(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering waitForWrite(t=%v)", t)
 	t.Helper()
 	select {
 	case <-w.entered:
 	case <-time.After(time.Second):
 		t.Fatal("blockingWriter.Write was never called")
 	}
+	logritelog.Default().Printf("<<< Exiting waitForWrite(t=%v)", t)
 }
 
 // TestCoordinatorCommCommunicateContextAlreadyDone verifies that a Communicate
 // call whose context is already cancelled returns immediately without sending
 // a request frame or starting the dispatcher.
 func TestCoordinatorCommCommunicateContextAlreadyDone(t *testing.T) {
+	logritelog.Default().Printf(">>> Entering TestCoordinatorCommCommunicateContextAlreadyDone(t=%v)", t)
 	var requestBuf bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	comm := NewCoordinatorComm(bytes.NewReader(nil), &requestBuf, logger)
@@ -763,4 +802,5 @@ func TestCoordinatorCommCommunicateContextAlreadyDone(t *testing.T) {
 	require.Error(t, err)
 	assert.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, 0, requestBuf.Len(), "no request frame should have been sent")
+	logritelog.Default().Printf("<<< Exiting TestCoordinatorCommCommunicateContextAlreadyDone(t=%v)", t)
 }

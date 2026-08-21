@@ -18,6 +18,7 @@
  */
 
 import type { ConnectionResult, GetXComOpts, SetXComOpts } from "./client-types.js";
+const logger = console;
 
 /**
  * Client for reading and writing Airflow task-time data from a task handler.
@@ -83,6 +84,8 @@ export interface TaskClient {
 export class VariableNotFoundError extends Error {
   constructor(public readonly key: string) {
     super(`Variable not found: ${key}`);
+	logger.debug(`>>> Entering constructor(string=${string})`);
     this.name = "VariableNotFoundError";
+	logger.debug(`constructor(string=${string}): this.name → ${this.name}`);
   }
 }

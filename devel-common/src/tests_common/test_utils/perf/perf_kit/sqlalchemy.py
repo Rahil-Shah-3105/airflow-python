@@ -25,11 +25,14 @@ from sqlalchemy import event
 
 
 def _pretty_format_sql(text: str):
+    log.debug(">>> Entering _pretty_format_sql(text=%s)", text)
     import pygments
     from pygments.formatters.terminal import TerminalFormatter
     from pygments.lexers.sql import SqlLexer
 
     text = pygments.highlight(code=text, formatter=TerminalFormatter(), lexer=SqlLexer()).rstrip()
+    log.debug("_pretty_format_sql(text=%s): text → %s", text, text)
+    log.debug("<<< Exiting _pretty_format_sql(text=%s)", text)
     return text
 
 
@@ -62,6 +65,9 @@ class TraceQueries:
         self.display_parameters = display_parameters
         self.print_fn = print_fn
         self.query_count = 0
+        log.debug(">>> Entering __init__()")
+        log.debug("__init__(): self.count → %s", self.count)
+        log.debug("<<< Exiting __init__()")
 
     def before_cursor_execute(
         self,
@@ -137,16 +143,20 @@ class TraceQueries:
         self.print_fn(" | ".join(output_parts))
 
     def __enter__(self):
+        log.debug(">>> Entering __enter__()")
         import airflow.settings
 
         event.listen(airflow.settings.engine, "before_cursor_execute", self.before_cursor_execute)
         event.listen(airflow.settings.engine, "after_cursor_execute", self.after_cursor_execute)
+        log.debug("<<< Exiting __enter__()")
 
     def __exit__(self, type_, value, traceback):
+        log.debug(">>> Entering __exit__(type_=%s,value=%s,traceback=%s)", type_, value, traceback)
         import airflow.settings
 
         event.remove(airflow.settings.engine, "before_cursor_execute", self.before_cursor_execute)
         event.remove(airflow.settings.engine, "after_cursor_execute", self.after_cursor_execute)
+        log.debug("<<< Exiting __exit__(type_=%s,value=%s,traceback=%s)", type_, value, traceback)
 
 
 trace_queries = TraceQueries
@@ -157,7 +167,11 @@ class CountQueriesResult:
 
     def __init__(self):
         self.count = 0
+        log.debug("__init__(self=%s): self.count → %s", self, self.count)
 
+        log.debug(">>> Entering __init__(print_fn=%s)", print_fn)
+        log.debug("__init__(print_fn=%s): self.result → %s", print_fn, self.result)
+        log.debug("<<< Exiting __init__(print_fn=%s)", print_fn)
 
 class CountQueries:
     """
@@ -172,6 +186,7 @@ class CountQueries:
     def __init__(self, print_fn: Callable[[str], None] = print):
         self.result = CountQueriesResult()
         self.print_fn = print_fn
+        log.debug("__init__(self=%s,print_fn=%s): self.print_fn → %s", self, print_fn, self.print_fn)
 
     def __enter__(self):
         import airflow.settings
@@ -213,11 +228,13 @@ if __name__ == "__main__":
     # Example:
     def case():
         """Case of logging om/."""
+        log.debug(">>> Entering case()")
         import logging
         from unittest import mock
 
         from airflow.dag_processing.processor import DagFileProcessor
 
+        log.error("Exception in case()", exc_info=True)
         with mock.patch.dict(
             "os.environ",
             {
@@ -229,9 +246,13 @@ if __name__ == "__main__":
             },
         ):
             log = logging.getLogger(__name__)
+            log.debug("case(): log → %s", log)
             processor = DagFileProcessor(dag_ids=[], dag_directory="/tmp", log=log)
+            log.debug("case(): processor → %s", processor)
             dag_file = os.path.join(os.path.dirname(__file__), os.path.pardir, "dags", "elastic_dag.py")
+            log.debug("case(): dag_file → %s", dag_file)
             processor.process_file(file_path=dag_file, callback_requests=[])
+            log.debug("<<< Exiting case()")
 
     with trace_queries(), count_queries():
         case()

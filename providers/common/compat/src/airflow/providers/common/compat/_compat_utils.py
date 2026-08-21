@@ -25,6 +25,8 @@ to handle import fallbacks between Airflow 3.x and 2.x.
 from __future__ import annotations
 
 import importlib
+import logging
+log = logging.getLogger(__name__)
 
 
 def create_module_getattr(
@@ -44,6 +46,7 @@ def create_module_getattr(
     rename_map = rename_map or {}
 
     def __getattr__(name: str):
+        log.debug(">>> Entering __getattr__(name=%s)", name)
         # Check renamed imports first
         if name in rename_map:
             new_path, old_path, old_name = rename_map[name]
@@ -52,9 +55,12 @@ def create_module_getattr(
             # Try new path with new name first (Airflow 3.x)
             try:
                 module = __import__(new_path, fromlist=[name])
+                log.debug("__getattr__(name=%s): module → %s", name, module)
                 return getattr(module, name)
             except (ImportError, ModuleNotFoundError, AttributeError) as e:
+                log.error("Exception in __getattr__(name=%s): %s", name, str(e), exc_info=True)
                 rename_error = e
+                log.debug("__getattr__(name=%s): rename_error → %s", name, rename_error)
 
             # Fall back to old path with old name (Airflow 2.x)
             try:
@@ -70,7 +76,9 @@ def create_module_getattr(
         # Check module imports
         if name in module_map:
             value = module_map[name]
+            log.debug("__getattr__(name=%s): value → %s", name, value)
             paths = value if isinstance(value, tuple) else (value,)
+            log.debug("__getattr__(name=%s): paths → %s", name, paths)
 
             module_error: ImportError | ModuleNotFoundError | None = None
             for module_path in paths:
@@ -78,6 +86,7 @@ def create_module_getattr(
                     return importlib.import_module(module_path)
                 except (ImportError, ModuleNotFoundError) as e:
                     module_error = e
+                    log.debug("__getattr__(name=%s): module_error → %s", name, module_error)
                     continue
 
             if module_error:
@@ -92,9 +101,11 @@ def create_module_getattr(
             for module_path in paths:
                 try:
                     module = __import__(module_path, fromlist=[name])
+                    log.debug("<<< Exiting __getattr__(name=%s)", name)
                     return getattr(module, name)
                 except (ImportError, ModuleNotFoundError, AttributeError) as e:
                     attr_error = e
+                    log.debug("__getattr__(name=%s): attr_error → %s", name, attr_error)
                     continue
 
             if attr_error:

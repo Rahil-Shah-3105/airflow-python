@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AccessKeyCredentials(NamedTuple):
@@ -61,10 +63,12 @@ class AlibabaBaseHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import PasswordField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "access_key_id": PasswordField(lazy_gettext("Access Key ID"), widget=BS3PasswordFieldWidget()),
             "access_key_secret": PasswordField(
@@ -75,11 +79,17 @@ class AlibabaBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
         return super().get_ui_field_behaviour()
 
     def _get_field(self, field_name: str, default: Any = None) -> Any:
         """Fetch a field from extras, and returns it."""
+        logger.debug(">>> Entering _get_field(field_name=%s,default=%s)", field_name, default)
         value = self.extras.get(field_name)
+        logger.debug("_get_field(self=%s,field_name=%s,default=%s): value → %s", self, field_name, default, value)
+        logger.debug("_get_field(field_name=%s,default=%s): value → %s", field_name, default, value)
+        logger.debug("<<< Exiting _get_field(field_name=%s,default=%s)", field_name, default)
         return value if value is not None else default
 
     def get_access_key_credential(self) -> AccessKeyCredentials:
@@ -88,12 +98,18 @@ class AlibabaBaseHook(BaseHook):
 
         :return: AccessKeyCredentials object containing access_key_id and access_key_secret.
         """
+        logger.debug(">>> Entering get_access_key_credential()")
         access_key_id = self._get_field("access_key_id", None)
+        logger.debug("get_access_key_credential(self=%s): access_key_id → %s", self, access_key_id)
+        logger.debug("get_access_key_credential(): access_key_id → <redacted>")
         access_key_secret = self._get_field("access_key_secret", None)
+        logger.debug("get_access_key_credential(self=%s): access_key_secret → %s", self, access_key_secret)
+        logger.debug("get_access_key_credential(): access_key_secret → <redacted>")
         if not access_key_id:
             raise ValueError("No access_key_id is specified.")
 
         if not access_key_secret:
             raise ValueError("No access_key_secret is specified.")
 
+        logger.debug("<<< Exiting get_access_key_credential()")
         return AccessKeyCredentials(access_key_id, access_key_secret)

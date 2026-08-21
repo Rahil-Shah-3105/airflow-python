@@ -19,11 +19,13 @@
 import { Field, VStack, Box, Text } from "@chakra-ui/react";
 import { Select, type SingleValue } from "chakra-react-select";
 import React, { useState, useCallback } from "react";
+const logger = console;
 import { useTranslation } from "react-i18next";
 
 import { supportedLanguages } from "src/i18n/config";
 
 const LanguageSelector: React.FC = () => {
+logger.debug('>>> Entering LanguageSelector()');
   const { i18n, t: translate } = useTranslation();
   const [selectedLang, setSelectedLang] = useState(i18n.resolvedLanguage ?? i18n.language);
 
@@ -35,6 +37,7 @@ const LanguageSelector: React.FC = () => {
   const handleLanguageChange = useCallback(
     (selectedOption: SingleValue<{ label: string; value: string }>) => {
       if (selectedOption) {
+		logger.debug(`LanguageSelector(): options → ${options}`);
         void i18n.changeLanguage(selectedOption.value).then(() => {
           setSelectedLang(selectedOption.value);
         });
@@ -44,7 +47,9 @@ const LanguageSelector: React.FC = () => {
   );
 
   const currentLang = options.find((option) => option.value === selectedLang);
+logger.debug(`LanguageSelector(): currentLang → ${currentLang}`);
   const langDir = i18n.dir(selectedLang);
+logger.debug(`LanguageSelector(): langDir → ${langDir}`);
 
   return (
     <VStack align="stretch" gap={6}>
@@ -74,6 +79,7 @@ const LanguageSelector: React.FC = () => {
       </Box>
     </VStack>
   );
+logger.debug('<<< Exiting LanguageSelector()');
 };
 
 export default LanguageSelector;

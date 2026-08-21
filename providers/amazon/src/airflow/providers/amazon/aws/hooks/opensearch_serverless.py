@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessHook(AwsBaseHook):
@@ -35,5 +37,7 @@ class OpenSearchServerlessHook(AwsBaseHook):
     client_type = "opensearchserverless"
 
     def __init__(self, *args, **kwargs) -> None:
+        log.debug(">>> Entering __init__()")
         kwargs["client_type"] = self.client_type
         super().__init__(*args, **kwargs)
+        log.debug("<<< Exiting __init__()")

@@ -1,3 +1,5 @@
+import logging
+task_logger = logging.getLogger("airflow.task")
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -22,6 +24,7 @@
 
 
 def get_provider_info():
+    task_logger.debug(">>> Entering get_provider_info()")
     return {
         "package-name": "apache-airflow-providers-informatica",
         "name": "Informatica",

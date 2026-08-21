@@ -235,19 +235,23 @@ def build_file_analysis_request(
 
 
 def _resolve_paths(*, root: ObjectStoragePath, max_files: int) -> tuple[list[ObjectStoragePath], int]:
+    log.debug(">>> Entering _resolve_paths(root=%s,max_files=%s)", root, max_files)
     try:
         if root.is_file():
             return [root], 0
     except FileNotFoundError:
+        log.error("Exception in _resolve_paths(root=%s,max_files=%s)", root, max_files, exc_info=True)
         pass
 
     try:
         selected: list[tuple[str, ObjectStoragePath]] = []
         omitted_files = 0
+        log.debug("_resolve_paths(root=%s,max_files=%s): omitted_files → %s", root, max_files, omitted_files)
         for path in root.rglob("*"):
             if not path.is_file():
                 continue
             path_key = str(path)
+            log.debug("_resolve_paths(root=%s,max_files=%s): path_key → %s", root, max_files, path_key)
             if len(selected) < max_files:
                 insort(selected, (path_key, path))
                 continue
@@ -257,15 +261,18 @@ def _resolve_paths(*, root: ObjectStoragePath, max_files: int) -> tuple[list[Obj
             omitted_files += 1
     except (FileNotFoundError, NotADirectoryError):
         selected = []
+        log.debug("_resolve_paths(root=%s,max_files=%s): selected → %s", root, max_files, selected)
         omitted_files = 0
 
     if not selected:
         raise FileNotFoundError(f"No files found for {root}.")
 
+    log.debug("<<< Exiting _resolve_paths(root=%s,max_files=%s)", root, max_files)
     return [path for _, path in selected], omitted_files
 
 
 def _discover_file(*, path: ObjectStoragePath, max_file_size_bytes: int) -> _DiscoveredFile:
+    log.debug(">>> Entering _discover_file(path=%s,max_file_size_bytes=%s)", path, max_file_size_bytes)
     file_format, compression = detect_file_format(path)
     size_bytes = path.stat().st_size
     log.debug(
@@ -276,6 +283,7 @@ def _discover_file(*, path: ObjectStoragePath, max_file_size_bytes: int) -> _Dis
         f", compression={compression}" if compression else "",
     )
     if size_bytes > max_file_size_bytes:
+        log.debug("_discover_file(path=%s,max_file_size_bytes=%s): compression → %s", path, max_file_size_bytes, compression)
         log.info(
             "Rejecting file %s because size_bytes=%s exceeds the per-file limit=%s.",
             path,
@@ -285,6 +293,7 @@ def _discover_file(*, path: ObjectStoragePath, max_file_size_bytes: int) -> _Dis
         raise LLMFileAnalysisLimitExceededError(
             f"File {path} exceeds the configured per-file limit: {size_bytes} bytes > {max_file_size_bytes} bytes."
         )
+        log.debug("<<< Exiting _discover_file(path=%s,max_file_size_bytes=%s)", path, max_file_size_bytes)
     return _DiscoveredFile(
         path=path,
         file_format=file_format,
@@ -359,12 +368,15 @@ def _prepare_file(
 
 def detect_file_format(path: ObjectStoragePath) -> tuple[str, str | None]:
     """Detect the logical file format and compression codec from a path suffix."""
+    log.debug(">>> Entering detect_file_format(path=%s)", path)
     suffixes = [suffix.removeprefix(".").lower() for suffix in path.suffixes]
+    log.debug("detect_file_format(path=%s): suffixes → %s", path, suffixes)
     compression: str | None = None
     if suffixes and suffixes[-1] in _COMPRESSION_SUFFIXES:
         compression = _COMPRESSION_SUFFIXES[suffixes[-1]]
         suffixes = suffixes[:-1]
     detected = suffixes[-1] if suffixes else "log"
+    log.debug("detect_file_format(path=%s): detected → %s", path, detected)
     if detected not in SUPPORTED_FILE_FORMATS:
         raise LLMFileAnalysisUnsupportedFormatError(
             f"Unsupported file format {detected!r} for {path}. Supported formats: {', '.join(SUPPORTED_FILE_FORMATS)}."
@@ -378,6 +390,7 @@ def detect_file_format(path: ObjectStoragePath) -> tuple[str, str | None]:
         raise LLMFileAnalysisUnsupportedFormatError(
             f"Compression {compression!r} is not supported for {detected!r} file analysis."
         )
+    log.debug("<<< Exiting detect_file_format(path=%s)", path)
     return detected, compression
 
 
@@ -450,20 +463,26 @@ def _render_csv(
 
 
 def _render_parquet(path: ObjectStoragePath, *, sample_rows: int, max_content_bytes: int) -> _RenderResult:
+    log.debug(">>> Entering _render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s)", path, sample_rows, max_content_bytes)
     try:
         import pyarrow.parquet as pq
     except ImportError as exc:
+        log.error("Exception in _render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): %s", path, sample_rows, max_content_bytes, str(exc), exc_info=True)
         raise AirflowOptionalProviderFeatureException(
             "Parquet analysis requires the `parquet` extra for apache-airflow-providers-common-ai."
         ) from exc
 
     with path.open("rb") as handle:
         parquet_file = pq.ParquetFile(handle)
+        log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): parquet_file → %s", path, sample_rows, max_content_bytes, parquet_file)
         metadata = parquet_file.metadata
+        log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): metadata → %s", path, sample_rows, max_content_bytes, metadata)
         num_rows = metadata.num_rows if metadata is not None else 0
+        log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): num_rows → %s", path, sample_rows, max_content_bytes, num_rows)
 
         handle.seek(0, io.SEEK_END)
         content_size_bytes = handle.tell()
+        log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): content_size_bytes → %s", path, sample_rows, max_content_bytes, content_size_bytes)
         handle.seek(0)
         if content_size_bytes > max_content_bytes:
             raise LLMFileAnalysisLimitExceededError(
@@ -471,19 +490,27 @@ def _render_parquet(path: ObjectStoragePath, *, sample_rows: int, max_content_by
             )
 
         schema = ", ".join(f"{field.name}: {field.type}" for field in parquet_file.schema_arrow)
+        log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): schema → %s", path, sample_rows, max_content_bytes, schema)
         sampled_rows: list[dict[str, Any]] = []
         if sample_rows > 0 and num_rows > 0 and parquet_file.num_row_groups > 0:
             remaining_rows = sample_rows
+            log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): remaining_rows → %s", path, sample_rows, max_content_bytes, remaining_rows)
             for row_group_index in range(parquet_file.num_row_groups):
                 if remaining_rows <= 0:
+                    log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): estimated_rows → %s", path, sample_rows, max_content_bytes, estimated_rows)
                     break
                 row_group = parquet_file.read_row_group(row_group_index)
+                log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): row_group → %s", path, sample_rows, max_content_bytes, row_group)
+                log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): text → %s", path, sample_rows, max_content_bytes, text)
                 if row_group.num_rows == 0:
                     continue
                 group_rows = row_group.slice(0, remaining_rows).to_pylist()
+                log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): group_rows → %s", path, sample_rows, max_content_bytes, group_rows)
                 sampled_rows.extend(group_rows)
+                log.debug("<<< Exiting _render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s)", path, sample_rows, max_content_bytes)
                 remaining_rows -= len(group_rows)
     payload = [f"Schema: {schema}", "Sample rows:", json.dumps(sampled_rows, indent=2, default=str)]
+    log.debug("_render_parquet(path=%s,sample_rows=%s,max_content_bytes=%s): payload → %s", path, sample_rows, max_content_bytes, payload)
     return _RenderResult(
         text=_truncate_text("\n".join(payload)),
         estimated_rows=num_rows,
@@ -492,32 +519,42 @@ def _render_parquet(path: ObjectStoragePath, *, sample_rows: int, max_content_by
 
 
 def _render_avro(path: ObjectStoragePath, *, sample_rows: int, max_content_bytes: int) -> _RenderResult:
+    log.debug(">>> Entering _render_avro(path=%s,sample_rows=%s,max_content_bytes=%s)", path, sample_rows, max_content_bytes)
     try:
         import fastavro
     except ImportError as exc:
+        log.error("Exception in _render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): %s", path, sample_rows, max_content_bytes, str(exc), exc_info=True)
         raise AirflowOptionalProviderFeatureException(
             "Avro analysis requires the `avro` extra for apache-airflow-providers-common-ai."
         ) from exc
 
     sampled_rows: list[dict[str, Any]] = []
     total_rows = 0
+    log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): total_rows → %s", path, sample_rows, max_content_bytes, total_rows)
     with path.open("rb") as handle:
         handle.seek(0, io.SEEK_END)
         content_size_bytes = handle.tell()
+        log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): content_size_bytes → %s", path, sample_rows, max_content_bytes, content_size_bytes)
         handle.seek(0)
         if content_size_bytes > max_content_bytes:
             raise LLMFileAnalysisLimitExceededError(
                 f"File {path} exceeds the configured processed-content limit: {content_size_bytes} bytes > {max_content_bytes} bytes."
             )
         reader = fastavro.reader(handle)
+        log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): reader → %s", path, sample_rows, max_content_bytes, reader)
         writer_schema = getattr(reader, "writer_schema", None)
+        log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): writer_schema → %s", path, sample_rows, max_content_bytes, writer_schema)
         fully_read = False
+        log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): fully_read → %s", path, sample_rows, max_content_bytes, fully_read)
         if sample_rows > 0:
             for record in reader:
                 total_rows += 1
                 if isinstance(record, dict):
                     sampled_rows.append({str(key): value for key, value in record.items()})
                 if total_rows >= sample_rows:
+                    log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): estimated_rows → %s", path, sample_rows, max_content_bytes, estimated_rows)
+                    log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): text → %s", path, sample_rows, max_content_bytes, text)
+                    log.debug("_render_avro(path=%s,sample_rows=%s,max_content_bytes=%s): payload → %s", path, sample_rows, max_content_bytes, payload)
                     break
             else:
                 fully_read = True
@@ -526,6 +563,7 @@ def _render_avro(path: ObjectStoragePath, *, sample_rows: int, max_content_bytes
         "Sample rows:",
         json.dumps(sampled_rows, indent=2, default=str),
     ]
+    log.debug("<<< Exiting _render_avro(path=%s,sample_rows=%s,max_content_bytes=%s)", path, sample_rows, max_content_bytes)
     return _RenderResult(
         text=_truncate_text("\n".join(payload)),
         estimated_rows=total_rows if fully_read else None,
@@ -534,18 +572,24 @@ def _render_avro(path: ObjectStoragePath, *, sample_rows: int, max_content_bytes
 
 
 def _read_raw_bytes(path: ObjectStoragePath, *, compression: str | None, max_bytes: int) -> bytes:
+    log.debug(">>> Entering _read_raw_bytes(path=%s,compression=%s,max_bytes=%s)", path, compression, max_bytes)
     with path.open("rb") as handle:
+        log.error("Exception in _read_raw_bytes(path=%s,compression=%s,max_bytes=%s)", path, compression, max_bytes, exc_info=True)
         if compression == "gzip":
             with gzip.GzipFile(fileobj=handle) as gzip_handle:
                 return _read_limited_bytes(gzip_handle, path=path, max_bytes=max_bytes)
+        log.debug("<<< Exiting _read_raw_bytes(path=%s,compression=%s,max_bytes=%s)", path, compression, max_bytes)
         return _read_limited_bytes(handle, path=path, max_bytes=max_bytes)
 
 
 def _read_limited_bytes(handle: io.BufferedIOBase, *, path: ObjectStoragePath, max_bytes: int) -> bytes:
+    log.debug(">>> Entering _read_limited_bytes(handle=%s,path=%s,max_bytes=%s)", handle, path, max_bytes)
     chunks: list[bytes] = []
     total_bytes = 0
+    log.debug("_read_limited_bytes(handle=%s,path=%s,max_bytes=%s): total_bytes → %s", handle, path, max_bytes, total_bytes)
     while True:
         chunk = handle.read(min(64 * 1024, max_bytes - total_bytes + 1))
+        log.debug("_read_limited_bytes(handle=%s,path=%s,max_bytes=%s): chunk → %s", handle, path, max_bytes, chunk)
         if not chunk:
             break
         total_bytes += len(chunk)
@@ -554,31 +598,41 @@ def _read_limited_bytes(handle: io.BufferedIOBase, *, path: ObjectStoragePath, m
                 f"File {path} exceeds the configured processed-content limit: > {max_bytes} bytes."
             )
         chunks.append(chunk)
+    log.debug("<<< Exiting _read_limited_bytes(handle=%s,path=%s,max_bytes=%s)", handle, path, max_bytes)
     return b"".join(chunks)
 
 
 def _decode_text(data: bytes) -> str:
+    log.debug(">>> Entering _decode_text(data=%s)", data)
+    log.debug("<<< Exiting _decode_text(data=%s)", data)
     return data.decode("utf-8", errors="replace")
 
 
 def _apply_text_budget(*, prepared_files: list[_PreparedFile], max_text_chars: int) -> bool:
+    log.debug(">>> Entering _apply_text_budget(prepared_files=%s,max_text_chars=%s)", prepared_files, max_text_chars)
     remaining = max_text_chars
+    log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): remaining → %s", prepared_files, max_text_chars, remaining)
     truncated_any = False
+    log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): truncated_any → %s", prepared_files, max_text_chars, truncated_any)
     for prepared in prepared_files:
         if prepared.text_content is None:
             continue
         if remaining <= 0:
             prepared.text_content = None
+            log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): prepared.text_content → %s", prepared_files, max_text_chars, prepared.text_content)
             prepared.content_omitted = True
+            log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): prepared.content_omitted → %s", prepared_files, max_text_chars, prepared.content_omitted)
             truncated_any = True
             log.debug(
                 "Omitted normalized text for %s because the prompt text budget was exhausted.", prepared.path
             )
             continue
         original = prepared.text_content
+        log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): original → %s", prepared_files, max_text_chars, original)
         if len(original) > remaining:
             prepared.text_content = _truncate_text(original, max_chars=remaining)
             prepared.content_truncated = True
+            log.debug("_apply_text_budget(prepared_files=%s,max_text_chars=%s): prepared.content_truncated → %s", prepared_files, max_text_chars, prepared.content_truncated)
             truncated_any = True
             log.debug(
                 "Truncated normalized text for %s from %s to %s characters to fit the remaining budget.",
@@ -587,6 +641,7 @@ def _apply_text_budget(*, prepared_files: list[_PreparedFile], max_text_chars: i
                 len(prepared.text_content),
             )
         remaining -= len(prepared.text_content)
+    log.debug("<<< Exiting _apply_text_budget(prepared_files=%s,max_text_chars=%s)", prepared_files, max_text_chars)
     return truncated_any
 
 
@@ -630,21 +685,27 @@ def _build_text_preamble(
 
 
 def _truncate_text(text: str, *, max_chars: int = _TEXT_SAMPLE_HEAD_CHARS + _TEXT_SAMPLE_TAIL_CHARS) -> str:
+    log.debug(">>> Entering _truncate_text(text=%s,max_chars=%s)", text, max_chars)
     if len(text) <= max_chars:
         return text
     if max_chars <= 32:
         return text[:max_chars]
     if max_chars >= _TEXT_SAMPLE_HEAD_CHARS + _TEXT_SAMPLE_TAIL_CHARS:
         head = _TEXT_SAMPLE_HEAD_CHARS
+        log.debug("_truncate_text(text=%s,max_chars=%s): head → %s", text, max_chars, head)
     else:
         head = max_chars // 2
     tail = max_chars - head - len("\n...\n")
+    log.debug("_truncate_text(text=%s,max_chars=%s): tail → %s", text, max_chars, tail)
     if tail <= 0:
         return text[:max_chars]
+    log.debug("<<< Exiting _truncate_text(text=%s,max_chars=%s)", text, max_chars)
+    log.debug("_format_file_metadata(prepared=%s): metadata → %s", prepared, metadata)
     return f"{text[:head]}\n...\n{text[-tail:]}"
 
 
 def _format_file_metadata(prepared: _PreparedFile) -> str:
+    log.debug(">>> Entering _format_file_metadata(prepared=%s)", prepared)
     metadata = [
         f"path={prepared.path}",
         f"format={prepared.file_format}",
@@ -662,9 +723,13 @@ def _format_file_metadata(prepared: _PreparedFile) -> str:
         metadata.append("content_omitted=True")
     if prepared.attachment is not None:
         metadata.append("attached_as_binary=True")
+    log.debug("<<< Exiting _format_file_metadata(prepared=%s)", prepared)
     return ", ".join(metadata)
 
 
 def _infer_partitions(path: ObjectStoragePath) -> tuple[str, ...]:
+    log.debug(">>> Entering _infer_partitions(path=%s)", path)
     pure_path = PurePosixPath(path.path)
+    log.debug("_infer_partitions(path=%s): pure_path → %s", path, pure_path)
+    log.debug("<<< Exiting _infer_partitions(path=%s)", path)
     return tuple(part for part in pure_path.parts if "=" in part)

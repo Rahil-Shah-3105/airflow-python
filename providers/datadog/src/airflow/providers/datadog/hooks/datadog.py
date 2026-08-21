@@ -24,6 +24,8 @@ from datadog import api, initialize
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class DatadogHook(BaseHook, LoggingMixin):
@@ -46,7 +48,9 @@ class DatadogHook(BaseHook, LoggingMixin):
 
     def __init__(self, datadog_conn_id: str = "datadog_default") -> None:
         super().__init__()
+        logger.debug(">>> Entering __init__(datadog_conn_id=%s)", datadog_conn_id)
         conn = self.get_connection(datadog_conn_id)
+        logger.debug("__init__(self=%s,datadog_conn_id=%s): conn → %s", self, datadog_conn_id, conn)
         self.api_key = conn.extra_dejson.get("api_key", None)
         self.app_key = conn.extra_dejson.get("app_key", None)
         self.api_host = conn.extra_dejson.get("api_host", None)
@@ -55,17 +59,21 @@ class DatadogHook(BaseHook, LoggingMixin):
         # If the host is populated, it will use that hostname instead.
         # for all metric submissions.
         self.host = conn.host
+        logger.debug("__init__(self=%s,datadog_conn_id=%s): self.host → %s", self, datadog_conn_id, self.host)
 
         if self.api_key is None:
             raise AirflowException("api_key must be specified in the Datadog connection details")
 
         self.log.info("Setting up api keys for Datadog")
         initialize(api_key=self.api_key, app_key=self.app_key, api_host=self.api_host)
+        logger.debug("<<< Exiting __init__(datadog_conn_id=%s)", datadog_conn_id)
 
     def validate_response(self, response: dict[str, Any]) -> None:
         """Validate Datadog response."""
+        logger.debug(">>> Entering validate_response(response=%s)", response)
         if response["status"] != "ok":
             self.log.error("Datadog returned: %s", response)
+            logger.debug("<<< Exiting validate_response(response=%s)", response)
             raise AirflowException("Error status received from Datadog")
 
     def send_metric(
@@ -100,11 +108,17 @@ class DatadogHook(BaseHook, LoggingMixin):
         :param from_seconds_ago: How many seconds ago to start querying for.
         :param to_seconds_ago: Up to how many seconds ago to query for.
         """
+        logger.debug(">>> Entering query_metric(query=%s,from_seconds_ago=%s,to_seconds_ago=%s)", from_seconds_ago, to_seconds_ago)
         now = int(time.time())
+        logger.debug("query_metric(self=%s,query=%s,from_seconds_ago=%s,to_seconds_ago=%s): now → %s", self, from_seconds_ago, to_seconds_ago, now)
+        logger.debug("query_metric(query=%s,from_seconds_ago=%s,to_seconds_ago=%s): now → %s", from_seconds_ago, to_seconds_ago, now)
 
         response = api.Metric.query(start=now - from_seconds_ago, end=now - to_seconds_ago, query=query)
+        logger.debug("query_metric(self=%s,query=%s,from_seconds_ago=%s,to_seconds_ago=%s): response → %s", self, from_seconds_ago, to_seconds_ago, response)
+        logger.debug("query_metric(query=%s,from_seconds_ago=%s,to_seconds_ago=%s): response → %s", from_seconds_ago, to_seconds_ago, response)
 
         self.validate_response(response)
+        logger.debug("<<< Exiting query_metric(query=%s,from_seconds_ago=%s,to_seconds_ago=%s)", from_seconds_ago, to_seconds_ago)
         return response
 
     def post_event(
@@ -160,10 +174,12 @@ class DatadogHook(BaseHook, LoggingMixin):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "api_host": StringField(lazy_gettext("API endpoint"), widget=BS3TextFieldWidget()),
             "api_key": StringField(lazy_gettext("API key"), widget=BS3TextFieldWidget()),
@@ -174,6 +190,7 @@ class DatadogHook(BaseHook, LoggingMixin):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "login", "password", "port", "extra"],
             "relabeling": {"host": "Events host name"},

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,14 +28,18 @@ type Props = {
 };
 
 export const AppWrapper = ({ initialEntries }: Props) => {
+logger.debug(`>>> Entering AppWrapper(initialEntries=${initialEntries})`);
   // Strip the config loader from tests
   const config = routerConfig.map((route) => ({
     ...route,
     loader: undefined,
   }));
 
+logger.debug(`AppWrapper(initialEntries=${initialEntries}): config → ${config}`);
   const router = createMemoryRouter(config, { basename: "/", initialEntries });
+logger.debug(`AppWrapper(initialEntries=${initialEntries}): router → ${router}`);
 
+logger.debug(`<<< Exiting AppWrapper(initialEntries=${initialEntries})`);
   return (
     <BaseWrapper>
       <TimezoneProvider>

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -31,11 +32,14 @@ import { isStatePending, useAutoRefresh } from "src/utils";
 import { HITLResponseForm } from "../HITLTaskInstances/HITLResponseForm";
 
 export const HITLResponse = () => {
+logger.debug('>>> Entering HITLResponse()');
   const { dagId, mapIndex, runId, taskId } = useParams();
 
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`HITLResponse(): refetchInterval → ${refetchInterval}`);
   const [searchParams, setSearchParams] = useSearchParams();
   const tryNumberParam = searchParams.get(SearchParamsKeys.TRY_NUMBER);
+logger.debug(`HITLResponse(): tryNumberParam → ${tryNumberParam}`);
 
   const parsedMapIndex = Number(mapIndex ?? -1);
 
@@ -54,12 +58,14 @@ export const HITLResponse = () => {
   );
 
   const onSelectTryNumber = (newTryNumber: number) => {
+	logger.debug(`>>> Entering onSelectTryNumber(newTryNumber=${newTryNumber})`);
     if (newTryNumber === taskInstance?.try_number) {
       searchParams.delete(SearchParamsKeys.TRY_NUMBER);
     } else {
       searchParams.set(SearchParamsKeys.TRY_NUMBER, newTryNumber.toString());
     }
     setSearchParams(searchParams);
+	logger.debug(`<<< Exiting onSelectTryNumber(newTryNumber=${newTryNumber})`);
   };
 
   const tryNumber = tryNumberParam === null ? taskInstance?.try_number : parseInt(tryNumberParam, 10);
@@ -75,7 +81,9 @@ export const HITLResponse = () => {
     undefined,
   );
 
+logger.debug(`HITLResponse(): tryNumber → ${tryNumber}`);
   if (!taskInstance || !hitlDetail) {
+logger.debug('<<< Exiting HITLResponse()');
     return (
       <Box flexGrow={1}>
         <ProgressBar />

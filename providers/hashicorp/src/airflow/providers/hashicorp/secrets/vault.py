@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import conf
 from airflow.providers.hashicorp._internal_client.vault_client import _VaultClient
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class VaultBackend(BaseSecretsBackend, LoggingMixin):
@@ -177,15 +179,20 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         )
 
     def _parse_path(self, secret_path: str) -> tuple[str | None, str | None]:
+        logger.debug(">>> Entering _parse_path(secret_path=<redacted>)")
+        logger.debug("_parse_path(secret_path=<redacted>): split_secret_path → <redacted>")
+        logger.debug("_parse_path(self=%s,secret_path=<redacted>): split_secret_path → %s", self, split_secret_path)
         if not self.mount_point:
             split_secret_path = secret_path.split("/", 1)
             if len(split_secret_path) < 2:
                 return None, None
             return split_secret_path[0], split_secret_path[1]
+        logger.debug("<<< Exiting _parse_path(secret_path=<redacted>)")
         return "", secret_path
 
     def _get_secret_with_base(self, base_path: str | None, key: str) -> dict | None:
         """Resolve mount and base path, then fetch the secret from Vault."""
+        logger.debug(">>> Entering _get_secret_with_base(base_path=%s,key=%s)", base_path, key)
         mount_point, key_part = self._parse_path(key)
 
         if base_path is None or key_part is None:
@@ -193,9 +200,11 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
 
         if base_path == "":
             secret_path = key_part
+            logger.debug("_get_secret_with_base(self=%s,base_path=%s,key=%s): secret_path → %s", self, base_path, key, secret_path)
         else:
             secret_path = self.build_path(base_path, key_part)
 
+            logger.debug("<<< Exiting _get_secret_with_base(base_path=%s,key=%s)", base_path, key)
         return self.vault_client.get_secret(
             secret_path=(mount_point + "/" if mount_point else "") + secret_path
         )
@@ -242,14 +251,19 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the connection (if any)
         :return: Serialized connection string or None
         """
+        logger.debug(">>> Entering get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         response = self._get_team_or_global_secret(self.connections_path, team_name, conn_id)
+        logger.debug("get_conn_value(self=%s,conn_id=%s,team_name=%s): response → %s", self, conn_id, team_name, response)
+        logger.debug("get_conn_value(conn_id=%s,team_name=%s): response → %s", conn_id, team_name, response)
         if response is None:
             return None
 
         uri = response.get("conn_uri")
+        logger.debug("get_conn_value(self=%s,conn_id=%s,team_name=%s): uri → %s", self, conn_id, team_name, uri)
         if uri:
             return uri
 
+        logger.debug("<<< Exiting get_conn_value(conn_id=%s,team_name=%s)", conn_id, team_name)
         return json.dumps(response)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -260,7 +274,9 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value retrieved from the vault
         """
+        logger.debug(">>> Entering get_variable(key=%s,team_name=%s)", key, team_name)
         response = self._get_team_or_global_secret(self.variables_path, team_name, key)
+        logger.debug("get_variable(self=%s,key=%s,team_name=%s): response → %s", self, key, team_name, response)
 
         if not response:
             return None
@@ -268,6 +284,7 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
             return response["value"]
         except KeyError:
             self.log.warning('Vault secret %s fetched but does not have required key "value"', key)
+            logger.debug("<<< Exiting get_variable(key=%s,team_name=%s)", key, team_name)
             return None
 
     def get_config(self, key: str) -> str | None:
@@ -277,11 +294,14 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value retrieved from the vault
         """
+        logger.debug(">>> Entering get_config(key=%s)", key)
         response = self._get_secret_with_base(self.config_path, key)
+        logger.debug("get_config(self=%s,key=%s): response → %s", self, key, response)
         if not response:
             return None
         try:
             return response["value"]
         except KeyError:
             self.log.warning('Vault config %s fetched but does not have required key "value"', key)
+            logger.debug("<<< Exiting get_config(key=%s)", key)
             return None

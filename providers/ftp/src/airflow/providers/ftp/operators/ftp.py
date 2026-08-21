@@ -29,6 +29,8 @@ from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.ftp.hooks.ftp import FTPHook, FTPSHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class FTPOperation:
@@ -94,18 +96,23 @@ class FTPFileTransmitOperator(BaseOperator):
     @cached_property
     def hook(self) -> FTPHook:
         """Create and return an FTPHook."""
+        logger.debug(">>> Entering hook()")
+        logger.debug("<<< Exiting hook()")
         return FTPHook(ftp_conn_id=self.ftp_conn_id)
 
     def execute(self, context: Any) -> str | list[str] | None:
         file_msg = None
+        logger.debug("execute(self=%s,context=%s): file_msg → %s", self, context, file_msg)
 
         if isinstance(self.local_filepath, str):
             local_filepath_array = [self.local_filepath]
+            logger.debug("execute(self=%s,context=%s): local_filepath_array → %s", self, context, local_filepath_array)
         else:
             local_filepath_array = self.local_filepath
 
         if isinstance(self.remote_filepath, str):
             remote_filepath_array = [self.remote_filepath]
+            logger.debug("execute(self=%s,context=%s): remote_filepath_array → %s", self, context, remote_filepath_array)
         else:
             remote_filepath_array = self.remote_filepath
 
@@ -124,6 +131,7 @@ class FTPFileTransmitOperator(BaseOperator):
         for _local_filepath, _remote_filepath in zip(local_filepath_array, remote_filepath_array):
             if self.operation.lower() == FTPOperation.GET:
                 local_folder = os.path.dirname(_local_filepath)
+                logger.debug("execute(self=%s,context=%s): local_folder → %s", self, context, local_folder)
                 if self.create_intermediate_dirs:
                     Path(local_folder).mkdir(parents=True, exist_ok=True)
                 file_msg = f"from {_remote_filepath} to {_local_filepath}"
@@ -131,12 +139,14 @@ class FTPFileTransmitOperator(BaseOperator):
                 self.hook.retrieve_file(_remote_filepath, _local_filepath)
             else:
                 remote_folder = os.path.dirname(_remote_filepath)
+                logger.debug("execute(self=%s,context=%s): remote_folder → %s", self, context, remote_folder)
                 if self.create_intermediate_dirs:
                     self.hook.create_directory(remote_folder)
                 file_msg = f"from {_local_filepath} to {_remote_filepath}"
                 self.log.info("Starting to transfer file %s", file_msg)
                 self.hook.store_file(_remote_filepath, _local_filepath)
 
+        logger.debug("<<< Exiting execute(context=%s)", context)
         return self.local_filepath
 
     def get_openlineage_facets_on_start(self):
@@ -147,15 +157,19 @@ class FTPFileTransmitOperator(BaseOperator):
                 input: file://hostname/path
                 output file://<conn.host>:<conn.port>/path.
         """
+        logger.debug(">>> Entering get_openlineage_facets_on_start()")
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         scheme = "file"
+        logger.debug("get_openlineage_facets_on_start(self=%s): scheme → %s", self, scheme)
 
         local_host = socket.gethostname()
+        logger.debug("get_openlineage_facets_on_start(self=%s): local_host → %s", self, local_host)
         try:
             local_host = socket.gethostbyname(local_host)
         except Exception as e:
+            logger.debug("get_openlineage_facets_on_start(self=%s): exc_info → %s", self, exc_info)
             self.log.warning(
                 "Failed to resolve local hostname. "
                 "Using the hostname got by socket.gethostbyname() without resolution. %s",
@@ -164,15 +178,20 @@ class FTPFileTransmitOperator(BaseOperator):
             )
 
         conn = self.hook.get_conn()
+        logger.debug("get_openlineage_facets_on_start(self=%s): conn → %s", self, conn)
         remote_host = conn.host
+        logger.debug("get_openlineage_facets_on_start(self=%s): remote_host → %s", self, remote_host)
         remote_port = conn.port
+        logger.debug("get_openlineage_facets_on_start(self=%s): remote_port → %s", self, remote_port)
 
         if isinstance(self.local_filepath, str):
             local_filepath = [self.local_filepath]
+            logger.debug("get_openlineage_facets_on_start(self=%s): local_filepath → %s", self, local_filepath)
         else:
             local_filepath = self.local_filepath
         if isinstance(self.remote_filepath, str):
             remote_filepath = [self.remote_filepath]
+            logger.debug("get_openlineage_facets_on_start(self=%s): remote_filepath → %s", self, remote_filepath)
         else:
             remote_filepath = self.remote_filepath
 
@@ -187,19 +206,26 @@ class FTPFileTransmitOperator(BaseOperator):
 
         if self.operation.lower() == FTPOperation.GET:
             inputs = remote_datasets
+            logger.debug("get_openlineage_facets_on_start(self=%s): inputs → %s", self, inputs)
             outputs = local_datasets
+            logger.debug("get_openlineage_facets_on_start(self=%s): outputs → %s", self, outputs)
         else:
             inputs = local_datasets
             outputs = remote_datasets
 
+            logger.debug("<<< Exiting get_openlineage_facets_on_start()")
         return OperatorLineage(
             inputs=inputs,
             outputs=outputs,
         )
 
     def _get_namespace(self, scheme, host, port, path) -> str:
+        logger.debug(">>> Entering _get_namespace(scheme=%s,host=%s,port=%s,path=%s)", scheme, host, port, path)
         port = port or FTP_PORT
         authority = f"{host}:{port}"
+        logger.debug("_get_namespace(self=%s,scheme=%s,host=%s,port=%s,path=%s): authority → %s", self, scheme, host, port, path, authority)
+        logger.debug("_get_namespace(scheme=%s,host=%s,port=%s,path=%s): authority → %s", scheme, host, port, path, authority)
+        logger.debug("<<< Exiting _get_namespace(scheme=%s,host=%s,port=%s,path=%s)", scheme, host, port, path)
         return f"{scheme}://{authority}"
 
 

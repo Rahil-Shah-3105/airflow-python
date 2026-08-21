@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ export const useRequiredActionTabs = (
   tabs: Array<TabItem>,
   options: UseRequiredActionTabsOptions = {},
 ) => {
+logger.debug(`>>> Entering useRequiredActionTabs(hitlParams=${hitlParams},tabs=${tabs},options=${options})`);
   const { t: translate } = useTranslation("hitl");
   const { autoRedirect = false, refetchInterval } = options;
   const location = useLocation();
@@ -122,4 +124,5 @@ export const useRequiredActionTabs = (
     pendingActionsCount,
     tabs: processedTabs,
   };
+logger.debug(`<<< Exiting useRequiredActionTabs(hitlParams=${hitlParams},tabs=${tabs},options=${options})`);
 };

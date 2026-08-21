@@ -21,6 +21,8 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class VespaFeedTrigger(BaseTrigger):
@@ -41,6 +43,7 @@ class VespaFeedTrigger(BaseTrigger):
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
         """Serialize VespaFeedTrigger arguments and class path."""
+        logger.debug(">>> Entering serialize()")
         return (
             "airflow.providers.vespa.triggers.vespa_feed_trigger.VespaFeedTrigger",
             {
@@ -50,9 +53,17 @@ class VespaFeedTrigger(BaseTrigger):
                 "feed_kwargs": self.feed_kwargs,
             },
         )
+        logger.debug("<<< Exiting serialize()")
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Create the hook and execute the feed operation in the default executor."""
+        logger.debug(">>> Entering run()")
+        logger.debug("run(self=%s): extra → %s", self, extra)
+        logger.debug("run(self=%s): namespace → %s", self, namespace)
+        logger.debug("run(self=%s): schema → %s", self, schema)
+        logger.info("run(self=%s): port → %s", self, port)
+        logger.info("run(self=%s): host → %s", self, host)
+        logger.debug("run(self=%s): hook → %s", self, hook)
         try:
             # Lazy import: avoids pulling in pyvespa (and its transitive deps)
             # at triggerer parse time.
@@ -68,9 +79,14 @@ class VespaFeedTrigger(BaseTrigger):
 
             # pyvespa's feed_async_iterable is synchronous/blocking, so we
             # offload it to a thread to keep the triggerer event loop responsive.
+            logger.debug("<<< Exiting run()")
             loop = asyncio.get_running_loop()
+            logger.debug("run(self=%s): loop → %s", self, loop)
 
             def _feed() -> dict[str, Any]:
+                logger.debug(">>> Entering _feed()")
+                logger.debug("_feed(): operation_type → %s", operation_type)
+                logger.debug("<<< Exiting _feed()")
                 return hook.feed_iterable(
                     self.docs,
                     operation_type=self.operation_type,

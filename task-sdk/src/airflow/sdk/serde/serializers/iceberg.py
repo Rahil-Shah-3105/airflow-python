@@ -27,11 +27,13 @@ stringifiers = serializers
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.debug(">>> Entering serialize(o=%s)", o)
     from pyiceberg.table import Table
 
     if not isinstance(o, Table):
@@ -43,7 +45,9 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
     # global catalog management in airflow and the properties
     # can have sensitive information
     fernet = get_fernet()
+    log.debug("serialize(o=%s): fernet → %s", o, fernet)
     properties = {}
+    log.debug("serialize(o=%s): properties → %s", o, properties)
     for k, v in o.catalog.properties.items():
         properties[k] = fernet.encrypt(v.encode("utf-8")).decode("utf-8")
 
@@ -52,10 +56,12 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
         "catalog_properties": properties,
     }
 
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return data, qualname(o), __version__, True
 
 
 def deserialize(cls: type, version: int, data: dict):
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     from pyiceberg.catalog import load_catalog
     from pyiceberg.table import Table
 
@@ -66,11 +72,17 @@ def deserialize(cls: type, version: int, data: dict):
 
     if cls is Table:
         fernet = get_fernet()
+        log.debug("deserialize(cls=%s,version=%s,data=%s): fernet → %s", cls, version, data, fernet)
+        log.debug("deserialize(version=%s,data=%s): fernet → %s", version, data, fernet)
         properties = {}
+        log.debug("deserialize(cls=%s,version=%s,data=%s): properties → %s", cls, version, data, properties)
         for k, v in data["catalog_properties"].items():
             properties[k] = fernet.decrypt(v.encode("utf-8")).decode("utf-8")
 
         catalog = load_catalog(data["identifier"][0], **properties)
+        log.debug("deserialize(cls=%s,version=%s,data=%s): catalog → %s", cls, version, data, catalog)
+        log.debug("deserialize(version=%s,data=%s): catalog → %s", version, data, catalog)
+        log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
         return catalog.load_table((data["identifier"][1], data["identifier"][2]))
 
     raise TypeError(f"do not know how to deserialize {qualname(cls)}")

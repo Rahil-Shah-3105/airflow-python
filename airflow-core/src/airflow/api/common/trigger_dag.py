@@ -37,13 +37,18 @@ if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
 
     from airflow.timetables.base import DataInterval
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _normalize_conf(conf: dict | str | None) -> dict | None:
+    autoapi_log.debug(">>> Entering _normalize_conf(conf=%s)", conf)
     if isinstance(conf, str):
         conf = json.loads(conf)
+        autoapi_log.debug("_normalize_conf(conf=%s): conf → %s", conf, conf)
     if conf is not None and not isinstance(conf, dict):
         raise ValueError("DagRun conf must be a JSON object or null")
+    autoapi_log.debug("<<< Exiting _normalize_conf(conf=%s)", conf)
     return conf
 
 

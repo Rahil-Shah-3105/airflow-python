@@ -24,6 +24,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 
 import { useTaskServiceGetTasks } from "openapi/queries";
 import type { TaskResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { DataTable } from "src/components/DataTable";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { TruncatedText } from "src/components/TruncatedText";
@@ -73,18 +74,25 @@ const createColumns = ({
 ];
 
 export const Tasks = () => {
+logger.debug('>>> Entering Tasks()');
   const { dagId = "" } = useParams();
   const { MAPPED, NAME_PATTERN, OPERATOR, RETRIES, TRIGGER_RULE } = SearchParamsKeys;
   const [searchParams] = useSearchParams();
   const selectedOperators = searchParams.getAll(OPERATOR);
+logger.debug(`Tasks(): selectedOperators → ${selectedOperators}`);
   const selectedTriggerRules = searchParams.getAll(TRIGGER_RULE);
+logger.debug(`Tasks(): selectedTriggerRules → ${selectedTriggerRules}`);
   const selectedRetries = searchParams.getAll(RETRIES);
+logger.debug(`Tasks(): selectedRetries → ${selectedRetries}`);
   const selectedMapped = searchParams.get(MAPPED) ?? undefined;
+logger.debug(`Tasks(): selectedMapped → ${selectedMapped}`);
   const namePattern = searchParams.get(NAME_PATTERN) ?? undefined;
+logger.debug(`Tasks(): namePattern → ${namePattern}`);
 
   const { t: translate } = useTranslation(["tasks", "common"]);
 
   const columns = createColumns({ dagId, translate });
+logger.debug(`Tasks(): columns → ${columns}`);
 
   const {
     data,
@@ -125,6 +133,7 @@ export const Tasks = () => {
     triggerRuleNames: selectedTriggerRules,
   });
 
+logger.debug('<<< Exiting Tasks()');
   return (
     <Box>
       <ErrorAlert error={tasksError} />

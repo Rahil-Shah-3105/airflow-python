@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 VERSION_INTERMEDIATE_STATUSES = {"creating", "deleting"}
 VERSION_SUCCESS_STATUSES = {"active"}
@@ -30,6 +32,7 @@ VERSION_DELETED_STATUS = "deleted"
 
 def _serialize_resource(resource: Any) -> JsonValue:
     """Serialize an SDK model or response object into XCom-safe primitives."""
+    logger.debug(">>> Entering _serialize_resource(resource=%s)", resource)
     if resource is None or isinstance(resource, str | int | float | bool):
         return resource
     if isinstance(resource, list | tuple):
@@ -41,6 +44,7 @@ def _serialize_resource(resource: Any) -> JsonValue:
     if hasattr(resource, "as_dict"):
         return _serialize_resource(resource.as_dict())
     if hasattr(resource, "model_dump"):
+        logger.debug("<<< Exiting _serialize_resource(resource=%s)", resource)
         return _serialize_resource(resource.model_dump())
     raise TypeError(
         f"Cannot serialize Azure AI Hosted agent resource of type {type(resource).__name__} for XCom."
@@ -49,24 +53,32 @@ def _serialize_resource(resource: Any) -> JsonValue:
 
 def _get_resource_attr(resource: Any, attr: str) -> Any:
     """Get an attribute from an SDK resource or mapping."""
+    logger.debug(">>> Entering _get_resource_attr(resource=%s,attr=%s)", resource, attr)
     if isinstance(resource, dict):
         return resource.get(attr)
+    logger.debug("<<< Exiting _get_resource_attr(resource=%s,attr=%s)", resource, attr)
     return getattr(resource, attr, None)
 
 
 def _get_version_status(version: Any) -> str:
     """Return a normalized Hosted agent version status string."""
+    logger.debug(">>> Entering _get_version_status(version=%s)", version)
     status = _get_resource_attr(version, "status")
+    logger.debug("_get_version_status(version=%s): status → %s", version, status)
     if hasattr(status, "value"):
         status = status.value
     if status is None:
         raise ValueError("Azure AI Hosted agent version did not include a status.")
+    logger.debug("<<< Exiting _get_version_status(version=%s)", version)
     return str(status).lower()
 
 
 def _get_agent_version(version: Any) -> str:
     """Return the version identifier from a Hosted agent version payload."""
+    logger.debug(">>> Entering _get_agent_version(version=%s)", version)
     agent_version = _get_resource_attr(version, "version")
+    logger.debug("_get_agent_version(version=%s): agent_version → %s", version, agent_version)
     if agent_version is None:
         raise ValueError("Azure AI Hosted agent response did not include a version.")
+    logger.debug("<<< Exiting _get_agent_version(version=%s)", version)
     return str(agent_version)

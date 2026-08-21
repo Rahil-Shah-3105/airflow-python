@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     import uuid
 
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
@@ -34,17 +35,21 @@ deserializers = serializers
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
     """Serialize a UUID object to a string representation."""
+    log.debug(">>> Entering serialize(o=%s)", o)
     import uuid
 
     if isinstance(o, uuid.UUID):
         return str(o), qualname(o), __version__, True
+    log.debug("<<< Exiting serialize(o=%s)", o)
     return "", "", 0, False
 
 
 def deserialize(cls: type, version: int, data: str) -> uuid.UUID:
     """Deserialize a string back to a UUID object."""
+    log.debug(">>> Entering deserialize(version=%s,data=%s)", version, data)
     import uuid
 
     if cls is uuid.UUID and isinstance(data, str):
+        log.debug("<<< Exiting deserialize(version=%s,data=%s)", version, data)
         return uuid.UUID(data)
     raise TypeError(f"cannot deserialize {qualname(cls)} from {type(data)}")

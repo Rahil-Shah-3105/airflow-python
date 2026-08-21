@@ -58,15 +58,19 @@ class CallbackDTO(BaseModel):
     @classmethod
     def validate_id(cls, v):
         """Convert UUID to str if needed."""
+        log.debug(">>> Entering validate_id(v=%s)", v)
         if isinstance(v, UUID):
             return str(v)
+        log.debug("<<< Exiting validate_id(v=%s)", v)
         return v
 
     @property
     def key(self) -> CallbackKey:
         """Return callback ID as a CallbackKey instance."""
+        log.debug(">>> Entering key()")
         from airflow.models.callback import CallbackKey  # circular import
 
+        log.debug("<<< Exiting key()")
         return CallbackKey(id=self.id)
 
 
@@ -85,22 +89,30 @@ class ExecuteCallback(BaseDagBundleWorkload):
     @property
     def display_name(self) -> str:
         """Return a human-readable name for logging and process titles."""
+        log.debug(">>> Entering display_name()")
         if path := self.callback.data.get("path", ""):
             # Use just the function/class name for brevity in process titles.
             # The full path and UUID are available in log messages if needed.
             return path.rsplit(".", 1)[-1]
+        log.debug("<<< Exiting display_name()")
         return str(self.callback.id)
 
     @property
     def success_state(self) -> CallbackState:
+        log.debug(">>> Entering success_state()")
+        log.debug("<<< Exiting success_state()")
         return CallbackState.SUCCESS
 
     @property
     def failure_state(self) -> CallbackState:
+        log.debug(">>> Entering failure_state()")
+        log.debug("<<< Exiting failure_state()")
         return CallbackState.FAILED
 
     @property
     def running_state(self) -> CallbackState:
+        log.debug(">>> Entering running_state()")
+        log.debug("<<< Exiting running_state()")
         return CallbackState.RUNNING
 
     @classmethod

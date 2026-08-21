@@ -95,10 +95,13 @@ class MySqlHook(DbApiHook):
         :param conn: connection to set autocommit setting
         :param autocommit: autocommit setting
         """
+        logger.debug(">>> Entering set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
         if hasattr(conn.__class__, "autocommit") and isinstance(conn.__class__.autocommit, property):
             conn.autocommit = autocommit
+            logger.debug("set_autocommit(self=%s,conn=%s,autocommit=%s): conn.autocommit → %s", self, conn, autocommit, conn.autocommit)
         else:
             conn.autocommit(autocommit)  # type: ignore[operator]
+            logger.debug("<<< Exiting set_autocommit(conn=%s,autocommit=%s)", conn, autocommit)
 
     def get_autocommit(self, conn: MySQLConnectionTypes) -> bool:
         """
@@ -110,17 +113,21 @@ class MySqlHook(DbApiHook):
         :param conn: connection to get autocommit setting from.
         :return: connection autocommit setting
         """
+        logger.debug(">>> Entering get_autocommit(conn=%s)", conn)
         if hasattr(conn.__class__, "autocommit") and isinstance(conn.__class__.autocommit, property):
             return conn.autocommit
+        logger.debug("<<< Exiting get_autocommit(conn=%s)", conn)
         return conn.get_autocommit()  # type: ignore[union-attr]
 
     def _get_conn_config_mysql_client(self, conn: Connection) -> dict:
+        logger.debug(">>> Entering _get_conn_config_mysql_client(conn=%s)", conn)
         conn_config = {
             "user": conn.login,
             "passwd": conn.password or "",
             "host": conn.host or "localhost",
             "db": self.schema or conn.schema or "",
         }
+        logger.debug("_get_conn_config_mysql_client(self=%s,conn=%s): conn_config → %s", self, conn, conn_config)
 
         # check for authentication via AWS IAM
         if conn.extra_dejson.get("iam", False):
@@ -137,6 +144,7 @@ class MySqlHook(DbApiHook):
             try:
                 import MySQLdb.cursors
             except ImportError:
+                logger.error("Exception in _get_conn_config_mysql_client(conn=%s)", conn, exc_info=True)
                 raise RuntimeError(
                     "You do not have `mysqlclient` package installed. "
                     "Please install it with `pip install mysqlclient` and make sure you have system "
@@ -144,7 +152,10 @@ class MySqlHook(DbApiHook):
                     "installed in case you see compilation error during installation."
                 )
 
+                logger.debug("_get_conn_config_mysql_client(self=%s,conn=%s): cursor_classes → %s", self, conn, cursor_classes)
             cursor_type = conn.extra_dejson.get("cursor", "").lower()
+            logger.debug("_get_conn_config_mysql_client(self=%s,conn=%s): cursor_type → %s", self, conn, cursor_type)
+            logger.debug("_get_conn_config_mysql_client(conn=%s): cursor_type → %s", conn, cursor_type)
             # Dictionary mapping cursor types to their respective classes
             cursor_classes = {
                 "sscursor": MySQLdb.cursors.SSCursor,
@@ -160,6 +171,8 @@ class MySqlHook(DbApiHook):
             # of extra/dejson we can get string if extra is passed via
             # URL parameters
             dejson_ssl = conn.extra_dejson["ssl"]
+            logger.debug("_get_conn_config_mysql_client(self=%s,conn=%s): dejson_ssl → %s", self, conn, dejson_ssl)
+            logger.debug("_get_conn_config_mysql_client(conn=%s): dejson_ssl → %s", conn, dejson_ssl)
             if isinstance(dejson_ssl, str):
                 dejson_ssl = json.loads(dejson_ssl)
             conn_config["ssl"] = dejson_ssl
@@ -171,9 +184,11 @@ class MySqlHook(DbApiHook):
             conn_config["local_infile"] = 1
         if self.init_command:
             conn_config["init_command"] = self.init_command
+        logger.debug("<<< Exiting _get_conn_config_mysql_client(conn=%s)", conn)
         return conn_config
 
     def _get_conn_config_mysql_connector_python(self, conn: Connection) -> dict:
+        logger.debug(">>> Entering _get_conn_config_mysql_connector_python(conn=%s)", conn)
         conn_config = {
             "user": conn.login,
             "password": conn.password or "",
@@ -181,6 +196,7 @@ class MySqlHook(DbApiHook):
             "database": self.schema or conn.schema or "",
             "port": int(conn.port) if conn.port else 3306,
         }
+        logger.debug("_get_conn_config_mysql_connector_python(self=%s,conn=%s): conn_config → %s", self, conn, conn_config)
 
         if self.local_infile:
             conn_config["allow_local_infile"] = True
@@ -191,6 +207,7 @@ class MySqlHook(DbApiHook):
             if key.startswith("ssl_"):
                 conn_config[key] = value
 
+        logger.debug("<<< Exiting _get_conn_config_mysql_connector_python(conn=%s)", conn)
         return conn_config
 
     def get_conn(self) -> MySQLConnectionTypes:
@@ -206,14 +223,19 @@ class MySqlHook(DbApiHook):
 
         :return: a mysql connection object
         """
+        logger.debug(">>> Entering get_conn()")
         conn = self.connection or self.get_connection(self.get_conn_id())
+        logger.debug("get_conn(self=%s): conn → %s", self, conn)
+        logger.debug("get_conn(): conn → %s", conn)
 
         client_name = conn.extra_dejson.get("client", "mysqlclient")
+        logger.debug("get_conn(): client_name → %s", client_name)
 
         if client_name == "mysqlclient":
             try:
                 import MySQLdb
             except ImportError:
+                logger.error("Exception in get_conn()", exc_info=True)
                 raise RuntimeError(
                     "You do not have `mysqlclient` package installed. "
                     "Please install it with `pip install mysqlclient` and make sure you have system "
@@ -222,6 +244,8 @@ class MySqlHook(DbApiHook):
                 )
 
             conn_config = self._get_conn_config_mysql_client(conn)
+            logger.debug("get_conn(self=%s): conn_config → %s", self, conn_config)
+            logger.debug("get_conn(): conn_config → %s", conn_config)
             return MySQLdb.connect(**conn_config)
 
         if client_name == "mysql-connector-python":
@@ -235,26 +259,38 @@ class MySqlHook(DbApiHook):
                 )
 
             conn_config = self._get_conn_config_mysql_connector_python(conn)
+            logger.debug("<<< Exiting get_conn()")
             return mysql.connector.connect(**conn_config)
 
         raise ValueError("Unknown MySQL client name provided!")
 
     def bulk_load(self, table: str, tmp_file: str) -> None:
         """Load a tab-delimited file into a database table."""
+        logger.debug(">>> Entering bulk_load(table=%s,tmp_file=%s)", table, tmp_file)
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): cur → %s", self, table, tmp_file, cur)
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): sql_parameters → %s", self, table, tmp_file, sql_parameters)
+        logger.debug("bulk_load(table=%s,tmp_file=%s): conn → %s", table, tmp_file, conn)
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): conn → %s", self, table, tmp_file, conn)
         import re
 
         conn = self.get_conn()
         cur = conn.cursor()
 
         if not re.fullmatch(r"^[a-zA-Z0-9_.]+$", table):
+            logger.debug("bulk_load(table=%s,tmp_file=%s): parameters → %s", table, tmp_file, parameters)
+            logger.debug("bulk_load(table=%s,tmp_file=%s): sql_statement → %s", table, tmp_file, sql_statement)
+            logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): sql_statement → %s", self, table, tmp_file, sql_statement)
             raise ValueError(f"Invalid table name: {table}")
 
         sql_statement = f"LOAD DATA LOCAL INFILE %s INTO TABLE `{table}`"
         parameters = (tmp_file,)
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): parameters → %s", self, table, tmp_file, parameters)
         cur.execute(
             sql_statement,
             parameters,
         )
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): sql → %s", self, table, tmp_file, sql)
+        logger.debug("bulk_load(self=%s,table=%s,tmp_file=%s): context → %s", self, table, tmp_file, context)
         conn.commit()
         send_sql_hook_lineage(
             context=self,
@@ -263,9 +299,16 @@ class MySqlHook(DbApiHook):
             cur=cur,
         )
         conn.close()
+        logger.debug("<<< Exiting bulk_load(table=%s,tmp_file=%s)", table, tmp_file)
 
     def bulk_dump(self, table: str, tmp_file: str) -> None:
         """Dump a database table into a tab-delimited file."""
+        logger.debug(">>> Entering bulk_dump(table=%s,tmp_file=%s)", table, tmp_file)
+        logger.debug("bulk_dump(table=%s,tmp_file=%s): cur → %s", table, tmp_file, cur)
+        logger.debug("bulk_dump(table=%s,tmp_file=%s): conn → %s", table, tmp_file, conn)
+        logger.debug("bulk_dump(self=%s,table=%s,tmp_file=%s): conn → %s", self, table, tmp_file, conn)
+        logger.debug("bulk_dump(self=%s,table=%s,tmp_file=%s): cur → %s", self, table, tmp_file, cur)
+        logger.debug("bulk_dump(table=%s,tmp_file=%s): parameters → %s", table, tmp_file, parameters)
         import re
 
         conn = self.get_conn()
@@ -274,7 +317,10 @@ class MySqlHook(DbApiHook):
         if not re.fullmatch(r"^[a-zA-Z0-9_.]+$", table):
             raise ValueError(f"Invalid table name: {table}")
 
+            logger.debug("bulk_dump(self=%s,table=%s,tmp_file=%s): parameters → %s", self, table, tmp_file, parameters)
         sql_statement = f"SELECT * INTO OUTFILE %s FROM `{table}`"
+        logger.debug("bulk_dump(self=%s,table=%s,tmp_file=%s): sql_statement → %s", self, table, tmp_file, sql_statement)
+        logger.debug("bulk_dump(table=%s,tmp_file=%s): sql_statement → %s", table, tmp_file, sql_statement)
         parameters = (tmp_file,)
         cur.execute(
             sql_statement,
@@ -283,6 +329,7 @@ class MySqlHook(DbApiHook):
         conn.commit()
         send_sql_hook_lineage(context=self, sql=sql_statement, sql_parameters=parameters, cur=cur)
         conn.close()
+        logger.debug("<<< Exiting bulk_dump(table=%s,tmp_file=%s)", table, tmp_file)
 
     @staticmethod
     def _serialize_cell(cell: object, conn: Connection | None = None) -> Any:
@@ -296,6 +343,8 @@ class MySqlHook(DbApiHook):
         :param conn: The database connection
         :return: The same cell
         """
+        logger.debug(">>> Entering _serialize_cell(cell=%s,conn=%s)", cell, conn)
+        logger.debug("<<< Exiting _serialize_cell(cell=%s,conn=%s)", cell, conn)
         return cell
 
     def get_iam_token(self, conn: Connection) -> tuple[str, int]:
@@ -305,6 +354,14 @@ class MySqlHook(DbApiHook):
         Uses AWSHook to retrieve a temporary password to connect to MySQL
         Port is required. If none is provided, default 3306 is used
         """
+        logger.debug(">>> Entering get_iam_token(conn=%s)", conn)
+        logger.debug("get_iam_token(conn=%s): aws_hook → %s", conn, aws_hook)
+        logger.debug("get_iam_token(conn=%s): aws_conn_id → %s", conn, aws_conn_id)
+        logger.debug("get_iam_token(self=%s,conn=%s): aws_conn_id → %s", self, conn, aws_conn_id)
+        logger.debug("get_iam_token(self=%s,conn=%s): aws_hook → %s", self, conn, aws_hook)
+        logger.debug("get_iam_token(conn=%s): token → <redacted>", conn)
+        logger.info("get_iam_token(self=%s,conn=%s): port → %s", self, conn, port)
+        logger.debug("get_iam_token(conn=%s): client → %s", conn, client)
         from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
         aws_conn_id = conn.extra_dejson.get("aws_conn_id", "aws_default")
@@ -314,7 +371,10 @@ class MySqlHook(DbApiHook):
         else:
             port = conn.port
         client = aws_hook.get_conn()
+        logger.debug("get_iam_token(self=%s,conn=%s): client → %s", self, conn, client)
+        logger.warning("get_iam_token(self=%s,conn=%s): token → %s", self, conn, token)
         token = client.generate_db_auth_token(conn.host, port, conn.login)
+        logger.debug("<<< Exiting get_iam_token(conn=%s)", conn)
         return token, port
 
     def bulk_load_custom(
@@ -358,8 +418,13 @@ class MySqlHook(DbApiHook):
 
     def get_openlineage_database_info(self, connection):
         """Return MySQL specific information for OpenLineage."""
+        logger.debug(">>> Entering get_openlineage_database_info(connection=%s)", connection)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): authority → %s", self, connection, authority)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): scheme → %s", self, connection, scheme)
+        logger.debug("get_openlineage_database_info(self=%s,connection=%s): normalize_name_method → %s", self, connection, normalize_name_method)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
+        logger.debug("<<< Exiting get_openlineage_database_info(connection=%s)", connection)
         return DatabaseInfo(
             scheme=self.get_openlineage_database_dialect(connection),
             authority=DbApiHook.get_openlineage_authority_part(connection, default_port=3306),
@@ -375,19 +440,32 @@ class MySqlHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, _):
         """Return database dialect."""
+        logger.debug(">>> Entering get_openlineage_database_dialect(_=%s)", _)
+        logger.debug("<<< Exiting get_openlineage_database_dialect(_=%s)", _)
         return "mysql"
 
     def get_openlineage_default_schema(self):
         """MySQL has no concept of schema."""
+        logger.debug(">>> Entering get_openlineage_default_schema()")
+        logger.debug("<<< Exiting get_openlineage_default_schema()")
         return None
 
     def get_uri(self) -> str:
         """Get URI for MySQL connection."""
+        logger.debug(">>> Entering get_uri()")
+        logger.debug("get_uri(): auth_part → %s", auth_part)
+        logger.debug("get_uri(): uri_prefix → %s", uri_prefix)
+        logger.debug("get_uri(self=%s): uri_prefix → %s", self, uri_prefix)
         conn = self.connection or self.get_connection(self.get_conn_id())
+        logger.debug("get_uri(self=%s): conn → %s", self, conn)
+        logger.debug("get_uri(): conn → %s", conn)
         conn_schema = self.schema or conn.schema or ""
+        logger.debug("get_uri(): conn_schema → %s", conn_schema)
+        logger.debug("get_uri(self=%s): conn_schema → %s", self, conn_schema)
         client_name = conn.extra_dejson.get("client", "mysqlclient")
 
         # Determine URI prefix based on client
+        logger.debug("get_uri(): client_name → %s", client_name)
         if client_name == "mysql-connector-python":
             uri_prefix = "mysql+mysqlconnector://"
         elif client_name == "pymysql":
@@ -396,6 +474,7 @@ class MySqlHook(DbApiHook):
             uri_prefix = "mysql://"
 
         auth_part = ""
+        logger.debug("get_uri(self=%s): auth_part → %s", self, auth_part)
         if conn.login:
             auth_part = quote_plus(conn.login)
             if conn.password:
@@ -403,20 +482,31 @@ class MySqlHook(DbApiHook):
             auth_part = f"{auth_part}@"
 
         host_part = conn.host or "localhost"
+        logger.debug("get_uri(self=%s): host_part → %s", self, host_part)
+        logger.debug("get_uri(): host_part → %s", host_part)
         if conn.port:
             host_part = f"{host_part}:{conn.port}"
 
+            logger.debug("get_uri(): uri → %s", uri)
+            logger.debug("get_uri(self=%s): uri → %s", self, uri)
         schema_part = f"/{quote_plus(conn_schema)}" if conn_schema else ""
+        logger.debug("get_uri(self=%s): schema_part → %s", self, schema_part)
+        logger.debug("get_uri(): schema_part → %s", schema_part)
 
         uri = f"{uri_prefix}{auth_part}{host_part}{schema_part}"
 
         # Add extra connection parameters
         extra = conn.extra_dejson.copy()
+        logger.debug("get_uri(self=%s): extra → %s", self, extra)
+        logger.debug("get_uri(): extra → %s", extra)
         if "client" in extra:
             extra.pop("client")
 
         query_params = {k: str(v) for k, v in extra.items() if v}
+        logger.debug("get_uri(self=%s): query_params → %s", self, query_params)
+        logger.debug("get_uri(): query_params → %s", query_params)
         if query_params:
             uri = f"{uri}?{urlencode(query_params)}"
 
+        logger.debug("<<< Exiting get_uri()")
         return uri

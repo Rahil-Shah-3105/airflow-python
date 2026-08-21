@@ -26,6 +26,8 @@ from airflow.providers.keycloak.auth_manager.services.token import (
     create_client_credentials_token,
     create_token_for,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class TokenResponse(BaseModel):
@@ -47,6 +49,8 @@ class TokenPasswordBody(StrictBaseModel):
             self.username, self.password, expiration_time_in_seconds=expiration_time_in_seconds
         )
 
+        log.debug(">>> Entering create_token(expiration_time_in_seconds=%s)", expiration_time_in_seconds)
+        log.debug("<<< Exiting create_token(expiration_time_in_seconds=%s)", expiration_time_in_seconds)
 
 class TokenClientCredentialsBody(StrictBaseModel):
     """Client credentials grant token serializer for post bodies."""
@@ -75,6 +79,8 @@ class TokenBody(RootModel[TokenUnion]):
     @classmethod
     def default_grant_type(cls, data):
         """Add default grant_type for discrimination."""
+        log.debug(">>> Entering default_grant_type(data=%s)", data)
         if "grant_type" not in data:
             data["grant_type"] = "password"
+        log.debug("<<< Exiting default_grant_type(data=%s)", data)
         return data

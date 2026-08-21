@@ -20,6 +20,7 @@ import { useParams } from "react-router-dom";
 
 import { useGridServiceGetDagStructure } from "openapi/queries";
 import type { DagRunState, DagRunType } from "openapi/requests/types.gen";
+const logger = console;
 import { useAutoRefresh } from "src/utils";
 
 export const useGridStructure = ({
@@ -43,8 +44,10 @@ export const useGridStructure = ({
   runType?: DagRunType | undefined;
   triggeringUser?: string | undefined;
 }) => {
+logger.debug(`>>> Entering useGridStructure(dagRunState=${dagRunState},depth=${depth},hasActiveRun=${hasActiveRun},includeDownstream=${includeDownstream},includeUpstream=${includeUpstream},limit=${limit},root=${root},runType=${runType},triggeringUser=${triggeringUser})`);
   const { dagId = "" } = useParams();
   const refetchInterval = useAutoRefresh({ dagId });
+logger.debug(`useGridStructure(dagRunState=${dagRunState},depth=${depth},hasActiveRun=${hasActiveRun},includeDownstream=${includeDownstream},includeUpstream=${includeUpstream},limit=${limit},root=${root},runType=${runType},triggeringUser=${triggeringUser}): refetchInterval → ${refetchInterval}`);
 
   // This is necessary for keepPreviousData
   const { data: dagStructure, ...rest } = useGridServiceGetDagStructure(
@@ -66,5 +69,6 @@ export const useGridStructure = ({
     },
   );
 
+logger.debug(`<<< Exiting useGridStructure(dagRunState=${dagRunState},depth=${depth},hasActiveRun=${hasActiveRun},includeDownstream=${includeDownstream},includeUpstream=${includeUpstream},limit=${limit},root=${root},runType=${runType},triggeringUser=${triggeringUser})`);
   return { data: dagStructure, ...rest };
 };

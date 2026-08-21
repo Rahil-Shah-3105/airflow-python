@@ -27,6 +27,7 @@ import { FiAlertTriangle, FiCheck, FiClock } from "react-icons/fi";
 import { useDeadlinesServiceGetDagDeadlineAlerts, useDeadlinesServiceGetDeadlines } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
 import Time from "src/components/Time";
+const logger = console;
 import { Tooltip } from "src/components/ui/Tooltip";
 import { renderDuration } from "src/utils/datetimeUtils";
 
@@ -42,6 +43,7 @@ type DeadlineStatusProps = {
 };
 
 export const DeadlineStatus = ({ dagId, dagRunId, endDate }: DeadlineStatusProps) => {
+logger.debug(`>>> Entering DeadlineStatus(dagId=${dagId},dagRunId=${dagRunId},endDate=${endDate})`);
   const { t: translate } = useTranslation("dag");
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -59,6 +61,7 @@ export const DeadlineStatus = ({ dagId, dagRunId, endDate }: DeadlineStatusProps
   });
 
   const alertMap = new Map<string, DeadlineAlertResponse>();
+logger.debug(`DeadlineStatus(dagId=${dagId},dagRunId=${dagRunId},endDate=${endDate}): alertMap → ${alertMap}`);
 
   for (const deadlineAlert of alertData?.deadline_alerts ?? []) {
     alertMap.set(deadlineAlert.id, deadlineAlert);
@@ -71,6 +74,7 @@ export const DeadlineStatus = ({ dagId, dagRunId, endDate }: DeadlineStatusProps
   // Active instances for this run; hasAlerts = DAG has deadline alerts configured.
   const deadlines = deadlineData?.deadlines ?? [];
   const hasAlerts = (alertData?.total_entries ?? 0) > 0;
+logger.debug(`DeadlineStatus(dagId=${dagId},dagRunId=${dagRunId},endDate=${endDate}): hasAlerts → ${hasAlerts}`);
 
   // No deadline alerts configured on the DAG at all
   if (deadlines.length === 0 && !hasAlerts) {
@@ -172,6 +176,7 @@ export const DeadlineStatus = ({ dagId, dagRunId, endDate }: DeadlineStatusProps
     }
   }
 
+logger.debug(`<<< Exiting DeadlineStatus(dagId=${dagId},dagRunId=${dagRunId},endDate=${endDate})`);
   return (
     <VStack alignItems="flex-start" gap={0.5}>
       <HStack gap={1}>

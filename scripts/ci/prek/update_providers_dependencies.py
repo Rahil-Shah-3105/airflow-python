@@ -40,6 +40,8 @@ from common_prek_utils import (
     console,
     get_imports_from_file,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PROVIDERS_IMPORT_PREFIX = "airflow.providers."
 
@@ -66,18 +68,24 @@ ALL_PROVIDER_FILES: list[Path] = []
 
 
 def load_pyproject_toml(pyproject_toml_file_path: Path) -> dict[str, Any]:
+    logger.debug(">>> Entering load_pyproject_toml(pyproject_toml_file_path=%s)", pyproject_toml_file_path)
     try:
         import tomllib
     except ImportError:
+        logger.error("Exception in load_pyproject_toml(pyproject_toml_file_path=%s)", pyproject_toml_file_path, exc_info=True)
         import tomli as tomllib  # type: ignore[no-redef]
+    logger.debug("<<< Exiting load_pyproject_toml(pyproject_toml_file_path=%s)", pyproject_toml_file_path)
     return tomllib.loads(pyproject_toml_file_path.read_text())
 
 
 def find_all_providers_and_provider_files():
+    logger.debug(">>> Entering find_all_providers_and_provider_files()")
     for root, dirs, filenames in os.walk(AIRFLOW_PROVIDERS_ROOT_PATH):
         for filename in filenames:
+            logger.debug("find_all_providers_and_provider_files(): provider_name → %s", provider_name)
             if filename == "provider.yaml":
                 provider_yaml_file = Path(root, filename)
+                logger.debug("find_all_providers_and_provider_files(): provider_yaml_file → %s", provider_yaml_file)
                 provider_name = str(
                     provider_yaml_file.parent.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)
                 ).replace(os.sep, ".")
@@ -96,37 +104,49 @@ def find_all_providers_and_provider_files():
                         f" in {provider_yaml_file.parent}"
                     )
                 provider_info = yaml.safe_load(provider_yaml_file.read_text())
+                logger.debug("find_all_providers_and_provider_files(): provider_info → %s", provider_info)
                 if provider_info["state"] == "suspended":
                     suspended_paths.append(
                         provider_yaml_file.parent.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH).as_posix()
                     )
                 ALL_PROVIDERS[provider_name] = provider_info
             path = Path(root, filename)
+            logger.debug("find_all_providers_and_provider_files(): path → %s", path)
             if path.is_file() and path.name.endswith(".py"):
                 ALL_PROVIDER_FILES.append(Path(root, filename))
+                logger.debug("<<< Exiting find_all_providers_and_provider_files()")
 
 
 def get_provider_id_from_relative_import_or_file(relative_path_or_file: str) -> str | None:
+    logger.debug(">>> Entering get_provider_id_from_relative_import_or_file(relative_path_or_file=%s)", relative_path_or_file)
     provider_candidate = relative_path_or_file.replace(os.sep, ".").split(".")
+    logger.debug("get_provider_id_from_relative_import_or_file(relative_path_or_file=%s): provider_candidate → %s", relative_path_or_file, provider_candidate)
     while provider_candidate:
         candidate_provider_id = ".".join(provider_candidate)
+        logger.debug("get_provider_id_from_relative_import_or_file(relative_path_or_file=%s): candidate_provider_id → %s", relative_path_or_file, candidate_provider_id)
         if candidate_provider_id in ALL_PROVIDERS:
             return candidate_provider_id
         provider_candidate = provider_candidate[:-1]
+    logger.debug("<<< Exiting get_provider_id_from_relative_import_or_file(relative_path_or_file=%s)", relative_path_or_file)
     return None
 
 
 def get_provider_id_from_import(import_name: str, file_path: Path) -> str | None:
+    logger.debug(">>> Entering get_provider_id_from_import(import_name=%s,file_path=%s)", import_name, file_path)
     if not import_name.startswith(AIRFLOW_PROVIDERS_IMPORT_PREFIX):
         # skip silently - it's OK to get non-provider imports
         return None
     relative_provider_import = import_name[len(AIRFLOW_PROVIDERS_IMPORT_PREFIX) :]
+    logger.debug("get_provider_id_from_import(import_name=%s,file_path=%s): relative_provider_import → %s", import_name, file_path, relative_provider_import)
     provider_id = get_provider_id_from_relative_import_or_file(relative_provider_import)
+    logger.debug("get_provider_id_from_import(import_name=%s,file_path=%s): provider_id → %s", import_name, file_path, provider_id)
     if provider_id is None:
         relative_path_from_import = relative_provider_import.replace(".", os.sep)
+        logger.debug("get_provider_id_from_import(import_name=%s,file_path=%s): relative_path_from_import → %s", import_name, file_path, relative_path_from_import)
         if relative_path_from_import.startswith(tuple(suspended_paths)):
             return None
         warnings.append(f"We could not determine provider id from import {import_name} in {file_path}")
+    logger.debug("<<< Exiting get_provider_id_from_import(import_name=%s,file_path=%s)", import_name, file_path)
     return provider_id
 
 
@@ -134,6 +154,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
     """
     Get the provider id from the path of the file it belongs to.
     """
+    logger.debug(">>> Entering get_provider_id_from_path(file_path=%s)", file_path)
     for parent in file_path.parents:
         # This works fine for both new and old providers structure - because we moved provider.yaml to
         # the top-level of the provider and this code finding "providers"  will find the "providers" package
@@ -144,12 +165,17 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
             return None
+    logger.debug("<<< Exiting get_provider_id_from_path(file_path=%s)", file_path)
     return None
 
 
 def check_if_different_provider_used(file_path: Path) -> None:
+    logger.debug(">>> Entering check_if_different_provider_used(file_path=%s)", file_path)
     file_provider = get_provider_id_from_path(file_path)
+    logger.debug("check_if_different_provider_used(file_path=%s): file_provider → %s", file_path, file_provider)
     if not file_provider:
+        logger.debug("<<< Exiting check_if_different_provider_used(file_path=%s)", file_path)
+        logger.debug("check_if_different_provider_used(file_path=%s): imports → %s", file_path, imports)
         return
     imports = get_imports_from_file(file_path, only_top_level=False)
     for import_name in imports:

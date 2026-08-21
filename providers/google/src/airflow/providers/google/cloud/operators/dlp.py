@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudDLPCancelDLPJobOperator(GoogleCloudBaseOperator):
@@ -578,6 +579,22 @@ class CloudDLPCreateJobTriggerOperator(GoogleCloudBaseOperator):
                 trigger_name=trigger_name,
             )
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): hook → %s", self, context, hook)
+        log.debug("execute(self=%s,context=%s): gcp_conn_id → %s", self, context, gcp_conn_id)
+        log.debug("execute(self=%s,context=%s): impersonation_chain → %s", self, context, impersonation_chain)
+        log.debug("execute(self=%s,context=%s): info → %s", self, context, info)
+        log.debug("execute(self=%s,context=%s): organization_id → %s", self, context, organization_id)
+        log.debug("execute(self=%s,context=%s): project_id → %s", self, context, project_id)
+        log.info("execute(self=%s,context=%s): config → %s", self, context, config)
+        log.debug("execute(context=%s): config → %s", context, config)
+        log.debug("execute(self=%s,context=%s): stored_info_type_id → %s", self, context, stored_info_type_id)
+        log.debug("execute(self=%s,context=%s): retry → %s", self, context, retry)
+        log.info("execute(self=%s,context=%s): timeout → %s", self, context, timeout)
+        log.debug("execute(self=%s,context=%s): metadata → %s", self, context, metadata)
+        log.debug("execute(context=%s): metadata → %s", context, metadata)
+        log.error("Exception in execute(context=%s): %s", context, str(e), exc_info=True)
+        log.debug("<<< Exiting execute(context=%s)", context)
         return result
 
 

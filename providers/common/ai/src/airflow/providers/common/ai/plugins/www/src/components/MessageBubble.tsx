@@ -22,14 +22,18 @@ import type { FC } from "react";
 
 import { Markdown } from "src/components/Markdown";
 import type { ConversationEntry } from "src/types/feedback";
+const logger = console;
 
 interface MessageBubbleProps {
   entry: ConversationEntry;
 }
 
 export const MessageBubble: FC<MessageBubbleProps> = ({ entry }) => {
+logger.debug(`>>> Entering MessageBubble(entry=${entry})`);
   const isHuman = entry.role === "human";
   const label = isHuman ? "You" : "AI Assistant";
+logger.debug(`MessageBubble(entry=${entry}): isHuman → ${isHuman}`);
+logger.debug(`MessageBubble(entry=${entry}): label → ${label}`);
 
   return (
     <Box
@@ -68,4 +72,5 @@ export const MessageBubble: FC<MessageBubbleProps> = ({ entry }) => {
       </VStack>
     </Box>
   );
+logger.debug(`<<< Exiting MessageBubble(entry=${entry})`);
 };

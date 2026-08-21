@@ -19,6 +19,7 @@
 import "@testing-library/jest-dom";
 import { render, screen } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
+const logger = console;
 import { FiHome } from "react-icons/fi";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -28,12 +29,14 @@ import { BaseWrapper } from "src/utils/Wrapper";
 import { NavButton } from "./NavButton";
 
 const wrapperAt = (path: string) => {
+logger.debug(`>>> Entering wrapperAt(path=${path})`);
   const wrapper = ({ children }: PropsWithChildren) => (
     <BaseWrapper>
       <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>
     </BaseWrapper>
   );
 
+logger.debug(`<<< Exiting wrapperAt(path=${path})`);
   return wrapper;
 };
 

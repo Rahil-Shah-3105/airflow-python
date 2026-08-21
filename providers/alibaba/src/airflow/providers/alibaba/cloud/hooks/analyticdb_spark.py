@@ -35,6 +35,8 @@ from alibabacloud_tea_openapi.models import Config
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AppState(Enum):
@@ -133,8 +135,10 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param app_id: identifier of the spark application
         """
+        logger.debug(">>> Entering get_spark_state(app_id=%s)", app_id)
         self.log.debug("Fetching state for spark application %s", app_id)
         try:
+            logger.debug("<<< Exiting get_spark_state(app_id=%s)", app_id)
             return (
                 self.get_adb_spark_client()
                 .get_spark_app_state(GetSparkAppStateRequest(app_id=app_id))
@@ -150,8 +154,10 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param app_id: identifier of the spark application
         """
+        logger.debug(">>> Entering get_spark_web_ui_address(app_id=%s)", app_id)
         self.log.debug("Fetching web ui address for spark application %s", app_id)
         try:
+            logger.debug("<<< Exiting get_spark_web_ui_address(app_id=%s)", app_id)
             return (
                 self.get_adb_spark_client()
                 .get_spark_app_web_ui_address(GetSparkAppWebUiAddressRequest(app_id=app_id))
@@ -169,8 +175,10 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param app_id: identifier of the spark application
         """
+        logger.debug(">>> Entering get_spark_log(app_id=%s)", app_id)
         self.log.debug("Fetching log for spark application %s", app_id)
         try:
+            logger.debug("<<< Exiting get_spark_log(app_id=%s)", app_id)
             return (
                 self.get_adb_spark_client()
                 .get_spark_app_log(GetSparkAppLogRequest(app_id=app_id))
@@ -186,11 +194,13 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param app_id: identifier of the spark application
         """
+        logger.debug(">>> Entering kill_spark_app(app_id=%s)", app_id)
         self.log.info("Killing spark application %s", app_id)
         try:
             self.get_adb_spark_client().kill_spark_app(KillSparkAppRequest(app_id=app_id))
         except Exception as e:
             self.log.error(e)
+            logger.debug("<<< Exiting kill_spark_app(app_id=%s)", app_id)
             raise AirflowException(f"Errors when killing spark application: {app_id}") from e
 
     @staticmethod
@@ -303,12 +313,14 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param vals: list to validate
         """
+        logger.debug(">>> Entering _validate_list_of_stringables(vals=%s)", vals)
         if (
             vals is None
             or not isinstance(vals, (tuple, list))
             or not all(isinstance(val, (str, int, float)) for val in vals)
         ):
             raise ValueError("List of strings expected")
+        logger.debug("<<< Exiting _validate_list_of_stringables(vals=%s)", vals)
         return True
 
     @staticmethod
@@ -318,30 +330,44 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
         :param conf: configuration variable
         """
+        logger.debug(">>> Entering _validate_extra_conf(conf=%s)", conf)
         if conf:
             if not isinstance(conf, dict):
                 raise ValueError("'conf' argument must be a dict")
             if not all(isinstance(v, (str, int)) and v != "" for v in conf.values()):
                 raise ValueError("'conf' values must be either strings or ints")
+        logger.debug("<<< Exiting _validate_extra_conf(conf=%s)", conf)
         return True
 
     def get_adb_spark_client(self) -> Client:
         """Get valid AnalyticDB MySQL Spark client."""
+        logger.debug(">>> Entering get_adb_spark_client()")
         extra_config = self.adb_spark_conn.extra_dejson
+        logger.debug("get_adb_spark_client(self=%s): extra_config → %s", self, extra_config)
         auth_type = extra_config.get("auth_type", None)
+        logger.debug("get_adb_spark_client(self=%s): auth_type → %s", self, auth_type)
+        logger.debug("get_adb_spark_client(): auth_type → %s", auth_type)
         if not auth_type:
             raise ValueError("No auth_type specified in extra_config.")
 
         if auth_type != "AK":
+            logger.debug("get_adb_spark_client(): adb_spark_access_secret → <redacted>")
+            logger.debug("get_adb_spark_client(): adb_spark_access_key_id → <redacted>")
+            logger.debug("get_adb_spark_client(self=%s): adb_spark_access_key_id → %s", self, adb_spark_access_key_id)
+            logger.debug("get_adb_spark_client(self=%s): adb_spark_access_secret → %s", self, adb_spark_access_secret)
             raise ValueError(f"Unsupported auth_type: {auth_type}")
         adb_spark_access_key_id = extra_config.get("access_key_id", None)
         adb_spark_access_secret = extra_config.get("access_key_secret", None)
         if not adb_spark_access_key_id:
             raise ValueError(f"No access_key_id is specified for connection: {self.adb_spark_conn_id}")
 
+            logger.info("get_adb_spark_client(self=%s): endpoint → %s", self, endpoint)
+            logger.debug("get_adb_spark_client(self=%s): access_key_secret → %s", self, access_key_secret)
+            logger.debug("get_adb_spark_client(self=%s): access_key_id → %s", self, access_key_id)
         if not adb_spark_access_secret:
             raise ValueError(f"No access_key_secret is specified for connection: {self.adb_spark_conn_id}")
 
+            logger.debug("<<< Exiting get_adb_spark_client()")
         return Client(
             Config(
                 access_key_id=adb_spark_access_key_id,
@@ -352,8 +378,12 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
 
     def get_default_region(self) -> str:
         """Get default region from connection."""
+        logger.debug(">>> Entering get_default_region()")
         extra_config = self.adb_spark_conn.extra_dejson
+        logger.debug("get_default_region(self=%s): extra_config → %s", self, extra_config)
         auth_type = extra_config.get("auth_type", None)
+        logger.debug("get_default_region(self=%s): auth_type → %s", self, auth_type)
+        logger.debug("get_default_region(): auth_type → %s", auth_type)
         if not auth_type:
             raise ValueError("No auth_type specified in extra_config. ")
 
@@ -361,6 +391,9 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             raise ValueError(f"Unsupported auth_type: {auth_type}")
 
         default_region = extra_config.get("region", None)
+        logger.debug("get_default_region(self=%s): default_region → %s", self, default_region)
+        logger.debug("get_default_region(): default_region → %s", default_region)
         if not default_region:
             raise ValueError(f"No region is specified for connection: {self.adb_spark_conn}")
+        logger.debug("<<< Exiting get_default_region()")
         return default_region

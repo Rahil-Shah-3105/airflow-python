@@ -93,12 +93,16 @@ class Module:
 
 def get_category(integration_name: str) -> str:
     """Slugify an integration name into a category ID."""
+    log.debug(">>> Entering get_category(integration_name=%s)", integration_name)
     cat_id = integration_name.lower().replace(" ", "-").replace("(", "").replace(")", "")
+    log.debug("get_category(integration_name=%s): cat_id → %s", integration_name, cat_id)
+    log.debug("<<< Exiting get_category(integration_name=%s)", integration_name)
     return re.sub(r"[^a-z0-9-]", "", cat_id)
 
 
 def format_annotation(annotation: type, _depth: int = 0) -> str | None:
     """Convert a type annotation to a human-readable string."""
+    log.debug(">>> Entering format_annotation(annotation=%s,_depth=%s)", annotation, _depth)
     if _depth > 5:
         return str(annotation)
 
@@ -109,18 +113,23 @@ def format_annotation(annotation: type, _depth: int = 0) -> str | None:
         return "None"
 
     origin = getattr(annotation, "__origin__", None)
+    log.debug("format_annotation(annotation=%s,_depth=%s): origin → %s", annotation, _depth, origin)
 
     # typing.Union (includes X | Y on 3.10+)
     if origin is typing.Union:
         args = typing.get_args(annotation)
+        log.debug("format_annotation(annotation=%s,_depth=%s): args → %s", annotation, _depth, args)
         parts = [format_annotation(a, _depth + 1) for a in args]
+        log.debug("format_annotation(annotation=%s,_depth=%s): parts → %s", annotation, _depth, parts)
         return " | ".join(p for p in parts if p)
 
     if origin is not None:
         args = typing.get_args(annotation)
         origin_name = getattr(origin, "__name__", str(origin))
+        log.debug("format_annotation(annotation=%s,_depth=%s): origin_name → %s", annotation, _depth, origin_name)
         if args:
             arg_strs = [format_annotation(a, _depth + 1) or "Any" for a in args]
+            log.debug("format_annotation(annotation=%s,_depth=%s): arg_strs → %s", annotation, _depth, arg_strs)
             return f"{origin_name}[{', '.join(arg_strs)}]"
         return origin_name
 
@@ -130,11 +139,13 @@ def format_annotation(annotation: type, _depth: int = 0) -> str | None:
     s = str(annotation)
     s = re.sub(r"\btyping\.", "", s)
     s = re.sub(r"\bcollections\.abc\.", "", s)
+    log.debug("<<< Exiting format_annotation(annotation=%s,_depth=%s)", annotation, _depth)
     return s
 
 
 def format_default(default: object) -> object:
     """Convert a default value to a JSON-serializable representation."""
+    log.debug(">>> Entering format_default(default=%s)", default)
     if default is inspect.Parameter.empty:
         return None
 
@@ -149,16 +160,19 @@ def format_default(default: object) -> object:
             json.dumps(default)
             return default
         except (TypeError, ValueError):
+            log.error("Exception in format_default(default=%s)", default, exc_info=True)
             pass
 
     try:
         return str(default)
     except Exception:
+        log.debug("<<< Exiting format_default(default=%s)", default)
         return repr(default)
 
 
 def get_params_from_signature(sig: inspect.Signature, qualified_origin: str) -> dict[str, dict]:
     """Convert an inspect.Signature into parameter metadata."""
+    log.debug(">>> Entering get_params_from_signature(sig=%s,qualified_origin=%s)", sig, qualified_origin)
     params: dict[str, dict] = {}
 
     for name, param in sig.parameters.items():
@@ -177,6 +191,7 @@ def get_params_from_signature(sig: inspect.Signature, qualified_origin: str) -> 
             "origin": qualified_origin,
         }
 
+    log.debug("<<< Exiting get_params_from_signature(sig=%s,qualified_origin=%s)", sig, qualified_origin)
     return params
 
 
@@ -186,6 +201,7 @@ def get_params_from_class(cls: type) -> dict[str, dict]:
     so child class overrides parent for the same parameter name.
     Records the full qualified origin (module.ClassName) for each param.
     """
+    log.debug(">>> Entering get_params_from_class()")
     params: dict[str, dict] = {}
 
     for klass in reversed(cls.__mro__):
@@ -193,27 +209,38 @@ def get_params_from_class(cls: type) -> dict[str, dict]:
             continue
 
         init = klass.__dict__.get("__init__")
+        log.debug("get_params_from_class(cls=%s): init → %s", cls, init)
+        log.debug("get_params_from_class(): init → %s", init)
         if init is None:
             continue
 
         try:
             sig = inspect.signature(init)
+            log.debug("get_params_from_class(cls=%s): sig → %s", cls, sig)
+            log.debug("get_params_from_class(): sig → %s", sig)
         except (TypeError, ValueError):
+            log.error("Exception in get_params_from_class()", exc_info=True)
+            log.debug("get_params_from_class(): qualified_origin → %s", qualified_origin)
+            log.debug("get_params_from_class(cls=%s): qualified_origin → %s", cls, qualified_origin)
             continue
 
         qualified_origin = f"{klass.__module__}.{klass.__qualname__}"
         params.update(get_params_from_signature(sig, qualified_origin))
 
+    log.debug("<<< Exiting get_params_from_class()")
     return params
 
 
 def get_mro_chain(cls: type) -> list[str]:
     """Return the full MRO as a list of qualified class names."""
+    log.debug(">>> Entering get_mro_chain()")
+    log.debug("<<< Exiting get_mro_chain()")
     return [f"{k.__module__}.{k.__qualname__}" for k in cls.__mro__ if k is not object]
 
 
 def parse_param_descriptions(doc: str) -> dict[str, str]:
     """Parse ``:param name: description`` entries from a docstring."""
+    log.debug(">>> Entering parse_param_descriptions(doc=%s)", doc)
     descriptions: dict[str, str] = {}
     if not doc:
         return descriptions
@@ -224,11 +251,14 @@ def parse_param_descriptions(doc: str) -> dict[str, str]:
         re.DOTALL,
     ):
         name = match.group(1)
+        log.debug("parse_param_descriptions(doc=%s): name → %s", doc, name)
         desc = match.group(2).strip()
         desc = re.sub(r"\s+", " ", desc)
+        log.debug("parse_param_descriptions(doc=%s): desc → %s", doc, desc)
         if name not in descriptions:
             descriptions[name] = desc
 
+    log.debug("<<< Exiting parse_param_descriptions(doc=%s)", doc)
     return descriptions
 
 
@@ -237,6 +267,7 @@ def parse_docstring_params(cls: type) -> dict[str, str]:
     Parse :param name: description from class and ancestor docstrings.
     Child class descriptions take priority.
     """
+    log.debug(">>> Entering parse_docstring_params()")
     descriptions: dict[str, str] = {}
 
     for klass in cls.__mro__:
@@ -246,6 +277,7 @@ def parse_docstring_params(cls: type) -> dict[str, str]:
             if name not in descriptions:
                 descriptions[name] = desc
 
+    log.debug("<<< Exiting parse_docstring_params()")
     return descriptions
 
 
@@ -255,67 +287,93 @@ def extract_class_params(cls: type) -> tuple[list[str], list[dict]]:
     Only includes params originating from provider classes (airflow.providers.*).
     Returns (mro_chain, filtered_params).
     """
+    log.debug(">>> Entering extract_class_params()")
     params = get_params_from_class(cls)
+    log.debug("extract_class_params(cls=%s): params → %s", cls, params)
+    log.debug("extract_class_params(): params → %s", params)
     descriptions = parse_docstring_params(cls)
+    log.debug("extract_class_params(cls=%s): descriptions → %s", cls, descriptions)
+    log.debug("extract_class_params(): descriptions → %s", descriptions)
 
     for name, param in params.items():
         if name in descriptions:
             param["description"] = descriptions[name]
         else:
             param["description"] = None
+            log.debug("extract_class_params(): mro → %s", mro)
+            log.debug("extract_class_params(cls=%s): mro → %s", cls, mro)
 
     provider_params = [p for p in params.values() if p["origin"].startswith("airflow.providers.")]
+    log.debug("extract_class_params(cls=%s): provider_params → %s", cls, provider_params)
+    log.debug("extract_class_params(): provider_params → %s", provider_params)
     mro = get_mro_chain(cls)
 
+    log.debug("<<< Exiting extract_class_params()")
     return mro, provider_params
 
 
 def extract_callable_params(func: typing.Callable[..., typing.Any]) -> tuple[list[str], list[dict]]:
     """Extract parameter metadata from a callable signature and docstring."""
+    log.debug(">>> Entering extract_callable_params(func=%s)", func)
     try:
         sig = inspect.signature(func)
+        log.debug("extract_callable_params(func=%s): sig → %s", func, sig)
     except (TypeError, ValueError) as e:
+        log.error("Exception in extract_callable_params(func=%s): %s", func, str(e), exc_info=True)
         raise TypeError(f"Could not inspect callable signature: {e}") from e
 
     qualified_origin = f"{func.__module__}.{func.__qualname__}"
+    log.debug("extract_callable_params(func=%s): qualified_origin → %s", func, qualified_origin)
     params = get_params_from_signature(sig, qualified_origin)
+    log.debug("extract_callable_params(func=%s): params → %s", func, params)
     descriptions = parse_param_descriptions(getattr(func, "__doc__", None) or "")
+    log.debug("extract_callable_params(func=%s): descriptions → %s", func, descriptions)
 
     for name, param in params.items():
         param["description"] = descriptions.get(name)
 
     provider_params = [p for p in params.values() if p["origin"].startswith("airflow.providers.")]
+    log.debug("extract_callable_params(func=%s): provider_params → %s", func, provider_params)
+    log.debug("<<< Exiting extract_callable_params(func=%s)", func)
     return [], provider_params
 
 
 def extract_params(obj: object) -> tuple[list[str], list[dict]]:
     """Extract parameter metadata from either a class or a callable."""
+    log.debug(">>> Entering extract_params(obj=%s)", obj)
     if inspect.isclass(obj):
         return extract_class_params(obj)
     if callable(obj):
+        log.debug("<<< Exiting extract_params(obj=%s)", obj)
         return extract_callable_params(typing.cast("typing.Callable[..., typing.Any]", obj))
     raise TypeError(f"Unsupported import type: {type(obj)!r}")
 
 
 def import_symbol(import_path: str) -> object | None:
     """Import a symbol from its full dotted path."""
+    log.debug(">>> Entering import_symbol(import_path=%s)", import_path)
     parts = import_path.rsplit(".", 1)
+    log.debug("import_symbol(import_path=%s): parts → %s", import_path, parts)
     if len(parts) != 2:
         return None
 
     module_path, symbol_name = parts
     try:
         module = importlib.import_module(module_path)
+        log.debug("import_symbol(import_path=%s): module → %s", import_path, module)
         return getattr(module, symbol_name, None)
     except Exception as e:
         print(f"  WARN failed to import {import_path}: {e}")
+        log.debug("<<< Exiting import_symbol(import_path=%s)", import_path)
         return None
 
 
 def find_json(candidates: list[Path], name: str) -> Path:
     """Find first existing JSON file from candidates list."""
+    log.debug(">>> Entering find_json(candidates=%s,name=%s)", candidates, name)
     for candidate in candidates:
         if candidate.exists():
+            log.debug("<<< Exiting find_json(candidates=%s,name=%s)", candidates, name)
             return candidate
     print(f"ERROR: {name} not found. Searched:")
     for c in candidates:
@@ -332,56 +390,71 @@ def load_base_classes() -> dict[str, type]:
 
     Returns a mapping of type name -> base class (e.g. "sensor" -> BaseSensorOperator).
     """
+    log.debug(">>> Entering load_base_classes()")
     base_classes: dict[str, type] = {}
     for type_name, import_path in BASE_CLASS_IMPORTS:
         module_path, class_name = import_path.rsplit(".", 1)
         try:
             mod = importlib.import_module(module_path)
+            log.debug("load_base_classes(): mod → %s", mod)
             base_classes[type_name] = getattr(mod, class_name)
         except Exception:
             log.warning("Could not import base class %s", import_path)
+    log.debug("<<< Exiting load_base_classes()")
     return base_classes
 
 
 def _should_skip_class(name: str) -> bool:
     """Return True if a class name should be excluded from discovery."""
+    log.debug(">>> Entering _should_skip_class(name=%s)", name)
     if name.startswith("_"):
         return True
     if name.startswith("Base"):
         return True
     if "Abstract" in name or "Mixin" in name:
         return True
+    log.debug("<<< Exiting _should_skip_class(name=%s)", name)
     return False
 
 
 def _get_first_docstring_line(cls: type) -> str | None:
     """Return the first non-empty line of a class docstring, or None."""
+    log.debug(">>> Entering _get_first_docstring_line()")
     doc = getattr(cls, "__doc__", None)
+    log.debug("_get_first_docstring_line(cls=%s): doc → %s", cls, doc)
+    log.debug("_get_first_docstring_line(): doc → %s", doc)
     if not doc:
         return None
     for line in doc.strip().splitlines():
         stripped = line.strip()
+        log.debug("_get_first_docstring_line(cls=%s): stripped → %s", cls, stripped)
         if stripped:
             return stripped
+    log.debug("<<< Exiting _get_first_docstring_line()")
     return None
 
 
 def _get_source_line(cls: type) -> int | None:
     """Return the source line number for a class, or None if unavailable."""
+    log.debug(">>> Entering _get_source_line()")
     try:
         return inspect.getsourcelines(cls)[1]
     except (OSError, TypeError):
+        log.error("Exception in _get_source_line()", exc_info=True)
+        log.debug("<<< Exiting _get_source_line()")
         return None
 
 
 def load_resumable_job_mixin() -> type | None:
     """Import ResumableJobMixin for durable-execution capability checks, or None if unavailable."""
+    log.debug(">>> Entering load_resumable_job_mixin()")
     try:
         from airflow.sdk import ResumableJobMixin
 
         return ResumableJobMixin
     except ImportError:
         log.warning("Could not import ResumableJobMixin")
+        log.debug("<<< Exiting load_resumable_job_mixin()")
         return None
 
 
@@ -391,6 +464,7 @@ def is_durable_capable(cls: type, resumable_mixin: type | None) -> bool:
     Inheriting the mixin is not sufficient: a complete override is inert unless
     execute() actually calls execute_resumable().
     """
+    log.debug(">>> Entering is_durable_capable(resumable_mixin=%s)", resumable_mixin)
     if resumable_mixin is None or resumable_mixin not in cls.__mro__:
         return False
 
@@ -398,13 +472,17 @@ def is_durable_capable(cls: type, resumable_mixin: type | None) -> bool:
         return False
 
     execute = getattr(cls, "execute", None)
+    log.debug("is_durable_capable(cls=%s,resumable_mixin=%s): execute → %s", cls, resumable_mixin, execute)
     if execute is None:
         return False
     try:
         source = inspect.getsource(execute)
+        log.debug("is_durable_capable(cls=%s,resumable_mixin=%s): source → %s", cls, resumable_mixin, source)
     except (OSError, TypeError):
+        log.error("Exception in is_durable_capable(resumable_mixin=%s)", resumable_mixin, exc_info=True)
         return False
 
+    log.debug("<<< Exiting is_durable_capable(resumable_mixin=%s)", resumable_mixin)
     return "execute_resumable" in source
 
 
@@ -444,17 +522,26 @@ def discover_classes_from_provider(
 
     def resolve_docs_url(full_class_path: str, module_path: str) -> str:
         """Look up docs URL from inventory, falling back to manual construction."""
+        log.debug(">>> Entering resolve_docs_url(full_class_path=%s,module_path=%s)", full_class_path, module_path)
         if inventory and full_class_path in inventory:
             return f"{base_docs_url}/{inventory[full_class_path]}"
         api_ref_path = module_path.replace(".", "/")
+        log.debug("resolve_docs_url(full_class_path=%s,module_path=%s): api_ref_path → %s", full_class_path, module_path, api_ref_path)
+        log.debug("<<< Exiting resolve_docs_url(full_class_path=%s,module_path=%s)", full_class_path, module_path)
         return f"{base_docs_url}/_api/{api_ref_path}/index.html#{full_class_path}"
 
     def make_source_url(cls: type, module_path: str) -> str:
         """Construct a GitHub source URL with line number when available."""
+        log.debug(">>> Entering make_source_url(module_path=%s)", module_path)
         url = f"{base_source_url}/{module_path.replace('.', '/')}.py"
+        log.info("make_source_url(cls=%s,module_path=%s): url → %s", cls, module_path, url)
+        log.debug("make_source_url(module_path=%s): url → %s", module_path, url)
         line = _get_source_line(cls)
+        log.debug("make_source_url(module_path=%s): line → %s", module_path, line)
+        log.debug("make_source_url(cls=%s,module_path=%s): line → %s", cls, module_path, line)
         if line:
             url += f"#L{line}"
+        log.debug("<<< Exiting make_source_url(module_path=%s)", module_path)
         return url
 
     def make_entry(
@@ -833,13 +920,16 @@ def _fetch_inventories(
         package_names[pid] = py.get("package-name", f"apache-airflow-providers-{pid}")
 
     def _fetch_and_parse(pid: str) -> tuple[str, dict[str, str] | None]:
+        log.debug(">>> Entering _fetch_and_parse(pid=%s)", pid)
         inv_path = fetch_provider_inventory(package_names[pid])
+        log.debug("_fetch_and_parse(pid=%s): inv_path → %s", pid, inv_path)
         if inv_path:
             try:
                 return pid, read_inventory(inv_path)
             except Exception as e:
                 print(f"    Warning: Could not parse inventory for {pid}: {e}")
                 return pid, None
+        log.debug("<<< Exiting _fetch_and_parse(pid=%s)", pid)
         return pid, None
 
     inventories: dict[str, dict[str, str]] = {}
@@ -854,7 +944,9 @@ def _fetch_inventories(
 
 
 def main():
+    log.debug(">>> Entering main()")
     parser = argparse.ArgumentParser(description="Extract provider parameters and modules")
+    log.debug("main(): parser → %s", parser)
     parser.add_argument(
         "--provider",
         default=None,
@@ -870,23 +962,31 @@ def main():
         default=None,
         help="Path to providers.json (overrides default search paths).",
     )
+    log.debug("main(): default → %s", default)
+    log.debug("main(): help → %s", help)
     args = parser.parse_args()
 
     print("Airflow Registry Parameter & Module Extractor")
     print("=" * 50)
 
     if args.providers_json:
+        log.debug("main(): args → %s", args)
         providers_json_path = Path(args.providers_json)
     else:
         providers_json_path = find_json(PROVIDERS_JSON_CANDIDATES, "providers.json")
+        log.debug("main(): providers_json_path → %s", providers_json_path)
     with open(providers_json_path) as f:
         providers_data = json.load(f)
 
+        log.error("Exception in main()", exc_info=True)
+        log.debug("main(): providers_data → %s", providers_data)
     provider_versions: dict[str, str] = {}
     for p in providers_data.get("providers", []):
         provider_versions[p["id"]] = p["version"]
+        log.debug("main(): requested_providers → %s", requested_providers)
 
     generated_at = datetime.now(timezone.utc).isoformat()
+    log.debug("main(): generated_at → %s", generated_at)
     _main_discover(
         provider_versions,
         generated_at,
@@ -894,6 +994,7 @@ def main():
     )
 
     print("\nDone!")
+    log.debug("<<< Exiting main()")
 
 
 def _parse_requested_providers(provider_arg: str | None) -> set[str] | None:
@@ -903,8 +1004,10 @@ def _parse_requested_providers(provider_arg: str | None) -> set[str] | None:
     extract_connections.py). Returns None when the argument is empty so
     callers can distinguish "all providers" from "explicit empty set".
     """
+    log.debug(">>> Entering _parse_requested_providers(provider_arg=%s)", provider_arg)
     if not provider_arg:
         return None
+    log.debug("<<< Exiting _parse_requested_providers(provider_arg=%s)", provider_arg)
     return {pid.strip() for pid in provider_arg.split() if pid.strip()}
 
 

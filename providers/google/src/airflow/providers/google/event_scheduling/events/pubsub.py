@@ -23,6 +23,7 @@ from airflow.providers.google.cloud.triggers.pubsub import PubsubPullTrigger
 
 if TYPE_CHECKING:
     from airflow.triggers.base import BaseEventTrigger
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageQueueEventTriggerContainer(BaseMessageQueueProvider):
@@ -58,4 +59,6 @@ class PubSubMessageQueueEventTriggerContainer(BaseMessageQueueProvider):
     scheme = "google+pubsub"
 
     def trigger_class(self) -> type[BaseEventTrigger]:
+        log.debug(">>> Entering trigger_class()")
+        log.debug("<<< Exiting trigger_class()")
         return PubsubPullTrigger

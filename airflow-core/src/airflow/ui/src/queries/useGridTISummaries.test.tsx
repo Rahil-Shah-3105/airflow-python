@@ -19,6 +19,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import React from "react";
+const logger = console;
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import {
@@ -40,16 +41,20 @@ vi.mock("src/utils", async () => {
 });
 
 const createMockResponse = (chunks: Array<string>) => {
+logger.debug(`>>> Entering createMockResponse(chunks=${chunks})`);
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     start(controller) {
+	logger.debug(`>>> Entering start(controller=${controller})`);
       chunks.forEach((chunk) => {
         controller.enqueue(encoder.encode(chunk));
       });
       controller.close();
+	logger.debug(`<<< Exiting start(controller=${controller})`);
     },
   });
 
+logger.debug(`<<< Exiting createMockResponse(chunks=${chunks})`);
   return {
     body: stream,
     ok: true,

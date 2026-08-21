@@ -30,6 +30,8 @@ from pathlib import Path
 # here that are not available in stdlib! You should not import common_prek_utils.py here because
 # They are importing the rich library which is not available in the node environment.
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 MAIN_UI_DIRECTORY = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "ui"
 MAIN_UI_HASH_FILE = AIRFLOW_ROOT_PATH / ".build" / "ui" / "hash.txt"
@@ -43,34 +45,50 @@ INTERNAL_SERVER_ERROR = "500 Internal Server Error"
 
 
 def get_directory_hash(directory: Path, skip_path_regexp: str | None = None) -> str:
+    logger.debug(">>> Entering get_directory_hash(directory=%s,skip_path_regexp=%s)", directory, skip_path_regexp)
     files = sorted(directory.rglob("*"))
+    logger.debug("get_directory_hash(directory=%s,skip_path_regexp=%s): files → %s", directory, skip_path_regexp, files)
     if skip_path_regexp:
         matcher = re.compile(skip_path_regexp)
+        logger.debug("get_directory_hash(directory=%s,skip_path_regexp=%s): matcher → %s", directory, skip_path_regexp, matcher)
         files = [file for file in files if not matcher.match(os.fspath(file.resolve()))]
     sha = hashlib.sha256()
     for file in files:
         if file.is_file() and not file.name.startswith("."):
+            logger.debug("get_directory_hash(directory=%s,skip_path_regexp=%s): sha → %s", directory, skip_path_regexp, sha)
             sha.update(file.read_bytes())
+    logger.debug("<<< Exiting get_directory_hash(directory=%s,skip_path_regexp=%s)", directory, skip_path_regexp)
     return sha.hexdigest()
 
 
 def compile_assets(ui_directory: Path, hash_file: Path):
+    logger.debug(">>> Entering compile_assets(ui_directory=%s,hash_file=<redacted>)", ui_directory)
     node_modules_directory = ui_directory / "node_modules"
     dist_directory = ui_directory / "dist"
     hash_file.parent.mkdir(exist_ok=True, parents=True)
+    logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): dist_directory → %s", ui_directory, dist_directory)
+    logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): node_modules_directory → %s", ui_directory, node_modules_directory)
+    logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): old_hash → %s", ui_directory, old_hash)
     if node_modules_directory.exists() and dist_directory.exists():
         old_hash = hash_file.read_text() if hash_file.exists() else ""
         new_hash = get_directory_hash(ui_directory, skip_path_regexp=r".*node_modules.*")
         if new_hash == old_hash:
+            logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): new_hash → %s", ui_directory, new_hash)
             print(f"The UI directory '{ui_directory}' has not changed! Skip regeneration.")
+            logger.debug("<<< Exiting compile_assets(ui_directory=%s,hash_file=<redacted>)", ui_directory)
             return
     else:
         shutil.rmtree(node_modules_directory, ignore_errors=True)
         shutil.rmtree(dist_directory, ignore_errors=True)
     env = os.environ.copy()
+    logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): env → %s", ui_directory, env)
     env["FORCE_COLOR"] = "true"
     # Allow users to override via NODE_OPTIONS, default to 4GB if not set
     if "NODE_OPTIONS" not in env:
+        logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): capture_output → %s", ui_directory, capture_output)
+        logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): check → %s", ui_directory, check)
+        logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): text → %s", ui_directory, text)
+        logger.debug("compile_assets(ui_directory=%s,hash_file=<redacted>): cwd → %s", ui_directory, cwd)
         env["NODE_OPTIONS"] = "--max-old-space-size=4096"
     for try_num in range(3):
         print(f"### Trying to install pnpm dependencies: attempt: {try_num + 1} ###")

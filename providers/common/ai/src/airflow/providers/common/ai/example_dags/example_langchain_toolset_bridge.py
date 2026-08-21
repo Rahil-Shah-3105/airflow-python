@@ -44,6 +44,8 @@ from __future__ import annotations
 import os
 
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 LLM_CONN_ID = os.environ.get("LLM_CONN_ID", "langchain_default")
 LLM_MODEL = os.environ.get("LLM_MODEL", "openai:gpt-4o")
@@ -56,9 +58,11 @@ DEFAULT_QUESTION = "Which tables exist, and how many rows does each contain?"
 @dag(tags=["example"])
 def example_langchain_toolset_bridge():
     """Run a LangChain SQL agent backed by Airflow's curated ``SQLToolset``."""
+    log.debug(">>> Entering example_langchain_toolset_bridge()")
 
     @task
     def run_sql_agent(question: str = DEFAULT_QUESTION) -> str:
+        log.debug(">>> Entering run_sql_agent(question=%s)", question)
         from langchain.agents import create_agent
 
         from airflow.providers.common.ai.hooks.langchain import LangChainHook
@@ -67,11 +71,15 @@ def example_langchain_toolset_bridge():
 
         # Airflow's curated, read-only SQL toolset, exposed as LangChain tools.
         # The bridge carries each tool's name, description, and args schema, and
+        log.debug("run_sql_agent(question=%s): system_prompt → %s", question, system_prompt)
+        log.debug("run_sql_agent(question=%s): tools → %s", question, tools)
+        log.debug("run_sql_agent(question=%s): agent → %s", question, agent)
         # routes calls back through SQLToolset (connection resolution + SQL
         # validation included).
         tools = airflow_toolset_to_langchain_tools(SQLToolset(db_conn_id=DB_CONN_ID))
 
         model = LangChainHook(llm_conn_id=LLM_CONN_ID, llm_model=LLM_MODEL).get_chat_model()
+        log.debug("run_sql_agent(question=%s): model → %s", question, model)
         agent = create_agent(
             model,
             tools=tools,
@@ -82,6 +90,8 @@ def example_langchain_toolset_bridge():
         )
 
         result = agent.invoke({"messages": [{"role": "user", "content": question}]})
+        log.debug("run_sql_agent(question=%s): result → %s", question, result)
+        log.debug("<<< Exiting run_sql_agent(question=%s)", question)
         return result["messages"][-1].content
 
     run_sql_agent()

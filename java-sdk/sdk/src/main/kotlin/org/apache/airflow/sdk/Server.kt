@@ -46,7 +46,9 @@ private class Args(
     )
 
   val comm by parser.storing("--comm", help = "Address (host:port) to communicate with parent") {
+	logger.debug(">>> Entering parseAddress(address={})", address)
     parseAddress(this)
+	logger.debug("<<< Exiting parseAddress(address={})", address)
   }
   val logs by parser.storing("--logs", help = "Address (host:port) to send Airflow logs to") {
     parseAddress(this)
@@ -98,7 +100,9 @@ class Server(
      */
     @JvmStatic
     fun create(args: Array<String>): Server {
+	logger.debug(">>> Entering create(args={})", args)
       val args = ArgParser(args).parseInto(::Args)
+	logger.debug("<<< Exiting create(args={})", args)
       return Server(args.comm, args.logs)
     }
   }
@@ -119,7 +123,9 @@ class Server(
    * @see [serveAsync]
    */
   fun serve(bundle: Bundle) {
+	logger.debug(">>> Entering serve(bundle={})", bundle)
     runBlocking { launch { serveAsync(bundle) } }
+	logger.debug("<<< Exiting serve(bundle={})", bundle)
   }
 
   /**
@@ -140,6 +146,7 @@ class Server(
    */
   suspend fun serveAsync(bundle: Bundle) =
     coroutineScope {
+	logger.debug(">>> Entering serveAsync(bundle={})", bundle)
       val deferral = CompletableDeferred<Unit>()
 
       launch {
@@ -163,5 +170,6 @@ class Server(
           deferral.await()
         }
       }
+	logger.debug("<<< Exiting serveAsync(bundle={})", bundle)
     }
 }

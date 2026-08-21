@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from airflow.models.dag import DagModel
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancekey import TaskInstanceKey
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Log(Base):
@@ -116,4 +118,6 @@ class Log(Base):
         self.owner_display_name = owner_display_name or None
 
     def __str__(self) -> str:
+        autoapi_log.debug(">>> Entering __str__()")
+        autoapi_log.debug("<<< Exiting __str__()")
         return f"Log({self.event}, {self.task_id}, {self.owner}, {self.owner_display_name}, {self.extra})"

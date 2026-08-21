@@ -34,6 +34,8 @@ from airflow.sdk.execution_time.context import (
 from airflow.serialization.definitions.notset import NOTSET, is_arg_set
 from airflow.utils.deprecation_tools import DeprecatedImportWarning, add_deprecated_classes
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 warnings.warn(
     "Module airflow.utils.context is deprecated and will be removed in the "
@@ -48,15 +50,24 @@ class VariableAccessor(VariableAccessorSDK):
     """Wrapper to access Variable values in template."""
 
     def __getattr__(self, key: str) -> Any:
+        autoapi_log.debug(">>> Entering __getattr__(key=%s)", key)
         from airflow.models.variable import Variable
 
+        autoapi_log.debug("<<< Exiting __getattr__(key=%s)", key)
+        autoapi_log.debug(">>> Entering __getattr__(conn_id=%s)", conn_id)
+        autoapi_log.debug("<<< Exiting __getattr__(conn_id=%s)", conn_id)
         return Variable.get(key, deserialize_json=self._deserialize_json)
 
     def get(self, key, default: Any = NOTSET) -> Any:
+        autoapi_log.debug(">>> Entering get(key=%s,default=%s)", key, default)
         from airflow.models.variable import Variable
 
         if is_arg_set(default):
             return Variable.get(key, default, deserialize_json=self._deserialize_json)
+        autoapi_log.debug("<<< Exiting get(key=%s,default=%s)", key, default)
+        autoapi_log.debug(">>> Entering get(conn_id=%s,default_conn=%s)", conn_id, default_conn)
+        autoapi_log.error("Exception in get(conn_id=%s,default_conn=%s)", conn_id, default_conn, exc_info=True)
+        autoapi_log.debug("<<< Exiting get(conn_id=%s,default_conn=%s)", conn_id, default_conn)
         return Variable.get(key, deserialize_json=self._deserialize_json)
 
 
@@ -75,6 +86,7 @@ class ConnectionAccessor(ConnectionAccessorSDK):
         try:
             return Connection.get_connection_from_secrets(conn_id)
         except AirflowNotFoundException:
+            autoapi_log.error("Exception in get(conn_id=%s,default_conn=%s)", conn_id, default_conn, exc_info=True)
             return default_conn
 
 
@@ -87,11 +99,14 @@ class OutletEventAccessors(OutletEventAccessorsSDK):
 
     @staticmethod
     def _get_asset_from_db(name: str | None = None, uri: str | None = None) -> Asset:
+        autoapi_log.debug(">>> Entering _get_asset_from_db(name=%s,uri=%s)", name, uri)
         if name:
             with create_session() as session:
+                autoapi_log.error("Exception in _get_asset_from_db(name=%s,uri=%s)", name, uri, exc_info=True)
                 asset = session.scalar(
                     select(AssetModel).where(AssetModel.name == name, AssetModel.active.has())
                 )
+                autoapi_log.debug("_get_asset_from_db(name=%s,uri=%s): asset → %s", name, uri, asset)
         elif uri:
             with create_session() as session:
                 asset = session.scalar(
@@ -102,6 +117,7 @@ class OutletEventAccessors(OutletEventAccessorsSDK):
 
         if asset is None:
             raise ValueError("No active asset found with either name or uri.")
+        autoapi_log.debug("<<< Exiting _get_asset_from_db(name=%s,uri=%s)", name, uri)
         return Asset(name=asset.name, uri=asset.uri, group=asset.group, extra=asset.extra)
 
 

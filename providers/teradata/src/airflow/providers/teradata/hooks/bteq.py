@@ -43,6 +43,8 @@ from airflow.providers.teradata.utils.encryption_utils import (
     generate_encrypted_file_with_openssl,
     generate_random_password,
 )
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class BteqHook(TtuHook):
@@ -75,8 +77,12 @@ class BteqHook(TtuHook):
 
     def __init__(self, teradata_conn_id: str, ssh_conn_id: str | None = None, *args, **kwargs):
         super().__init__(teradata_conn_id, *args, **kwargs)
+        logger.debug(">>> Entering __init__(teradata_conn_id=%s,ssh_conn_id=%s)", teradata_conn_id, ssh_conn_id)
         self.ssh_conn_id = ssh_conn_id
+        logger.debug("__init__(self=%s,teradata_conn_id=%s,ssh_conn_id=%s): self.ssh_conn_id → %s", self, teradata_conn_id, ssh_conn_id, self.ssh_conn_id)
         self.ssh_hook = SSHHook(ssh_conn_id=ssh_conn_id) if ssh_conn_id else None
+        logger.debug("__init__(teradata_conn_id=%s,ssh_conn_id=%s): self.ssh_hook → %s", teradata_conn_id, ssh_conn_id, self.ssh_hook)
+        logger.debug("<<< Exiting __init__(teradata_conn_id=%s,ssh_conn_id=%s)", teradata_conn_id, ssh_conn_id)
 
     def execute_bteq_script(
         self,
@@ -306,8 +312,13 @@ class BteqHook(TtuHook):
 
     def on_kill(self):
         """Terminate the subprocess if running."""
+        logger.debug(">>> Entering on_kill()")
+        import time; __log_start = time.time()
         conn = self.get_conn()
         process = conn.get("sp")
+        logger.debug("on_kill(self=%s): conn → %s", self, conn)
+        logger.debug("on_kill(self=%s): process → %s", self, process)
+        logger.info("on_kill()=: find operation took %s ms", int((time.time() - __log_start) * 1000))
         if process:
             try:
                 process.terminate()
@@ -317,13 +328,19 @@ class BteqHook(TtuHook):
                 process.kill()
             except Exception as e:
                 self.log.error("%s : %s", Constants.BTEQ_UNEXPECTED_ERROR_MSG, str(e))
+                logger.debug("<<< Exiting on_kill()")
 
     def get_airflow_home_dir(self) -> str:
         """Get the AIRFLOW_HOME directory."""
+        logger.debug(">>> Entering get_airflow_home_dir()")
+        logger.debug("<<< Exiting get_airflow_home_dir()")
         return os.environ.get("AIRFLOW_HOME", "~/airflow")
 
     @contextmanager
     def preferred_temp_directory(self, prefix="bteq_"):
+        logger.debug(">>> Entering preferred_temp_directory(prefix=%s)", prefix)
+        logger.debug("preferred_temp_directory(prefix=%s): temp_dir → %s", prefix, temp_dir)
+        logger.debug("preferred_temp_directory(self=%s,prefix=%s): temp_dir → %s", self, prefix, temp_dir)
         try:
             temp_dir = tempfile.gettempdir()
             if not os.path.isdir(temp_dir) or not os.access(temp_dir, os.W_OK):
@@ -331,7 +348,9 @@ class BteqHook(TtuHook):
                     f"Failed to execute the BTEQ script due to Temporary directory {temp_dir} is not writable."
                 )
         except Exception:
+            logger.error("Exception in preferred_temp_directory(prefix=%s)", prefix, exc_info=True)
             temp_dir = self.get_airflow_home_dir()
 
         with tempfile.TemporaryDirectory(dir=temp_dir, prefix=prefix) as tmp:
+            logger.debug("<<< Exiting preferred_temp_directory(prefix=%s)", prefix)
             yield tmp

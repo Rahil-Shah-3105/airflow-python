@@ -82,29 +82,54 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
 
     def __init__(self, **kwargs):
         super().__init__()
+        log.debug(">>> Entering __init__()")
         # these values are set by triggerer when preparing to run the instance
         # when run, they are injected into logger record.
+        log.debug("<<< Exiting __init__()")
         self._task_instance = None
+        log.debug("__init__(self=%s): self._task_instance → %s", self, self._task_instance)
         self.trigger_id = None
+        log.debug("__init__(self=%s): self.trigger_id → %s", self, self.trigger_id)
         self.template_fields = ()
+        log.debug("__init__(): self.template_fields → %s", self.template_fields)
         self.template_ext = ()
+        log.debug("__init__(): self.template_ext → %s", self.template_ext)
         self.task_id = None
+        log.debug("__init__(self=%s): self.task_id → %s", self, self.task_id)
 
     def _set_context(self, context):
         """Part of LoggingMixin and used mainly for configuration of task logging; not used for triggers."""
+        log.debug(">>> Entering _set_context(context=%s)", context)
         pass
+        log.debug("<<< Exiting _set_context(context=%s)", context)
 
     @property
     def task(self) -> Operator | None:
+        log.debug(">>> Entering task()")
         # We must check if the TaskInstance is the generated Pydantic one or the RuntimeTaskInstance
         if self.task_instance and hasattr(self.task_instance, "task"):
             return self.task_instance.task
+        log.debug("<<< Exiting task()")
         return None
 
     @property
     def task_instance(self) -> TaskInstance | None:
+        log.debug(">>> Entering task_instance()")
+        log.debug("<<< Exiting task_instance()")
         return getattr(self, "_task_instance", None)
 
+    log.debug(">>> Entering task_instance(value=%s)", value)
+    log.debug("task_instance(self=%s,value=%s): self._task_instance → %s", self, value, self._task_instance)
+    log.debug("task_instance(self=%s,value=%s): self.task_id → %s", self, value, self.task_id)
+    log.debug("task_instance(self=%s,value=%s): self.template_ext → %s", self, value, self.template_ext)
+    log.debug("task_instance(value=%s): start_trigger_args → %s", value, start_trigger_args)
+    log.debug("task_instance(self=%s,value=%s): start_trigger_args → %s", self, value, start_trigger_args)
+    log.debug("task_instance(value=%s): raw → %s", value, raw)
+    log.debug("task_instance(self=%s,value=%s): raw → %s", self, value, raw)
+    log.debug("task_instance(value=%s): trigger_kwarg_keys → %s", value, trigger_kwarg_keys)
+    log.debug("task_instance(self=%s,value=%s): trigger_kwarg_keys → %s", self, value, trigger_kwarg_keys)
+    log.debug("task_instance(value=%s): self.template_fields → %s", value, self.template_fields)
+    log.debug("<<< Exiting task_instance(value=%s)", value)
     @task_instance.setter
     def task_instance(self, value: TaskInstance | None) -> None:
         self._task_instance = value
@@ -165,6 +190,8 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
 
         :return: Tuple of (class path, keyword arguments needed to re-instantiate).
         """
+        log.debug(">>> Entering serialize()")
+        log.debug("<<< Exiting serialize()")
         raise NotImplementedError("Triggers must implement serialize()")
 
     @abc.abstractmethod
@@ -184,8 +211,10 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         In either case, Trigger classes should assume they will be persisted,
         and then rely on cleanup() being called when they are no longer needed.
         """
+        log.debug(">>> Entering run()")
         raise NotImplementedError("Triggers must implement run()")
         yield  # To convince Mypy this is an async iterator.
+        log.debug("<<< Exiting run()")
 
     async def cleanup(self) -> None:
         """
@@ -200,6 +229,8 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         that cleanup method failed, you should wrap your code with try/except block
         and handle it appropriately (in async-compatible way).
         """
+        log.debug(">>> Entering cleanup()")
+        log.debug("<<< Exiting cleanup()")
 
     async def on_kill(self) -> None:
         """
@@ -236,14 +267,21 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         that call slow external APIs should apply their own timeouts rather than relying on
         the framework bound.
         """
+        log.debug(">>> Entering on_kill()")
 
+        log.debug("<<< Exiting on_kill()")
     @staticmethod
     def repr(classpath: str, kwargs: dict[str, Any]):
+        log.debug(">>> Entering repr(classpath=%s,kwargs=%s)", classpath, kwargs)
         kwargs_str = ", ".join(f"{k}={v}" for k, v in kwargs.items())
+        log.debug("repr(classpath=%s,kwargs=%s): kwargs_str → %s", classpath, kwargs, kwargs_str)
+        log.debug("<<< Exiting repr(classpath=%s,kwargs=%s)", classpath, kwargs)
         return f"<{classpath} {kwargs_str}>"
 
     def __repr__(self) -> str:
+        log.debug(">>> Entering __repr__()")
         classpath, kwargs = self.serialize()
+        log.debug("<<< Exiting __repr__()")
         return self.repr(classpath, kwargs)
 
 
@@ -303,6 +341,8 @@ class BaseEventTrigger(BaseTrigger):
         # Injected by the triggerer before run() is called
         self.asset_state_store: AssetStateStoreAccessors | None = None
 
+    log.debug(">>> Entering __init__(payload=%s)", payload)
+    log.debug("<<< Exiting __init__(payload=%s)", payload)
     @staticmethod
     def hash(classpath: str, kwargs: dict[str, Any]) -> int:
         """
@@ -311,10 +351,13 @@ class BaseEventTrigger(BaseTrigger):
         We do not want to have this logic in ``BaseTrigger`` because, when used to defer tasks, 2 triggers
         can have the same classpath and kwargs. This is not true for event driven scheduling.
         """
+        log.debug(">>> Entering hash(classpath=%s,kwargs=%s)", classpath, kwargs)
         from airflow.serialization.encoders import encode_trigger
         from airflow.serialization.serialized_objects import BaseSerialization
 
         normalized = encode_trigger({"classpath": classpath, "kwargs": kwargs})["kwargs"]
+        log.debug("hash(classpath=%s,kwargs=%s): normalized → %s", classpath, kwargs, normalized)
+        log.debug("<<< Exiting hash(classpath=%s,kwargs=%s)", classpath, kwargs)
         return hash((classpath, json.dumps(BaseSerialization.serialize(normalized)).encode("utf-8")))
 
     def shared_stream_key(self) -> Hashable | None:
@@ -347,6 +390,8 @@ class BaseEventTrigger(BaseTrigger):
            constructed. Two sibling triggers that render to the same path
            will correctly share their poll.
         """
+        log.debug(">>> Entering shared_stream_key()")
+        log.debug("<<< Exiting shared_stream_key()")
         return None
 
     @classmethod
@@ -376,10 +421,12 @@ class BaseEventTrigger(BaseTrigger):
         mode the events come from the producer's ``open_stream`` instead and
         this method is not called.
         """
+        log.debug(">>> Entering open_shared_stream(kwargs=%s)", kwargs)
         raise NotImplementedError(
             f"{cls.__name__} declares a shared_stream_key but does not implement open_shared_stream"
         )
         yield  # pragma: no cover - convince mypy this is an async iterator
+        log.debug("<<< Exiting open_shared_stream(kwargs=%s)", kwargs)
 
     @classmethod
     def create_shared_stream_producer(cls, kwargs: dict[str, Any]) -> SharedStreamProducer:
@@ -400,6 +447,8 @@ class BaseEventTrigger(BaseTrigger):
         subscribers receive raw events from :meth:`open_shared_stream`
         exactly as before. The stream shape is the same in both modes.
         """
+        log.debug(">>> Entering create_shared_stream_producer(kwargs=%s)", kwargs)
+        log.debug("<<< Exiting create_shared_stream_producer(kwargs=%s)", kwargs)
         raise NotImplementedError(f"{cls.__name__} does not implement create_shared_stream_producer")
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:
@@ -419,10 +468,12 @@ class BaseEventTrigger(BaseTrigger):
 
         Required only when :meth:`shared_stream_key` returns non-``None``.
         """
+        log.debug(">>> Entering filter_shared_stream(shared_stream=%s)", shared_stream)
         raise NotImplementedError(
             f"{type(self).__name__} declares a shared_stream_key but does not implement filter_shared_stream"
         )
         yield  # pragma: no cover - convince mypy this is an async iterator
+        log.debug("<<< Exiting filter_shared_stream(shared_stream=%s)", shared_stream)
 
 
 class TriggerEvent(BaseModel):
@@ -444,6 +495,12 @@ class TriggerEvent(BaseModel):
 
     def __init__(self, payload, **kwargs):
         super().__init__(payload=payload, **kwargs)
+        log.debug(">>> Entering __init__(payload=%s)", payload)
+        log.debug(">>> Entering __init__(xcoms=%s)", xcoms)
+        log.debug("__init__(xcoms=%s): state → %s", xcoms, state)
+        log.debug("__init__(self=%s,xcoms=%s): state → %s", self, xcoms, state)
+        log.debug("<<< Exiting __init__(xcoms=%s)", xcoms)
+        log.debug("__init__(self=%s,xcoms=%s): self.xcoms → %s", self, xcoms, self.xcoms)
 
     def __repr__(self) -> str:
         return f"TriggerEvent<{self.payload!r}>"
@@ -476,8 +533,10 @@ class BaseTaskEndEvent(TriggerEvent):
 
     @model_serializer
     def ser_model(self) -> dict[str, Any]:
+        log.debug(">>> Entering ser_model()")
         # We need to customize the serialized schema so it works for the custom constructor we have to keep
         # the interface to this class "nice"
+        log.debug("<<< Exiting ser_model()")
         return {"task_instance_state": self.task_instance_state, "xcoms": self.xcoms}
 
 
@@ -500,9 +559,11 @@ class TaskSkippedEvent(BaseTaskEndEvent):
 
 
 def trigger_event_discriminator(v):
+    log.debug(">>> Entering trigger_event_discriminator(v=%s)", v)
     if isinstance(v, dict):
         return v.get("task_instance_state", "_event_")
     if isinstance(v, TriggerEvent):
+        log.debug("<<< Exiting trigger_event_discriminator(v=%s)", v)
         return getattr(v, "task_instance_state", "_event_")
 
 

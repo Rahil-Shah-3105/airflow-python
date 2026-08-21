@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -26,13 +27,17 @@ const getDefaultTitle = (instanceConfig: unknown) =>
   typeof instanceConfig === "string" && instanceConfig.length > 0 ? instanceConfig : "Airflow";
 
 export const DocumentTitleProvider = ({ children }: PropsWithChildren) => {
+logger.debug(`>>> Entering DocumentTitleProvider(children=${children})`);
   const instanceConfig = useConfig("instance_name");
   const instanceName = getDefaultTitle(instanceConfig);
+logger.debug(`DocumentTitleProvider(children=${children}): instanceConfig → ${instanceConfig}`);
+logger.debug(`DocumentTitleProvider(children=${children}): instanceName → ${instanceName}`);
   const [pageTitle, setPageTitle] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = pageTitle === null ? instanceName : `${pageTitle} - ${instanceName}`;
   }, [instanceName, pageTitle]);
 
+logger.debug(`<<< Exiting DocumentTitleProvider(children=${children})`);
   return <DocumentTitleContext.Provider value={setPageTitle}>{children}</DocumentTitleContext.Provider>;
 };

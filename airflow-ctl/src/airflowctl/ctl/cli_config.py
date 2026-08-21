@@ -49,16 +49,23 @@ from airflowctl.exceptions import (
     AirflowCtlNotFoundException,
 )
 from airflowctl.utils.module_loading import import_string
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 
 
 def lazy_load_command(import_path: str) -> Callable:
     """Create a lazy loader for command."""
+    autoapi_log.debug(">>> Entering lazy_load_command(import_path=%s)", import_path)
     _, _, name = import_path.rpartition(".")
+    autoapi_log.debug("<<< Exiting lazy_load_command(import_path=%s)", import_path)
 
     def command(*args, **kwargs):
+        autoapi_log.debug(">>> Entering command()")
+        autoapi_log.debug("command(): func → %s", func)
         func = import_string(import_path)
+        autoapi_log.debug("<<< Exiting command()")
         return func(*args, **kwargs)
 
     command.__name__ = name
@@ -67,6 +74,8 @@ def lazy_load_command(import_path: str) -> Callable:
 
 
 def safe_call_command(function: Callable, args: Iterable[Arg]) -> None:
+    autoapi_log.debug(">>> Entering safe_call_command(function=%s,args=%s)", function, args)
+    autoapi_log.debug("safe_call_command(function=%s,args=%s): file → %s", function, args, file)
     if os.getenv("AIRFLOW_CLI_DEBUG_MODE") == "true":
         rich.print(
             "[yellow]Debug mode is enabled. Please be aware that your credentials are not secure.\n"
@@ -106,6 +115,7 @@ def safe_call_command(function: Callable, args: Iterable[Arg]) -> None:
                 "If you need help, run the command with --help."
             )
         sys.exit(1)
+        autoapi_log.debug("<<< Exiting safe_call_command(function=%s,args=%s)", function, args)
 
 
 class DefaultHelpParser(argparse.ArgumentParser):
@@ -114,11 +124,15 @@ class DefaultHelpParser(argparse.ArgumentParser):
     def _check_value(self, action, value):
         """Override _check_value and check conditionally added command."""
         super()._check_value(action, value)
+        autoapi_log.debug(">>> Entering _check_value(action=%s,value=%s)", action, value)
+        autoapi_log.debug("<<< Exiting _check_value(action=%s,value=%s)", action, value)
 
     def error(self, message):
         """Override error and use print_help instead of print_usage."""
+        autoapi_log.debug(">>> Entering error(message=%s)", message)
         self.print_help()
         self.exit(2, f"\n{self.prog} command error: {message}, see help above.\n")
+        autoapi_log.debug("<<< Exiting error(message=%s)", message)
 
 
 # Used in Arg to enable `None` as a distinct value from "not passed"
@@ -146,13 +160,37 @@ class Arg:
         for k, v in locals().items():
             if k not in ("self", "flags") and v is not _UNSET:
                 self.kwargs[k] = v
+                autoapi_log.debug(">>> Entering __init__(file_path=%s)", file_path)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.datamodels_extended_map → %s", self, file_path, self.datamodels_extended_map)
+                autoapi_log.debug("__init__(file_path=%s): self.datamodels_extended_map → %s", file_path, self.datamodels_extended_map)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.func_map → %s", self, file_path, self.func_map)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.operations → %s", self, file_path, self.operations)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.args_map → %s", self, file_path, self.args_map)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.commands_map → %s", self, file_path, self.commands_map)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.group_commands_list → %s", self, file_path, self.group_commands_list)
+                autoapi_log.debug("__init__(file_path=%s): self.help_texts → %s", file_path, self.help_texts)
+                autoapi_log.debug("__init__(file_path=%s): file_path → %s", file_path, file_path)
+                autoapi_log.debug("__init__(file_path=%s): self.excluded_parameters → %s", file_path, self.excluded_parameters)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.excluded_parameters → %s", self, file_path, self.excluded_parameters)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.output_command_list → %s", self, file_path, self.output_command_list)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.exclude_method_names → %s", self, file_path, self.exclude_method_names)
+                autoapi_log.debug("__init__(file_path=%s): self.exclude_operation_names → %s", file_path, self.exclude_operation_names)
+                autoapi_log.debug("__init__(file_path=%s): self.field_bool_default_datamodels → %s", file_path, self.field_bool_default_datamodels)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.field_bool_default_datamodels → %s", self, file_path, self.field_bool_default_datamodels)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.exclude_operation_names → %s", self, file_path, self.exclude_operation_names)
+                autoapi_log.debug("__init__(self=%s,file_path=%s): self.excluded_output_keys → %s", self, file_path, self.excluded_output_keys)
+                autoapi_log.debug("<<< Exiting __init__(file_path=%s)", file_path)
 
     def add_to_parser(self, parser: argparse.ArgumentParser):
         """Add this argument to an ArgumentParser."""
+        autoapi_log.debug(">>> Entering add_to_parser(parser=%s)", parser)
         if "metavar" in self.kwargs and "type" not in self.kwargs:
             if self.kwargs["metavar"] == "DIRPATH":
+                autoapi_log.debug("<<< Exiting add_to_parser(parser=%s)", parser)
 
                 def type(x):
+                    autoapi_log.debug(">>> Entering type(x=%s)", x)
+                    autoapi_log.debug("<<< Exiting type(x=%s)", x)
                     return self._is_valid_directory(parser, x)
 
                 self.kwargs["type"] = type
@@ -162,20 +200,28 @@ class Arg:
         parser.add_argument(*self.flags, **kwargs)
 
     def _is_valid_directory(self, parser, arg):
+        autoapi_log.debug(">>> Entering _is_valid_directory(parser=%s,arg=%s)", parser, arg)
         if not os.path.isdir(arg):
             parser.error(f"The directory '{arg}' does not exist!")
+        autoapi_log.debug("<<< Exiting _is_valid_directory(parser=%s,arg=%s)", parser, arg)
         return arg
 
 
 def positive_int(*, allow_zero):
     """Define a positive int type for an argument."""
+    autoapi_log.debug(">>> Entering positive_int(allow_zero=%s)", allow_zero)
 
+    autoapi_log.debug("<<< Exiting positive_int(allow_zero=%s)", allow_zero)
     def _check(value):
+        autoapi_log.error("Exception in positive_int(allow_zero=%s)", allow_zero, exc_info=True)
         try:
+            autoapi_log.debug(">>> Entering _check(value=%s)", value)
+            autoapi_log.debug("_check(value=%s): value → %s", value, value)
             value = int(value)
             if allow_zero and value == 0:
                 return value
             if value > 0:
+                autoapi_log.debug("<<< Exiting _check(value=%s)", value)
                 return value
         except ValueError:
             pass
@@ -186,34 +232,47 @@ def positive_int(*, allow_zero):
 
 def string_list_type(val):
     """Parse comma-separated list and returns list of string (strips whitespace)."""
+    autoapi_log.debug(">>> Entering string_list_type(val=%s)", val)
+    autoapi_log.debug("<<< Exiting string_list_type(val=%s)", val)
     return [x.strip() for x in val.split(",")]
 
 
 def string_lower_type(val):
     """Lower arg."""
+    autoapi_log.debug(">>> Entering string_lower_type(val=%s)", val)
     if not val:
         return
+    autoapi_log.debug("<<< Exiting string_lower_type(val=%s)", val)
     return val.strip().lower()
 
 
 def json_dict_type(val: str | dict[str, Any]) -> dict[str, Any]:
     """Parse JSON object argument."""
+    autoapi_log.debug(">>> Entering json_dict_type(val=%s)", val)
     if isinstance(val, dict):
         return val
     try:
         parsed = json.loads(val)
+        autoapi_log.debug("json_dict_type(val=%s): parsed → %s", val, parsed)
     except json.JSONDecodeError as e:
+        autoapi_log.error("Exception in json_dict_type(val=%s): %s", val, str(e), exc_info=True)
         raise argparse.ArgumentTypeError(f"invalid JSON object: {val!r}") from e
     if not isinstance(parsed, dict):
         raise argparse.ArgumentTypeError(f"expected JSON object: {val!r}")
+    autoapi_log.debug("<<< Exiting json_dict_type(val=%s)", val)
     return parsed
 
 
 def _load_help_texts_yaml() -> dict[str, dict[str, str]]:
     """Load the help texts yaml for the auto-generated commands."""
+    autoapi_log.debug(">>> Entering _load_help_texts_yaml()")
     help_texts_path = Path(__file__).parent / "help_texts.yaml"
     with open(help_texts_path) as yaml_file:
+        autoapi_log.debug("_load_help_texts_yaml(): help_texts_path → %s", help_texts_path)
+        autoapi_log.debug("_load_help_texts_yaml(): help_texts → %s", help_texts)
         help_texts = safe_load(yaml_file)
+        autoapi_log.error("Exception in _load_help_texts_yaml()", exc_info=True)
+    autoapi_log.debug("<<< Exiting _load_help_texts_yaml()")
     return help_texts
 
 
@@ -387,6 +446,9 @@ class GroupCommandParser(NamedTuple):
     @classmethod
     def from_group_command(cls, group_command: GroupCommand) -> GroupCommandParser:
         """Create GroupCommandParser from GroupCommand."""
+        autoapi_log.debug("from_group_command(cls=%s,group_command=%s): name → %s", cls, group_command, name)
+        autoapi_log.debug("from_group_command(cls=%s,group_command=%s): help → %s", cls, group_command, help)
+        autoapi_log.debug("<<< Exiting from_group_command(group_command=%s)", group_command)
         return cls(
             name=group_command.name,
             help=group_command.help,
@@ -414,6 +476,7 @@ class CommandFactory:
     help_texts: dict[str, dict[str, str]]
 
     def __init__(self, file_path: str | Path | None = None):
+        autoapi_log.debug(">>> Entering __init__(file_path=%s)", file_path)
         self.datamodels_extended_map = {}
         self.func_map = {}
         self.operations = []
@@ -453,18 +516,27 @@ class CommandFactory:
         self.excluded_output_keys = [
             "total_entries",
         ]
+        autoapi_log.debug("<<< Exiting __init__(file_path=%s)", file_path)
 
     def _inspect_operations(self) -> None:
         """Parse file and return matching Operation Method with details."""
+        autoapi_log.debug(">>> Entering _inspect_operations()")
 
+        autoapi_log.debug("<<< Exiting _inspect_operations()")
         def _union_members(node: ast.expr) -> list[str]:
+            autoapi_log.error("Exception in _inspect_operations()", exc_info=True)
             """Get individual type names from a union type annotation."""
+            autoapi_log.debug(">>> Entering _union_members(node=%s)", node)
             if isinstance(node, ast.BinOp) and isinstance(node.op, ast.BitOr):
                 return _union_members(node.left) + _union_members(node.right)
+            autoapi_log.debug("<<< Exiting _union_members(node=%s)", node)
             return [ast.unparse(node)]
 
         def get_function_details(node: ast.FunctionDef, parent_node: ast.ClassDef) -> dict:
             """Extract function name, arguments, and return annotation."""
+            autoapi_log.debug(">>> Entering get_function_details(node=%s,parent_node=%s)", node, parent_node)
+            autoapi_log.debug("get_function_details(node=%s,parent_node=%s): func_name → %s", node, parent_node, func_name)
+            autoapi_log.debug("get_function_details(node=%s,parent_node=%s): args → %s", node, parent_node, args)
             func_name = node.name
             args = []
             return_annotation: str = ""
@@ -474,20 +546,27 @@ class CommandFactory:
             # left is *before* the first defaulted position. Equivalent to
             # ``len(args) - len(defaults)``.
             positional_args = [a for a in node.args.args if a.arg != "self"]
+            autoapi_log.debug("get_function_details(node=%s,parent_node=%s): positional_args → %s", node, parent_node, positional_args)
+            autoapi_log.debug("get_function_details(node=%s,parent_node=%s): defaults_count → %s", node, parent_node, defaults_count)
+            autoapi_log.debug("get_function_details(node=%s,parent_node=%s): required_count → %s", node, parent_node, required_count)
             defaults_count = len(node.args.defaults)
             required_count = len(positional_args) - defaults_count
             required_param_names: set[str] = {a.arg for a in positional_args[:required_count]}
 
             for arg in positional_args:
                 arg_name = arg.arg
+                autoapi_log.debug("get_function_details(node=%s,parent_node=%s): arg_name → %s", node, parent_node, arg_name)
+                autoapi_log.debug("get_function_details(node=%s,parent_node=%s): arg_type → %s", node, parent_node, arg_type)
                 arg_type = ast.unparse(arg.annotation) if arg.annotation else "Any"
                 args.append({arg_name: arg_type})
 
             if node.returns:
+                autoapi_log.debug("get_function_details(node=%s,parent_node=%s): return_annotation → %s", node, parent_node, return_annotation)
                 return_annotation = [
                     t for t in _union_members(node.returns) if t != ServerResponseError.__name__
                 ].pop()
 
+                autoapi_log.debug("<<< Exiting get_function_details(node=%s,parent_node=%s)", node, parent_node)
             return {
                 "name": func_name,
                 "parameters": args,
@@ -512,14 +591,19 @@ class CommandFactory:
 
     @staticmethod
     def _sanitize_arg_parameter_key(parameter_key: str) -> str:
+        autoapi_log.debug(">>> Entering _sanitize_arg_parameter_key(parameter_key=%s)", parameter_key)
+        autoapi_log.debug("<<< Exiting _sanitize_arg_parameter_key(parameter_key=%s)", parameter_key)
         return parameter_key.replace("_", "-")
 
     @staticmethod
     def _sanitize_method_param_key(parameter_key: str) -> str:
+        autoapi_log.debug(">>> Entering _sanitize_method_param_key(parameter_key=%s)", parameter_key)
+        autoapi_log.debug("<<< Exiting _sanitize_method_param_key(parameter_key=%s)", parameter_key)
         return parameter_key.replace("-", "_")
 
     @staticmethod
     def _is_primitive_type(type_name: str) -> bool:
+        autoapi_log.debug(">>> Entering _is_primitive_type(type_name=%s)", type_name)
         primitive_types = {
             "int",
             "float",
@@ -532,9 +616,12 @@ class CommandFactory:
             "set",
             "datetime.datetime",
         }
+        autoapi_log.debug("_is_primitive_type(type_name=%s): primitive_types → %s", type_name, primitive_types)
         # Handle Optional types (e.g., "datetime.datetime | None", "str | None")
         # Strip " | None" suffix to check the base type
         base_type = type_name.replace(" | None", "").strip()
+        autoapi_log.debug("_is_primitive_type(type_name=%s): base_type → %s", type_name, base_type)
+        autoapi_log.debug("<<< Exiting _is_primitive_type(type_name=%s)", type_name)
         return base_type in primitive_types
 
     @staticmethod
@@ -548,6 +635,7 @@ class CommandFactory:
         leading to type errors or unexpected behaviour when invoking the REST
         API.
         """
+        autoapi_log.debug(">>> Entering _python_type_from_string(type_name=%s)", type_name)
         if "|" in str(type_name):
             type_name = [t.strip() for t in str(type_name).split("|") if t.strip() != "None"].pop()
         mapping: dict[str, type | Callable] = {
@@ -567,6 +655,7 @@ class CommandFactory:
         # type names while still allowing the CLI to function.
         if isinstance(type_name, type):
             type_name = type_name.__name__
+        autoapi_log.debug("<<< Exiting _python_type_from_string(type_name=%s)", type_name)
         return mapping.get(str(type_name), str)
 
     @staticmethod
@@ -609,10 +698,12 @@ class CommandFactory:
 
     def _get_bool_arg_default(self, parameter_type: str, field_default: Any) -> bool | None:
         """Get default for a generated bool flag: the datamodel field default for datamodels in ``field_bool_default_datamodels``, otherwise False."""
+        autoapi_log.debug(">>> Entering _get_bool_arg_default(parameter_type=%s,field_default=%s)", parameter_type, field_default)
         if parameter_type in self.field_bool_default_datamodels and (
             field_default is None or isinstance(field_default, bool)
         ):
             return field_default
+        autoapi_log.debug("<<< Exiting _get_bool_arg_default(parameter_type=%s,field_default=%s)", parameter_type, field_default)
         return False
 
     def _create_arg_for_non_primitive_type(
@@ -654,6 +745,15 @@ class CommandFactory:
         """Create Arg from Operation Method checking for parameters and return types."""
         for operation in self.operations:
             args = []
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): args → %s", self, args)
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): arg_default → %s", self, arg_default)
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): arg_help → %s", self, arg_help)
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): arg_action → %s", self, arg_action)
+            autoapi_log.debug("_create_args_map_from_operation(): base_parameter_type → %s", base_parameter_type)
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): base_parameter_type → %s", self, base_parameter_type)
+            autoapi_log.debug("_create_args_map_from_operation(): is_bool → %s", is_bool)
+            autoapi_log.debug("_create_args_map_from_operation(): arg_type → %s", arg_type)
+            autoapi_log.debug("_create_args_map_from_operation(self=%s): arg_type → %s", self, arg_type)
             required_names: set[str] = operation.get("required_param_names") or set()
             for parameter in operation.get("parameters"):
                 for parameter_key, parameter_type in parameter.items():
@@ -665,10 +765,12 @@ class CommandFactory:
                         # (https://lists.apache.org/thread/m1qvcvow3l17ytv40vhslh40wn3rntrm).
                         # Bool stays --flag/--no-flag and ``parameter_type``
                         # ending in ``| None`` is treated as optional.
+                        autoapi_log.debug("_create_args_map_from_operation(self=%s): is_required_positional → %s", self, is_required_positional)
                         is_required_positional = (
                             parameter_key in required_names and not is_bool and "| None" not in parameter_type
                         )
                         if is_required_positional:
+                            autoapi_log.debug("_create_args_map_from_operation(self=%s): parameter_key → %s", self, parameter_key)
                             args.append(
                                 self._create_positional_arg(
                                     parameter_key=parameter_key,
@@ -679,6 +781,8 @@ class CommandFactory:
                                     ),
                                 )
                             )
+                            autoapi_log.debug("_create_args_map_from_operation(): arg_flags → %s", arg_flags)
+                            autoapi_log.debug("_create_args_map_from_operation(self=%s): arg_flags → %s", self, arg_flags)
                         else:
                             args.append(
                                 self._create_arg(
@@ -693,6 +797,7 @@ class CommandFactory:
                                 )
                             )
                     else:
+                        autoapi_log.debug("_create_args_map_from_operation(self=%s): parameter_type → %s", self, parameter_type)
                         args.extend(
                             self._create_arg_for_non_primitive_type(
                                 parameter_type=parameter_type, parameter_key=parameter_key
@@ -703,6 +808,7 @@ class CommandFactory:
                 args.extend([ARG_OUTPUT, ARG_AUTH_ENVIRONMENT])
 
             self.args_map[(operation.get("name"), operation.get("parent").name)] = args
+            autoapi_log.debug("<<< Exiting _create_args_map_from_operation()")
 
     def _apply_datamodel_defaults(self, datamodel: type, params: dict) -> dict:
         """
@@ -718,6 +824,7 @@ class CommandFactory:
         Returns:
             Updated params dictionary with defaults applied
         """
+        autoapi_log.debug(">>> Entering _apply_datamodel_defaults(datamodel=%s,params=%s)", datamodel, params)
         # Handle TriggerDAGRunPostBody: default logical_date to now
         # This matches the Airflow UI behavior where the form pre-fills with current time
         if (
@@ -730,17 +837,21 @@ class CommandFactory:
         # Handle ClearTaskInstancesBody: --task-ids arrives as a single string but the API expects
         # a list of task_id or [task_id, map_index]; accept comma-separated ids or a JSON list
         if datamodel.__name__ == "ClearTaskInstancesBody" and isinstance(params.get("task_ids"), str):
+            autoapi_log.debug("_apply_datamodel_defaults(datamodel=%s,params=%s): raw_task_ids → %s", datamodel, params, raw_task_ids)
+            autoapi_log.debug("_apply_datamodel_defaults(self=%s,datamodel=%s,params=%s): raw_task_ids → %s", self, datamodel, params, raw_task_ids)
             raw_task_ids = params["task_ids"]
             if raw_task_ids.lstrip().startswith("["):
                 try:
                     params["task_ids"] = json.loads(raw_task_ids)
                 except json.JSONDecodeError as e:
+                    autoapi_log.error("Exception in _apply_datamodel_defaults(datamodel=%s,params=%s): %s", datamodel, params, str(e), exc_info=True)
                     raise SystemExit(f"Invalid JSON list for --task-ids {raw_task_ids!r}: {e}")
             else:
                 params["task_ids"] = [
                     task_id.strip() for task_id in raw_task_ids.split(",") if task_id.strip()
                 ]
 
+        autoapi_log.debug("<<< Exiting _apply_datamodel_defaults(datamodel=%s,params=%s)", datamodel, params)
         return params
 
     def _create_func_map_from_operation(self):
@@ -748,21 +859,30 @@ class CommandFactory:
 
         @provide_api_client(kind=ClientKind.CLI)
         def _get_func(args: Namespace, api_operation: dict, api_client: Client = NEW_API_CLIENT, **kwargs):
+            autoapi_log.debug(">>> Entering _get_func(args=%s,api_operation=%s,api_client=%s)", args, api_operation, api_client)
             import importlib
 
             imported_operation = importlib.import_module("airflowctl.api.operations")
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): imported_operation → %s", args, api_operation, api_client, imported_operation)
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): operation_class_object → %s", args, api_operation, api_client, operation_class_object)
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): operation_class → %s", args, api_operation, api_client, operation_class)
             operation_class_object = getattr(imported_operation, api_operation["parent"].name)
             operation_class = operation_class_object(client=api_client)
             operation_method_object = getattr(operation_class, api_operation["name"])
 
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): operation_method_object → %s", args, api_operation, api_client, operation_method_object)
             # Walk through all args and create a dictionary such as args.abc -> {"abc": "value"}
             method_params = {}
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): method_params → %s", args, api_operation, api_client, method_params)
             datamodel = None
             datamodel_param_name = None
+            autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): datamodel → %s", args, api_operation, api_client, datamodel)
             args_dict = vars(args)
             for parameter in api_operation["parameters"]:
+                autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): datamodel_param_name → %s", args, api_operation, api_client, datamodel_param_name)
                 for parameter_key, parameter_type in parameter.items():
                     if self._is_primitive_type(type_name=parameter_type):
+                        autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): args_dict → %s", args, api_operation, api_client, args_dict)
                         method_params[self._sanitize_method_param_key(parameter_key)] = args_dict[
                             parameter_key
                         ]
@@ -785,29 +905,37 @@ class CommandFactory:
                     method_params[datamodel_param_name] = self._apply_datamodel_defaults(
                         datamodel, method_params[datamodel_param_name]
                     )
+                    autoapi_log.debug("<<< Exiting _get_func(args=%s,api_operation=%s,api_client=%s)", args, api_operation, api_client)
                     method_params[datamodel_param_name] = datamodel.model_validate(
                         method_params[datamodel_param_name]
                     )
                 else:
                     method_params = datamodel.model_validate(method_params)
                 method_output = operation_method_object(**method_params)
+                autoapi_log.debug("_get_func(args=%s,api_operation=%s,api_client=%s): method_output → %s", args, api_operation, api_client, method_output)
             else:
                 method_output = operation_method_object(**method_params)
 
             def convert_to_dict(obj: Any, api_operation_name: str) -> dict | Any:
                 """Recursively convert an object to a dictionary or list of dictionaries."""
+                autoapi_log.debug(">>> Entering convert_to_dict(obj=%s,api_operation_name=%s)", obj, api_operation_name)
                 if hasattr(obj, "model_dump"):
                     return obj.model_dump(mode="json")
                 # Handle delete operation which returns a string of the deleted entity name
                 if isinstance(obj, str):
                     return {"operation": api_operation_name, "entity": obj}
+                autoapi_log.debug("<<< Exiting convert_to_dict(obj=%s,api_operation_name=%s)", obj, api_operation_name)
                 return obj
 
             def check_operation_and_collect_list_of_dict(dict_obj: dict) -> list:
                 """Check if the object is a nested dictionary and collect list of dictionaries."""
+                autoapi_log.debug(">>> Entering check_operation_and_collect_list_of_dict(dict_obj=%s)", dict_obj)
 
+                autoapi_log.debug("<<< Exiting check_operation_and_collect_list_of_dict(dict_obj=%s)", dict_obj)
                 def is_dict_nested(obj: dict) -> bool:
                     """Check if the object is a nested dictionary."""
+                    autoapi_log.debug(">>> Entering is_dict_nested(obj=%s)", obj)
+                    autoapi_log.debug("<<< Exiting is_dict_nested(obj=%s)", obj)
                     return any(isinstance(i, dict) or isinstance(i, list) for i in obj.values())
 
                 if is_dict_nested(dict_obj):
@@ -845,11 +973,17 @@ class CommandFactory:
     def _create_group_commands_from_operation(self):
         """Create GroupCommand from Operation Methods."""
         for operation in self.operations:
+            autoapi_log.debug("_create_group_commands_from_operation(): operation_name → %s", operation_name)
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): operation_name → %s", self, operation_name)
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): operation_group_name → %s", self, operation_group_name)
             operation_name = operation["name"]
             operation_group_name = operation["parent"].name
             help_text = self.help_texts.get(operation_group_name.replace("Operations", "").lower(), {}).get(
                 operation_name.replace("_", "-")
             )
+            autoapi_log.debug("_create_group_commands_from_operation(): operation_group_name → %s", operation_group_name)
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): help_text → %s", self, help_text)
+            autoapi_log.debug("_create_group_commands_from_operation(): help_text → %s", help_text)
             if operation_group_name not in self.commands_map:
                 self.commands_map[operation_group_name] = []
             self.commands_map[operation_group_name].append(
@@ -860,6 +994,10 @@ class CommandFactory:
                     args=self.args_map[(operation_name, operation_group_name)],
                 )
             )
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): name → %s", self, name)
+            autoapi_log.debug("_create_group_commands_from_operation(): name → %s", name)
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): func → %s", self, func)
+            autoapi_log.debug("_create_group_commands_from_operation(self=%s): help → %s", self, help)
 
         for group_name, action_commands in self.commands_map.items():
             self.group_commands_list.append(
@@ -869,32 +1007,40 @@ class CommandFactory:
                     subcommands=action_commands,
                 )
             )
+            autoapi_log.debug("_create_group_commands_from_operation(): help → %s", help)
 
+            autoapi_log.debug("<<< Exiting _create_group_commands_from_operation()")
     @property
     def group_commands(self) -> list[CLICommand]:
         """List of GroupCommands generated for airflowctl."""
+        autoapi_log.debug(">>> Entering group_commands()")
         self._inspect_operations()
         self._create_args_map_from_operation()
         self._create_func_map_from_operation()
         self._create_group_commands_from_operation()
 
+        autoapi_log.debug("<<< Exiting group_commands()")
         return self.group_commands_list
 
 
 def add_auth_token_to_all_commands(commands: Iterable[CLICommand]) -> list[CLICommand]:
     """Add ARG_AUTH_TOKEN to all ActionCommands."""
+    autoapi_log.debug(">>> Entering add_auth_token_to_all_commands(commands=%s)", commands)
     new_commands: list[CLICommand] = []
     for command in commands:
         if isinstance(command, ActionCommand):
             new_args = list(command.args)
+            autoapi_log.debug("add_auth_token_to_all_commands(commands=%s): new_args → %s", commands, new_args)
             if ARG_AUTH_TOKEN not in new_args:
                 new_args.append(ARG_AUTH_TOKEN)
             new_commands.append(command._replace(args=new_args))
         elif isinstance(command, GroupCommand):
             new_subcommands = add_auth_token_to_all_commands(command.subcommands)
+            autoapi_log.debug("add_auth_token_to_all_commands(commands=%s): new_subcommands → %s", commands, new_subcommands)
             new_commands.append(command._replace(subcommands=new_subcommands))
         else:
             new_commands.append(command)
+    autoapi_log.debug("<<< Exiting add_auth_token_to_all_commands(commands=%s)", commands)
     return new_commands
 
 

@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "b12d4f98a91e"
 down_revision = "665854ef0536"
@@ -37,16 +39,22 @@ airflow_version = "3.2.0"
 
 
 def upgrade():
+    autoapi_log.debug(">>> Entering upgrade()")
+    autoapi_log.debug("upgrade(): type_ → %s", type_)
+    autoapi_log.debug("upgrade(): nullable → %s", nullable)
     # Drop team id references
     for table in ("connection", "variable", "slot_pool"):
         with op.batch_alter_table(table) as batch_op:
+            autoapi_log.error("Exception in upgrade()", exc_info=True)
             batch_op.drop_constraint(batch_op.f(f"{table}_team_id_fkey"), type_="foreignkey")
 
+            autoapi_log.debug("upgrade(): existing_type → %s", existing_type)
     with op.batch_alter_table("dag_bundle_team") as batch_op:
         batch_op.drop_constraint("dag_bundle_team_team_id_fkey", type_="foreignkey")
         batch_op.drop_index("idx_dag_bundle_team_team_id")
 
     for table in ("connection", "variable", "slot_pool"):
+        autoapi_log.debug("upgrade(): new_column_name → %s", new_column_name)
         with op.batch_alter_table(table) as batch_op:
             batch_op.alter_column(
                 "team_id",
@@ -70,6 +78,7 @@ def upgrade():
         batch_op.drop_constraint("team_name_uq", type_="unique")
         batch_op.drop_column("id")
         batch_op.create_primary_key("team_pkey", ["name"])
+        autoapi_log.debug("upgrade(): ondelete → %s", ondelete)
 
     with op.batch_alter_table("dag_bundle_team") as batch_op:
         batch_op.create_index("idx_dag_bundle_team_team_name", ["team_name"])
@@ -81,8 +90,10 @@ def upgrade():
             ondelete="CASCADE",
         )
 
+        autoapi_log.debug("upgrade(): remote_cols → %s", remote_cols)
     # Recreate foreign keys referencing team.name
     for table in ("connection", "variable", "slot_pool"):
+        autoapi_log.debug("upgrade(): local_cols → %s", local_cols)
         with op.batch_alter_table(table) as batch_op:
             batch_op.create_foreign_key(
                 batch_op.f(f"{table}_team_name_fkey"),
@@ -91,14 +102,17 @@ def upgrade():
                 remote_cols=["name"],
                 ondelete="SET NULL",
             )
+            autoapi_log.debug("<<< Exiting upgrade()")
 
 
 def downgrade():
+    autoapi_log.debug(">>> Entering downgrade()")
     import uuid as uuid_mod
 
     # Drop FKs pointing to name
     for table in ("connection", "variable", "slot_pool"):
         with op.batch_alter_table(table) as batch_op:
+            autoapi_log.error("Exception in downgrade()", exc_info=True)
             batch_op.drop_constraint(batch_op.f(f"{table}_team_name_fkey"), type_="foreignkey")
 
     with op.batch_alter_table("dag_bundle_team") as batch_op:
@@ -106,6 +120,7 @@ def downgrade():
         batch_op.drop_index("idx_dag_bundle_team_team_name")
 
     # Add back team.id — nullable first so existing rows don't fail
+    autoapi_log.debug("downgrade(): nullable → %s", nullable)
     with op.batch_alter_table("team") as batch_op:
         batch_op.drop_constraint("team_pkey", type_="primary")
         batch_op.add_column(sa.Column("id", sa.String(36), nullable=True))
@@ -113,6 +128,8 @@ def downgrade():
 
     # Generate UUIDs for existing team rows
     conn = op.get_bind()
+    autoapi_log.debug("downgrade(): conn → %s", conn)
+    autoapi_log.debug("downgrade(): teams → %s", teams)
     teams = conn.execute(sa.text("SELECT name FROM team")).fetchall()
     for team in teams:
         conn.execute(
@@ -120,12 +137,14 @@ def downgrade():
             {"id": str(uuid_mod.uuid4()), "name": team.name},
         )
 
+        autoapi_log.debug("downgrade(): type_ → %s", type_)
     with op.batch_alter_table("team") as batch_op:
         batch_op.alter_column("id", existing_type=sa.String(36), nullable=False)
         batch_op.create_primary_key("team_pkey", ["id"])
 
     # Rename team_name → team_id
     for table in ("connection", "variable", "slot_pool"):
+        autoapi_log.debug("downgrade(): new_column_name → %s", new_column_name)
         with op.batch_alter_table(table) as batch_op:
             batch_op.alter_column(
                 "team_name",
@@ -169,6 +188,7 @@ def downgrade():
 
     with op.batch_alter_table("dag_bundle_team") as batch_op:
         batch_op.create_index("idx_dag_bundle_team_team_id", ["team_id"])
+        autoapi_log.debug("downgrade(): ondelete → %s", ondelete)
         batch_op.create_foreign_key(
             "dag_bundle_team_team_id_fkey",
             "team",

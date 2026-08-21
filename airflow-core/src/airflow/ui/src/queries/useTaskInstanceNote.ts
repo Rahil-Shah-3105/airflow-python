@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 import { useNoteEditor } from "./useNoteEditor";
 import { usePatchTaskInstance } from "./usePatchTaskInstance";
@@ -27,6 +28,7 @@ import { usePatchTaskInstance } from "./usePatchTaskInstance";
  * so mutation + cache invalidation stays in one place.
  */
 export const useTaskInstanceNote = (taskInstance: TaskInstanceResponse) => {
+logger.debug(`>>> Entering useTaskInstanceNote(taskInstance=${taskInstance})`);
   const { isPending, mutate } = usePatchTaskInstance({
     dagId: taskInstance.dag_id,
     dagRunId: taskInstance.dag_run_id,
@@ -34,6 +36,7 @@ export const useTaskInstanceNote = (taskInstance: TaskInstanceResponse) => {
     taskId: taskInstance.task_id,
   });
 
+logger.debug(`<<< Exiting useTaskInstanceNote(taskInstance=${taskInstance})`);
   return useNoteEditor({
     isPending,
     mutateNote: (note, options) =>

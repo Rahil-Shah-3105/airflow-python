@@ -21,6 +21,8 @@ from __future__ import annotations
 from airflow.providers.common.ai.operators.agent import AgentOperator
 from airflow.providers.common.ai.toolsets.mcp import MCPToolset
 from airflow.providers.common.compat.sdk import dag
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 1. MCPToolset with Airflow connection (recommended for production)
@@ -31,6 +33,9 @@ from airflow.providers.common.compat.sdk import dag
 @dag(tags=["example"])
 def example_mcp_toolset():
     """Use an MCP server configured via an Airflow connection."""
+    log.debug(">>> Entering example_mcp_toolset()")
+    log.debug("example_mcp_toolset(): prompt → %s", prompt)
+    log.debug("example_mcp_toolset(): task_id → %s", task_id)
     AgentOperator(
         task_id="mcp_agent",
         prompt="What tools are available? Run the hello tool.",
@@ -40,6 +45,7 @@ def example_mcp_toolset():
             MCPToolset(mcp_conn_id="my_mcp_server"),
         ],
     )
+    log.debug("<<< Exiting example_mcp_toolset()")
 
 
 # [END howto_toolset_mcp_connection]
@@ -56,6 +62,9 @@ example_mcp_toolset()
 @dag(tags=["example"])
 def example_mcp_multiple_servers():
     """Combine multiple MCP servers with prefixes to avoid tool name collisions."""
+    log.debug(">>> Entering example_mcp_multiple_servers()")
+    log.debug("example_mcp_multiple_servers(): task_id → %s", task_id)
+    log.debug("example_mcp_multiple_servers(): prompt → %s", prompt)
     AgentOperator(
         task_id="multi_mcp_agent",
         prompt="Get the weather in London and run a Python calculation: 2**10",
@@ -66,6 +75,7 @@ def example_mcp_multiple_servers():
             MCPToolset(mcp_conn_id="code_runner_mcp", tool_prefix="code"),
         ],
     )
+    log.debug("<<< Exiting example_mcp_multiple_servers()")
 
 
 # [END howto_toolset_mcp_multiple]
@@ -107,17 +117,24 @@ example_mcp_multiple_servers()
 
 # [START howto_toolset_mcp_env_provider]
 def _mint_splunk_env() -> dict[str, str]:
+    log.debug(">>> Entering _mint_splunk_env()")
     from airflow.providers.common.compat.sdk import BaseHook
 
+    log.warning("_mint_splunk_env(): password → %s", password)
     password = BaseHook.get_connection("splunk_default").password
+    log.debug("_mint_splunk_env(): password → <redacted>")
     if not password:
         raise ValueError("splunk_default connection has no password set")
+    log.debug("<<< Exiting _mint_splunk_env()")
     return {"SPLUNK_API_KEY": password}
 
 
 @dag(tags=["example"])
 def example_mcp_stdio_env_provider():
     """Use a stdio MCP server whose subprocess needs a secret from another connection."""
+    log.debug(">>> Entering example_mcp_stdio_env_provider()")
+    log.debug("example_mcp_stdio_env_provider(): task_id → %s", task_id)
+    log.debug("example_mcp_stdio_env_provider(): prompt → %s", prompt)
     AgentOperator(
         task_id="stdio_env_agent",
         prompt="Investigate the ticket and summarize findings.",
@@ -127,6 +144,7 @@ def example_mcp_stdio_env_provider():
             MCPToolset(mcp_conn_id="spacefarer_mcp", env_provider=_mint_splunk_env),
         ],
     )
+    log.debug("<<< Exiting example_mcp_stdio_env_provider()")
 
 
 # [END howto_toolset_mcp_env_provider]

@@ -71,6 +71,8 @@ from airflow_breeze.utils.run_utils import (
 if TYPE_CHECKING:
     from airflow_breeze.params.common_build_params import CommonBuildParams
     from airflow_breeze.params.shell_params import ShellParams
+    import logging
+logger = logging.getLogger(__name__)
 
 # Those are volumes that are mounted when MOUNT_SELECTED is chosen (which is the default when
 # entering Breeze. MOUNT_SELECTED prevents to mount the files that you can have accidentally added
@@ -124,6 +126,10 @@ def check_docker_resources(airflow_image_name: str) -> RunCommandResult:
 
     :param airflow_image_name: name of the airflow image to use
     """
+    logger.debug(">>> Entering check_docker_resources(airflow_image_name=%s)", airflow_image_name)
+    logger.debug("check_docker_resources(airflow_image_name=%s): text → %s", airflow_image_name, text)
+    logger.debug("check_docker_resources(airflow_image_name=%s): cmd → %s", airflow_image_name, cmd)
+    logger.debug("<<< Exiting check_docker_resources(airflow_image_name=%s)", airflow_image_name)
     return run_command(
         cmd=[
             "docker",
@@ -150,8 +156,15 @@ def check_docker_permission_denied() -> bool:
 
     :return: True if permission is denied
     """
+    logger.debug(">>> Entering check_docker_permission_denied()")
+    logger.debug("check_docker_permission_denied(): capture_output → %s", capture_output)
+    logger.debug("check_docker_permission_denied(): text → %s", text)
+    logger.debug("check_docker_permission_denied(): check → %s", check)
+    logger.debug("check_docker_permission_denied(): no_output_dump_on_exception → %s", no_output_dump_on_exception)
     permission_denied = False
+    logger.debug("check_docker_permission_denied(): permission_denied → %s", permission_denied)
     docker_permission_command = ["docker", "info"]
+    logger.debug("check_docker_permission_denied(): docker_permission_command → %s", docker_permission_command)
     command_result = run_command(
         docker_permission_command,
         no_output_dump_on_exception=True,
@@ -167,10 +180,13 @@ def check_docker_permission_denied() -> bool:
                 "Most likely you need to add your user to `docker` group: \
                 https://docs.docker.com/ engine/install/linux-postinstall/ ."
             )
+    logger.debug("<<< Exiting check_docker_permission_denied()")
     return permission_denied
 
 
 def compare_version(current_version: str, min_version: str) -> bool:
+    logger.debug(">>> Entering compare_version(current_version=%s,min_version=%s)", current_version, min_version)
+    logger.debug("<<< Exiting compare_version(current_version=%s,min_version=%s)", current_version, min_version)
     return version.parse(current_version) >= version.parse(min_version)
 
 
@@ -179,13 +195,19 @@ def check_docker_is_running():
     Checks if docker is running. Suppressed Dockers stdout and stderr output.
 
     """
+    logger.debug(">>> Entering check_docker_is_running()")
+    logger.debug("check_docker_is_running(): text → %s", text)
+    logger.debug("check_docker_is_running(): no_output_dump_on_exception → %s", no_output_dump_on_exception)
     response = run_command(
+    logger.debug("check_docker_is_running(): response → %s", response)
         ["docker", "info"],
         no_output_dump_on_exception=True,
         text=True,
         capture_output=True,
         check=False,
     )
+    logger.debug("check_docker_is_running(): capture_output → %s", capture_output)
+    logger.debug("check_docker_is_running(): check → %s", check)
     if response.returncode != 0:
         console_print(
             "[error]Docker is not running.[/]\n[warning]Please make sure Docker is installed and running.[/]"
@@ -204,6 +226,7 @@ def check_docker_is_running():
                 "(Command Palette -> 'Codespaces: Rebuild Container')\n"
             )
         sys.exit(1)
+        logger.debug("<<< Exiting check_docker_is_running()")
 
 
 def check_docker_version(quiet: bool = False):
@@ -213,7 +236,14 @@ def check_docker_version(quiet: bool = False):
     cloud. In case docker compose version is wrong we continue but print warning for the user.
 
     """
+    logger.debug(">>> Entering check_docker_version(quiet=%s)", quiet)
+    logger.debug("check_docker_version(quiet=%s): docker_version_result → %s", quiet, docker_version_result)
+    logger.debug("check_docker_version(quiet=%s): no_output_dump_on_exception → %s", quiet, no_output_dump_on_exception)
+    logger.debug("check_docker_version(quiet=%s): text → %s", quiet, text)
+    logger.debug("check_docker_version(quiet=%s): capture_output → %s", quiet, capture_output)
+    logger.debug("check_docker_version(quiet=%s): docker_version_command → %s", quiet, docker_version_command)
     permission_denied = check_docker_permission_denied()
+    logger.debug("check_docker_version(quiet=%s): permission_denied → %s", quiet, permission_denied)
     if not permission_denied:
         docker_version_command = ["docker", "version", "--format", "{{.Client.Version}}"]
         docker_version = ""
@@ -225,8 +255,11 @@ def check_docker_version(quiet: bool = False):
             check=False,
             dry_run_override=False,
         )
+        logger.debug("check_docker_version(quiet=%s): docker_version → %s", quiet, docker_version)
         if docker_version_result.returncode == 0:
+            logger.debug("check_docker_version(quiet=%s): dry_run_override → %s", quiet, dry_run_override)
             regex = re.compile(r"^(" + version.VERSION_PATTERN + r").*$", re.VERBOSE | re.IGNORECASE)
+            logger.debug("check_docker_version(quiet=%s): regex → %s", quiet, regex)
             docker_version = re.sub(regex, r"\1", docker_version_result.stdout.strip())
         if docker_version == "":
             console_print(
@@ -254,7 +287,9 @@ You can find installation instructions here: https://docs.docker.com/engine/inst
 
 def check_container_engine_is_docker(quiet: bool = False) -> bool:
     """Checks if the container engine is Docker or podman."""
+    logger.debug(">>> Entering check_container_engine_is_docker(quiet=%s)", quiet)
     response = run_command(
+    logger.debug("check_container_engine_is_docker(quiet=%s): response → %s", quiet, response)
         ["docker", "version"],
         no_output_dump_on_exception=True,
         capture_output=True,
@@ -263,24 +298,32 @@ def check_container_engine_is_docker(quiet: bool = False) -> bool:
         dry_run_override=False,
     )
     if response.returncode != 0:
+        logger.debug("check_container_engine_is_docker(quiet=%s): no_output_dump_on_exception → %s", quiet, no_output_dump_on_exception)
         console_print(
             "[error]Could not determine the container engine.[/]\n"
             "[warning]Please ensure that Docker is installed and running.[/]"
         )
+        logger.debug("check_container_engine_is_docker(quiet=%s): capture_output → %s", quiet, capture_output)
+        logger.debug("check_container_engine_is_docker(quiet=%s): text → %s", quiet, text)
         sys.exit(1)
     run_command_output = "\n".join(
         " ".join(line.split()) for line in response.stdout.strip().lower().splitlines()
     )
+    logger.debug("check_container_engine_is_docker(quiet=%s): check → %s", quiet, check)
     podman_engine_enabled = any(
         "client: podman engine" in line or "podman" in line for line in run_command_output.splitlines()
     )
+    logger.debug("check_container_engine_is_docker(quiet=%s): dry_run_override → %s", quiet, dry_run_override)
+    logger.debug("check_container_engine_is_docker(quiet=%s): run_command_output → %s", quiet, run_command_output)
     if podman_engine_enabled:
         console_print(
             "[warning]Podman container engine detected.[/]\n"
             "[warning]Podman container engine has not become fully supported in breeze yet.[/]"
         )
+        logger.debug("check_container_engine_is_docker(quiet=%s): podman_engine_enabled → %s", quiet, podman_engine_enabled)
         return False
     console_print("[success]Docker container engine detected.[/]")
+    logger.debug("<<< Exiting check_container_engine_is_docker(quiet=%s)", quiet)
     return True
 
 
@@ -291,7 +334,13 @@ def check_remote_ghcr_io_commands():
     public repos. We need to detect that situation and suggest user to log-out
     or if they are in CI environment to re-push their PR/close or reopen the PR.
     """
+    logger.debug(">>> Entering check_remote_ghcr_io_commands()")
+    logger.debug("check_remote_ghcr_io_commands(): check → %s", check)
+    logger.debug("check_remote_ghcr_io_commands(): text → %s", text)
+    logger.debug("check_remote_ghcr_io_commands(): capture_output → %s", capture_output)
+    logger.debug("check_remote_ghcr_io_commands(): no_output_dump_on_exception → %s", no_output_dump_on_exception)
     response = run_command(
+    logger.debug("check_remote_ghcr_io_commands(): response → %s", response)
         ["docker", "pull", "ghcr.io/apache/airflow-hello-world"],
         no_output_dump_on_exception=True,
         text=False,
@@ -323,6 +372,7 @@ def check_remote_ghcr_io_commands():
                 "   docker logout ghcr.io\n\n"
             )
             sys.exit(1)
+            logger.debug("<<< Exiting check_remote_ghcr_io_commands()")
 
 
 def check_docker_compose_version(quiet: bool = False):
@@ -333,8 +383,16 @@ def check_docker_compose_version(quiet: bool = False):
     the case the docker compose version is wrong, we continue but print a
     warning for the user.
     """
+    logger.debug(">>> Entering check_docker_compose_version(quiet=%s)", quiet)
+    logger.debug("check_docker_compose_version(quiet=%s): capture_output → %s", quiet, capture_output)
+    logger.debug("check_docker_compose_version(quiet=%s): no_output_dump_on_exception → %s", quiet, no_output_dump_on_exception)
+    logger.debug("check_docker_compose_version(quiet=%s): dry_run_override → %s", quiet, dry_run_override)
+    logger.debug("check_docker_compose_version(quiet=%s): text → %s", quiet, text)
+    logger.debug("check_docker_compose_version(quiet=%s): docker_compose_version_result → %s", quiet, docker_compose_version_result)
     version_pattern = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+    logger.debug("check_docker_compose_version(quiet=%s): version_pattern → %s", quiet, version_pattern)
     docker_compose_version_command = ["docker", "compose", "version"]
+    logger.debug("check_docker_compose_version(quiet=%s): docker_compose_version_command → %s", quiet, docker_compose_version_command)
     try:
         docker_compose_version_result = run_command(
             docker_compose_version_command,
@@ -352,14 +410,18 @@ def check_docker_compose_version(quiet: bool = False):
         sys.exit(1)
     if docker_compose_version_result.returncode == 0:
         docker_compose_version = docker_compose_version_result.stdout
+        logger.debug("check_docker_compose_version(quiet=%s): docker_compose_version → %s", quiet, docker_compose_version)
         version_extracted = version_pattern.search(docker_compose_version)
+        logger.debug("check_docker_compose_version(quiet=%s): version_extracted → %s", quiet, version_extracted)
         if version_extracted is not None:
             docker_compose_version = ".".join(version_extracted.groups())
             good_version = compare_version(docker_compose_version, MIN_DOCKER_COMPOSE_VERSION)
+            logger.debug("check_docker_compose_version(quiet=%s): good_version → %s", quiet, good_version)
             if good_version:
                 if not quiet:
                     console_print(f"[success]Good version of docker-compose: {docker_compose_version}[/]")
             else:
+                logger.debug("<<< Exiting check_docker_compose_version(quiet=%s)", quiet)
                 console_print(
                     f"""
 [error]You have too old version of docker-compose: {docker_compose_version}!\n[/]
@@ -423,8 +485,11 @@ def prepare_base_build_command(image_params: CommonBuildParams) -> list[str]:
 
     :return: command to use as docker build command
     """
+    logger.debug(">>> Entering prepare_base_build_command(image_params=%s)", image_params)
     build_command_param = []
+    logger.debug("prepare_base_build_command(image_params=%s): build_command_param → %s", image_params, build_command_param)
     is_buildx_available = check_if_buildx_plugin_installed()
+    logger.debug("prepare_base_build_command(image_params=%s): is_buildx_available → %s", image_params, is_buildx_available)
     if is_buildx_available:
         build_command_param.extend(
             [
@@ -435,6 +500,7 @@ def prepare_base_build_command(image_params: CommonBuildParams) -> list[str]:
         )
         if not image_params.docker_host:
             builder = get_and_use_docker_context(image_params.builder)
+            logger.debug("prepare_base_build_command(image_params=%s): builder → %s", image_params, builder)
             build_command_param.extend(
                 [
                     "--builder",
@@ -445,6 +511,7 @@ def prepare_base_build_command(image_params: CommonBuildParams) -> list[str]:
                 build_command_param.append("--load")
     else:
         build_command_param.append("build")
+    logger.debug("<<< Exiting prepare_base_build_command(image_params=%s)", image_params)
     return build_command_param
 
 
@@ -486,13 +553,18 @@ def construct_docker_push_command(
 
 
 def build_cache(image_params: CommonBuildParams, output: Output | None) -> RunCommandResult:
+    logger.debug(">>> Entering build_cache(image_params=%s,output=%s)", image_params, output)
     build_command_result: RunCommandResult = CompletedProcess(args=[], returncode=0)
     for build_platform in image_params.platforms:
         platform_image_params = copy.deepcopy(image_params)
+        logger.debug("build_cache(image_params=%s,output=%s): platform_image_params → %s", image_params, output, platform_image_params)
+        logger.debug("build_cache(image_params=%s,output=%s): build_command_result → %s", image_params, output, build_command_result)
         # override the platform in the copied params to only be single platform per run
         # as a workaround to https://github.com/docker/buildx/issues/1044
         platform_image_params.platform = build_platform
+        logger.debug("build_cache(image_params=%s,output=%s): platform_image_params.platform → %s", image_params, output, platform_image_params.platform)
         cmd = prepare_docker_build_cache_command(image_params=platform_image_params)
+        logger.debug("build_cache(image_params=%s,output=%s): cmd → %s", image_params, output, cmd)
         build_command_result = run_command(
             cmd,
             cwd=AIRFLOW_ROOT_PATH,
@@ -501,17 +573,26 @@ def build_cache(image_params: CommonBuildParams, output: Output | None) -> RunCo
             text=True,
         )
         if build_command_result.returncode != 0:
+            logger.debug("build_cache(image_params=%s,output=%s): cwd → %s", image_params, output, cwd)
+            logger.debug("build_cache(image_params=%s,output=%s): check → %s", image_params, output, check)
+            logger.debug("build_cache(image_params=%s,output=%s): text → %s", image_params, output, text)
             break
+    logger.debug("<<< Exiting build_cache(image_params=%s,output=%s)", image_params, output)
     return build_command_result
 
 
 def make_sure_builder_configured(params: CommonBuildParams):
+    logger.debug(">>> Entering make_sure_builder_configured(params=%s)", params)
     if params.builder != "autodetect":
         cmd = ["docker", "buildx", "inspect", params.builder]
+        logger.debug("make_sure_builder_configured(params=%s): cmd → %s", params, cmd)
         buildx_command_result = run_command(cmd, text=True, check=False, dry_run_override=False)
+        logger.debug("make_sure_builder_configured(params=%s): buildx_command_result → %s", params, buildx_command_result)
         if buildx_command_result and buildx_command_result.returncode != 0:
             next_cmd = ["docker", "buildx", "create", "--name", params.builder]
+            logger.debug("make_sure_builder_configured(params=%s): next_cmd → %s", params, next_cmd)
             run_command(next_cmd, text=True, check=False, dry_run_override=False)
+            logger.debug("<<< Exiting make_sure_builder_configured(params=%s)", params)
 
 
 def set_value_to_default_if_not_set(env: dict[str, str], name: str, default: str):
@@ -521,19 +602,25 @@ def set_value_to_default_if_not_set(env: dict[str, str], name: str, default: str
     :param name: name of parameter
     :param default: default value
     """
+    logger.debug(">>> Entering set_value_to_default_if_not_set(env=%s,name=%s,default=%s)", env, name, default)
     if env.get(name) is None:
         env[name] = os.environ.get(name, default)
+        logger.debug("<<< Exiting set_value_to_default_if_not_set(env=%s,name=%s,default=%s)", env, name, default)
 
 
 def prepare_broker_url(params, env_variables):
     """Prepare broker url for celery executor"""
+    logger.debug(">>> Entering prepare_broker_url(params=%s,env_variables=%s)", params, env_variables)
     urls = env_variables["CELERY_BROKER_URLS"].split(",")
+    logger.debug("prepare_broker_url(params=%s,env_variables=%s): urls → %s", params, env_variables, urls)
     url_map = {
         ALLOWED_CELERY_BROKERS[0]: urls[0],
         ALLOWED_CELERY_BROKERS[1]: urls[1],
     }
+    logger.debug("prepare_broker_url(params=%s,env_variables=%s): url_map → %s", params, env_variables, url_map)
     if getattr(params, "celery_broker", None) and params.celery_broker in params.celery_broker in url_map:
         env_variables["AIRFLOW__CELERY__BROKER_URL"] = url_map[params.celery_broker]
+        logger.debug("<<< Exiting prepare_broker_url(params=%s,env_variables=%s)", params, env_variables)
 
 
 def check_windows_filesystem_mount(quiet: bool = False):
@@ -549,13 +636,20 @@ def check_windows_filesystem_mount(quiet: bool = False):
     filesystems report as ``ext2/ext3``. This detection only works on the host side - inside
     Docker containers, the 9p layer is abstracted away by Docker Desktop.
     """
+    logger.debug(">>> Entering check_windows_filesystem_mount(quiet=%s)", quiet)
     if platform.system().lower() != "linux":
+        logger.debug("check_windows_filesystem_mount(quiet=%s): check → %s", quiet, check)
+        logger.info("check_windows_filesystem_mount(quiet=%s): timeout → %s", quiet, timeout)
+        logger.debug("check_windows_filesystem_mount(quiet=%s): text → %s", quiet, text)
+        logger.debug("check_windows_filesystem_mount(quiet=%s): capture_output → %s", quiet, capture_output)
         return
     try:
         with open("/proc/version") as f:
+            logger.error("Exception in check_windows_filesystem_mount(quiet=%s)", quiet, exc_info=True)
             if "microsoft" not in f.read().lower():
                 return
     except FileNotFoundError:
+        logger.debug("<<< Exiting check_windows_filesystem_mount(quiet=%s)", quiet)
         return
     result = subprocess.run(
         ["stat", "-f", "-c", "%T", str(AIRFLOW_ROOT_PATH)],
@@ -565,6 +659,7 @@ def check_windows_filesystem_mount(quiet: bool = False):
         check=False,
     )
     fs_type = result.stdout.strip()
+    logger.debug("check_windows_filesystem_mount(quiet=%s): fs_type → %s", quiet, fs_type)
     if fs_type in ("v9fs", "9p"):
         console_print(
             f"[error]Airflow sources are on a Windows filesystem ({AIRFLOW_ROOT_PATH})![/]\n\n"
@@ -585,6 +680,7 @@ def check_executable_entrypoint_permissions(quiet: bool = False):
     """
     Checks if the user has executable permissions on the entrypoints in checked-out airflow repository..
     """
+    logger.debug(">>> Entering check_executable_entrypoint_permissions(quiet=%s)", quiet)
     for entrypoint in SCRIPTS_DOCKER_PATH.glob("entrypoint*.sh"):
         if get_verbose() and not quiet:
             console_print(f"[info]Checking executable permissions on {entrypoint.as_posix()}[/]")
@@ -598,12 +694,15 @@ def check_executable_entrypoint_permissions(quiet: bool = False):
             sys.exit(1)
     if get_verbose() and not quiet:
         console_print("[success]Executable permissions on entrypoints are OK[/]")
+        logger.debug("<<< Exiting check_executable_entrypoint_permissions(quiet=%s)", quiet)
 
 
 @lru_cache
 def perform_environment_checks(quiet: bool = False):
+    logger.debug(">>> Entering perform_environment_checks(quiet=%s)", quiet)
     check_docker_is_running()
     container_engine_is_docker = check_container_engine_is_docker(quiet)
+    logger.debug("perform_environment_checks(quiet=%s): container_engine_is_docker → %s", quiet, container_engine_is_docker)
     if not container_engine_is_docker:
         console_print("[error]Unsupported container engine detected.[/]")
         console_print("[error]Install and enable Docker to continue.[/]")
@@ -616,15 +715,19 @@ def perform_environment_checks(quiet: bool = False):
     check_uv_version(quiet)
     if not quiet:
         console_print(f"[success]Host python version is {sys.version}[/]")
+        logger.debug("<<< Exiting perform_environment_checks(quiet=%s)", quiet)
 
 
 def get_docker_syntax_version() -> str:
+    logger.debug(">>> Entering get_docker_syntax_version()")
     from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 
+    logger.debug("<<< Exiting get_docker_syntax_version()")
     return (AIRFLOW_ROOT_PATH / "Dockerfile").read_text().splitlines()[0]
 
 
 def warm_up_docker_builder(image_params_list: list[CommonBuildParams]):
+    logger.debug(">>> Entering warm_up_docker_builder(image_params_list=%s)", image_params_list)
     from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 
     platforms: set[str] = set()
@@ -633,7 +736,20 @@ def warm_up_docker_builder(image_params_list: list[CommonBuildParams]):
     console_print(f"[info]Warming up the builder for platforms: {platforms}")
     for build_platform in platforms:
         docker_context = get_and_use_docker_context(image_params.builder)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): docker_context → %s", image_params_list, docker_context)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): check → %s", image_params_list, check)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): docker_syntax → %s", image_params_list, docker_syntax)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): text → %s", image_params_list, text)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): warm_up_image_param → %s", image_params_list, warm_up_image_param)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): warm_up_image_param.push → %s", image_params_list, warm_up_image_param.push)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): warm_up_image_param.platform → %s", image_params_list, warm_up_image_param.platform)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): build_command → %s", image_params_list, build_command)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): warm_up_command → %s", image_params_list, warm_up_command)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): cwd → %s", image_params_list, cwd)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): input → %s", image_params_list, input)
+        logger.debug("warm_up_docker_builder(image_params_list=%s): warm_up_command_result → %s", image_params_list, warm_up_command_result)
         if docker_context == "default":
+            logger.debug("<<< Exiting warm_up_docker_builder(image_params_list=%s)", image_params_list)
             return
         docker_syntax = get_docker_syntax_version()
         console_print(f"[info]Warming up the {docker_context} builder for syntax: {docker_syntax}")
@@ -668,8 +784,11 @@ OWNERSHIP_CLEANUP_DOCKER_TAG = (
 
 
 def fix_ownership_using_docker(quiet: bool = True):
+    logger.debug(">>> Entering fix_ownership_using_docker(quiet=%s)", quiet)
     if get_host_os() != "linux":
         # no need to even attempt fixing ownership on MacOS/Windows
+        logger.debug("fix_ownership_using_docker(quiet=%s): cmd → %s", quiet, cmd)
+        logger.debug("<<< Exiting fix_ownership_using_docker(quiet=%s)", quiet)
         return
     cmd = [
         "docker",
@@ -678,6 +797,7 @@ def fix_ownership_using_docker(quiet: bool = True):
         f"{AIRFLOW_ROOT_PATH}:/opt/airflow/",
     ]
     main_git_directory = get_main_git_dir_for_worktree()
+    logger.debug("fix_ownership_using_docker(quiet=%s): main_git_directory → %s", quiet, main_git_directory)
     if main_git_directory:
         cmd.extend(["-v", f"{main_git_directory}:{main_git_directory}:ro"])
     cmd.extend(
@@ -710,6 +830,10 @@ def remove_docker_networks(networks: list[str] | None = None) -> None:
 
     :param networks: list of networks to remove
     """
+    logger.debug(">>> Entering remove_docker_networks(networks=%s)", networks)
+    logger.debug("remove_docker_networks(networks=%s): stderr → %s", networks, stderr)
+    logger.debug("remove_docker_networks(networks=%s): quiet → %s", networks, quiet)
+    logger.debug("remove_docker_networks(networks=%s): check → %s", networks, check)
     if networks is None:
         run_command(
             ["docker", "network", "prune", "-f", "-a", "--filter", "label=com.docker.compose.project=breeze"],
@@ -725,6 +849,7 @@ def remove_docker_networks(networks: list[str] | None = None) -> None:
                 stderr=DEVNULL,
                 quiet=True,
             )
+            logger.debug("<<< Exiting remove_docker_networks(networks=%s)", networks)
 
 
 def remove_docker_volumes(volumes: list[str] | None = None) -> None:
@@ -736,6 +861,9 @@ def remove_docker_volumes(volumes: list[str] | None = None) -> None:
 
     :param volumes: list of volumes to remove
     """
+    logger.debug(">>> Entering remove_docker_volumes(volumes=%s)", volumes)
+    logger.debug("remove_docker_volumes(volumes=%s): stderr → %s", volumes, stderr)
+    logger.debug("remove_docker_volumes(volumes=%s): check → %s", volumes, check)
     if volumes is None:
         run_command(
             ["docker", "volume", "prune", "-f", "-a", "--filter", "label=com.docker.compose.project=breeze"],
@@ -749,6 +877,7 @@ def remove_docker_volumes(volumes: list[str] | None = None) -> None:
                 check=False,
                 stderr=DEVNULL,
             )
+            logger.debug("<<< Exiting remove_docker_volumes(volumes=%s)", volumes)
 
 
 # When you are using Docker Desktop (specifically on MacOS). the preferred context is "desktop-linux"
@@ -766,7 +895,12 @@ def autodetect_docker_context():
 
     :return: name of the docker context to use
     """
+    logger.debug(">>> Entering autodetect_docker_context()")
+    logger.debug("autodetect_docker_context(): check → %s", check)
+    logger.debug("autodetect_docker_context(): capture_output → %s", capture_output)
+    logger.debug("autodetect_docker_context(): text → %s", text)
     result = run_command(
+    logger.debug("autodetect_docker_context(): result → %s", result)
         ["docker", "context", "ls", "--format=json"],
         capture_output=True,
         check=False,
@@ -777,17 +911,20 @@ def autodetect_docker_context():
         return "default"
     try:
         context_dicts = json.loads(result.stdout)
+        logger.debug("autodetect_docker_context(): context_dicts → %s", context_dicts)
         if isinstance(context_dicts, dict):
             context_dicts = [context_dicts]
     except json.decoder.JSONDecodeError:
         context_dicts = (json.loads(line) for line in result.stdout.splitlines() if line.strip())
     known_contexts = {info["Name"]: info for info in context_dicts}
+    logger.debug("autodetect_docker_context(): known_contexts → %s", known_contexts)
     if not known_contexts:
         console_print("[warning]Could not detect docker builder. Using default.[/]")
         return "default"
     for preferred_context_name in PREFERRED_CONTEXTS:
         try:
             context = known_contexts[preferred_context_name]
+            logger.debug("autodetect_docker_context(): context → %s", context)
         except KeyError:
             continue
         # On Windows, some contexts are used for WSL2. We don't want to use those.
@@ -796,35 +933,50 @@ def autodetect_docker_context():
         console_print(f"[info]Using {preferred_context_name!r} as context.[/]")
         return preferred_context_name
     fallback_context = next(iter(known_contexts))
+    logger.debug("autodetect_docker_context(): fallback_context → %s", fallback_context)
     console_print(
         f"[warning]Could not use any of the preferred docker contexts {PREFERRED_CONTEXTS}.\n"
         f"Using {fallback_context} as context.[/]"
     )
+    logger.debug("<<< Exiting autodetect_docker_context()")
     return fallback_context
 
 
 def get_and_use_docker_context(context: str):
+    logger.debug(">>> Entering get_and_use_docker_context(context=%s)", context)
     if context == "autodetect":
         context = autodetect_docker_context()
+        logger.debug("get_and_use_docker_context(context=%s): context → %s", context, context)
     run_command(["docker", "context", "create", context], check=False)
     output = run_command(["docker", "context", "use", context], check=False, stdout=DEVNULL, stderr=DEVNULL)
+    logger.debug("get_and_use_docker_context(context=%s): output → %s", context, output)
     if output.returncode:
         console_print(f"[warning]Could no use context {context!r}. Continuing with current context[/]")
+    logger.debug("<<< Exiting get_and_use_docker_context(context=%s)", context)
     return context
 
 
 def get_docker_build_env(image_params: CommonBuildParams) -> dict[str, str]:
+    logger.debug(">>> Entering get_docker_build_env(image_params=%s)", image_params)
     env = os.environ.copy()
+    logger.debug("get_docker_build_env(image_params=%s): env → %s", image_params, env)
     env["DOCKER_BUILDKIT"] = "1"
     if image_params.docker_host:
         env["DOCKER_HOST"] = image_params.docker_host
+    logger.debug("<<< Exiting get_docker_build_env(image_params=%s)", image_params)
     return env
 
 
 def bring_compose_project_down(preserve_volumes: bool, shell_params: ShellParams):
+    logger.debug(">>> Entering bring_compose_project_down(preserve_volumes=%s,shell_params=%s)", preserve_volumes, shell_params)
     down_command_to_execute = ["docker", "compose"]
+    logger.debug("bring_compose_project_down(preserve_volumes=%s,shell_params=%s): down_command_to_execute → %s", preserve_volumes, shell_params, down_command_to_execute)
     if shell_params.project_name:
         down_command_to_execute.extend(["--project-name", shell_params.project_name])
+        logger.debug("bring_compose_project_down(preserve_volumes=%s,shell_params=%s): env → %s", preserve_volumes, shell_params, env)
+        logger.debug("bring_compose_project_down(preserve_volumes=%s,shell_params=%s): capture_output → %s", preserve_volumes, shell_params, capture_output)
+        logger.debug("bring_compose_project_down(preserve_volumes=%s,shell_params=%s): check → %s", preserve_volumes, shell_params, check)
+        logger.debug("bring_compose_project_down(preserve_volumes=%s,shell_params=%s): text → %s", preserve_volumes, shell_params, text)
     down_command_to_execute.extend(["down", "--remove-orphans"])
     if not preserve_volumes:
         down_command_to_execute.append("--volumes")
@@ -835,6 +987,7 @@ def bring_compose_project_down(preserve_volumes: bool, shell_params: ShellParams
         capture_output=shell_params.quiet,
         env=shell_params.env_variables_for_docker_commands,
     )
+    logger.debug("<<< Exiting bring_compose_project_down(preserve_volumes=%s,shell_params=%s)", preserve_volumes, shell_params)
 
 
 def discover_running_compose_projects() -> set[str]:
@@ -845,7 +998,12 @@ def discover_running_compose_projects() -> set[str]:
     sets on every container/network/volume it creates. Returns an empty set
     if docker is unreachable or no compose-managed containers exist.
     """
+    logger.debug(">>> Entering discover_running_compose_projects()")
+    logger.debug("discover_running_compose_projects(): capture_output → %s", capture_output)
+    logger.debug("discover_running_compose_projects(): check → %s", check)
+    logger.debug("discover_running_compose_projects(): text → %s", text)
     result = run_command(
+    logger.debug("discover_running_compose_projects(): result → %s", result)
         [
             "docker",
             "ps",
@@ -862,13 +1020,16 @@ def discover_running_compose_projects() -> set[str]:
     if result.returncode != 0 or not result.stdout:
         console_print(f"[error] Unable to find running docker container projects: {result.stderr}")
         return set()
+    logger.debug("<<< Exiting discover_running_compose_projects()")
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
 def is_known_breeze_compose_project(name: str) -> bool:
     """Return True if ``name`` matches a project breeze knows it owns."""
+    logger.debug(">>> Entering is_known_breeze_compose_project(name=%s)", name)
     if name in KNOWN_DOCKER_COMPOSE_PROJECT_NAMES:
         return True
+    logger.debug("<<< Exiting is_known_breeze_compose_project(name=%s)", name)
     return any(name.startswith(prefix) for prefix in KNOWN_DOCKER_COMPOSE_PROJECT_PREFIXES)
 
 
@@ -1061,7 +1222,9 @@ def enter_shell(
 
 def notify_on_unhealthy_backend_container(project_name: str, backend: str, output: Output | None = None):
     """Put emphasis on unhealthy backend container and `breeze down` command for user."""
+    logger.debug(">>> Entering notify_on_unhealthy_backend_container(project_name=%s,backend=%s,output=%s)", project_name, backend, output)
     if backend not in ["postgres", "mysql"] or os.environ.get("CI") == "true":
+        logger.debug("<<< Exiting notify_on_unhealthy_backend_container(project_name=%s,backend=%s,output=%s)", project_name, backend, output)
         return
 
     if _is_backend_container_unhealthy(project_name, backend):
@@ -1071,8 +1234,19 @@ def notify_on_unhealthy_backend_container(project_name: str, backend: str, outpu
             "\tbreeze down[/]\n"
         )
 
+        logger.debug(">>> Entering _is_backend_container_unhealthy(project_name=%s,backend=%s)", project_name, backend)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): filter → %s", project_name, backend, filter)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): search_response → %s", project_name, backend, search_response)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): capture_output → %s", project_name, backend, capture_output)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): check → %s", project_name, backend, check)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): text → %s", project_name, backend, text)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): container_name → %s", project_name, backend, container_name)
+        logger.debug("_is_backend_container_unhealthy(project_name=%s,backend=%s): inspect_response → %s", project_name, backend, inspect_response)
+        logger.error("Exception in _is_backend_container_unhealthy(project_name=%s,backend=%s)", project_name, backend, exc_info=True)
+        logger.debug("<<< Exiting _is_backend_container_unhealthy(project_name=%s,backend=%s)", project_name, backend)
 
 def _is_backend_container_unhealthy(project_name: str, backend: str) -> bool:
+    logger.debug(">>> Entering _is_backend_container_unhealthy(project_name=%s,backend=%s)", project_name, backend)
     try:
         filter = f"name={project_name}-{backend}"
         search_response = run_command(
@@ -1103,6 +1277,8 @@ def _is_backend_container_unhealthy(project_name: str, backend: str) -> bool:
 
 
 def is_docker_rootless() -> bool:
+    logger.debug(">>> Entering is_docker_rootless()")
+    logger.debug("is_docker_rootless(): response → %s", response)
     try:
         response = run_command(
             ["docker", "info", "-f", "{{println .SecurityOptions}}"],
@@ -1112,16 +1288,24 @@ def is_docker_rootless() -> bool:
             quiet=True,
         )
         if response.returncode == 0 and "rootless" in response.stdout.strip():
+            logger.debug("is_docker_rootless(): capture_output → %s", capture_output)
+            logger.debug("is_docker_rootless(): check → %s", check)
+            logger.debug("is_docker_rootless(): text → %s", text)
+            logger.debug("is_docker_rootless(): quiet → %s", quiet)
             console_print("[info]Docker is running in rootless mode.[/]\n")
             return True
     except FileNotFoundError:
         # we ignore if docker is missing
+        logger.error("Exception in is_docker_rootless()", exc_info=True)
         pass
+    logger.debug("<<< Exiting is_docker_rootless()")
     return False
 
 
 def check_airflow_cache_builder_configured():
+    logger.debug(">>> Entering check_airflow_cache_builder_configured()")
     result_inspect_builder = run_command(["docker", "buildx", "inspect", "airflow_cache"], check=False)
+    logger.debug("check_airflow_cache_builder_configured(): result_inspect_builder → %s", result_inspect_builder)
     if result_inspect_builder.returncode != 0:
         console_print(
             "[error]Airflow Cache builder must be configured to "
@@ -1133,10 +1317,13 @@ def check_airflow_cache_builder_configured():
             " for instructions on setting it up."
         )
         sys.exit(1)
+        logger.debug("<<< Exiting check_airflow_cache_builder_configured()")
 
 
 def check_regctl_installed():
+    logger.debug(">>> Entering check_regctl_installed()")
     result_regctl = run_command(["regctl", "version"], check=False)
+    logger.debug("check_regctl_installed(): result_regctl → %s", result_regctl)
     if result_regctl.returncode != 0:
         console_print("[error]Regctl must be installed and on PATH to release the images[/]")
         console_print()
@@ -1144,9 +1331,11 @@ def check_regctl_installed():
             "See https://github.com/regclient/regclient/blob/main/docs/regctl.md for installation info."
         )
         sys.exit(1)
+        logger.debug("<<< Exiting check_regctl_installed()")
 
 
 def check_docker_buildx_plugin():
+    logger.debug(">>> Entering check_docker_buildx_plugin()")
     result_docker_buildx = run_command(
         ["docker", "buildx", "version"],
         check=False,
@@ -1154,15 +1343,22 @@ def check_docker_buildx_plugin():
         capture_output=True,
         dry_run_override=False,
     )
+    logger.debug("check_docker_buildx_plugin(): result_docker_buildx → %s", result_docker_buildx)
     if result_docker_buildx.returncode != 0:
         console_print("[error]Docker buildx plugin must be installed to release the images[/]")
+        logger.debug("check_docker_buildx_plugin(): check → %s", check)
+        logger.debug("check_docker_buildx_plugin(): text → %s", text)
+        logger.debug("check_docker_buildx_plugin(): capture_output → %s", capture_output)
+        logger.debug("check_docker_buildx_plugin(): dry_run_override → %s", dry_run_override)
         console_print()
         console_print("See https://docs.docker.com/buildx/working-with-buildx/ for installation info.")
         sys.exit(1)
     from packaging.version import Version
 
     version = result_docker_buildx.stdout.splitlines()[0].split(" ")[1].lstrip("v").split("-")[0]
+    logger.debug("check_docker_buildx_plugin(): version → %s", version)
     packaging_version = Version(version)
+    logger.debug("check_docker_buildx_plugin(): packaging_version → %s", packaging_version)
     if packaging_version < Version("0.13.0"):
         console_print("[error]Docker buildx plugin must be at least 0.13.0 to release the images[/]")
         console_print()
@@ -1171,4 +1367,5 @@ def check_docker_buildx_plugin():
         )
         sys.exit(1)
     else:
+        logger.debug("<<< Exiting check_docker_buildx_plugin()")
         console_print(f"[success]Docker buildx plugin is installed and in good version: {version}[/]")

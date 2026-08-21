@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from vespa.io import VespaResponse
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 VALID_OPERATION_TYPES = frozenset({"feed", "update", "delete"})
 
@@ -58,19 +60,25 @@ class VespaHook(BaseHook):
     @staticmethod
     def _get_field(extra: dict[str, Any], field: str) -> Any:
         """Return an extra-field value, preferring bare key over legacy prefix."""
+        logger.debug(">>> Entering _get_field(extra=%s,field=%s)", extra, field)
         if field in extra:
             return extra[field]
+        logger.debug("<<< Exiting _get_field(extra=%s,field=%s)", extra, field)
         return extra.get(f"extra__vespa__{field}")
 
     @staticmethod
     def _get_int_field(extra: dict[str, Any], field: str) -> int | None:
         """Return an extra field cast to ``int``, or *None* if absent or empty."""
+        logger.debug(">>> Entering _get_int_field(extra=%s,field=%s)", extra, field)
         val = VespaHook._get_field(extra, field)
+        logger.debug("_get_int_field(extra=%s,field=%s): val → %s", extra, field, val)
         if val is None or val == "":
             return None
         try:
+            logger.debug("<<< Exiting _get_int_field(extra=%s,field=%s)", extra, field)
             return int(val)
         except (TypeError, ValueError):
+            logger.error("Exception in _get_int_field(extra=%s,field=%s)", extra, field, exc_info=True)
             raise ValueError(f"Connection extra '{field}' must be an integer, got {val!r}")
 
     def __init__(
@@ -147,10 +155,13 @@ class VespaHook(BaseHook):
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         try:
             from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
             from wtforms import PasswordField, StringField
         except ImportError:
+            logger.error("Exception in get_connection_form_widgets()", exc_info=True)
+            logger.debug("<<< Exiting get_connection_form_widgets()")
             return {}
 
         return {
@@ -169,6 +180,7 @@ class VespaHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["login", "password", "extra"],
             "relabeling": {
@@ -184,6 +196,7 @@ class VespaHook(BaseHook):
                 "client_key_path": "/path/to/client.key",
             },
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     def _configure_from_connection(
         self,
@@ -281,10 +294,13 @@ class VespaHook(BaseHook):
 
     def default_callback(self, response: VespaResponse, doc_id: str) -> None:
         """Collect non-success responses from Vespa feed calls."""
+        logger.debug(">>> Entering default_callback(response=%s,doc_id=%s)", response, doc_id)
         if not response.is_successful():
             try:
                 reason = response.get_json()
+                logger.debug("default_callback(self=%s,response=%s,doc_id=%s): reason → %s", self, response, doc_id, reason)
             except Exception as err:
+                logger.error("Exception in default_callback(response=%s,doc_id=%s): %s", response, doc_id, str(err), exc_info=True)
                 reason = {
                     "json_parse_error": str(err),
                     "status_code": response.status_code,
@@ -292,6 +308,7 @@ class VespaHook(BaseHook):
                 }
 
             self.feed_errors_queue.put({"id": doc_id, "status": response.status_code, "reason": reason})
+            logger.debug("<<< Exiting default_callback(response=%s,doc_id=%s)", response, doc_id)
 
     def feed_iterable(
         self,
@@ -346,11 +363,17 @@ class VespaHook(BaseHook):
 
     def test_connection(self) -> tuple[bool, str]:
         """Test connectivity to the Vespa endpoint using pyvespa's own session."""
+        logger.debug(">>> Entering test_connection()")
+        logger.debug("test_connection(): resp → %s", resp)
+        logger.debug("test_connection(self=%s): resp → %s", self, resp)
         try:
             resp = self.vespa_app.get_application_status()
             if resp is not None and resp.status_code == 200:
                 return True, "Connection successful"
             status = getattr(resp, "status_code", "unknown") if resp else "no response"
+            logger.debug("test_connection(self=%s): status → %s", self, status)
             return False, f"Vespa returned HTTP {status}"
         except Exception as err:
+            logger.error("Exception in test_connection(): %s", str(err), exc_info=True)
+            logger.debug("<<< Exiting test_connection()")
             return False, str(err)

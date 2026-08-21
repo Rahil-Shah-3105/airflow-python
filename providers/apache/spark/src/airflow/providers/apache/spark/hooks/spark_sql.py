@@ -27,6 +27,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkSqlHook(BaseHook):
@@ -59,19 +61,26 @@ class SparkSqlHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Spark SQL connection."""
+        logger.debug(">>> Entering get_ui_field_behaviour()")
         return {
             "hidden_fields": ["schema", "login", "password", "extra"],
             "relabeling": {},
         }
+        logger.debug("<<< Exiting get_ui_field_behaviour()")
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to Spark SQL connection form."""
+        logger.debug(">>> Entering get_connection_form_widgets()")
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.debug("get_connection_form_widgets(cls=%s): validators → %s", cls, validators)
+        logger.debug("get_connection_form_widgets(cls=%s): description → %s", cls, description)
+        logger.debug("get_connection_form_widgets(cls=%s): widget → %s", cls, widget)
         from wtforms import StringField
         from wtforms.validators import Optional
 
+        logger.debug("<<< Exiting get_connection_form_widgets()")
         return {
             "queue": StringField(
                 lazy_gettext("YARN queue"),
@@ -134,7 +143,9 @@ class SparkSqlHook(BaseHook):
         self._sp: Any = None
 
     def get_conn(self) -> Any:
+        logger.debug(">>> Entering get_conn()")
         pass
+        logger.debug("<<< Exiting get_conn()")
 
     def _prepare_command(self, cmd: str | list[str]) -> list[str]:
         """
@@ -143,9 +154,12 @@ class SparkSqlHook(BaseHook):
         :param cmd: command to append to the spark-sql command
         :return: full command to be executed
         """
+        logger.debug(">>> Entering _prepare_command(cmd=%s)", cmd)
         connection_cmd = ["spark-sql"]
+        logger.debug("_prepare_command(self=%s,cmd=%s): connection_cmd → %s", self, cmd, connection_cmd)
         if self._conf:
             conf = self._conf
+            logger.debug("_prepare_command(self=%s,cmd=%s): conf → %s", self, cmd, conf)
             if isinstance(conf, dict):
                 for key, value in conf.items():
                     connection_cmd += ["--conf", f"{key}={value}"]
@@ -166,6 +180,7 @@ class SparkSqlHook(BaseHook):
             connection_cmd += ["--num-executors", str(self._num_executors)]
         if self._sql:
             sql = self._sql.strip()
+            logger.debug("_prepare_command(self=%s,cmd=%s): sql → %s", self, cmd, sql)
             if sql.endswith((".sql", ".hql")):
                 connection_cmd += ["-f", sql]
             else:
@@ -188,6 +203,7 @@ class SparkSqlHook(BaseHook):
 
         self.log.debug("Spark-Sql cmd: %s", connection_cmd)
 
+        logger.debug("<<< Exiting _prepare_command(cmd=%s)", cmd)
         return connection_cmd
 
     def run_query(self, cmd: str = "", **kwargs: Any) -> None:
@@ -197,7 +213,9 @@ class SparkSqlHook(BaseHook):
         :param cmd: command to append to the spark-sql command
         :param kwargs: extra arguments to Popen (see subprocess.Popen)
         """
+        logger.debug(">>> Entering run_query(cmd=%s)", cmd)
         spark_sql_cmd = self._prepare_command(cmd)
+        logger.debug("run_query(self=%s,cmd=%s): spark_sql_cmd → %s", self, cmd, spark_sql_cmd)
 
         self._sp = subprocess.Popen(
             spark_sql_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, **kwargs
@@ -207,15 +225,19 @@ class SparkSqlHook(BaseHook):
             self.log.info(line)
 
         returncode = self._sp.wait()
+        logger.debug("run_query(self=%s,cmd=%s): returncode → %s", self, cmd, returncode)
 
         if returncode:
             raise AirflowException(
                 f"Cannot execute '{self._sql}' on {self._master} (additional parameters: '{cmd}'). "
                 f"Process exit code: {returncode}."
             )
+            logger.debug("<<< Exiting run_query(cmd=%s)", cmd)
 
     def kill(self) -> None:
         """Kill Spark job."""
+        logger.debug(">>> Entering kill()")
         if self._sp and self._sp.poll() is None:
             self.log.info("Killing the Spark-Sql job")
+            logger.debug("<<< Exiting kill()")
             self._sp.kill()

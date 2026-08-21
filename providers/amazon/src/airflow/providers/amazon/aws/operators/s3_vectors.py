@@ -28,6 +28,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3VectorsCreateVectorBucketOperator(AwsBaseOperator[AwsBaseHook]):
@@ -69,6 +71,8 @@ class S3VectorsCreateVectorBucketOperator(AwsBaseOperator[AwsBaseHook]):
 
     @property
     def _hook_parameters(self) -> dict[str, Any]:
+        log.debug(">>> Entering _hook_parameters()")
+        log.debug("<<< Exiting _hook_parameters()")
         return {**super()._hook_parameters, "client_type": "s3vectors"}
 
     def execute(self, context: Context) -> str:
@@ -127,6 +131,11 @@ class S3VectorsDeleteVectorBucketOperator(AwsBaseOperator[AwsBaseHook]):
         self.hook.conn.delete_vector_bucket(vectorBucketName=self.vector_bucket_name)
         self.log.info("Deleted vector bucket %s", self.vector_bucket_name)
 
+        log.debug(">>> Entering execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): response → %s", self, context, response)
+        log.debug("execute(self=%s,context=%s): index_arn → %s", self, context, index_arn)
+        log.debug("<<< Exiting execute(context=%s)", context)
+        log.debug("execute(self=%s,context=%s): vectorBucketName → %s", self, context, vectorBucketName)
 
 class S3VectorsCreateIndexOperator(AwsBaseOperator[AwsBaseHook]):
     """
