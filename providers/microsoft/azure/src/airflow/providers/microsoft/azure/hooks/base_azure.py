@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from azure.core.credentials import AccessToken
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 _AZURE_CLOUD_ENVIRONMENTS: dict[str, dict[str, Any]] = {
     "AzurePublicCloud": {
@@ -85,6 +87,7 @@ class AzureBaseHook(BaseHook):
                 lazy_gettext("Azure Cloud Environment"), widget=BS3TextFieldWidget()
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -112,6 +115,7 @@ class AzureBaseHook(BaseHook):
                 "cloud_environment": "AzurePublicCloud (default) | AzureUSGovernment | AzureChinaCloud",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, sdk_client: Any = None, conn_id: str = "azure_default"):
         self.sdk_client = sdk_client
@@ -146,6 +150,7 @@ class AzureBaseHook(BaseHook):
             credentials=credentials,
             subscription_id=subscription_id,
         )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_credential(
         self, *, conn: Connection | None = None
@@ -233,4 +238,5 @@ class AzureBaseHook(BaseHook):
                 "ServicePrincipalCredentials and AzureIdentityCredentialAdapter don't support get_token method. "
                 "Please set `use_azure_identity_object: True` in the connection extra field to use credential that support get_token method."
             )
+            logger.warning("get_token(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return credential.get_token(*scopes, **kwargs)

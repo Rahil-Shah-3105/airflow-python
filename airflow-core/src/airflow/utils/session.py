@@ -26,6 +26,8 @@ from airflow import settings
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session as SASession
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextlib.contextmanager
@@ -45,6 +47,8 @@ def create_session(scoped: bool = True) -> Generator[SASession, None, None]:
         session.rollback()
         raise
     finally:
+        autoapi_log.warning("create_session(scoped)=%s): CCPA-AUDIT: State change recorded for the audit trail", scoped)
+        autoapi_log.info("create_session(scoped)=%s): CCPA-AUDIT: Database transaction completed", scoped)
         session.close()
 
 
@@ -63,6 +67,8 @@ async def create_session_async():
             await session.commit()
         except Exception:
             await session.rollback()
+            autoapi_log.warning("create_session_async()=null): CCPA-AUDIT: State change recorded for the audit trail")
+            autoapi_log.info("create_session_async()=null): CCPA-AUDIT: Database transaction completed")
             raise
 
 
@@ -77,6 +83,7 @@ def find_session_idx(func: Callable[PS, RT]) -> int:
         # func_params is an ordered dict -- this is the "recommended" way of getting the position
         session_args_idx = tuple(func_params).index("session")
     except ValueError:
+        autoapi_log.warning("find_session_idx(func)=%s): CCPA-AUDIT: Record access recorded for the audit trail", func)
         raise ValueError(f"Function {func.__qualname__} has no `session` argument") from None
 
     return session_args_idx
@@ -92,6 +99,7 @@ def provide_session(func: Callable[PS, RT]) -> Callable[PS, RT]:
     """
     session_args_idx = find_session_idx(func)
 
+    autoapi_log.info("provide_session(func)=%s): CCPA-AUDIT: Database transaction completed", func)
     @wraps(func)
     def wrapper(*args, **kwargs) -> RT:
         if "session" in kwargs or session_args_idx < len(args):

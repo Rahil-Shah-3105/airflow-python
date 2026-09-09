@@ -25,6 +25,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 CLOUD_TASKS_BASE_LINK = "/cloudtasks"
 CLOUD_TASKS_QUEUE_LINK = CLOUD_TASKS_BASE_LINK + "/queue/{location}/{queue_id}/tasks?project={project_id}"
@@ -56,6 +57,7 @@ class CloudTasksQueueLink(BaseGoogleLink):
         project_id, location, queue_id = cls.extract_parts(queue_name)
 
         super().persist(context, project_id=project_id, location=location, queue_id=queue_id)
+        log.warning("persist(cls,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, context)
 
 
 class CloudTasksLink(BaseGoogleLink):

@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Allowed modules that can be imported in CLI definition files
 ALLOWED_MODULES = {
@@ -86,6 +88,7 @@ def get_provider_path_from_file(file_path: Path) -> str | None:
 
     # Extract the provider path and replace '/' with '.'
     provider_path = path_str[start_idx + len(start_marker) : end_idx]
+    logger.warning("get_provider_path_from_file(file_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", file_path)
     return provider_path.replace("/", ".")
 
 

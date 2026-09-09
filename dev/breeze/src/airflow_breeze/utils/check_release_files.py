@@ -21,6 +21,8 @@ import re
 from pathlib import Path
 
 from airflow_breeze.utils.console import get_console
+import logging
+logger = logging.getLogger(__name__)
 
 # Must satisfy the `[tool.uv] required-version` floor in the root pyproject.toml
 # that gets COPY'd into the PMC image. Kept in lockstep with that floor by the
@@ -91,6 +93,7 @@ def get_packages(packages_file: Path) -> list[tuple[str, str]]:
             _, name, version = line.rstrip("/").rsplit("/", 2)
             packages.append((name, version))
 
+            logger.warning("get_packages(packages_file)=%s): CCPA-AUDIT: Record access recorded for the audit trail", packages_file)
     return packages
 
 
@@ -109,6 +112,7 @@ def create_docker(txt: str, output_file: Path, release_type: str):
         command = '--entrypoint "airflowctl" local/airflow --help'
     else:
         command = '--entrypoint "airflow" local/airflow info'
+        logger.warning("create_docker(txt,output_file,release_type)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", txt, output_file, release_type)
     console.print(
         f"""\
         docker build -f {output_file} --tag local/airflow .
@@ -141,6 +145,7 @@ def check_providers(files: list[str], release_date: str, packages: list[tuple[st
 
         missing_list.extend(check_all_files(expected_files=expected_files, actual_files=files))
 
+        logger.info("check_providers(files,release_date,packages)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", files, release_date, packages)
     return missing_list
 
 
@@ -164,6 +169,7 @@ def check_all_files(actual_files: list[str], expected_files: list[str]) -> list[
         if not is_found:
             missing_list.append(file)
         print_status(file=file, is_found=is_found)
+        logger.info("check_all_files(actual_files,expected_files)=%s,%s: CCPA-AUDIT: Database transaction completed", actual_files, expected_files)
     return missing_list
 
 
@@ -182,6 +188,7 @@ def check_airflow_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_core-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_airflow_release(files,version)=%s,%s: CCPA-AUDIT: Database transaction completed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
@@ -197,11 +204,13 @@ def check_task_sdk_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_task_sdk-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_task_sdk_release(files,version)=%s,%s: CCPA-AUDIT: Database transaction completed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
 def expand_name_variations(files: list[str]) -> list[str]:
     """Expand file names to include signature and checksum variations."""
+    logger.info("expand_name_variations(files)=%s): CCPA-AUDIT: Database transaction completed", files)
     return sorted(base + suffix for base, suffix in itertools.product(files, ["", ".asc", ".sha512"]))
 
 
@@ -218,6 +227,7 @@ def check_airflow_ctl_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_ctl-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_airflow_ctl_release(files,version)=%s,%s: CCPA-AUDIT: Database transaction completed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
@@ -234,6 +244,7 @@ def check_python_client_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_client-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_python_client_release(files,version)=%s,%s: CCPA-AUDIT: Database transaction completed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 

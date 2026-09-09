@@ -33,6 +33,8 @@ from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "888b59e02a5b"
@@ -91,6 +93,7 @@ def upgrade():
             batch_op.alter_column(
                 "val", existing_type=sa.TEXT().with_variant(MEDIUMTEXT, "mysql"), nullable=False
             )
+            autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
             batch_op.alter_column("is_encrypted", existing_type=sa.BOOLEAN(), nullable=False)
 
 

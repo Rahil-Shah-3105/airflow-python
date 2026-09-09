@@ -28,6 +28,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class TimeSensor(BaseSensorOperator):
@@ -98,6 +100,7 @@ class TimeSensor(BaseSensorOperator):
             super().execute(context)
 
     def execute_complete(self, context: Context, event: Any = None) -> None:
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return None
 
     def poke(self, context: Context) -> bool:

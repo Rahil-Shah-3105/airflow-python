@@ -33,6 +33,8 @@ try:
 except ImportError:
     from airflow.models.baseoperator import BaseOperator  # type: ignore[no-redef]
     from airflow.models.xcom import XCom  # type: ignore[no-redef]
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MockOperator(BaseOperator):
@@ -48,6 +50,7 @@ class MockOperator(BaseOperator):
     def execute(self, context: Context):
         pass
 
+        autoapi_log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
 class AirflowLink(BaseOperatorLink):
     """Operator Link for Apache Airflow Website."""
@@ -111,6 +114,7 @@ class CustomBaseIndexOpLink(BaseOperatorLink):
         if len(search_queries) < self.index:
             return None
         search_query = search_queries[self.index]
+        autoapi_log.warning("get_link(self,operator,ti_key)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return f"https://console.cloud.google.com/bigquery?j={search_query}"
 
 

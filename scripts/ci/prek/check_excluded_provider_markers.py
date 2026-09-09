@@ -44,6 +44,8 @@ import yaml
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, AIRFLOW_ROOT_PATH, EXCLUDED_PLATFORM_MACHINES
 from packaging.requirements import InvalidRequirement, Requirement
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -104,6 +106,7 @@ def _check_dependency(dep_str: str, excluded_providers: dict[str, dict[str, list
             errors.append(
                 f'Dependency on "{package_name}" is missing platform_machine !="{machine}" marker: {dep_str}'
             )
+            logger.info("_check_dependency(dep_str,excluded_providers)=%s,%s: CCPA-AUDIT: Database transaction completed", dep_str, excluded_providers)
     return errors
 
 

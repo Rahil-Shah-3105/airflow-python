@@ -52,6 +52,7 @@ if TYPE_CHECKING:
         TuningDatasetOrDict,
         TuningJob,
     )
+    log = structlog.get_logger(__name__)
 
 
 class BatchJobStatus(enum.Enum):
@@ -75,7 +76,9 @@ class GenAIGenerativeModelHook(GoogleBaseHook):
             location=location,
             credentials=self.get_credentials(),
         )
+        log.warning("get_genai_client(self,project_id,location)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, project_id, location, project_id)
 
+    log.warning("get_genai_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
     @GoogleBaseHook.fallback_to_default_project_id
     def embed_content(
         self,
@@ -362,6 +365,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
             file=path_to_file,
             config=upload_file_config,
         )
+        log.warning("upload_file(self,path_to_file,upload_file_config)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path_to_file, upload_file_config)
         return resp
 
     def get_file(self, file_name: str) -> File:
@@ -372,6 +376,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
         """
         client = self.get_genai_client()
         resp = client.files.get(name=file_name)
+        log.warning("get_file(self,file_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file_name)
         return resp
 
     def download_file(self, file_name: str) -> bytes:
@@ -382,12 +387,14 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
         """
         client = self.get_genai_client()
         resp = client.files.download(file=file_name)
+        log.warning("download_file(self,file_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file_name)
         return resp
 
     def list_files(self) -> Pager[File]:
         """List files for stored in Gemini Files API."""
         client = self.get_genai_client()
         resp = client.files.list()
+        log.warning("list_files(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return resp
 
     def delete_file(self, file_name: str) -> DeleteFileResponse:
@@ -398,6 +405,7 @@ class GenAIGeminiAPIHook(GoogleBaseHook):
         """
         client = self.get_genai_client()
         resp = client.files.delete(name=file_name)
+        log.warning("delete_file(self,file_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, file_name)
         return resp
 
 
@@ -415,6 +423,7 @@ class GenAIGeminiAPIAsyncHook(GoogleBaseAsyncHook):
             api_key=self.gemini_api_key,
             vertexai=False,
         ).aio
+        log.warning("get_async_client(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     async def create_batch_job(
         self,

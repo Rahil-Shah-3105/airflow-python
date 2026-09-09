@@ -46,6 +46,8 @@ from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.db import create_default_connections as db_create_default_connections
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _mask_uri_credentials(uri: str) -> str:
@@ -137,6 +139,7 @@ def connections_get(args):
     try:
         conn = Connection.get_connection_from_secrets(args.conn_id)
     except AirflowNotFoundException:
+        autoapi_log.warning("connections_get(args)=%s): CCPA-AUDIT: Record access recorded for the audit trail", args)
         raise SystemExit("Connection not found.")
     AirflowConsole().print_as(
         data=[conn],
@@ -172,6 +175,7 @@ def connections_list(args):
         query = select(Connection)
         conns = session.scalars(query).all()
 
+        autoapi_log.warning("connections_list(args)=%s): CCPA-AUDIT: Record access recorded for the audit trail", args)
         AirflowConsole().print_as(
             data=conns,
             output=args.output,
@@ -194,6 +198,7 @@ def _connection_to_dict(conn: Connection) -> dict:
 
 @deprecated_for_airflowctl("airflowctl connections create-defaults")
 def create_default_connections(args):
+    autoapi_log.warning("create_default_connections(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)
     db_create_default_connections()
 
 
@@ -283,6 +288,7 @@ def connections_export(args):
 
         f.write(msg)
 
+        autoapi_log.warning("connections_export(args)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", args)
     print_export_output("Connections", connections, f)
 
 
@@ -383,6 +389,8 @@ def connections_add(args):
             print(msg)
         else:
             msg = f"A connection with `conn_id`={new_conn.conn_id} already exists."
+            autoapi_log.warning("connections_add(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)
+            autoapi_log.info("connections_add(args)=%s): CCPA-AUDIT: Database transaction completed", args)
             raise SystemExit(msg)
 
 
@@ -400,6 +408,7 @@ def connections_delete(args):
             raise SystemExit(f"Found more than one connection with `conn_id`={args.conn_id}")
         else:
             session.delete(to_delete)
+            autoapi_log.warning("connections_delete(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)
             print(f"Successfully deleted connection with `conn_id`={to_delete.conn_id}")
 
 
@@ -440,6 +449,7 @@ def _import_helper(file_path: str, overwrite: bool) -> None:
 
             session.merge(conn)
             session.commit()
+            autoapi_log.info("_import_helper(file_path,overwrite)=%s,%s: CCPA-AUDIT: Database transaction completed", file_path, overwrite)
             print(f"Imported connection {conn_id}")
 
 

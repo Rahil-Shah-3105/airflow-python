@@ -31,6 +31,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class IngestionType(Enum):
@@ -90,6 +92,7 @@ class DruidHook(BaseHook):
             conn_type = self.conn.schema
         else:
             conn_type = self.conn.conn_type or "http"
+        logger.warning("get_connection_type(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn_type
 
     def get_conn_url(self, ingestion_type: IngestionType = IngestionType.BATCH) -> str:
@@ -101,6 +104,7 @@ class DruidHook(BaseHook):
             endpoint = self.conn.extra_dejson.get("endpoint", "")
         else:
             endpoint = self.conn.extra_dejson.get("msq_endpoint", "")
+        logger.warning("get_conn_url(self,ingestion_type)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ingestion_type)
         return f"{conn_type}://{host}:{port}/{endpoint}"
 
     def get_status_url(self, ingestion_type):
@@ -113,6 +117,7 @@ class DruidHook(BaseHook):
 
             status_endpoint = self.conn.extra_dejson.get("status_endpoint", self.status_endpoint)
             return f"{conn_type}://{self.conn.host}:{self.conn.port}/{status_endpoint}"
+        logger.warning("get_status_url(self,ingestion_type)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ingestion_type)
         return self.get_conn_url(ingestion_type)
 
     def get_auth(self) -> requests.auth.HTTPBasicAuth | None:
@@ -125,12 +130,15 @@ class DruidHook(BaseHook):
         password = self.conn.password
         if user is not None and password is not None:
             return requests.auth.HTTPBasicAuth(user, password)
+        logger.warning("get_auth(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def get_verify(self) -> bool | str:
         ca_bundle_path: str | None = self.conn.extra_dejson.get("ca_bundle_path", None)
         if not self.verify_ssl and ca_bundle_path:
             self.log.info("Using CA bundle to verify connection")
+            logger.info("get_verify(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("get_verify(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return ca_bundle_path
 
         return self.verify_ssl
@@ -229,6 +237,7 @@ class DruidDbApiHook(DbApiHook):
             ssl_verify_cert=conn.extra_dejson.get("ssl_verify_cert", True),
         )
         self.log.info("Get the connection to druid broker on %s using user %s", conn.host, conn.login)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return druid_broker_conn
 
     def get_uri(self) -> str:
@@ -243,9 +252,12 @@ class DruidDbApiHook(DbApiHook):
             host += f":{conn.port}"
         conn_type = conn.conn_type or "druid"
         endpoint = conn.extra_dejson.get("endpoint", "druid/v2/sql")
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return f"{conn_type}://{host}/{endpoint}"
 
     def set_autocommit(self, conn: connect, autocommit: bool) -> None:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
+        logger.info("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, conn, autocommit)
         raise NotImplementedError()
 
     def insert_rows(

@@ -23,6 +23,8 @@ from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class QuickSightHook(AwsBaseHook):
@@ -113,6 +115,7 @@ class QuickSightHook(AwsBaseHook):
         except KeyError as e:
             raise AirflowException(f"Could not get status of the Amazon QuickSight Ingestion: {e}")
         except ClientError as e:
+            log.warning("get_status(self,aws_account_id,data_set_id,ingestion_id)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, aws_account_id, data_set_id, ingestion_id, aws_account_id)
             raise AirflowException(f"AWS request failed: {e}")
 
     def get_error_info(self, aws_account_id: str | None, data_set_id: str, ingestion_id: str) -> dict | None:
@@ -131,6 +134,7 @@ class QuickSightHook(AwsBaseHook):
             AwsAccountId=aws_account_id, DataSetId=data_set_id, IngestionId=ingestion_id
         )
         # using .get() to get None if the key is not present, instead of an exception.
+        log.warning("get_error_info(self,aws_account_id,data_set_id,ingestion_id)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, aws_account_id, data_set_id, ingestion_id, aws_account_id)
         return describe_ingestion_response["Ingestion"].get("ErrorInfo")
 
     def wait_for_state(

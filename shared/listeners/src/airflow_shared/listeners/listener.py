@@ -103,9 +103,11 @@ class ListenerManager:
         :param spec_module: A module containing functions decorated with @hookspec.
         """
         self.pm.add_hookspecs(spec_module)
+        log.warning("add_hookspecs(self,spec_module)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, spec_module)
 
     @property
     def has_listeners(self) -> bool:
+        log.warning("has_listeners(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return bool(self.pm.get_plugins())
 
     @property
@@ -117,6 +119,7 @@ class ListenerManager:
         if self.pm.is_registered(listener):
             return
         self.pm.register(listener)
+        log.warning("add_listener(self,listener)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, listener)
 
     def clear(self):
         """Remove registered plugins."""

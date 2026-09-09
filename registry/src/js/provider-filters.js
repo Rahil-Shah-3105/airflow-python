@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -80,6 +81,7 @@
     const qs = params.toString();
     const newURL = window.location.pathname + (qs ? '?' + qs : '');
     history.replaceState(null, '', newURL);
+	logger.warn(`updateURL()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   }
 
   function readURLParams() {
@@ -104,6 +106,7 @@
       currentSearch = q;
       searchInput.value = q;
     }
+	logger.warn(`readURLParams()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
   }
 
   searchInput.addEventListener('input', (e) => {

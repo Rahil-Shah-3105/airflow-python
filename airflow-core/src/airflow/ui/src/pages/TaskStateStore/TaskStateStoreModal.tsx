@@ -19,6 +19,7 @@
 import { Box, Button, Flex, Heading, Input, RadioCard, Text, VStack } from "@chakra-ui/react";
 import dayjs from "dayjs";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -125,6 +126,7 @@ export const TaskStateStoreModal = ({
       return dayjs.tz(customExpiresAt, selectedTimezone).toISOString();
     }
 
+	logger.warn(`getExpiresAt()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
     return "default";
   };
 

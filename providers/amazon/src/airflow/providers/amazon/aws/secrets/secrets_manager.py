@@ -27,6 +27,8 @@ from typing import Any
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
@@ -226,6 +228,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
             standardized_secret_dict = self._standardize_secret_keys(secret_dict)
             standardized_secret = json.dumps(standardized_secret_dict)
             return standardized_secret
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return secret
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -239,6 +242,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
         if self.variables_prefix is None:
             return None
 
+        log.warning("get_variable(self,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return self._get_secret(self.variables_prefix, key, self.variables_lookup_pattern, team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -251,6 +255,7 @@ class SecretsManagerBackend(BaseSecretsBackend, LoggingMixin):
         if self.config_prefix is None:
             return None
 
+        log.warning("get_config(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_prefix, key, self.config_lookup_pattern)
 
     def _get_secret_value(self, secret_id: str, secrets_path: str) -> str | None:

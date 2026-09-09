@@ -32,6 +32,8 @@ from airflow.utils.sqlalchemy import get_dialect_name
 if TYPE_CHECKING:
     from alembic.script import ScriptDirectory
     from sqlalchemy import MetaData
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _callable_accepts_use_migration_files(callable_) -> bool:
@@ -92,6 +94,7 @@ class BaseDBManager(LoggingMixin):
         self.log.debug("MySQL: Releasing metadata locks for DDL operations")
         self.session.commit()
         self.log.debug("MySQL: Session committed, metadata locks released")
+        autoapi_log.info("_release_metadata_locks_if_needed(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def get_alembic_config(self):
         from alembic.config import Config
@@ -101,6 +104,7 @@ class BaseDBManager(LoggingMixin):
         config = Config(self.alembic_file)
         config.set_main_option("script_location", self.migration_dir.replace("%", "%%"))
         config.set_main_option("sqlalchemy.url", settings.SQL_ALCHEMY_CONN.replace("%", "%%"))
+        autoapi_log.warning("get_alembic_config(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return config
 
     def get_script_object(self, config=None) -> ScriptDirectory:
@@ -108,6 +112,7 @@ class BaseDBManager(LoggingMixin):
 
         if not config:
             config = self.get_alembic_config()
+        autoapi_log.warning("get_script_object(self,config)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, config)
         return ScriptDirectory.from_config(config)
 
     def _get_migration_ctx(self):
@@ -118,6 +123,7 @@ class BaseDBManager(LoggingMixin):
         return MigrationContext.configure(conn, opts={"version_table": self.version_table_name})
 
     def get_current_revision(self):
+        autoapi_log.warning("get_current_revision(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_migration_ctx().get_current_revision()
 
     def check_migration(self):
@@ -130,6 +136,8 @@ class BaseDBManager(LoggingMixin):
             return True
         if set(script_heads) == db_heads:
             return True
+        autoapi_log.info("check_migration(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+        autoapi_log.info("check_migration(self,session)=%s,%s: CCPA-AUDIT: Database transaction completed", self, session)
         return False
 
     def create_db_from_orm(self):
@@ -141,6 +149,7 @@ class BaseDBManager(LoggingMixin):
         config = self.get_alembic_config()
         command.stamp(config, "head")
         self.log.info("%s tables have been created from the ORM", self.__class__.__name__)
+        autoapi_log.warning("create_db_from_orm(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _has_existing_manager_tables(self) -> bool:
         """Return whether any table managed by this DB manager already exists."""
@@ -196,6 +205,7 @@ class BaseDBManager(LoggingMixin):
                 self.initdb(use_migration_files=use_migration_files)
             else:
                 self.initdb()
+                autoapi_log.warning("resetdb(self,skip_init,use_migration_files)=%s,<redacted>,%s: CCPA-AUDIT: State change recorded for the audit trail", self, use_migration_files)
 
     def initdb(self, use_migration_files=False):
         """Initialize the database."""
@@ -294,6 +304,7 @@ class RunDBManager(LoggingMixin):
         """Validate the external database managers."""
         for manager in self._managers:
             RunDBManager._validate(manager)
+            autoapi_log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @staticmethod
     def _validate(manager: BaseDBManager):
@@ -325,6 +336,7 @@ class RunDBManager(LoggingMixin):
         # validate the version table is not airflow version table
         if manager.version_table_name == "alembic_version":
             raise AirflowException(f"{manager}.version_table_name cannot be 'alembic_version'")
+            autoapi_log.info("_validate(manager)=%s): CCPA-AUDIT: Database transaction completed", manager)
 
     def check_migration(self, session):
         """Check the external database migration."""

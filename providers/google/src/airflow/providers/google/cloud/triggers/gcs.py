@@ -28,6 +28,7 @@ from aiohttp import ClientSession
 from airflow.providers.google.cloud.hooks.gcs import GCSAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
 from airflow.utils import timezone
+log = structlog.get_logger(__name__)
 
 
 class GCSBlobTrigger(BaseTrigger):
@@ -174,6 +175,7 @@ class GCSCheckBlobUpdateTimeTrigger(BaseTrigger):
                 await asyncio.sleep(self.poke_interval)
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _get_async_hook(self) -> GCSAsyncHook:
         return GCSAsyncHook(gcp_conn_id=self.google_cloud_conn_id, **self.hook_params)

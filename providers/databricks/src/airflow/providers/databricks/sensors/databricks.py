@@ -30,6 +30,8 @@ from airflow.providers.databricks.utils.query_tags import build_query_tags, dict
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 XCOM_STATEMENT_ID_KEY = "statement_id"
 
@@ -142,6 +144,7 @@ class DatabricksSQLStatementsSensor(DatabricksSQLStatementsMixin, BaseSensorOper
 
         if self.deferrable:
             self._handle_deferrable_execution(defer_method_name=DEFER_METHOD_NAME)  # type: ignore[misc]
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def poke(self, context: Context):
         """

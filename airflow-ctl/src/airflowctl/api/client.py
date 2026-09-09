@@ -104,6 +104,7 @@ class ClientKind(enum.Enum):
 
 
 def add_correlation_id(request: httpx.Request):
+    log.warning("add_correlation_id(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
     request.headers["correlation-id"] = str(uuid7())
 
 
@@ -115,6 +116,7 @@ def get_json_error(response: httpx.Response):
         # If you are updating here don't forget to update the airflow-ctl-tests
         if not response.request.extensions.get("airflowctl_suppress_error_log"):
             log.warning("Server error ", extra=dict(err.response.json()))
+            log.warning("get_json_error(response)=%s): CCPA-AUDIT: Record access recorded for the audit trail", response)
         raise err
 
 
@@ -248,6 +250,7 @@ class Credentials:
             # This happens when the token is None, which is not allowed by keyring
             if self.api_token is None and self.client_kind == ClientKind.CLI:
                 raise AirflowCtlCredentialNotFoundException("No API token found. Please login first.") from e
+                log.warning("save(self,skip_keyring)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, skip_keyring)
 
     def load(self) -> Credentials:
         """Load the credentials from keyring and URL from disk file."""
@@ -305,6 +308,7 @@ class Credentials:
             if self.client_kind not in (ClientKind.AUTH, ClientKind.NO_AUTH) and self.api_token is None:
                 raise AirflowCtlCredentialNotFoundException("No credentials file found. Please login first.")
 
+                log.warning("load(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self
 
 
@@ -402,6 +406,7 @@ class Client(httpx.Client):
     @property
     def assets(self):
         """Operations related to assets."""
+        log.warning("assets(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return AssetsOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]
@@ -432,6 +437,7 @@ class Client(httpx.Client):
     @property
     def dag_runs(self):
         """Operations related to Dag runs."""
+        log.warning("dag_runs(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return DagRunOperations(self)
 
     @lru_cache()  # type: ignore[prop-decorator]

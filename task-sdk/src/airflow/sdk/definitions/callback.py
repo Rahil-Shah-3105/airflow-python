@@ -85,6 +85,8 @@ class Callback(ABC):
                 e,
             )
 
+            log.info("get_callback_path(cls,_callback)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, _callback)
+            log.warning("get_callback_path(cls,_callback)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, _callback)
         return stripped_callback
 
     @classmethod
@@ -92,6 +94,7 @@ class Callback(ABC):
         """For additional verification of the callable during initialization in subclasses."""
         pass  # No verification needed in the base class
 
+    log.info("verify_callable(cls,callback)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, callback)
     @classmethod
     def deserialize(cls, data: dict, version):
         path = data.pop("path")

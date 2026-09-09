@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from airflow.ti_deps.dep_context import DepContext
     from airflow.ti_deps.deps.base_ti_dep import TIDepStatus
     from airflow.typing_compat import Unpack
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _UpstreamTIStates(NamedTuple):
@@ -79,6 +81,7 @@ class _UpstreamTIStates(NamedTuple):
             counter.update(curr_state)
             if ti.task.is_setup:
                 setup_counter.update(curr_state)
+                autoapi_log.warning("calculate(cls,finished_upstreams)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, finished_upstreams)
         return _UpstreamTIStates(
             success=counter.get(TaskInstanceState.SUCCESS, 0),
             skipped=counter.get(TaskInstanceState.SKIPPED, 0),

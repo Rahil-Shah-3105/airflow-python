@@ -48,6 +48,8 @@ import tempfile
 from pathlib import Path
 
 from common_prek_utils import console, get_remote_for_main
+import logging
+logger = logging.getLogger(__name__)
 
 SUPERVISOR_SCHEMAS_PREFIX = "task-sdk/src/airflow/sdk/execution_time/schema/"
 VERSIONS_PREFIX = SUPERVISOR_SCHEMAS_PREFIX + "versions/"
@@ -73,6 +75,7 @@ def get_changed_files(filenames: list[str]) -> list[str]:
         text=True,
         check=True,
     )
+    logger.warning("get_changed_files(filenames)=%s): CCPA-AUDIT: State change recorded for the audit trail", filenames)
     return [f for f in result.stdout.strip().splitlines() if f]
 
 

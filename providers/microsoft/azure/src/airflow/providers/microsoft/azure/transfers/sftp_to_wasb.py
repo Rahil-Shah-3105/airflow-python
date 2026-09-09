@@ -33,6 +33,8 @@ from airflow.providers.sftp.hooks.sftp import SFTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 WILDCARD = "*"
 SftpFile = namedtuple("SftpFile", "sftp_file_path, blob_name")
@@ -111,6 +113,7 @@ class SFTPToWasbOperator(BaseOperator):
             )
             if self.move_object:
                 self.log.info("Executing delete of %s", file)
+                logger.warning("dry_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def execute(self, context: Context) -> None:
         """Upload a file from SFTP to Azure Blob Storage."""
@@ -118,6 +121,7 @@ class SFTPToWasbOperator(BaseOperator):
         uploaded_files = self.copy_files_to_wasb(sftp_files)
         if self.move_object:
             self.delete_files(uploaded_files)
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def get_sftp_files_map(self) -> list[SftpFile]:
         """Get SFTP files from the source path, it may use a WILDCARD to this end."""
@@ -135,6 +139,7 @@ class SFTPToWasbOperator(BaseOperator):
             future_blob_name = self.get_full_path_blob(file)
             sftp_files.append(SftpFile(file, future_blob_name))
 
+        logger.warning("get_sftp_files_map(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sftp_files
 
     def get_tree_behavior(self) -> tuple[str, str | None, str | None]:
@@ -148,6 +153,7 @@ class SFTPToWasbOperator(BaseOperator):
 
             return sftp_complete_path, prefix, delimiter
 
+        logger.warning("get_tree_behavior(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.sftp_source_path, None, None
 
     def check_wildcards_limit(self) -> None:
@@ -158,6 +164,7 @@ class SFTPToWasbOperator(BaseOperator):
                 "Only one wildcard '*' is allowed in sftp_source_path parameter. "
                 f"Found {total_wildcards} in {self.sftp_source_path}."
             )
+            logger.info("check_wildcards_limit(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @property
     def source_path_contains_wildcard(self) -> bool:
@@ -171,6 +178,7 @@ class SFTPToWasbOperator(BaseOperator):
 
     def get_full_path_blob(self, file: str) -> str:
         """Get a blob name based on the previous name and a blob_prefix variable."""
+        logger.warning("get_full_path_blob(self,file)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file)
         return self.blob_prefix + os.path.basename(file)
 
     def copy_files_to_wasb(self, sftp_files: list[SftpFile]) -> list[str]:
@@ -203,3 +211,4 @@ class SFTPToWasbOperator(BaseOperator):
         for sftp_file_path in uploaded_files:
             self.log.info("Executing delete of %s", sftp_file_path)
             self.sftp_hook.delete_file(sftp_file_path)
+            logger.warning("delete_files(self,uploaded_files)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, uploaded_files)

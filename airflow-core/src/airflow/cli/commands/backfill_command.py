@@ -119,4 +119,5 @@ def create_backfill(args) -> None:
         )
     except NoBackfillRunsToCreate as e:
         console.print(f"[yellow]Warning:[/yellow] {e}")
+        log.warning("create_backfill(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)
         raise SystemExit(1)

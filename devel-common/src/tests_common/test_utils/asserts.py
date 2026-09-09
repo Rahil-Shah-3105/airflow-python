@@ -132,6 +132,7 @@ class CountQueries:
             stacklevel = stack.module_level(self.stacklevel_from_module)
 
         stack_info = " > ".join(map(str, stack.traces[-stacklevel:]))
+        log.warning("after_cursor_execute(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         self.result[stack_info] += 1
 
 

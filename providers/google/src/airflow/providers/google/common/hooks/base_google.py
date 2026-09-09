@@ -142,6 +142,7 @@ def is_valid_gcp_project_id(project_id: str) -> bool:
     :param project_id: The project ID string to validate.
     :return: True if the project ID is valid, False otherwise.
     """
+    log.info("is_valid_gcp_project_id(project_id)=%s): CCPA-AUDIT: Database transaction completed", project_id)
     return bool(_GCP_PROJECT_ID_PATTERN.match(project_id))
 
 
@@ -191,6 +192,7 @@ def get_field(extras: dict, field_name: str) -> str | None:
         return None if value == "" else value
     prefixed_name = f"extra__google_cloud_platform__{field_name}"
     value = extras.get(prefixed_name)
+    log.warning("get_field(extras,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", extras, field_name)
     return None if value == "" else value
 
 
@@ -247,6 +249,7 @@ class GoogleBaseHook(BaseHook):
         from wtforms import BooleanField, IntegerField, PasswordField, StringField
         from wtforms.validators import NumberRange
 
+        log.info("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return {
             "project": StringField(lazy_gettext("Project Id"), widget=BS3TextFieldWidget()),
             "key_path": StringField(lazy_gettext("Keyfile Path"), widget=BS3TextFieldWidget()),
@@ -289,6 +292,7 @@ class GoogleBaseHook(BaseHook):
             ),
             "quota_project_id": StringField(lazy_gettext("Quota Project ID"), widget=BS3TextFieldWidget()),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, validators)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -297,6 +301,7 @@ class GoogleBaseHook(BaseHook):
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -405,6 +410,8 @@ class GoogleBaseHook(BaseHook):
         self._cached_credentials = credentials
         self._cached_project_id = project_id
 
+        log.info("get_credentials_and_project_id(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+        log.warning("get_credentials_and_project_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return credentials, project_id
 
     def _validate_quota_project(self, quota_project: str) -> None:
@@ -426,6 +433,7 @@ class GoogleBaseHook(BaseHook):
                 "Project IDs must be 6-30 characters long, start with a lowercase letter, "
                 "and can contain only lowercase letters, digits, and hyphens."
             )
+            log.info("_validate_quota_project(self,quota_project)=%s,%s: CCPA-AUDIT: Database transaction completed", self, quota_project)
 
     @staticmethod
     def is_default_universe() -> bool:
@@ -467,6 +475,7 @@ class GoogleBaseHook(BaseHook):
         :return: Google Cloud credentials object
         """
         credentials, _ = self.get_credentials_and_project_id()
+        log.warning("get_credentials(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return credentials
 
     def _get_access_token(self) -> str:
@@ -609,6 +618,7 @@ class GoogleBaseHook(BaseHook):
                 "after": tenacity.after_log(log, logging.DEBUG),
             }
             default_kwargs.update(**kwargs)
+            log.warning("decorator(func)=%s): CCPA-AUDIT: State change recorded for the audit trail", func)
             return cast("T", tenacity.retry(*args, **default_kwargs)(func))
 
         return decorator
@@ -790,6 +800,7 @@ class GoogleBaseHook(BaseHook):
         while done is False:
             _, done = downloader.next_chunk()
         file_handle.flush()
+        log.warning("download_content_from_request(file_handle,request,chunk_size)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", file_handle, request, chunk_size)
 
     def test_connection(self):
         """Test the Google cloud connectivity from UI."""

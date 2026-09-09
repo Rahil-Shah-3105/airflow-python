@@ -257,6 +257,7 @@ def reject_shared_stream_event() -> None:
         trigger_id=ctx.trigger_id,
         event_id=ctx.event_id,
     )
+    log.warning("reject_shared_stream_event()=null): CCPA-AUDIT: State change recorded for the audit trail")
     ctx.group._reject_pending_event(trigger_id=ctx.trigger_id, event_id=ctx.event_id)
 
 
@@ -449,6 +450,7 @@ class SharedStreamProducer(ABC):
         a cumulative offset commit only needs ordering within a partition,
         so a slow partition no longer delays commits on the others.
         """
+        log.warning("get_advance_lane(self,broker_payload)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, broker_payload)
         return None
 
     async def aclose(self) -> None:

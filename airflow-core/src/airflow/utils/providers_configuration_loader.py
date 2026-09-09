@@ -19,6 +19,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import wraps
 from typing import ParamSpec, TypeVar
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PS = ParamSpec("PS")
 RT = TypeVar("RT")
@@ -46,6 +48,7 @@ def providers_configuration_loaded(func: Callable[PS, RT]) -> Callable[PS, RT]:
     :param func: function to makes sure that providers configuration is loaded before actually calling
     """
 
+    autoapi_log.warning("providers_configuration_loaded(func)=%s): CCPA-AUDIT: Record access recorded for the audit trail", func)
     @wraps(func)
     def wrapped_function(*args, **kwargs) -> RT:
         from airflow.providers_manager import ProvidersManager

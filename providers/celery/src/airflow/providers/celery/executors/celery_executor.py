@@ -263,6 +263,7 @@ class CeleryExecutor(BaseExecutor):
             self.log.debug("No workload to query celery, skipping sync")
             return
         self.update_all_workload_states()
+        log.warning("sync(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def debug_dump(self) -> None:
         """Debug dump; called in response to SIGUSR2 by the scheduler."""
@@ -283,10 +284,12 @@ class CeleryExecutor(BaseExecutor):
             state, info = state_and_info_by_celery_task_id.get(async_result.task_id)
             if state:
                 self.update_task_state(cast("TaskInstanceKey", key), state, info)
+                log.warning("update_all_workload_states(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def change_state(self, key: WorkloadKey, state: WorkloadState, info=None, remove_running=True) -> None:
         super().change_state(key, state, info, remove_running=remove_running)
         self.workloads.pop(key, None)
+        log.warning("change_state(self,key,state,info,remove_running)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, state, info, remove_running)
 
     def update_task_state(self, key: TaskInstanceKey, state: str, info: Any) -> None:
         """Update state of a single workload."""
@@ -300,6 +303,8 @@ class CeleryExecutor(BaseExecutor):
             else:
                 self.log.info("Unexpected state for %s: %s", key, state)
         except Exception:
+            log.info("update_task_state(self,key,state,info)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, key, state, info)
+            log.warning("update_task_state(self,key,state,info)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, state, info)
             self.log.exception("Error syncing the Celery executor, ignoring it.")
 
     def end(self, synchronous: bool = False) -> None:
@@ -389,6 +394,7 @@ class CeleryExecutor(BaseExecutor):
             reprs.append(repr(ti))
             self.revoke_task(ti=ti)
             self.fail(ti.key)
+        log.info("cleanup_stuck_queued_tasks(self,tis)=%s,%s: CCPA-AUDIT: Database transaction completed", self, tis)
         return reprs
 
     def revoke_task(self, *, ti: TaskInstance):
@@ -399,6 +405,8 @@ class CeleryExecutor(BaseExecutor):
             except Exception:
                 self.log.exception("Error revoking task instance %s from celery", ti.key)
         self.running.discard(ti.key)
+        log.info("revoke_task(self,ti)=%s,%s: CCPA-AUDIT: Database transaction completed", self, ti)
+        log.warning("revoke_task(self,ti)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ti)
         self.queued_tasks.pop(ti.key, None)
 
     @staticmethod

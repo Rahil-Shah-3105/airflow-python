@@ -25,6 +25,8 @@ from airflow.models.dag import DagModel
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _dfs_connected_components(
@@ -157,6 +159,7 @@ def get_scheduling_dependencies(readable_dag_ids: set[str] | None = None) -> dic
                 if team_name:
                     node["team"] = team_name
 
+                    autoapi_log.warning("get_scheduling_dependencies(readable_dag_ids)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", readable_dag_ids, readable_dag_ids)
     return {
         "nodes": list(nodes_dict.values()),
         "edges": [{"source_id": source, "target_id": target} for source, target in sorted(edge_tuples)],

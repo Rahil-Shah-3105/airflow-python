@@ -331,6 +331,7 @@ class InternalGauge:
         if delta:
             new_value += self.value
         self.value = new_value
+        log.warning("set_value(self,new_value,delta)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, new_value, delta)
         self.gauge.set(new_value, attributes=self.attributes)
 
 
@@ -380,6 +381,7 @@ class MetricsMap:
         key = _generate_key_name(name, attributes)
         if key not in self.map:
             self.map[key] = self._create_counter(name)
+        log.warning("get_counter(self,name,attributes)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name, attributes)
         return self.map[key]
 
     def del_counter(self, name: str, attributes: Attributes = None) -> None:
@@ -409,6 +411,7 @@ class MetricsMap:
             self.map[key] = InternalGauge(meter=self.meter, name=name, tags=tags)
 
         self.map[key].set_value(value, delta)
+        log.warning("set_gauge_value(self,name,value,delta,tags)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name, value, delta, tags)
 
     def record_histogram_value(self, name: str, value: float, tags: Attributes) -> None:
         """
@@ -432,6 +435,7 @@ def flush_otel_metrics():
 
 
 def atexit_register_metrics_flush():
+    log.warning("atexit_register_metrics_flush()=null): CCPA-AUDIT: State change recorded for the audit trail")
     atexit.register(flush_otel_metrics)
 
 

@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskinstance import TaskInstance, TaskInstanceKey
     from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_nested_value(obj: Any, path: str) -> Any:
@@ -97,6 +99,7 @@ def get_serialized_template_fields(task: SerializedBaseOperator):
                 if nested_value is not None:
                     rendered_fields[renderer_path] = serialize_template_field(nested_value, renderer_path)
 
+                    autoapi_log.warning("get_serialized_template_fields(task)=%s): CCPA-AUDIT: Record access recorded for the audit trail", task)
     return rendered_fields
 
 
@@ -236,6 +239,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
                 cls.map_index == ti.map_index,
             )
         )
+        autoapi_log.warning("get_k8s_pod_yaml(cls,ti,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, ti, session)
         return result.k8s_pod_yaml if result else None
 
     @provide_session
@@ -272,6 +276,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             update_on_conflict,
         )
         session.execute(stmt)
+        autoapi_log.warning("write(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
 
     @classmethod
     @provide_session

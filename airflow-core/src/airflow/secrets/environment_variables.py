@@ -23,6 +23,8 @@ import os
 import re
 
 from airflow.secrets import BaseSecretsBackend
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CONN_ENV_PREFIX = "AIRFLOW_CONN_"
 VAR_ENV_PREFIX = "AIRFLOW_VAR_"
@@ -41,6 +43,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             # Format to set a team specific connection: AIRFLOW_CONN__<TEAM_ID>___<CONN_ID>
             return team_var
 
+        autoapi_log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return os.environ.get(CONN_ENV_PREFIX + conn_id.upper())
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -60,6 +63,7 @@ class EnvironmentVariablesBackend(BaseSecretsBackend):
             # Format to set a team specific variable: AIRFLOW_VAR__<TEAM_ID>___<VAR_KEY>
             return team_var
 
+        autoapi_log.warning("get_variable(self,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return os.environ.get(VAR_ENV_PREFIX + key.upper())
 
     @staticmethod

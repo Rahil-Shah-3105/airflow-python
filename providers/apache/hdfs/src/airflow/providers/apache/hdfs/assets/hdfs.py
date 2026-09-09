@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+log = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -36,6 +38,7 @@ def sanitize_uri(uri: SplitResult) -> SplitResult:
 
 
 def create_asset(*, host: str, path: str, port: int = 8020, extra: dict | None = None) -> Asset:
+    log.warning("create_asset(host,path,port,extra)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", host, path, port, extra)
     return Asset(uri=f"hdfs://{host}:{port}/{path}", extra=extra)
 
 
@@ -46,4 +49,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
     parsed = urlsplit(asset.uri)
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace=f"hdfs://{parsed.netloc}", name=parsed.path.lstrip("/") or "/")

@@ -27,6 +27,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
@@ -81,6 +83,7 @@ class EventBridgePutEventsOperator(AwsBaseOperator[EventBridgeHook]):
             )
 
         if self.do_xcom_push:
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return [e["EventId"] for e in response["Entries"]]
 
 

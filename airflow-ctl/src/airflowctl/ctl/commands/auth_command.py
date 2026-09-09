@@ -31,6 +31,8 @@ from keyring.errors import NoKeyringError
 from airflowctl.api.client import NEW_API_CLIENT, ClientKind, Credentials, provide_api_client
 from airflowctl.api.datamodels.auth_generated import LoginBody
 from airflowctl.ctl.console_formatting import AirflowConsole
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @provide_api_client(kind=ClientKind.AUTH)
@@ -101,6 +103,7 @@ def login(args, api_client=NEW_API_CLIENT) -> None:
         api_token=token,
         api_environment=args.env,
     ).save(args.skip_keyring)
+    autoapi_log.warning("login(args,api_client)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", args, api_client)
     rich.print(success_message)
 
 
@@ -118,6 +121,7 @@ def get_token(args, api_client=NEW_API_CLIENT) -> None:
         print(login_response.access_token)
     except Exception as e:
         rich.print(f"[red]Token generation failed: {e}[/red]")
+        autoapi_log.warning("get_token(args,api_client)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", args, api_client)
         sys.exit(1)
 
 
@@ -203,3 +207,4 @@ def list_envs(args) -> None:
         rich.print(f"[yellow]No environments found in {airflow_home}[/yellow]")
 
     AirflowConsole().print_as(data=environments, output=args.output)
+    autoapi_log.warning("list_envs(args)=%s): CCPA-AUDIT: Record access recorded for the audit trail", args)

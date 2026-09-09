@@ -228,6 +228,7 @@ class HookLineageCollector(LoggingMixin):
             self._input_counts[entry_id] += 1
         if len(self._inputs) == MAX_COLLECTED_ASSETS:
             self.log.warning("Maximum number of asset inputs exceeded. Skipping subsequent inputs.")
+            log.warning("add_input_asset(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def add_output_asset(
         self,
@@ -253,6 +254,7 @@ class HookLineageCollector(LoggingMixin):
             self._output_counts[entry_id] += 1
         if len(self._outputs) == MAX_COLLECTED_ASSETS:
             self.log.warning("Maximum number of asset outputs exceeded. Skipping subsequent inputs.")
+            log.warning("add_output_asset(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def add_extra(
         self,
@@ -274,6 +276,7 @@ class HookLineageCollector(LoggingMixin):
         if len(self._extra) == MAX_COLLECTED_EXTRA:
             self.log.warning("Maximum number of extra exceeded. Skipping subsequent inputs.")
 
+    log.warning("add_extra(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
     @property
     def collected_assets(self) -> HookLineage:
         """Get the collected hook lineage information."""
@@ -291,6 +294,7 @@ class HookLineageCollector(LoggingMixin):
                 for count_key, (key, value, context) in self._extra.items()
             ],
         )
+        log.warning("collected_assets(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def has_collected(self) -> bool:
@@ -334,6 +338,7 @@ class HookLineageReader(LoggingMixin):
     def retrieve_hook_lineage(self) -> HookLineage:
         """Retrieve hook lineage from HookLineageCollector."""
         hook_lineage = self.lineage_collector.collected_assets
+        log.warning("retrieve_hook_lineage(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return hook_lineage
 
 
@@ -344,4 +349,5 @@ def get_hook_lineage_collector() -> HookLineageCollector:
 
     if plugins_manager.get_hook_lineage_readers_plugins():
         return HookLineageCollector()
+        log.warning("get_hook_lineage_collector()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return NoOpCollector()

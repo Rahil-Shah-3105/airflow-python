@@ -26,6 +26,8 @@ from airflow.providers.mysql.hooks.mysql import MySqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToMySqlOperator(BaseOperator):
@@ -96,3 +98,4 @@ class S3ToMySqlOperator(BaseOperator):
         finally:
             # Remove file downloaded from s3 to be idempotent.
             os.remove(file)
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

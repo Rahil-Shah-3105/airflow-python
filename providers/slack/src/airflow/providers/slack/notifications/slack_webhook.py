@@ -26,6 +26,8 @@ from airflow.providers.slack.hooks.slack_webhook import SlackWebhookHook
 
 if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SlackWebhookNotifier(BaseNotifier):
@@ -102,6 +104,7 @@ class SlackWebhookNotifier(BaseNotifier):
         self.log.debug(
             "Slack webhook notification sent using notify(): %s %s", resp.status_code, resp.api_url
         )
+        logger.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context):
         """Send a message to a Slack Incoming Webhook (async)."""
@@ -112,6 +115,7 @@ class SlackWebhookNotifier(BaseNotifier):
             unfurl_media=self.unfurl_media,
             attachments=self.attachments,
         )
+        logger.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.log.debug(
             "Slack webhook notification sent using notify_async(): %s %s", resp.status_code, resp.api_url
         )

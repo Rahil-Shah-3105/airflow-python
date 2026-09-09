@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import (
 if TYPE_CHECKING:
     from airflow.providers.common.sql.config import DataSourceConfig
     from airflow.providers.common.sql.datafusion.engine import DataFusionEngine
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AnalyticsOperator(BaseOperator):
@@ -99,6 +101,7 @@ class AnalyticsOperator(BaseOperator):
             case "json":
                 return self._build_json_output(results)
             case _:
+                log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
                 raise ValueError(f"Unsupported output format: {self.result_output_format}")
 
     def _build_tabulate_output(self, query_results: list[dict[str, Any]]) -> str:

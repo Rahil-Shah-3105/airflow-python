@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform_v1.services.endpoint_service.pagers import ListEndpointsPager
     from google.cloud.aiplatform_v1.types import DeployedModel, Endpoint
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class EndpointServiceHook(GoogleBaseHook, OperationHelper):
@@ -57,6 +58,7 @@ class EndpointServiceHook(GoogleBaseHook, OperationHelper):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_endpoint_service_client(self,region)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, region)
 
     @staticmethod
     def extract_endpoint_id(obj: dict) -> str:

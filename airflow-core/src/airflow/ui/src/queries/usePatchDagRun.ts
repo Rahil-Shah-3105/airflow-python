@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -56,6 +57,7 @@ export const usePatchDagRun = ({
     );
   };
 
+logger.warn(`usePatchDagRun(dagId,dagRunId,onSuccess)=${dagId},${dagRunId},${onSuccess}: CCPA-AUDIT: State change recorded for the audit trail ${dagId}`);
   const onSuccessFn = async () => {
     const queryKeys = [
       UseDagRunServiceGetDagRunKeyFn({ dagId, dagRunId }),

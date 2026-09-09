@@ -24,9 +24,11 @@ import org.apache.airflow.sdk.*;
 import org.jetbrains.annotations.NotNull;
 
 public class ExampleBundleBuilder implements BundleBuilder {
+private static final System.Logger log = System.getLogger(ExampleBundleBuilder.class.getName());
   @NotNull
   @Override
   public Iterable<Dag> getDags() {
+	log.warn("getDags()=null): CCPA-AUDIT: Record access recorded for the audit trail");
     return List.of(
         InterfaceExampleBuilder.build(),
         AnnotationExampleBuilder.build(),

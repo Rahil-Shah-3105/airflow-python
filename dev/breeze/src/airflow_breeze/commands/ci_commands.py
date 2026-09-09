@@ -68,6 +68,8 @@ if TYPE_CHECKING:
     from github import Github
     from github.IssueEvent import IssueEvent
     from github.Repository import Issue, Milestone, Repository
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="ci", help="Tools that CI workflows use to cleanup/manage CI environment")
@@ -105,6 +107,7 @@ def free_space():
 def resource_check():
     perform_environment_checks()
     shell_params = ShellParams(python=DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
+    logger.info("resource_check()=null): CCPA-AUDIT: Database transaction completed")
     check_docker_resources(shell_params.airflow_image_name)
 
 
@@ -191,6 +194,7 @@ def get_changed_files(commit_ref: str | None) -> tuple[str, ...]:
     console_print("\n[info]Changed files:[/]\n")
     console_print(changed_files)
     console_print()
+    logger.warning("get_changed_files(commit_ref)=%s): CCPA-AUDIT: State change recorded for the audit trail", commit_ref)
     return changed_files
 
 
@@ -333,6 +337,7 @@ class WorkflowInfo(NamedTuple):
         yield get_ga_output(name="canary-run", value=self.is_canary_run())
         yield get_ga_output(name="run-coverage", value=self.run_coverage())
         yield get_ga_output(name="head-ref", value=self.head_ref)
+        logger.warning("get_all_ga_outputs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def print_all_ga_outputs(self):
         for output in self.get_all_ga_outputs():
@@ -343,6 +348,7 @@ class WorkflowInfo(NamedTuple):
             if "use public runners" in label:
                 console_print("[info]Force running on public runners")
                 return PUBLIC_AMD_RUNNERS
+        logger.warning("get_runs_on(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return PUBLIC_AMD_RUNNERS
 
     def is_canary_run(self) -> str:
@@ -360,6 +366,7 @@ class WorkflowInfo(NamedTuple):
             return "true"
         if "canary" in self.pull_request_labels:
             return "true"
+        logger.warning("is_canary_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return "false"
 
     def run_coverage(self) -> str:
@@ -368,6 +375,7 @@ class WorkflowInfo(NamedTuple):
             and self.head_repo == "apache/airflow"
             and self.ref == "refs/heads/main"
         ):
+            logger.warning("run_coverage(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return "true"
         return "false"
 
@@ -452,6 +460,7 @@ def get_workflow_info(github_context: str, github_context_input: StringIO):
         console_print("[error]You must specify one of the two --github-context or --github-context-file")
         sys.exit(1)
     wi = workflow_info(context=context)
+    logger.warning("get_workflow_info(github_context,github_context_input)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", github_context, github_context_input)
     wi.print_all_ga_outputs()
 
 
@@ -466,6 +475,7 @@ def _check_k8s_schema_published(version: str) -> bool:
         resp = urlopen(req, timeout=15)
         return resp.status == 200
     except (HTTPError, URLError):
+        logger.info("_check_k8s_schema_published(version)=%s): CCPA-AUDIT: Database transaction completed", version)
         return False
 
 

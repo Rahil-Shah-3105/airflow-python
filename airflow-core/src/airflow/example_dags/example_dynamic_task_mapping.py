@@ -23,6 +23,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from airflow.sdk import DAG, task, task_group
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="example_dynamic_task_mapping", schedule=None, start_date=datetime(2022, 3, 4), tags=["example"]
@@ -30,6 +32,7 @@ with DAG(
 
     @task
     def add_one(x: int):
+        autoapi_log.warning("add_one(x)=%s): CCPA-AUDIT: State change recorded for the audit trail", x)
         return x + 1
 
     @task
@@ -58,6 +61,7 @@ with DAG(
 
     @task
     def add_10(num):
+        autoapi_log.warning("add_10(num)=%s): CCPA-AUDIT: State change recorded for the audit trail", num)
         return num + 10
 
     _get_nums = get_nums()
@@ -76,6 +80,7 @@ with DAG(
     def op(num):
         @task
         def add_1(num):
+            autoapi_log.warning("add_1(num)=%s): CCPA-AUDIT: State change recorded for the audit trail", num)
             return num + 1
 
         @task

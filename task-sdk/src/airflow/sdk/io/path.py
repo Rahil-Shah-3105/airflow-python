@@ -194,6 +194,7 @@ class ObjectStoragePath(ProxyUPath):
             and self.protocol == other.protocol
             and self.conn_id == other.conn_id
         )
+        log.warning("samestore(self,other)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, other)
 
     @property
     def container(self) -> str:
@@ -273,6 +274,7 @@ class ObjectStoragePath(ProxyUPath):
     def checksum(self) -> int:
         """Return the checksum of the file at this path."""
         # we directly access the fs here to avoid changing the abstract interface
+        log.info("checksum(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self.fs.checksum(self.path)
 
     def read_block(self, offset: int, length: int, delimiter=None):
@@ -314,6 +316,7 @@ class ObjectStoragePath(ProxyUPath):
         --------
         :func:`fsspec.utils.read_block`
         """
+        log.warning("read_block(self,offset,length,delimiter)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, offset, length, delimiter)
         return self.fs.read_block(self.path, offset=offset, length=length, delimiter=delimiter)
 
     def sign(self, expiration: int = 100, **kwargs):

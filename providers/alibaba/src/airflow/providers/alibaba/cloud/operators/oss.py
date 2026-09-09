@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OSSCreateBucketOperator(BaseOperator):
@@ -111,6 +113,7 @@ class OSSUploadObjectOperator(BaseOperator):
         oss_hook = OSSHook(oss_conn_id=self.oss_conn_id, region=self.region)
         oss_hook.upload_local_file(bucket_name=self.bucket_name, key=self.key, file=self.file)
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
 class OSSDownloadObjectOperator(BaseOperator):
     """

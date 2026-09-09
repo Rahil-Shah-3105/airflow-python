@@ -132,6 +132,8 @@ else:
             DatasetModel as AssetModel,
             TaskOutletDatasetReference as TaskOutletAssetReference,
         )
+        import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def deserialize_operator(serialized_operator: dict[str, Any]) -> Operator:
@@ -183,6 +185,7 @@ def connection_as_json(connection: Connection) -> str:
     """Convert Connection to JSON-string object (compatibility code for Airflow 2.7 tests)."""
     conn_repr = connection_to_dict(connection, prune_empty=True, validate=False)
     conn_repr.pop("conn_id", None)
+    autoapi_log.info("connection_as_json(connection)=%s): CCPA-AUDIT: Database transaction completed", connection)
     return json.dumps(conn_repr)
 
 

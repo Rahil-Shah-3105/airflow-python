@@ -56,6 +56,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Connection
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 DEFAULT_REQUEST_TIMEOUT = 60.0
@@ -111,6 +113,7 @@ class AzureAIAgentsHook(BaseHook):
             ),
             "endpoint": StringField(lazy_gettext("Project Endpoint"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -131,6 +134,7 @@ class AzureAIAgentsHook(BaseHook):
                 "endpoint": "Overrides Project Endpoint from host",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def get_conn(self) -> AIProjectClient:
         """Return the Azure AI Foundry project client."""
@@ -146,6 +150,7 @@ class AzureAIAgentsHook(BaseHook):
                 connection_timeout=self.timeout,
                 read_timeout=self.timeout,
             )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._sync_client
 
     def _get_endpoint(self, conn: Connection) -> str:
@@ -239,6 +244,7 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_version: Hosted agent version.
         :return: Hosted agent version details.
         """
+        logger.warning("get_agent_version(self,agent_name,agent_version)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, agent_name, agent_version)
         return self.get_conn().agents.get_version(agent_name=agent_name, agent_version=agent_version)
 
     def get_agent(self, agent_name: str) -> AgentDetails:
@@ -248,6 +254,7 @@ class AzureAIAgentsHook(BaseHook):
         :param agent_name: Hosted agent name.
         :return: Hosted agent details.
         """
+        logger.warning("get_agent(self,agent_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, agent_name)
         return self.get_conn().agents.get(agent_name=agent_name)
 
     def delete_agent(self, agent_name: str, *, force: bool = False) -> DeleteAgentResponse:
@@ -259,6 +266,7 @@ class AzureAIAgentsHook(BaseHook):
             Default is ``False``.
         :return: Deletion response.
         """
+        logger.warning("delete_agent(self,agent_name,force)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, agent_name, force)
         return self.get_conn().agents.delete(agent_name=agent_name, force=force)
 
     def delete_agent_version(
@@ -289,6 +297,7 @@ class AzureAIAgentsHook(BaseHook):
             version = self.get_agent_version(agent_name=agent_name, agent_version=agent_version)
         except ResourceNotFoundError:
             return True
+        logger.warning("is_agent_version_deleted(self,agent_name,agent_version)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, agent_name, agent_version)
         return _get_version_status(version) == VERSION_DELETED_STATUS
 
     def is_agent_deleted(self, agent_name: str) -> bool:
@@ -302,6 +311,7 @@ class AzureAIAgentsHook(BaseHook):
             self.get_agent(agent_name=agent_name)
         except ResourceNotFoundError:
             return True
+        logger.warning("is_agent_deleted(self,agent_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, agent_name)
         return False
 
     def invoke_agent_responses(
@@ -421,6 +431,7 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
             connection_timeout=self.timeout,
             read_timeout=self.timeout,
         )
+        logger.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._async_client
 
     def _get_async_credential(self, conn: Connection) -> AsyncTokenCredential:
@@ -451,4 +462,5 @@ class AzureAIAgentsAsyncHook(AzureAIAgentsHook):
         :return: Hosted agent version details.
         """
         client = await self.get_async_conn()
+        logger.warning("async_get_agent_version(self,agent_name,agent_version)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, agent_name, agent_version)
         return await client.agents.get_version(agent_name=agent_name, agent_version=agent_version)

@@ -26,6 +26,8 @@ from airflow.exceptions import AirflowTimetableInvalid
 if TYPE_CHECKING:
     from dateutil.relativedelta import relativedelta
     from pendulum import DateTime
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DeltaMixin:
@@ -57,6 +59,7 @@ class DeltaMixin:
         now = datetime.datetime.now()
         if (now + self._delta) <= now:
             raise AirflowTimetableInvalid(f"schedule interval must be positive, not {self._delta!r}")
+            autoapi_log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _get_next(self, current: DateTime) -> DateTime:
         return convert_to_utc(current + self._delta)

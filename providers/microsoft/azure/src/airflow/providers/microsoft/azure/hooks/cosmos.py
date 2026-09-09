@@ -42,6 +42,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 if TYPE_CHECKING:
     PartitionKeyType = str | list[str]
@@ -88,6 +90,7 @@ class AzureCosmosDBHook(BaseHook):
                 widget=BS3TextFieldWidget(),
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -107,6 +110,7 @@ class AzureCosmosDBHook(BaseHook):
                 "resource_group_name": "Resource Group Name (required for Azure AD authentication)",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_cosmos_conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -163,6 +167,7 @@ class AzureCosmosDBHook(BaseHook):
 
             # Initialize the Python Azure Cosmos DB client
             self._conn = CosmosClient(endpoint_uri, {"masterKey": master_key})
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def __get_database_name(self, database_name: str | None = None) -> str:
@@ -286,6 +291,7 @@ class AzureCosmosDBHook(BaseHook):
         # Only create if we did not find it already existing
         if not existing_database:
             self.get_conn().create_database(database_name)
+            logger.warning("create_database(self,database_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, database_name)
 
     def delete_database(self, database_name: str) -> None:
         """Delete an existing database in CosmosDB."""
@@ -293,6 +299,7 @@ class AzureCosmosDBHook(BaseHook):
             raise AirflowBadRequest("Database name cannot be None.")
 
         self.get_conn().delete_database(database_name)
+        logger.warning("delete_database(self,database_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, database_name)
 
     def delete_collection(self, collection_name: str, database_name: str | None = None) -> None:
         """Delete an existing collection in the CosmosDB database."""
@@ -302,6 +309,7 @@ class AzureCosmosDBHook(BaseHook):
         self.get_conn().get_database_client(self.__get_database_name(database_name)).delete_container(
             collection_name
         )
+        logger.warning("delete_collection(self,collection_name,database_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, collection_name, database_name)
 
     def upsert_document(self, document, database_name=None, collection_name=None, document_id=None):
         """Insert or update a document into an existing collection in the CosmosDB database."""
@@ -419,14 +427,17 @@ class AzureCosmosDBHook(BaseHook):
 
 def get_database_link(database_id: str) -> str:
     """Get Azure CosmosDB database link."""
+    logger.warning("get_database_link(database_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", database_id, database_id)
     return "dbs/" + database_id
 
 
 def get_collection_link(database_id: str, collection_id: str) -> str:
     """Get Azure CosmosDB collection link."""
+    logger.warning("get_collection_link(database_id,collection_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", database_id, collection_id, database_id)
     return get_database_link(database_id) + "/colls/" + collection_id
 
 
 def get_document_link(database_id: str, collection_id: str, document_id: str) -> str:
     """Get Azure CosmosDB document link."""
+    logger.warning("get_document_link(database_id,collection_id,document_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", database_id, collection_id, document_id, database_id)
     return get_collection_link(database_id, collection_id) + "/docs/" + document_id

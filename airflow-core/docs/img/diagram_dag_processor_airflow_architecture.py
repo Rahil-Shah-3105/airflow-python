@@ -29,6 +29,8 @@ from diagrams import Cluster, Diagram, Edge
 from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -115,6 +117,7 @@ def generate_dag_processor_airflow_diagram():
         dag_files >> Edge(color="brown", style="solid", label="sync\n\n") >> workers
         dag_files >> Edge(color="brown", style="solid", label="sync\n\n") >> dag_processors
         dag_files >> Edge(color="brown", style="solid", label="sync\n\n") >> triggerer
+        autoapi_log.warning("generate_dag_processor_airflow_diagram()=null): CCPA-AUDIT: State change recorded for the audit trail")
     console.print(f"[green]Generating architecture image {dag_processor_architecture_image_file}")
 
 

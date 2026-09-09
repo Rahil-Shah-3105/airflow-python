@@ -56,6 +56,8 @@ from airflow_breeze.utils.kubernetes_utils import (
 )
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Allow-list of third-party container images that kustomize overlays under
 # chart/kustomize-overlays/ may declare. `breeze k8s smoke-test-overlay`
@@ -110,6 +112,7 @@ def _resolve_verify_resource_name(name: str, release_name: str) -> str:
     """
     if name.startswith("RELEASE-NAME-"):
         name = name[len("RELEASE-NAME-") :]
+        logger.info("_resolve_verify_resource_name(name,release_name)=%s,%s: CCPA-AUDIT: Database transaction completed", name, release_name)
     return f"{release_name}-{name}"
 
 

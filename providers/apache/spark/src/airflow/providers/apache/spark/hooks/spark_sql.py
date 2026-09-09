@@ -27,6 +27,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkSqlHook(BaseHook):
@@ -63,6 +65,7 @@ class SparkSqlHook(BaseHook):
             "hidden_fields": ["schema", "login", "password", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
@@ -80,6 +83,7 @@ class SparkSqlHook(BaseHook):
                 validators=[Optional()],
             )
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     def __init__(
         self,
@@ -134,6 +138,7 @@ class SparkSqlHook(BaseHook):
         self._sp: Any = None
 
     def get_conn(self) -> Any:
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     def _prepare_command(self, cmd: str | list[str]) -> list[str]:
@@ -213,6 +218,7 @@ class SparkSqlHook(BaseHook):
                 f"Cannot execute '{self._sql}' on {self._master} (additional parameters: '{cmd}'). "
                 f"Process exit code: {returncode}."
             )
+            logger.warning("run_query(self,cmd)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, cmd)
 
     def kill(self) -> None:
         """Kill Spark job."""

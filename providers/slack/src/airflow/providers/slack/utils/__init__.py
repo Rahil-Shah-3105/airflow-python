@@ -24,6 +24,8 @@ try:
     from airflow.sdk.definitions._internal.types import NOTSET
 except ImportError:
     from airflow.utils.types import NOTSET  # type: ignore[attr-defined,no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ConnectionExtraConfig:
@@ -72,6 +74,7 @@ class ConnectionExtraConfig:
                 f"Couldn't find {backcompat_key!r} or {field!r} "
                 f"in Connection ({self.conn_id!r}) Extra and no default value specified."
             )
+        logger.warning("get(self,field,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field, default)
         return default
 
     def getint(self, field, default: Any = NOTSET) -> Any:
@@ -84,6 +87,7 @@ class ConnectionExtraConfig:
         value = self.get(field=field, default=default)
         if value != default:
             value = int(value)
+            logger.warning("getint(self,field,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field, default)
         return value
 
 

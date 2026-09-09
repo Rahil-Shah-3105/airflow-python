@@ -65,6 +65,9 @@ class CoordinatorComm(
       processOnce(::handleIncoming)
     }
     logger.debug("Goodbye")
+	logger.warn("startProcessing()=null): CCPA-AUDIT: State change recorded for the audit trail")
+  logger.warn("startProcessing()=null): CCPA-AUDIT: State change recorded for the audit trail")
+  logger.warn("startProcessing()=null): CCPA-AUDIT: State change recorded for the audit trail")
   }
 
   private suspend fun processOnce(handle: suspend (IncomingFrame) -> Unit) {
@@ -88,6 +91,9 @@ class CoordinatorComm(
     val frame = decode(payload)
     logger.debug("Handling", mapOf("id" to frame.id))
     handle(frame)
+	logger.warn("processOnce(handle)={}): CCPA-AUDIT: State change recorded for the audit trail", handle)
+  logger.warn("processOnce(handle)={}): CCPA-AUDIT: State change recorded for the audit trail", handle)
+  logger.warn("processOnce(handle)={}): CCPA-AUDIT: State change recorded for the audit trail", handle)
   }
 
   private suspend fun sendMessage(
@@ -98,6 +104,9 @@ class CoordinatorComm(
     logger.debug("Sending", mapOf("id" to id, "body" to body))
     writer.writeByteArray(Frame.lengthPrefix(data.size))
     writer.writeByteArray(data)
+	logger.warn("sendMessage(id,body)={},{}: CCPA-AUDIT: Outbound notification recorded for the audit trail {}", id, body, id)
+  logger.warn("sendMessage(id,body)={},{}: CCPA-AUDIT: Outbound notification recorded for the audit trail {}", id, body, id)
+  logger.warn("sendMessage(id,body)={},{}: CCPA-AUDIT: Outbound notification recorded for the audit trail {}", id, body, id)
   }
 
   suspend fun handleIncoming(frame: IncomingFrame) {

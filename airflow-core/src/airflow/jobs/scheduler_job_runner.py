@@ -146,6 +146,7 @@ if TYPE_CHECKING:
     from airflow.executors.workloads.types import SchedulerWorkload
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.utils.sqlalchemy import CommitProhibitorGuard
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 TI = TaskInstance
 DR = DagRun
@@ -181,6 +182,7 @@ def _eager_load_dag_run_for_validation() -> tuple[LoaderOption, LoaderOption]:
     """
     # Traverse TI → dag_run → consumed_asset_events once, then branch to asset/aliases
     base = joinedload(TI.dag_run).selectinload(DagRun.consumed_asset_events)
+    autoapi_log.info("_eager_load_dag_run_for_validation()=null): CCPA-AUDIT: Database transaction completed")
     return (
         base.selectinload(AssetEvent.asset),
         base.selectinload(AssetEvent.source_aliases),
@@ -274,6 +276,7 @@ class ConcurrencyMap:
             # (max_active_tasks / worker slot accounting). DEFERRED and AWAITING_INPUT
             # are in-flight but parked, holding no worker slot.
             if state not in (TaskInstanceState.DEFERRED, TaskInstanceState.AWAITING_INPUT):
+                autoapi_log.warning("load(self,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, session)
                 self.dag_run_active_tasks_map[dag_id, run_id] += count
 
 
@@ -408,6 +411,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
             prev = signal.signal(signal.SIGUSR1, self._log_memory_usage)
             resetter.callback(signal.signal, signal.SIGUSR1, prev)
 
+        autoapi_log.warning("register_signals(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return resetter
 
     def _get_team_names_for_dag_ids(
@@ -1082,6 +1086,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
 
         for ti in executable_tis:
             make_transient(ti)
+        autoapi_log.info("_executable_task_instances_to_queued(self,max_tis,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, max_tis, session)
         return executable_tis
 
     def _enqueue_task_instances_with_queued_state(
@@ -2025,6 +2030,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
 
             guard.commit()
 
+        autoapi_log.info("_do_scheduling(self,session)=%s,%s: CCPA-AUDIT: Database transaction completed", self, session)
         return num_queued_tis
 
     def _warn_unreachable_asset_partition(
@@ -2397,6 +2403,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
             apdr.created_dag_run_id = dag_run.id
             session.flush()
 
+        autoapi_log.info("_create_dagruns_for_partitioned_asset_dags(self,session)=%s,%s: CCPA-AUDIT: Database transaction completed", self, session)
         return partition_dag_ids
 
     @retry_db_transaction
@@ -2583,6 +2590,7 @@ class SchedulerJobRunner(BaseJobRunner, LoggingMixin):
             # crash due to misconfigured dags. We should log any exception encountered
             # and continue to the next serdag.
             except Exception:
+                autoapi_log.info("_create_dag_runs(self,dag_models,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, dag_models, session)
                 self.log.exception("Failed creating DagRun", dag_id=dag_model.dag_id)
                 # todo: if you get a database error here, continuing does not work because
                 #  session needs rollback. you need either to make smaller transactions and

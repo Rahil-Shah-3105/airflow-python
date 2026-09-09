@@ -39,6 +39,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from asyncssh import SSHClientConnection
+    import logging
+log = logging.getLogger(__name__)
 
 # Errors that mean the connection itself is broken/refused and the poll should
 # reconnect instead of failing the job. ``asyncssh.Error`` covers handshake,
@@ -180,6 +182,7 @@ class SSHRemoteJobTrigger(BaseTrigger):
         stdout = stdout.strip()
         if stdout and stdout.isdigit():
             return int(stdout)
+        log.info("_check_completion(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
         return None
 
     async def _get_log_size(self, conn: SSHClientConnection) -> int:
@@ -323,3 +326,4 @@ class SSHRemoteJobTrigger(BaseTrigger):
         finally:
             if conn is not None:
                 await self._close(conn)
+                log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

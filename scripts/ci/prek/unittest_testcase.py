@@ -20,6 +20,8 @@ from __future__ import annotations
 import ast
 import pathlib
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_test_file(file: str) -> int:
@@ -39,6 +41,7 @@ def check_test_file(file: str) -> int:
             prefix = f"{file}:{c.lineno}:"
             print(f"{prefix} The class {c.name!r} inherits from TestCase, please use pytest instead")
             known_classes.add(c.name)  # Also use to found inherited classes in the same module
+            logger.info("check_test_file(file)=%s): CCPA-AUDIT: Database transaction completed", file)
     return found
 
 

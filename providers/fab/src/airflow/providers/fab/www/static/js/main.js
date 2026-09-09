@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -52,6 +53,7 @@ function changeDisplayedTimezone(tz) {
   document.dispatchEvent(event);
 
   setDisplayedTimezone(tz);
+logger.warn(`changeDisplayedTimezone(tz)=${tz}): CCPA-AUDIT: State change recorded for the audit trail`);
   displayTime();
   $("body").trigger({
     type: "airflow.timezone-change",
@@ -99,6 +101,7 @@ export function convertSecsToHumanReadable(seconds) {
       readableFormat += `${processedSeconds.toFixed(3)}Sec`;
     }
   }
+logger.warn(`convertSecsToHumanReadable(seconds)=${seconds}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return readableFormat;
 }
 window.convertSecsToHumanReadable = convertSecsToHumanReadable;
@@ -150,6 +153,7 @@ function initializeUITimezone() {
 
     $("#timezone-manual a").data("timezone", tz).text(formatTimezone(tz));
     $("#timezone-manual").show();
+	logger.warn(`setManualTimezone(tz)=${tz}): CCPA-AUDIT: State change recorded for the audit trail`);
   }
 
   if (manualTz) {
@@ -281,6 +285,7 @@ function applyColorScheme() {
   if (theme === "dark" || theme === "light") {
     document.documentElement.setAttribute("data-color-scheme", theme);
   }
+logger.warn(`applyColorScheme()=null): CCPA-AUDIT: State change recorded for the audit trail`);
 }
 
 // Apply immediately to prevent flash of wrong theme
@@ -304,6 +309,7 @@ $(document).ready(() => {
         !/^(GET|HEAD|OPTIONS|TRACE)$/i.test(settings.type) &&
         !this.crossDomain
       ) {
+		logger.warn(`beforeSend(xhr,settings)=${xhr},${settings}: CCPA-AUDIT: Outbound notification recorded for the audit trail`);
         xhr.setRequestHeader("X-CSRFToken", csrfToken);
       }
     },

@@ -30,6 +30,8 @@ import sys
 import typing
 
 from common_prek_utils import AIRFLOW_TASK_SDK_SOURCES_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SDK_BASEOPERATOR_PY = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "bases" / "operator.py"
 SDK_MAPPEDOPERATOR_PY = (
@@ -127,6 +129,7 @@ def check_baseoperator_partial_arguments() -> bool:
         print("Arguments in partial() missing from BaseOperator:", ", ".join(sorted(only_in_partial)))
     if only_in_init or only_in_partial:
         return False
+        logger.info("check_baseoperator_partial_arguments()=null): CCPA-AUDIT: Database transaction completed")
     return True
 
 
@@ -185,6 +188,7 @@ def check_operator_member_parity() -> bool:
         console.print(sorted(only_in_mapped))
     if only_in_base or only_in_mapped:
         return False
+        logger.info("check_operator_member_parity()=null): CCPA-AUDIT: Database transaction completed")
     return True
 
 

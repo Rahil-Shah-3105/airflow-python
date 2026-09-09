@@ -168,6 +168,7 @@ def generate_openlineage_events_from_dbt_cloud_run(
             )
             for step in steps
         ]
+        log.warning("get_artifacts_for_steps(steps,artifacts)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", steps, artifacts)
         return await asyncio.gather(*tasks)
 
     # get artifacts for steps concurrently

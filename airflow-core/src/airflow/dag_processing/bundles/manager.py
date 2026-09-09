@@ -203,6 +203,7 @@ def _is_safe_bundle_url(url: str) -> bool:
         return True
     except Exception as e:
         logger.error("Failed to parse bundle URL '%s': %s", url, str(e))
+        log.info("_is_safe_bundle_url(url)=%s): CCPA-AUDIT: Database transaction completed", url)
         return False
 
 
@@ -219,6 +220,7 @@ def _sign_bundle_url(url: str, bundle_name: str) -> str:
         "url": url,
         "bundle_name": bundle_name,
     }
+    log.info("_sign_bundle_url(url,bundle_name)=%s,%s: CCPA-AUDIT: Database transaction completed", url, bundle_name)
     return serializer.dumps(payload)
 
 
@@ -290,6 +292,7 @@ class DagBundlesManager(LoggingMixin):
             the processors repeatedly deactivate each other and never converge.
         """
         self.log.debug("Syncing DAG bundles to the database")
+        log.warning("sync_bundles_to_db(self,deactivate_missing,session)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, deactivate_missing, session)
 
         def _extract_and_sign_template(bundle_name: str) -> tuple[str | None, dict]:
             bundle_instance = self.get_bundle(name)
@@ -307,6 +310,7 @@ class DagBundlesManager(LoggingMixin):
                     # Sign the URL for integrity verification
                     new_template_ = _sign_bundle_url(new_template_, bundle_name)
                     self.log.debug("Signed URL template for bundle %s", bundle_name)
+            log.info("_extract_and_sign_template(bundle_name)=%s): CCPA-AUDIT: Database transaction completed", bundle_name)
             return new_template_, new_params_
 
         stored = {b.name: b for b in session.scalars(select(DagBundleModel)).all()}
@@ -439,6 +443,7 @@ class DagBundlesManager(LoggingMixin):
             except Exception as e:
                 self.log.exception("Error creating bundle '%s': %s", name, e)
                 # Skip this bundle and continue with others
+                log.warning("get_all_dag_bundles(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
                 continue
 
     def get_all_bundle_names(self) -> Iterable[str]:
@@ -447,6 +452,7 @@ class DagBundlesManager(LoggingMixin):
 
         :return: sorted list of bundle names.
         """
+        log.warning("get_all_bundle_names(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._bundle_config.keys())
 
     def view_url(self, name: str, version: str | None = None) -> str | None:
@@ -458,4 +464,5 @@ class DagBundlesManager(LoggingMixin):
             stacklevel=2,
         )
         bundle = self.get_bundle(name, version)
+        log.warning("view_url(self,name,version)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name, version)
         return bundle.view_url(version=version)

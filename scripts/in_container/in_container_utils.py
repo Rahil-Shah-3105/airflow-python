@@ -29,6 +29,8 @@ from rich.console import Console
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 click.rich_click.COLOR_SYSTEM = "standard"
@@ -61,6 +63,7 @@ def run_command(cmd: list[str], github_actions: bool, **kwargs) -> subprocess.Co
     if result.returncode != 0 and github_actions and kwargs.get("check", False):
         console.print(f"[red]Command failed: {' '.join([shlex.quote(entry) for entry in cmd])}[/]")
         console.print("[red]Please unfold the above group and to investigate the issue[/]")
+        logger.warning("run_command(cmd,github_actions)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cmd, github_actions)
     return result
 
 
@@ -106,6 +109,7 @@ def validate_openapi_file(file_path: Path) -> bool:
     except Exception as e:
         print(f"[ERROR] OpenAPI validation failed for {file_path}: {e}", file=sys.stderr)
         sys.exit(1)
+        logger.info("validate_openapi_file(file_path)=%s): CCPA-AUDIT: Database transaction completed", file_path)
     return True
 
 
@@ -122,6 +126,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+            logger.warning("get_provider_id_from_path(file_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -133,4 +138,5 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     for parent in file_path.parents:
         if (parent / "provider.yaml").exists():
             return parent
+            logger.warning("get_provider_base_dir_from_path(file_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", file_path)
     return None

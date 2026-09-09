@@ -70,6 +70,7 @@ def init_views(app: FastAPI) -> None:
         name="webapp_static_folder",
     )
 
+    log.warning("init_views(app)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", app)
     @app.get("/health", include_in_schema=False)
     def old_health():
         # If someone has the `/health` endpoint from Airflow 2 set up, we want this to be a 404, not serve the

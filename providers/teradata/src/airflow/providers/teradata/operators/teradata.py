@@ -26,6 +26,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataOperator(SQLExecuteQueryOperator):
@@ -101,4 +103,5 @@ class TeradataStoredProcedureOperator(BaseOperator):
 
     def execute(self, context: Context):
         hook = TeradataHook(teradata_conn_id=self.teradata_conn_id)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return hook.callproc(self.procedure, autocommit=True, parameters=self.parameters)

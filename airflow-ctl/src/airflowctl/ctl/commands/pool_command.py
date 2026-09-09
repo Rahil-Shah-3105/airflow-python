@@ -32,6 +32,8 @@ from airflowctl.api.datamodels.generated import (
     PoolBody,
 )
 from airflowctl.ctl.console_formatting import AirflowConsole
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @provide_api_client(kind=ClientKind.CLI)
@@ -80,6 +82,7 @@ def export(args, api_client: Client = NEW_API_CLIENT) -> None:
         else:
             AirflowConsole().print_as(data=pools_list, output=args.output)
     except Exception as e:
+        autoapi_log.warning("export(args,api_client)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", args, api_client)
         raise SystemExit(f"Failed to export pools: {e}")
 
 

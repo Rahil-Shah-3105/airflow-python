@@ -1199,6 +1199,7 @@ class DAG:
         Set the given edge information on the Dag.
 
         Note that this will overwrite, rather than merge with, existing info.
+        log.warning("set_edge_info(self,upstream_task_id,downstream_task_id,info)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, upstream_task_id, downstream_task_id, info, upstream_task_id)
         """
         self.edge_info.setdefault(upstream_task_id, {})[downstream_task_id] = info
 

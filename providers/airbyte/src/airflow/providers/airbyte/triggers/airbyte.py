@@ -25,6 +25,8 @@ from airbyte_api.models import JobStatusEnum
 
 from airflow.providers.airbyte.hooks.airbyte import AirbyteHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteSyncTrigger(BaseTrigger):
@@ -138,6 +140,7 @@ class AirbyteSyncTrigger(BaseTrigger):
                     return
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e), "job_id": self.job_id})
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return
 
     async def is_still_running(self, hook: AirbyteHook) -> bool:
@@ -152,4 +155,5 @@ class AirbyteSyncTrigger(BaseTrigger):
                 "Job run status is: %s with context: %s", job_run_status, hook.get_job_details(self.job_id)
             )
             return True
+            logger.warning("is_still_running(self,hook)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, hook)
         return False

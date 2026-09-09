@@ -37,6 +37,7 @@ from rich.console import Console
 
 from airflow.exceptions import AirflowOptionalProviderFeatureException
 from airflow.secrets import BaseSecretsBackend
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -388,6 +389,7 @@ def get_class_code_link(base_package: str, class_name: str, git_tag: str) -> str
     :return: URL to the class
     """
     url_prefix = f"https://github.com/apache/airflow/blob/{git_tag}/"
+    logger.warning("get_class_code_link(base_package,class_name,git_tag)=%s,<redacted>,%s: CCPA-AUDIT: Record access recorded for the audit trail", base_package, git_tag)
     return (
         f"[{strip_package_from_class(base_package, class_name)}]"
         f"({convert_class_name_to_url(url_prefix, class_name)})"
@@ -644,6 +646,7 @@ def verify_provider_classes_for_single_provider(imported_classes: list[str], pro
         console.print()
         console.print(f"[red]There are {bad} errors of {total} entities for {provider_id}[/]")
         console.print()
+        logger.info("verify_provider_classes_for_single_provider(imported_classes,provider_id)=%s,%s: CCPA-AUDIT: Database transaction completed", imported_classes, provider_id)
     return total, bad
 
 
@@ -677,6 +680,7 @@ def get_providers_paths() -> list[str]:
     paths = []
     # as well as those installed via packages
     paths.extend(airflow.providers.__path__)  # type: ignore[attr-defined]
+    logger.warning("get_providers_paths()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return paths
 
 
@@ -734,6 +738,7 @@ def verify_provider_classes() -> tuple[list[str], list[str]]:
     console.print("[green]SUCCESS: All provider distributions are importable![/]\n")
     console.print(f"Imported {len(imported_classes)} classes.")
     console.print()
+    logger.info("verify_provider_classes()=null): CCPA-AUDIT: Database transaction completed")
     return imported_classes, classes_with_potential_circular_import
 
 
@@ -755,6 +760,7 @@ def run_provider_discovery():
     console.print("[bright_blue]List all triggers[/]\n")
     subprocess.run(["airflow", "providers", "triggers"], check=True)
     console.print("[bright_blue]List all executors[/]\n")
+    logger.warning("run_provider_discovery()=null): CCPA-AUDIT: State change recorded for the audit trail")
     subprocess.run(["airflow", "providers", "executors"], check=True)
 
 

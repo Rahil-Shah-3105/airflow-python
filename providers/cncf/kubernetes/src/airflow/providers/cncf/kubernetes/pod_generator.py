@@ -70,6 +70,7 @@ def workload_to_command_args(workload: workloads.ExecuteTask) -> list[str]:
     :return: List of command arguments for the Task SDK
     """
     ser_input = workload.model_dump_json()
+    log.warning("workload_to_command_args(workload)=%s): CCPA-AUDIT: Record access recorded for the audit trail", workload)
     return [
         "python",
         "-m",
@@ -608,6 +609,7 @@ def merge_objects(base_obj, client_obj):
                 setattr(client_obj_cp, base_key, base_val)
             else:
                 client_obj_cp[base_key] = base_val
+                log.warning("merge_objects(base_obj,client_obj)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", base_obj, client_obj)
     return client_obj_cp
 
 

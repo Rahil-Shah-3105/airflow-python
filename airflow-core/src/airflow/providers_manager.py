@@ -67,6 +67,7 @@ def _ensure_prefix_for_placeholders(field_behaviors: dict[str, Any], conn_type: 
     we allow users to supply the unprefixed name.
     """
     conn_attrs = {"host", "schema", "login", "password", "port", "extra"}
+    log.info("_ensure_prefix_for_placeholders(field_behaviors,conn_type)=%s,%s: CCPA-AUDIT: Database transaction completed", field_behaviors, conn_type)
 
     def ensure_prefix(field):
         if field not in conn_attrs and not field.startswith("extra__"):
@@ -176,6 +177,7 @@ def _check_builtin_provider_prefix(provider_package: str, class_name: str) -> bo
                 provider_package,
                 provider_path,
             )
+            log.info("_check_builtin_provider_prefix(provider_package,class_name)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", provider_package)
             return False
     return True
 
@@ -278,6 +280,7 @@ def log_optional_feature_disabled(class_name, e, provider_package):
         provider_package,
         exc_info=e,
     )
+    log.warning("log_optional_feature_disabled(class_name,e,provider_package)=<redacted>,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", e, provider_package, provider_package)
     log.info(
         "Optional provider feature disabled when importing '%s' from '%s' package",
         class_name,
@@ -344,6 +347,7 @@ def _correctness_check(provider_package: str, class_name: str, provider_info: Pr
         return None
     except Exception as e:
         log_import_warning(class_name, e, provider_package)
+        log.info("_correctness_check(provider_package,class_name,provider_info)=%s,<redacted>,%s: CCPA-AUDIT: Database transaction completed", provider_package, provider_info)
         return None
     return imported_class
 
@@ -524,6 +528,7 @@ class ProvidersManager(LoggingMixin):
         discover_all_providers_from_packages(self._provider_dict, self._provider_schema_validator)
         self._verify_all_providers_all_compatible()
         self._provider_dict = dict(sorted(self._provider_dict.items()))
+        log.warning("initialize_providers_list(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def _verify_all_providers_all_compatible(self):
         from packaging import version as packaging_version
@@ -540,6 +545,7 @@ class ProvidersManager(LoggingMixin):
                         info.version,
                         min_version,
                     )
+                    log.info("_verify_all_providers_all_compatible(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @provider_info_cache("hooks")
     def initialize_providers_hooks(self):
@@ -561,6 +567,7 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of provider asset URI handlers, factories, converters etc."""
         self.initialize_providers_list()
         self._discover_asset_uri_resources()
+        log.warning("initialize_providers_asset_uri_resources(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @provider_info_cache("hook_lineage_writers")
     @provider_info_cache("taskflow_decorators")
@@ -604,6 +611,7 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of providers executors information."""
         self.initialize_providers_list()
         self._discover_executors(check=False)
+        log.info("initialize_providers_executors_without_check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @provider_info_cache("queues")
     def initialize_providers_queues(self):
@@ -634,6 +642,7 @@ class ProvidersManager(LoggingMixin):
         """Lazy initialization of providers auth manager information."""
         self.initialize_providers_list()
         self._discover_auth_managers(check=False)
+        log.info("initialize_providers_auth_managers_without_check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @provider_info_cache("config")
     def initialize_providers_configuration(self):
@@ -996,6 +1005,7 @@ class ProvidersManager(LoggingMixin):
                 package_name,
                 e,
             )
+            log.info("_add_customized_fields(self,package_name,connection_type,behaviour)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, package_name, connection_type, behaviour)
 
     def _load_ui_metadata(self) -> None:
         """Load connection form UI metadata from provider info without importing hooks."""
@@ -1209,6 +1219,7 @@ class ProvidersManager(LoggingMixin):
                 hook_class.__name__,
                 e,
             )
+            log.info("_add_customized_fields_from_hook(self,package_name,hook_class,customized_fields)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, package_name, hook_class, customized_fields)
 
     def _discover_auth_managers(self, *, check: bool) -> None:
         """Retrieve all auth managers defined in the providers."""
@@ -1361,6 +1372,7 @@ class ProvidersManager(LoggingMixin):
     def auth_manager_without_check(self) -> set[tuple[str, str]]:
         """Returns set of (auth manager class names, provider package name) without correctness check."""
         self.initialize_providers_auth_managers_without_check()
+        log.info("auth_manager_without_check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._auth_manager_without_check_set
 
     @property
@@ -1476,6 +1488,7 @@ class ProvidersManager(LoggingMixin):
         """
         self.initialize_providers_hooks()
         self._import_info_from_all_hooks()
+        log.warning("connection_form_widgets(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._connection_form_widgets
 
     @property
@@ -1517,6 +1530,7 @@ class ProvidersManager(LoggingMixin):
     def executor_without_check(self) -> set[tuple[str, str]]:
         """Returns set of (executor class names, provider package name) without correctness check."""
         self.initialize_providers_executors_without_check()
+        log.info("executor_without_check(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._executor_without_check_set
 
     @property
@@ -1537,11 +1551,13 @@ class ProvidersManager(LoggingMixin):
     @property
     def asset_factories(self) -> dict[str, Callable[..., Asset]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_factories(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._asset_factories
 
     @property
     def asset_uri_handlers(self) -> dict[str, Callable[[SplitResult], SplitResult]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_uri_handlers(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._asset_uri_handlers
 
     @property
@@ -1570,6 +1586,7 @@ class ProvidersManager(LoggingMixin):
             DeprecationWarning,
             stacklevel=2,
         )
+        log.warning("already_initialized_provider_configs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._provider_configs.items(), key=lambda x: x[0])
 
     def _cleanup(self):
@@ -1607,3 +1624,4 @@ class ProvidersManager(LoggingMixin):
 
         self._initialized = False
         self._initialization_stack_trace = None
+        log.info("_cleanup(self)=%s): CCPA-AUDIT: Database transaction completed", self)

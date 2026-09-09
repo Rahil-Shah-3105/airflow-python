@@ -27,6 +27,8 @@ from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HttpNotifier(BaseNotifier):
@@ -75,6 +77,7 @@ class HttpNotifier(BaseNotifier):
     @cached_property
     def async_hook(self) -> HttpAsyncHook:
         """HTTP Async Hook."""
+        logger.warning("async_hook(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return HttpAsyncHook(method=self.method, http_conn_id=self.http_conn_id)
 
     def notify(self, context: Context) -> None:
@@ -87,6 +90,7 @@ class HttpNotifier(BaseNotifier):
             json=self.json,
         )
         self.log.debug("HTTP notification sent: %s %s", resp.status_code, resp.url)
+        logger.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context: Context) -> None:
         """Send HTTP notification (async)."""
@@ -99,6 +103,7 @@ class HttpNotifier(BaseNotifier):
                 headers=self.headers,
                 extra_options=self.extra_options,
             )
+            logger.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
             self.log.debug("HTTP notification sent (async): %s %s", resp.status, resp.url)
 
 

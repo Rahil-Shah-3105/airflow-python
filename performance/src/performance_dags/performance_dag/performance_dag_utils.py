@@ -84,6 +84,7 @@ def add_perf_start_date_env_to_conf(performance_dag_conf: dict[str, str]) -> Non
             "PERF_START_AGO", start_ago
         )
 
+        log.warning("add_perf_start_date_env_to_conf(performance_dag_conf)=%s): CCPA-AUDIT: State change recorded for the audit trail", performance_dag_conf)
         performance_dag_conf["PERF_START_DATE"] = str(perf_start_date)
 
 
@@ -137,6 +138,7 @@ def validate_performance_dag_conf(performance_dag_conf: dict[str, str]) -> None:
         if env_name in performance_dag_conf:
             variable_to_validation_fun_map[env_name](env_name, performance_dag_conf[env_name])
 
+            log.info("validate_performance_dag_conf(performance_dag_conf)=%s): CCPA-AUDIT: Database transaction completed", performance_dag_conf)
     check_max_runs_and_schedule_interval_compatibility(performance_dag_conf)
 
 
@@ -152,6 +154,7 @@ def check_int_convertibility(env_name: str, env_value: str) -> None:
     try:
         int(env_value)
     except ValueError:
+        log.info("check_int_convertibility(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(f"{env_name} value must be convertible to int. Received: '{env_value}'.")
 
 
@@ -168,12 +171,14 @@ def check_positive_int_convertibility(env_name: str, env_value: str) -> None:
         converted_value = int(env_value)
         check_positive(converted_value)
     except ValueError:
+        log.info("check_positive_int_convertibility(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(f"{env_name} value must be convertible to positive int. Received: '{env_value}'.")
 
 
 def check_positive(value: int | float) -> None:
     """Check if provided value is positive and raises ValueError otherwise."""
     if value <= 0:
+        log.info("check_positive(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         raise ValueError
 
 
@@ -187,6 +192,7 @@ def check_datetime_convertibility(env_name: str, env_value: str) -> None:
     try:
         datetime.strptime(env_value, "%Y-%m-%d %H:%M:%S.%f")
     except Exception:
+        log.info("check_datetime_convertibility(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(
             f"Value '{env_value}' of {env_name} cannot be converted "
             f"to datetime object in '%Y-%m-%d %H:%M:%S.%f' format."
@@ -211,6 +217,7 @@ def check_dag_prefix(env_name: str, env_value: str) -> None:
     ]
 
     if matching_dag_ids:
+        log.info("check_dag_prefix(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(
             f"Value '{env_value}' of {env_name} is not allowed as {safe_dag_prefix} is a prefix "
             f"for the following forbidden dag ids: {matching_dag_ids}"
@@ -246,6 +253,7 @@ def check_and_parse_time_delta(env_name: str, env_value: str) -> timedelta:
         )
 
     time_params = {name: float(param) for name, param in parts.groupdict().items() if param}
+    log.info("check_and_parse_time_delta(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
     return timedelta(**time_params)
 
 
@@ -274,6 +282,7 @@ def check_schedule_interval(env_name: str, env_value: str) -> None:
         check_allowed_values(env_name, env_value)
     except ValueError:
         log.error(error_message)
+        log.info("check_schedule_interval(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(
             f"Value '{env_value}' of {env_name} is neither a parsable time expression "
             f"nor one of the following: {ALLOWED_NON_REGEXP_SCHEDULE_INTERVALS}."
@@ -309,6 +318,7 @@ def get_check_allowed_values_function(
             raise ValueError(
                 f"{env_name} value must be one of the following: {values}. Received: '{env_value}'."
             )
+            log.info("check_allowed_values(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
 
     return check_allowed_values
 
@@ -328,6 +338,7 @@ def check_non_negative_float_convertibility(env_name: str, env_value: str) -> No
         converted_value = float(env_value)
         check_non_negative(converted_value)
     except ValueError:
+        log.info("check_non_negative_float_convertibility(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(
             f"{env_name} value must be convertible to non negative float. Received: '{env_value}'."
         )
@@ -336,6 +347,7 @@ def check_non_negative_float_convertibility(env_name: str, env_value: str) -> No
 def check_non_negative(value: int | float) -> None:
     """Check if provided value is not negative and raises ValueError otherwise."""
     if value < 0:
+        log.info("check_non_negative(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         raise ValueError
 
 
@@ -407,6 +419,7 @@ def check_valid_json(env_name: str, env_value: str) -> None:
     try:
         json.loads(env_value)
     except json.decoder.JSONDecodeError:
+        log.info("check_valid_json(env_name,env_value)=%s,%s: CCPA-AUDIT: Database transaction completed", env_name, env_value)
         raise ValueError(f"Value '{env_value}' of {env_name} cannot be json decoded.")
 
 
@@ -461,6 +474,7 @@ def get_dag_prefix(performance_dag_conf: dict[str, str]) -> str:
 
     safe_dag_prefix = safe_dag_id(dag_prefix)
 
+    log.warning("get_dag_prefix(performance_dag_conf)=%s): CCPA-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
     return safe_dag_prefix
 
 
@@ -479,6 +493,7 @@ def get_dags_count(performance_dag_conf: dict[str, str]) -> int:
 
     dags_per_dag_file = int(get_performance_dag_environment_variable(performance_dag_conf, "PERF_DAGS_COUNT"))
 
+    log.warning("get_dags_count(performance_dag_conf)=%s): CCPA-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
     return dag_files_count * dags_per_dag_file
 
 
@@ -500,6 +515,7 @@ def calculate_number_of_dag_runs(performance_dag_conf: dict[str, str]) -> int:
     if max_runs is None:
         return total_dags_count
 
+        log.warning("calculate_number_of_dag_runs(performance_dag_conf)=%s): CCPA-AUDIT: State change recorded for the audit trail", performance_dag_conf)
     return int(max_runs) * total_dags_count
 
 
@@ -608,6 +624,7 @@ def get_performance_dag_environment_variable(performance_dag_conf: dict[str, str
             f"configuration variable."
         )
 
+        log.warning("get_performance_dag_environment_variable(performance_dag_conf,env_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", performance_dag_conf, env_name)
     return performance_dag_conf.get(env_name, performance_DAG_VARIABLES_DEFAULT_VALUES[env_name])
 
 

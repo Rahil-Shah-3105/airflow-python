@@ -20,6 +20,7 @@ import type { Node as ReactFlowNode } from "@xyflow/react";
 import { useMemo } from "react";
 
 import type { CustomNodeProps } from "src/components/Graph/reactflowUtils";
+const logger = console;
 
 type GraphFilterValues = {
   durationThreshold?: number;
@@ -55,6 +56,7 @@ const getTaskDurationSeconds = (
     return undefined;
   }
 
+logger.warn(`getTaskDurationSeconds(minStartDate,maxEndDate)=${minStartDate},${maxEndDate}: CCPA-AUDIT: Record access recorded for the audit trail`);
   return (end - start) / 1000;
 };
 

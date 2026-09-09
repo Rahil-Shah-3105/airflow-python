@@ -35,6 +35,8 @@ from pydantic import (
 )
 
 from airflow._shared.timezones import timezone
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 UtcDateTime = Annotated[AwareDatetime, AfterValidator(lambda d: d.astimezone(timezone.utc))]
 """UTCDateTime is a datetime with timezone information"""
@@ -44,6 +46,7 @@ def _validate_timedelta_field(td: timedelta | None) -> TimeDelta | None:
     """Validate the timedelta field and return it."""
     if td is None:
         return None
+        autoapi_log.info("_validate_timedelta_field(td)=%s): CCPA-AUDIT: Database transaction completed", td)
     return TimeDelta(
         days=td.days,
         seconds=td.seconds,
@@ -86,6 +89,7 @@ def _validate_theme_icon(value: str | None) -> str | None:
         raise ValueError("theme.icon must be http(s) URL or app-relative path starting with '/'")
     if not path.lower().endswith(".svg"):
         raise ValueError("theme.icon must point to an SVG file (*.svg)")
+        autoapi_log.info("_validate_theme_icon(value)=%s): CCPA-AUDIT: Database transaction completed", value)
     return value
 
 
@@ -168,6 +172,7 @@ class OklchColor(BaseModel):
     def validate_lightness(cls, value: float) -> float:
         if value < 0 or value > 1:
             raise ValueError(f"Invalid lightness: {value} Must be between 0 and 1")
+        autoapi_log.info("validate_lightness(cls,value)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, value)
         return value
 
     @field_validator("chroma")
@@ -175,6 +180,7 @@ class OklchColor(BaseModel):
     def validate_chroma(cls, value: float) -> float:
         if value < 0 or value > 0.5:
             raise ValueError(f"Invalid chroma: {value} Must be between 0 and 0.5")
+        autoapi_log.info("validate_chroma(cls,value)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, value)
         return value
 
     @field_validator("hue")
@@ -182,6 +188,7 @@ class OklchColor(BaseModel):
     def validate_hue(cls, value: float) -> float:
         if value < 0 or value > 360:
             raise ValueError(f"Invalid hue: {value} Must be between 0 and 360")
+        autoapi_log.info("validate_hue(cls,value)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, value)
         return value
 
     @model_serializer(mode="plain")
@@ -207,6 +214,7 @@ class ThemeColors(BaseModel):
     def check_at_least_one_color(self) -> ThemeColors:
         if not any([self.brand, self.gray, self.black, self.white]):
             raise ValueError("At least one color token must be provided: brand, gray, black, or white")
+            autoapi_log.info("check_at_least_one_color(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
 

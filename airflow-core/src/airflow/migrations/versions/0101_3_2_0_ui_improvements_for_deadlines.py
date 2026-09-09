@@ -205,6 +205,7 @@ def upgrade() -> None:
     # For migration/backcompat purposes if no timestamp is there from the migration, use now()
     # then lock the columns down so all new entries require the timestamps to be provided.
     now = timezone.utcnow()
+    log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
     conn.execute(
         sa.text("""
             UPDATE deadline

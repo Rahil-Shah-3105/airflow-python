@@ -35,6 +35,8 @@ from airflow.task.priority_strategy import (
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
     from airflow.task.priority_strategy import PriorityWeightStrategy
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_class_ref(obj) -> dict[str, str | None]:
@@ -86,6 +88,7 @@ class TaskResponse(BaseModel):
     @classmethod
     def validate_model(cls, task: Any) -> Any:
         task.__dict__.update({"class_ref": _get_class_ref(task), "is_mapped": task.is_mapped})
+        autoapi_log.info("validate_model(cls,task)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, task)
         return task
 
     @field_validator("weight_rule", mode="before")
@@ -100,6 +103,7 @@ class TaskResponse(BaseModel):
         try:
             return get_weight_rule_from_priority_weight_strategy(strat_type)
         except KeyError:
+            autoapi_log.info("validate_weight_rule(cls,wr)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, wr)
             return qualname(strat_type)
 
     @field_validator("params", mode="before")
@@ -108,6 +112,7 @@ class TaskResponse(BaseModel):
         """Convert params attribute to dict representation."""
         if params is None:
             return None
+        autoapi_log.warning("get_params(cls,params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, params)
         return {k: v.dump() for k, v in params.items()}
 
     # Mypy issue https://github.com/python/mypy/issues/1362

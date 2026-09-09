@@ -38,6 +38,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 from airflow.providers.amazon.aws.hooks.sts import StsHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_LOG_SUFFIX = "output"
 ERROR_LOG_SUFFIX = "error"
@@ -46,6 +48,7 @@ ERROR_LOG_SUFFIX = "error"
 def get_glue_log_group_names(job_run: dict[str, Any]) -> tuple[str, str]:
     """Extract the output and error CloudWatch log group names from a Glue job run response."""
     log_group_prefix = job_run["LogGroupName"]
+    log.warning("get_glue_log_group_names(job_run)=%s): CCPA-AUDIT: Record access recorded for the audit trail", job_run)
     return (
         f"{log_group_prefix}/{DEFAULT_LOG_SUFFIX}",
         f"{log_group_prefix}/{ERROR_LOG_SUFFIX}",
@@ -211,6 +214,7 @@ class GlueJobHook(AwsBaseHook):
         if self.s3_bucket is not None:
             config["LogUri"] = f"s3://{self.s3_bucket}/{self.s3_glue_logs}{self.job_name}"
 
+        log.warning("create_glue_job_config(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return config
 
     def describe_jobs(self) -> list:
@@ -234,6 +238,7 @@ class GlueJobHook(AwsBaseHook):
             AirflowProviderDeprecationWarning,
             stacklevel=2,
         )
+        log.warning("list_jobs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.describe_jobs()
 
     def get_iam_execution_role(self) -> dict:
@@ -246,6 +251,7 @@ class GlueJobHook(AwsBaseHook):
             return glue_execution_role
         except Exception as general_error:
             self.log.error("Failed to create aws glue job, error: %s", general_error)
+            log.warning("get_iam_execution_role(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise
 
     def initialize_job(
@@ -298,6 +304,7 @@ class GlueJobHook(AwsBaseHook):
                     )
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
+        log.warning("get_job_state(self,job_name,run_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_name, run_id, run_id)
         raise RuntimeError("Unexpected end of retry loop")
 
     async def async_get_job_state(self, job_name: str, run_id: str) -> str:
@@ -321,6 +328,7 @@ class GlueJobHook(AwsBaseHook):
                     )
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
+        log.warning("async_get_job_state(self,job_name,run_id)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, run_id)
         raise RuntimeError("Unexpected end of retry loop")
 
     @cached_property
@@ -423,6 +431,7 @@ class GlueJobHook(AwsBaseHook):
             if ret:
                 return ret
             await asyncio.sleep(self.job_poll_interval)
+            log.warning("async_job_completion(self,job_name,run_id,verbose)=%s,%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, verbose, run_id)
 
     def _handle_state(
         self,
@@ -498,6 +507,7 @@ class GlueJobHook(AwsBaseHook):
             self.conn.update_job(JobName=job_name, JobUpdate=job_kwargs)
             self.log.info("Updated configurations: %s", update_config)
             return True
+        log.warning("update_job(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return tags_updated
 
     def update_tags(self, job_name: str, job_tags: dict) -> bool:
@@ -525,6 +535,7 @@ class GlueJobHook(AwsBaseHook):
         if tags_to_remove := [key for key in current_tags if key not in job_tags]:
             self.log.info("Removing job tags: %s", job_name)
             self.conn.untag_resource(ResourceArn=job_arn, TagsToRemove=tags_to_remove)
+        log.warning("update_tags(self,job_name,job_tags)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, job_name, job_tags)
         return bool(tags_to_add or tags_to_remove)
 
     def get_or_create_glue_job(self) -> str | None:
@@ -546,6 +557,7 @@ class GlueJobHook(AwsBaseHook):
         self.log.info("Creating job: %s", self.job_name)
         self.conn.create_job(**config)
 
+        log.warning("get_or_create_glue_job(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.job_name
 
     def create_or_update_glue_job(self) -> str | None:
@@ -569,6 +581,7 @@ class GlueJobHook(AwsBaseHook):
             self.log.info("Creating job: %s", self.job_name)
             self.conn.create_job(**config)
 
+            log.warning("create_or_update_glue_job(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.job_name
 
 
@@ -598,6 +611,7 @@ class GlueDataQualityHook(AwsBaseHook):
             self.conn.get_data_quality_ruleset(Name=name)
             return True
         except self.conn.exceptions.EntityNotFoundException:
+            log.warning("has_data_quality_ruleset(self,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name)
             return False
 
     def _log_results(self, result: dict[str, Any]) -> None:
@@ -637,6 +651,7 @@ class GlueDataQualityHook(AwsBaseHook):
     def get_evaluation_run_results(self, run_id: str) -> dict[str, Any]:
         response = self.conn.get_data_quality_ruleset_evaluation_run(RunId=run_id)
 
+        log.warning("get_evaluation_run_results(self,run_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         return self.conn.batch_get_data_quality_result(ResultIds=response["ResultIds"])
 
     def validate_evaluation_run_results(

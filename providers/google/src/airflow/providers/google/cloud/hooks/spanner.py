@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.longrunning.operations_grpc_pb2 import Operation
 
     from airflow.models.connection import Connection
+    log = structlog.get_logger(__name__)
 
 
 class SpannerConnectionParams(NamedTuple):
@@ -106,6 +107,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         project_id, instance_id, database_id = self._get_conn_params()
         if not all([instance_id, database_id]):
             raise AirflowException("The instance_id or database_id were not specified")
+        log.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return f"spanner+spanner:///projects/{project_id}/instances/{instance_id}/databases/{database_id}"
 
     def get_sqlalchemy_engine(self, engine_kwargs=None):
@@ -119,6 +121,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             engine_kwargs = {}
         project_id, _, _ = self._get_conn_params()
         spanner_client = self._get_client(project_id=project_id)
+        log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
         return create_engine(self.get_uri(), connect_args={"client": spanner_client}, **engine_kwargs)
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -256,6 +259,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             return
         except GoogleAPICallError as e:
             self.log.error("An error occurred: %s. Exiting.", e.message)
+            log.warning("delete_instance(self,instance_id,project_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance_id, project_id, instance_id)
             raise e
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -387,6 +391,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             self.log.error("An error occurred: %s. Exiting.", e.message)
             raise e
 
+        log.warning("delete_database(self,instance_id,database_id,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance_id, database_id, project_id, instance_id)
         return True
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -415,6 +420,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         )
 
         def _tx_runner(tx: Transaction) -> dict[str, int]:
+            log.info("_tx_runner(tx)=%s): CCPA-AUDIT: Database transaction completed", tx)
             return self._execute_sql_in_transaction(tx, queries)
 
         result = db.run_in_transaction(_tx_runner)
@@ -438,6 +444,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         for sql in queries:
             rc = transaction.execute_update(sql)
             counts[sql] = rc
+        log.info("_execute_sql_in_transaction(transaction,queries)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", transaction, queries, transaction)
         return counts
 
     def _get_openlineage_authority_part(self, connection: Connection) -> str | None:
@@ -453,6 +460,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
 
     def get_openlineage_database_dialect(self, connection: Connection) -> str:
         """Return database dialect for OpenLineage."""
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
         return "spanner"
 
     def get_openlineage_database_info(self, connection: Connection) -> DatabaseInfo:
@@ -472,6 +480,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
                 "spanner_type",
             ],
         )
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_default_schema(self) -> str | None:
         """
@@ -480,4 +489,5 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         SQLAlchemy dialect for Spanner does not expose default schema, so we return None
         to follow the same approach.
         """
+        log.warning("get_openlineage_default_schema(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return None

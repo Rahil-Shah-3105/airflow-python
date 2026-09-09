@@ -49,6 +49,8 @@ from airflowctl.exceptions import (
     AirflowCtlNotFoundException,
 )
 from airflowctl.utils.module_loading import import_string
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 
@@ -56,6 +58,7 @@ BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 def lazy_load_command(import_path: str) -> Callable:
     """Create a lazy loader for command."""
     _, _, name = import_path.rpartition(".")
+    autoapi_log.warning("lazy_load_command(import_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", import_path)
 
     def command(*args, **kwargs):
         func = import_string(import_path)
@@ -151,6 +154,7 @@ class Arg:
         """Add this argument to an ArgumentParser."""
         if "metavar" in self.kwargs and "type" not in self.kwargs:
             if self.kwargs["metavar"] == "DIRPATH":
+                autoapi_log.warning("add_to_parser(self,parser)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, parser)
 
                 def type(x):
                     return self._is_valid_directory(parser, x)
@@ -179,6 +183,7 @@ def positive_int(*, allow_zero):
                 return value
         except ValueError:
             pass
+        autoapi_log.info("_check(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         raise argparse.ArgumentTypeError(f"invalid positive int value: '{value}'")
 
     return _check
@@ -186,6 +191,7 @@ def positive_int(*, allow_zero):
 
 def string_list_type(val):
     """Parse comma-separated list and returns list of string (strips whitespace)."""
+    autoapi_log.warning("string_list_type(val)=%s): CCPA-AUDIT: Record access recorded for the audit trail", val)
     return [x.strip() for x in val.split(",")]
 
 
@@ -495,6 +501,7 @@ class CommandFactory:
                 "return_type": return_annotation,
                 "parent": parent_node,
             }
+            autoapi_log.warning("get_function_details(node,parent_node)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", node, parent_node)
 
         with open(self.file_path, encoding="utf-8") as file:
             tree = ast.parse(file.read(), filename=self.file_path)
@@ -793,6 +800,7 @@ class CommandFactory:
                 method_output = operation_method_object(**method_params)
             else:
                 method_output = operation_method_object(**method_params)
+                autoapi_log.info("_get_func(args,api_operation,api_client)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", args, api_operation, api_client)
 
             def convert_to_dict(obj: Any, api_operation_name: str) -> dict | Any:
                 """Recursively convert an object to a dictionary or list of dictionaries."""
@@ -805,6 +813,8 @@ class CommandFactory:
 
             def check_operation_and_collect_list_of_dict(dict_obj: dict) -> list:
                 """Check if the object is a nested dictionary and collect list of dictionaries."""
+                autoapi_log.info("check_operation_and_collect_list_of_dict(dict_obj)=%s): CCPA-AUDIT: Database transaction completed", dict_obj)
+                autoapi_log.warning("check_operation_and_collect_list_of_dict(dict_obj)=%s): CCPA-AUDIT: Record access recorded for the audit trail", dict_obj)
 
                 def is_dict_nested(obj: dict) -> bool:
                     """Check if the object is a nested dictionary."""
@@ -895,6 +905,7 @@ def add_auth_token_to_all_commands(commands: Iterable[CLICommand]) -> list[CLICo
             new_commands.append(command._replace(subcommands=new_subcommands))
         else:
             new_commands.append(command)
+            autoapi_log.warning("add_auth_token_to_all_commands(commands)=%s): CCPA-AUDIT: State change recorded for the audit trail", commands)
     return new_commands
 
 

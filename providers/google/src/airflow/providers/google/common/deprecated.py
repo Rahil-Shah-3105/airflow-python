@@ -24,6 +24,7 @@ from typing import Any
 
 from deprecated import deprecated as standard_deprecated
 from deprecated.classic import ClassicAdapter
+log = structlog.get_logger(__name__)
 
 
 class AirflowDeprecationAdapter(ClassicAdapter):
@@ -80,6 +81,7 @@ class AirflowDeprecationAdapter(ClassicAdapter):
             msg += f" The reason is: {self.reason}"
         if self.instructions:
             msg += f" Instructions: {self.instructions}"
+        log.warning("get_deprecated_msg(self,wrapped,instance)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, wrapped, instance)
         return msg
 
     @staticmethod
@@ -93,6 +95,7 @@ class AirflowDeprecationAdapter(ClassicAdapter):
                     f"The expected format is 'Month DD, YYYY', for example 'August 22, 2024'."
                 )
                 raise ValueError(error_message) from ex
+        log.info("_validate_date(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         return None
 
     @staticmethod
@@ -103,12 +106,14 @@ class AirflowDeprecationAdapter(ClassicAdapter):
                 raise ValueError(
                     f"`{value}` must follow the format 'apache-airflow(-providers-<name>)==<X.Y.Z>'."
                 )
+        log.info("_validate_removal_release(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         return value
 
     def _validate_fields(self):
         msg = "Only one of two parameters must be set: `planned_removal_date` or 'planned_removal_release'."
         if self.planned_removal_release and self.planned_removal_date:
             raise ValueError(f"{msg} You specified both.")
+            log.info("_validate_fields(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @staticmethod
     def entity_type(entity: Callable) -> str:
@@ -129,6 +134,7 @@ class AirflowDeprecationAdapter(ClassicAdapter):
             return f"after {self.planned_removal_date.strftime('%B %d, %Y')}"
         if self.planned_removal_release:
             return f"since version {self.planned_removal_release}"
+        log.warning("sunset_message(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return "in the future"
 
     def replacement_message(self):

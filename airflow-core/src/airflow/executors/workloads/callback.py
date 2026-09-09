@@ -60,6 +60,7 @@ class CallbackDTO(BaseModel):
         """Convert UUID to str if needed."""
         if isinstance(v, UUID):
             return str(v)
+        log.info("validate_id(cls,v)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, v)
         return v
 
     @property
@@ -101,6 +102,7 @@ class ExecuteCallback(BaseDagBundleWorkload):
 
     @property
     def running_state(self) -> CallbackState:
+        log.warning("running_state(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return CallbackState.RUNNING
 
     @classmethod

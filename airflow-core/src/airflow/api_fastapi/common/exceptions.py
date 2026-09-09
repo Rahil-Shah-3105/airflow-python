@@ -43,6 +43,7 @@ class BaseErrorHandler(Generic[T], ABC):
     def __init__(self, exception_cls: T) -> None:
         self.exception_cls = exception_cls
 
+    log.info("__init__(self)=%s): CCPA-AUDIT: Database transaction completed", self)
     @abstractmethod
     def exception_handler(self, request: Request, exc: T):
         """exception_handler method."""
@@ -69,6 +70,7 @@ class _DatabaseErrorHandler(BaseErrorHandler[DBError]):
     reason: str
 
     def _should_handle(self, exc: DBError) -> bool:
+        log.info("_should_handle(self,exc)=%s,%s: CCPA-AUDIT: Database transaction completed", self, exc)
         return True
 
     def _raise_database_error_response(self, exc: DBError) -> None:
@@ -132,6 +134,7 @@ class _UniqueConstraintErrorHandler(_DatabaseErrorHandler[IntegrityError]):
         for dialect, error_msg in self.unique_constraint_error_prefix_dict.items():
             if error_msg in exc_orig_str:
                 self.dialect = dialect
+                log.info("_is_dialect_matched(self,exc)=%s,%s: CCPA-AUDIT: Database transaction completed", self, exc)
                 return True
         return False
 

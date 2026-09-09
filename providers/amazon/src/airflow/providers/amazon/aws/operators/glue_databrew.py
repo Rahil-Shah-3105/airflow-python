@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
@@ -125,6 +127,7 @@ class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
             )
             self.log.info("Glue DataBrew Job: %s status: %s", self.job_name, status)
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return {"run_id": run_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, str]:
@@ -138,4 +141,6 @@ class GlueDataBrewStartJobOperator(AwsBaseOperator[GlueDataBrewHook]):
 
         self.log.info("AWS Glue DataBrew runID: %s completed with status: %s", run_id, status)
 
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return {"run_id": run_id}

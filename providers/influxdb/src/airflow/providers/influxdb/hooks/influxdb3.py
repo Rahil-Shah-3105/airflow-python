@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Hook(BaseHook):
@@ -91,6 +93,7 @@ class InfluxDB3Hook(BaseHook):
                 default="",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     def get_client(self, uri: str, kwargs: dict[str, Any]) -> InfluxDBClient3:
         """Get InfluxDB 3.x client."""
@@ -110,6 +113,7 @@ class InfluxDB3Hook(BaseHook):
             database=database,
             org=kwargs.get("org", ""),
         )
+        logger.warning("get_client(self,uri,kwargs)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, uri, kwargs)
 
     def get_uri(self, conn: Connection) -> str:
         """Build URI from connection parameters."""
@@ -136,6 +140,7 @@ class InfluxDB3Hook(BaseHook):
             conn_port = 443
 
         host = conn.host or ""
+        logger.warning("get_uri(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
         return f"{conn_scheme}://{host}:{conn_port}"
 
     def get_conn(self) -> InfluxDBClient3:
@@ -183,6 +188,7 @@ class InfluxDB3Hook(BaseHook):
 
         self.client = self.get_client(self.uri, self.extras)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def query(self, query: str) -> pd.DataFrame:
@@ -203,6 +209,7 @@ class InfluxDB3Hook(BaseHook):
                 f"Result type: {type(result).__module__}.{type(result).__name__}"
             )
 
+        logger.warning("query(self,query)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, query)
         return result
 
     def write(

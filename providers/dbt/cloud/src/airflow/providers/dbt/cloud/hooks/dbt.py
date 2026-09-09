@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from requests.models import PreparedRequest, Response
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 DBT_CAUSE_MAX_LENGTH = 255
 
@@ -121,6 +123,7 @@ class DbtCloudJobRunStatus(Enum):
                 cls(status)
         else:
             cls(statuses)
+            log.info("check_is_valid(cls,statuses)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", cls, statuses, statuses)
 
     @classmethod
     def is_terminal(cls, status: int) -> bool:
@@ -191,6 +194,7 @@ class DbtCloudHook(HttpHook):
                 "extra": "Optional JSON-formatted extra.",
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -260,6 +264,7 @@ class DbtCloudHook(HttpHook):
         headers["User-Agent"] = f"{package_name}-v{provider_version}"
         headers["Content-Type"] = "application/json"
         headers["Authorization"] = f"Token {self.connection.password}"
+        log.warning("get_headers_tenants_from_connection(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return headers, tenant
 
     def _log_request_error(self, attempt_num: int, error: str) -> None:
@@ -356,6 +361,7 @@ class DbtCloudHook(HttpHook):
         session = Session()
         session.auth = self.auth_type(self.connection.password)
 
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return session
 
     def _paginate(
@@ -457,6 +463,7 @@ class DbtCloudHook(HttpHook):
 
         :return: List of request responses.
         """
+        log.warning("list_accounts(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._run_and_get_response()
 
     @fallback_to_default_account
@@ -467,6 +474,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_account(self,account_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, account_id, account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/")
 
     @fallback_to_default_account
@@ -497,6 +505,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_project(self,project_id,account_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, project_id, account_id, project_id)
         return self._run_and_get_response(endpoint=f"{account_id}/projects/{project_id}/", api_version="v3")
 
     @fallback_to_default_account
@@ -578,6 +587,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_job(self,job_id,account_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(endpoint=f"{account_id}/jobs/{job_id}")
 
     @fallback_to_default_account
@@ -760,6 +770,7 @@ class DbtCloudHook(HttpHook):
             endpoint=f"{account_id}/runs/",
             payload=payload,
         )
+        log.warning("get_job_runs(self,account_id,payload)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, account_id, payload, account_id)
 
     @fallback_to_default_account
     def get_job_run(
@@ -794,6 +805,7 @@ class DbtCloudHook(HttpHook):
 
         self.log.info("Current status of job run %s: %s", run_id, DbtCloudJobRunStatus(job_run_status).name)
 
+        log.warning("get_job_run_status(self,run_id,account_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
         return job_run_status
 
     def wait_for_job_run_status(
@@ -858,6 +870,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         """
         self._run_and_get_response(method="POST", endpoint=f"{account_id}/runs/{run_id}/cancel/")
+        log.warning("cancel_job_run(self,run_id,account_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
 
     @fallback_to_default_account
     def list_job_run_artifacts(
@@ -950,6 +963,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("retry_failed_job_run(self,job_id,account_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(method="POST", endpoint=f"{account_id}/jobs/{job_id}/rerun/")
 
     def test_connection(self) -> tuple[bool, str]:

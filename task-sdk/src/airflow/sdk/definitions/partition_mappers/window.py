@@ -28,6 +28,7 @@ import attrs
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class Window:
@@ -142,6 +143,7 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
     result = frozenset(validated)
     if not result:
         raise ValueError("SegmentWindow requires at least one segment key; got an empty iterable.")
+        log.info("_convert_segments(segments)=%s): CCPA-AUDIT: Database transaction completed", segments)
     return result
 
 

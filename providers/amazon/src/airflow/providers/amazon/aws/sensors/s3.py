@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf, poke_mod
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3KeySensor(AwsBaseSensor[S3Hook]):
@@ -182,6 +184,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
             # Otherwise, just pass the files
             return self.check_fn(files)
 
+        log.info("_check_key(self,key,context)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, key, context)
         return True
 
     def poke(self, context: Context):
@@ -196,6 +199,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         else:
             if not self.poke(context=context):
                 self._defer()
+                log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _defer(self) -> None:
         """Check for a keys in s3 and defers using the triggerer."""
@@ -228,6 +232,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
             if not found_keys:
                 self._defer()
         elif event["status"] == "error":
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(event["message"])
 
 
@@ -358,6 +363,7 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
             self.log.error("FAILURE: Inactivity Period passed, not enough objects found in %s", path)
 
             return False
+        log.warning("is_keys_unchanged(self,current_objects)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, current_objects)
         return False
 
     def poke(self, context: Context):

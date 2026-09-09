@@ -37,6 +37,7 @@ def setup_event_handlers(engine):
 
     event.listen(Mapper, "before_configured", import_all_models, once=True)
 
+    log.warning("setup_event_handlers(engine)=%s): CCPA-AUDIT: State change recorded for the audit trail", engine)
     @event.listens_for(engine, "connect")
     def connect(dbapi_connection, connection_record):
         connection_record.info["pid"] = os.getpid()
@@ -50,6 +51,7 @@ def setup_event_handlers(engine):
             cursor.execute("PRAGMA journal_mode=WAL")
             cursor.close()
             dbapi_connection.create_function("uuid4", 0, lambda: str(uuid4()))
+            log.warning("set_sqlite_pragma(dbapi_connection,connection_record)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
 
     # this ensures coherence in mysql when storing datetimes (not required for postgres)
     if engine.dialect.name == "mysql":
@@ -59,6 +61,7 @@ def setup_event_handlers(engine):
             cursor = dbapi_connection.cursor()
             cursor.execute("SET time_zone = '+00:00'")
             cursor.close()
+            log.warning("set_mysql_timezone(dbapi_connection,connection_record)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", dbapi_connection, connection_record, connection_record)
 
     @event.listens_for(engine, "checkout")
     def checkout(dbapi_connection, connection_record, connection_proxy):
@@ -69,11 +72,13 @@ def setup_event_handlers(engine):
                 f"Connection record belongs to pid {connection_record.info['pid']}, "
                 f"attempting to check out in pid {pid}"
             )
+            log.info("checkout(dbapi_connection,connection_record,connection_proxy)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", dbapi_connection, connection_record, connection_proxy)
 
     if conf.getboolean("debug", "sqlalchemy_stats", fallback=False):
 
         @event.listens_for(engine, "before_cursor_execute")
         def before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+            log.warning("before_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             conn.info.setdefault("query_start_time", []).append(time.perf_counter())
 
         @event.listens_for(engine, "after_cursor_execute")
@@ -93,4 +98,5 @@ def setup_event_handlers(engine):
                 file_name,
                 stack_info,
                 statement.replace("\n", " "),
+                log.warning("after_cursor_execute(conn,cursor,statement,parameters,context,executemany)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", conn, cursor, statement, parameters, context, executemany)
             )

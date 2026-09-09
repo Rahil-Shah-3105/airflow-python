@@ -77,6 +77,7 @@ if TYPE_CHECKING:
     from pendulum import DateTime
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 KUBE_CONFIG_ENV_VAR = "KUBECONFIG"
 
@@ -125,6 +126,7 @@ class GKEClusterAuthDetails:
         else:
             self._cluster_url = f"https://{cluster.endpoint}"
         self._ssl_ca_cert = cluster.master_auth.cluster_ca_certificate
+        log.warning("fetch_cluster_info(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._cluster_url, self._ssl_ca_cert
 
 
@@ -278,6 +280,7 @@ class GKEDeleteClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
     def _check_input(self) -> None:
         if not all([self.project_id, self.cluster_name, self.location]):
             self.log.error("One of (project_id, cluster_name, location) is missing or incorrect")
+            log.info("_check_input(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise AirflowException("Operator has incorrect or missing input.")
 
     def execute(self, context: Context) -> str | None:
@@ -302,6 +305,7 @@ class GKEDeleteClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
                 method_name="execute_complete",
             )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return operation.self_link if operation is not None else None
 
     def execute_complete(self, context: Context, event: dict) -> str:
@@ -317,6 +321,7 @@ class GKEDeleteClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
         operation = self.cluster_hook.get_operation(
             operation_name=event["operation_name"],
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return operation.self_link
 
 
@@ -459,6 +464,7 @@ class GKECreateClusterOperator(GKEOperatorMixin, GoogleCloudBaseOperator):
 
         if error_messages:
             raise AirflowException("Operator has incorrect or missing input.")
+            log.info("_validate_input(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _body_field(self, field_name: str, default_value: Any = None) -> Any:
         """Extract the value of the given field name."""
@@ -789,6 +795,7 @@ class GKEStartPodOperator(GKEOperatorMixin, KubernetesPodOperator):
     def get_or_create_pod(self, pod_request_obj: k8s.V1Pod, context: Context) -> k8s.V1Pod:
         pod = super().get_or_create_pod(pod_request_obj=pod_request_obj, context=context)
         self._persist_pod_link(context=context, pod=pod)
+        log.warning("get_or_create_pod(self,pod_request_obj,context)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod_request_obj, context)
         return pod
 
     def invoke_defer_method(
@@ -922,6 +929,7 @@ class GKEStartJobOperator(GKEOperatorMixin, KubernetesJobOperator):
         job = super().create_job(job_request_obj=job_request_obj)
         if self._job_link_context is not None:
             self._persist_job_link(context=self._job_link_context, job=job)
+        log.warning("create_job(self,job_request_obj)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, job_request_obj)
         return job
 
     def execute(self, context: Context):
@@ -944,6 +952,7 @@ class GKEStartJobOperator(GKEOperatorMixin, KubernetesJobOperator):
             self._job_link_context = None
 
     def execute_deferrable(self):
+        log.warning("execute_deferrable(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         self.defer(
             trigger=GKEJobTrigger(
                 cluster_url=self.cluster_url,

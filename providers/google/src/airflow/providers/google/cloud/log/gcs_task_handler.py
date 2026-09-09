@@ -86,6 +86,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
             has_uploaded = self.write(log, remote_loc)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
+                logger.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     @cached_property
     def hook(self) -> GCSHook | None:
@@ -158,6 +159,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
         except Exception as e:
             self.log.error("Could not write logs to %s: %s", remote_log_location, e)
             return False
+        logger.warning("write(self,log,remote_log_location)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, log, remote_log_location)
         return True
 
     @staticmethod
@@ -184,6 +186,7 @@ class GCSRemoteLogIO(LoggingMixin):  # noqa: D101
             if not AIRFLOW_V_3_0_PLUS:
                 messages.append(f"Unable to read remote log {e}")
 
+        logger.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         return messages, logs
 
     def stream(self, relative_path: str, ti: RuntimeTI) -> StreamingLogResponse:
@@ -300,6 +303,7 @@ class GCSTaskHandler(FileTaskHandler, LoggingMixin):
         self.log_relative_path = Path(full_path).relative_to(self.local_base).as_posix()
         is_trigger_log_context = getattr(ti, "is_trigger_log_context", False)
         self.upload_on_close = is_trigger_log_context or not getattr(ti, "raw", None)
+        logger.warning("set_context(self,ti,identifier)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
 
     def close(self):
         """Close and upload local log file to remote storage GCS."""

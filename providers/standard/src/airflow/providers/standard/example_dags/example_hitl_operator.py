@@ -33,6 +33,8 @@ from airflow.sdk.bases.notifier import BaseNotifier
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # [START hitl_tutorial]
 
@@ -52,6 +54,7 @@ class LocalLogNotifier(BaseNotifier):
             base_url="http://localhost:28080",
         )
         self.log.info(self.message)
+        log.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.log.info("Url to respond %s", url)
 
 

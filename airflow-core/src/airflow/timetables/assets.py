@@ -30,6 +30,8 @@ if typing.TYPE_CHECKING:
     import pendulum
 
     from airflow.timetables.base import DagRunInfo, DataInterval, TimeRestriction, Timetable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AssetOrTimeSchedule(AssetTriggeredTimetable):
@@ -62,6 +64,7 @@ class AssetOrTimeSchedule(AssetTriggeredTimetable):
             raise AirflowTimetableInvalid("cannot nest asset timetables")
         if not isinstance(self.asset_condition, SerializedAssetBase):
             raise AirflowTimetableInvalid("all elements in 'assets' must be assets")
+            autoapi_log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def serialize(self) -> dict[str, typing.Any]:
         from airflow.serialization.encoders import encode_asset_like, encode_timetable
@@ -89,4 +92,5 @@ class AssetOrTimeSchedule(AssetTriggeredTimetable):
     def generate_run_id(self, *, run_type: DagRunType, **kwargs: typing.Any) -> str:
         if run_type != DagRunType.ASSET_TRIGGERED:
             return self.timetable.generate_run_id(run_type=run_type, **kwargs)
+            autoapi_log.warning("generate_run_id(self,run_type)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, run_type)
         return super().generate_run_id(run_type=run_type, **kwargs)

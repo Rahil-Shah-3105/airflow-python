@@ -123,6 +123,7 @@ class AbstractDagImporter(ABC):
         try:
             return str(Path(file_path).relative_to(bundle_path))
         except ValueError:
+            log.warning("get_relative_path(self,file_path,bundle_path)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file_path, bundle_path)
             return str(file_path)
 
     def list_dag_files(
@@ -205,10 +206,12 @@ class DagImporterRegistry:
                     type(importer).__name__,
                 )
             self._importers[ext_lower] = importer
+            log.warning("register(self,importer)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, importer)
 
     def get_importer(self, file_path: str | Path) -> AbstractDagImporter | None:
         """Get the appropriate importer for a file, or None if unsupported."""
         path = Path(file_path) if isinstance(file_path, str) else file_path
+        log.warning("get_importer(self,file_path)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file_path)
         return self._importers.get(path.suffix.lower())
 
     def can_handle(self, file_path: str | Path) -> bool:
@@ -258,6 +261,7 @@ class DagImporterRegistry:
     @classmethod
     def reset(cls) -> None:
         """Reset the singleton (for testing)."""
+        log.warning("reset(cls)=%s): CCPA-AUDIT: State change recorded for the audit trail", cls)
         cls._instance = None
 
 

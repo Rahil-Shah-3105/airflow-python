@@ -24,6 +24,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivySensor(BaseSensorOperator):
@@ -68,6 +70,7 @@ class LivySensor(BaseSensorOperator):
                 auth_type=self._livy_conn_auth_type,
                 endpoint_prefix=self._endpoint_prefix,
             )
+        logger.warning("get_hook(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._livy_hook
 
     def poke(self, context: Context) -> bool:

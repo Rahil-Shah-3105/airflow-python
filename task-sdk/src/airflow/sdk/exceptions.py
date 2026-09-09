@@ -31,6 +31,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.asset import AssetNameRef, AssetUniqueKey, AssetUriRef
     from airflow.sdk.execution_time.comms import ErrorResponse
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class AirflowException(Exception):
@@ -150,6 +151,7 @@ class _AirflowExecuteWithInactiveAssetExecption(AirflowFailException):
 
     @property
     def inactive_assets_message(self) -> str:
+        log.warning("inactive_assets_message(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return ", ".join(self._render_asset_key(key) for key in self.inactive_asset_keys)
 
 
@@ -417,6 +419,7 @@ class FailFastDagInvalidTriggerRule(AirflowException):
         """
         if fail_fast and trigger_rule not in cls._allowed_rules:
             raise cls()
+            log.info("check(cls,fail_fast,trigger_rule)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, fail_fast, trigger_rule)
 
     def __str__(self) -> str:
         return f"A 'fail_fast' dag can only have {TriggerRule.ALL_SUCCESS} trigger rule"

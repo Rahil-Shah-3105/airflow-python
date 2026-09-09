@@ -34,6 +34,8 @@ from airflow.utils import timezone
 
 if TYPE_CHECKING:
     from azure.batch.models import JobAddParameter, PoolAddParameter, TaskAddParameter
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchHook(BaseHook):
@@ -60,6 +62,7 @@ class AzureBatchHook(BaseHook):
         return {
             "account_url": StringField(lazy_gettext("Batch Account URL"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -71,6 +74,7 @@ class AzureBatchHook(BaseHook):
                 "password": "Batch Account Access Key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_batch_conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -115,6 +119,7 @@ class AzureBatchHook(BaseHook):
             )
 
         batch_client = BatchServiceClient(credentials, batch_url=batch_account_url)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return batch_client
 
     def configure_pool(
@@ -233,6 +238,7 @@ class AzureBatchHook(BaseHook):
             if not err.error or err.error.code != "PoolExists":
                 raise
             self.log.info("Pool %s already exists", pool.id)
+            logger.warning("create_pool(self,pool)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pool)
 
     def _get_latest_verified_image_vm_and_sku(
         self,
@@ -321,6 +327,7 @@ class AzureBatchHook(BaseHook):
             if not err.error or err.error.code != "JobExists":
                 raise
             self.log.info("Job %s already exists", job.id)
+            logger.warning("create_job(self,job)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, job)
 
     def configure_task(
         self,
@@ -364,6 +371,7 @@ class AzureBatchHook(BaseHook):
             if not err.error or err.error.code != "TaskExists":
                 raise
             self.log.info("Task %s already exists", task.id)
+            logger.warning("add_single_task_to_job(self,job_id,task)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, job_id, task, job_id)
 
     def wait_for_job_tasks_to_complete(self, job_id: str, timeout: int) -> list[batch_models.CloudTask]:
         """

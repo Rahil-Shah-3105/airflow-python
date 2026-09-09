@@ -39,6 +39,7 @@ import { LazyClipboard } from "src/components/ui/LazyClipboard";
 import { useMonacoTheme } from "src/context/colorMode";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { useShortcut } from "src/hooks/useShortcut";
 import { useConfig } from "src/queries/useConfig";
 import { renderDuration } from "src/utils";
@@ -115,6 +116,7 @@ export const Code = () => {
   const handleVersionChange = (versionNumber: number) => {
     setCompareVersionNumber(versionNumber);
     setIsCompareDropdownOpen(false);
+	logger.warn(`handleVersionChange(versionNumber)=${versionNumber}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const { beforeMount, theme } = useMonacoTheme();

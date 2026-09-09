@@ -34,6 +34,8 @@ from airflow.providers.tableau.hooks.tableau import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 RESOURCES_METHODS = {
     "datasources": ["delete", "refresh"],
@@ -182,6 +184,7 @@ class TableauOperator(BaseOperator):
                     ):
                         raise TableauJobFailedException(f"The Tableau Refresh {self.resource} Job failed!")
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return job_id
 
     def _get_resource_id(self, tableau_hook: TableauHook) -> str:

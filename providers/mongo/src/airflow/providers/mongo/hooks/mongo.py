@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from pymongo.command_cursor import CommandCursor
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MongoHook(BaseHook):
@@ -91,6 +93,7 @@ class MongoHook(BaseHook):
         from flask_babel import lazy_gettext
         from wtforms import BooleanField
 
+        logger.info("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return {
             "srv": BooleanField(
                 label=lazy_gettext("SRV Connection"),
@@ -104,6 +107,7 @@ class MongoHook(BaseHook):
                 description="Check to bypass verification of certificates during SSL/TLS connections (has no effect for non-SSL/TLS connections)",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -115,6 +119,7 @@ class MongoHook(BaseHook):
                 "port": "Note: port should not be set for SRV connections",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, mongo_conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__()
@@ -148,6 +153,7 @@ class MongoHook(BaseHook):
         elif not self.ssl_enabled:
             # Case: HTTP (ssl=False) with allow_insecure not specified
             self.allow_insecure = False
+            logger.info("__init__(self,mongo_conn_id)=%s,%s: CCPA-AUDIT: Database transaction completed", self, mongo_conn_id)
 
     @staticmethod
     def _validate_connection(conn: Connection):
@@ -163,6 +169,7 @@ class MongoHook(BaseHook):
 
         if conn.port and conn.extra_dejson.get("srv"):
             raise AirflowConfigException("srv URI should not specify a port")
+            logger.info("_validate_connection(conn)=%s): CCPA-AUDIT: Database transaction completed", conn)
 
     def __enter__(self):
         """Return the object when a context manager is created."""
@@ -192,6 +199,7 @@ class MongoHook(BaseHook):
             options["tlsAllowInvalidCertificates"] = True
 
         self.client = MongoClient(self.uri, **options)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def close(self):
@@ -228,6 +236,7 @@ class MongoHook(BaseHook):
         mongo_db = mongo_db or self.connection.schema
         mongo_conn: MongoClient = self.get_conn()
 
+        logger.warning("get_collection(self,mongo_collection,mongo_db)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, mongo_collection, mongo_db)
         return mongo_conn.get_database(mongo_db).get_collection(mongo_collection)
 
     def create_collection(

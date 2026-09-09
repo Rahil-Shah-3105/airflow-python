@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Connection
     from airflow.providers.discord.notifications.embed import Embed
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DiscordCommonHandler:
@@ -60,6 +62,7 @@ class DiscordCommonHandler:
                 'Expected Discord webhook endpoint in the form of "webhooks/{webhook.id}/{webhook.token}".'
             )
 
+        logger.warning("get_webhook_endpoint(self,conn,webhook_endpoint)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn, webhook_endpoint)
         return endpoint
 
     def validate_embed(

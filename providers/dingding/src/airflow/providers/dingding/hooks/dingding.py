@@ -25,6 +25,8 @@ from requests import Session
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class DingdingHook(HttpHook):
@@ -123,3 +125,4 @@ class DingdingHook(HttpHook):
         if int(resp.json().get("errcode")) != 0:
             raise AirflowException(f"Send Dingding message failed, receive error message {resp.text}")
         self.log.info("Success Send Dingding message")
+        logger.warning("send(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)

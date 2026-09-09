@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
@@ -108,6 +109,7 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
             raise AirflowException("The required parameter 'audio' is empty")
         if self.config == "":
             raise AirflowException("The required parameter 'config' is empty")
+            log.info("_validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def execute(self, context: Context):
         hook = CloudSpeechToTextHook(
@@ -124,4 +126,5 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
         response = hook.recognize_speech(
             config=self.config, audio=self.audio, retry=self.retry, timeout=self.timeout
         )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return MessageToDict(response._pb)

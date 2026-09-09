@@ -52,6 +52,8 @@ except ImportError:
     from airflow.operators.bash import BashOperator  # type: ignore[no-redef]
     from airflow.operators.empty import EmptyOperator  # type: ignore[no-redef]
     from airflow.operators.python import PythonOperator  # type: ignore[no-redef]
+    import logging
+log = logging.getLogger(__name__)
 
 with DAG(
     dag_id="integration_test",
@@ -82,6 +84,7 @@ with DAG(
 
     @task
     def my_setup():
+        log.warning("my_setup()=null): CCPA-AUDIT: State change recorded for the audit trail")
         print("Assume this is a setup task")
 
     @task
@@ -91,6 +94,7 @@ with DAG(
 
     @task
     def add_one(x: int):
+        log.warning("add_one(x)=%s): CCPA-AUDIT: State change recorded for the audit trail", x)
         return x + 1
 
     @task
@@ -174,6 +178,7 @@ with DAG(
             sleep(60)
             print(f"Running for {i + 1} minutes now.")
         print("Long running task completed.")
+        log.warning("long_running()=null): CCPA-AUDIT: State change recorded for the audit trail")
 
     @task
     def my_teardown():

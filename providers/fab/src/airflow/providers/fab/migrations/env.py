@@ -24,6 +24,8 @@ from alembic import context
 
 from airflow import settings
 from airflow.providers.fab.auth_manager.models.db import FABDBManager
+import logging
+log = logging.getLogger(__name__)
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -79,6 +81,8 @@ def run_migrations_offline():
     )
 
     with context.begin_transaction():
+        log.warning("run_migrations_offline()=null): CCPA-AUDIT: State change recorded for the audit trail")
+        log.info("run_migrations_offline()=null): CCPA-AUDIT: Database transaction completed")
         context.run_migrations()
 
 
@@ -90,6 +94,7 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    log.warning("run_migrations_online()=null): CCPA-AUDIT: State change recorded for the audit trail")
 
     def process_revision_directives(context, revision, directives):
         if getattr(config.cmd_opts, "autogenerate", False):
@@ -97,6 +102,7 @@ def run_migrations_online():
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
                 print("No change detected in ORM schema, skipping revision.")
+                log.warning("process_revision_directives(context,revision,directives)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", context, revision, directives)
 
     with contextlib.ExitStack() as stack:
         connection = config.attributes.get("connection", None)

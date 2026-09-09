@@ -40,6 +40,8 @@ from airflow.sdk.execution_time.hitl import (
 )
 from airflow.sdk.timezone import utcnow
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class HITLTriggerEventSuccessPayload(TypedDict, total=False):
@@ -220,6 +222,7 @@ class HITLTrigger(BaseTrigger):
                 timedout=False,
             )
         )
+        log.info("_handle_response(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Loop until the Human-in-the-loop response received or timeout reached."""
@@ -235,3 +238,4 @@ class HITLTrigger(BaseTrigger):
                 return
 
             await asyncio.sleep(self.poke_interval)
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

@@ -27,6 +27,7 @@ from googleapiclient.discovery import build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 1
@@ -83,6 +84,7 @@ class CloudFunctionsHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def get_function(self, name: str) -> dict:
@@ -93,6 +95,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         :return: A Cloud Functions object representing the function.
         """
         operation = self.get_conn().projects().locations().functions().get(name=name)
+        log.warning("get_function(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         return operation.execute(num_retries=self.num_retries)
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -116,6 +119,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)
+        log.warning("create_new_function(self,location,body,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, location, body, project_id, project_id)
 
     def update_function(self, name: str, body: dict, update_mask: list[str]) -> None:
         """
@@ -135,6 +139,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)
+        log.warning("update_function(self,name,body,update_mask)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name, body, update_mask)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def upload_function_zip(self, location: str, zip_path: str, project_id: str) -> str:
@@ -169,6 +174,7 @@ class CloudFunctionsHook(GoogleBaseHook):
                     "x-goog-content-length-range": "0,104857600",
                 },
             )
+        log.warning("upload_function_zip(self,location,zip_path,project_id)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, location, zip_path, project_id, project_id)
         return upload_url
 
     def delete_function(self, name: str) -> None:
@@ -181,6 +187,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)
+        log.warning("delete_function(self,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def call_function(

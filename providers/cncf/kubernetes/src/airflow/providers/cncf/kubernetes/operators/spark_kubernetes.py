@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     import jinja2
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SparkKubernetesOperator(KubernetesPodOperator):
@@ -177,6 +179,7 @@ class SparkKubernetesOperator(KubernetesPodOperator):
             # truncation is required to maintain the same behavior as before
             updated_name = name[:MAX_LABEL_LEN]
 
+        log.warning("create_job_name(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._set_name(updated_name)
 
     @staticmethod
@@ -293,6 +296,7 @@ class SparkKubernetesOperator(KubernetesPodOperator):
             )
             self.log.info("`try_number` of task_instance: %s", context["ti"].try_number)
             self.log.info("`try_number` of pod: %s", pod.metadata.labels.get("try_number", "unknown"))
+        log.warning("find_spark_job(self,context,exclude_checked)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, context, exclude_checked)
         return pod
 
     def _get_field_selector(self) -> str:
@@ -307,6 +311,7 @@ class SparkKubernetesOperator(KubernetesPodOperator):
                 self.launcher.delete_spark_job(pod_name)
             else:
                 self.log.info("skipping deleting spark job: %s", pod.metadata.name)
+                log.warning("process_pod_deletion(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod, reraise)
 
     @cached_property
     def hook(self) -> KubernetesHook:
@@ -347,6 +352,7 @@ class SparkKubernetesOperator(KubernetesPodOperator):
         driver_pod, spark_obj_spec = launcher.start_spark_job(
             image=self.image, code_path=self.code_path, startup_timeout=self.startup_timeout_seconds
         )
+        log.warning("get_or_create_spark_crd(self,launcher,context)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, launcher, context)
         return driver_pod
 
     def execute(self, context: Context):
@@ -419,6 +425,7 @@ class SparkKubernetesOperator(KubernetesPodOperator):
 
     def find_pod(self, namespace: str, context: Context, *, exclude_checked: bool = True):
         """Override parent's find_pod to use our Spark-specific find_spark_job method."""
+        log.warning("find_pod(self,namespace,context,exclude_checked)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, namespace, context, exclude_checked)
         return self.find_spark_job(context, exclude_checked=exclude_checked)
 
     def on_kill(self) -> None:
@@ -433,8 +440,11 @@ class SparkKubernetesOperator(KubernetesPodOperator):
         """Add an "already checked" annotation to ensure we don't reattach on retries."""
         pod.metadata.labels["already_checked"] = "True"
         body = PodGenerator.serialize_pod(pod)
+        log.info("patch_already_checked(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, pod, reraise)
+        log.warning("patch_already_checked(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod, reraise)
         self.client.patch_namespaced_pod(pod.metadata.name, pod.metadata.namespace, body)
 
     def dry_run(self) -> None:
         """Print out the spark job that would be created by this operator."""
         print(prune_dict(self.launcher.body, mode="strict"))
+        log.warning("dry_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

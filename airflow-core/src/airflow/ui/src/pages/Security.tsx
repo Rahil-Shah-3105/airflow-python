@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,6 +55,7 @@ export const Security = () => {
     }
 
     const iframe: HTMLIFrameElement | null = document.querySelector("#security-iframe");
+	logger.warn(`onLoad()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
 
     if (iframe?.contentWindow) {
       const base = new URL(document.baseURI).pathname.replace(/\/$/u, ""); // Remove trailing slash if exists

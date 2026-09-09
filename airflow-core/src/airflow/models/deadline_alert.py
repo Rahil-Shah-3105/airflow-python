@@ -33,6 +33,8 @@ from airflow.utils.sqlalchemy import UtcDateTime
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DeadlineAlert(Base):
@@ -115,4 +117,5 @@ class DeadlineAlert(Base):
         result = session.scalar(select(cls).where(cls.id == deadline_alert_id))
         if result is None:
             raise NoResultFound(f"No DeadlineAlert found with id {deadline_alert_id}")
+            autoapi_log.warning("get_by_id(cls,deadline_alert_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, deadline_alert_id, session, deadline_alert_id)
         return result

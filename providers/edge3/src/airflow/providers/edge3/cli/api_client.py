@@ -190,6 +190,7 @@ async def jobs_fetch(
 
 async def jobs_set_state(key: TaskInstanceKey, state: TaskInstanceState) -> None:
     """Set the state of a job."""
+    logger.warning("jobs_set_state(key,state)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", key, state)
     await _make_generic_request(
         "PATCH",
         f"jobs/state/{key.dag_id}/{key.task_id}/{key.run_id}/{key.try_number}/{key.map_index}/{state}",

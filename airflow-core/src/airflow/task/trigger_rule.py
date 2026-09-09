@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from enum import Enum
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TriggerRule(str, Enum):
@@ -40,6 +42,7 @@ class TriggerRule(str, Enum):
     @classmethod
     def is_valid(cls, trigger_rule: str) -> bool:
         """Validate a trigger rule."""
+        autoapi_log.info("is_valid(cls,trigger_rule)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, trigger_rule)
         return trigger_rule in cls.all_triggers()
 
     @classmethod

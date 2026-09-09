@@ -25,6 +25,8 @@ from airflow_breeze.commands.release_management_group import release_management_
 from airflow_breeze.utils.airflow_release_validator import AirflowReleaseValidator
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.release_validator import CheckType
+import logging
+logger = logging.getLogger(__name__)
 
 
 @release_management_group.command(
@@ -224,3 +226,4 @@ def validate_rc_by_pmc(ctx: click.Context, **kwargs):
         "Use 'verify-rc-by-pmc' instead.[/yellow]"
     )
     ctx.invoke(verify_rc_by_pmc, **kwargs)
+    logger.info("validate_rc_by_pmc(ctx)=%s): CCPA-AUDIT: Database transaction completed", ctx)

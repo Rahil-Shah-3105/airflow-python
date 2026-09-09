@@ -26,6 +26,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataToTeradataOperator(BaseOperator):
@@ -100,3 +102,4 @@ class TeradataToTeradataOperator(BaseOperator):
                     rows_total += len(rows)
             self.log.info("Finished data transfer. Total number of rows transferred - %s", rows_total)
             cursor.close()
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

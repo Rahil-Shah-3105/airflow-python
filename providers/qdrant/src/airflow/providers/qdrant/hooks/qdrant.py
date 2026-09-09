@@ -25,6 +25,8 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class QdrantHook(BaseHook):
@@ -77,6 +79,7 @@ class QdrantHook(BaseHook):
                 "Example: `service/v1` will result in http://localhost:6333/service/v1/{qdrant-endpoint} for REST API.",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -85,6 +88,7 @@ class QdrantHook(BaseHook):
             "hidden_fields": ["schema", "login", "extra"],
             "relabeling": {"password": "API Key"},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, conn_id: str = default_conn_name, **kwargs) -> None:
         super().__init__(**kwargs)
@@ -113,6 +117,7 @@ class QdrantHook(BaseHook):
             https=https,
             prefix=prefix,
         )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     @cached_property
     def conn(self) -> QdrantClient:
@@ -125,6 +130,7 @@ class QdrantHook(BaseHook):
             self.conn.get_collections()
             return True, "Connection established!"
         except (UnexpectedResponse, RpcError, ValueError) as e:
+            logger.info("verify_connection(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             return False, str(e)
 
     def test_connection(self) -> tuple[bool, str]:

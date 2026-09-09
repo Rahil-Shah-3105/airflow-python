@@ -35,6 +35,8 @@ from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 
 if TYPE_CHECKING:
     from botocore.paginate import PageIterator
+    import logging
+log = logging.getLogger(__name__)
 
 MULTI_LINE_QUERY_LOG_PREFIX = "\n\t\t"
 
@@ -51,6 +53,7 @@ def query_params_to_string(params: dict[str, str | Collection[str]]) -> str:
         else:
             value = original_value
         result += f"\t{key}: {value}\n"
+        log.warning("query_params_to_string(params)=%s): CCPA-AUDIT: Record access recorded for the audit trail", params)
     return result.rstrip()
 
 
@@ -149,6 +152,7 @@ class AthenaHook(AwsBaseHook):
         response = self.get_conn().get_query_execution(QueryExecutionId=query_execution_id)
         if use_cache:
             self.__query_results[query_execution_id] = response
+        log.warning("get_query_info(self,query_execution_id,use_cache)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
         return response
 
     def check_query_status(self, query_execution_id: str, use_cache: bool = False) -> str | None:
@@ -174,6 +178,8 @@ class AthenaHook(AwsBaseHook):
                 query_execution_id,
                 e,
             )
+            log.info("check_query_status(self,query_execution_id,use_cache)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, query_execution_id, use_cache)
+            log.warning("check_query_status(self,query_execution_id,use_cache)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
         return state
 
     def get_state_change_reason(self, query_execution_id: str, use_cache: bool = False) -> str | None:
@@ -197,6 +203,7 @@ class AthenaHook(AwsBaseHook):
                 query_execution_id,
                 e,
             )
+        log.warning("get_state_change_reason(self,query_execution_id,use_cache)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
         return reason
 
     def get_query_results(
@@ -331,6 +338,7 @@ class AthenaHook(AwsBaseHook):
             return response["QueryExecution"]["ResultConfiguration"]["OutputLocation"]
         except KeyError:
             self.log.error("Error retrieving OutputLocation. Query execution id: %s", query_execution_id)
+            log.warning("get_output_location(self,query_execution_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, query_execution_id)
             raise
 
     def stop_query(self, query_execution_id: str) -> dict:
@@ -343,4 +351,5 @@ class AthenaHook(AwsBaseHook):
         :param query_execution_id: Id of submitted athena query
         """
         self.log.info("Stopping Query with executionId - %s", query_execution_id)
+        log.warning("stop_query(self,query_execution_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, query_execution_id)
         return self.get_conn().stop_query_execution(QueryExecutionId=query_execution_id)

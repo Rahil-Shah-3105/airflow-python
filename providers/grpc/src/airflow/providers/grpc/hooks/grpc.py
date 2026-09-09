@@ -31,6 +31,8 @@ from google.auth.transport import (
 
 from airflow.exceptions import AirflowConfigException
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcHook(BaseHook):
@@ -67,6 +69,7 @@ class GrpcHook(BaseHook):
             ),
             "scopes": StringField(lazy_gettext("Scopes (comma separated)"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -121,6 +124,7 @@ class GrpcHook(BaseHook):
             for interceptor in self.interceptors:
                 channel = grpc.intercept_channel(channel, interceptor)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return channel
 
     def run(

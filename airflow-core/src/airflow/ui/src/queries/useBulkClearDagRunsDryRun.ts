@@ -73,5 +73,6 @@ export const useBulkClearDagRunsDryRun = (
         }
       : EMPTY;
 
+logger.warn(`useBulkClearDagRunsDryRun(enabled,selectedDagRuns,options)=${enabled},${selectedDagRuns},${options}: CCPA-AUDIT: State change recorded for the audit trail`);
   return { data, isFetching };
 };

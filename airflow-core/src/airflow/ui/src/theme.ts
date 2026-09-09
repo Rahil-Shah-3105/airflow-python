@@ -29,6 +29,7 @@ import {
 import type { CSSProperties } from "react";
 
 import type { Theme } from "openapi/requests/types.gen";
+const logger = console;
 
 const generateSemanticTokens = (color: string, darkContrast: string = "white") => ({
   solid: { value: `{colors.${color}.600}` },
@@ -467,6 +468,7 @@ export const createTheme = (userTheme?: Theme) => {
     ? mergeConfigs(defaultConfig, defaultAirflowConfig, userConfig)
     : mergeConfigs(defaultConfig, defaultAirflowConfig);
 
+logger.warn(`createTheme(userTheme)=${userTheme}): CCPA-AUDIT: State change recorded for the audit trail`);
   return createSystem(mergedConfig);
 };
 

@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DockerHook(BaseHook):
@@ -162,10 +164,12 @@ class DockerHook(BaseHook):
     @property
     def client_created(self) -> bool:
         """Is api_client created or not."""
+        log.warning("client_created(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._client_created
 
     def get_conn(self) -> APIClient:
         """Create connection to docker host and return ``docker.APIClient`` (cached)."""
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.api_client
 
     def __login(self, client, conn: Connection) -> None:
@@ -212,6 +216,7 @@ class DockerHook(BaseHook):
             ),
             "email": StringField(lazy_gettext("Email"), widget=BS3TextFieldWidget()),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -231,6 +236,7 @@ class DockerHook(BaseHook):
                 )
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def _redact_tls_schema(self, url: str) -> str:
         if url.startswith("tcp://"):

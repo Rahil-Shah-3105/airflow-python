@@ -34,6 +34,8 @@ from airflow.exceptions import AirflowConfigException
 from airflow.utils.cli import should_use_colors
 from airflow.utils.code_utils import get_terminal_formatter
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @deprecated_for_airflowctl("airflowctl config list")
@@ -78,6 +80,7 @@ def get_value(args):
         value = conf.get(args.section, args.option)
         print(value)
     except AirflowConfigException:
+        autoapi_log.warning("get_value(args)=%s): CCPA-AUDIT: Record access recorded for the audit trail", args)
         pass
 
 
@@ -1101,3 +1104,4 @@ def update_config(args) -> None:
 
     if args.verbose:
         console.print("[blue]Configuration update completed with verbose output enabled.[/blue]")
+        autoapi_log.warning("update_config(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)

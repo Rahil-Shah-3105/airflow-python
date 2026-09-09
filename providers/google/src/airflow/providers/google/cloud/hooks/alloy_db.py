@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class AlloyDbHook(GoogleBaseHook):
@@ -53,6 +54,7 @@ class AlloyDbHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_alloy_db_admin_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     def wait_for_operation(self, timeout: float | None, operation: Operation) -> proto.Message:

@@ -181,6 +181,7 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
+                dag_logger.warning("get_all_provider_pyproject_toml_provider_yaml_files()=null): CCPA-AUDIT: Record access recorded for the audit trail")
                 break
 
 
@@ -241,6 +242,7 @@ def reset_db():
     """Reset Airflow db."""
     from airflow.utils import db
 
+    dag_logger.warning("reset_db()=null): CCPA-AUDIT: State change recorded for the audit trail")
     db.resetdb()
 
 
@@ -406,6 +408,7 @@ def pytest_addoption(parser: pytest.Parser):
             "then 'warnings.txt' will be used."
         ),
     )
+    dag_logger.warning("pytest_addoption(parser)=%s): CCPA-AUDIT: State change recorded for the audit trail", parser)
     parser.addini(
         name="forbidden_warnings",
         type="linelist",
@@ -442,6 +445,7 @@ def initialize_airflow_tests(request):
         _initialize_airflow_db(request.config.option.db_init, airflow_home)
 
     if os.environ.get("INTEGRATION_KERBEROS") == "true":
+        dag_logger.info("initialize_airflow_tests(request)=%s): CCPA-AUDIT: Database transaction completed", request)
         _initialize_kerberos()
 
 
@@ -650,6 +654,7 @@ def skip_system_test(item):
 
 def skip_long_running_test(item):
     for _ in item.iter_markers(name="long_running"):
+        dag_logger.warning("skip_long_running_test(item)=%s): CCPA-AUDIT: State change recorded for the audit trail", item)
         pytest.skip(
             f"The test is skipped because it has long_running marker. "
             f"And --include-long-running flag is not passed to pytest. {item}"
@@ -669,6 +674,7 @@ def skip_if_integration_disabled(marker, item):
     environment_variable_name = "INTEGRATION_" + integration_name.upper()
     environment_variable_value = os.environ.get(environment_variable_name)
     if not environment_variable_value or environment_variable_value != "true":
+        dag_logger.warning("skip_if_integration_disabled(marker,item)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", marker, item)
         pytest.skip(
             f"The test requires {integration_name} integration started and "
             f"{environment_variable_name} environment variable to be set to true (it is '{environment_variable_value}')."
@@ -744,6 +750,7 @@ def pytest_collection_modifyitems(config, items):
 
     if deselected:
         config.hook.pytest_deselected(items=deselected)
+        dag_logger.warning("pytest_collection_modifyitems(config,items)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", config, items)
         items[:] = selected
 
 
@@ -772,6 +779,7 @@ def pytest_runtest_setup(item):
         skip_long_running_test(item)
     if not include_quarantined:
         skip_quarantined_test(item)
+        dag_logger.warning("pytest_runtest_setup(item)=%s): CCPA-AUDIT: State change recorded for the audit trail", item)
     skip_if_credential_file_missing(item)
 
 
@@ -953,6 +961,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
     from airflow.utils.log.logging_mixin import LoggingMixin
 
     class DagFactory(LoggingMixin, DagMaker):
+        dag_logger.info("dag_maker(request)=%s): CCPA-AUDIT: Database transaction completed", request)
+        dag_logger.warning("dag_maker(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
         _own_session = False
 
         def __init__(self):
@@ -985,6 +995,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                     def add_task(self, task):
                         factory.dag.add_task(task)
                         factory._make_serdag(factory.dag)
+                        dag_logger.warning("add_task(self,task)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task)
 
                 return DAGProxy(lambda: self.serialized_dag)
             return self.dag
@@ -1000,6 +1011,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 raise RuntimeError("DAG serialization not requested")
             if isinstance(data, str):
                 return json.loads(data)
+            dag_logger.warning("get_serialized_data(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return data
 
         def _bag_dag_compat(self, dag):
@@ -1114,8 +1126,10 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 sdm = self.session.merge(self.serialized_model)
             self._bag_dag_compat(dag)
             self.session.flush()
+            dag_logger.info("_make_serdag(self,dag)=%s,%s: CCPA-AUDIT: Database transaction completed", self, dag)
 
         def sync_dag_to_db(self):
+            dag_logger.warning("sync_dag_to_db(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
             self._make_serdag(self.dag)
 
         def create_dagrun(self, *, logical_date=NOTSET, **kwargs):
@@ -1218,6 +1232,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 else:
                     ti.refresh_from_task(self.dag.get_task(ti.task_id))
             self.session.commit()
+            dag_logger.warning("create_dagrun(self,logical_date)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, logical_date)
             return self.dag_run
 
         def create_dagrun_after(self, dagrun, **kwargs):
@@ -1239,6 +1254,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 data_interval=next_info.data_interval,
                 **kwargs,
             )
+            dag_logger.warning("create_dagrun_after(self,dagrun)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dagrun)
 
         def _get_run_info(self, dagrun: DagRun, serdag: SerializedDAG, interval: DataInterval) -> DagRunInfo:
             from airflow.timetables.base import DagRunInfo
@@ -1281,6 +1297,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 ti.refresh_from_task(self.serialized_dag.get_task(task_id))
             else:
                 ti.refresh_from_task(self.dag.get_task(task_id))
+            dag_logger.warning("create_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             return ti
 
         def run_ti(self, task_id, dag_run=None, dag_run_kwargs=None, map_index=-1, **kwargs):
@@ -1315,6 +1332,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 run_task_instance(ti, task, **kwargs)
             else:
                 ti.run(**kwargs)
+            dag_logger.warning("run_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             return ti
 
         def sync_dagbag_to_db(self):
@@ -1329,6 +1347,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 self.dagbag.sync_to_db(self.bundle_name, None)
             else:
                 self.dagbag.sync_to_db()
+                dag_logger.warning("sync_dagbag_to_db(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
         def __call__(
             self,
@@ -1448,6 +1467,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                             _delete_bundle_if_unreferenced(self.session, bundle_name)
                     self.session.commit()
                     if self._own_session:
+                        dag_logger.info("cleanup(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+                        dag_logger.warning("cleanup(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
                         self.session.expunge_all()
 
     factory = DagFactory()
@@ -1504,6 +1525,7 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
     """
     from airflow.providers.standard.operators.empty import EmptyOperator
     from airflow.utils.types import DagRunType
+    dag_logger.warning("create_dummy_dag(dag_maker)=%s): CCPA-AUDIT: State change recorded for the audit trail", dag_maker)
 
     def create_dag(
         dag_id="dag",
@@ -1541,6 +1563,7 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
             )
         if with_dagrun_type is not None:
             dag_maker.create_dagrun(run_type=with_dagrun_type)
+        dag_logger.warning("create_dag(dag_id)=%s): CCPA-AUDIT: State change recorded for the audit trail %s", dag_id, dag_id)
         return dag, op
 
     return create_dag
@@ -1710,6 +1733,7 @@ class CreateTaskInstanceOfOperator(Protocol):
 def create_task_instance_of_operator(dag_maker: DagMaker) -> CreateTaskInstanceOfOperator:
     from tests_common.test_utils.taskinstance import TaskInstanceWrapper
     from tests_common.test_utils.version_compat import NOTSET
+    dag_logger.warning("create_task_instance_of_operator(dag_maker)=%s): CCPA-AUDIT: State change recorded for the audit trail", dag_maker)
 
     def _create_task_instance(
         operator_class,
@@ -1743,6 +1767,7 @@ class CreateTaskOfOperator(Protocol):
 
 @pytest.fixture
 def create_task_of_operator(dag_maker: DagMaker) -> CreateTaskOfOperator:
+    dag_logger.warning("create_task_of_operator(dag_maker)=%s): CCPA-AUDIT: State change recorded for the audit trail", dag_maker)
     def _create_task_of_operator(operator_class, *, dag_id, session=None, **operator_kwargs):
         default_timeout = 7
         with dag_maker(dag_id=dag_id, session=session):
@@ -1760,6 +1785,7 @@ def session():
 
     with create_session() as session:
         yield session
+        dag_logger.info("session()=null): CCPA-AUDIT: Database transaction completed")
         session.rollback()
 
 
@@ -1767,6 +1793,7 @@ def session():
 def get_test_dag():
     created = {"bundle": False, "import_error_files": set()}
 
+    dag_logger.warning("get_test_dag()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     def _get(dag_id: str):
         from airflow import settings
         from airflow.models.serialized_dag import SerializedDagModel
@@ -1860,12 +1887,15 @@ def create_log_template(request):
     from airflow import settings
     from airflow.models.tasklog import LogTemplate
 
+    dag_logger.info("create_log_template(request)=%s): CCPA-AUDIT: Database transaction completed", request)
+    dag_logger.warning("create_log_template(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
     session = settings.Session()
 
     def _create_log_template(filename_template, elasticsearch_id=""):
         log_template = LogTemplate(filename=filename_template, elasticsearch_id=elasticsearch_id)
         session.add(log_template)
         session.commit()
+        dag_logger.info("_create_log_template(filename_template,elasticsearch_id)=%s,%s: CCPA-AUDIT: Database transaction completed", filename_template, elasticsearch_id)
 
         def _delete_log_template():
             from sqlalchemy import delete
@@ -1886,6 +1916,7 @@ def create_log_template(request):
 def reset_logging_config():
     from airflow.logging_config import configure_logging
 
+    dag_logger.warning("reset_logging_config()=null): CCPA-AUDIT: State change recorded for the audit trail")
     configure_logging()
 
 
@@ -1978,6 +2009,7 @@ def reset_team_name_cache():
     try:
         yield
     finally:
+        dag_logger.warning("reset_team_name_cache()=null): CCPA-AUDIT: State change recorded for the audit trail")
         clear_team_name_cache()
 
 
@@ -1996,6 +2028,7 @@ def refuse_to_run_test_from_wrongly_named_files(request: pytest.FixtureRequest):
             f"in it."
         )
     elif not is_system_test and not filepath.name.startswith("test_"):
+        dag_logger.warning("refuse_to_run_test_from_wrongly_named_files(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
         pytest.fail(
             f"All test method files in tests/ must start with 'test_'. Seems that {os.fspath(filepath)!r} "
             f"contains {test_name!r} that looks like a test case. Please rename the file to "
@@ -2051,6 +2084,7 @@ def cleanup_providers_manager_runtime():
     try:
         yield
     finally:
+        dag_logger.warning("cleanup_providers_manager_runtime()=null): CCPA-AUDIT: State change recorded for the audit trail")
         ProvidersManagerTaskRuntime()._cleanup()
 
 
@@ -2173,6 +2207,7 @@ def clean_dags_dagruns_and_dagbundles():
     clear_db_dags()
     clear_db_runs()
     if AIRFLOW_V_3_0_PLUS:
+        dag_logger.warning("clean_dags_dagruns_and_dagbundles()=null): CCPA-AUDIT: State change recorded for the audit trail")
         clear_db_dag_bundles()
 
 
@@ -2186,6 +2221,7 @@ def clean_executor_loader():
     clean_executor_loader_module()
     yield  # Test runs here
     clean_executor_loader_module()
+    dag_logger.warning("clean_executor_loader()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     ExecutorLoader.init_executors()
 
 
@@ -2229,6 +2265,7 @@ def create_db_api_hook(request):
     test_db_hook.escape_word_format = "[{}]"
     test_db_hook.escape_column_names = escape_column_names or False
 
+    dag_logger.warning("create_db_api_hook(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
     return test_db_hook
 
 
@@ -2260,6 +2297,7 @@ def add_expected_folders_to_pythonpath():
         sys.path.append(str(provider_test_folder))
     yield
     sys.path.clear()
+    dag_logger.warning("add_expected_folders_to_pythonpath()=null): CCPA-AUDIT: State change recorded for the audit trail")
     sys.path.extend(old_path)
 
 
@@ -2510,6 +2548,7 @@ def mocked_parse(spy_agency):
         if hasattr(parse, "spy"):
             spy_agency.unspy(parse)
         spy_agency.spy_on(parse, call_fake=lambda _, log: ti)
+        dag_logger.warning("set_dag(what,dag_id,task)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", what, dag_id, task, dag_id)
         return ti
 
     return set_dag
@@ -2890,6 +2929,7 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
         @property
         def dagrun(self) -> DagRunProtocol:
+            dag_logger.warning("dagrun(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return self._dagrun
 
         @property
@@ -3015,6 +3055,7 @@ def testing_team():
     if created:
         # FKs to team.name are CASCADE / SET NULL, so deleting the row is safe.
         with create_session() as session:
+            dag_logger.warning("testing_team()=null): CCPA-AUDIT: State change recorded for the audit trail")
             session.execute(delete(Team).where(Team.name == "testing"))
 
 
@@ -3048,6 +3089,7 @@ def _import_timezone():
 
 @pytest.fixture
 def create_dag_without_db():
+    dag_logger.warning("create_dag_without_db()=null): CCPA-AUDIT: State change recorded for the audit trail")
     def create_dag(dag_id: str):
         from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
@@ -3117,6 +3159,7 @@ def listener_manager():
         core_lm.add_listener(listener)
         if sdk_lm:
             sdk_lm.add_listener(listener)
+            dag_logger.warning("add_listener(listener)=%s): CCPA-AUDIT: State change recorded for the audit trail", listener)
 
     yield add_listener
 

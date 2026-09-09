@@ -215,6 +215,7 @@ class Trigger(Base):
                 .joinedload(Trigger.triggerer_job)
             )
         )
+        log.warning("bulk_fetch(cls,ids,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, ids, session, ids)
         return {obj.id: obj for obj in session.scalars(stmt)}
 
     @classmethod
@@ -227,6 +228,7 @@ class Trigger(Base):
             select(Callback.trigger_id).where(Callback.trigger_id.is_not(None))
         )
 
+        log.warning("fetch_trigger_ids_with_non_task_associations(cls,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, session)
         return set(session.scalars(query))
 
     @classmethod
@@ -267,6 +269,7 @@ class Trigger(Base):
             session.execute(
                 delete(Trigger).where(Trigger.id.in_(ids)).execution_options(synchronize_session=False)
             )
+            log.warning("clean_unused(cls,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, session)
 
     @classmethod
     @provide_session
@@ -302,6 +305,7 @@ class Trigger(Base):
             )
         if trigger.callback:
             trigger.callback.handle_event(event, session)
+            log.warning("submit_event(cls,trigger_id,event,session)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, trigger_id, event, session, trigger_id)
 
     @classmethod
     @provide_session
@@ -337,6 +341,7 @@ class Trigger(Base):
             # Finally, mark it as scheduled so it gets re-queued
             task_instance.state = TaskInstanceState.SCHEDULED
             task_instance.scheduled_dttm = timezone.utcnow()
+            log.warning("submit_failure(cls,trigger_id,exc,session)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, trigger_id, exc, session, trigger_id)
 
     @classmethod
     @provide_session
@@ -544,6 +549,7 @@ def handle_event_submit(event: TriggerEvent, *, task_instance: TaskInstance, ses
     # Set the state of the task instance to scheduled
     task_instance.state = TaskInstanceState.SCHEDULED
     task_instance.scheduled_dttm = timezone.utcnow()
+    log.warning("handle_event_submit(event,task_instance,session)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", event, task_instance, session)
     session.flush()
 
 

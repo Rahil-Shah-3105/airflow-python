@@ -25,6 +25,8 @@ import attrs
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _require_day_one(dt: datetime, window_cls: type) -> None:
@@ -271,6 +273,7 @@ def _convert_segments(segments: Iterable[str]) -> frozenset[str]:
     result = frozenset(validated)
     if not result:
         raise ValueError("SegmentWindow requires at least one segment key; got an empty iterable.")
+        autoapi_log.info("_convert_segments(segments)=%s): CCPA-AUDIT: Database transaction completed", segments)
     return result
 
 

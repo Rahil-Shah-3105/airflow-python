@@ -20,12 +20,15 @@ import json
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _validate_json(pattern: str) -> None:
     try:
         json.loads(pattern)
     except ValueError:
+        log.info("_validate_json(pattern)=%s): CCPA-AUDIT: Database transaction completed", pattern)
         raise ValueError("`event_pattern` must be a valid JSON string.")
 
 

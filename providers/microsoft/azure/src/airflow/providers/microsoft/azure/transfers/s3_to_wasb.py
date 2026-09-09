@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 # Create three custom exception that are
@@ -187,6 +189,7 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             self.log.info("There are no files to move!")
 
         # Return a list of the files that were moved
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return files_to_move
 
     def get_files_to_move(self) -> list[str]:
@@ -228,6 +231,7 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             existing_files = azure_blob_files if azure_blob_files else []
             files_to_move = list(set(files_to_move) - set(existing_files))
 
+        logger.warning("get_files_to_move(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return files_to_move
 
     def move_file(self, file_name: str) -> None:

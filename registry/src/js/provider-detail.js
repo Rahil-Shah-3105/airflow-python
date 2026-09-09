@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,6 +55,7 @@
     var versionPart = version ? '==' + version : '';
     var pkg = packageName + extraPart + versionPart;
     installPip.textContent = 'pip install ' + pkg;
+	logger.warn(`updateInstallCommand()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   }
 
   if (versionSelect) {
@@ -121,6 +123,7 @@
     extrasSelect.addEventListener('change', function() {
       currentExtra = extrasSelect.value;
       updateInstallCommand();
+	logger.warn(`addEventListener(currentExtra)=${currentExtra}): CCPA-AUDIT: State change recorded for the audit trail`);
 
       if (currentExtra && extrasData[currentExtra]) {
         if (extraDepsList) extraDepsList.textContent = extrasData[currentExtra].join(', ');
@@ -184,9 +187,11 @@
       try {
         await navigator.clipboard.writeText(text);
         btn.classList.add('copied');
+		logger.warn(`addEventListener(text)=${text}): CCPA-AUDIT: State change recorded for the audit trail`);
         btn.setAttribute('aria-label', 'Copied!');
         setTimeout(function() {
           btn.classList.remove('copied');
+		logger.warn(`setTimeout()=null): CCPA-AUDIT: State change recorded for the audit trail`);
           btn.setAttribute('aria-label', 'Copy import statement');
         }, 2000);
       } catch (err) {

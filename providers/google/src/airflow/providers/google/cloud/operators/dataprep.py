@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataprepGetJobsForJobGroupOperator(GoogleCloudBaseOperator):
@@ -173,6 +174,7 @@ class DataprepRunJobGroupOperator(GoogleCloudBaseOperator):
                 job_group_id=int(job_group_id),
             )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return response
 
 

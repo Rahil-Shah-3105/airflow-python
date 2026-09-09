@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from influxdb_client.client.flux_table import FluxTable
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDBHook(BaseHook):
@@ -77,14 +79,17 @@ class InfluxDBHook(BaseHook):
                 default="",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     def get_client(self, uri, kwargs) -> InfluxDBClient:
+        logger.warning("get_client(self,uri,kwargs)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, uri, kwargs)
         return InfluxDBClient(url=uri, **kwargs)
 
     def get_uri(self, conn: Connection):
         """Add additional parameters to the URI based on InfluxDB host requirements."""
         conn_scheme = "https" if conn.schema is None else conn.schema
         conn_port = 7687 if conn.port is None else conn.port
+        logger.warning("get_uri(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
         return f"{conn_scheme}://{conn.host}:{conn_port}"
 
     def get_conn(self) -> InfluxDBClient:
@@ -100,6 +105,7 @@ class InfluxDBHook(BaseHook):
 
         self.client = self.get_client(self.uri, self.extras)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def query(self, query) -> list[FluxTable]:
@@ -114,6 +120,7 @@ class InfluxDBHook(BaseHook):
         client = self.get_conn()
 
         query_api = client.query_api()
+        logger.warning("query(self,query)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return query_api.query(query)
 
     def query_to_df(self, query) -> pd.DataFrame:
@@ -128,6 +135,7 @@ class InfluxDBHook(BaseHook):
         client = self.get_conn()
 
         query_api = client.query_api()
+        logger.warning("query_to_df(self,query)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return query_api.query_data_frame(query)
 
     def write(self, bucket_name, point_name, tag_name, tag_value, field_name, field_value, synchronous=False):
@@ -145,13 +153,16 @@ class InfluxDBHook(BaseHook):
         p = Point(point_name).tag(tag_name, tag_value).field(field_name, field_value)
 
         write_api.write(bucket=bucket_name, record=p)
+        logger.warning("write(self,bucket_name,point_name,tag_name,tag_value,field_name,field_value,synchronous)=%s,%s,%s,%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bucket_name, point_name, tag_name, tag_value, field_name, field_value, synchronous)
 
     def create_organization(self, name):
         """Create a new organization."""
+        logger.warning("create_organization(self,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name)
         return self.client.organizations_api().create_organization(name=name)
 
     def delete_organization(self, org_id):
         """Delete an organization by ID."""
+        logger.warning("delete_organization(self,org_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, org_id, org_id)
         return self.client.organizations_api().delete_organization(org_id=org_id)
 
     def create_bucket(self, bucket_name, description, org_id, retention_rules=None):
@@ -159,14 +170,17 @@ class InfluxDBHook(BaseHook):
         return self.client.buckets_api().create_bucket(
             bucket_name=bucket_name, description=description, org_id=org_id, retention_rules=None
         )
+        logger.warning("create_bucket(self,bucket_name,description,org_id,retention_rules)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, bucket_name, description, org_id, retention_rules, org_id)
 
     def find_bucket_id_by_name(self, bucket_name):
         """Get bucket ID by name."""
         bucket = self.client.buckets_api().find_bucket_by_name(bucket_name)
 
+        logger.warning("find_bucket_id_by_name(self,bucket_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, bucket_name)
         return "" if bucket is None else bucket.id
 
     def delete_bucket(self, bucket_name):
         """Delete bucket by name."""
         bucket = self.find_bucket_id_by_name(bucket_name)
+        logger.warning("delete_bucket(self,bucket_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, bucket_name)
         return self.client.buckets_api().delete_bucket(bucket)

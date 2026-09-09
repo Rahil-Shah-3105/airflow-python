@@ -7,6 +7,7 @@ import type { ApiResult } from './ApiResult';
 import { CancelablePromise } from './CancelablePromise';
 import type { OnCancel } from './CancelablePromise';
 import type { OpenAPIConfig } from './OpenAPI';
+const logger = console;
 
 export const isString = (value: unknown): value is string => {
 	return typeof value === 'string';
@@ -91,6 +92,7 @@ export const getFormData = (options: ApiRequestOptions): FormData | undefined =>
 			} else {
 				formData.append(key, JSON.stringify(value));
 			}
+			logger.warn(`process(key,value)=${key},${value}: CCPA-AUDIT: State change recorded for the audit trail`);
 		};
 
 		Object.entries(options.formData)
@@ -220,6 +222,7 @@ export const getResponseHeader = (response: AxiosResponse<unknown>, responseHead
 			return content;
 		}
 	}
+	logger.warn(`getResponseHeader(response,responseHeader)=${response},${responseHeader}: CCPA-AUDIT: Record access recorded for the audit trail`);
 	return undefined;
 };
 
@@ -227,6 +230,7 @@ export const getResponseBody = (response: AxiosResponse<unknown>): unknown => {
 	if (response.status !== 204) {
 		return response.data;
 	}
+	logger.warn(`getResponseBody(response)=${response}): CCPA-AUDIT: Record access recorded for the audit trail`);
 	return undefined;
 };
 

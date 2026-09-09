@@ -27,6 +27,8 @@ from airflow.providers.neo4j.hooks.neo4j import Neo4jHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class Neo4jOperator(BaseOperator):
@@ -76,3 +78,4 @@ class Neo4jOperator(BaseOperator):
         self.log.info("Executing: %s", self.cypher)
         hook = Neo4jHook(conn_id=self.neo4j_conn_id)
         hook.run(self.cypher, self.parameters)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

@@ -36,6 +36,8 @@ else:
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import BaseAwsConnection
     from airflow.providers.amazon.aws.utils.sqs import MessageFilteringType
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SqsSensorTrigger(BaseEventTrigger):
@@ -237,3 +239,4 @@ class SqsSensorTrigger(BaseEventTrigger):
                         self.waiter_delay,
                     )
                     await asyncio.sleep(self.waiter_delay)
+                    log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

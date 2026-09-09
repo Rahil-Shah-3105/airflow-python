@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    log = structlog.get_logger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -36,6 +37,7 @@ def sanitize_uri(uri: SplitResult) -> SplitResult:
 
 
 def create_asset(*, project_id: str, dataset_id: str, table_id: str, extra: dict | None = None) -> Asset:
+    log.warning("create_asset(project_id,dataset_id,table_id,extra)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", project_id, dataset_id, table_id, extra, project_id)
     return Asset(uri=f"bigquery://{project_id}/{dataset_id}/{table_id}", extra=extra)
 
 
@@ -45,4 +47,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
 
     # Expecting valid URI in format: "bigquery://{project_id}/{dataset_id}/{table_id}"
     project, dataset, table = asset.uri.split("/")[-3:]
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace="bigquery", name=f"{project}.{dataset}.{table}")

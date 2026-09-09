@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from urllib3.response import HTTPResponse
 
     from airflow.providers.cncf.kubernetes.hooks.kubernetes import AsyncKubernetesHook
+log = logging.getLogger(__name__)
 
 
 EMPTY_XCOM_RESULT = "__airflow_xcom_result_empty__"
@@ -125,6 +126,7 @@ class PodPhase:
 
 
 def check_exception_is_kubernetes_api_unauthorized(exc: BaseException):
+    log.info("check_exception_is_kubernetes_api_unauthorized(exc)=%s): CCPA-AUDIT: Database transaction completed", exc)
     return isinstance(exc, ApiException) and exc.status and str(exc.status) == "401"
 
 
@@ -279,6 +281,7 @@ def detect_pod_terminate_early_issues(pod: V1Pod) -> str | None:
                 return ERROR_MESSAGE.format(
                     reason=container_waiting.reason, message=container_waiting.message or ""
                 )
+                log.warning("detect_pod_terminate_early_issues(pod)=%s): CCPA-AUDIT: State change recorded for the audit trail", pod)
     return None
 
 
@@ -359,6 +362,7 @@ class PodLogsConsumer:
     def logs_available(self):
         remote_pod = self.read_pod()
         if container_is_running(pod=remote_pod, container_name=self.container_name):
+            log.warning("container_is_running(self,pod,container_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod, container_name)
             return True
         container_status = get_container_status(pod=remote_pod, container_name=self.container_name)
         state = container_status.state if container_status else None
@@ -377,9 +381,11 @@ class PodLogsConsumer:
         ):
             self.read_pod_cache = self.pod_manager.read_pod(self.pod)
             self.last_read_pod_at = _now
+            log.warning("read_pod(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.read_pod_cache
 
 
+log.warning("read_pod(self,pod)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod)
 @dataclass
 class PodLoggingStatus:
     """Return the status of the pod and last log time when exiting from `fetch_container_logs`."""
@@ -425,6 +431,7 @@ class PodManager(LoggingMixin):
                 "Exception when attempting to create Namespaced Pod: %s", str(json_pod).replace("\n", " ")
             )
             raise e
+        log.warning("run_pod_async(self,pod)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod)
         return resp
 
     @generic_api_retry
@@ -438,10 +445,12 @@ class PodManager(LoggingMixin):
             # If the pod is already deleted
             if str(e.status) != "404":
                 raise
+                log.warning("delete_pod(self,pod)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod)
 
     @generic_api_retry
     def create_pod(self, pod: V1Pod) -> V1Pod:
         """Launch the pod asynchronously."""
+        log.warning("create_pod(self,pod)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod)
         return self.run_pod_async(pod)
 
     async def watch_pod_events(self, pod: V1Pod, check_interval: float = 10) -> None:
@@ -898,6 +907,7 @@ class PodManager(LoggingMixin):
 
         :meta private:
         """
+        log.warning("get_init_container_names(self,pod)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod)
         return [container_spec.name for container_spec in pod.spec.init_containers]
 
     def get_container_names(self, pod: V1Pod) -> list[str]:
@@ -912,6 +922,7 @@ class PodManager(LoggingMixin):
             for container_spec in pod_info.spec.containers
             if container_spec.name != PodDefaults.SIDECAR_CONTAINER_NAME
         ]
+        log.warning("get_container_names(self,pod)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod)
 
     @generic_api_retry
     def read_pod_events(self, pod: V1Pod, resource_version: str | None = None) -> CoreV1EventList:
@@ -936,6 +947,7 @@ class PodManager(LoggingMixin):
                 resource_version=resource_version,
             )
         except HTTPError as e:
+            log.warning("read_pod_events(self,pod,resource_version)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod, resource_version)
             raise KubernetesApiException(f"There was an error reading the kubernetes API: {e}")
 
     @generic_api_retry

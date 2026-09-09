@@ -55,6 +55,7 @@ from airflow.sdk.execution_time.schema.migrator import (
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _iter_model_types(t: object) -> Iterable[type[BaseModel]]:
@@ -105,6 +106,7 @@ def registered_models_by_name() -> dict[str, type[BaseModel]]:
                     f"Duplicate supervisor schema body name {model.__name__!r}: "
                     f"both {existing!r} and {model!r} register the same wire type"
                 )
+                log.warning("registered_models_by_name()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return by_name
 
 

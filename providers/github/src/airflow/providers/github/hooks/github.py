@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 from github import Auth, Github as GithubClient
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubHook(BaseHook):
@@ -89,6 +91,7 @@ class GithubHook(BaseHook):
         else:
             self.client = GithubClient(auth=auth, base_url=host)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     @classmethod
@@ -99,6 +102,7 @@ class GithubHook(BaseHook):
             "relabeling": {"host": "GitHub Enterprise URL (Optional)", "password": "GitHub Access Token"},
             "placeholders": {"host": "https://{hostname}/api/v3 (for GitHub Enterprise)"},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self) -> tuple[bool, str]:
         """Test GitHub connection."""

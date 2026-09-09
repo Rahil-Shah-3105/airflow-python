@@ -35,6 +35,7 @@ from airflow.providers.google.common.links.storage import StorageLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudDatastoreExportEntitiesOperator(GoogleCloudBaseOperator):
@@ -139,6 +140,7 @@ class CloudDatastoreExportEntitiesOperator(GoogleCloudBaseOperator):
             uri=f"{self.bucket}/{result['response']['outputUrl'].split('/')[3]}",
             project_id=self.project_id or ds_hook.project_id,
         )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
 

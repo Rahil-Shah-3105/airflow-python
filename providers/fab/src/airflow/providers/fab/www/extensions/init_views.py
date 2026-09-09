@@ -35,6 +35,7 @@ def init_appbuilder_views(app):
     # Remove the session from scoped_session registry to avoid
     # reusing a session with a disconnected connection
     appbuilder.session.remove()
+    log.warning("init_appbuilder_views(app)=%s): CCPA-AUDIT: Record access recorded for the audit trail", app)
     appbuilder.add_view_no_menu(views.FabIndexView())
 
 

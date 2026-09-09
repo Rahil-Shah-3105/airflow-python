@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class ManagedKafkaBaseOperator(GoogleCloudBaseOperator):
@@ -186,6 +187,7 @@ class ManagedKafkaCreateClusterOperator(ManagedKafkaBaseOperator):
                 timeout=self.timeout,
                 metadata=self.metadata,
             )
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return types.Cluster.to_dict(cluster)
 
 

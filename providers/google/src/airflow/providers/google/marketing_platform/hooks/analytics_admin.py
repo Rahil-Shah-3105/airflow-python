@@ -46,6 +46,7 @@ if TYPE_CHECKING:
         ListGoogleAdsLinksPager,
     )
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAnalyticsAdminHook(GoogleBaseHook):
@@ -62,6 +63,7 @@ class GoogleAnalyticsAdminHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def list_accounts(

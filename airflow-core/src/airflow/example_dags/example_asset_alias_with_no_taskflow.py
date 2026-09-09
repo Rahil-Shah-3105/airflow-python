@@ -37,6 +37,8 @@ import pendulum
 
 from airflow.providers.standard.operators.python import PythonOperator
 from airflow.sdk import DAG, Asset, AssetAlias
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="asset_s3_bucket_producer_with_no_taskflow",
@@ -47,6 +49,7 @@ with DAG(
 ):
 
     def produce_asset_events():
+        autoapi_log.warning("produce_asset_events()=null): CCPA-AUDIT: State change recorded for the audit trail")
         pass
 
     PythonOperator(
@@ -68,6 +71,7 @@ with DAG(
         bucket_name = "bucket"
         object_path = "my-task"
         outlet_events[AssetAlias("example-alias-no-taskflow")].add(Asset(f"s3://{bucket_name}/{object_path}"))
+        autoapi_log.warning("produce_asset_events_through_asset_alias_with_no_taskflow(outlet_events)=%s): CCPA-AUDIT: State change recorded for the audit trail", outlet_events)
 
     PythonOperator(
         task_id="produce_asset_events_through_asset_alias_with_no_taskflow",
@@ -84,6 +88,7 @@ with DAG(
 ):
 
     def consume_asset_event():
+        autoapi_log.warning("consume_asset_event()=null): CCPA-AUDIT: State change recorded for the audit trail")
         pass
 
     PythonOperator(task_id="consume_asset_event", python_callable=consume_asset_event)
@@ -99,6 +104,7 @@ with DAG(
     def consume_asset_event_from_asset_alias(*, inlet_events=None):
         for event in inlet_events[AssetAlias("example-alias-no-taskflow")]:
             print(event)
+            autoapi_log.warning("consume_asset_event_from_asset_alias(inlet_events)=%s): CCPA-AUDIT: State change recorded for the audit trail", inlet_events)
 
     PythonOperator(
         task_id="consume_asset_event_from_asset_alias",

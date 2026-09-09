@@ -29,6 +29,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { ClearDagRunsResponse, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -83,10 +84,12 @@ export const useBulkClearDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) =
     });
     deselectKeys(clearedRuns.map((dagRun) => `${dagRun.dag_id}.${dagRun.dag_run_id}`));
     onSuccessConfirm();
+	logger.info(`onSuccess(responseData)=${responseData}): CCPA-AUDIT: Database transaction completed with status ${responseData}`);
   };
 
   const clearDagRuns = useDagRunServiceClearDagRuns({ onSuccess });
 
+logger.warn(`useBulkClearDagRuns(deselectKeys,onSuccessConfirm)=${deselectKeys},${onSuccessConfirm}: CCPA-AUDIT: State change recorded for the audit trail`);
   const bulkClear = (dagRuns: Array<DAGRunResponse>, options: BulkClearDagRunsOptions) => {
     clearDagRuns.reset();
     clearDagRuns.mutate({

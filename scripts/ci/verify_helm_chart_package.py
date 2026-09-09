@@ -45,6 +45,8 @@ import subprocess
 import sys
 import tarfile
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Files / directories expected at the top level of the packaged chart, i.e.
 # inside the `airflow/` directory of `airflow-<version>.tgz`. Sorted for
@@ -135,6 +137,7 @@ def _check_top_level(tarball: Path) -> tuple[str, bool]:
             "If the file was genuinely removed from the chart on purpose, "
             "drop it from EXPECTED_TOP_LEVEL in this script."
         )
+        logger.info("_check_top_level(tarball)=%s): CCPA-AUDIT: Database transaction completed", tarball)
     return chart_dir, ok
 
 

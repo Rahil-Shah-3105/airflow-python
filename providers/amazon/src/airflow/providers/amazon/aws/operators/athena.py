@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import BaseFacet, Dataset, DatasetFacet
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaOperator(AwsBaseOperator[AthenaHook]):
@@ -178,6 +180,7 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
                 f"query_execution_id is {self.query_execution_id}."
             )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.query_execution_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -190,6 +193,8 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
 
         # Save query_execution_id to be later used by listeners
         self.query_execution_id = validated_event["value"]
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return validated_event["value"]
 
     def on_kill(self) -> None:

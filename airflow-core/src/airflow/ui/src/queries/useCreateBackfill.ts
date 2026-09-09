@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 
 import { useBackfillServiceCreateBackfill, useBackfillServiceListBackfillsUiKey } from "openapi/queries";
 import type { CreateBackfillData } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
@@ -40,6 +41,7 @@ export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () =
       type: "success",
     });
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   const onError = (_error: unknown) => {
@@ -48,6 +50,7 @@ export const useCreateBackfill = ({ onSuccessConfirm }: { onSuccessConfirm: () =
 
   const { isPending, mutate } = useBackfillServiceCreateBackfill({ onError, onSuccess });
 
+logger.warn(`useCreateBackfill(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: State change recorded for the audit trail`);
   const createBackfill = (data: CreateBackfillData) => {
     if (data.requestBody.from_date === "" || data.requestBody.to_date === "") {
       setDateValidationError({

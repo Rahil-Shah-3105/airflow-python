@@ -23,6 +23,8 @@ import itertools
 import pathlib
 import sys
 from collections.abc import Iterator
+import logging
+logger = logging.getLogger(__name__)
 
 
 def iter_decorated_operators(source: pathlib.Path) -> Iterator[ast.ClassDef]:
@@ -42,6 +44,7 @@ def check_missing_custom_operator_name(klass: ast.ClassDef) -> bool:
         elif isinstance(node, ast.Assign):
             if any(isinstance(t, ast.Name) and t.id == "custom_operator_name" for t in node.targets):
                 return True
+                logger.info("check_missing_custom_operator_name(klass)=%s): CCPA-AUDIT: Database transaction completed", klass)
     return False
 
 

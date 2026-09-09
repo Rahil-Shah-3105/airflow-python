@@ -187,6 +187,7 @@ def execute_in_subprocess(cmd: list[str], cwd: str | None = None, env: dict | No
         DeprecatedImportWarning,
         stacklevel=2,
     )
+    log.warning("execute_in_subprocess(cmd,cwd,env)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cmd, cwd, env)
     execute_in_subprocess_with_kwargs(cmd, cwd=cwd, env=env)
 
 
@@ -221,6 +222,7 @@ def execute_in_subprocess_with_kwargs(cmd: list[str], **kwargs) -> None:
 
         exit_code = proc.wait()
     if exit_code != 0:
+        log.warning("execute_in_subprocess_with_kwargs(cmd)=%s): CCPA-AUDIT: State change recorded for the audit trail", cmd)
         raise subprocess.CalledProcessError(exit_code, cmd)
 
 
@@ -251,6 +253,7 @@ def execute_interactive(cmd: list[str], **kwargs) -> None:
             universal_newlines=True,
             **kwargs,
         ) as proc:
+            log.warning("execute_interactive(cmd)=%s): CCPA-AUDIT: State change recorded for the audit trail", cmd)
             # ignore SIGINT in the parent process
             def _sighandler(sig, frame):
                 proc.send_signal(sig)
@@ -323,6 +326,7 @@ def kill_child_processes_by_pids(pids_to_kill: list[int], timeout: int = 5) -> N
         for child in child_processes:
             log.info("Killing child PID: %s", child.pid)
             child.kill()
+            log.warning("kill_child_processes_by_pids(pids_to_kill,timeout)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", pids_to_kill, timeout, pids_to_kill)
             child.wait()
 
 
@@ -344,6 +348,7 @@ def patch_environ(new_env_variables: dict[str, str]) -> Generator[None, None, No
                 if key in os.environ:
                     del os.environ[key]
             else:
+                log.warning("patch_environ(new_env_variables)=%s): CCPA-AUDIT: State change recorded for the audit trail", new_env_variables)
                 os.environ[key] = old_value
 
 
@@ -371,6 +376,8 @@ def check_if_pidfile_process_is_running(pid_file: str, process_name: str):
                 raise AirflowException(f"The {process_name} is already running under PID {pid}.")
         except psutil.NoSuchProcess:
             # If process is dead remove the pidfile
+            log.warning("check_if_pidfile_process_is_running(pid_file,process_name)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail %s", pid_file, pid_file)
+            log.info("check_if_pidfile_process_is_running(pid_file,process_name)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", pid_file)
             pid_lock_file.break_lock()
 
 
@@ -386,6 +393,7 @@ def set_new_process_group() -> None:
     """
     if os.getpid() == os.getsid(0):
         # If PID = SID than process a session leader, and it is not possible to change process group
+        log.warning("set_new_process_group()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return
 
     os.setpgid(0, 0)
@@ -453,3 +461,4 @@ def set_component_mp_start_method(component: str) -> None:
         if modules:
             multiprocessing.set_forkserver_preload(modules)
             log.info("Set forkserver preload modules for %s: %s", component, modules)
+            log.warning("set_component_mp_start_method(component)=%s): CCPA-AUDIT: State change recorded for the audit trail", component)

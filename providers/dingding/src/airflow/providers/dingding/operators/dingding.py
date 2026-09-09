@@ -25,6 +25,8 @@ from airflow.providers.dingding.hooks.dingding import DingdingHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DingdingOperator(BaseOperator):
@@ -71,3 +73,4 @@ class DingdingOperator(BaseOperator):
             self.dingding_conn_id, self.message_type, self.message, self.at_mobiles, self.at_all
         )
         hook.send()
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

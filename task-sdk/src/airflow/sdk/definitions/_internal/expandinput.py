@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.xcom_arg import XComArg
     from airflow.sdk.types import Operator
+    log = structlog.get_logger(logger_name=__name__)
 
 ExpandInput = Union["DictOfListsExpandInput", "ListOfDictsExpandInput"]
 
@@ -97,6 +98,7 @@ class MappedArgument(ResolveMixin):
             for value in input.value.values():
                 if isinstance(value, MappedArgument):
                     raise ValueError("Nested Mapped TaskGroups are not yet supported")
+                    log.info("_validate_input(self,_,input)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, _, input)
 
     def iter_references(self) -> Iterable[tuple[Operator, str]]:
         yield from self._input.iter_references()

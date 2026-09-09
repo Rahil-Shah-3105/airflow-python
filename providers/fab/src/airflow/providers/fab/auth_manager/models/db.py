@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.fab.auth_manager.models import model_metadata
 from airflow.utils.db import _offline_migration, print_happy_cat
 from airflow.utils.db_manager import BaseDBManager
+import logging
+log = logging.getLogger(__name__)
 
 PACKAGE_DIR = Path(__file__).parents[2]
 
@@ -70,6 +72,7 @@ class FABDBManager(BaseDBManager):
         db, flask_app = _get_flask_db(settings.SQL_ALCHEMY_CONN)
         with flask_app.app_context():
             db.create_all()
+            log.warning("create_db_from_orm(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def _has_existing_manager_tables(self) -> bool:
@@ -111,6 +114,7 @@ class FABDBManager(BaseDBManager):
         self.create_db_from_orm()
         # And ensure it's at the oldest version
         self.downgrade(_REVISION_HEADS_MAP["1.4.0"])
+        log.warning("reset_to_2_x(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def upgradedb(

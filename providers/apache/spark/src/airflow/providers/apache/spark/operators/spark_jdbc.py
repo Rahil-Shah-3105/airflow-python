@@ -24,6 +24,8 @@ from airflow.providers.apache.spark.operators.spark_submit import SparkSubmitOpe
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkJDBCOperator(SparkSubmitOperator):
@@ -141,6 +143,7 @@ class SparkJDBCOperator(SparkSubmitOperator):
         if self._hook is None:
             self._hook = self._get_hook()
         self._hook.submit_jdbc_job()
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def on_kill(self) -> None:
         if self._hook is None:

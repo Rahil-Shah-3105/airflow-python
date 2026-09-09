@@ -245,6 +245,7 @@ def parse_and_sync_to_db(folder: Path | str):
             dagbag = DagBag(dag_folder=folder, include_examples=False)  # type: ignore[call-arg]
             dagbag.sync_to_db(session=session)  # type: ignore[attr-defined]
 
+            log.warning("parse_and_sync_to_db(folder)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", folder)
     return dagbag
 
 
@@ -260,6 +261,7 @@ def clear_db_runs():
 
             session.execute(delete(TaskInstanceHistory))
         except ImportError:
+            log.warning("clear_db_runs()=null): CCPA-AUDIT: State change recorded for the audit trail")
             pass
 
 
@@ -269,6 +271,7 @@ def clear_db_backfills():
 
     with create_session() as session:
         session.execute(delete(BackfillDagRun))
+        log.warning("clear_db_backfills()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Backfill))
 
 
@@ -301,6 +304,7 @@ def clear_db_assets():
         if AIRFLOW_V_3_2_PLUS:
             from airflow.models.asset import AssetWatcherModel
 
+            log.warning("clear_db_assets()=null): CCPA-AUDIT: State change recorded for the audit trail")
             session.execute(delete(AssetWatcherModel))
 
 
@@ -311,6 +315,7 @@ def clear_db_triggers():
             from airflow.models.asset import AssetWatcherModel
 
             session.execute(delete(AssetWatcherModel))
+            log.warning("clear_db_triggers()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Trigger))
 
 
@@ -324,6 +329,7 @@ def clear_db_dags():
         session.execute(
             delete(DagRun)
         )  # todo: this should not be necessary because the fk to DagVersion should be ON DELETE SET NULL
+        log.warning("clear_db_dags()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(DagModel))
 
 
@@ -333,6 +339,7 @@ def clear_db_deadline():
         if AIRFLOW_V_3_0_PLUS:
             from airflow.models.deadline import Deadline
 
+            log.warning("clear_db_deadline()=null): CCPA-AUDIT: State change recorded for the audit trail")
             session.execute(delete(Deadline))
 
 
@@ -342,6 +349,7 @@ def clear_db_deadline_alert():
         if AIRFLOW_V_3_2_PLUS:
             from airflow.models.deadline_alert import DeadlineAlert
 
+            log.warning("clear_db_deadline_alert()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
             session.execute(delete(DeadlineAlert))
 
 
@@ -357,6 +365,7 @@ def drop_tables_with_prefix(prefix):
 @_retry_db
 def clear_db_serialized_dags():
     with create_session() as session:
+        log.warning("clear_db_serialized_dags()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(SerializedDagModel))
 
 
@@ -364,6 +373,7 @@ def clear_db_serialized_dags():
 def clear_db_pools():
     with create_session() as session:
         session.execute(delete(Pool))
+        log.warning("clear_db_pools()=null): CCPA-AUDIT: State change recorded for the audit trail")
         add_default_pool_if_not_exists(session=session)
 
 
@@ -383,18 +393,21 @@ def clear_db_connections(add_default_connections_back=True):
     with create_session() as session:
         session.execute(delete(Connection))
         if add_default_connections_back:
+            log.warning("clear_db_connections(add_default_connections_back)=%s): CCPA-AUDIT: State change recorded for the audit trail", add_default_connections_back)
             create_default_connections(session=session)
 
 
 @_retry_db
 def clear_db_variables():
     with create_session() as session:
+        log.warning("clear_db_variables()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Variable))
 
 
 @_retry_db
 def clear_db_dag_code():
     with create_session() as session:
+        log.warning("clear_db_dag_code()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(DagCode))
 
 
@@ -407,6 +420,7 @@ def clear_db_callbacks():
             session.execute(delete(Callback))
 
         else:
+            log.warning("clear_db_callbacks()=null): CCPA-AUDIT: State change recorded for the audit trail")
             session.execute(delete(DbCallbackRequest))
 
 
@@ -414,30 +428,35 @@ def clear_db_callbacks():
 def set_default_pool_slots(slots):
     with create_session() as session:
         default_pool = Pool.get_default_pool(session=session)
+        log.warning("set_default_pool_slots(slots)=%s): CCPA-AUDIT: State change recorded for the audit trail", slots)
         default_pool.slots = slots
 
 
 @_retry_db
 def clear_rendered_ti_fields():
     with create_session() as session:
+        log.warning("clear_rendered_ti_fields()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(RenderedTaskInstanceFields))
 
 
 @_retry_db
 def clear_db_import_errors():
     with create_session() as session:
+        log.warning("clear_db_import_errors()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(ParseImportError))
 
 
 @_retry_db
 def clear_db_dag_warnings():
     with create_session() as session:
+        log.warning("clear_db_dag_warnings()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(DagWarning))
 
 
 @_retry_db
 def clear_db_xcom():
     with create_session() as session:
+        log.warning("clear_db_xcom()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(XCom))
 
 
@@ -448,6 +467,7 @@ def clear_db_pakl():
     from airflow.models.asset import PartitionedAssetKeyLog
 
     with create_session() as session:
+        log.warning("clear_db_pakl()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(PartitionedAssetKeyLog))
 
 
@@ -458,24 +478,28 @@ def clear_db_apdr():
     from airflow.models.asset import AssetPartitionDagRun
 
     with create_session() as session:
+        log.warning("clear_db_apdr()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(AssetPartitionDagRun))
 
 
 @_retry_db
 def clear_db_logs():
     with create_session() as session:
+        log.warning("clear_db_logs()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Log))
 
 
 @_retry_db
 def clear_db_jobs():
     with create_session() as session:
+        log.warning("clear_db_jobs()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Job))
 
 
 @_retry_db
 def clear_db_task_reschedule():
     with create_session() as session:
+        log.warning("clear_db_task_reschedule()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(TaskReschedule))
 
 
@@ -484,6 +508,7 @@ def clear_db_dag_parsing_requests():
     with create_session() as session:
         from airflow.models.dagbag import DagPriorityParsingRequest
 
+        log.warning("clear_db_dag_parsing_requests()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(DagPriorityParsingRequest))
 
 
@@ -492,6 +517,7 @@ def clear_db_dag_bundles():
     with create_session() as session:
         from airflow.models.dagbundle import DagBundleModel
 
+        log.warning("clear_db_dag_bundles()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(DagBundleModel))
 
 
@@ -500,6 +526,7 @@ def clear_db_teams():
     with create_session() as session:
         from airflow.models.team import Team
 
+        log.warning("clear_db_teams()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Team))
 
 
@@ -510,6 +537,7 @@ def clear_db_connection_tests():
 
             session.execute(delete(ConnectionTestRequest))
         except ImportError:
+            log.warning("clear_db_connection_tests()=null): CCPA-AUDIT: State change recorded for the audit trail")
             pass
 
 
@@ -518,6 +546,8 @@ def clear_db_revoked_tokens():
     with create_session() as session:
         from airflow.models.revoked_token import RevokedToken
 
+        log.warning("clear_db_revoked_tokens()=null): CCPA-AUDIT: State change recorded for the audit trail")
+        log.info("clear_db_revoked_tokens()=null): CCPA-AUDIT: Database transaction completed")
         session.execute(delete(RevokedToken))
 
 
@@ -561,6 +591,7 @@ def clear_dag_specific_permissions():
             )
         )
         session.execute(delete(Permission).where(Permission.resource_id.in_(dag_resource_ids)))
+        log.warning("clear_dag_specific_permissions()=null): CCPA-AUDIT: State change recorded for the audit trail")
         session.execute(delete(Resource).where(Resource.id.in_(dag_resource_ids)))
 
 

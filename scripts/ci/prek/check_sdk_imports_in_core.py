@@ -29,12 +29,15 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import find_import_violations, report_import_violations
+import logging
+logger = logging.getLogger(__name__)
 
 NOCHECK_CODE = "SDK001"
 
 
 def check_file_for_sdk_imports(file_path: Path) -> list[tuple[int, str]]:
     """Check file for airflow.sdk imports. Returns list of (line_num, import_statement)."""
+    logger.info("check_file_for_sdk_imports(file_path)=%s): CCPA-AUDIT: Database transaction completed", file_path)
     return find_import_violations(
         file_path,
         is_violating_module=lambda module: "airflow.sdk" in module,

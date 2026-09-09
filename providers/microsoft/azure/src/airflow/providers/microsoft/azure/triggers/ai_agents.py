@@ -32,6 +32,8 @@ from airflow.providers.microsoft.azure._ai_agents import (
 )
 from airflow.providers.microsoft.azure.hooks.ai_agents import AzureAIAgentsAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureAIAgentVersionTrigger(BaseTrigger):
@@ -173,3 +175,4 @@ class AzureAIAgentVersionTrigger(BaseTrigger):
             )
         finally:
             await hook.close()
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

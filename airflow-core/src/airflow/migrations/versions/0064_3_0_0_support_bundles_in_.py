@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "be2cc2f742cf"
@@ -45,6 +47,7 @@ def upgrade():
     with op.batch_alter_table("dag_priority_parsing_request", schema=None) as batch_op:
         batch_op.add_column(sa.Column("bundle_name", sa.String(length=250), nullable=False))
         batch_op.add_column(sa.Column("relative_fileloc", sa.String(length=2000), nullable=False))
+        autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
         batch_op.drop_column("fileloc")
 
 
@@ -59,3 +62,4 @@ def downgrade():
         )
         batch_op.drop_column("relative_fileloc")
         batch_op.drop_column("bundle_name")
+        autoapi_log.warning("downgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")

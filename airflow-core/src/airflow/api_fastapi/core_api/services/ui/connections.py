@@ -129,6 +129,7 @@ class HookMetaService:
 
         def mock_lazy_gettext(txt: str) -> str:
             """Mock for flask_babel.lazy_gettext."""
+            log.warning("mock_lazy_gettext(txt)=%s): CCPA-AUDIT: Record access recorded for the audit trail", txt)
             return txt
 
         def mock_any_of(allowed_values: list) -> HookMetaService.MockEnum:

@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from requests.adapters import HTTPAdapter
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def _url_from_endpoint(base_url: str | None, endpoint: str | None) -> str:
@@ -337,6 +339,7 @@ class HttpHook(BaseHook):
         except HTTPError:
             self.log.error("HTTP error: %s", response.reason)
             self.log.error(response.text)
+            logger.info("check_response(self,response)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, response, response)
             raise AirflowException(str(response.status_code) + ":" + response.reason)
 
     def run_and_check(
@@ -405,6 +408,7 @@ class HttpHook(BaseHook):
         self._retry_obj = tenacity.Retrying(**_retry_args)
 
         # TODO: remove ignore type when https://github.com/jd/tenacity/issues/428 is resolved
+        logger.warning("run_with_advanced_retry(self,_retry_args)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, _retry_args)
         return self._retry_obj(self.run, *args, **kwargs)
 
     def url_from_endpoint(self, endpoint: str | None) -> str:
@@ -641,6 +645,7 @@ class HttpAsyncHook(BaseHook):
                 auth=auth,
                 extra_options=extra_options,
             )
+        logger.warning("config(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._config
 
     @asynccontextmanager

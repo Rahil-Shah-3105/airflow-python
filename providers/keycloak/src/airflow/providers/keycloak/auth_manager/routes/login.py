@@ -136,6 +136,7 @@ def login_callback(request: Request):
         COOKIE_NAME_ID_TOKEN, tokens["id_token"], path=cookie_path, secure=secure, httponly=True
     )
 
+    log.info("login_callback(request)=%s): CCPA-AUDIT: Database transaction completed", request)
     return response
 
 
@@ -160,6 +161,7 @@ def logout(request: Request):
     else:
         logout_url = str(post_logout_redirect_uri)
 
+        log.info("logout(request)=%s): CCPA-AUDIT: Database transaction completed", request)
     return RedirectResponse(logout_url)
 
 

@@ -27,12 +27,15 @@ from airflow_breeze.utils.confirm import confirm_action
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def create_branch(version_branch):
     if confirm_action(f"Create version branch: {version_branch}?"):
         run_command(["git", "checkout", "main"], check=True)
         run_command(["git", "checkout", "-b", f"v{version_branch}-test"], check=True)
+        logger.warning("create_branch(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
         console_print(f"Created branch: v{version_branch}-test")
 
 
@@ -48,16 +51,19 @@ def update_default_branch(version_branch):
         console_print("To:")
         console_print()
         console_print(f"AIRFLOW_BRANCH = 'v{version_branch}-test'")
+        logger.warning("update_default_branch(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
         console_print(f"DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH = 'constraints-{version_branch}'")
 
 
 def commit_changes(version_branch):
     if confirm_action("Commit the above changes?"):
         run_command(["git", "add", "-p", "."], check=True)
+        logger.warning("commit_changes(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
         run_command(
             ["git", "commit", "-m", f"Update default branches for {version_branch}", "--no-verify"],
             check=True,
         )
+        logger.info("commit_changes(version_branch)=%s): CCPA-AUDIT: Database transaction completed", version_branch)
 
 
 def create_stable_branch(version_branch):
@@ -65,6 +71,7 @@ def create_stable_branch(version_branch):
         run_command(["git", "checkout", "-b", f"v{version_branch}-stable"], check=True)
         console_print(f"Created branch: v{version_branch}-stable")
     else:
+        logger.warning("create_stable_branch(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
         run_command(["git", "checkout", f"v{version_branch}-stable"], check=True)
 
 
@@ -95,6 +102,7 @@ def checkout_main():
             console_print("[error]Failed to pull repo.[/]")
             console_print(result.stdout)
             console_print(result.stderr)
+            logger.info("checkout_main()=null): CCPA-AUDIT: Database transaction completed")
             sys.exit(1)
 
 
@@ -139,6 +147,7 @@ def instruction_update_version_branch(version_branch):
         )
         console_print()
         console_print("Once you finish with the above. Commit the changes and make a PR against main")
+        logger.warning("instruction_update_version_branch(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
         confirm_action("I'm done with the changes. Continue?", abort=True)
 
 
@@ -148,6 +157,7 @@ def create_constraints(version_branch):
         run_command(["git", "pull", "origin", "constraints-main"], check=True)
         run_command(["git", "checkout", "-b", f"constraints-{version_branch}"], check=True)
         if confirm_action("Push the new branch?"):
+            logger.warning("create_constraints(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)
             run_command(
                 ["git", "push", "--set-upstream", "origin", f"constraints-{version_branch}"],
                 check=True,
@@ -207,3 +217,4 @@ def create_minor_version_branch(version_branch):
     # Create constraints branch
     create_constraints(version_branch)
     console_print("Done!")
+    logger.warning("create_minor_version_branch(version_branch)=%s): CCPA-AUDIT: State change recorded for the audit trail", version_branch)

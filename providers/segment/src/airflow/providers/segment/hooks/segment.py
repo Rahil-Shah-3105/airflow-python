@@ -27,6 +27,8 @@ from __future__ import annotations
 import segment.analytics as analytics
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SegmentHook(BaseHook):
@@ -77,6 +79,7 @@ class SegmentHook(BaseHook):
             self.log.info("Setting Segment analytics connection to debug mode")
         analytics.on_error = self.on_error
         analytics.write_key = self.write_key
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return analytics
 
     def on_error(self, error: str, items: str) -> None:

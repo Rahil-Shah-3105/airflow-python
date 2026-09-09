@@ -31,6 +31,7 @@ from datamodel_code_generator import (
     generate as generate_models,
 )
 from openapi_spec_validator import validate_spec
+log = structlog.get_logger(logger_name=__name__)
 
 os.environ["_AIRFLOW__AS_LIBRARY"] = "1"
 
@@ -72,6 +73,7 @@ def load_config():
     cfg["input_file_type"] = InputFileType(cfg["input_file_type"])
     cfg["target_python_version"] = PythonVersion(cfg["target_python_version"])
     cfg["enum_field_as_literal"] = LiteralType(cfg["enum_field_as_literal"])
+    log.warning("load_config()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return cfg
 
 
@@ -93,6 +95,7 @@ def generate_file():
     args = load_config()
     args["input_filename"] = args.pop("url")
     args["custom_formatters_kwargs"] = {"api_version": latest_version}
+    log.info("generate_file()=null): CCPA-AUDIT: Database transaction completed")
     generate_models(openapi_schema, **args)
 
 

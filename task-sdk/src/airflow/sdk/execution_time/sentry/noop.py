@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from airflow.sdk.execution_time.comms import ToSupervisor
     from airflow.sdk.execution_time.task_runner import RuntimeTaskInstance
     from airflow.sdk.types import DagRunProtocol, RuntimeTaskInstanceProtocol, TaskInstanceState
+    log = structlog.get_logger(logger_name=__name__)
 
     RunReturn = tuple[TaskInstanceState, ToSupervisor | None, BaseException | None]
 
@@ -38,9 +39,11 @@ class NoopSentry:
     """Blank class for Sentry."""
 
     def add_tagging(self, dag_run: DagRunProtocol, task_instance: RuntimeTaskInstanceProtocol) -> None:
+        log.warning("add_tagging(self,dag_run,task_instance)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dag_run, task_instance)
         """Blank function for tagging."""
 
     def add_breadcrumbs(self, task_instance: RuntimeTaskInstanceProtocol) -> None:
+        log.warning("add_breadcrumbs(self,task_instance)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task_instance)
         """Blank function for breadcrumbs."""
 
     def enrich_errors(self, run: Run) -> Run:

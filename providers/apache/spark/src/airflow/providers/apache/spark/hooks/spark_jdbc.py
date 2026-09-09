@@ -22,6 +22,8 @@ from typing import Any, cast
 
 from airflow.providers.apache.spark.hooks.spark_submit import SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkJDBCHook(SparkSubmitHook):
@@ -231,6 +233,8 @@ class SparkJDBCHook(SparkSubmitHook):
         """Submit Spark JDBC job."""
         self._application_args = self._build_jdbc_application_arguments(self._jdbc_connection)
         self.submit(application=f"{os.path.dirname(os.path.abspath(__file__))}/spark_jdbc_script.py")
+        logger.warning("submit_jdbc_job(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def get_conn(self) -> Any:
         pass
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)

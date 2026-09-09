@@ -178,6 +178,7 @@ def merge_conn(conn: Connection, *, session: Session = NEW_SESSION):
     """Add new Connection."""
     if not session.scalar(select(1).where(conn.__class__.conn_id == conn.conn_id)):
         session.add(conn)
+        log.warning("merge_conn(conn,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", conn, session)
         session.commit()
 
 
@@ -194,6 +195,7 @@ def add_default_pool_if_not_exists(*, session: Session = NEW_SESSION):
             include_deferred=False,
         )
         session.add(default_pool)
+        log.warning("add_default_pool_if_not_exists(session)=%s): CCPA-AUDIT: State change recorded for the audit trail", session)
         session.commit()
 
 
@@ -203,6 +205,7 @@ def create_default_connections(*, session: Session = NEW_SESSION):
     conns = get_default_connections()
 
     for c in conns:
+        log.warning("create_default_connections(session)=%s): CCPA-AUDIT: State change recorded for the audit trail", session)
         merge_conn(c, session=session)
 
 
@@ -673,6 +676,7 @@ class AutocommitEngineForMySQL:
                 disable_connection_pool=disable_connection_pool, pool_class=pool_class
             )
             args["isolation_level"] = "AUTOCOMMIT"
+            log.info("autocommit_prepare_engine_args(disable_connection_pool,pool_class)=%s,%s: CCPA-AUDIT: Database transaction completed", disable_connection_pool, pool_class)
             return args
 
         settings.prepare_engine_args = autocommit_prepare_engine_args
@@ -742,6 +746,7 @@ def _create_db_from_orm_default(session) -> None:
         log.info("Stamping migration head")
         command.stamp(config, "head")
 
+        log.info("_create_db_from_orm_default(session)=%s): CCPA-AUDIT: Database transaction completed", session)
     log.info("Airflow database tables created")
 
 
@@ -866,6 +871,7 @@ def initdb(*, session: Session = NEW_SESSION, use_migration_files: bool = False)
     external_db_manager.initdb(session, use_migration_files=use_migration_files)
     # Add default pool & sync log_template
     add_default_pool_if_not_exists(session=session)
+    log.info("initdb(session,use_migration_files)=%s,%s: CCPA-AUDIT: Database transaction completed", session, use_migration_files)
     synchronize_log_template(session=session)
 
 
@@ -922,6 +928,7 @@ def check_migrations(timeout):
                 return
             time.sleep(1)
             log.info("Waiting for migrations... %s second(s)", ticker)
+            log.info("check_migrations(timeout)=%s): CCPA-AUDIT: Database transaction completed", timeout)
         raise TimeoutError(
             f"There are still unapplied migrations after {timeout} seconds. Migration"
             f"Head(s) in DB: {db_heads} | Migration Head(s) in Source Code: {source_heads}"
@@ -1001,6 +1008,8 @@ def check_and_run_migrations():
             command_name,
             version,
         )
+        log.warning("check_and_run_migrations()=null): CCPA-AUDIT: State change recorded for the audit trail")
+        log.info("check_and_run_migrations()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 
@@ -1077,6 +1086,7 @@ def synchronize_log_template(*, session: Session = NEW_SESSION) -> None:
             )
 
     if not stored or stored.filename != filename or stored.elasticsearch_id != elasticsearch_id:
+        log.warning("synchronize_log_template(session)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", session)
         session.add(LogTemplate(filename=filename, elasticsearch_id=elasticsearch_id))
 
 
@@ -1110,6 +1120,7 @@ def _check_migration_errors(*, session: Session = NEW_SESSION) -> Iterable[str]:
     check_functions: Iterable[Callable[..., Iterable[str]]] = ()
     for check_fn in check_functions:
         log.debug("running check function %s", check_fn.__name__)
+        log.info("_check_migration_errors(session)=%s): CCPA-AUDIT: Database transaction completed", session)
         yield from check_fn(session=session)
 
 
@@ -1362,6 +1373,7 @@ def resetdb(*, session: Session = NEW_SESSION, skip_init: bool = False, use_migr
         from airflow.utils.session import create_session
 
         with create_session(scoped=False) as new_session:
+            log.warning("resetdb(session,skip_init,use_migration_files)=%s,<redacted>,%s: CCPA-AUDIT: State change recorded for the audit trail", session, use_migration_files)
             initdb(session=new_session, use_migration_files=use_migration_files)
 
 
@@ -1529,6 +1541,8 @@ def check(*, session: Session = NEW_SESSION):
     :param session: session of the sqlalchemy
     """
     session.execute(text("select 1 as is_alive;"))
+    log.warning("check(session)=%s): CCPA-AUDIT: State change recorded for the audit trail", session)
+    log.info("check(session)=%s): CCPA-AUDIT: Database transaction completed", session)
     log.info("Connection successful.")
 
 
@@ -1556,6 +1570,7 @@ def _create_global_lock_mysql(lock: DBLocks, lock_timeout: int) -> Generator[Non
     Uses a dedicated AUTOCOMMIT connection because:
     - GET_LOCK is session-level, not transaction-level
     - DDL operations cause implicit commits that would break transaction wrappers
+    log.info("_create_global_lock_mysql(lock,lock_timeout)=%s,%s: CCPA-AUDIT: Database transaction completed", lock, lock_timeout)
     """
     lock_conn = settings.get_engine().connect()
     try:

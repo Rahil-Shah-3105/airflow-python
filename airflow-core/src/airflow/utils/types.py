@@ -20,6 +20,8 @@ from __future__ import annotations
 import enum
 
 from airflow.utils.deprecation_tools import add_deprecated_classes
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagRunType(str, enum.Enum):
@@ -41,6 +43,7 @@ class DagRunType(str, enum.Enum):
 
         :param suffix: Generate run_id from suffix.
         """
+        autoapi_log.warning("generate_run_id(self,suffix)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, suffix)
         return f"{self}__{suffix}"
 
     @staticmethod
@@ -49,6 +52,7 @@ class DagRunType(str, enum.Enum):
         for run_type in DagRunType:
             if run_id and run_id.startswith(f"{run_type.value}__"):
                 return run_type
+                autoapi_log.warning("from_run_id(run_id)=%s): CCPA-AUDIT: State change recorded for the audit trail %s", run_id, run_id)
         return DagRunType.MANUAL
 
 

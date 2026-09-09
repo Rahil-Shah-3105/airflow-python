@@ -57,6 +57,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.ai.durable.step_counter import DurableStepCounter
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HITLReviewLink(BaseOperatorLink):
@@ -514,6 +516,7 @@ class AgentOperator(BaseOperator, HITLReviewMixin):
         # already-completed model and tool step.
         if self._durable_storage is not None:
             self._durable_storage.cleanup()
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return output
 
     def _resolve_message_history(self) -> list[ModelMessage] | None:
@@ -536,6 +539,7 @@ class AgentOperator(BaseOperator, HITLReviewMixin):
 
         if isinstance(raw, (str, bytes)):
             return ModelMessagesTypeAdapter.validate_json(raw)
+        log.info("_resolve_message_history(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return ModelMessagesTypeAdapter.validate_python(raw)
 
     def _emit_message_history(self, context: Context, result: Any) -> None:

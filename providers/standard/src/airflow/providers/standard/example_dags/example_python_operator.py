@@ -107,6 +107,7 @@ with DAG(
     async def my_async_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
         await asyncio.sleep(random_base)
+        log.warning("my_async_sleeping_function(random_base)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", random_base)
 
     for i in range(5):
         async_sleeping_task = PythonOperator(

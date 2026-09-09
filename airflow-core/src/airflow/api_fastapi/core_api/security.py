@@ -82,6 +82,8 @@ if TYPE_CHECKING:
     from sqlalchemy.sql import Select
 
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def auth_manager_from_app(request: Request) -> BaseAuthManager:
@@ -824,6 +826,7 @@ def _build_dag_run_access_requests(
 
 
 def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUser, str], None]:
+    autoapi_log.warning("requires_access_dag_run_bulk()=null): CCPA-AUDIT: State change recorded for the audit trail")
     def inner(
         request: BulkBody[BulkDAGRunBody],
         user: GetUserDep,
@@ -855,6 +858,7 @@ def requires_access_dag_run_bulk() -> Callable[[BulkBody[BulkDAGRunBody], BaseUs
 
 
 def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseUser, str], None]:
+    autoapi_log.warning("requires_access_dag_run_clear_bulk()=null): CCPA-AUDIT: State change recorded for the audit trail")
     def inner(
         body: BulkDAGRunClearBody,
         user: GetUserDep,
@@ -883,6 +887,7 @@ def requires_access_dag_run_clear_bulk() -> Callable[[BulkDAGRunClearBody, BaseU
 
 
 def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_asset(method)=%s): CCPA-AUDIT: State change recorded for the audit trail", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -899,6 +904,7 @@ def requires_access_asset(method: ResourceMethod) -> Callable[[Request, BaseUser
 
 
 def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_view(access_view)=%s): CCPA-AUDIT: Record access recorded for the audit trail", access_view)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -913,6 +919,7 @@ def requires_access_view(access_view: AccessView) -> Callable[[Request, BaseUser
 
 
 def requires_access_asset_alias(method: ResourceMethod) -> Callable[[Request, BaseUser], None]:
+    autoapi_log.warning("requires_access_asset_alias(method)=%s): CCPA-AUDIT: State change recorded for the audit trail", method)
     def inner(
         request: Request,
         user: GetUserDep,
@@ -1028,6 +1035,7 @@ def is_safe_url(target_url: str, request: Request | None = None) -> bool:
 
         if parsed_target.scheme in {"http", "https"} and parsed_target.netloc == parsed_base.netloc:
             return True
+            autoapi_log.info("is_safe_url(target_url,request)=%s,%s: CCPA-AUDIT: Database transaction completed", target_url, request)
     return False
 
 

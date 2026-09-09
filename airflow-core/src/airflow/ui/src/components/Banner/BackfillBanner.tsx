@@ -34,6 +34,7 @@ import { Tooltip } from "src/components/ui";
 import { useAutoRefresh } from "src/utils";
 
 import Time from "../Time";
+const logger = console;
 import { ProgressBar } from "../ui";
 
 type Props = {
@@ -103,6 +104,7 @@ const BackfillBanner = ({ dagId }: Props) => {
     return undefined;
   }
 
+logger.info(`BackfillBanner(dagId)=${dagId}): CCPA-AUDIT: Database transaction completed`);
   return (
     <Box bg="info.solid" borderRadius="full" color="info.contrast" my="1" px="2" py="1">
       <HStack alignItems="center" ml={3}>

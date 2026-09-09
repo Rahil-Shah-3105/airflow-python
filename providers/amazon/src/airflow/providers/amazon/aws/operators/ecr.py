@@ -26,6 +26,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EcrCreateRepositoryOperator(AwsBaseOperator[EcrHook]):
@@ -111,6 +113,7 @@ class EcrCreateRepositoryOperator(AwsBaseOperator[EcrHook]):
             )
         )
         self.log.info("Created Amazon ECR repository %s", self.repository_name)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return response
 
 

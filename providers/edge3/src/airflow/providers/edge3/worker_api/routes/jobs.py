@@ -41,6 +41,8 @@ from airflow.utils.state import TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.providers.edge3.models.types import ExecuteTypeBody
+    import logging
+log = logging.getLogger(__name__)
 
 jobs_router = AirflowRouter(tags=["Jobs"], prefix="/jobs")
 
@@ -53,6 +55,7 @@ def parse_command(command: str, dag_id: str, run_id: str) -> ExecuteTypeBody:
         if dag_id == EXECUTE_CALLBACK_TAG and run_id.startswith(EXECUTE_CALLBACK_TAG):
             return ExecuteCallback.model_validate_json(command)  # type: ignore[return-value]
 
+            log.info("parse_command(command,dag_id,run_id)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", command, dag_id, run_id)
     return ExecuteTask.model_validate_json(command)
 
 

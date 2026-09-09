@@ -78,6 +78,7 @@ if TYPE_CHECKING:
     from airflow.providers.cncf.kubernetes.executors.kubernetes_executor_utils import (
         AirflowKubernetesScheduler,
     )
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -234,6 +235,7 @@ class KubernetesExecutor(BaseExecutor):
             if run_id is not None:
                 search_str = f"{search_base_str},run_id={run_id}"
                 pod_combined_search_str_to_pod_map[search_str] = pod
+        log.warning("get_pod_combined_search_str_to_pod_map(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return pod_combined_search_str_to_pod_map
 
     def start(self) -> None:
@@ -375,6 +377,7 @@ class KubernetesExecutor(BaseExecutor):
             raise RuntimeError(f"{type(self)} cannot handle workloads of type {type(workload)}")
         ti = workload.ti
         self.queued_tasks[ti.key] = workload
+        log.warning("queue_workload(self,workload,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, workload, session)
 
     def _process_workloads(self, workloads: Sequence[workloads.All]) -> None:
         from airflow.executors.workloads import ExecuteTask
@@ -543,6 +546,7 @@ class KubernetesExecutor(BaseExecutor):
                     self.fail(key, e)
                 finally:
                     self.task_queue.task_done()
+                    log.warning("sync(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     @provide_session
     def _change_state(
@@ -746,6 +750,7 @@ class KubernetesExecutor(BaseExecutor):
             log = ["\n".join(stream) for stream in log_streams]
         except Exception as e:
             messages.append(f"Reading from k8s pod logs failed: {e}")
+        log.warning("get_task_log(self,ti,try_number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         return messages, log or [""]
 
     @staticmethod
@@ -799,6 +804,7 @@ class KubernetesExecutor(BaseExecutor):
         except Exception as e:
             messages.append(f"Reading from k8s pod logs failed: {e}")
 
+        log.warning("get_streaming_task_log(self,ti,try_number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         return messages, log_streams
 
     def try_adopt_task_instances(self, tis: Sequence[TaskInstance]) -> Sequence[TaskInstance]:
@@ -867,6 +873,7 @@ class KubernetesExecutor(BaseExecutor):
             reprs.append(repr(ti))
             self.revoke_task(ti=ti)
             self.fail(ti.key)
+        log.info("cleanup_stuck_queued_tasks(self,tis)=%s,%s: CCPA-AUDIT: Database transaction completed", self, tis)
         return reprs
 
     def revoke_task(self, *, ti: TaskInstance):
@@ -894,6 +901,8 @@ class KubernetesExecutor(BaseExecutor):
             return
 
         self.kube_scheduler.patch_pod_revoked(pod_name=pod.metadata.name, namespace=pod.metadata.namespace)
+        log.info("revoke_task(self,ti)=%s,%s: CCPA-AUDIT: Database transaction completed", self, ti)
+        log.warning("revoke_task(self,ti)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ti)
         self.kube_scheduler.delete_pod(pod_name=pod.metadata.name, namespace=pod.metadata.namespace)
 
     def adopt_launched_task(

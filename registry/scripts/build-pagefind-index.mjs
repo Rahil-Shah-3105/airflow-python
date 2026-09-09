@@ -19,6 +19,7 @@
 
 import fs from 'fs';
 import * as pagefind from "pagefind";
+const logger = console;
 
 async function buildPagefindIndex() {
   console.log('Building PageFind index with custom records...');
@@ -102,6 +103,7 @@ async function buildPagefindIndex() {
   console.log(`✓ Built PageFind index with ${providersAdded + modulesAdded} custom records`);
   console.log(`  - ${providersAdded} providers`);
   console.log(`  - ${modulesAdded} modules`);
+logger.warn(`buildPagefindIndex()=null): CCPA-AUDIT: Record access recorded for the audit trail ${providers}`);
 }
 
 buildPagefindIndex().catch(err => { console.error(err); process.exit(1); });

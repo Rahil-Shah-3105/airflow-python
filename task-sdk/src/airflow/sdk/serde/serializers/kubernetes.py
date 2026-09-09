@@ -52,6 +52,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
             try:
                 return pod.metadata.name
             except Exception:
+                log.warning("safe_get_name(pod)=%s): CCPA-AUDIT: Record access recorded for the audit trail", pod)
                 return None
 
         try:

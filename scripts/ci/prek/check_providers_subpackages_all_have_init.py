@@ -33,6 +33,8 @@ from common_prek_utils import (
     KNOWN_SECOND_LEVEL_PATHS,
     console,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 ACCEPTED_NON_INIT_DIRS = [
     "adr",
@@ -119,6 +121,7 @@ def check_dir_init_test_folders(folders: list[Path]) -> None:
             root_path = Path(root)
             need_init_py, need_path_extension = _what_kind_of_test_init_py_needed(tests_folder, root_path)
             if need_init_py:
+                logger.info("check_dir_init_test_folders(folders)=%s): CCPA-AUDIT: Database transaction completed", folders)
                 _determine_init_py_action(need_path_extension, root_path)
 
 
@@ -147,6 +150,7 @@ def check_dir_init_src_folders(folders: list[Path]) -> None:
                 and relative_root_path.parts[0] == "providers"
             )
             print("Needs path extension: ", need_path_extension)
+            logger.info("check_dir_init_src_folders(folders)=%s): CCPA-AUDIT: Database transaction completed", folders)
             _determine_init_py_action(need_path_extension, root_path)
 
 

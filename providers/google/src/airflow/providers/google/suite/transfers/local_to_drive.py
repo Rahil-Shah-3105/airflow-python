@@ -29,6 +29,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LocalFilesystemToGoogleDriveOperator(BaseOperator):
@@ -135,4 +136,5 @@ class LocalFilesystemToGoogleDriveOperator(BaseOperator):
 
         if not self.ignore_if_missing and len(remote_file_ids) < len(self.local_paths):
             raise AirflowFailException("Some files couldn't be uploaded")
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return remote_file_ids

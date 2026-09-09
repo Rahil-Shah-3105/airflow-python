@@ -251,6 +251,7 @@ class BackfillDagRun(Base):
     def validate_sort_ordinal(self, key: str, val: int) -> int:
         if val < 1:
             raise ValueError("sort_ordinal must be >= 1")
+            log.info("validate_sort_ordinal(self,key,val)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, key, val)
         return val
 
 
@@ -744,6 +745,7 @@ def _cleanup_partial_backfill(backfill: Backfill, session: Session) -> None:
         session.delete(backfill)
         session.commit()
     except Exception:
+        log.info("_cleanup_partial_backfill(backfill,session)=%s,%s: CCPA-AUDIT: Database transaction completed", backfill, session)
         session.rollback()
 
 

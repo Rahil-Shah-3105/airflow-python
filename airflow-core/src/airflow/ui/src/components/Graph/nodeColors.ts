@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -81,5 +82,6 @@ export const readableTextForFill = (color: string | undefined): string | undefin
     return undefined;
   }
 
+logger.warn(`readableTextForFill(color)=${color}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return brightness >= BRIGHTNESS_THRESHOLD ? DARK_TEXT : LIGHT_TEXT;
 };

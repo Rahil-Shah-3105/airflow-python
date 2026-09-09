@@ -32,6 +32,8 @@ from airflow.providers.google.common.hooks.discovery_api import GoogleDiscoveryA
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import RuntimeTaskInstanceProtocol
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # MAX XCOM Size is 48KB
 # https://github.com/apache/airflow/pull/1618#discussion_r68249677
@@ -154,6 +156,7 @@ class GoogleApiToS3Operator(BaseOperator):
 
         if self.google_api_response_via_xcom:
             self._expose_google_api_response_via_xcom(context["task_instance"], data)
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _retrieve_data_from_google_api(self) -> dict:
         google_discovery_api_hook = GoogleDiscoveryApiHook(

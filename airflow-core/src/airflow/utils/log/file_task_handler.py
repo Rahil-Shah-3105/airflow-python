@@ -505,6 +505,7 @@ class FileTaskHandler(logging.Handler):
         full_path += f".{LogType.TRIGGER.value}"
         if job_id:
             full_path += f".{job_id}.log"
+        logger.warning("add_triggerer_suffix(full_path,job_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", full_path, job_id, job_id)
         return full_path
 
     def emit(self, record):

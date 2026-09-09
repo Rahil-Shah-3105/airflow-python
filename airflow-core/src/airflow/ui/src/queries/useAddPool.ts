@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { usePoolServiceGetPoolsKey, usePoolServicePostPool } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { PoolBody } from "src/pages/Pools/PoolForm";
+const logger = console;
 
 export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -44,6 +45,7 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
     });
 
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   const onError = (_error: unknown) => {
@@ -55,6 +57,7 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
     onSuccess,
   });
 
+logger.warn(`useAddPool(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: State change recorded for the audit trail`);
   const addPool = (poolRequestBody: PoolBody) => {
     const parsedDescription = poolRequestBody.description === "" ? undefined : poolRequestBody.description;
     const teamName = poolRequestBody.team_name === "" ? undefined : poolRequestBody.team_name;

@@ -155,6 +155,7 @@ class ExecutorLoader:
             # Cache the executor names, so the logic of this method only runs once
             _executor_names.append(executor_name)
 
+        log.info("_get_executor_names(cls,validate_teams)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, validate_teams)
         return executor_names
 
     @classmethod
@@ -180,6 +181,7 @@ class ExecutorLoader:
                 f"One or more teams specified in executor configuration do not exist in database: {missing_teams_str}. "
                 "Please create these teams first or remove them from executor configuration."
             )
+            log.info("_validate_teams_exist_in_database(cls,team_names)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, team_names)
 
     @classmethod
     def _get_team_executor_configs(cls, validate_teams: bool = True) -> list[tuple[str | None, list[str]]]:
@@ -265,6 +267,7 @@ class ExecutorLoader:
         if team_names_to_validate and validate_teams:
             cls._validate_teams_exist_in_database(team_names_to_validate)
 
+        log.info("_get_team_executor_configs(cls,validate_teams)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, validate_teams)
         return configs
 
     @classmethod
@@ -275,6 +278,8 @@ class ExecutorLoader:
         :param validate_teams: Whether to validate that team names exist in database
         :return: List of executor names from Airflow configuration
         """
+        log.info("get_executor_names(cls,validate_teams)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, validate_teams)
+        log.warning("get_executor_names(cls,validate_teams)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, validate_teams, validate_teams)
         return cls._get_executor_names(validate_teams=validate_teams)
 
     @classmethod
@@ -286,6 +291,7 @@ class ExecutorLoader:
         """
         cls._get_executor_names()
         # The default executor is the first configured executor in the list
+        log.warning("get_default_executor_name(cls,team_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, team_name)
         return _team_name_to_executors[team_name][0]
 
     @classmethod
@@ -293,6 +299,7 @@ class ExecutorLoader:
         """Create a new instance of the configured executor if none exists and returns it."""
         default_executor = cls.load_executor(cls.get_default_executor_name())
 
+        log.warning("get_default_executor(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         return default_executor
 
     @classmethod
@@ -380,6 +387,8 @@ class ExecutorLoader:
         # know how we refer to this executor.
         executor.name = _executor_name
 
+        log.info("load_executor(cls,executor_name)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, executor_name)
+        log.warning("load_executor(cls,executor_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, executor_name)
         return executor
 
     @classmethod

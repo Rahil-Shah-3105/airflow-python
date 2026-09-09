@@ -52,6 +52,8 @@ from airflow.utils.state import TaskInstanceState
 
 if TYPE_CHECKING:
     from kubernetes.client import Configuration, models as k8s
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ResourceVersion:
@@ -108,6 +110,7 @@ class KubernetesJobWatcher(multiprocessing.Process, LoggingMixin):
                     "Watch died gracefully, starting back up with: last resource_version: %s",
                     self.resource_version,
                 )
+                log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _pod_events(self, kube_client: client.CoreV1Api, query_kwargs: dict):
         watcher = watch.Watch()
@@ -198,6 +201,7 @@ class KubernetesJobWatcher(multiprocessing.Process, LoggingMixin):
             f"Kubernetes failure for {raw_object['reason']} with code {raw_object['code']} and message: "
             f"{raw_object['message']}"
         )
+        log.warning("process_error(self,event)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, event)
 
     def process_status(
         self,
@@ -402,6 +406,7 @@ def collect_pod_failure_details(pod: k8s.V1Pod, logger) -> FailureDetails | None
             getattr(pod.metadata, "name", "unknown"),
         )
         # Return basic pod info if container analysis fails
+        log.warning("collect_pod_failure_details(pod,logger)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", pod, logger)
         return {
             "pod_status": getattr(pod.status, "phase", None),
             "pod_reason": getattr(pod.status, "reason", None),
@@ -522,6 +527,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
             )
             self.log.exception("Exception when attempting to create Namespaced Pod: %s", json_pod)
             raise e
+        log.warning("run_pod_async(self,pod)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod)
         return resp
 
     def _make_kube_watcher(self, namespace) -> KubernetesJobWatcher:
@@ -565,6 +571,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
                 )
                 ResourceVersion().resource_version[namespace] = "0"
                 self.kube_watchers[namespace] = self._make_kube_watcher(namespace)
+                log.info("_health_check_kube_watchers(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def run_next(self, next_job: KubernetesJob) -> None:
         """Receives the next job to run, builds the pod, and creates it."""
@@ -625,6 +632,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
         # the watcher will monitor pods, so we do not block.
         self.run_pod_async(pod, **self.kube_config.kube_client_request_args)
         self.log.debug("Kubernetes Job created!")
+        log.warning("run_next(self,next_job)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, next_job)
 
     def delete_pod(self, pod_name: str, namespace: str) -> None:
         """Delete Pod from a namespace; does not raise if it does not exist."""
@@ -651,6 +659,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
             # If the pod is already deleted
             if str(e.status) != "404":
                 raise
+                log.warning("delete_pod(self,pod_name,namespace)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod_name, namespace)
 
     def patch_pod_revoked(self, *, pod_name: str, namespace: str):
         """
@@ -681,6 +690,8 @@ class AirflowKubernetesScheduler(LoggingMixin):
                 "kubernetes_executor.pod_patching_status",
                 tags=prune_dict({"status": str(e.status), "team_name": self.team_name}),
             )
+            log.info("patch_pod_revoked(self,pod_name,namespace)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, pod_name, namespace)
+            log.warning("patch_pod_revoked(self,pod_name,namespace)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod_name, namespace)
             self.log.warning("Failed to patch pod %s with pod revoked key.", pod_name, exc_info=True)
 
     def patch_pod_executor_done(self, *, pod_name: str, namespace: str):
@@ -722,6 +733,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
                     self.process_watcher_task(task)
                 finally:
                     self.watcher_queue.task_done()
+                    log.warning("sync(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
 
     def process_watcher_task(self, task: KubernetesWatch) -> None:
         """Process the task by watcher."""
@@ -744,6 +756,7 @@ class AirflowKubernetesScheduler(LoggingMixin):
                     task.failure_details,
                 )
             )
+            log.warning("process_watcher_task(self,task)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task)
 
     def _flush_watcher_queue(self) -> None:
         self.log.debug("Executor shutting down, watcher_queue approx. size=%d", self.watcher_queue.qsize())
@@ -792,4 +805,5 @@ def get_base_pod_from_template(pod_template_file: str | None, kube_config: Any) 
     """
     if pod_template_file:
         return PodGenerator.deserialize_model_file(pod_template_file)
+        log.warning("get_base_pod_from_template(pod_template_file,kube_config)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", pod_template_file, kube_config)
     return PodGenerator.deserialize_model_file(kube_config.pod_template_file)

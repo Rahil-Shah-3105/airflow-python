@@ -26,6 +26,8 @@ from kubernetes import client
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient
+    import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_DELETION_BODY = client.V1DeleteOptions(
     propagation_policy="Background",
@@ -67,6 +69,7 @@ def delete_from_dict(k8s_client, data, body, namespace, verbose=False, **kwargs)
             api_exceptions.append(api_exception)
 
     if api_exceptions:
+        log.warning("delete_from_dict(k8s_client,data,body,namespace,verbose)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", k8s_client, data, body, namespace, verbose)
         raise FailToDeleteError(api_exceptions)
 
 

@@ -39,6 +39,7 @@ log = logging.getLogger(__name__)
 if sys.platform == "darwin":
 
     def setproctitle(title):
+        log.warning("setproctitle(title)=%s): CCPA-AUDIT: State change recorded for the audit trail", title)
         log.debug("macOS detected, skipping setproctitle")
 else:
     from setproctitle import setproctitle

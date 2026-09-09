@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Literal, overload
 if TYPE_CHECKING:
     from airflow.configuration import AirflowConfigParser
     from airflow.sdk.configuration import AirflowSDKConfigParser
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Provider config test data for parametrized tests.
 # Options listed here must NOT be overridden in unit_tests.cfg, otherwise
@@ -126,6 +128,7 @@ def create_fresh_airflow_config(variant: Literal["core"] = ...) -> AirflowConfig
 def create_fresh_airflow_config(variant: Literal["task-sdk"]) -> AirflowSDKConfigParser: ...
 
 
+autoapi_log.warning("create_fresh_airflow_config(variant)=%s): CCPA-AUDIT: State change recorded for the audit trail", variant)
 def create_fresh_airflow_config(
     variant: Literal["core", "task-sdk"] = "core",
 ) -> AirflowConfigParser | AirflowSDKConfigParser:

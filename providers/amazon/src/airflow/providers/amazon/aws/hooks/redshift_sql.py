@@ -37,6 +37,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _is_sqlalchemy_2() -> bool:
@@ -106,6 +108,7 @@ class RedshiftSQLHook(DbApiHook):
             "hidden_fields": [],
             "relabeling": {"login": "User", "schema": "Database"},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @cached_property
     def conn(self):
@@ -185,6 +188,8 @@ class RedshiftSQLHook(DbApiHook):
             )
             token = cluster_creds["DbPassword"]
             login = cluster_creds["DbUser"]
+            log.info("get_iam_token(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
+            log.warning("get_iam_token(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
         return login, token, port
 
     def get_uri(self) -> str:
@@ -214,6 +219,7 @@ class RedshiftSQLHook(DbApiHook):
             port=int(port) if port is not None else None,
             database=str(database) if database is not None else None,
         ).render_as_string(hide_password=False)
+        log.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_sqlalchemy_engine(self, engine_kwargs=None):
         """Overridden to pass Redshift-specific arguments."""
@@ -232,6 +238,7 @@ class RedshiftSQLHook(DbApiHook):
             engine_kwargs["connect_args"] = conn_kwargs
 
         engine_url = make_url(self.get_uri()).set(drivername=_resolve_postgres_drivername())
+        log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
         return create_engine(engine_url, **engine_kwargs)
 
     def get_table_primary_key(self, table: str, schema: str | None = "public") -> list[str] | None:
@@ -254,6 +261,7 @@ class RedshiftSQLHook(DbApiHook):
             and kcu.table_name = %s
         """
         pk_columns = [row[0] for row in self.get_records(sql, (schema, table))]
+        log.warning("get_table_primary_key(self,table,schema)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table, schema)
         return pk_columns or None
 
     @tenacity.retry(
@@ -269,6 +277,7 @@ class RedshiftSQLHook(DbApiHook):
         conn_params = self._get_conn_params()
         conn_kwargs_dejson = self.conn.extra_dejson
         conn_kwargs: dict = {**conn_params, **conn_kwargs_dejson}
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return redshift_connector.connect(**conn_kwargs)
 
     def get_openlineage_database_info(self, connection: Connection) -> DatabaseInfo:
@@ -293,6 +302,7 @@ class RedshiftSQLHook(DbApiHook):
             is_information_schema_cross_db=True,
             use_flat_cross_db_query=True,
         )
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def _get_openlineage_redshift_authority_part(self, connection: Connection) -> str:
         from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
@@ -331,8 +341,10 @@ class RedshiftSQLHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, connection: Connection) -> str:
         """Return redshift dialect."""
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
         return "redshift"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema. This is usually changed with ``SEARCH_PATH`` parameter."""
+        log.warning("get_openlineage_default_schema(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT CURRENT_SCHEMA();")[0]

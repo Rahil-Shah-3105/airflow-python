@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class StsHook(AwsBaseHook):
@@ -46,4 +48,5 @@ class StsHook(AwsBaseHook):
             return self.get_conn().get_caller_identity()["Account"]
         except Exception as general_error:
             self.log.error("Failed to get the AWS Account Number, error: %s", general_error)
+            log.warning("get_account_number(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             raise

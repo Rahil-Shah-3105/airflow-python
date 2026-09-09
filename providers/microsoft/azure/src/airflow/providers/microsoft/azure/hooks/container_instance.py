@@ -46,6 +46,8 @@ if TYPE_CHECKING:
     from azure.mgmt.containerinstance.models import (
         ContainerGroup,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerInstanceHook(AzureBaseHook):
@@ -125,6 +127,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
             base_url=cloud_env["base_url"],
             credential_scopes=cloud_env["credential_scopes"],
         )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def create_or_update(self, resource_group: str, name: str, container_group: ContainerGroup) -> None:
         """
@@ -135,6 +138,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param container_group: the properties of the container group
         """
         self.connection.container_groups.begin_create_or_update(resource_group, name, container_group)
+        logger.warning("create_or_update(self,resource_group,name,container_group)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, resource_group, name, container_group)
 
     def get_state(self, resource_group: str, name: str) -> ContainerGroup:
         """
@@ -238,6 +242,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
             await client.close()
             if hasattr(credential, "close"):
                 await credential.close()
+                logger.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     async def get_state(self, resource_group: str, name: str) -> ContainerGroup:  # type: ignore[override]
         """
@@ -248,6 +253,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         :return: ContainerGroup
         """
         async with self.get_async_conn() as client:
+            logger.warning("get_state(self,resource_group,name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, resource_group, name)
             return await client.container_groups.get(resource_group, name)
 
     async def get_logs(self, resource_group: str, name: str, tail: int = 1000) -> list:  # type: ignore[override]
@@ -263,6 +269,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
             logs = await client.containers.list_logs(resource_group, name, name, tail=tail)
             if logs.content is None:
                 return [None]
+            logger.warning("get_logs(self,resource_group,name,tail)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, resource_group, name, tail)
             return logs.content.splitlines(True)
 
     async def delete(self, resource_group: str, name: str) -> None:  # type: ignore[override]
@@ -274,3 +281,4 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         """
         async with self.get_async_conn() as client:
             await client.container_groups.begin_delete(resource_group, name)
+            logger.warning("delete(self,resource_group,name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, resource_group, name)

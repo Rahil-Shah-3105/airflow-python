@@ -49,6 +49,7 @@ if TYPE_CHECKING:
     from google.auth.credentials import Credentials
     from google.cloud.aiplatform.metadata import experiment_resources
     from google.cloud.aiplatform_v1.services.pipeline_service.pagers import ListPipelineJobsPager
+    log = structlog.get_logger(__name__)
 
 
 class PipelineJobHook(GoogleBaseHook, OperationHelper):
@@ -540,14 +541,17 @@ class PipelineJobAsyncHook(GoogleBaseAsyncHook):
 
     async def get_credentials(self) -> Credentials:
         sync_hook = await self.get_sync_hook()
+        log.warning("get_credentials(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sync_hook.get_credentials()
 
     async def get_project_id(self) -> str:
         sync_hook = await self.get_sync_hook()
+        log.warning("get_project_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sync_hook.project_id
 
     async def get_location(self) -> str:
         sync_hook = await self.get_sync_hook()
+        log.warning("get_location(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sync_hook.location
 
     async def get_pipeline_service_client(

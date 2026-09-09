@@ -133,6 +133,7 @@ class StackdriverRemoteLogIO(LoggingMixin):
 
         log_record_factory = getLogRecordFactory()
         _transport = self.transport
+        _logger.warning("processors(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
         def proc(
             logger: structlog.typing.WrappedLogger,
@@ -207,12 +208,14 @@ class StackdriverRemoteLogIO(LoggingMixin):
             parent = local_path.parent
             if parent.exists():
                 shutil.rmtree(parent, ignore_errors=True)
+                _logger.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         """Read logs from Stackdriver Logging using task instance labels."""
         ti_labels = _task_instance_to_labels(ti)
         log_filter = self.prepare_log_filter(ti_labels)
         messages, end_of_log, _ = self.read_logs(log_filter, next_page_token=None, all_pages=True)
+        _logger.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         return [f"Reading remote log from Stackdriver for {relative_path}"], [messages] if messages else []
 
     def prepare_log_filter(self, ti_labels: dict[str, str]) -> str:
@@ -407,6 +410,7 @@ class StackdriverTaskHandler(logging.Handler):
         """
         self.task_instance_labels = _task_instance_to_labels(task_instance)
         self.task_instance_hostname = task_instance.hostname or "default-hostname"
+        _logger.warning("set_context(self,task_instance)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task_instance)
 
     def read(
         self, task_instance: TaskInstance, try_number: int | None = None, metadata: dict | None = None
@@ -510,6 +514,7 @@ class StackdriverTaskHandler(logging.Handler):
         }
 
         url = f"{self.LOG_VIEWER_BASE_URL}?{urlencode(url_query_string)}"
+        _logger.warning("get_external_log_url(self,task_instance,try_number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_instance, try_number)
         return url
 
     def close(self) -> None:

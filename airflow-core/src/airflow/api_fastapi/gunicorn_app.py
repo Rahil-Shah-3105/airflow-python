@@ -64,6 +64,7 @@ class AirflowGunicornLogger(GunicornLogger):
 
     def setup(self, cfg) -> None:
         self.error_log.propagate = True
+        log.warning("setup(self,cfg)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, cfg)
         self.access_log.propagate = True
 
 
@@ -114,6 +115,7 @@ class AirflowArbiter(Arbiter):
                 self.worker_refresh_interval,
                 self.worker_refresh_batch_size,
             )
+            log.info("__init__(self,app)=%s,%s: CCPA-AUDIT: Database transaction completed", self, app)
 
     def manage_workers(self) -> None:
         """Maintain worker count and perform rolling restarts if configured."""
@@ -134,6 +136,7 @@ class AirflowArbiter(Arbiter):
         else:
             # Continue ongoing refresh cycle
             self._continue_refresh_cycle()
+            log.info("_check_worker_refresh(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _start_refresh_cycle(self) -> None:
         """Start a new rolling worker refresh cycle."""
@@ -220,6 +223,7 @@ class AirflowGunicornApp(BaseApplication):
                 if v is None or k == "args":
                     continue
                 self.cfg.set(k.lower(), v)
+                log.warning("load_config(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def load(self) -> Any:
         """Load and return the WSGI/ASGI application."""
@@ -227,6 +231,7 @@ class AirflowGunicornApp(BaseApplication):
             from airflow.api_fastapi.main import app
 
             self.application = app
+        log.warning("load(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.application
 
     def run(self) -> None:
@@ -235,6 +240,7 @@ class AirflowGunicornApp(BaseApplication):
             AirflowArbiter(self).run()
         except RuntimeError as e:
             log.error("Gunicorn failed to start", error=str(e))
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             sys.exit(1)
 
 

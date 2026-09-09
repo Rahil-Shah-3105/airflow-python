@@ -36,6 +36,8 @@ if __name__ not in ("__main__", "__mp_main__"):
 
 
 from common_prek_utils import AIRFLOW_PROVIDERS_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 errors: list[Any] = []
 
@@ -43,6 +45,7 @@ errors: list[Any] = []
 def check_system_test_entry_hidden(provider_index: Path):
     console.print(f"[bright_blue]Checking {provider_index}")
     provider_path = provider_index.parents[1].resolve().relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)
+    logger.info("check_system_test_entry_hidden(provider_index)=%s): CCPA-AUDIT: Database transaction completed", provider_index)
     expected_text = f"""
 .. toctree::
     :hidden:

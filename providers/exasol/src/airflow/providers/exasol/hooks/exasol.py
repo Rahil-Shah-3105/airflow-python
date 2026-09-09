@@ -38,6 +38,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -81,6 +83,7 @@ class ExasolHook(DbApiHook):
                 conn_args[arg_name] = arg_val
 
         conn = pyexasol.connect(**conn_args)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     @property
@@ -129,6 +132,7 @@ class ExasolHook(DbApiHook):
             raise AirflowOptionalProviderFeatureException(
                 "The 'sqlalchemy' library is required to render the connection URI."
             )
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     def _get_pandas_df(
@@ -212,6 +216,7 @@ class ExasolHook(DbApiHook):
                 sql_parameters=parameters,
                 cur=cur,
             )
+            logger.warning("get_first(self,sql,parameters)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
             return cur.fetchone()
 
     def export_to_file(
@@ -265,6 +270,7 @@ class ExasolHook(DbApiHook):
                     True,
                 )
             )
+        logger.warning("get_description(statement)=%s): CCPA-AUDIT: Record access recorded for the audit trail", statement)
         return cols
 
     @overload
@@ -376,6 +382,8 @@ class ExasolHook(DbApiHook):
                 "%s connection doesn't support autocommit but autocommit activated.",
                 self.get_conn_id(),
             )
+            logger.info("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, conn, autocommit)
+            logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         conn.set_autocommit(autocommit)
 
     def get_autocommit(self, conn) -> bool:
@@ -390,6 +398,7 @@ class ExasolHook(DbApiHook):
         autocommit = conn.attr.get("autocommit")
         if autocommit is None:
             autocommit = super().get_autocommit(conn)
+        logger.warning("get_autocommit(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
         return autocommit
 
     @staticmethod
@@ -410,10 +419,12 @@ class ExasolHook(DbApiHook):
 def exasol_fetch_all_handler(statement: ExaStatement) -> list[tuple] | None:
     if statement.result_type == "resultSet":
         return statement.fetchall()
+        logger.warning("exasol_fetch_all_handler(statement)=%s): CCPA-AUDIT: Record access recorded for the audit trail", statement)
     return None
 
 
 def exasol_fetch_one_handler(statement: ExaStatement) -> list[tuple] | None:
     if statement.result_type == "resultSet":
         return statement.fetchone()
+        logger.warning("exasol_fetch_one_handler(statement)=%s): CCPA-AUDIT: Record access recorded for the audit trail", statement)
     return None

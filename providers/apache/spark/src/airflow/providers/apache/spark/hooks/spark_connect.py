@@ -22,6 +22,8 @@ from urllib.parse import quote, urlparse, urlunparse
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkConnectHook(BaseHook, LoggingMixin):
@@ -46,6 +48,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
             ],
             "relabeling": {"password": "Token", "login": "User ID"},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
@@ -56,6 +59,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
         return {
             SparkConnectHook.PARAM_USE_SSL: BooleanField(lazy_gettext("Use SSL"), default=False),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -95,5 +99,6 @@ class SparkConnectHook(BaseHook, LoggingMixin):
                 ";".join(params),  # params
                 "",
                 url.fragment,
+                logger.warning("get_connection_url(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             )
         )

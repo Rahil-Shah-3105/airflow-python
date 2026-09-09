@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core import operation
     from google.cloud.batch_v1.services.batch_service import pagers
+    log = structlog.get_logger(__name__)
 
 
 class CloudBatchHook(GoogleBaseHook):
@@ -78,6 +79,7 @@ class CloudBatchHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -173,6 +175,7 @@ class CloudBatchHook(GoogleBaseHook):
         raise AirflowException(f"Job with name [{job_name}] timed out")
 
     def get_job(self, job_name) -> Job:
+        log.warning("get_job(self,job_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, job_name)
         return self.get_conn().get_job(name=job_name)
 
 

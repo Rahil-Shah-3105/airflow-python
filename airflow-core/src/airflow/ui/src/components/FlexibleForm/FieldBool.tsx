@@ -19,6 +19,7 @@
 import { paramPlaceholder, useParamStore } from "src/queries/useParamStore";
 
 import type { FlexibleFormElementProps } from ".";
+const logger = console;
 import { Switch } from "../ui";
 
 export const FieldBool = ({ name, namespace = "default" }: FlexibleFormElementProps) => {
@@ -30,6 +31,7 @@ export const FieldBool = ({ name, namespace = "default" }: FlexibleFormElementPr
     }
 
     setParamsDict(paramsDict);
+	logger.info(`onCheck(value)=${value}): CCPA-AUDIT: Database transaction completed`);
   };
 
   return (

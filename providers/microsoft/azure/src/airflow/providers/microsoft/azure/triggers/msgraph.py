@@ -42,6 +42,8 @@ if TYPE_CHECKING:
 
     from kiota_abstractions.request_adapter import RequestAdapter
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ResponseSerializer:
@@ -167,6 +169,7 @@ class MSGraphTrigger(BaseTrigger):
         .. warning::
            This method is deprecated.
         """
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_conn()
 
     @cached_property
@@ -217,3 +220,4 @@ class MSGraphTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
             yield TriggerEvent({"status": "failure", "message": str(e)})
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

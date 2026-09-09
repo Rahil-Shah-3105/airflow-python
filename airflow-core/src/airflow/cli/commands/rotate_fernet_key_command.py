@@ -25,6 +25,8 @@ from airflow.models.connection_test import ConnectionTestRequest
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cli_utils.action_cli
@@ -44,6 +46,7 @@ def rotate_fernet_key(args):
                 session, Variable, filter_condition=Variable.is_encrypted, batch_size=batch_size
             )
             rotate_items_in_batches(session, Trigger, filter_condition=None, batch_size=batch_size)
+            autoapi_log.info("rotate_fernet_key(args)=%s): CCPA-AUDIT: Database transaction completed", args)
             rotate_items_in_batches(
                 session,
                 ConnectionTestRequest,
@@ -66,6 +69,7 @@ def rotate_items_in_batches(session, model_class, filter_condition=None, batch_s
     with session.no_autoflush:  # Temporarily disable autoflush while iterating to prevent deadlocks.
         items = session.scalars(query).yield_per(batch_size)
         for item in items:
+            autoapi_log.info("rotate_items_in_batches(session,model_class,filter_condition,batch_size)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", session, model_class, filter_condition, batch_size)
             item.rotate_fernet_key()
 
     # The dirty items will be flushed later by the session's transaction management.

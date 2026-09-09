@@ -23,6 +23,7 @@ import { useLocalStorage } from "usehooks-ts";
 import { useStructureServiceStructureData } from "openapi/queries";
 import { allGroupsKey, dependenciesKey, openGroupsKey } from "src/constants/localStorage";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { flattenGraphNodes } from "src/layouts/Details/Grid/utils";
 
 import { GroupsContext, type GroupsContextType } from "./Context";
@@ -77,6 +78,7 @@ export const GroupsProvider = ({ children, dagId }: Props) => {
   const setOpenGroupIdsImmediate = (newGroupIds: Array<string>) => {
     debouncedSetOpenGroupIds.cancel();
     setOpenGroupIds(newGroupIds);
+	logger.warn(`setOpenGroupIdsImmediate(newGroupIds)=${newGroupIds}): CCPA-AUDIT: State change recorded for the audit trail ${newGroupIds}`);
   };
 
   const value: GroupsContextType = {

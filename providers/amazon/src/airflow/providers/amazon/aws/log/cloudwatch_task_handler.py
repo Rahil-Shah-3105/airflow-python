@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         RawLogStream,
         StreamingLogResponse,
     )
+log = logging.getLogger(__name__)
 
 
 def json_serialize_legacy(value: Any) -> str | None:
@@ -183,6 +184,7 @@ class CloudWatchRemoteLogIO(LoggingMixin):  # noqa: D101
         # Otherwise, logging that occurs during the creation of the handler can create infinite loops.
         _ = self.handler
         from airflow.sdk.log import relative_path_from_logger
+        log.warning("processors(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
         def proc(logger: structlog.typing.WrappedLogger, method_name: str, event: structlog.typing.EventDict):
             if not logger or not (stream_name := relative_path_from_logger(logger)):
@@ -250,11 +252,13 @@ class CloudWatchRemoteLogIO(LoggingMixin):  # noqa: D101
                 shutil.rmtree(parent, ignore_errors=True)
                 if parent.exists():
                     self.log.warning("Failed to delete local log dir: %s", parent)
+                    log.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         messages, logs = self.stream(relative_path, ti)
         str_logs: list[str] = [f"{msg}\n" for group in logs for msg in group]
 
+        log.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         return messages, str_logs
 
     def stream(self, relative_path: str, ti: RuntimeTI) -> StreamingLogResponse:
@@ -389,6 +393,7 @@ class CloudwatchTaskHandler(FileTaskHandler, LoggingMixin):
         self.handler = self.io.handler
         self.ti = ti
         self.log_relative_path = self.io.log_stream_name
+        log.warning("set_context(self,ti,identifier)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
 
     def close(self):
         """Close the handler responsible for the upload of the local log file to Cloudwatch."""

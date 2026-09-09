@@ -223,6 +223,7 @@ class Deadline(Base):
         for dagrun in dagruns_to_refresh:
             session.refresh(dagrun)
 
+        logger.warning("prune_deadlines(cls,session,conditions)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, session, conditions)
         return deleted_count
 
     def handle_miss(self, session: Session):
@@ -240,10 +241,12 @@ class Deadline(Base):
             # are not in the current session.
             dagrun = session.get(DagRun, self.dagrun_id)
 
+            logger.info("get_simple_context()=null): CCPA-AUDIT: Database transaction completed")
             return {
                 "dag_run": DAGRunResponse.model_validate(dagrun).model_dump(mode="json"),
                 "deadline": {"id": str(self.id), "deadline_time": self.deadline_time},
             }
+            logger.warning("get_simple_context()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
         def callback_data_with_context():
             data = self.callback.data.copy()
@@ -315,6 +318,7 @@ class ReferenceModels:
                 and ref_class.__name__ == reference_name
             )
         except StopIteration:
+            logger.warning("get_reference_class(cls,reference_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, reference_name)
             raise ValueError(f"No reference class found with name: {reference_name}")
 
     class BaseDeadlineReference(LoggingMixin, ABC):
@@ -344,6 +348,7 @@ class ReferenceModels:
                 )
 
             base_time = self._evaluate_with(session=session, **filtered_kwargs)
+            logger.info("evaluate_with(self,session,interval)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, session, interval)
             return base_time + interval if base_time is not None else None
 
         @abstractmethod

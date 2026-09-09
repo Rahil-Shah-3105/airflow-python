@@ -37,6 +37,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 NotSetType = NewType("NotSetType", object)
 NOT_SET = NotSetType(object())
@@ -182,6 +183,7 @@ class CassandraToGCSOperator(BaseOperator):
 
         # Close all sessions and connection associated with this Cassandra cluster
         hook.shutdown_cluster()
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _write_local_data_files(self, cursor):
         """
@@ -352,6 +354,7 @@ class CassandraToGCSOperator(BaseOperator):
         elif types and not names and type_.cassname == "MapType":
             names = ["key", "value"]
 
+        log.warning("get_bq_fields(cls,type_)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, type_)
         return [cls.generate_schema_dict(n, t) for n, t in zip(names, types)]
 
     @staticmethod
@@ -378,6 +381,7 @@ class CassandraToGCSOperator(BaseOperator):
             return "RECORD"
         if cls.is_array_type(type_):
             return cls.get_bq_type(type_.subtypes[0])
+        log.warning("get_bq_type(cls,type_)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, type_)
         raise AirflowException("Not a supported type_: " + type_.cassname)
 
     @classmethod
@@ -387,4 +391,5 @@ class CassandraToGCSOperator(BaseOperator):
             return "REPEATED"
         if cls.is_record_type(type_) or cls.is_simple_type(type_):
             return "NULLABLE"
+            log.warning("get_bq_mode(cls,type_)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, type_)
         raise AirflowException("Not a supported type_: " + type_.cassname)

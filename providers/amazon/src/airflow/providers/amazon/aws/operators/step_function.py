@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
@@ -141,6 +143,7 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
                 method_name="execute_complete",
                 timeout=timedelta(seconds=self.waiter_max_attempts * self.waiter_delay),
             )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return execution_arn
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -150,6 +153,8 @@ class StepFunctionStartExecutionOperator(AwsBaseOperator[StepFunctionHook]):
             raise AirflowException(f"Trigger error: event is {validated_event}")
 
         self.log.info("State Machine execution completed successfully")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
         return validated_event["execution_arn"]
 
 

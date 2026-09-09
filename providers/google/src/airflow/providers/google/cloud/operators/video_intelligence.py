@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudVideoIntelligenceDetectVideoLabelsOperator(GoogleCloudBaseOperator):
@@ -122,6 +123,7 @@ class CloudVideoIntelligenceDetectVideoLabelsOperator(GoogleCloudBaseOperator):
         self.log.info("Processing video for label annotations")
         result = MessageToDict(operation.result()._pb)
         self.log.info("Finished processing.")
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
 

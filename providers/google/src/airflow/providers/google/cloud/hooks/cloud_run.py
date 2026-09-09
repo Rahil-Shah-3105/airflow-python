@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.api_core import operation
     from google.api_core.operation_async import AsyncOperation
     from google.cloud.run_v2.services.jobs import pagers
+    log = structlog.get_logger(__name__)
 
 
 class NoLocationSpecifiedException(Exception):
@@ -126,6 +127,7 @@ class CloudRunHook(GoogleBaseHook):
                 )
             )
             self._client = JobsClient(**client_kwargs)  # type: ignore[arg-type]
+        log.warning("get_conn(self,location,use_regional_endpoint)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, location, use_regional_endpoint)
         return self._client
 
     @GoogleBaseHook.fallback_to_default_project_id

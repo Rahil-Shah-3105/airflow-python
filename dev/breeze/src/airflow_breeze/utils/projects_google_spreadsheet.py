@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from googleapiclient.discovery import Resource
 
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 INTERESTING_OPSF_FIELDS = [
     "Score",
@@ -57,6 +59,7 @@ metadata_from_spreadsheet: dict[MetadataFromSpreadsheet, list[str]] = {}
 
 
 def get_project_metadata(metadata_type: MetadataFromSpreadsheet) -> list[str]:
+    logger.warning("get_project_metadata(metadata_type)=%s): CCPA-AUDIT: Record access recorded for the audit trail", metadata_type)
     return metadata_from_spreadsheet[metadata_type]
 
 
@@ -81,6 +84,7 @@ def read_metadata_from_google_spreadsheet(sheets: Resource):
             value = value_raw.strip()
             if value:
                 metadata_from_spreadsheet[metadata_types[index]].append(value)
+                logger.warning("read_metadata_from_google_spreadsheet(sheets)=%s): CCPA-AUDIT: Record access recorded for the audit trail", sheets)
     console_print("[success]Metadata read from Google Spreadsheet.")
 
 
@@ -104,12 +108,14 @@ def authorize_google_spreadsheets(json_credentials_file: Path, token_path: Path)
         token_path.write_text(creds.to_json())
     service = build("sheets", "v4", credentials=creds)
     sheets = service.spreadsheets()
+    logger.warning("authorize_google_spreadsheets(json_credentials_file,token_path)=<redacted>,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail")
     return sheets
 
 
 def get_sheets(json_credentials_file: Path) -> Resource:
     token_path = Path.home() / ".config" / "gsheet" / "token.json"
     sheets = authorize_google_spreadsheets(json_credentials_file, token_path)
+    logger.warning("get_sheets(json_credentials_file)=<redacted>): CCPA-AUDIT: Record access recorded for the audit trail")
     return sheets
 
 
@@ -191,6 +197,7 @@ def calculate_range(num_columns: int, row: int) -> str:
 
 
 def convert_sbom_dict_to_spreadsheet_data(headers: list[str], value_dict: dict[str, Any]):
+    logger.warning("convert_sbom_dict_to_spreadsheet_data(headers,value_dict)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", headers, value_dict)
     return [value_dict.get(header, "") for header in headers]
 
 

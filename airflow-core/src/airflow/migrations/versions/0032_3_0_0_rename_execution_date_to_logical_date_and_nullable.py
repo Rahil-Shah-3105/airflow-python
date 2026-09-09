@@ -35,6 +35,8 @@ from alembic import context, op
 from sqlalchemy import text
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1cdc775ca98f"
@@ -99,6 +101,7 @@ def _move_offending_dagruns():
         op.execute(f"-- TODO: Table {offending_table_name} can be removed after contained data are reviewed.")
 
     # Remove offending rows so we can continue downgrade.
+    autoapi_log.info("_move_offending_dagruns()=null): CCPA-AUDIT: Database transaction completed")
     op.execute("delete from dag_run where logical_date is null")
 
 

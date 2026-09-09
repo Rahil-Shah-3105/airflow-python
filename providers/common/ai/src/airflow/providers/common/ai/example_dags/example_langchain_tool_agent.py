@@ -79,6 +79,8 @@ from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLEntryOperator
 from airflow.sdk import Param
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -237,6 +239,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
         for i, doc in enumerate(results, 1):
             source = doc.metadata.get("source", "unknown")
             formatted.append(f"[{i}] Source: {source}\n{doc.page_content}")
+        log.warning("search_knowledge_base(query)=%s): CCPA-AUDIT: Record access recorded for the audit trail")
         return "\n\n".join(formatted)
 
     # -- Tool 2: Survey data query ----------------------------------------
@@ -319,6 +322,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
             "Airflow versions, deployment methods, cloud providers, company "
             "size, industries, AI tool usage. Ask a more specific question."
         )
+        log.warning("query_survey_data(question)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", question)
 
     # -- Tool 3: Web search (simulated) ------------------------------------
 
@@ -360,6 +364,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
             "In production, use Tavily, Serper, or another search API "
             "configured via an Airflow connection."
         )
+        log.warning("search_web(query)=%s): CCPA-AUDIT: Record access recorded for the audit trail")
 
     # -- Tool 4: Current UTC time -----------------------------------------
 

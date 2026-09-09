@@ -25,6 +25,7 @@ from typing import Any
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360Hook(GoogleBaseHook):
@@ -57,6 +58,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn_to_display_video(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @staticmethod
@@ -93,6 +95,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
             .create(body=body_request)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("create_sdf_download_operation(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return result
 
     def get_sdf_download_operation(self, operation_name: str):
@@ -108,6 +111,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
             .get(name=operation_name)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_sdf_download_operation(self,operation_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, operation_name)
         return result
 
     def download_media(self, resource_name: str):
@@ -117,4 +121,5 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
         :param resource_name: The resource name of the media that is being downloaded.
         """
         request = self.get_conn_to_display_video().media().download_media(resourceName=resource_name)
+        log.warning("download_media(self,resource_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, resource_name)
         return request

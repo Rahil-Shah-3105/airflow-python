@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.metastore_v1.types import Backup, MetadataImport, Service
     from google.cloud.metastore_v1.types.metastore import DatabaseDumpSpec, Restore
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class DataprocMetastoreHook(GoogleBaseHook):
@@ -47,6 +48,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataproc_metastore_client(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def get_dataproc_metastore_client_v1beta(self):
         """Return DataprocMetastoreClient (from v1 beta)."""
@@ -57,6 +59,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_dataproc_metastore_client_v1beta(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def wait_for_operation(self, timeout: float | None, operation: Operation):
         """Wait for long-lasting operation to complete."""

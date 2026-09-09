@@ -64,6 +64,8 @@ from airflow.models.backfill import (
 )
 from airflow.utils.sqlalchemy import is_lock_not_available_error
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 backfills_router = AirflowRouter(tags=["Backfill"], prefix="/backfills")
 
@@ -267,6 +269,8 @@ def cancel_backfill(backfill_id: NonNegativeInt, session: SessionDep) -> Backfil
     # this is in separate transaction just to avoid potential conflicts
     session.refresh(b)
     b.completed_at = timezone.utcnow()
+    autoapi_log.warning("cancel_backfill(backfill_id,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", backfill_id, session, backfill_id)
+    autoapi_log.info("cancel_backfill(backfill_id,session)=%s,%s: CCPA-AUDIT: Database transaction completed", backfill_id, session)
     return b
 
 

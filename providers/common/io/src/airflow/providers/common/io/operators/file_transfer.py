@@ -31,6 +31,8 @@ if AIRFLOW_V_3_0_PLUS:
 else:
     from airflow.io.path import ObjectStoragePath  # type: ignore[no-redef]
     from airflow.models import BaseOperator
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FileTransferOperator(BaseOperator):
@@ -79,10 +81,12 @@ class FileTransferOperator(BaseOperator):
                 raise ValueError(f"Destination {dst} already exists")
 
         src.copy(dst)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def get_openlineage_facets_on_start(self) -> OperatorLineage:
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
+        logger.warning("get_openlineage_facets_on_start(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
         def _prepare_ol_dataset(path: ObjectStoragePath) -> Dataset:
             if hasattr(path, "namespace"):

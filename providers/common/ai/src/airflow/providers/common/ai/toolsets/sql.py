@@ -46,6 +46,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
 
@@ -274,6 +276,8 @@ class SQLToolset(AbstractToolset[Any]):
                 max_retries=1,
                 args_validator=_PASSTHROUGH_VALIDATOR,
             )
+            log.info("get_tools(self,ctx)=%s,%s: CCPA-AUDIT: Database transaction completed", self, ctx)
+            log.warning("get_tools(self,ctx)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ctx)
         return tools
 
     async def call_tool(
@@ -329,6 +333,7 @@ class SQLToolset(AbstractToolset[Any]):
             if self._is_ref_allowed("", schema, name) and key not in seen:
                 seen.add(key)
                 tables.append(display)
+                log.warning("add(schema,name,display)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", schema, name, display)
 
         # Schemas referenced by qualified allowed_tables entries: introspect each
         # and return matching tables fully qualified so they round-trip to get_schema.
@@ -355,6 +360,7 @@ class SQLToolset(AbstractToolset[Any]):
     def _dialect_for_validation(self) -> str | None:
         """Resolve the hook's sqlglot dialect so DESCRIBE/SHOW validate correctly."""
         hook = self._get_db_hook()
+        log.info("_dialect_for_validation(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return resolve_sqlglot_dialect(getattr(hook, "dialect_name", None))
 
     def _query(self, sql: str) -> str:
@@ -390,6 +396,7 @@ class SQLToolset(AbstractToolset[Any]):
         if truncated:
             output["truncated"] = True
             output["max_rows"] = self._max_rows
+        log.info("_query(self,sql)=%s,%s: CCPA-AUDIT: Database transaction completed", self, sql)
         return json.dumps(output, default=str)
 
     def _check_query(self, sql: str) -> str:
@@ -403,6 +410,7 @@ class SQLToolset(AbstractToolset[Any]):
             self._enforce_allowed_tables(statements)
             return json.dumps({"valid": True})
         except Exception as e:
+            log.info("_check_query(self,sql)=%s,%s: CCPA-AUDIT: Database transaction completed", self, sql)
             return json.dumps({"valid": False, "error": str(e)})
 
     def _enforce_allowed_tables(self, statements: list[Any]) -> None:

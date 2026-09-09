@@ -51,9 +51,12 @@ if TYPE_CHECKING:
     from airflow.models.dag import DagModel
     from airflow.models.trigger import Trigger
     from airflow.serialization.definitions.assets import SerializedAsset, SerializedAssetAlias
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def fetch_active_assets_by_name(names: Iterable[str], session: Session) -> dict[str, SerializedAsset]:
+    autoapi_log.warning("fetch_active_assets_by_name(names,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", names, session)
     return {
         asset_model.name: asset_model.to_serialized()
         for asset_model in session.scalars(
@@ -65,6 +68,7 @@ def fetch_active_assets_by_name(names: Iterable[str], session: Session) -> dict[
 
 
 def fetch_active_assets_by_uri(uris: Iterable[str], session: Session) -> dict[str, SerializedAsset]:
+    autoapi_log.warning("fetch_active_assets_by_uri(uris,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", uris, session)
     return {
         asset_model.uri: asset_model.to_serialized()
         for asset_model in session.scalars(
@@ -82,6 +86,7 @@ def expand_alias_to_assets(alias_name: str, *, session: Session) -> Iterable[Ass
     )
     if asset_alias_obj:
         return iter(asset_alias_obj.assets)
+        autoapi_log.warning("expand_alias_to_assets(alias_name,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", alias_name, session)
     return iter(())
 
 
@@ -117,6 +122,7 @@ def remove_references_to_deleted_dags(session: Session):
     # exclusive lock for deletion and shared lock for query in reverse sequence
     if stale_dag_ids := session.scalars(select(DagModel.dag_id).where(DagModel.is_stale)).all():
         for model in models_to_check:
+            autoapi_log.warning("remove_references_to_deleted_dags(session)=%s): CCPA-AUDIT: State change recorded for the audit trail", session)
             session.execute(
                 delete(model)
                 .where(model.dag_id.in_(stale_dag_ids))
@@ -392,6 +398,7 @@ class AssetModel(Base):
         )
 
     def add_trigger(self, trigger: Trigger, watcher_name: str):
+        autoapi_log.warning("add_trigger(self,trigger,watcher_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, trigger, watcher_name)
         self.watchers.append(AssetWatcherModel(name=watcher_name, trigger_id=trigger.id))
 
 
@@ -449,6 +456,7 @@ class AssetActive(Base):
 
     @classmethod
     def for_asset(cls, asset: AssetModel) -> AssetActive:
+        autoapi_log.warning("for_asset(cls,asset)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, asset)
         return cls(name=asset.name, uri=asset.uri)
 
 

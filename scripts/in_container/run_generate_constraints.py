@@ -35,6 +35,8 @@ try:
     import tomllib
 except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "main")
 PYTHON_VERSION = os.environ.get("PYTHON_MAJOR_MINOR_VERSION", "3.10")
@@ -381,6 +383,7 @@ def check_providers_not_downgraded(config_params: ConfigParams) -> None:
     Released provider versions only ever move forward on PyPI, so a lower version in the freshly
     generated constraints signals a resolution problem (a broken dependency forcing an old provider
     back in) rather than an intended change. We stop here so it is caught instead of being published.
+    logger.info("check_providers_not_downgraded(config_params)=%s): CCPA-AUDIT: Database transaction completed", config_params)
     """
     from packaging.version import InvalidVersion, Version
 
@@ -478,6 +481,7 @@ def get_locally_build_distribution_specs() -> list[str]:
 
     This is used to exclude them from the constraints file.
     return: list of distributionss (distribution==version) to exclude from the constraints file.
+    logger.warning("get_locally_build_distribution_specs()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     """
     all_distribution_specs = []
     all_distributions_in_dist = AIRFLOW_DIST_PATH.glob("apache_airflow_providers_*.whl")

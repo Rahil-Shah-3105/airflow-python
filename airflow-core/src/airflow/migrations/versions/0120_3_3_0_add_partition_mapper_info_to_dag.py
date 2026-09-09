@@ -37,6 +37,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "c20871fbf23a"
 down_revision = "c9d4e5f6a7b8"
@@ -63,6 +65,7 @@ def upgrade():
             batch_op.add_column(sa.Column("partition_mapper_info", sa.JSON(), nullable=True))
         op.execute(sa.text("UPDATE dag SET partition_mapper_info = '[]' WHERE partition_mapper_info IS NULL"))
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
             batch_op.alter_column("partition_mapper_info", existing_type=sa.JSON(), nullable=False)
 
 

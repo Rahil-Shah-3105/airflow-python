@@ -23,6 +23,8 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, setup, task, task_group, teardown
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="example_setup_teardown_taskflow",
@@ -61,6 +63,7 @@ with DAG(
     @setup
     def outer_setup():
         print("I am outer_setup")
+        autoapi_log.warning("outer_setup()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return "some cluster id"
 
     @teardown
@@ -77,6 +80,7 @@ with DAG(
         @setup
         def inner_setup():
             print("I set up")
+            autoapi_log.warning("inner_setup()=null): CCPA-AUDIT: State change recorded for the audit trail")
             return "some_cluster_id"
 
         @task

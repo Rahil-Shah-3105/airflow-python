@@ -23,6 +23,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 
 ARG_CONCURRENCY = Arg(
@@ -268,6 +270,7 @@ EDGE_COMMANDS: list[ActionCommand] = [
 
 
 def get_edge_cli_commands() -> list[GroupCommand]:
+    log.warning("get_edge_cli_commands()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return [
         GroupCommand(
             name="edge",
@@ -293,4 +296,5 @@ def get_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
     for group_command in get_edge_cli_commands():
         _add_command(subparsers, group_command)
+        log.warning("get_parser()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return parser

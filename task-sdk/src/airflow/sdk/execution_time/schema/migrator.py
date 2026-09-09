@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from cadwyn import VersionBundle
     from cadwyn.schema_generation import SchemaGenerator
     from pydantic import BaseModel
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -56,6 +57,7 @@ class _BodyInfo:
 
 
 def _validate_schema_version(instance: SchemaVersionMigrator, _, value: str) -> str:
+    log.info("_validate_schema_version(instance,_,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", instance, _, value)
     return instance.resolve_version(value)
 
 
@@ -115,6 +117,7 @@ class SchemaVersionMigrator:
         """Validate *v* is present in the bundle."""
         if v not in self._version_values:
             raise ValueError(f"Version {v!r} not found in supervisor schema bundle")
+        log.info("resolve_version(self,v)=%s,%s: CCPA-AUDIT: Database transaction completed", self, v)
         return v
 
     def downgrade(
@@ -214,6 +217,7 @@ def get_schema_version_migrator() -> SchemaVersionMigrator:
     from airflow.sdk.execution_time.schema.versions import get_bundle
 
     bundle = get_bundle()
+    log.warning("get_schema_version_migrator()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return SchemaVersionMigrator(bundle=bundle, supervisor_version=bundle.versions[0].value)
 
 

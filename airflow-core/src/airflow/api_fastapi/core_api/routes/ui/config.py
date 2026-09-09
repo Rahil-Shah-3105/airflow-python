@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.security import requires_authenticated
 from airflow.configuration import conf
 from airflow.settings import DASHBOARD_UIALERTS
 from airflow.utils.log.log_reader import TaskLogReader
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 config_router = AirflowRouter(tags=["Config"])
 
@@ -73,4 +75,6 @@ def get_configs() -> ConfigResponse:
 
     config.update({key: value for key, value in additional_config.items()})
 
+    autoapi_log.info("get_configs()=null): CCPA-AUDIT: Database transaction completed")
+    autoapi_log.warning("get_configs()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return ConfigResponse.model_validate(config)

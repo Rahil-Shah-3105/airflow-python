@@ -411,6 +411,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         claims = authlib_jwt.decode(id_token, keyset)
         claims.validate()
         log.info("JWT token is validated")
+        log.info("_validate_jwt(self,id_token,jwks)=%s,<redacted>,%s: CCPA-AUDIT: Database transaction completed", self, jwks)
         return claims
 
     def _get_authentik_token_info(self, id_token):
@@ -431,6 +432,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
             _payload = _parts[1] + "=" * (-len(_parts[1]) % 4)
             return json.loads(base64.urlsafe_b64decode(_payload))
 
+        log.info("_get_authentik_token_info(self,id_token)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
         raise FabException("OAuth signature verify failed")
 
     def register_views(self) -> None:
@@ -533,6 +535,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                 label=lazy_gettext("Permissions"),
                 category="Security",
             )
+            log.warning("register_views(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def session(self):
@@ -544,6 +547,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         lm.anonymous_user = AnonymousUser
         lm.login_view = "login"
         lm.user_loader(self.load_user)
+        log.warning("create_login_manager(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return lm
 
     def create_jwt_manager(self) -> None:
@@ -551,6 +555,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         jwt_manager = JWTManager()
         jwt_manager.init_app(current_app)
         jwt_manager.user_lookup_loader(self.load_user_jwt)
+        log.warning("create_jwt_manager(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _hash_password(self, password: str) -> str:
         method = current_app.config.get("FAB_PASSWORD_HASH_METHOD", "scrypt")
@@ -570,6 +575,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
             return False
         user.password = self._hash_password(password)
         self.reset_user_sessions(user)
+        log.warning("reset_password(self,userid,password)=%s,%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail %s", self, userid, userid)
         return self.update_user(user)
 
     def reset_user_sessions(self, user: User) -> None:
@@ -598,6 +604,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
                         session.delete(s)
                 session.commit()
         else:
+            log.warning("reset_user_sessions(self,user)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, user)
             safe_username = escape(user.username)
             self._cli_safe_flash(
                 "Since you are using `securecookie` session backend mechanism, we cannot prevent "
@@ -1324,6 +1331,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Find a role in the database.
 
         :param name: the role name
+        log.warning("find_role(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.role_model).filter_by(name=name)).unique().one_or_none()
 
@@ -1618,6 +1626,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Get an existing action record.
 
         :param name: name
+        log.warning("get_action(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.action_model).filter_by(name=name)).one_or_none()
 
@@ -1684,6 +1693,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Return a resource record by name, if it exists.
 
         :param name: Name of resource
+        log.warning("get_resource(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         """
         return self.session.scalars(select(self.resource_model).filter_by(name=name)).one_or_none()
 
@@ -1749,6 +1759,7 @@ class FabAirflowSecurityManagerOverride(AirflowSecurityManagerV2):
         Retrieve permission pairs associated with a specific resource object.
 
         :param resource: Object representing a single resource.
+        log.warning("get_resource_permissions(self,resource)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, resource)
         """
         return self.session.scalars(select(self.permission_model).filter_by(resource_id=resource.id)).all()
 

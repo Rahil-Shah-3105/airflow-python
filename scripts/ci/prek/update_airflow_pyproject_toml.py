@@ -45,6 +45,8 @@ from common_prek_utils import (
     insert_documentation,
 )
 from packaging.version import Version, parse as parse_version
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PYPROJECT_TOML_FILE = AIRFLOW_ROOT_PATH / "pyproject.toml"
 AIRFLOW_CORE_ROOT_PATH = AIRFLOW_ROOT_PATH / "airflow-core"
@@ -105,6 +107,7 @@ def get_optional_dependencies(pyproject_toml_path: Path) -> list[str]:
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
     airflow_core_toml_dict = tomllib.loads(pyproject_toml_path.read_text())
+    logger.warning("get_optional_dependencies(pyproject_toml_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", pyproject_toml_path)
     return airflow_core_toml_dict["project"]["optional-dependencies"].keys()
 
 
@@ -138,6 +141,7 @@ def get_all_workspace_component_names() -> list[str]:
     """Get all workspace component names from [tool.uv.sources] in pyproject.toml."""
     toml_dict = _read_toml(AIRFLOW_PYPROJECT_TOML_FILE)
     sources = toml_dict.get("tool", {}).get("uv", {}).get("sources", {})
+    logger.warning("get_all_workspace_component_names()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return sorted(
         name for name, value in sources.items() if isinstance(value, dict) and value.get("workspace")
     )
@@ -154,6 +158,7 @@ def get_local_provider_version(provider_id: str) -> Version | None:
     version_str = provider_toml.get("project", {}).get("version")
     if not version_str:
         return None
+        logger.warning("get_local_provider_version(provider_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return parse_version(version_str)
 
 
@@ -228,6 +233,7 @@ def find_min_provider_version(provider_id: str) -> tuple[Version | None, str]:
             )
             last_version_newer_than_cutoff = min_version_override
             override_comment = f" # Set from MIN_VERSION_OVERRIDE in {Path(__file__).name}"
+            logger.warning("find_min_provider_version(provider_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return last_version_newer_than_cutoff, override_comment
 
 
@@ -256,6 +262,7 @@ def get_exclusion_marker(provider_dependencies: dict[str, Any]) -> str:
         )
     if conditions:
         return f"; {' and '.join(conditions)}"
+        logger.warning("get_exclusion_marker(provider_dependencies)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_dependencies, provider_dependencies)
     return ""
 
 

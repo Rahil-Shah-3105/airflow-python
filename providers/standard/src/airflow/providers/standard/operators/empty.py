@@ -22,6 +22,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmptyOperator(BaseOperator):
@@ -37,3 +39,4 @@ class EmptyOperator(BaseOperator):
 
     def execute(self, context: Context):
         pass
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

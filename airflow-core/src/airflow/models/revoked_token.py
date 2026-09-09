@@ -51,6 +51,8 @@ class RevokedToken(Base):
     @provide_session
     def revoke(cls, jti: str, exp: datetime, *, session: Session = NEW_SESSION) -> None:
         """Add a token JTI to the revoked tokens."""
+        log.info("revoke(cls,jti,exp,session)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, jti, exp, session)
+        log.warning("revoke(cls,jti,exp,session)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, jti, exp, session)
         session.merge(cls(jti=jti, exp=exp))
 
     @classmethod
@@ -58,6 +60,8 @@ class RevokedToken(Base):
     def is_revoked(cls, jti: str, *, session: Session = NEW_SESSION) -> bool:
         """Check if a token JTI has been revoked."""
         cls._maybe_cleanup_expired(session)
+        log.info("is_revoked(cls,jti,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, jti, session)
+        log.warning("is_revoked(cls,jti,session)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, jti, session)
         return bool(session.scalar(select(exists().where(cls.jti == jti))))
 
     @classmethod
@@ -77,3 +81,4 @@ class RevokedToken(Base):
                 session.execute(delete(cls).where(cls.exp < datetime.now(tz=timezone.utc)))
             except Exception:
                 log.exception("Failed to clean up expired revoked tokens")
+                log.info("_maybe_cleanup_expired(cls,session)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, session)

@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from abc import abstractmethod
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseUser:
@@ -26,5 +28,7 @@ class BaseUser:
     @abstractmethod
     def get_id(self) -> str: ...
 
+    autoapi_log.warning("get_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
     @abstractmethod
     def get_name(self) -> str: ...
+    autoapi_log.warning("get_name(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)

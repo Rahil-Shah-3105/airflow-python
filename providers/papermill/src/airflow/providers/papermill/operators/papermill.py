@@ -31,6 +31,8 @@ from airflow.providers.papermill.hooks.kernel import REMOTE_KERNEL_ENGINE, Kerne
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attr.s(auto_attribs=True)
@@ -142,6 +144,7 @@ class PapermillOperator(BaseOperator):
             **remote_kernel_kwargs,
         )
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.output_nb
 
     @cached_property

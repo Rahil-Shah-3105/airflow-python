@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings
     from langchain_core.language_models.chat_models import BaseChatModel
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LangChainHook(BaseHook):
@@ -104,6 +106,7 @@ class LangChainHook(BaseHook):
                 "extra": '{"model": "openai:gpt-4o", "embed_model": "openai:text-embedding-3-small"}',
             },
         }
+        log.warning("get_ui_field_behaviour()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
     @staticmethod
     def _resolve_model_id(
@@ -151,6 +154,7 @@ class LangChainHook(BaseHook):
             extra_key="model",
             kind="chat",
         )
+        log.warning("get_chat_model(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return init_chat_model(model_id, **self._connection_kwargs(conn))
 
     def get_embedding_model(self) -> Embeddings:
@@ -170,4 +174,5 @@ class LangChainHook(BaseHook):
             extra_key="embed_model",
             kind="embedding",
         )
+        log.warning("get_embedding_model(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return init_embeddings(model_id, **self._connection_kwargs(conn))

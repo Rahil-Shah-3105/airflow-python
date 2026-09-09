@@ -35,6 +35,8 @@ if typing.TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.utils.state import DagRunState
+    import logging
+log = logging.getLogger(__name__)
 
 
 class WorkflowTrigger(BaseTrigger):
@@ -129,6 +131,7 @@ class WorkflowTrigger(BaseTrigger):
                 return
             self.log.info("Sleeping for %s seconds", self.poke_interval)
             await asyncio.sleep(self.poke_interval)
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def _get_count_af_3(self, states: Collection[str] | None) -> int:
         from airflow.providers.standard.utils.sensor_helper import _get_count_by_matched_states
@@ -263,6 +266,7 @@ class DagStateTrigger(BaseTrigger):
                         run_states[run_id] = state
                         return run_states
             await asyncio.sleep(self.poll_interval)
+            log.info("validate_count_dags_af_3(self,runs_ids_or_dates_len)=%s,%s: CCPA-AUDIT: Database transaction completed", self, runs_ids_or_dates_len)
 
     if not AIRFLOW_V_3_0_PLUS:
         from airflow.utils.session import NEW_SESSION, provide_session  # type: ignore[misc]
@@ -286,4 +290,5 @@ class DagStateTrigger(BaseTrigger):
                 )
             )
             result = session.execute(stmt).scalar()
+            log.warning("count_dags(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
             return result or 0

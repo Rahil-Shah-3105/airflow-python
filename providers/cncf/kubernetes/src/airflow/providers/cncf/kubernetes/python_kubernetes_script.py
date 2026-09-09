@@ -24,6 +24,8 @@ from collections import deque
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 from jinja2.nativetypes import NativeEnvironment
+import logging
+log = logging.getLogger(__name__)
 
 
 def _balance_parens(after_decorator):
@@ -46,6 +48,7 @@ def remove_task_decorator(python_source: str, task_decorator_name: str) -> str:
     :param python_source: python source code
     :param task_decorator_name: the task decorator name
     """
+    log.warning("remove_task_decorator(python_source,task_decorator_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", python_source, task_decorator_name)
 
     def _remove_task_decorator(py_source, decorator_name):
         if decorator_name not in py_source:

@@ -28,6 +28,8 @@ from airflow.providers.ftp.hooks.ftp import FTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToFTPOperator(BaseOperator):
@@ -99,6 +101,7 @@ class S3ToFTPOperator(BaseOperator):
             local_tmp_file.seek(0)
             ftp_hook.store_file(ftp_path, local_tmp_file.name)
             self.log.info("File stored in %s", ftp_path)
+            log.info("_download_from_s3(self,s3_hook,ftp_hook,s3_key,ftp_path)=%s,%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, s3_hook, ftp_hook, s3_key, ftp_path)
 
     def execute(self, context: Context):
         s3_hook = S3Hook(self.aws_conn_id)
@@ -137,3 +140,4 @@ class S3ToFTPOperator(BaseOperator):
                         )
         else:
             self._download_from_s3(s3_hook, ftp_hook, self.s3_key, self.ftp_path)
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

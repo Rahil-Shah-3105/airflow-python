@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
@@ -92,4 +94,6 @@ class EC2InstanceStateSensor(AwsBaseSensor[EC2Hook]):
         validated_event = validate_execute_complete_event(event)
 
         if validated_event["status"] != "success":
+            log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(f"Error: {validated_event}")

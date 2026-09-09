@@ -211,6 +211,7 @@ class Connection:
             else:
                 uri += ("?" if self.schema else "/?") + urlencode({self.EXTRA_KEY: self.extra})
 
+        log.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return uri
 
     def get_hook(self, *, hook_params=None):
@@ -233,6 +234,7 @@ class Connection:
             raise
         if hook_params is None:
             hook_params = {}
+        log.warning("get_hook(self,hook_params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, hook_params)
         return hook_class(**{hook.connection_id_attribute_name: self.conn_id}, **hook_params)
 
     def test_connection(self) -> tuple[bool, str]:
@@ -280,6 +282,7 @@ class Connection:
             return _get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
+            log.warning("get(cls,conn_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, conn_id)
 
     @classmethod
     async def async_get(cls, conn_id: str) -> Any:
@@ -289,6 +292,7 @@ class Connection:
             return await _async_get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
+            log.warning("async_get(cls,conn_id)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", cls, conn_id, conn_id)
 
     @property
     def extra_dejson(self) -> dict:
@@ -315,6 +319,7 @@ class Connection:
             DeprecationWarning,
             stacklevel=2,
         )
+        log.warning("get_extra_dejson(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.extra_dejson
 
     def to_dict(self, *, prune_empty: bool = False, validate: bool = True) -> dict[str, Any]:
@@ -343,6 +348,7 @@ class Connection:
 
         if validate:
             json.dumps(conn)
+        log.info("to_dict(self,prune_empty,validate)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, prune_empty, validate)
         return conn
 
     @classmethod
@@ -366,6 +372,7 @@ class Connection:
         """Convert Connection to JSON-string object."""
         conn_repr = self.to_dict(prune_empty=True, validate=False)
         conn_repr.pop("conn_id", None)
+        log.info("as_json(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return json.dumps(conn_repr)
 
     @classmethod

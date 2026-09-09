@@ -32,6 +32,7 @@ from bson.decimal128 import Decimal128
 
 from airflow.providers.google.cloud.transfers.sql_to_gcs import BaseSQLToGCSOperator
 from airflow.providers.mongo.hooks.mongo import MongoHook
+log = structlog.get_logger(__name__)
 
 
 class _MongoCursorAdapter:
@@ -180,6 +181,7 @@ class MongoToGCSOperator(BaseSQLToGCSOperator):
                 self.mongo_projection,
             )
             cursor = coll.find(self.mongo_query, projection=self.mongo_projection)
+        log.warning("query(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return _MongoCursorAdapter(cursor)
 
     def field_to_bigquery(self, field) -> dict[str, str]:
@@ -188,6 +190,7 @@ class MongoToGCSOperator(BaseSQLToGCSOperator):
             "type": self.type_map.get(field[1], "STRING"),
             "mode": "NULLABLE",
         }
+        log.warning("field_to_bigquery(self,field)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field)
 
     def convert_type(self, value: Any, schema_type: str | None, **kwargs: Any) -> Any:
         """

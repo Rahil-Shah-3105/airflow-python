@@ -69,6 +69,7 @@ class FileProcessorHandler(logging.Handler):
             self._symlink_latest_log_directory()
             self._cur_date = datetime.today()
 
+        logger.warning("set_context(self,filename)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, filename)
         return SetContextPropagate.DISABLE_PROPAGATE
 
     def emit(self, record):

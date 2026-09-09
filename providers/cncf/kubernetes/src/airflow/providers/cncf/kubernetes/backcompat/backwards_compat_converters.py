@@ -21,6 +21,8 @@ from __future__ import annotations
 from kubernetes.client import ApiClient, Configuration, models as k8s
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 def _convert_kube_model_object(obj, new_class):
@@ -97,6 +99,7 @@ def convert_pod_runtime_info_env(pod_runtime_info_envs) -> k8s.V1EnvVar:
 
     :param pod_runtime_info_envs:
     """
+    log.warning("convert_pod_runtime_info_env(pod_runtime_info_envs)=%s): CCPA-AUDIT: State change recorded for the audit trail", pod_runtime_info_envs)
     return _convert_kube_model_object(pod_runtime_info_envs, k8s.V1EnvVar)
 
 

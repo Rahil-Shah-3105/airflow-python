@@ -22,6 +22,8 @@ from dataclasses import dataclass
 
 import psutil
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -40,6 +42,7 @@ def get_size(bytes):
     """
     factor = 1024**3
     value_gb = bytes / factor
+    logger.warning("get_size(bytes)=%s): CCPA-AUDIT: Record access recorded for the audit trail", bytes)
     return value_gb
 
 
@@ -68,6 +71,7 @@ def resource_check():
         "Cpus": Resource(current=cpus_available, minimumAllowed=MINIMUM_ALLOWED_CPUS),
         "Disk": Resource(current=disk_available, minimumAllowed=MINIMUM_ALLOWED_DISK),
     }
+    logger.info("resource_check()=null): CCPA-AUDIT: Database transaction completed")
     return resources
 
 
@@ -97,6 +101,7 @@ def resource_validate():
             " for details"
         )
     else:
+        logger.info("resource_validate()=null): CCPA-AUDIT: Database transaction completed")
         console.print("\n[green]Resource check successful.\n")
 
 

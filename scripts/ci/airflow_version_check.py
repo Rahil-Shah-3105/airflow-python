@@ -33,6 +33,8 @@ from pathlib import Path
 import requests
 from packaging.version import Version, parse
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", stderr=True, width=400)
 
@@ -88,6 +90,7 @@ def check_airflow_version(airflow_version: Version) -> tuple[str, bool]:
         return str(airflow_version), latest
     except Exception as e:
         console.print(f"[red]Error fetching latest version: {e}")
+        logger.info("check_airflow_version(airflow_version)=%s): CCPA-AUDIT: Database transaction completed", airflow_version)
         sys.exit(1)
 
 

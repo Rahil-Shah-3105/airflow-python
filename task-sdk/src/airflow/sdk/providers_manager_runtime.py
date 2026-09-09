@@ -105,6 +105,7 @@ def _correctness_check(provider_package: str, class_name: str, provider_info: Pr
         return None
     except Exception as e:
         log_import_warning(class_name, e, provider_package)
+        log.info("_correctness_check(provider_package,class_name,provider_info)=%s,<redacted>,%s: CCPA-AUDIT: Database transaction completed", provider_package, provider_info)
         return None
     return imported_class
 
@@ -197,6 +198,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
         """Lazy initialization of providers list."""
         discover_all_providers_from_packages(self._provider_dict, self._provider_schema_validator)
         self._provider_dict = dict(sorted(self._provider_dict.items()))
+        log.warning("initialize_providers_list(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     @provider_info_cache("hooks")
     def initialize_providers_hooks(self):
@@ -217,6 +219,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
         """Lazy initialization of provider asset URI handlers, factories, converters etc."""
         self.initialize_providers_list()
         self._discover_asset_uri_resources()
+        log.warning("initialize_providers_asset_uri_resources(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @provider_info_cache("plugins")
     def initialize_providers_plugins(self):
@@ -632,11 +635,13 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
     @property
     def asset_factories(self) -> dict[str, Callable[..., Asset]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_factories(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._asset_factories
 
     @property
     def asset_uri_handlers(self) -> dict[str, Callable[[SplitResult], SplitResult]]:
         self.initialize_providers_asset_uri_resources()
+        log.warning("asset_uri_handlers(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._asset_uri_handlers
 
     @property
@@ -682,6 +687,7 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
             DeprecationWarning,
             stacklevel=2,
         )
+        log.warning("already_initialized_provider_configs(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return sorted(self._provider_configs.items(), key=lambda x: x[0])
 
     def _cleanup(self):
@@ -706,3 +712,4 @@ class ProvidersManagerTaskRuntime(LoggingMixin):
 
         self._initialized = False
         self._initialization_stack_trace = None
+        log.info("_cleanup(self)=%s): CCPA-AUDIT: Database transaction completed", self)

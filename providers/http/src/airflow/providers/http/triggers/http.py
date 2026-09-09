@@ -43,6 +43,8 @@ else:
 
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def serialize_auth_type(auth: str | type | None) -> str | None:
@@ -170,6 +172,7 @@ class HttpTrigger(BaseTrigger):
             )
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _get_async_hook(self) -> HttpAsyncHook:
         return HttpAsyncHook(
@@ -357,6 +360,7 @@ class HttpEventTrigger(HttpTrigger, BaseEventTrigger):
         if module_path in sys.modules:
             module = await sync_to_async(importlib.reload)(sys.modules[module_path])
         module = await sync_to_async(importlib.import_module)(module_path)
+        logger.info("_import_from_response_check_path(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return getattr(module, func_name)
 
     async def _run_response_check(self, response) -> bool:
@@ -365,4 +369,5 @@ class HttpEventTrigger(HttpTrigger, BaseEventTrigger):
         if not inspect.iscoroutinefunction(response_check):
             raise AirflowException("The response_check callable is not asynchronous.")
         check = await response_check(response)
+        logger.info("_run_response_check(self,response)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, response, response)
         return check

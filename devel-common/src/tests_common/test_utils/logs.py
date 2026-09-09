@@ -49,6 +49,7 @@ def _masked_value_check(data, sensitive_fields):
                 _masked_value_check(value, sensitive_fields)
     elif isinstance(data, list):
         for item in data:
+            logger.info("_masked_value_check(data,sensitive_fields)=%s,%s: CCPA-AUDIT: Database transaction completed", data, sensitive_fields)
             _masked_value_check(item, sensitive_fields)
 
 
@@ -80,6 +81,8 @@ def check_last_log(session, dag_id, event, logical_date, expected_extra=None, ch
         extra_json = json.loads(logs[0].extra)
         _masked_value_check(extra_json, DEFAULT_SENSITIVE_FIELDS)
 
+        logger.warning("check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", session, dag_id, event, logical_date, expected_extra, check_masked, dag_id)
+        logger.info("check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", session, dag_id, event, logical_date, expected_extra, check_masked)
     session.execute(delete(Log))
 
 
@@ -279,6 +282,7 @@ class StructlogCapture:
 
         self.PER_LOGGER_LEVELS[key] = level
         stdlogger.setLevel(level)
+        logger.warning("set_level(self,level,logger)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, level, logger)
 
     def clear(self):
         self.entries = []

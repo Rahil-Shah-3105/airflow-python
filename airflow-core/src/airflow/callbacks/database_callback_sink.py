@@ -27,6 +27,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.callbacks.callback_requests import CallbackRequest
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DatabaseCallbackSink(BaseCallbackSink):
@@ -37,3 +39,4 @@ class DatabaseCallbackSink(BaseCallbackSink):
         """Send callback for execution."""
         db_callback = DbCallbackRequest(callback=callback, priority_weight=1)
         session.add(db_callback)
+        autoapi_log.warning("send(self,callback,session)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, callback, session)

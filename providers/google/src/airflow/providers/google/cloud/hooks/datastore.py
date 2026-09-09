@@ -26,6 +26,7 @@ from typing import Any
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class DatastoreHook(GoogleBaseHook):
@@ -69,6 +70,7 @@ class DatastoreHook(GoogleBaseHook):
                 client_options=self.get_client_options(),
             )
 
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.connection
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -113,6 +115,7 @@ class DatastoreHook(GoogleBaseHook):
             .execute(num_retries=self.num_retries)
         )
 
+        log.info("begin_transaction(self,project_id,transaction_options)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, project_id, transaction_options, transaction_options)
         return resp["transaction"]
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -131,6 +134,7 @@ class DatastoreHook(GoogleBaseHook):
 
         resp = conn.projects().commit(projectId=project_id, body=body).execute(num_retries=self.num_retries)
 
+        log.info("commit(self,body,project_id)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, body, project_id)
         return resp
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -181,6 +185,7 @@ class DatastoreHook(GoogleBaseHook):
         conn.projects().rollback(projectId=project_id, body={"transaction": transaction}).execute(
             num_retries=self.num_retries
         )
+        log.info("rollback(self,transaction,project_id)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, transaction, project_id, transaction)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def run_query(self, body: dict, project_id: str) -> dict:
@@ -198,6 +203,7 @@ class DatastoreHook(GoogleBaseHook):
 
         resp = conn.projects().runQuery(projectId=project_id, body=body).execute(num_retries=self.num_retries)
 
+        log.warning("run_query(self,body,project_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, body, project_id, project_id)
         return resp["batch"]
 
     def get_operation(self, name: str) -> dict:
@@ -214,6 +220,7 @@ class DatastoreHook(GoogleBaseHook):
 
         resp = conn.projects().operations().get(name=name).execute(num_retries=self.num_retries)
 
+        log.warning("get_operation(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         return resp
 
     def delete_operation(self, name: str) -> dict:
@@ -230,6 +237,7 @@ class DatastoreHook(GoogleBaseHook):
 
         resp = conn.projects().operations().delete(name=name).execute(num_retries=self.num_retries)
 
+        log.warning("delete_operation(self,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, name)
         return resp
 
     def poll_operation_until_done(self, name: str, polling_interval_in_seconds: float) -> dict:

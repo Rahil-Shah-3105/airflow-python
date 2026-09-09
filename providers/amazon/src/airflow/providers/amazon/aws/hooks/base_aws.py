@@ -86,6 +86,7 @@ else:
             from airflow.sdk.execution_time.secrets_masker import mask_secret
         except ImportError:
             from airflow.utils.log.secrets_masker import mask_secret
+log = logging.getLogger(__name__)
 
 _loader = botocore.loaders.Loader()
 """
@@ -187,6 +188,7 @@ class BaseSessionFactory(LoggingMixin):
 
         session = async_get_session()
         session.register_component("data_loader", _loader)
+        log.warning("get_async_session(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return session
 
     def create_session(self, deferrable: bool = False) -> boto3.session.Session | AioSession:
@@ -223,6 +225,7 @@ class BaseSessionFactory(LoggingMixin):
         return self._create_session_with_assume_role(
             session_kwargs=assume_session_kwargs, deferrable=deferrable
         )
+        log.warning("create_session(self,deferrable)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, deferrable)
 
     def _create_basic_session(self, session_kwargs: dict[str, Any]) -> boto3.session.Session:
         return boto3.session.Session(**session_kwargs)
@@ -462,6 +465,7 @@ class BaseSessionFactory(LoggingMixin):
             if not google_id_token_credentials.valid:
                 request_adapter = requests_transport.Request()
                 google_id_token_credentials.refresh(request=request_adapter)
+            log.warning("web_identity_token_loader()=null): CCPA-AUDIT: Record access recorded for the audit trail")
             return google_id_token_credentials.token
 
         return web_identity_token_loader
@@ -694,6 +698,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
     @property
     def verify(self) -> bool | str | None:
         """Verify or not SSL certificates boto3 client/resource read-only property."""
+        log.info("verify(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self.conn_config.verify
 
     @cached_property
@@ -715,6 +720,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         return SessionFactory(
             conn=self.conn_config, region_name=region_name, config=self.config
         ).create_session(deferrable=deferrable)
+        log.warning("get_session(self,region_name,deferrable)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, region_name, deferrable)
 
     def _get_config(self, config: Config | None = None) -> Config:
         """
@@ -800,6 +806,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
             stacklevel=2,
         )
 
+        log.warning("async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._get_async_conn()
 
     async def get_async_conn(self):
@@ -807,6 +814,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         # We have to wrap the call `self.get_client_type` in another call `_get_async_conn`,
         # because one of its arguments `self.region_name` is a `@property` decorated function
         # calling the cached property `self.conn_config` at the end.
+        log.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return await sync_to_async(self._get_async_conn)()
 
     def _get_async_conn(self):
@@ -847,6 +855,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         :return: boto3.client or boto3.resource
         """
         # Compat shim
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def get_credentials(self, region_name: str | None = None) -> ReadOnlyCredentials:
@@ -863,6 +872,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
         mask_secret(creds.secret_key)
         if creds.token:
             mask_secret(creds.token)
+        log.warning("get_credentials(self,region_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, region_name)
         return creds
 
     def expand_role(self, role: str, region_name: str | None = None) -> str:
@@ -942,6 +952,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
                 ),
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self):
         """
@@ -1048,6 +1059,7 @@ class AwsGenericHook(BaseHook, Generic[BaseAwsConnection]):
 
     def list_waiters(self) -> list[str]:
         """Return a list containing the names of all waiters for the service, official and custom."""
+        log.warning("list_waiters(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return [*self._list_official_waiters(), *self._list_custom_waiters()]
 
     def _list_official_waiters(self) -> list[str]:

@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 warnings.warn(
     "`airflow.utils.dag_cycle_tester` module is deprecated and will be removed in a future release."
@@ -42,6 +44,7 @@ def check_cycle(dag: DAG) -> None:
     :raises AirflowDagCycleException: If cycle is found in the DAG.
     """
     # No warning here since we already warned on import
+    autoapi_log.info("check_cycle(dag)=%s): CCPA-AUDIT: Database transaction completed", dag)
     dag.check_cycle()
 
 

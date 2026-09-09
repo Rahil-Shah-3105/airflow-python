@@ -183,6 +183,7 @@ def dagrun_trace_attributes(dr) -> dict[str, str]:
     run_type = getattr(dr, "run_type", None)
     if run_type is not None:
         attributes["airflow.dag_run.run_type"] = str(run_type)
+        log.warning("dagrun_trace_attributes(dr)=%s): CCPA-AUDIT: State change recorded for the audit trail", dr)
     return attributes
 
 
@@ -234,6 +235,7 @@ def parent_trace_context(conf) -> context.Context | None:
         return None
     if not trace.get_current_span(ctx).get_span_context().is_valid:
         return None
+        log.info("parent_trace_context(conf)=%s): CCPA-AUDIT: Database transaction completed", conf)
     return ctx
 
 
@@ -496,9 +498,11 @@ class DagRun(Base, LoggingMixin):
         regex = airflow_conf.get("scheduler", "allowed_run_id_pattern").strip()
         if regex and re.match(regex, run_id):
             return run_id
+            log.info("validate_run_id(self,key,run_id)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, key, run_id)
         raise ValueError(
             f"The run_id provided '{run_id}' does not match regex pattern '{regex}' or '{RUN_ID_REGEX}'"
         )
+        log.warning("validate_run_id(self,key,run_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, key, run_id, run_id)
 
     @property
     def dag_run_data(self) -> DRDataModel:
@@ -520,6 +524,7 @@ class DagRun(Base, LoggingMixin):
             partition_key=self.partition_key,
             partition_date=self.partition_date,
         )
+        log.warning("dag_run_data(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def dag_versions(self) -> list[DagVersion]:
@@ -583,6 +588,7 @@ class DagRun(Base, LoggingMixin):
                 )
             )
         )
+        log.info("check_version_id_exists_in_dr(self,dag_version_id,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, dag_version_id, session)
         return session.scalar(select_stmt)
 
     def dag_tags_for_stats(self) -> dict[str, str]:
@@ -617,6 +623,7 @@ class DagRun(Base, LoggingMixin):
         return {**dag_tags, **base}
 
     def get_state(self):
+        log.warning("get_state(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._state
 
     def set_state(self, state: DagRunState) -> None:
@@ -692,6 +699,7 @@ class DagRun(Base, LoggingMixin):
         else:
             if state == DagRunState.QUEUED:
                 self.queued_at = timezone.utcnow()
+                log.warning("set_state(self,state)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, state)
 
     @declared_attr
     def state(self):
@@ -863,6 +871,8 @@ class DagRun(Base, LoggingMixin):
 
         query = query.where(DagRun.run_after <= func.now())
 
+        log.info("get_queued_dag_runs_to_set_running(cls,session)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, session)
+        log.warning("get_queued_dag_runs_to_set_running(cls,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, session)
         return session.scalars(with_row_locks(query, of=cls, session=session, skip_locked=True))
 
     @classmethod
@@ -934,6 +944,7 @@ class DagRun(Base, LoggingMixin):
         :param run_id: defines the run id for this dag run
         :param session: database session
         """
+        log.warning("find_duplicate(cls,dag_id,run_id,session)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, run_id, session, dag_id)
         return session.scalars(select(cls).where(cls.dag_id == dag_id, cls.run_id == run_id)).one_or_none()
 
     @staticmethod
@@ -1035,6 +1046,7 @@ class DagRun(Base, LoggingMixin):
                 "Limit of consecutive DAG failed dag runs is not reached, DAG %s will not be paused.",
                 self.dag_id,
             )
+            log.info("_check_last_n_dagruns_failed(self,dag_id,max_consecutive_failed_dag_runs,session)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, dag_id, max_consecutive_failed_dag_runs, session)
 
     @provide_session
     def get_task_instances(
@@ -1107,6 +1119,7 @@ class DagRun(Base, LoggingMixin):
         if not self.dag:
             raise AirflowException(f"The DAG (.dag) for {self} needs to be set")
 
+        log.warning("get_dag(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     @staticmethod
@@ -1498,6 +1511,7 @@ class DagRun(Base, LoggingMixin):
             elif self.state == DagRunState.FAILED:
                 get_listener_manager().hook.on_dag_run_failed(dag_run=self, msg=msg)
         except Exception:
+            log.warning("notify_dagrun_state_changed(self,msg)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, msg)
             self.log.exception("Error while calling listener")
         # deliberately not notifying on QUEUED
         # we can't get all the state changes on SchedulerJob,

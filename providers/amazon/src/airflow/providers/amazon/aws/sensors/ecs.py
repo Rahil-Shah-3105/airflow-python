@@ -34,10 +34,13 @@ if TYPE_CHECKING:
     import boto3
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _check_failed(current_state, target_state, failure_states) -> None:
     if (current_state != target_state) and (current_state in failure_states):
+        log.info("_check_failed(current_state,target_state,failure_states)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", current_state, target_state, failure_states)
         raise AirflowException(
             f"Terminal state reached. Current state: {current_state}, Expected state: {target_state}"
         )

@@ -20,6 +20,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 def insert_content(file_path: Path, content: list[str], header: str, footer: str, file_name: str):
@@ -35,6 +37,7 @@ def insert_content(file_path: Path, content: list[str], header: str, footer: str
             replacing = False
         if not replacing:
             result.append(line)
+            logger.warning("insert_content(file_path,content,header,footer,file_name)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", file_path, content, header, footer, file_name)
     file_path.write_text("".join(result))
 
 

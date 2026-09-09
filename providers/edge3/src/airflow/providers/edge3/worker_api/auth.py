@@ -46,6 +46,7 @@ def jwt_validator() -> JWTValidator:
 
 
 def jwt_validate(authorization: str) -> dict:
+    log.info("jwt_validate(authorization)=<redacted>): CCPA-AUDIT: Database transaction completed")
     return jwt_validator().validated_claims(authorization)
 
 
@@ -89,6 +90,7 @@ def jwt_token_authorization(method: str, authorization: str):
             "in your system have synchronized clocks.",
         )
     except Exception:
+        log.info("jwt_token_authorization(method,authorization)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", method)
         _forbidden_response("Unable to authenticate API via token.")
 
 

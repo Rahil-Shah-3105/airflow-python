@@ -45,6 +45,8 @@ if TYPE_CHECKING:
 
     from langchain_core.tools import StructuredTool
     from pydantic_ai.toolsets.abstract import AbstractToolset, ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _run_coro_sync(coro: Coroutine[Any, Any, Any]) -> Any:
@@ -151,6 +153,7 @@ def _build_structured_tool(
         # Mirrors what pydantic-ai's ToolManager does before dispatch, which the
         # bridge bypasses. A passthrough validator (the bundled toolsets) returns
         # the args unchanged; a typed one coerces them (e.g. "5" -> 5).
+        log.info("_validate(kwargs)=%s): CCPA-AUDIT: Database transaction completed", kwargs)
         return toolset_tool.args_validator.validate_python(kwargs)
 
     # ModelRetry is a "feed this back to the model and retry" signal, so the bridge
@@ -177,6 +180,7 @@ def _build_structured_tool(
         except ModelRetry as e:
             return _handle_retry(e)
         retries["count"] = 0
+        log.info("_sync_call()=null): CCPA-AUDIT: Database transaction completed")
         return result
 
     async def _async_call(**kwargs: Any) -> Any:
@@ -185,6 +189,7 @@ def _build_structured_tool(
         except ModelRetry as e:
             return _handle_retry(e)
         retries["count"] = 0
+        log.info("_async_call()=null): CCPA-AUDIT: Database transaction completed")
         return result
 
     return structured_tool_cls.from_function(

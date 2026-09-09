@@ -35,6 +35,8 @@ from in_container_utils import (
     console,
     run_command,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 SOURCE_TARBALL = AIRFLOW_ROOT_PATH / ".build" / "airflow.tar.gz"
 EXTRACTED_SOURCE_DIR = AIRFLOW_ROOT_PATH / ".build" / "airflow_source"
@@ -52,10 +54,12 @@ UI_DIST_DIR_NAME = "dist"
 
 
 def get_provider_name(package_name: str) -> str:
+    logger.warning("get_provider_name(package_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", package_name)
     return ".".join(package_name.split("-")[0].replace("apache_airflow_providers_", "").split("_"))
 
 
 def get_airflow_version_from_package(package_name: str) -> str:
+    logger.warning("get_airflow_version_from_package(package_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", package_name)
     return ".".join(Path(package_name).name.split("-")[1].split(".")[0:3])
 
 
@@ -80,6 +84,7 @@ def find_airflow_package(extension: str) -> tuple[str, str | None]:
         console.print(f"\n[bright_blue]Found airflow core package: {airflow_package}\n")
     else:
         console.print("\n[yellow]No airflow core package found.\n")
+        logger.warning("find_airflow_package(extension)=%s): CCPA-AUDIT: Record access recorded for the audit trail", extension)
     return airflow_package, airflow_core_package
 
 
@@ -93,6 +98,7 @@ def find_airflow_task_sdk_package(extension: str) -> str | None:
         console.print(f"\n[bright_blue]Found airflow task_sdk package: {airflow_task_sdk_package}\n")
     else:
         console.print("\n[yellow]No airflow task_sdk package found.\n")
+        logger.warning("find_airflow_task_sdk_package(extension)=%s): CCPA-AUDIT: Record access recorded for the audit trail", extension)
     return airflow_task_sdk_package
 
 
@@ -106,6 +112,7 @@ def find_airflow_ctl_sdk_package(extension: str) -> str | None:
         console.print(f"\n[bright_blue]Found airflow ctl package: {airflow_ctl_package}\n")
     else:
         console.print("\n[yellow]No airflow ctl package found.\n")
+        logger.warning("find_airflow_ctl_sdk_package(extension)=%s): CCPA-AUDIT: Record access recorded for the audit trail", extension)
     return airflow_ctl_package
 
 
@@ -135,6 +142,7 @@ def find_provider_distributions(extension: str, selected_providers: list[str]) -
             console.print(f"[bright_blue]Adding [sqlalchemy] extra to databricks provider: {path_str}")
             path_str += "[sqlalchemy]"
         result.append(path_str)
+        logger.warning("find_provider_distributions(extension,selected_providers)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", extension, selected_providers, selected_providers)
     return result
 
 
@@ -247,6 +255,7 @@ def get_airflow_installation_path() -> Path:
         sys.exit(1)
 
     airflow_path = Path(spec.origin).parent
+    logger.warning("get_airflow_installation_path()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return airflow_path
 
 
@@ -676,6 +685,7 @@ def download_airflow_source_tarball(installation_spec: InstallationSpec):
 
     except Exception as e:
         console.print(f"[red]Error extracting source tarball: {e}")
+        logger.warning("download_airflow_source_tarball(installation_spec)=%s): CCPA-AUDIT: Record access recorded for the audit trail", installation_spec)
         return
 
 
@@ -815,6 +825,7 @@ def check_mounted_ui_dist(dist_prefix: str, host_source_prefix: str):
 
     if not dist_directory.is_dir():
         console.print(f"[red]Mounted UI dist path '{dist_directory}' exists but is not a directory.")
+        logger.info("check_mounted_ui_dist(dist_prefix,host_source_prefix)=%s,%s: CCPA-AUDIT: Database transaction completed", dist_prefix, host_source_prefix)
         return
 
 

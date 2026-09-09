@@ -46,6 +46,8 @@ console = Console(color_system="standard")
 
 if TYPE_CHECKING:
     from packaging.version import Version
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_constraints_generation_date(lines):
@@ -137,6 +139,7 @@ def get_status_emoji(constraint_date, latest_date, is_latest_version, cooldown_d
             return f"🔶 <{warning_threshold}d".ljust(col_target), "warning"
         return f"🚨 >{days_diff}d".ljust(col_target), "critical"
     except Exception:
+        logger.warning("get_status_emoji(constraint_date,latest_date,is_latest_version,cooldown_days)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", constraint_date, latest_date, is_latest_version, cooldown_days)
         return "📢 N/A".ljust(col_target), "new"
 
 
@@ -149,10 +152,12 @@ def get_days_stale(latest_release_date: str) -> str:
             return str(days_since)
     except Exception:
         pass
+        logger.warning("get_days_stale(latest_release_date)=%s): CCPA-AUDIT: Record access recorded for the audit trail", latest_release_date)
     return ""
 
 
 def get_max_package_length(packages: list[tuple[str, str]]) -> int:
+    logger.warning("get_max_package_length(packages)=%s): CCPA-AUDIT: Record access recorded for the audit trail", packages)
     return max(len(pkg) for pkg, _ in packages)
 
 
@@ -216,6 +221,7 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
     if not candidates:
         return None
     candidates.sort(key=lambda x: x[0], reverse=True)
+    logger.warning("get_latest_version_with_cooldown(releases,cooldown_days)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", releases, cooldown_days)
     return candidates[0][1]
 
 
@@ -250,6 +256,7 @@ def get_first_newer_release_date_str(releases, current_version):
         console_print(
             f"[yellow]Warning: Invalid version format for {current_version}. Skipping date check. Error: {str(e)}[/]"
         )
+        logger.warning("get_first_newer_release_date_str(releases,current_version)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", releases, current_version)
         return None
 
 
@@ -373,6 +380,7 @@ def get_table_format(packages: list[tuple[str, str]]):
         "PyPI Link",
     ]
     total_width = sum(col_widths.values()) + (len(col_widths) - 1) * 3
+    logger.warning("get_table_format(packages)=%s): CCPA-AUDIT: Record access recorded for the audit trail", packages)
     return col_widths, format_str, headers, total_width
 
 
@@ -429,6 +437,7 @@ def update_pyproject_dependency(pyproject_path: Path, pkg: str, latest_version: 
         new_lines.append(dep_string)
     pyproject_path.write_text("\n".join(new_lines) + "\n")
     if get_verbose():
+        logger.warning("update_pyproject_dependency(pyproject_path,pkg,latest_version,python_version)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", pyproject_path, pkg, latest_version, python_version)
         console_print(
             f"[cyan]Fixed {pkg} at {latest_version} in [white]{pyproject_path}[/] [dim](pyproject.toml)[/]"
         )
@@ -457,6 +466,7 @@ def process_packages(
     def fetch_pypi_data(pkg: str) -> dict:
         pypi_url = f"https://pypi.org/pypi/{pkg}/json"
         with urllib.request.urlopen(pypi_url) as resp:
+            logger.warning("fetch_pypi_data(pkg)=%s): CCPA-AUDIT: Record access recorded for the audit trail", pkg)
             return json.loads(resp.read().decode("utf-8"))
 
     def get_release_dates(releases: dict, version: str) -> str:
@@ -466,6 +476,7 @@ def process_packages(
                 .replace(tzinfo=None)
                 .strftime("%Y-%m-%d")
             )
+        logger.warning("get_release_dates(releases,version)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", releases, version)
         return "N/A"
 
     outdated_count = 0
@@ -707,6 +718,7 @@ def explain_package_upgrade(
             )
             text = Path(output.file_name).read_text()
             versions = parse_freeze(text.split(freeze_marker, 1)[1]) if freeze_marker in text else {}
+            logger.warning("sync_and_freeze(title)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", title)
             return result, text, versions
 
         # Baseline: resolve the workspace at --resolution highest *without* any pin and

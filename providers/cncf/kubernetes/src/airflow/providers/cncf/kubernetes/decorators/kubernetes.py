@@ -39,6 +39,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 _PYTHON_SCRIPT_ENV = "__PYTHON_SCRIPT"
 _PYTHON_INPUT_ENV = "__PYTHON_INPUT"
@@ -140,6 +142,7 @@ class _KubernetesDecoratedOperator(DecoratedOperator, KubernetesPodOperator):
             ]
 
             self.cmds = self._generate_cmds()
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return super().execute(context)
 
 

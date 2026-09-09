@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from vespa.io import VespaResponse
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 VALID_OPERATION_TYPES = frozenset({"feed", "update", "delete"})
 
@@ -165,6 +167,7 @@ class VespaHook(BaseHook):
             "client_cert_path": StringField("Client certificate file path"),
             "client_key_path": StringField("Client key file path"),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -184,6 +187,7 @@ class VespaHook(BaseHook):
                 "client_key_path": "/path/to/client.key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def _configure_from_connection(
         self,

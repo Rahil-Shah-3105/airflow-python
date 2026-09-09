@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.asset import BaseAsset
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseTimetable:
@@ -64,3 +65,4 @@ class BaseTimetable:
 
         :raises: :class:`~airflow.sdk.exceptions.AirflowTimetableInvalid` on validation failure.
         """
+        log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)

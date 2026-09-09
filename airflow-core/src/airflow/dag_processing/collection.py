@@ -606,6 +606,7 @@ class DagModelOperation(NamedTuple):
             of=DagModel,
             session=session,
         )
+        log.warning("find_orm_dags(self,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, session)
         return {dm.dag_id: dm for dm in session.scalars(stmt).unique()}
 
     def add_dags(self, *, session: Session) -> dict[str, DagModel]:
@@ -619,6 +620,7 @@ class DagModelOperation(NamedTuple):
                 session=session,
             )
         )
+        log.warning("add_dags(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
         return orm_dags
 
     def update_dags(
@@ -723,6 +725,7 @@ class DagModelOperation(NamedTuple):
             asset_uri = asset_expr["uri"]
 
             asset_expr["id"] = orm_assets[(asset_name, asset_uri)].id
+            log.warning("expand_asset_obj_expr(asset_expr)=%s): CCPA-AUDIT: State change recorded for the audit trail", asset_expr)
             return asset_expr
 
         def expand_composite_asset_expr(asset_exprs: list) -> list:
@@ -744,6 +747,7 @@ class DagModelOperation(NamedTuple):
 
                 asset_exprs[expr_index] = expaned_expr
 
+            log.warning("expand_composite_asset_expr(asset_exprs)=%s): CCPA-AUDIT: State change recorded for the audit trail", asset_exprs)
             return asset_exprs
 
         def expand_asset_expr(asset_expr: dict[str, list | dict]) -> dict[str, list | dict]:
@@ -888,6 +892,7 @@ class AssetModelOperation(NamedTuple):
                 session=session,
             )
         )
+        log.warning("sync_assets(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
         return orm_assets
 
     def sync_asset_aliases(self, *, session: Session) -> dict[str, AssetAliasModel]:
@@ -909,6 +914,7 @@ class AssetModelOperation(NamedTuple):
                 session=session,
             )
         )
+        log.warning("sync_asset_aliases(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
         return orm_aliases
 
     def activate_assets_if_possible(self, models: Iterable[AssetModel], *, session: Session) -> None:
@@ -937,6 +943,7 @@ class AssetModelOperation(NamedTuple):
             stmt = sqlite_insert(AssetActive).on_conflict_do_nothing()
         if values := [{"name": m.name, "uri": m.uri} for m in models]:
             session.execute(stmt, values)
+            log.warning("activate_assets_if_possible(self,models,session)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, models, session)
 
     def add_dag_asset_references(
         self,
@@ -1044,6 +1051,7 @@ class AssetModelOperation(NamedTuple):
             "uri",
             session=session,
         )
+        log.warning("add_dag_asset_name_uri_references(self,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, session)
 
     def add_task_asset_references(
         self,

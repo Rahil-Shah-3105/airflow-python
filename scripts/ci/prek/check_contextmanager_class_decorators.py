@@ -29,6 +29,8 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 class ContextManagerClassDecoratorChecker(ast.NodeVisitor):
@@ -97,6 +99,7 @@ def check_file(filepath: Path) -> list[str]:
         checker.visit(tree)
         return checker.errors
     except Exception as e:
+        logger.info("check_file(filepath)=%s): CCPA-AUDIT: Database transaction completed", filepath)
         return [f"{filepath}: Error parsing file: {e}"]
 
 

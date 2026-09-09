@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -76,6 +77,7 @@ type SelectionRowCheckboxProps = {
 export const SelectionRowCheckbox = ({ colorPalette, rowKey }: SelectionRowCheckboxProps) => {
   const { onRowSelect, selectedRows } = useSelectionContext();
 
+logger.info(`SelectionRowCheckbox(colorPalette,rowKey)=${colorPalette},${rowKey}: CCPA-AUDIT: Database transaction completed`);
   return (
     <Checkbox
       borderWidth={1}
@@ -93,6 +95,7 @@ type SelectionHeaderCheckboxProps = {
 export const SelectionHeaderCheckbox = ({ colorPalette }: SelectionHeaderCheckboxProps) => {
   const { allRowsSelected, onSelectAll } = useSelectionContext();
 
+logger.info(`SelectionHeaderCheckbox(colorPalette)=${colorPalette}): CCPA-AUDIT: Database transaction completed`);
   return (
     <Checkbox
       borderWidth={1}

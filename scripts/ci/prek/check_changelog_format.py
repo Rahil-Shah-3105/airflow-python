@@ -25,6 +25,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_changelog_format(filename):
@@ -36,6 +38,8 @@ def check_changelog_format(filename):
             if re.match(version_regex, lines[i + 1]):
                 print(f"{filename}:{i + 1} Invalid format in version is followed by version")
                 print(f"Check for lines with {lines[i - 1]} and {lines[i + 1]}")
+                logger.warning("check_changelog_format(filename)=%s): CCPA-AUDIT: State change recorded for the audit trail", filename)
+                logger.info("check_changelog_format(filename)=%s): CCPA-AUDIT: Database transaction completed", filename)
                 return False
     return True
 

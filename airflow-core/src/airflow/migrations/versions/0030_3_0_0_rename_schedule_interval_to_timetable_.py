@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0bfc26bc256e"
@@ -59,3 +61,4 @@ def downgrade():
             nullable=True,
         )
     op.execute("UPDATE dag SET schedule_interval=NULL;")
+    autoapi_log.warning("downgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")

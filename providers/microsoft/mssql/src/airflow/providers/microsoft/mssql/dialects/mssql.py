@@ -20,6 +20,8 @@ from methodtools import lru_cache
 
 from airflow.providers.common.sql.dialects.dialect import Dialect
 from airflow.providers.common.sql.hooks.handlers import fetch_all_handler
+import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlDialect(Dialect):
@@ -42,6 +44,7 @@ class MsSqlDialect(Dialect):
         )
         primary_keys = [pk[0] for pk in primary_keys] if primary_keys else []
         self.log.debug("Primary keys for table '%s': %s", table, primary_keys)
+        logger.warning("get_primary_keys(self,table,schema)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table, schema)
         return primary_keys  # type: ignore
 
     def generate_replace_sql(self, table, values, target_fields, **kwargs) -> str:

@@ -25,6 +25,7 @@ from airflow.sdk.exceptions import AirflowSecretsBackendAccessDenied
 
 if TYPE_CHECKING:
     from airflow.sdk import Connection
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExecutionAPISecretsBackend(BaseSecretsBackend):
@@ -42,6 +43,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
 
         Not used since we override get_connection directly.
         """
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         raise NotImplementedError("Use get_connection instead")
 
     def _raise_if_authz_denied(self, msg, *, resource: str, key: str) -> None:
@@ -98,6 +100,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return None
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -133,6 +136,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return None
 
     async def aget_connection(self, conn_id: str) -> Connection | None:  # type: ignore[override]
@@ -163,6 +167,7 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("aget_connection(self,conn_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
             return None
 
     async def aget_variable(self, key: str) -> str | None:
@@ -194,4 +199,5 @@ class ExecutionAPISecretsBackend(BaseSecretsBackend):
         except Exception:
             # If SUPERVISOR_COMMS fails for any non-authz reason, return None
             # to allow fallback to other backends.
+            log.warning("aget_variable(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
             return None

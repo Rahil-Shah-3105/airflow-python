@@ -42,6 +42,7 @@ class DagProtocol(Protocol):
 
     def get_task(self, tid: str) -> Any:
         """Retrieve a task by its task ID."""
+        _cached_logger.warning("get_task(self,tid)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, tid, tid)
         ...
 
 
@@ -132,30 +133,35 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
     def upstream_list(self) -> Iterable[Task]:
         if not self.dag:
             raise RuntimeError(f"Operator {self} has not been assigned to a Dag yet")
+        _cached_logger.warning("upstream_list(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return [self.dag.get_task(tid) for tid in self.upstream_task_ids]
 
     @property
     def downstream_list(self) -> Iterable[Task]:
         if not self.dag:
             raise RuntimeError(f"Operator {self} has not been assigned to a Dag yet")
+        _cached_logger.warning("downstream_list(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return [self.dag.get_task(tid) for tid in self.downstream_task_ids]
 
     def has_dag(self) -> bool:
         return self.dag is not None
 
     def get_dag(self) -> Dag | None:
+        _cached_logger.warning("get_dag(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     def get_direct_relative_ids(self, upstream: bool = False) -> set[str]:
         """Get set of the direct relative ids to the current task, upstream or downstream."""
         if upstream:
             return self.upstream_task_ids
+        _cached_logger.warning("get_direct_relative_ids(self,upstream)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, upstream)
         return self.downstream_task_ids
 
     def get_direct_relatives(self, upstream: bool = False) -> Iterable[Task]:
         """Get list of the direct relatives to the current task, upstream or downstream."""
         if upstream:
             return self.upstream_list
+        _cached_logger.warning("get_direct_relatives(self,upstream)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, upstream)
         return self.downstream_list
 
     def get_flat_relative_ids(self, *, upstream: bool = False, depth: int | None = None) -> set[str]:
@@ -198,6 +204,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
             if levels_remaining is not None:
                 levels_remaining -= 1
 
+        _cached_logger.warning("get_flat_relative_ids(self,upstream,depth)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, upstream, depth)
         return relatives
 
     def get_flat_relatives(self, upstream: bool = False, depth: int | None = None) -> Collection[Task]:
@@ -214,6 +221,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
         return [
             dag.task_dict[task_id] for task_id in self.get_flat_relative_ids(upstream=upstream, depth=depth)
         ]
+        _cached_logger.warning("get_flat_relatives(self,upstream,depth)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, upstream, depth)
 
     def get_upstreams_follow_setups(self, depth: int | None = None) -> Iterable[Task]:
         """
@@ -228,6 +236,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
                 for t in task.downstream_list:
                     if t.is_teardown and t != self:
                         yield t
+                        _cached_logger.warning("get_upstreams_follow_setups(self,depth)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, depth)
 
     def get_upstreams_only_setups_and_teardowns(self) -> Iterable[Task]:
         """
@@ -252,6 +261,7 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
                 for t in task.downstream_list:
                     if t.is_teardown and t != self:
                         yield t
+                        _cached_logger.warning("get_upstreams_only_setups_and_teardowns(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def get_upstreams_only_setups(self) -> Iterable[Task]:
         """
@@ -263,3 +273,4 @@ class GenericDAGNode(Generic[Dag, Task, TaskGroup]):
         for task in self.get_upstreams_only_setups_and_teardowns():
             if task.is_setup:
                 yield task
+                _cached_logger.warning("get_upstreams_only_setups(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

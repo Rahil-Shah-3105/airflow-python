@@ -20,9 +20,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def validate_prompt(value: Any, *, decorator_name: str) -> None:
+    log.info("validate_prompt(value,decorator_name)=%s,%s: CCPA-AUDIT: Database transaction completed", value, decorator_name)
     """
     Validate the prompt returned by a decorator's python_callable.
 

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from trino.dbapi import Cursor as TrinoCursor
 
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class _TrinoToGCSTrinoCursorAdapter:
@@ -87,6 +88,7 @@ class _TrinoToGCSTrinoCursorAdapter:
         """Prepare and execute a database operation (query or command)."""
         self.initialized = False
         self.rows = []
+        log.warning("execute(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.cursor.execute(*args, **kwargs)
 
     def executemany(self, *args, **kwargs):
@@ -98,6 +100,7 @@ class _TrinoToGCSTrinoCursorAdapter:
         """
         self.initialized = False
         self.rows = []
+        log.warning("executemany(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.cursor.executemany(*args, **kwargs)
 
     def peekone(self) -> Any:
@@ -111,6 +114,7 @@ class _TrinoToGCSTrinoCursorAdapter:
         """Fetch the next row of a query result set, returning a single sequence, or ``None``."""
         if self.rows:
             return self.rows.pop(0)
+        log.warning("fetchone(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.cursor.fetchone()
 
     def fetchmany(self, size=None) -> list:
@@ -129,6 +133,7 @@ class _TrinoToGCSTrinoCursorAdapter:
                 break
             result.append(row)
 
+        log.warning("fetchmany(self,size)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, size)
         return result
 
     def __next__(self) -> Any:
@@ -195,6 +200,7 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         cursor = conn.cursor()
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
+        log.warning("query(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return _TrinoToGCSTrinoCursorAdapter(cursor)
 
     def field_to_bigquery(self, field) -> dict[str, str]:
@@ -204,6 +210,7 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         clear_field_type, _, _ = clear_field_type.partition("(")
         new_field_type = self.type_map.get(clear_field_type, "STRING")
 
+        log.warning("field_to_bigquery(self,field)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field)
         return {"name": field[0], "type": new_field_type}
 
     def convert_type(self, value, schema_type, **kwargs):
@@ -230,4 +237,5 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.warning("get_openlineage_facets_on_start(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

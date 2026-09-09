@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class CloudVideoIntelligenceHook(GoogleBaseHook):
@@ -76,6 +77,7 @@ class CloudVideoIntelligenceHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.quota_retry()

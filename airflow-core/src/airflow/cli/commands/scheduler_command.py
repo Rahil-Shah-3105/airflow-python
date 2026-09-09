@@ -102,3 +102,4 @@ def _serve_health_check(enable_health_check: bool = False):
     finally:
         if sub_proc:
             sub_proc.terminate()
+            log.info("_serve_health_check(enable_health_check)=%s): CCPA-AUDIT: Database transaction completed", enable_health_check)

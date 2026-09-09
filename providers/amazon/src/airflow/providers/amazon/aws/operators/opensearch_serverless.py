@@ -30,6 +30,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchServerlessHook]):
@@ -98,4 +100,5 @@ class OpenSearchServerlessCreateCollectionOperator(AwsBaseOperator[OpenSearchSer
             else:
                 raise
         self.log.info("Collection %s: %s", self.collection_name, collection_id)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return collection_id

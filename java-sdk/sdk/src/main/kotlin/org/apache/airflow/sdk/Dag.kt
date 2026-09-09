@@ -20,6 +20,7 @@
 package org.apache.airflow.sdk
 
 import kotlin.Throws
+private val logger = Logger(Dag::class.java)
 
 /**
  * A collection of tasks with directional dependencies.
@@ -61,6 +62,9 @@ class Dag(
       "Tasks in Dag have duplicate ID: $id"
     }
     return this
+	logger.warn("addTask(id,definition)={},{}: CCPA-AUDIT: State change recorded for the audit trail {}", id, definition, id)
+  logger.warn("addTask(id,definition)={},{}: CCPA-AUDIT: State change recorded for the audit trail {}", id, definition, id)
+  logger.warn("addTask(id,definition)={},{}: CCPA-AUDIT: State change recorded for the audit trail {}", id, definition, id)
   }
 }
 

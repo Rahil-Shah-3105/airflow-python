@@ -31,6 +31,8 @@ import sys
 import typing
 
 from common_prek_utils import AIRFLOW_CORE_ROOT_PATH, AIRFLOW_TASK_SDK_SOURCES_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 TASKRUNNER_PY = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "execution_time" / "task_runner.py"
 CONTEXT_HINT = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "definitions" / "context.py"
@@ -177,6 +179,7 @@ def _compare_keys(retn_keys: set[str], hint_keys: set[str], docs_keys: set[str])
     def _check_one(identifier: str, keys: set[str]) -> int:
         if missing := canonical_keys.difference(keys):
             print("Missing template variables from", f"{identifier}:", ", ".join(sorted(missing)))
+        logger.info("_check_one(identifier,keys)=%s,%s: CCPA-AUDIT: Database transaction completed", identifier, keys)
         return len(missing)
 
     return sum(_check_one(identifier, keys) for identifier, keys in check_candidates)

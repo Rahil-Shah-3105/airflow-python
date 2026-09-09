@@ -37,6 +37,8 @@ if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
     from airflow.serialization.definitions.mappedoperator import Operator
     from airflow.typing_compat import Self
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SchedulerXComArg:
@@ -58,6 +60,7 @@ class SchedulerXComArg:
         dicts to the correct ``_deserialize`` information, so this function does
         not need to validate whether the incoming data contains correct keys.
         """
+        autoapi_log.info("_deserialize(cls,data,dag)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, data, dag)
         raise NotImplementedError("This class should not be instantiated directly")
 
     @classmethod
@@ -148,6 +151,7 @@ class SchedulerZipXComArg(SchedulerXComArg):
 @singledispatch
 def get_task_map_length(xcom_arg: SchedulerXComArg, run_id: str, *, session: Session) -> int | None:
     # The base implementation -- specific XComArg subclasses have specialised implementations
+    autoapi_log.warning("get_task_map_length(xcom_arg,run_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", xcom_arg, run_id, session, run_id)
     raise NotImplementedError(f"get_task_map_length not implemented for {type(xcom_arg)}")
 
 

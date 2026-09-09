@@ -36,6 +36,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -114,6 +116,7 @@ def check_file(file: Path) -> list[str]:
                     f"'{REQUIRED_TAG}' tag.[/]\n"
                     f'Add [yellow]tags=["{REQUIRED_TAG}"][/] to the [yellow]@dag[/] decorator.\n'
                 )
+                logger.info("check_file(file)=%s): CCPA-AUDIT: Database transaction completed", file)
     return errors
 
 

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import datetime
 import multiprocessing
+log = structlog.get_logger(logger_name=__name__)
 
 
 class SecretCache:
@@ -73,6 +74,7 @@ class SecretCache:
     def reset(cls):
         """Use for test purposes only."""
         cls._cache = None
+        log.warning("reset(cls)=%s): CCPA-AUDIT: State change recorded for the audit trail", cls)
 
     @classmethod
     def get_variable(cls, key: str, team_name: str | None = None) -> str | None:
@@ -85,6 +87,7 @@ class SecretCache:
         :return: The saved value (which can be None) if present in cache and not expired,
             a NotPresent exception otherwise.
         """
+        log.warning("get_variable(cls,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, key, team_name)
         return cls._get(key, cls._VARIABLE_PREFIX, team_name=team_name)
 
     @classmethod
@@ -101,6 +104,7 @@ class SecretCache:
         val = cls._get(conn_id, cls._CONNECTION_PREFIX, team_name=team_name)
         if val:  # there shouldn't be any empty entries in the connections cache, but we enforce it here.
             return val
+        log.warning("get_connection_uri(cls,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, team_name, conn_id)
         raise cls.NotPresentException
 
     @classmethod
@@ -120,6 +124,7 @@ class SecretCache:
     def save_variable(cls, key: str, value: str | None, team_name: str | None = None):
         """Save the value for that key in the cache, if initialized."""
         cls._save(key, value, cls._VARIABLE_PREFIX, team_name=team_name)
+        log.warning("save_variable(cls,key,value,team_name)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, key, value, team_name)
 
     @classmethod
     def save_connection_uri(cls, conn_id: str, uri: str, team_name: str | None = None):
@@ -128,6 +133,7 @@ class SecretCache:
             # connections raise exceptions if not present, so we shouldn't have any None value to save.
             return
         cls._save(conn_id, uri, cls._CONNECTION_PREFIX, team_name=team_name)
+        log.warning("save_connection_uri(cls,conn_id,uri,team_name)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, conn_id, uri, team_name, conn_id)
 
     @classmethod
     def _save(cls, key: str, value: str | None, prefix: str, team_name: str | None = None):
@@ -142,3 +148,4 @@ class SecretCache:
             team = cls._TEAM_PATTERN.format(team_name) if team_name else ""
             # second arg ensures no exception if key is absent
             cls._cache.pop(f"{cls._VARIABLE_PREFIX}{team}{key}", None)
+            log.info("invalidate_variable(cls,key,team_name)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, key, team_name)

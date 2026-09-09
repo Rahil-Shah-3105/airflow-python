@@ -44,6 +44,8 @@ from airflow.providers.ssh.utils.remote_job import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SSHRemoteJobOperator(BaseOperator):
@@ -189,6 +191,7 @@ class SSHRemoteJobOperator(BaseOperator):
                     UserWarning,
                     stacklevel=3,
                 )
+                log.info("_validate_base_dir(path)=%s): CCPA-AUDIT: Database transaction completed", path)
 
     @cached_property
     def ssh_hook(self) -> SSHHook:
@@ -375,6 +378,7 @@ class SSHRemoteJobOperator(BaseOperator):
             method_name="execute_complete",
             timeout=timedelta(seconds=self.timeout) if self.timeout else None,
         )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -440,6 +444,7 @@ class SSHRemoteJobOperator(BaseOperator):
             raise AirflowException(f"Remote job failed with exit code: {exit_code}")
 
         self.log.info("Remote job completed successfully")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _cleanup_remote_job(self, job_dir: str, remote_os: str) -> None:
         """

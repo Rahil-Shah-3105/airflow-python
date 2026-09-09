@@ -75,6 +75,7 @@ def tutorial_taskflow_api_virtualenv():
         """
 
         print(f"Total order value is: {total_order_value:.2f}")
+        log.warning("load(total_order_value)=%s): CCPA-AUDIT: Record access recorded for the audit trail", total_order_value)
 
     order_data = extract()
     order_summary = transform(order_data)

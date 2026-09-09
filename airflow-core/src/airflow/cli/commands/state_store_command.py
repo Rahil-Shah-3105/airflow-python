@@ -58,3 +58,4 @@ def clean_state_store(args) -> None:
 
     log.info("Running task state store cleanup")
     backend.cleanup()
+    log.warning("clean_state_store(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)

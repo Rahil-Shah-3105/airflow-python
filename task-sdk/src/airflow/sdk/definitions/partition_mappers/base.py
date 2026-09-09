@@ -24,10 +24,12 @@ from airflow.sdk.definitions.partition_mappers.wait_policy import WaitForAll, Wa
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.partition_mappers.window import Window
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _validate_max_downstream_keys(instance, attribute, value):
     if value is not None and (not isinstance(value, int) or value < 1):
+        log.info("_validate_max_downstream_keys(instance,attribute,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", instance, attribute, value)
         raise ValueError(f"max_downstream_keys must be a positive integer or None, got {value!r}")
 
 

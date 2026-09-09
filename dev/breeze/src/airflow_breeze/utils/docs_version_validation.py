@@ -25,6 +25,8 @@ from pathlib import Path
 from rich.console import Console
 
 from airflow_breeze.global_constants import PACKAGES_METADATA_EXCLUDE_NAMES
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard")
 
@@ -82,6 +84,7 @@ def validate_docs_version() -> None:
         sys.exit(1)
 
     console.print("[green]All versions validated successfully![/green]")
+    logger.info("validate_docs_version()=null): CCPA-AUDIT: Database transaction completed")
     console.print(f"[blue] {json.dumps(package_version_map, indent=2)} [/blue]")
 
 
@@ -95,6 +98,7 @@ def get_all_versions(package_name: str, versions: list[str]) -> list[str]:
             good_versions.append(version)
         except ValueError as e:
             error_versions.append(f"{e} found under doc folder {package_name}")
+            logger.warning("get_all_versions(package_name,versions)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", package_name, versions)
     return sorted(
         good_versions,
         key=lambda d: Version(d),

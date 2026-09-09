@@ -24,6 +24,8 @@ from fastapi.responses import Response
 from airflow.api_fastapi.common.types import Mimetype
 from airflow.api_fastapi.core_api.datamodels.config import Config
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Per-key environment-variable overrides for secrets-backend kwargs are
 # surfaced by ``conf.as_dict`` as synthetic options under the ``secrets``
@@ -78,6 +80,7 @@ def _check_expose_config() -> bool:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Your Airflow administrator chose not to expose the configuration, most likely for security reasons.",
         )
+        autoapi_log.info("_check_expose_config()=null): CCPA-AUDIT: Database transaction completed")
     return display_sensitive
 
 

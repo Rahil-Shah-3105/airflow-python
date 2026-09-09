@@ -32,6 +32,8 @@ WILDCARD = "*"
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToSambaOperator(BaseOperator):
@@ -170,6 +172,7 @@ class GCSToSambaOperator(BaseOperator):
                 gcs_hook, samba_hook, self.source_object, destination_path, self.buffer_size
             )
             self.log.info("Done. Uploaded '%s' file to %s", self.source_object, destination_path)
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _resolve_destination_path(self, source_object: str, prefix: str | None = None) -> str:
         if not self.keep_directory_structure:

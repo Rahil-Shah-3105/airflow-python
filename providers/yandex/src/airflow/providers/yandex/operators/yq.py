@@ -26,6 +26,8 @@ from airflow.providers.yandex.links.yq import YQLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class YQExecuteQueryOperator(BaseOperator):
@@ -85,6 +87,7 @@ class YQExecuteQueryOperator(BaseOperator):
         results = self.hook.wait_results(self.query_id)
         # forget query to avoid 'stop_query' in on_kill
         self.query_id = None
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return results
 
     def on_kill(self) -> None:

@@ -19,12 +19,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from importlib import import_module
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_serde_serialize() -> Callable[[Any], Any]:
     try:
         return import_module("airflow.sdk.serde").serialize
     except ImportError:
+        log.warning("get_serde_serialize()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return import_module("airflow.serialization.serde").serialize
 
 
@@ -41,3 +44,4 @@ def validate_deferrable_databricks_retry_args(retry_args: Mapping[str, Any] | No
             "when deferrable=True. "
             "Use Airflow-serializable values, remove callable retry strategies, or disable deferrable mode."
         ) from err
+        log.info("validate_deferrable_databricks_retry_args(retry_args,owner)=%s,%s: CCPA-AUDIT: Database transaction completed", retry_args, owner)

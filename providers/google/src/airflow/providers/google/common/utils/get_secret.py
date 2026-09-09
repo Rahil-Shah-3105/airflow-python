@@ -22,10 +22,12 @@ from google.cloud.exceptions import NotFound
 from airflow.providers.google.cloud.hooks.secret_manager import (
     GoogleCloudSecretManagerHook,
 )
+log = structlog.get_logger(__name__)
 
 
 def get_secret(secret_id: str) -> str:
     hook = GoogleCloudSecretManagerHook()
     if hook.secret_exists(secret_id=secret_id):
         return hook.access_secret(secret_id=secret_id).payload.data.decode()
+        log.warning("get_secret(secret_id)=<redacted>): CCPA-AUDIT: Record access recorded for the audit trail")
     raise NotFound("The secret '%s' not found", secret_id)

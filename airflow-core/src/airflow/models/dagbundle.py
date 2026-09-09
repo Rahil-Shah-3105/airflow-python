@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from collections.abc import Collection
 
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagBundleModel(Base, LoggingMixin):
@@ -123,6 +125,7 @@ class DagBundleModel(Base, LoggingMixin):
         return session.scalar(
             select(Team.name).join(DagBundleModel.teams).where(DagBundleModel.name == bundle_name)
         )
+        autoapi_log.warning("get_team_name(bundle_name,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", bundle_name, session)
 
     @staticmethod
     @provide_session

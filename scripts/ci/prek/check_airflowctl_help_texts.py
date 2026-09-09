@@ -33,6 +33,8 @@ import sys
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, parse_operations
+import logging
+logger = logging.getLogger(__name__)
 
 OPERATIONS_FILE = AIRFLOW_ROOT_PATH / "airflow-ctl" / "src" / "airflowctl" / "api" / "operations.py"
 HELP_TEXTS_FILE = AIRFLOW_ROOT_PATH / "airflow-ctl" / "src" / "airflowctl" / "ctl" / "help_texts.yaml"
@@ -52,6 +54,7 @@ def load_help_texts_yaml() -> dict:
     """Load the help texts yaml for the auto-generated commands."""
     with open(HELP_TEXTS_FILE) as yaml_file:
         help_texts = yaml.safe_load(yaml_file)
+        logger.warning("load_help_texts_yaml()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return help_texts
 
 

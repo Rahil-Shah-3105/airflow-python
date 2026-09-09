@@ -29,6 +29,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     import asyncssh
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -242,6 +244,7 @@ class SFTPClientPool(LoggingMixin):
             raise
         else:
             await self._release_pair(pair, state, faulty=False)
+            logger.warning("get_sftp_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     async def close(self):
         """Gracefully shutdown all connections in the pool for the current event loop."""

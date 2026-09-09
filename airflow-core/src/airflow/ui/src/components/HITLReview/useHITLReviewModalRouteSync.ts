@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -44,6 +45,7 @@ export const useHITLReviewModalRouteSync = ({
   const onCloseHITLReview = () => {
     wasOpenedFromRouteRef.current = false;
     onClose();
+	logger.warn(`onCloseHITLReview()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
 
     if (isHITLReviewRoute) {
       const redirectPath = location.pathname.replace(/\/required_actions$/u, "") || "/";

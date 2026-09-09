@@ -30,6 +30,8 @@ from airflow_breeze.utils.helm_chart_utils import chart_version
 from airflow_breeze.utils.packages import get_provider_distributions_metadata, get_short_package_name
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.publish_docs_helpers import pretty_format_path
+import logging
+logger = logging.getLogger(__name__)
 
 PROCESS_TIMEOUT = 15 * 60
 
@@ -127,4 +129,5 @@ class DocsPublisher:
             with open(os.path.join(output_dir, "..", "stable.txt"), "w") as stable_file:
                 stable_file.write(self._current_version + "\n")
         get_console(output=self.output).print()
+        logger.warning("publish(self,override_versioned,airflow_site_dir)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, override_versioned, airflow_site_dir, override_versioned)
         return 0, f"Docs published: {self.package_name}"

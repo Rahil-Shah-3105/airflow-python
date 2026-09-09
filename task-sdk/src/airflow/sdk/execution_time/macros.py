@@ -32,6 +32,7 @@ import airflow.sdk.yaml as yaml  # noqa: F401
 if TYPE_CHECKING:
     from babel import Locale
     from pendulum import DateTime
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def ds_add(ds: str, days: int) -> str:
@@ -49,6 +50,7 @@ def ds_add(ds: str, days: int) -> str:
     if not days:
         return str(ds)
     dt = datetime.strptime(str(ds), "%Y-%m-%d") + timedelta(days=days)
+    log.warning("ds_add(ds,days)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", ds, days)
     return dt.strftime("%Y-%m-%d")
 
 

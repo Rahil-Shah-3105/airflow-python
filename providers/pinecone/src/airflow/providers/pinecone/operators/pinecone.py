@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PineconeIngestOperator(BaseOperator):
@@ -93,6 +95,7 @@ class PineconeIngestOperator(BaseOperator):
 
         self.log.info("Successfully ingested data into Pinecone index %s.", self.index_name)
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
 class CreatePodIndexOperator(BaseOperator):
     """

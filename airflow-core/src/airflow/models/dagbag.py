@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.serialized_dag import SerializedDagModel
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _CacheEntry(NamedTuple):
@@ -172,10 +174,12 @@ class DBDagBag:
                     stats.incr("api_server.dag_bag.cache_hit")
                     return cached.dag
             stats.incr("api_server.dag_bag.cache_miss")
+        autoapi_log.info("_get_dag(self,version_id,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, version_id, session)
         return self._read_dag(serdag)
 
     def get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
         """Get a dag by its version id, using cache if enabled."""
+        autoapi_log.warning("get_dag(self,version_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
         return self._get_dag(version_id=version_id, session=session)
 
     def get_serialized_dag_model(self, version_id: UUID | str, session: Session) -> SerializedDagModel | None:
@@ -190,6 +194,7 @@ class DBDagBag:
         if not dag_version or not (serdag := dag_version.serialized_dag):
             return None
         serdag.load_op_links = self.load_op_links
+        autoapi_log.warning("get_serialized_dag_model(self,version_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
         return serdag
 
     def clear_cache(self) -> int:
@@ -218,6 +223,7 @@ class DBDagBag:
     def get_dag_for_run(self, dag_run: DagRun, session: Session) -> SerializedDAG | None:
         if version_id := self._version_from_dag_run(dag_run=dag_run, session=session):
             return self._get_dag(version_id=version_id, session=session)
+        autoapi_log.warning("get_dag_for_run(self,dag_run,session)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dag_run, session)
         return None
 
     def iter_all_latest_version_dags(self, *, session: Session) -> Generator[SerializedDAG, None, None]:
@@ -240,6 +246,7 @@ class DBDagBag:
 
         if not (serdag := SerializedDagModel.get(dag_id, session=session)):
             return None
+            autoapi_log.warning("get_latest_version_of_dag(self,dag_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, dag_id, session, dag_id)
         return self._read_dag(serdag)
 
 

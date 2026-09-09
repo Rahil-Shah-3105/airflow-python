@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     import pandas as pd
     import polars as pl
     from sqlalchemy.engine import URL
+    import logging
+logger = logging.getLogger(__name__)
 
 
 HIVE_QUEUE_PRIORITIES = ["VERY_HIGH", "HIGH", "NORMAL", "LOW", "VERY_LOW"]
@@ -59,6 +61,7 @@ def get_context_from_env_var() -> dict[Any, Any]:
 
     :return: The context of interest.
     """
+    logger.warning("get_context_from_env_var()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         format_map["default"]: os.environ.get(format_map["env_var_format"], "")
         for format_map in AIRFLOW_VAR_NAME_FORMAT_MAPPING.values()
@@ -152,6 +155,7 @@ class HiveCliHook(BaseHook):
                 lazy_gettext("Zoo Keeper Namespace"), widget=BS3TextFieldWidget(), default="hiveserver2"
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -160,6 +164,7 @@ class HiveCliHook(BaseHook):
             "hidden_fields": ["extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def _get_proxy_user(self) -> str:
         """Set the proper proxy_user value in case the user overwrite the default."""
@@ -218,6 +223,7 @@ class HiveCliHook(BaseHook):
 
         hive_params_list = self.hive_cli_params.split()
 
+        logger.info("_prepare_cli_cmd(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return [hive_bin, *cmd_extra, *hive_params_list]
 
     def _append_jdbc_params(self, jdbc_url: str) -> str:
@@ -266,6 +272,7 @@ class HiveCliHook(BaseHook):
             raise ValueError(
                 f"The schema used in beeline command ({conn.schema}) should not contain ';' character)"
             )
+            logger.info("_validate_beeline_parameters(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
 
     @staticmethod
     def _prepare_hiveconf(d: dict[Any, Any]) -> list[Any]:

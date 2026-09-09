@@ -51,6 +51,8 @@ from airflow.providers.microsoft.azure.triggers.container_instance import AzureC
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Volume = namedtuple(
     "Volume",
@@ -439,6 +441,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                     self.on_kill()
                 elif exit_code != 0 and self.remove_on_error:
                     self.on_kill()
+                    logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def on_kill(self) -> None:
         self.log.info("Deleting container group")
@@ -484,6 +487,7 @@ class AzureContainerInstancesOperator(BaseOperator):
         finally:
             if self.remove_on_success:
                 self.on_kill()
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _monitor_logging(self, resource_group: str, name: str) -> int:
         last_state = None
@@ -579,4 +583,5 @@ class AzureContainerInstancesOperator(BaseOperator):
             raise AirflowException('ACI name must match regex [a-z0-9]([-a-z0-9]*[a-z0-9])? (like "my-name")')
         if len(name) > 63:
             raise AirflowException("ACI name cannot be longer than 63 characters")
+            logger.info("_check_name(name)=%s): CCPA-AUDIT: Database transaction completed", name)
         return name

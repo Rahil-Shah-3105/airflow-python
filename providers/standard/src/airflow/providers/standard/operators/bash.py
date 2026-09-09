@@ -35,6 +35,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.standard.version_compat import ArgNotSet
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BashOperator(BaseOperator):
@@ -185,6 +187,7 @@ class BashOperator(BaseOperator):
     @cached_property
     def subprocess_hook(self):
         """Returns hook for running the bash command."""
+        log.warning("subprocess_hook(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return SubprocessHook()
 
     def get_env(self, context) -> dict:
@@ -204,6 +207,7 @@ class BashOperator(BaseOperator):
             " ".join(f"{k}={v!r}" for k, v in airflow_context_vars.items()),
         )
         env.update(airflow_context_vars)
+        log.warning("get_env(self,context)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, context)
         return env
 
     def execute(self, context: Context):
@@ -227,6 +231,7 @@ class BashOperator(BaseOperator):
                 f"Bash command failed. The command returned a non-zero exit code {result.exit_code}."
             )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.output_processor(result.output)
 
     def _run_inline_command(self, bash_path: str, env: dict) -> SubprocessResult:

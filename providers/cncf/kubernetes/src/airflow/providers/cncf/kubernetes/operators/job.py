@@ -186,6 +186,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
         self.log.debug("Starting job:\n%s", yaml.safe_dump(job_request_obj.to_dict()))
         self.hook.create_job(job=job_request_obj)
 
+        log.warning("create_job(self,job_request_obj)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, job_request_obj)
         return job_request_obj
 
     def execute(self, context: Context):
@@ -262,6 +263,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
                     return xcom_result[0] if self.unwrap_single and len(xcom_result) == 1 else xcom_result
         finally:
             self._cleanup_monitoring_pods(context)
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_deferrable(self):
         self.defer(
@@ -281,6 +283,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
             ),
             method_name="execute_complete",
         )
+        log.warning("execute_deferrable(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def execute_complete(self, context: Context, event: dict, **kwargs):
         # Resolve monitoring pods up front so the log-retrieval path and the
@@ -358,6 +361,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
             self._cleanup_monitoring_pods_from_dict(
                 context, pods_by_name, unresolved_pods=unresolved_pods, event_status=event.get("status")
             )
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
 
     @staticmethod
     def deserialize_job_template_file(path: str) -> k8s.V1Job:
@@ -409,6 +413,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
                     "Unable to delete monitoring pod %s",
                     getattr(pod.metadata, "name", "<unknown>"),
                 )
+                log.warning("on_kill(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _cleanup_monitoring_pods(self, context: Context) -> None:
         """

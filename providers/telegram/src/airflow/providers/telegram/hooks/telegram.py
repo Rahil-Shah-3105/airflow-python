@@ -26,6 +26,8 @@ import telegram
 import tenacity
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramHook(BaseHook):
@@ -83,6 +85,7 @@ class TelegramHook(BaseHook):
             "hidden_fields": ["schema", "extra", "login", "port", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def get_conn(self) -> telegram.Bot:
         """
@@ -90,6 +93,7 @@ class TelegramHook(BaseHook):
 
         :return: telegram bot client
         """
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return telegram.Bot(self.token)
 
     def __get_token(self, token: str | None, telegram_conn_id: str | None) -> str:
@@ -157,6 +161,7 @@ class TelegramHook(BaseHook):
 
         response = asyncio.run(self.connection.send_message(**kwargs))
         self.log.debug(response)
+        logger.warning("send_message(self,api_params)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, api_params)
 
     @tenacity.retry(
         retry=tenacity.retry_if_exception_type(telegram.error.TelegramError),
@@ -187,3 +192,4 @@ class TelegramHook(BaseHook):
 
         response = asyncio.run(self.connection.send_document(**kwargs))
         self.log.debug(response)
+        logger.warning("send_file(self,api_params)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, api_params)

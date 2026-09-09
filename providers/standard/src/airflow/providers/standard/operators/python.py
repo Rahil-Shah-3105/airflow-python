@@ -204,6 +204,7 @@ class PythonOperator(BaseAsyncOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return is_async_callable(self.python_callable)
 
     def execute(self, context) -> Any:
@@ -234,6 +235,7 @@ class PythonOperator(BaseAsyncOperator):
         else:
             self.log.info("Done. Returned value not shown")
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return return_value
 
     def determine_kwargs(self, context: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -260,6 +262,7 @@ class PythonOperator(BaseAsyncOperator):
             self.op_kwargs = self.determine_kwargs(context)
 
             # This needs to be lazy because subclasses may implement execute_callable
+            log.warning("aexecute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             # by running a separate process that can't use the eager result.
             def __prepare_execution() -> (
                 tuple[AsyncExecutionCallableRunner, OutletEventAccessorsProtocol] | None
@@ -292,6 +295,7 @@ class PythonOperator(BaseAsyncOperator):
                 return await self.python_callable(*self.op_args, **self.op_kwargs)
             create_execution_runner, asset_events = execution_preparation
             runner = create_execution_runner(self.python_callable, asset_events, logger=self.log)
+            log.warning("aexecute_callable(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return await runner.run(*self.op_args, **self.op_kwargs)
 
 
@@ -367,6 +371,7 @@ class ShortCircuitOperator(PythonOperator, SkipMixin):
             for t in tasks:
                 if not t.is_teardown:
                     yield t
+                    log.warning("get_tasks_to_skip()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
         to_skip = get_tasks_to_skip()
 
@@ -572,6 +577,7 @@ class _BasePythonVirtualenvOperator(PythonOperator, metaclass=ABCMeta):
 
     def get_python_source(self):
         """Return the source of self.python_callable."""
+        log.warning("get_python_source(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return textwrap.dedent(inspect.getsource(self.python_callable))
 
     def _write_args(self, file: Path):
@@ -1055,6 +1061,7 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
             python_path = tmp_path / "bin" / "python"
             result = self._execute_python_callable_in_subprocess(python_path)
             self._cleanup_python_pycache_dir(venv_python_cache_dir)
+            log.warning("execute_callable(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return result
 
     def _is_pendulum_version_mismatch(self) -> bool:

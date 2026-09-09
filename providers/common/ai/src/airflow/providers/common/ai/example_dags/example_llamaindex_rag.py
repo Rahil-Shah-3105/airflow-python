@@ -36,6 +36,8 @@ from airflow.providers.common.ai.operators.llamaindex_embedding import LlamaInde
 from airflow.providers.common.ai.operators.llamaindex_retrieval import LlamaIndexRetrievalOperator
 from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 1. Full RAG pipeline: load -> embed -> retrieve -> answer
@@ -158,6 +160,7 @@ def example_llamaindex_query():
         top_k=5,
     )
 
+    log.warning("example_llamaindex_query()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     @task
     def format_context(retrieval_result: dict) -> str:
         chunks = retrieval_result["chunks"]

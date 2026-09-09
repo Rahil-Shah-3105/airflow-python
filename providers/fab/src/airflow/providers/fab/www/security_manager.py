@@ -25,6 +25,8 @@ from flask_limiter.util import get_remote_address
 from airflow.api_fastapi.app import get_auth_manager
 from airflow.providers.fab.www.utils import get_method_from_fab_action_map
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 EXISTING_ROLES = {
     "Admin",
@@ -59,6 +61,7 @@ class AirflowSecurityManagerV2(LoggingMixin):
     def create_limiter(self) -> Limiter:
         limiter = Limiter(key_func=current_app.config.get("RATELIMIT_KEY_FUNC", get_remote_address))
         limiter.init_app(current_app)
+        log.warning("create_limiter(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return limiter
 
     def has_access(
@@ -101,6 +104,7 @@ class AirflowSecurityManagerV2(LoggingMixin):
                 on_breach=limit.on_breach,
                 cost=limit.cost,
             )(baseview.blueprint)
+            log.warning("add_limit_view(self,baseview)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, baseview)
 
     def _get_auth_manager_is_authorized_method(self, fab_resource_name: str) -> Callable:
         # The user is trying to access a page specific to the auth manager

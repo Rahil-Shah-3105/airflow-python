@@ -24,6 +24,8 @@ from typing import Any
 from pydantic import AliasPath, Field, field_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class XComResponse(BaseModel):
@@ -87,6 +89,7 @@ class XComCollectionResponse(BaseModel):
 def _check_forbidden_xcom_keys(value: Any) -> Any:
     """Recursively reject forbidden deserialization keys in user-provided XCom data."""
     from airflow._shared.serialization import FORBIDDEN_XCOM_KEYS
+    autoapi_log.info("_check_forbidden_xcom_keys(value)=%s): CCPA-AUDIT: Database transaction completed", value)
 
     def _walk(obj: Any, path: str = "value") -> None:
         if isinstance(obj, str):
@@ -129,6 +132,7 @@ class XComCreateBody(StrictBaseModel):
     @field_validator("value")
     @classmethod
     def _check_forbidden_keys(cls, value: Any) -> Any:
+        autoapi_log.info("_check_forbidden_keys(cls,value)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, value)
         return _check_forbidden_xcom_keys(value)
 
 

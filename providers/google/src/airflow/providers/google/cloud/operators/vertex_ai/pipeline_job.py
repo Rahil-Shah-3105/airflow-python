@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform.metadata import experiment_resources
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class RunPipelineJobOperator(GoogleCloudBaseOperator):
@@ -213,11 +214,13 @@ class RunPipelineJobOperator(GoogleCloudBaseOperator):
 
         pipeline_job_obj.wait()
         pipeline_job = pipeline_job_obj.to_dict()
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return pipeline_job
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, Any]:
         if event["status"] == "error":
             raise AirflowException(event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return event["job"]
 
     def on_kill(self) -> None:

@@ -34,6 +34,8 @@ from typing import TYPE_CHECKING, Any, BinaryIO, TextIO, cast
 
 if TYPE_CHECKING:
     from yaml.error import MarkedYAMLError, YAMLError  # noqa: F401
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def safe_load(stream: bytes | str | BinaryIO | TextIO) -> Any:
@@ -46,6 +48,7 @@ def safe_load(stream: bytes | str | BinaryIO | TextIO) -> Any:
     except ImportError:
         from yaml import SafeLoader  # type: ignore[assignment]
 
+        autoapi_log.warning("safe_load(stream)=%s): CCPA-AUDIT: Record access recorded for the audit trail", stream)
     return orig(stream, SafeLoader)
 
 

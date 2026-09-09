@@ -295,6 +295,7 @@ class _CredentialProvider(LoggingMixin):
 
                 project_id = _get_project_id_from_service_account_email(self.target_principal)
 
+        log.warning("get_credentials_and_project(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return credentials, project_id
 
     def _get_credentials_using_keyfile_dict(self) -> tuple[Credentials, str]:
@@ -409,6 +410,7 @@ class _CredentialProvider(LoggingMixin):
                 "Project ID could not be determined from default credentials. "
                 "Please provide `key_secret_project_id` parameter."
             )
+        log.info("_get_credentials_using_credential_config_file_and_token_supplier(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return credentials, project_id
 
     def _get_credentials_using_adc(self) -> tuple[Credentials, str]:

@@ -26,6 +26,7 @@ from googleapiclient.discovery import build, build_from_document
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 5
@@ -82,6 +83,7 @@ class CloudFirestoreHook(GoogleBaseHook):
                 "firestore", self.api_version, cache_discovery=False, client_options=self.get_client_options()
             )
             self._conn = build_from_document(non_authorized_conn._rootDesc, http=http_authorized)
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id

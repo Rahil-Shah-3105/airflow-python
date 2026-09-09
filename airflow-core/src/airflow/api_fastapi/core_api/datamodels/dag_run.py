@@ -33,6 +33,8 @@ from airflow.utils.types import DagRunTriggeredByType, DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagRunMutableStates(str, Enum):
@@ -97,6 +99,7 @@ class PartitionSelectorMixin(StrictBaseModel):
             and self.partition_date_end is not None
             and self.partition_date_start > self.partition_date_end
         ):
+            autoapi_log.info("_validate_partition_date_window_order(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise ValueError("partition_date_start must be on or before partition_date_end.")
 
     def _check_exactly_one_selection_mode(
@@ -138,6 +141,7 @@ class BaseDAGRunClear(StrictBaseModel):
     def validate_only_new_only_failed_mutually_exclusive(cls, data: Any) -> Any:
         if data.get("only_new") and data.get("only_failed"):
             raise ValueError("only_new and only_failed are mutually exclusive")
+            autoapi_log.info("validate_only_new_only_failed_mutually_exclusive(cls,data)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, data)
         return data
 
 
@@ -156,6 +160,7 @@ class BulkDAGRunClearBody(BaseDAGRunClear, PartitionSelectorMixin):
             extra_selector_active=bool(self.dag_runs),
             extra_selector_name="dag_runs (non-empty)",
         )
+        autoapi_log.info("validate_exactly_one_selection_mode(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
 

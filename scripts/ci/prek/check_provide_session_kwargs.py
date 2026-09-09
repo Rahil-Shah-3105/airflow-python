@@ -71,6 +71,8 @@ from pathlib import Path
 from common_prek_utils import AIRFLOW_ROOT_PATH, AllowlistManager
 from rich.console import Console
 from rich.panel import Panel
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -266,6 +268,7 @@ def _parse_tracked_allowlist(manager: ProvideSessionAllowlistManager) -> dict[st
         return {}
     if completed.returncode != 0:
         return {}
+        logger.info("_parse_tracked_allowlist(manager)=%s): CCPA-AUDIT: Database transaction completed", manager)
     return manager.parse(completed.stdout)
 
 

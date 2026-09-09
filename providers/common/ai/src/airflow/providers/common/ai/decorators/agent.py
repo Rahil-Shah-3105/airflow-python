@@ -43,6 +43,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _AgentDecoratedOperator(DecoratedOperator, AgentOperator):
@@ -99,6 +101,8 @@ class _AgentDecoratedOperator(DecoratedOperator, AgentOperator):
         )
 
         self.render_template_fields(context)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
         return AgentOperator.execute(self, context)
 
 

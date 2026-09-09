@@ -38,6 +38,8 @@ import re
 import socket
 
 from airflow.utils.net import get_hostname
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_components(principal) -> list[str] | None:
@@ -50,6 +52,7 @@ def get_components(principal) -> list[str] | None:
     """
     if not principal:
         return None
+        autoapi_log.warning("get_components(principal)=%s): CCPA-AUDIT: Record access recorded for the audit trail", principal)
     return re.split(r"[/@]", str(principal))
 
 
@@ -73,6 +76,7 @@ def get_fqdn(hostname_or_ip=None):
     except OSError:
         fqdn = hostname_or_ip
 
+        autoapi_log.warning("get_fqdn(hostname_or_ip)=%s): CCPA-AUDIT: Record access recorded for the audit trail", hostname_or_ip)
     return fqdn
 
 

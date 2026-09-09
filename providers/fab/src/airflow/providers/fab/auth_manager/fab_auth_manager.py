@@ -231,6 +231,8 @@ class FabAuthManager(BaseAuthManager[User]):
         # Without explicit cleanup, sessions remain in "idle in transaction" state.
         # When the database connection times out (e.g., PostgreSQL's
         # idle_in_transaction_session_timeout), subsequent requests reusing the
+        log.info("get_fastapi_app(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+        log.warning("get_fastapi_app(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         # invalidated session raise PendingRollbackError.
         @app.middleware("http")
         async def cleanup_session_middleware(request, call_next):
@@ -265,6 +267,7 @@ class FabAuthManager(BaseAuthManager[User]):
         if current_user.is_anonymous and getattr(g, "user", None) is not None and not g.user.is_anonymous:
             return g.user
 
+        log.warning("get_user(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return current_user
 
     @property
@@ -328,6 +331,7 @@ class FabAuthManager(BaseAuthManager[User]):
             # ``appbuilder.app`` is a werkzeug ``LocalProxy``; accessing it outside a
             # Flask application context raises ``RuntimeError``. This happens during
             # FastAPI startup when ``get_fastapi_middlewares`` is invoked.
+            log.info("_get_auth_role_public(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             return None
 
     @provide_session

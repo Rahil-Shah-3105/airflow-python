@@ -28,6 +28,7 @@ import { useShortcut } from "src/hooks/useShortcut";
 import { InputWithAddon } from "../../ui";
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const TextSearchFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
@@ -41,6 +42,7 @@ export const TextSearchFilter = ({ filter, onChange, onRemove }: FilterPluginPro
     const newValue = event.target.value;
 
     onChange(newValue || undefined);
+	logger.warn(`handleInputChange(event)=${event}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   useShortcut({

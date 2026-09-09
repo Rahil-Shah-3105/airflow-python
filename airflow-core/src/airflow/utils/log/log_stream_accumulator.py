@@ -168,6 +168,7 @@ class LogStreamAccumulator:
         finally:
             # Ensure cleanup after yielding
             self._cleanup()
+            logger.info("_iter_stream(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def __enter__(self) -> Self:
         """

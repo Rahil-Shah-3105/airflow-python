@@ -26,6 +26,8 @@ from airflow.providers.discord.version_compat import AIRFLOW_V_3_1_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.discord.notifications.embed import Embed
+    import logging
+logger = logging.getLogger(__name__)
 
 ICON_URL: str = (
     "https://raw.githubusercontent.com/apache/airflow/main/airflow-core/src/airflow/ui/public/pin_100.png"
@@ -91,6 +93,7 @@ class DiscordNotifier(BaseNotifier):
             tts=self.tts,
             embed=self.embed,
         )
+        logger.warning("hook_async(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def notify(self, context):
         """
@@ -106,6 +109,7 @@ class DiscordNotifier(BaseNotifier):
         self.hook.embed = self.embed
 
         self.hook.execute()
+        logger.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context) -> None:
         """
@@ -115,3 +119,4 @@ class DiscordNotifier(BaseNotifier):
         :return: None
         """
         await self.hook_async.execute()
+        logger.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)

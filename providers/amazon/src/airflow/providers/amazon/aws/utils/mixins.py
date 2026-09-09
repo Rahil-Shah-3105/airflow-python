@@ -33,6 +33,8 @@ from typing import Any, Generic, NamedTuple, TypeVar
 from typing_extensions import final
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+import logging
+log = logging.getLogger(__name__)
 
 AwsHookType = TypeVar("AwsHookType", bound=AwsGenericHook)
 
@@ -120,6 +122,7 @@ class AwsBaseHookMixin(Generic[AwsHookType]):
                     f"is not a subclass of AwsGenericHook."
                 ) from None
         else:
+            log.info("validate_attributes(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise AttributeError(f"Class attribute '{type(self).__name__}.aws_hook_class' should be set.")
 
     @property

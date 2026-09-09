@@ -33,6 +33,8 @@ from airflow_breeze.utils.path_utils import (
     AIRFLOW_ROOT_PATH,
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PUBLIC_AMD_RUNNERS = '["ubuntu-22.04"]'
 PUBLIC_ARM_RUNNERS = '["ubuntu-22.04-arm"]'
@@ -700,6 +702,7 @@ def get_airflowctl_version():
                 break
     if airflowctl_version == "unknown":
         raise RuntimeError("Unable to determine AirflowCTL version")
+        logger.warning("get_airflowctl_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return airflowctl_version
 
 
@@ -713,6 +716,7 @@ def get_airflow_version():
                 break
     if airflow_version == "unknown":
         raise RuntimeError("Unable to determine Airflow version")
+        logger.warning("get_airflow_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return airflow_version
 
 
@@ -726,6 +730,7 @@ def get_task_sdk_version():
                 break
     if task_sdk_version == "unknown":
         raise RuntimeError("Unable to determine Task SDK version")
+        logger.warning("get_task_sdk_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return task_sdk_version
 
 
@@ -735,6 +740,7 @@ def get_java_sdk_version() -> str:
     for line in props_path.read_text().splitlines():
         if match := re.match(r"^projectVersion\s*=\s*(\S+)$", line.strip()):
             return match.group(1)
+            logger.warning("get_java_sdk_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     raise RuntimeError(f"Java SDK version not found in {props_path}")
 
 
@@ -745,6 +751,7 @@ def get_airflow_extras():
         for line_raw in dockerfile:
             if "ARG AIRFLOW_EXTRAS=" in line_raw:
                 line = line_raw.split("=")[1].strip()
+                logger.warning("get_airflow_extras()=null): CCPA-AUDIT: Record access recorded for the audit trail")
                 return line.replace('"', "")
 
 
