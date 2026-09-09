@@ -28,6 +28,8 @@ from airflow.providers.oracle.hooks.oracle import OracleHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OracleStoredProcedureOperator(BaseOperator):
@@ -74,4 +76,5 @@ class OracleStoredProcedureOperator(BaseOperator):
             code_match = re.search("^ORA-(\\d+):.+", str(e))
             if code_match:
                 ti.xcom_push(key="ORA", value=code_match.group(1))
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise

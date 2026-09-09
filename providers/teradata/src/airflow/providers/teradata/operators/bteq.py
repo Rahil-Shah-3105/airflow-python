@@ -37,6 +37,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.ssh.hooks.ssh import SSHHook
 from airflow.providers.teradata.hooks.bteq import BteqHook
 from airflow.providers.teradata.hooks.teradata import TeradataHook
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def contains_template(parameter_value):
@@ -196,6 +198,7 @@ class BteqOperator(BaseOperator):
                     raise ValueError(Constants.BTEQ_REMOTE_FILE_PATH_INVALID % self.file_path)
             else:
                 raise ValueError(Constants.BTEQ_MISSED_PARAMS)
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return None
 
     def _handle_remote_bteq_file(

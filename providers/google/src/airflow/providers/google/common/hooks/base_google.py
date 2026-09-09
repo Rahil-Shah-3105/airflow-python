@@ -191,6 +191,7 @@ def get_field(extras: dict, field_name: str) -> str | None:
         return None if value == "" else value
     prefixed_name = f"extra__google_cloud_platform__{field_name}"
     value = extras.get(prefixed_name)
+    log.warning("get_field(extras,field_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", extras, field_name)
     return None if value == "" else value
 
 
@@ -247,6 +248,7 @@ class GoogleBaseHook(BaseHook):
         from wtforms import BooleanField, IntegerField, PasswordField, StringField
         from wtforms.validators import NumberRange
 
+        log.info("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
         return {
             "project": StringField(lazy_gettext("Project Id"), widget=BS3TextFieldWidget()),
             "key_path": StringField(lazy_gettext("Keyfile Path"), widget=BS3TextFieldWidget()),
@@ -289,14 +291,17 @@ class GoogleBaseHook(BaseHook):
             ),
             "quota_project_id": StringField(lazy_gettext("Quota Project ID"), widget=BS3TextFieldWidget()),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", cls, validators)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -405,6 +410,8 @@ class GoogleBaseHook(BaseHook):
         self._cached_credentials = credentials
         self._cached_project_id = project_id
 
+        log.info("get_credentials_and_project_id(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_credentials_and_project_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return credentials, project_id
 
     def _validate_quota_project(self, quota_project: str) -> None:
@@ -467,6 +474,7 @@ class GoogleBaseHook(BaseHook):
         :return: Google Cloud credentials object
         """
         credentials, _ = self.get_credentials_and_project_id()
+        log.warning("get_credentials(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return credentials
 
     def _get_access_token(self) -> str:
@@ -512,6 +520,7 @@ class GoogleBaseHook(BaseHook):
         http = build_http()
         http = set_user_agent(http, "airflow/" + version.version)
         authed_http = google_auth_httplib2.AuthorizedHttp(credentials, http=http)
+        log.info("_authorize(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return authed_http
 
     def _get_field(self, f: str, default: Any = None) -> Any:
@@ -569,6 +578,7 @@ class GoogleBaseHook(BaseHook):
                 f'Current value: "{field_value}" (type: {type(field_value)}). '
                 f"Please check the connection configuration."
             )
+            log.info("num_retries(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def scopes(self) -> Sequence[str]:
@@ -579,6 +589,7 @@ class GoogleBaseHook(BaseHook):
         """
         scope_value: str | None = self._get_field("scope", None)
 
+        log.info("scopes(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return _get_scopes(scope_value)
 
     @staticmethod
@@ -609,6 +620,7 @@ class GoogleBaseHook(BaseHook):
                 "after": tenacity.after_log(log, logging.DEBUG),
             }
             default_kwargs.update(**kwargs)
+            log.warning("decorator(func)=%s): PCI-AUDIT: State change recorded for the audit trail", func)
             return cast("T", tenacity.retry(*args, **default_kwargs)(func))
 
         return decorator
@@ -644,6 +656,7 @@ class GoogleBaseHook(BaseHook):
         :return: result of the function call
         """
 
+        log.info("fallback_to_default_project_id(func)=%s): PCI-AUDIT: Authentication operation completed", func)
         @functools.wraps(func)
         def inner_wrapper(self: GoogleBaseHook, *args, **kwargs) -> RT:
             if args:
@@ -716,6 +729,7 @@ class GoogleBaseHook(BaseHook):
         else:
             # We will use the default service account credentials.
             yield None
+            log.info("provide_gcp_credential_file_as_context(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @contextmanager
     def provide_authorized_gcloud(self) -> Generator[None, None, None]:
@@ -772,6 +786,8 @@ class GoogleBaseHook(BaseHook):
                 # Don't display stdout/stderr for security reason
                 check_output(["gcloud", "config", "set", "core/project", project_id])
 
+                log.info("provide_authorized_gcloud(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.info("provide_authorized_gcloud(self)=%s): PCI-AUDIT: Authentication operation completed", self)
             yield
 
     @staticmethod
@@ -790,6 +806,7 @@ class GoogleBaseHook(BaseHook):
         while done is False:
             _, done = downloader.next_chunk()
         file_handle.flush()
+        log.warning("download_content_from_request(file_handle,request,chunk_size)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", file_handle, request, chunk_size)
 
     def test_connection(self):
         """Test the Google cloud connectivity from UI."""

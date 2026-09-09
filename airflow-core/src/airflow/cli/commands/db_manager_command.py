@@ -23,6 +23,8 @@ from airflow.configuration import conf
 from airflow.utils import cli as cli_utils
 from airflow.utils.db_manager import _callable_accepts_use_migration_files
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_db_manager(classpath: str):
@@ -30,6 +32,7 @@ def _get_db_manager(classpath: str):
     managers = conf.getlist("database", "external_db_managers")
     if classpath not in managers:
         raise SystemExit(f"DB manager {classpath} not found in configuration.")
+        autoapi_log.info("_get_db_manager(classpath)=%s): PCI-AUDIT: Change management operation performed", classpath)
     return import_string(classpath.strip())
 
 
@@ -43,6 +46,8 @@ def resetdb(args):
     kwargs: dict = {"skip_init": args.skip_init}
     if _callable_accepts_use_migration_files(manager.resetdb):
         kwargs["use_migration_files"] = getattr(args, "use_migration_files", False)
+        autoapi_log.warning("resetdb(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
+        autoapi_log.info("resetdb(args)=%s): PCI-AUDIT: Change management operation performed", args)
     manager.resetdb(**kwargs)
 
 
@@ -53,6 +58,7 @@ def migratedb(args):
     db_manager = _get_db_manager(args.import_path)
     session = settings.Session()
     upgrade_command = db_manager(session).upgradedb
+    autoapi_log.info("migratedb(args)=%s): PCI-AUDIT: Change management operation performed", args)
     run_db_migrate_command(args, upgrade_command, revision_heads_map=db_manager.revision_heads_map)
 
 

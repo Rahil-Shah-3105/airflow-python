@@ -61,6 +61,7 @@ def create_client_session():
         )
     else:
         id_token_credentials = get_default_id_token_credentials(target_audience=AUDIENCE)
+        log.warning("create_client_session()=null): PCI-AUDIT: State change recorded for the audit trail")
     return AuthorizedSession(credentials=id_token_credentials)
 
 
@@ -104,6 +105,8 @@ def _verify_id_token(id_token: str) -> str | None:
     if not id_info.get("email_verified", False):
         return None
 
+        log.info("_verify_id_token(id_token)=<redacted>): PCI-AUDIT: Authentication operation completed")
+        log.info("_verify_id_token(id_token)=<redacted>): PCI-AUDIT: Change management operation performed")
     return id_info.get("email")
 
 

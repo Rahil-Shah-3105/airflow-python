@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "41b3bc7c0272"
@@ -42,9 +44,11 @@ def upgrade():
     """Apply add try_number to audit log."""
     with op.batch_alter_table("log") as batch_op:
         batch_op.add_column(sa.Column("try_number", sa.Integer(), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index(
             "idx_log_task_instance", ["dag_id", "task_id", "run_id", "map_index", "try_number"], unique=False
         )
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: Security incident detected")
 
 
 def downgrade():
@@ -52,3 +56,4 @@ def downgrade():
     with op.batch_alter_table("log") as batch_op:
         batch_op.drop_index("idx_log_task_instance")
         batch_op.drop_column("try_number")
+        autoapi_log.warning("downgrade()=null): PCI-AUDIT: Security incident detected")

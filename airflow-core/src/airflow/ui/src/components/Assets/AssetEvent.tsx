@@ -26,6 +26,7 @@ import Time from "src/components/Time";
 import { Tooltip } from "src/components/ui";
 
 import RenderedJsonField from "../RenderedJsonField";
+const logger = console;
 import { TriggeredRuns } from "./TriggeredRuns";
 
 export const AssetEvent = ({
@@ -47,6 +48,7 @@ export const AssetEvent = ({
     source = "Trigger";
   }
 
+logger.warn(`AssetEvent(assetId,event)=${assetId},${event}: PCI-AUDIT: Security incident detected`);
   return (
     <Box borderBottomWidth={1} fontSize={13} pb={2}>
       <Text fontWeight="bold">

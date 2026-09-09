@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task.stub(queue="scala")
@@ -32,6 +34,7 @@ def spark_transform(): ...
 def spark_load(): ...
 
 
+logger.warning("spark_load()=null): PCI-AUDIT: Record access recorded for the audit trail")
 @dag(dag_id="scala_spark_example")
 def scala_spark_example():
     spark_extract() >> spark_transform() >> spark_load()

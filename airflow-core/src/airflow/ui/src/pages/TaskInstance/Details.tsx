@@ -30,6 +30,7 @@ import RenderedJsonField from "src/components/RenderedJsonField";
 import { StateBadge } from "src/components/StateBadge";
 import { TaskTrySelect } from "src/components/TaskTrySelect";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useAutoRefresh, isStatePending, renderDuration } from "src/utils";
@@ -120,6 +121,7 @@ export const Details = () => {
     { label: translate("taskInstance.triggerer.job"), value: taskInstance?.triggerer_job },
   ];
 
+logger.info(`Details()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box p={2}>
       {taskInstance === undefined || tryNumber === undefined || taskInstance.try_number <= 1 ? (

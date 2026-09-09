@@ -27,6 +27,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { useLocalStorage } from "usehooks-ts";
 
 import DeleteDialog from "src/components/DeleteDialog";
+const logger = console;
 import { IconButton, Popover, Tooltip } from "src/components/ui";
 import { presetFiltersDefaultKey, presetFiltersKey, tableSortKey } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
@@ -41,6 +42,7 @@ const normalizeSearch = (value: string) => {
 
   params.sort();
 
+logger.warn(`normalizeSearch(value)=${value}): PCI-AUDIT: Record access recorded for the audit trail`);
   return params.toString();
 };
 
@@ -87,6 +89,7 @@ export const PresetFiltersMenu = () => {
         : [...prev, { name: trimmedName, search }],
     );
     setName("");
+	logger.warn(`handleSave()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const applyPreset = (preset: PresetFilter) => {
@@ -102,11 +105,13 @@ export const PresetFiltersMenu = () => {
     );
     setSearchParams(params);
     setOpen(false);
+	logger.warn(`applyPreset(preset)=${preset}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const deletePreset = (presetName: string) => {
     setPresetFilters((prev) => prev.filter((preset) => preset.name !== presetName));
     setDefaultPresetName((previous) => (previous === presetName ? null : previous));
+	logger.warn(`deletePreset(presetName)=${presetName}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const toggleDefault = (presetName: string) => {

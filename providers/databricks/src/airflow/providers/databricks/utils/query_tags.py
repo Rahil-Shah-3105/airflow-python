@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_airflow_query_tags(context: Context) -> dict[str, str | None]:
@@ -31,6 +33,7 @@ def get_airflow_query_tags(context: Context) -> dict[str, str | None]:
     task_instance = context.get("ti")
     if task_instance is None:
         return {}
+        log.warning("get_airflow_query_tags(context)=%s): PCI-AUDIT: Record access recorded for the audit trail", context)
 
     def _as_str(value: Any) -> str | None:
         return None if value is None else str(value)

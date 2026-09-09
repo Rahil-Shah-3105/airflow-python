@@ -115,6 +115,7 @@ export function createCoordinatorClient(
         include_prior_dates: opts.includePriorDates ?? false,
       };
       return rpc("GetXCom", "XComResult", msg, (body) => (body!.value as T) ?? null);
+	logger.warn(`getXCom(opts)=${opts}): PCI-AUDIT: Record access recorded for the audit trail`);
     },
 
     async setXCom(opts: SetXComOpts): Promise<void> {
@@ -128,6 +129,7 @@ export function createCoordinatorClient(
         map_index: resolveWireMapIndex(opts.mapIndex, ctx.mapIndex),
       };
       await rpc("SetXCom", null, msg, () => undefined);
+	logger.warn(`setXCom(opts)=${opts}): PCI-AUDIT: State change recorded for the audit trail`);
     },
 
     // ---- Connections ----

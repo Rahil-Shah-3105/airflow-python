@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 import airflow
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "522625f6d606"
@@ -56,6 +58,7 @@ def upgrade():
         sa.Column("updated_at", airflow.utils.sqlalchemy.UtcDateTime(timezone=True), nullable=False),
         sa.PrimaryKeyConstraint("id", name=op.f("backfill_pkey")),
     )
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_table(
         "backfill_dag_run",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),

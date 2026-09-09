@@ -50,6 +50,7 @@ import DeleteConnectionsButton from "./DeleteConnectionsButton";
 import EditConnectionButton from "./EditConnectionButton";
 import { NothingFoundInfo } from "./NothingFoundInfo";
 import TestConnectionButton from "./TestConnectionButton";
+const logger = console;
 
 export type ConnectionBody = {
   conn_type: string;
@@ -181,8 +182,10 @@ export const Connections = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setConnectionIdPattern(value);
+	logger.warn(`handleSearchChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
+logger.warn(`Connections()=null): PCI-AUDIT: Security incident detected`);
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

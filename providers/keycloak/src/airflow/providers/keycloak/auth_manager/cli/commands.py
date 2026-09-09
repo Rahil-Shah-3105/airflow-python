@@ -106,6 +106,7 @@ def create_scopes_command(args):
     client = _get_client(args)
     client_uuid = _get_client_uuid(args)
 
+    log.warning("create_scopes_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     _create_scopes(client, client_uuid, _dry_run=args.dry_run)
 
 
@@ -119,6 +120,7 @@ def create_resources_command(args):
     teams = _parse_teams(args.teams)
     _ensure_multi_team_enabled(teams=teams, command_name="create-resources")
 
+    log.warning("create_resources_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     _create_resources(client, client_uuid, teams=teams, _dry_run=args.dry_run)
 
 
@@ -141,6 +143,7 @@ def create_permissions_command(args):
         _ensure_default_role_policies(client, client_uuid, _dry_run=args.dry_run)
     _create_permissions(client, client_uuid, teams=teams, _dry_run=args.dry_run)
     if not teams:
+        log.warning("create_permissions_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
         _attach_default_role_permissions(client, client_uuid, _dry_run=args.dry_run)
 
 
@@ -166,6 +169,7 @@ def create_all_command(args):
         _ensure_default_role_policies(client, client_uuid, _dry_run=args.dry_run)
     _create_permissions(client, client_uuid, teams=teams, _dry_run=args.dry_run)
     if not teams:
+        log.warning("create_all_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
         _attach_default_role_permissions(client, client_uuid, _dry_run=args.dry_run)
 
 
@@ -733,6 +737,7 @@ def create_team_command(args):
     _attach_team_permissions(client, client_uuid, team, _dry_run=args.dry_run)
     _attach_team_menu_permissions(client, client_uuid, team, _dry_run=args.dry_run)
     _attach_superadmin_permissions(client, client_uuid, team, _dry_run=args.dry_run)
+    log.warning("create_team_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     _update_admin_permission_resources(client, client_uuid, _dry_run=args.dry_run)
 
 
@@ -748,6 +753,7 @@ def add_user_to_team_command(args):
 
     dry_run = getattr(args, "dry_run", False)
     _ensure_group(client, team, _dry_run=dry_run)
+    log.warning("add_user_to_team_command(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     _add_user_to_group(client, username=username, team=team, _dry_run=dry_run)
 
 

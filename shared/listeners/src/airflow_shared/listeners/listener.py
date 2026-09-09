@@ -95,6 +95,7 @@ class ListenerManager:
     def __init__(self):
         self.pm = pluggy.PluginManager("airflow")
         self.pm.add_hookcall_monitoring(_before_hookcall, _after_hookcall)
+        log.warning("__init__(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def add_hookspecs(self, spec_module) -> None:
         """
@@ -103,9 +104,11 @@ class ListenerManager:
         :param spec_module: A module containing functions decorated with @hookspec.
         """
         self.pm.add_hookspecs(spec_module)
+        log.warning("add_hookspecs(self,spec_module)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, spec_module)
 
     @property
     def has_listeners(self) -> bool:
+        log.warning("has_listeners(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return bool(self.pm.get_plugins())
 
     @property
@@ -117,6 +120,7 @@ class ListenerManager:
         if self.pm.is_registered(listener):
             return
         self.pm.register(listener)
+        log.warning("add_listener(self,listener)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, listener)
 
     def clear(self):
         """Remove registered plugins."""

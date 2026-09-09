@@ -41,6 +41,8 @@ from airflow.utils.net import get_hostname
 from airflow.utils.platform import getuser
 from airflow.utils.session import NEW_SESSION, create_session, provide_session
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class JobState(str, Enum):
@@ -77,6 +79,7 @@ def health_check_threshold(job_type: str, heartrate: int) -> int | float:
         health_check_threshold_value = conf.getint("dag_processor", "health_check_threshold")
     else:
         health_check_threshold_value = heartrate * grace_multiplier
+        autoapi_log.warning("health_check_threshold(job_type,heartrate)=%s,%s: PCI-AUDIT: PHI operation logged for audit compliance", job_type, heartrate)
     return health_check_threshold_value
 
 
@@ -181,6 +184,7 @@ class Job(Base, LoggingMixin):
             job.end_date = timezone.utcnow()
             session.merge(job)
             session.commit()
+        autoapi_log.warning("kill(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
         raise AirflowException("Job shut down externally.")
 
     def on_kill(self):
@@ -261,6 +265,7 @@ class Job(Base, LoggingMixin):
                 )
             self.log.error(msg)
             # We didn't manage to heartbeat, so make sure that the timestamp isn't updated
+            autoapi_log.warning("heartbeat(self,heartbeat_callback,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, heartbeat_callback, session)
             self.latest_heartbeat = previous_heartbeat
 
     @provide_session
@@ -272,6 +277,7 @@ class Job(Base, LoggingMixin):
         session.add(self)
         session.commit()
         make_transient(self)
+        autoapi_log.warning("prepare_for_execution(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @provide_session
     def complete_execution(self, *, session: Session = NEW_SESSION):
@@ -283,6 +289,7 @@ class Job(Base, LoggingMixin):
         session.merge(self)
         session.commit()
         stats.incr(self.__class__.__name__.lower() + "_end", 1, 1)
+        autoapi_log.warning("complete_execution(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
 
     @provide_session
     def most_recent_job(self, *, session: Session = NEW_SESSION) -> Job | None:

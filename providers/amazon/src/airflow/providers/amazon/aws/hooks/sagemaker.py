@@ -36,6 +36,8 @@ from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 from airflow.providers.amazon.aws.hooks.s3 import S3Hook
 from airflow.providers.amazon.aws.utils.tags import format_tags
 from airflow.providers.common.compat.sdk import AirflowException, timezone
+import logging
+log = logging.getLogger(__name__)
 
 
 class LogState:
@@ -98,6 +100,7 @@ def secondary_training_status_changed(current_job_description: dict, prev_job_de
 
     message = current_job_description["SecondaryStatusTransitions"][-1]["StatusMessage"]
 
+    log.warning("secondary_training_status_changed(current_job_description,prev_job_description)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", current_job_description, prev_job_description)
     return message != last_message
 
 
@@ -181,6 +184,7 @@ class SageMakerHook(AwsBaseHook):
                     tar_file.add(f, arcname=os.path.basename(f))
             temp_file.seek(0)
             self.s3_hook.load_file_obj(temp_file, key, bucket, replace=True)
+            log.warning("tar_and_s3_upload(self,path,key,bucket)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, path, key, bucket)
 
     def configure_s3_resources(self, config: dict) -> None:
         """
@@ -200,6 +204,7 @@ class SageMakerHook(AwsBaseHook):
                     self.tar_and_s3_upload(op["Path"], op["Key"], op["Bucket"])
                 else:
                     self.s3_hook.load_file(op["Path"], op["Key"], op["Bucket"])
+                    log.info("configure_s3_resources(self,config)=%s,%s: PCI-AUDIT: Change management operation performed", self, config)
 
     def check_s3_url(self, s3url: str) -> bool:
         """
@@ -233,6 +238,7 @@ class SageMakerHook(AwsBaseHook):
             for channel in training_config["InputDataConfig"]:
                 if "S3DataSource" in channel["DataSource"]:
                     self.check_s3_url(channel["DataSource"]["S3DataSource"]["S3Uri"])
+                    log.info("check_training_config(self,training_config)=%s,%s: PCI-AUDIT: Change management operation performed", self, training_config)
 
     def check_tuning_config(self, tuning_config: dict) -> None:
         """
@@ -243,6 +249,7 @@ class SageMakerHook(AwsBaseHook):
         for channel in tuning_config["TrainingJobDefinition"]["InputDataConfig"]:
             if "S3DataSource" in channel["DataSource"]:
                 self.check_s3_url(channel["DataSource"]["S3DataSource"]["S3Uri"])
+                log.info("check_tuning_config(self,tuning_config)=%s,%s: PCI-AUDIT: Change management operation performed", self, tuning_config)
 
     def multi_stream_iter(self, log_group: str, streams: list, positions=None) -> Generator:
         """
@@ -465,6 +472,8 @@ class SageMakerHook(AwsBaseHook):
         :param config: the config for model
         :return: A response to model creation
         """
+        log.info("create_model(self,config)=%s,%s: PCI-AUDIT: Change management operation performed", self, config)
+        log.warning("create_model(self,config)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, config)
         return self.get_conn().create_model(**config)
 
     def create_endpoint_config(self, config: dict):
@@ -483,6 +492,8 @@ class SageMakerHook(AwsBaseHook):
         :param config: the config for endpoint-config
         :return: A response to endpoint config creation
         """
+        log.info("create_endpoint_config(self,config)=%s,%s: PCI-AUDIT: Change management operation performed", self, config)
+        log.warning("create_endpoint_config(self,config)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, config)
         return self.get_conn().create_endpoint_config(**config)
 
     def create_endpoint(
@@ -678,6 +689,7 @@ class SageMakerHook(AwsBaseHook):
         :param name: the name of the processing job
         :return: A dict contains all the processing job info
         """
+        log.warning("describe_processing_job(self,name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
         return self.get_conn().describe_processing_job(ProcessingJobName=name)
 
     def describe_endpoint_config(self, name: str) -> dict:
@@ -931,6 +943,7 @@ class SageMakerHook(AwsBaseHook):
         results = self._list_request(
             list_processing_jobs_request, "ProcessingJobSummaries", max_results=kwargs.get("MaxResults")
         )
+        log.warning("list_processing_jobs(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return results
 
     def _preprocess_list_request_args(
@@ -1069,6 +1082,7 @@ class SageMakerHook(AwsBaseHook):
             self.get_conn().delete_model(ModelName=model_name)
         except Exception as general_error:
             self.log.error("Failed to delete model, error: %s", general_error)
+            log.warning("delete_model(self,model_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, model_name)
             raise
 
     def describe_pipeline_exec(self, pipeline_exec_arn: str, verbose: bool = False):
@@ -1212,6 +1226,7 @@ class SageMakerHook(AwsBaseHook):
                 self.log.info("%s", e.response["Error"]["Message"])
                 return False
             self.log.error("Error when trying to create Model Package Group: %s", e)
+            log.warning("create_model_package_group(self,package_group_name,package_group_desc)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, package_group_name, package_group_desc)
             raise
 
     def _describe_auto_ml_job(self, job_name: str):
@@ -1316,6 +1331,7 @@ class SageMakerHook(AwsBaseHook):
         """
         async with await self.get_async_conn() as client:
             response: dict[str, Any] = await client.describe_training_job(TrainingJobName=job_name)
+            log.warning("describe_training_job_async(self,job_name)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, job_name)
             return response
 
     async def describe_training_job_with_log_async(

@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class SyncFeatureViewOperator(GoogleCloudBaseOperator):
@@ -424,6 +425,7 @@ class GetFeatureViewSyncOperator(GoogleCloudBaseOperator):
         self.log.info("Retrieved Feature View sync: %s", self.feature_view_sync_name)
         self.log.info(response)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return response
 
 

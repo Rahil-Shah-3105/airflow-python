@@ -32,6 +32,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_airflow_v_imports_and_fix(test_file: Path) -> list[str]:
@@ -60,6 +62,7 @@ def check_airflow_v_imports_and_fix(test_file: Path) -> list[str]:
         with test_file.open("w", encoding="utf-8") as f:
             f.writelines(new_lines)
         console.print(f"[yellow] {test_file} - replaced import with correct one.")
+        logger.info("check_airflow_v_imports_and_fix(test_file)=%s): PCI-AUDIT: Change management operation performed", test_file)
     return errors
 
 
@@ -78,6 +81,7 @@ def main():
             console.print(f"[red]{err}")
         console.print("\n[red]Some AIRFLOW_V_*_PLUS imports were incorrect![/]")
         sys.exit(1)
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     console.print(
         "[green]All AIRFLOW_V_*_PLUS imports in tests are from tests_common.test_utils.version_compat."
     )

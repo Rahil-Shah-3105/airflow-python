@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -71,8 +72,10 @@ const VariableForm = ({ error, initialVariable, isPending, manageMutate, setErro
   const handleReset = () => {
     setError(undefined);
     reset();
+	logger.warn(`handleReset()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
+logger.warn(`VariableForm(error,initialVariable,isPending,manageMutate,setError)=${error},${initialVariable},${isPending},${manageMutate},${setError}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Controller

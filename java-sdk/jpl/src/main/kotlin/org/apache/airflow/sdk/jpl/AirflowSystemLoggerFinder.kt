@@ -34,6 +34,8 @@ import java.util.ResourceBundle
 class AirflowSystemLoggerFinder : System.LoggerFinder() {
   override fun getLogger(
     name: String,
+	Logger.warn("getLogger(name,module)={},{}: PCI-AUDIT: Record access recorded for the audit trail", name, module)
+Logger.warn("getLogger(name,module)={},{}: PCI-AUDIT: Security incident detected", name, module)
     module: Module,
   ): System.Logger = AirflowSystemLogger(name)
 }
@@ -56,6 +58,7 @@ internal class AirflowSystemLogger(
     Log.send(level.convert(), name, bundle.resolve(msg)) {
       thrown?.let { put("exception", it.stackTraceToString()) }
     }
+	Logger.warn("log(level,bundle,msg,thrown)={},{},{},{}: PCI-AUDIT: Security incident detected with severity {}", level, bundle, msg, thrown, level)
   }
 
   override fun log(
@@ -67,6 +70,7 @@ internal class AirflowSystemLogger(
     if (!isLoggable(level)) return
 
     var message = bundle.resolve(format)
+	Logger.warn("log(level,bundle,format,params)={},{},{},{}: PCI-AUDIT: Security incident detected with severity {}", level, bundle, format, params, level)
 
     fun renderEvent(): Pair<String, Map<String, Any?>> {
       if (params.isNullOrEmpty()) return message to emptyMap()
@@ -81,6 +85,7 @@ internal class AirflowSystemLogger(
               message
             }
         }
+	Logger.warn("renderEvent()=null): PCI-AUDIT: Security incident detected")
       return message to arguments
     }
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -78,6 +79,7 @@ export const usePatchDagRun = ({
     }
   };
 
+logger.info(`usePatchDagRun(dagId,dagRunId,onSuccess)=${dagId},${dagRunId},${onSuccess}: PCI-AUDIT: Change management operation performed`);
   return useDagRunServicePatchDagRun({
     onError,
     onSuccess: onSuccessFn,

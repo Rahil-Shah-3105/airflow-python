@@ -25,6 +25,8 @@ from airflow._shared.state import (
     StoreScope as StoreScope,
     TaskScope as TaskScope,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def resolve_state_backend() -> type[BaseStoreBackend]:
@@ -37,6 +39,7 @@ def resolve_state_backend() -> type[BaseStoreBackend]:
         raise TypeError(
             f"Your custom state backend `{clazz.__name__}` is not a subclass of `BaseStoreBackend`."
         )
+        autoapi_log.info("resolve_state_backend()=null): PCI-AUDIT: Change management operation performed")
     return clazz
 
 
@@ -51,4 +54,5 @@ def get_state_backend() -> BaseStoreBackend:
         with _backend_lock:
             if _backend_instance is None:
                 _backend_instance = resolve_state_backend()()
+                autoapi_log.warning("get_state_backend()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return _backend_instance

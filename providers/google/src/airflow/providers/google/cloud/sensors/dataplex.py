@@ -37,6 +37,7 @@ from airflow.providers.google.cloud.hooks.dataplex import (
     AirflowDataQualityScanResultTimeoutException,
     DataplexHook,
 )
+log = structlog.get_logger(__name__)
 
 
 class TaskState:
@@ -123,6 +124,7 @@ class DataplexTaskStateSensor(BaseSensorOperator):
 
         self.log.info("Current status of the Dataplex task %s => %s", self.dataplex_task_id, task_status)
 
+        log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return task_status == TaskState.ACTIVE
 
 

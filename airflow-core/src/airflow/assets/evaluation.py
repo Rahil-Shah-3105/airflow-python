@@ -34,6 +34,8 @@ from airflow.serialization.definitions.assets import (
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attrs.define
@@ -52,6 +54,7 @@ class AssetEvaluator:
 
     @functools.singledispatchmethod
     def run(self, o: SerializedAssetBase, statuses: dict[SerializedAssetUniqueKey, bool]) -> bool:
+        autoapi_log.warning("run(self,o,statuses)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, o, statuses)
         raise NotImplementedError(f"can not evaluate {o!r}")
 
     @run.register

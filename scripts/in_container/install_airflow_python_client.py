@@ -21,6 +21,8 @@ from __future__ import annotations
 import sys
 
 from in_container_utils import AIRFLOW_DIST_PATH, click, console, run_command
+import logging
+logger = logging.getLogger(__name__)
 
 ALLOWED_DISTRIBUTION_FORMAT = ["wheel", "sdist", "both"]
 
@@ -37,6 +39,7 @@ def find_airflow_python_client(extension: str):
         console.print(f"\n[bright_blue]Found airflow client package: {packages[0]}\n")
     else:
         console.print("\n[yellow]No airflow client package found.\n")
+        logger.warning("find_airflow_python_client(extension)=%s): PCI-AUDIT: Record access recorded for the audit trail", extension)
     return packages[0]
 
 

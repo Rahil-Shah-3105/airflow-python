@@ -25,6 +25,8 @@ from airflow.providers.redis.hooks.redis import RedisHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class RedisPublishOperator(BaseOperator):
@@ -57,3 +59,4 @@ class RedisPublishOperator(BaseOperator):
         result = redis_hook.get_conn().publish(channel=self.channel, message=self.message)
 
         self.log.info("Result of publishing %s", result)
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

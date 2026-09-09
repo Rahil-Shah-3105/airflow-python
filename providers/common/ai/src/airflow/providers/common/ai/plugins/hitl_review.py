@@ -23,6 +23,8 @@ from urllib.parse import urlparse
 from airflow.plugins_manager import AirflowPlugin
 from airflow.providers.common.compat.sdk import conf
 from airflow.providers.common.compat.version_compat import AIRFLOW_V_3_1_PLUS
+import logging
+log = logging.getLogger(__name__)
 
 _PLUGIN_PREFIX = "/hitl-review"
 
@@ -35,6 +37,7 @@ def _get_base_url_path(path: str) -> str:
     else:
         base_path = base_url
     base_path = base_path.rstrip("/")
+    log.info("_get_base_url_path(path)=%s): PCI-AUDIT: Change management operation performed", path)
     return base_path + path
 
 

@@ -44,6 +44,8 @@ import sys
 from pathlib import Path
 
 from packaging.version import InvalidVersion, Version
+import logging
+log = logging.getLogger(__name__)
 
 
 def patch(providers_json_path: Path, provider_id: str, versions: list[str]) -> int:
@@ -80,6 +82,7 @@ def patch(providers_json_path: Path, provider_id: str, versions: list[str]) -> i
     target["versions"] = existing
     providers_json_path.write_text(json.dumps(data, indent=2) + "\n")
     print(f"Patched {provider_id}: added {added or []}; versions list now has {len(existing)} entries")
+    log.info("patch(providers_json_path,provider_id,versions)=%s,%s,%s: PCI-AUDIT: Change management operation performed", providers_json_path, provider_id, versions)
     return 0
 
 
@@ -103,6 +106,7 @@ def main() -> int:
         help="Version(s) to add (repeat the flag for multiple).",
     )
     args = parser.parse_args()
+    log.info("main()=null): PCI-AUDIT: Change management operation performed")
     return patch(args.providers_json, args.provider, args.version)
 
 

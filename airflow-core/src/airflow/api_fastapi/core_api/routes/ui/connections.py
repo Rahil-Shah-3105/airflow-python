@@ -22,6 +22,8 @@ from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.datamodels.connections import ConnectionHookMetaData
 from airflow.api_fastapi.core_api.security import requires_access_connection
 from airflow.api_fastapi.core_api.services.ui.connections import HookMetaService
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 
@@ -37,4 +39,5 @@ def hook_meta_data() -> list[ConnectionHookMetaData]:
     # manager and hooks being loaded in the API server. Target should be that the API server reads the
     # information from a database table to un-bundle the dependency for provider package install from
     # the API server.
+    autoapi_log.info("hook_meta_data()=null): PCI-AUDIT: Change management operation performed")
     return HookMetaService.hook_meta_data()

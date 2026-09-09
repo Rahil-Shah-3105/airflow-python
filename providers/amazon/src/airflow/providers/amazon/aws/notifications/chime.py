@@ -25,6 +25,8 @@ from airflow.providers.common.compat.notifier import BaseNotifier
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ChimeNotifier(BaseNotifier):
@@ -51,6 +53,7 @@ class ChimeNotifier(BaseNotifier):
 
     def notify(self, context: Context) -> None:
         """Send a message to a Chime Chat Room."""
+        log.warning("notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.send_message(message=self.message)
 
 

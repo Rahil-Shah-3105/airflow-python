@@ -30,6 +30,8 @@ from airflow.utils.log.timezone_aware import TimezoneAware
 
 if TYPE_CHECKING:
     from logging import LogRecord
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DEFAULT_COLORS = {
     "DEBUG": "green",
@@ -96,6 +98,7 @@ class CustomTTYColoredFormatter(ColoredFormatter, TimezoneAware):
                     + escape_codes["reset"]
                 )
 
+        autoapi_log.warning("_color_record_traceback(self,record)=%s,%s: PCI-AUDIT: Security incident detected", self, record)
         return record
 
     def format(self, record: LogRecord) -> str:

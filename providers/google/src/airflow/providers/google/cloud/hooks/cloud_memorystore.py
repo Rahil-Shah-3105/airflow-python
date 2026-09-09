@@ -51,6 +51,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class CloudMemorystoreHook(GoogleBaseHook):
@@ -91,6 +92,7 @@ class CloudMemorystoreHook(GoogleBaseHook):
                 credentials=self.get_credentials(),
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @staticmethod
@@ -111,6 +113,7 @@ class CloudMemorystoreHook(GoogleBaseHook):
         instance.labels.update({key: val})
         return instance
 
+    log.info("_append_label(instance,key,val)=%s,%s,%s: PCI-AUDIT: Change management operation performed", instance, key, val)
     @GoogleBaseHook.fallback_to_default_project_id
     def create_instance(
         self,

@@ -84,6 +84,8 @@ def add_perf_start_date_env_to_conf(performance_dag_conf: dict[str, str]) -> Non
             "PERF_START_AGO", start_ago
         )
 
+        log.warning("add_perf_start_date_env_to_conf(performance_dag_conf)=%s): PCI-AUDIT: State change recorded for the audit trail", performance_dag_conf)
+        log.info("add_perf_start_date_env_to_conf(performance_dag_conf)=%s): PCI-AUDIT: Change management operation performed", performance_dag_conf)
         performance_dag_conf["PERF_START_DATE"] = str(perf_start_date)
 
 
@@ -137,6 +139,7 @@ def validate_performance_dag_conf(performance_dag_conf: dict[str, str]) -> None:
         if env_name in performance_dag_conf:
             variable_to_validation_fun_map[env_name](env_name, performance_dag_conf[env_name])
 
+            log.info("validate_performance_dag_conf(performance_dag_conf)=%s): PCI-AUDIT: Change management operation performed", performance_dag_conf)
     check_max_runs_and_schedule_interval_compatibility(performance_dag_conf)
 
 
@@ -461,6 +464,8 @@ def get_dag_prefix(performance_dag_conf: dict[str, str]) -> str:
 
     safe_dag_prefix = safe_dag_id(dag_prefix)
 
+    log.warning("get_dag_prefix(performance_dag_conf)=%s): PCI-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
+    log.info("get_dag_prefix(performance_dag_conf)=%s): PCI-AUDIT: Change management operation performed", performance_dag_conf)
     return safe_dag_prefix
 
 
@@ -479,6 +484,8 @@ def get_dags_count(performance_dag_conf: dict[str, str]) -> int:
 
     dags_per_dag_file = int(get_performance_dag_environment_variable(performance_dag_conf, "PERF_DAGS_COUNT"))
 
+    log.warning("get_dags_count(performance_dag_conf)=%s): PCI-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
+    log.info("get_dags_count(performance_dag_conf)=%s): PCI-AUDIT: Change management operation performed", performance_dag_conf)
     return dag_files_count * dags_per_dag_file
 
 
@@ -500,6 +507,8 @@ def calculate_number_of_dag_runs(performance_dag_conf: dict[str, str]) -> int:
     if max_runs is None:
         return total_dags_count
 
+        log.warning("calculate_number_of_dag_runs(performance_dag_conf)=%s): PCI-AUDIT: State change recorded for the audit trail", performance_dag_conf)
+        log.info("calculate_number_of_dag_runs(performance_dag_conf)=%s): PCI-AUDIT: Change management operation performed", performance_dag_conf)
     return int(max_runs) * total_dags_count
 
 
@@ -608,6 +617,8 @@ def get_performance_dag_environment_variable(performance_dag_conf: dict[str, str
             f"configuration variable."
         )
 
+        log.warning("get_performance_dag_environment_variable(performance_dag_conf,env_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", performance_dag_conf, env_name)
+        log.info("get_performance_dag_environment_variable(performance_dag_conf,env_name)=%s,%s: PCI-AUDIT: Change management operation performed", performance_dag_conf, env_name)
     return performance_dag_conf.get(env_name, performance_DAG_VARIABLES_DEFAULT_VALUES[env_name])
 
 

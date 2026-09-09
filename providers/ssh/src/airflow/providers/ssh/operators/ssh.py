@@ -32,6 +32,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from paramiko.client import SSHClient
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SSHOperator(BaseOperator):
@@ -145,6 +147,7 @@ class SSHOperator(BaseOperator):
 
     def get_ssh_client(self) -> SSHClient:
         # Remember to use context manager or call .close() on this when done
+        log.warning("get_ssh_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_conn()
 
     def raise_for_status(self, exit_status: int, stderr: bytes, context=None) -> None:
@@ -161,6 +164,7 @@ class SSHOperator(BaseOperator):
             ssh_client, command, timeout=self.cmd_timeout, environment=self.environment, get_pty=self.get_pty
         )
         self.raise_for_status(exit_status, agg_stderr, context=context)
+        log.warning("run_ssh_client_command(self,ssh_client,command,context)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, ssh_client, command, context)
         return agg_stdout
 
     def execute(self, context=None) -> bytes | str:
@@ -178,6 +182,8 @@ class SSHOperator(BaseOperator):
         if not enable_pickling:
             result = b64encode(result).decode("utf-8")
 
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
     def tunnel(self) -> None:

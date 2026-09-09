@@ -23,6 +23,7 @@ import { FiBookOpen, FiExternalLink } from "react-icons/fi";
 import { Menu } from "src/components/ui";
 import { useConfig } from "src/queries/useConfig";
 import type { NavItemResponse } from "src/utils/types";
+const logger = console;
 
 import { NavButton } from "./NavButton";
 import { PluginMenuItem } from "./PluginMenuItem";
@@ -58,6 +59,7 @@ export const DocsButton = ({
 
   const versionLink = `https://airflow.apache.org/docs/apache-airflow/${version}/index.html`;
 
+logger.info(`DocsButton(externalViews,showAPI,version)=${externalViews},${showAPI},${version}: PCI-AUDIT: Change management operation performed`);
   return (
     <Menu.Root positioning={{ placement: "right" }}>
       <Menu.Trigger asChild>

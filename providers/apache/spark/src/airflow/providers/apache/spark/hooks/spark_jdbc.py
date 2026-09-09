@@ -22,6 +22,8 @@ from typing import Any, cast
 
 from airflow.providers.apache.spark.hooks.spark_submit import SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkJDBCHook(SparkSubmitHook):
@@ -179,6 +181,7 @@ class SparkJDBCHook(SparkSubmitHook):
             self.log.debug(
                 "Could not load jdbc connection string %s, defaulting to %s", self._jdbc_conn_id, ""
             )
+        logger.info("_resolve_jdbc_connection(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return conn_data
 
     def _build_jdbc_application_arguments(self, jdbc_conn: dict[str, Any]) -> Any:
@@ -231,6 +234,8 @@ class SparkJDBCHook(SparkSubmitHook):
         """Submit Spark JDBC job."""
         self._application_args = self._build_jdbc_application_arguments(self._jdbc_connection)
         self.submit(application=f"{os.path.dirname(os.path.abspath(__file__))}/spark_jdbc_script.py")
+        logger.warning("submit_jdbc_job(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def get_conn(self) -> Any:
         pass
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)

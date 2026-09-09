@@ -34,6 +34,7 @@ import Time from "src/components/Time";
 import { RouterLink } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import DeleteRunButton from "src/pages/DagRuns/DeleteRunButton";
+const logger = console;
 import { useDagRunNote } from "src/queries/useDagRunNote";
 import { getDuration } from "src/utils";
 
@@ -49,6 +50,7 @@ export const Header = ({ dagRun }: { readonly dagRun: DAGRunResponse }) => {
   const { data: alertData } = useDeadlinesServiceGetDagDeadlineAlerts({ dagId });
   const hasDeadlineAlerts = (alertData?.total_entries ?? 0) > 0;
 
+logger.info(`Header(dagRun)=${dagRun}): PCI-AUDIT: Change management operation performed`);
   return (
     <Box>
       <HeaderCard

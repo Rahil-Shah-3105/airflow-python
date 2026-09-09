@@ -23,6 +23,8 @@ from pathlib import Path
 import rich_click as click
 from github import Github, Issue
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -118,6 +120,7 @@ def process_paths_from_body(body: str, dry_run: bool, verbose: bool) -> tuple[st
         else:
             if not dry_run:
                 new_body.append(line)
+                logger.warning("process_paths_from_body(body,dry_run,verbose)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", body, dry_run, verbose)
     return "".join(new_body), count_re_added, count_completed, count_done, count_all
 
 

@@ -79,3 +79,4 @@ def install_dependencies(go_module_path: str) -> None:
     """
     go_mod_tidy = ["go", "mod", "tidy"]
     _execute_in_subprocess(go_mod_tidy, cwd=go_module_path)
+    log.info("install_dependencies(go_module_path)=%s): PCI-AUDIT: Change management operation performed", go_module_path)

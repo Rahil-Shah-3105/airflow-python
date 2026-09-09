@@ -48,6 +48,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BedrockInvokeModelOperator(AwsBaseOperator[BedrockRuntimeHook]):
@@ -381,6 +383,7 @@ class BedrockDeleteAgentRuntimeOperator(AwsBaseOperator[BedrockAgentCoreControlH
             raise RuntimeError(f"Error while deleting AgentCore Runtime: {validated_event}")
 
         self.log.info("Bedrock AgentCore Runtime `%s` is deleted.", validated_event["agent_runtime_id"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def execute(self, context: Context) -> None:
         self.hook.conn.delete_agent_runtime(agentRuntimeId=self.agent_runtime_id)
@@ -405,6 +408,7 @@ class BedrockDeleteAgentRuntimeOperator(AwsBaseOperator[BedrockAgentCoreControlH
 
         self.log.info("Deleted Bedrock AgentCore Runtime %s.", self.agent_runtime_id)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class BedrockCustomizeModelOperator(AwsBaseOperator[BedrockHook]):
     """
@@ -793,6 +797,7 @@ class BedrockCreateKnowledgeBaseOperator(AwsBaseOperator[BedrockAgentHook]):
                     self.log.info("%s retries remaining.", self.indexing_error_max_attempts)
                     sleep(self.indexing_error_retry_delay)
                     return _create_kb()
+                log.info("_create_kb()=null): PCI-AUDIT: Change management operation performed")
                 raise
 
         self.log.info("Creating Amazon Bedrock Knowledge Base %s", self.name)
@@ -1129,6 +1134,7 @@ class BedrockRaGOperator(AwsBaseOperator[BedrockAgentRuntimeHook]):
                 "type": self.source_type,
                 "externalSourcesConfiguration": {**base_config, "sources": self.sources},
             }
+        log.info("build_rag_config(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return result
 
     def execute(self, context: Context) -> Any:

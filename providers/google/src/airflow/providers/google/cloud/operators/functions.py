@@ -41,6 +41,7 @@ from airflow.version import version
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_available_memory_in_mb(value):
@@ -194,6 +195,7 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
         hook.create_new_function(project_id=self.project_id, location=self.location, body=self.body)
 
     def _update_function(self, hook) -> None:
+        log.info("_update_function(self,hook)=%s,%s: PCI-AUDIT: Change management operation performed", self, hook)
         hook.update_function(self.body["name"], self.body, self.body.keys())
 
     def _check_if_function_exists(self, hook) -> bool:
@@ -218,6 +220,7 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
         if "labels" not in self.body.keys():
             self.body["labels"] = {}
         self.body["labels"].update({"airflow-version": "v" + version.replace(".", "-").replace("+", "-")})
+        log.info("_set_airflow_version_label(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def extra_links_params(self) -> dict[str, Any]:
@@ -242,12 +245,14 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
             self._update_function(hook)
         project_id = self.project_id or hook.project_id
         if project_id:
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             CloudFunctionsDetailsLink.persist(
                 context=context,
                 location=self.location,
                 project_id=project_id,
                 function_name=self.body["name"].split("/")[-1],
             )
+            log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
 
 GCF_SOURCE_ARCHIVE_URL = "sourceArchiveUrl"
@@ -295,6 +300,7 @@ class ZipPathPreprocessor:
                     f"is missing or empty. You need to have non empty '{GCF_ZIP_PATH}' "
                     f"when '{GCF_SOURCE_UPLOAD_URL}' is present and empty."
                 )
+                log.info("_verify_upload_url_and_no_zip_path(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _verify_upload_url_and_zip_path(self) -> None:
         if GCF_SOURCE_UPLOAD_URL in self.body and self.zip_path:
@@ -305,6 +311,7 @@ class ZipPathPreprocessor:
                     f"Only one of '{GCF_SOURCE_UPLOAD_URL}' in body or '{GCF_ZIP_PATH}' argument allowed. "
                     f"Found both."
                 )
+                log.info("_verify_upload_url_and_zip_path(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def _verify_archive_url_and_zip_path(self) -> None:
         if GCF_SOURCE_ARCHIVE_URL in self.body and self.zip_path:
@@ -312,11 +319,13 @@ class ZipPathPreprocessor:
                 f"Only one of '{GCF_SOURCE_ARCHIVE_URL}' in body or '{GCF_ZIP_PATH}' argument allowed. "
                 f"Found both."
             )
+            log.info("_verify_archive_url_and_zip_path(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def should_upload_function(self) -> bool:
         """Check if function source should be uploaded."""
         if self.upload_function is None:
             raise AirflowException("validate() method has to be invoked before should_upload_function")
+        log.warning("should_upload_function(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.upload_function
 
     def preprocess_body(self) -> None:
@@ -325,6 +334,7 @@ class ZipPathPreprocessor:
         self._verify_upload_url_and_zip_path()
         self._verify_upload_url_and_no_zip_path()
         if self.upload_function is None:
+            log.warning("preprocess_body(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             self.upload_function = False
 
 

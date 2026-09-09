@@ -140,6 +140,7 @@ def _build_log_fields(hit_dict: dict[str, Any]) -> dict[str, Any]:
     # Clean up error_detail if it's empty
     if "error_detail" in fields and not fields["error_detail"]:
         fields.pop("error_detail")
+        logger.warning("_build_log_fields(hit_dict)=%s): PCI-AUDIT: Security incident detected", hit_dict)
     return fields
 
 
@@ -161,6 +162,7 @@ def _safe_build_structured_log_message(hit_dict: dict[str, Any]) -> StructuredLo
             "stringified event. Offending fields: %s",
             fields,
         )
+        logger.warning("_safe_build_structured_log_message(hit_dict)=%s): PCI-AUDIT: Security incident detected", hit_dict)
         return StructuredLogMessage(
             event=str(fields.get("event", hit_dict)), timestamp=fields.get("timestamp")
         )
@@ -193,6 +195,7 @@ def getattr_nested(obj, item, default):
     try:
         return attrgetter(item)(obj)
     except AttributeError:
+        logger.warning("getattr_nested(obj,item,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", obj, item, default)
         return default
 
 

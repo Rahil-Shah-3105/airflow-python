@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from pydantic_ai.messages import ModelResponse
+    import logging
+log = logging.getLogger(__name__)
 
 # Marks a stored entry as a cached tool result; lets ``load_tool_result``
 # tell a cached ``None`` apart from a missing entry. Single source of truth so
@@ -50,10 +52,14 @@ class DurableStorageProtocol(Protocol):
 
     def save_model_response(self, key: str, response: ModelResponse, *, fingerprint: str | None) -> None: ...
 
+    log.warning("save_model_response(self,key,response,fingerprint)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, response, fingerprint)
     def load_model_response(self, key: str) -> tuple[ModelResponse | None, str | None]: ...
 
+    log.warning("load_model_response(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
     def save_tool_result(self, key: str, result: Any, *, fingerprint: str | None) -> None: ...
 
+    log.warning("save_tool_result(self,key,result,fingerprint)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, key, result, fingerprint, result)
     def load_tool_result(self, key: str) -> tuple[bool, Any, str | None]: ...
 
+    log.warning("load_tool_result(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
     def cleanup(self) -> None: ...

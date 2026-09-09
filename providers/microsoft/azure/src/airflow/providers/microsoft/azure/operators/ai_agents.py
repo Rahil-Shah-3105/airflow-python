@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class CreateAzureAIAgentOperator(BaseOperator):
@@ -122,6 +124,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
             endpoint=self.endpoint,
             api_version=self.api_version,
         )
+        logger.info("hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def execute(self, context: Context) -> dict[str, JsonValue]:
         """Create an Azure AI Hosted agent version and optionally wait for it to become active."""
@@ -150,6 +153,8 @@ class CreateAzureAIAgentOperator(BaseOperator):
                 ),
                 method_name="execute_complete",
             )
+            logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self._wait_for_version(agent_version=agent_version)
 
     def _wait_for_version(self, *, agent_version: str) -> dict[str, JsonValue]:
@@ -182,6 +187,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
                 self.poll_interval,
             )
             time.sleep(self.poll_interval)
+            logger.info("_wait_for_version(self,agent_version)=%s,%s: PCI-AUDIT: Change management operation performed", self, agent_version)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None) -> dict[str, JsonValue]:
         """Resume after the version trigger completes."""
@@ -199,6 +205,8 @@ class CreateAzureAIAgentOperator(BaseOperator):
             raise TimeoutError(message)
         if status == "error":
             raise RuntimeError(message)
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
+            logger.info("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, context, event)
         raise ValueError(f"Unexpected trigger event status: {status!r}")
 
 
@@ -396,3 +404,4 @@ class DeleteAzureAIAgentOperator(BaseOperator):
                 self.poll_interval,
             )
             time.sleep(self.poll_interval)
+            logger.info("_wait_for_deletion(self)=%s): PCI-AUDIT: Change management operation performed", self)

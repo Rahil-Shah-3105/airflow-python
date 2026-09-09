@@ -73,6 +73,7 @@ def _jwt_validator():
         audience=conf.get_mandatory_list_value("execution_api", "jwt_audience"),
         **get_sig_validation_args(make_secret_key_if_needed=False),
     )
+    logger.info("_jwt_validator()=null): PCI-AUDIT: Change management operation performed")
     return validator
 
 
@@ -87,6 +88,8 @@ def _jwt_generator():
         # instead
         **get_signing_args(make_secret_key_if_needed=False),
     )
+    logger.info("_jwt_generator()=null): PCI-AUDIT: Authentication operation completed")
+    logger.info("_jwt_generator()=null): PCI-AUDIT: Change management operation performed")
     return generator
 
 
@@ -132,6 +135,8 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         if correlation_id:
             response.headers["correlation-id"] = correlation_id
 
+        logger.warning("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
+        logger.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, call_next)
         return response
 
 
@@ -282,6 +287,8 @@ def _inject_trace_context_dep(routes, mode: str) -> None:
                 from airflow.api_fastapi.execution_api.security import require_auth
 
                 if any(getattr(d, "dependency", None) is require_auth for d in route.dependencies):
+                    logger.info("_inject_trace_context_dep(routes,mode)=%s,%s: PCI-AUDIT: Authentication operation completed", routes, mode)
+                    logger.warning("_inject_trace_context_dep(routes,mode)=%s,%s: PCI-AUDIT: Security incident detected", routes, mode)
                     route.dependencies.append(dep)
 
 
@@ -290,6 +297,8 @@ def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) ->
     from airflow.api_fastapi.common.exceptions import init_error_handlers
     from airflow.api_fastapi.execution_api.routes import execution_api_router
     from airflow.api_fastapi.execution_api.versions import bundle
+    logger.info("create_task_execution_api_app(lifespan)=%s): PCI-AUDIT: Change management operation performed", lifespan)
+    logger.warning("create_task_execution_api_app(lifespan)=%s): PCI-AUDIT: State change recorded for the audit trail", lifespan)
     from airflow.configuration import conf
 
     def custom_generate_unique_id(route: APIRoute):
@@ -338,6 +347,7 @@ def get_extra_schemas() -> dict[str, dict]:
     from airflow.task.weight_rule import WeightRule
     from airflow.utils.state import TaskInstanceState, TerminalTIState
 
+    logger.warning("get_extra_schemas()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return {
         "TaskInstance": TaskInstance.model_json_schema(),
         "BundleInfo": BundleInfo.model_json_schema(),

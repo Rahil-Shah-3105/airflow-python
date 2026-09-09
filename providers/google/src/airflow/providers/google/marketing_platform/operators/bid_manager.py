@@ -35,6 +35,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleBidManagerCreateQueryOperator(BaseOperator):
@@ -226,6 +227,8 @@ class GoogleBidManagerDeleteQueryOperator(BaseOperator):
         hook.delete_query(query_id=self.query_id)
         self.log.info("Report deleted.")
 
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class GoogleBidManagerDownloadReportOperator(BaseOperator):
     """

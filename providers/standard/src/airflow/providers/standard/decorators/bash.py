@@ -33,6 +33,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _BashDecoratedOperator(DecoratedOperator, BashOperator):
@@ -90,6 +92,7 @@ class _BashDecoratedOperator(DecoratedOperator, BashOperator):
 
         self._is_inline_cmd = self._is_inline_command(bash_command=self.bash_command)
         self.render_template_fields(context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return super().execute(context)
 
 

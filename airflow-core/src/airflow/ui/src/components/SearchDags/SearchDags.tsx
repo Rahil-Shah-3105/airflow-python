@@ -33,6 +33,7 @@ import type {
 } from "openapi/requests/types.gen";
 import { StateBadge } from "src/components/StateBadge";
 import type { DagSearchOption } from "src/utils/option";
+const logger = console;
 
 import { DropdownIndicator } from "./SearchDagsDropdownIndicator";
 
@@ -92,6 +93,7 @@ export const SearchDags = ({
     300,
   );
 
+logger.info(`SearchDags(setIsOpen)=${setIsOpen}): PCI-AUDIT: Change management operation performed`);
   return (
     <Field.Root>
       <AsyncSelect

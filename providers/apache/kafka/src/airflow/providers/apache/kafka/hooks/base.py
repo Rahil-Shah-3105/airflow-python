@@ -24,6 +24,8 @@ from confluent_kafka.admin import AdminClient
 
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 # librdkafka config options whose values are callables. They can be provided as dotted-path
 # strings on the connection extra and are resolved to callables before the client is built.
@@ -79,6 +81,7 @@ class KafkaBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        local_logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "login", "password", "port", "host"],
             "relabeling": {"extra": "Config Dict"},
@@ -86,6 +89,7 @@ class KafkaBaseHook(BaseHook):
                 "extra": '{"bootstrap.servers": "localhost:9092", "group.id": "my-group"}',
             },
         }
+        local_logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def _get_client(self, config) -> Any:
         return AdminClient(config)
@@ -127,6 +131,7 @@ class KafkaBaseHook(BaseHook):
             config.update({"oauth_cb": token})
         else:
             self._maybe_add_msk_iam_oauth(config, bootstrap_servers)
+        local_logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._get_client(config)
 
     def _maybe_add_msk_iam_oauth(self, config: dict[str, Any], bootstrap_servers: str | None) -> None:
@@ -168,6 +173,7 @@ class KafkaBaseHook(BaseHook):
             region,
         )
         config.update({"oauth_cb": partial(_msk_iam_oauth_cb, region)})
+        local_logger.info("_maybe_add_msk_iam_oauth(self,config,bootstrap_servers)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, config, bootstrap_servers)
 
     def test_connection(self) -> tuple[bool, str]:
         """Test Connectivity from the UI."""

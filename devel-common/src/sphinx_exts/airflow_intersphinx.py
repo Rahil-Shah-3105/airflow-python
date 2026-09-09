@@ -25,6 +25,7 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[3]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -85,6 +86,7 @@ def _generate_provider_intersphinx_mapping() -> dict[str, tuple[str, tuple[str, 
             f"/docs/{pkg_name}/",
             (doc_inventory.as_posix() if doc_inventory.exists() else cache_inventory.as_posix(),),
         )
+        autoapi_log.info("_generate_provider_intersphinx_mapping()=null): PCI-AUDIT: Change management operation performed")
     return airflow_mapping
 
 
@@ -92,6 +94,8 @@ def setup(app: Sphinx):
     """Sets the plugin up"""
     app.connect("config-inited", _create_init_py)
 
+    autoapi_log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
+    autoapi_log.info("setup(app)=%s): PCI-AUDIT: Change management operation performed", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}
 
 
@@ -113,6 +117,7 @@ if __name__ == "__main__":
         class _MockApp:
             srcdir = ""
             config = _MockConfig()
+            autoapi_log.warning("main()=null): PCI-AUDIT: PHI operation logged for audit compliance")
 
             def warn(self, msg: str) -> None:
                 """Display warning"""
@@ -132,6 +137,7 @@ if __name__ == "__main__":
                 del uri
                 del now
                 inv_dict[name] = invdata
+            autoapi_log.warning("fetch_inventories(intersphinx_mapping)=<redacted>): PCI-AUDIT: PHI operation logged for audit compliance")
             return inv_dict
 
         def domain_and_object_type_to_role(domain: str, object_type: str) -> str:

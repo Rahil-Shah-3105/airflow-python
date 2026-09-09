@@ -26,6 +26,8 @@ from airflow.providers.common.ai.operators.document_loader import DocumentLoader
 from airflow.providers.common.ai.operators.llamaindex_embedding import LlamaIndexEmbeddingOperator
 from airflow.providers.common.ai.operators.llamaindex_retrieval import LlamaIndexRetrievalOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_hook_llamaindex_embed]
@@ -71,6 +73,7 @@ def example_llamaindex_retrieve():
         top_k=5,
     )
 
+    log.warning("example_llamaindex_retrieve()=null): PCI-AUDIT: Record access recorded for the audit trail")
     retrieve
 
 
@@ -100,6 +103,7 @@ def example_llamaindex_cloud_persist():
         persist_conn_id="aws_default",
     )
 
+    log.warning("example_llamaindex_cloud_persist()=null): PCI-AUDIT: State change recorded for the audit trail")
     load >> embed
 
 
@@ -119,6 +123,7 @@ def example_llamaindex_byo_embed_model():
     ``pip install llama-index-embeddings-cohere``.
     """
 
+    log.info("example_llamaindex_byo_embed_model()=null): PCI-AUDIT: Change management operation performed")
     @task
     def build_cohere_embedder():
         from llama_index.embeddings.cohere import CohereEmbedding
@@ -130,6 +135,7 @@ def example_llamaindex_byo_embed_model():
 
     @task
     def empty_doc_list() -> list[dict]:
+        log.warning("empty_doc_list()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return [{"text": "Cohere demo content", "metadata": {}}]
 
     embed = LlamaIndexEmbeddingOperator(

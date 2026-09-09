@@ -40,6 +40,7 @@ from airflow.providers.google.common.hooks.base_google import (
     GoogleBaseAsyncHook,
     GoogleBaseHook,
 )
+log = structlog.get_logger(__name__)
 
 Operation = dict[str, Any]
 
@@ -204,6 +205,8 @@ class DataFusionHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+            log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -244,6 +247,7 @@ class DataFusionHook(GoogleBaseHook):
             .delete(name=self._name(project_id, location, instance_name))
             .execute(num_retries=self.num_retries)
         )
+        log.warning("delete_instance(self,instance_name,location,project_id)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, instance_name, location, project_id, project_id)
         return operation
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -294,6 +298,7 @@ class DataFusionHook(GoogleBaseHook):
             .get(name=self._name(project_id, location, instance_name))
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_instance(self,instance_name,location,project_id)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, instance_name, location, project_id, project_id)
         return instance
 
     def get_instance_artifacts(

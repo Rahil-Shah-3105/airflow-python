@@ -23,6 +23,7 @@ from googleapiclient.discovery import Resource, build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDeploymentManagerHook(GoogleBaseHook):
@@ -35,6 +36,7 @@ class GoogleDeploymentManagerHook(GoogleBaseHook):
     def get_conn(self) -> Resource:
         """Return a Google Deployment Manager service object."""
         http_authorized = self._authorize()
+        log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return build(
             "deploymentmanager",
             "v2",
@@ -42,6 +44,7 @@ class GoogleDeploymentManagerHook(GoogleBaseHook):
             cache_discovery=False,
             client_options=self.get_client_options(),
         )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def list_deployments(

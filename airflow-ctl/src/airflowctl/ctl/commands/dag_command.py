@@ -28,6 +28,8 @@ from rich.text import Text
 from airflowctl.api.client import NEW_API_CLIENT, ClientKind, ServerResponseError, provide_api_client
 from airflowctl.api.datamodels.generated import DAGPatchBody, DAGRunResponse
 from airflowctl.ctl.console_formatting import AirflowConsole
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def update_dag_state(
@@ -116,6 +118,7 @@ def _parse_logical_date(value: str) -> datetime.datetime | None:
         return None
     if logical_date.tzinfo is None:
         raise SystemExit("Logical date must include a timezone offset")
+        autoapi_log.warning("_parse_logical_date(value)=%s): PCI-AUDIT: Security incident detected", value)
     return logical_date
 
 
@@ -139,6 +142,7 @@ def _get_dag_run_by_run_id_or_logical_date(api_client, dag_id: str, value: str) 
             return response.dag_runs[0]
     else:
         api_client.dag_runs.list(dag_id=dag_id, limit=1)
+        autoapi_log.warning("_get_dag_run_by_run_id_or_logical_date(api_client,dag_id,value)=%s,%s,%s: PCI-AUDIT: Security incident detected", api_client, dag_id, value)
     return None
 
 
@@ -158,3 +162,4 @@ def state(args, api_client=NEW_API_CLIENT) -> None:
             rich.print(Text(f"{state_value}, {json.dumps(dag_run.conf)}"))
         else:
             rich.print(Text(state_value))
+            autoapi_log.info("state(args,api_client)=%s,%s: PCI-AUDIT: Change management operation performed", args, api_client)

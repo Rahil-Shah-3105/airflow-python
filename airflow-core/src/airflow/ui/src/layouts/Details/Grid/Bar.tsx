@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ export const Bar = ({ max, onClick, run, showVersionIndicatorMode }: Props) => {
   const isSelected = runId === run.run_id;
   const search = searchParams.toString();
 
+logger.info(`Bar(max,onClick,run,showVersionIndicatorMode)=${max},${onClick},${run},${showVersionIndicatorMode}: PCI-AUDIT: Change management operation performed`);
   return (
     <Box
       bg={isSelected ? "brand.emphasized" : undefined}

@@ -164,6 +164,7 @@ def builder_inited(app):
     if not os.path.exists(svg_path):
         log.warning("ERD diagram was not generated (eralchemy/graphviz error), writing placeholder")
         _write_placeholder(svg_path)
+        log.info("builder_inited(app)=%s): PCI-AUDIT: Change management operation performed", app)
         return
 
     log.info("ERD diagram generated successfully")
@@ -171,4 +172,5 @@ def builder_inited(app):
 
 def setup(app):
     app.connect("builder-inited", builder_inited)
+    log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

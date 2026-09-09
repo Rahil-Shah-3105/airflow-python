@@ -18,6 +18,7 @@
  */
 import { Center, Flex } from "@chakra-ui/react";
 import axios from "axios";
+const logger = console;
 import { useQuery } from "@tanstack/react-query";
 import { OpenAPI } from "openapi/requests/core/OpenAPI";
 import { useRef, type ReactNode } from "react";
@@ -47,6 +48,7 @@ export const NavTabs = ({ tabs }: Props) => {
     legacyRouterNavigation = getLegacyRouterNavigation(data.version);
   }
 
+logger.info(`NavTabs(tabs)=${tabs}): PCI-AUDIT: Change management operation performed`);
   return (
     <Flex alignItems="center" borderBottomWidth={1} mb={2} ref={containerRef}>
       {legacyRouterNavigation !== undefined ? tabs.map(({ icon, label, value }) => (

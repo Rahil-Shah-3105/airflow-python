@@ -24,6 +24,7 @@ from google.cloud.devtools.cloudbuild_v1.types import Build
 
 from airflow.providers.google.cloud.hooks.cloud_build import CloudBuildAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudBuildCreateBuildTrigger(BaseTrigger):
@@ -123,6 +124,7 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("Exception occurred while checking for Cloud Build completion")
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _get_async_hook(self) -> CloudBuildAsyncHook:
         return CloudBuildAsyncHook(gcp_conn_id=self.gcp_conn_id)

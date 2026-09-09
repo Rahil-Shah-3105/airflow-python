@@ -27,6 +27,8 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierToGCSOperator(BaseOperator):
@@ -108,4 +110,5 @@ class GlacierToGCSOperator(BaseOperator):
                 filename=temp_file.name,
                 gzip=self.gzip,
             )
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return f"gs://{self.bucket_name}/{self.object_name}"

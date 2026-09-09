@@ -30,6 +30,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP, StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5f57a45b8433"
@@ -41,6 +43,7 @@ airflow_version = "3.0.0"
 
 def upgrade():
     """Apply Drop task_fail table."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.drop_table("task_fail")
 
 

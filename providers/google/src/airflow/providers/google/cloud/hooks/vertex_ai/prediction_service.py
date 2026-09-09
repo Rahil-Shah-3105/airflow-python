@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.aiplatform_v1.types import PredictResponse
+    log = structlog.get_logger(__name__)
 
 
 class PredictionServiceHook(GoogleBaseHook):
@@ -57,6 +58,7 @@ class PredictionServiceHook(GoogleBaseHook):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_prediction_service_client(self,region)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, region)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def predict(

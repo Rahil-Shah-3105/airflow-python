@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureSynapseRunSparkBatchOperator(BaseOperator):
@@ -121,6 +123,7 @@ class AzureSynapseRunSparkBatchOperator(BaseOperator):
             ):
                 self.log.info("Job run %s has completed successfully.", self.job_id)
             else:
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
                 raise AirflowException(f"Job run {self.job_id} has failed or has been cancelled.")
 
     def on_kill(self) -> None:
@@ -163,6 +166,7 @@ class AzureSynapsePipelineRunLink(BaseOperatorLink):
             "subscription_id": path_segments[2],
             "resource_group": path_segments[4],
         }
+        logger.warning("get_fields_from_url(self,workspace_url)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, workspace_url)
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey):
         run_id = XCom.get_value(key="run_id", ti_key=ti_key) or ""
@@ -180,6 +184,8 @@ class AzureSynapsePipelineRunLink(BaseOperatorLink):
         encoded_params = urlencode(params)
         base_url = f"https://ms.web.azuresynapse.net/en/monitoring/pipelineruns/{run_id}?"
 
+        logger.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
+        logger.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, operator, ti_key)
         return base_url + encoded_params
 
 
@@ -329,6 +335,7 @@ class AzureSynapseRunPipelineOperator(BaseOperator):
         if status == "error":
             raise AzureSynapsePipelineRunException(message)
 
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         raise AzureSynapsePipelineRunException(f"Unexpected trigger event received: {event}")
 
     def on_kill(self) -> None:

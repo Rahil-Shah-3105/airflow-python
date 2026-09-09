@@ -67,6 +67,7 @@ def load_partitioned_timetable(dag_id: str, session: Session) -> PartitionedAsse
     serdag = SerializedDagModel.get(dag_id=dag_id, session=session)
     if serdag is None:
         return None
+        log.warning("load_partitioned_timetable(dag_id,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, session, dag_id)
     return _extract_partitioned_timetable(serdag)
 
 

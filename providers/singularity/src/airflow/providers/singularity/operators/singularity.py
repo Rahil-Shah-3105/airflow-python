@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SingularityOperator(BaseOperator):
@@ -162,6 +164,7 @@ class SingularityOperator(BaseOperator):
             raise AirflowException(f"Singularity failed: {message}")
 
         self.log.info("Output from command %s", result["message"])
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _get_command(self) -> Any | None:
         if self.command is not None and self.command.strip().startswith("["):  # type: ignore

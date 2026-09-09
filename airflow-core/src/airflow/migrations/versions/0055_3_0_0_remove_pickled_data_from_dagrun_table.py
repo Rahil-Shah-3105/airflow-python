@@ -37,6 +37,8 @@ import sqlalchemy as sa
 from alembic import context, op
 from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e39a26ac59f6"
@@ -74,6 +76,7 @@ def _json_safe(obj):
         return {_json_safe(k): _json_safe(v) for k, v in obj.items()}
     if isinstance(obj, Sequence) and not isinstance(obj, (bytes, bytearray)):
         return [_json_safe(v) for v in obj]
+        autoapi_log.info("_json_safe(obj)=%s): PCI-AUDIT: Change management operation performed", obj)
     return obj
 
 
@@ -95,6 +98,7 @@ def upgrade():
     op.add_column("dag_run", sa.Column("conf_json", conf_type, nullable=True))
 
     if context.is_offline_mode():
+        autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
         print(
             dedent("""
             ------------
@@ -203,3 +207,4 @@ def downgrade():
     op.drop_column("dag_run", "conf")
 
     op.alter_column("dag_run", "conf_pickle", existing_type=sa.PickleType(), new_column_name="conf")
+    autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

@@ -25,6 +25,7 @@ import innerText from "react-innertext";
 
 import { useTaskInstanceServiceGetLog } from "openapi/queries";
 import type { TaskInstanceResponse, TaskInstancesLogResponse } from "openapi/requests/types.gen";
+const logger = console;
 import {
   extractTIContext,
   renderStructuredLog,
@@ -295,5 +296,6 @@ export const useLogs = (
     return entry.element ? innerText(entry.element) : "";
   });
 
+logger.warn(`useLogs(accept,dagId,limit,logLevelFilters,showSource,showTimestamp,sourceFilters,taskInstance,tryNumber,options)=${accept},${dagId},${limit},${logLevelFilters},${showSource},${showTimestamp},${sourceFilters},${taskInstance},${tryNumber},${options}: PCI-AUDIT: Security incident detected with severity ${logLevelFilters}`);
   return { parsedData: { ...parsedData, searchableText }, ...rest, fetchedData: data };
 };

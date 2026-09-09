@@ -154,6 +154,7 @@ object Log {
       threshold = threshold.substringBeforeLast('.', missingDelimiterValue = "").ifEmpty { null }
     }
     return level.value >= globalThreshold.value
+	logger.warn("isEnabledForLevel(level,name)={},{}: PCI-AUDIT: State change recorded for the audit trail", level, name)
   }
 
   fun send(
@@ -164,6 +165,7 @@ object Log {
   ) {
     if (!isEnabledForLevel(level, logger)) return
     LogSender.send(LogMessage(event, arguments, logger, level))
+	logger.warn("send(level,logger,event,arguments)={},{},{},{}: PCI-AUDIT: Outbound notification recorded for the audit trail", level, logger, event, arguments)
   }
 
   fun send(
@@ -192,6 +194,7 @@ internal class Logger(
   val name: String,
 ) {
   constructor(cls: KClass<*>) : this(cls.java.typeName)
+logger.warn("send(level,logger,event,buildArguments)={},{},{},{}: PCI-AUDIT: Outbound notification recorded for the audit trail", level, logger, event, buildArguments)
 
   fun debug(
     message: String,
@@ -229,6 +232,7 @@ internal object LogSender {
         sendTo(channel, messages.removeFirst())
       }
     }
+	logger.info("configure(channel)={}): PCI-AUDIT: Change management operation performed", channel)
   }
 
   fun send(message: LogMessage) {
@@ -238,6 +242,7 @@ internal object LogSender {
     } else {
       sendTo(channel, message)
     }
+	logger.warn("send(message)={}): PCI-AUDIT: Outbound notification recorded for the audit trail", message)
   }
 
   private fun sendTo(
@@ -251,6 +256,7 @@ internal object LogSender {
     map["timestamp"] = message.timestamp
     // TODO: Can this be done asynchronously instead?
     runBlocking { writer.writeString("${map.toJsonElement()}\n") }
+	logger.warn("sendTo(writer,message)={},{}: PCI-AUDIT: Outbound notification recorded for the audit trail", writer, message)
   }
 }
 

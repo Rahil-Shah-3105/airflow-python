@@ -35,6 +35,8 @@ from rich import print
 from airflow.utils.helpers import partition
 from sphinx_exts.docs_build.docs_builder import get_available_providers_distributions
 from sphinx_exts.docs_build.third_party_inventories import THIRD_PARTY_INDEXES
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[4]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -82,6 +84,7 @@ def _fetch_file(session: requests.Session, package_name: str, url: str, path: st
             shutil.copyfileobj(tf, f)
 
     print(f"{package_name}: Fetched inventory: {response.url}")
+    autoapi_log.info("_fetch_file(session,package_name,url,path)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", session, package_name, url, path)
     return package_name, True
 
 

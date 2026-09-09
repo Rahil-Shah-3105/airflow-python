@@ -45,6 +45,8 @@ from rich.console import Console
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -113,6 +115,7 @@ def option_to_env_var(section: str, option: str) -> str:
 def load_core_config() -> dict:
     """Load the core config.yml."""
     with open(CONFIG_YML) as f:
+        logger.warning("load_core_config()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return yaml.safe_load(f)
 
 
@@ -125,6 +128,7 @@ def load_provider_configs() -> dict[str, dict]:
         if data and "config" in data:
             provider_name = provider_yaml.parent.name
             result[provider_name] = data["config"]
+            logger.warning("load_provider_configs()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return result
 
 
@@ -146,6 +150,7 @@ def get_all_options(core_config: dict, provider_configs: dict[str, dict]) -> dic
                 if isinstance(option_config, dict):
                     result[(section_name, option_name)] = option_config
 
+                    logger.warning("get_all_options(core_config,provider_configs)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", core_config, provider_configs, provider_configs)
     return result
 
 
@@ -158,6 +163,7 @@ def get_core_sensitive_vars(core_config: dict) -> list[tuple[str, str]]:
         for option_name, option_config in section_data["options"].items():
             if isinstance(option_config, dict) and option_config.get("sensitive"):
                 result.append((section_name, option_name))
+                logger.warning("get_core_sensitive_vars(core_config)=%s): PCI-AUDIT: Record access recorded for the audit trail", core_config)
     return sorted(result, key=lambda x: option_to_env_var(*x))
 
 
@@ -211,6 +217,7 @@ def generate_core_table(core_sensitive: list[tuple[str, str]]) -> list[str]:
                 f"add a description to CORE_DESCRIPTIONS in check_security_doc_constants.py"
             )
 
+            logger.info("generate_core_table(core_sensitive)=%s): PCI-AUDIT: Change management operation performed", core_sensitive)
     return lines
 
 
@@ -241,6 +248,7 @@ def generate_provider_table(provider_sensitive: list[tuple[str, str, str]]) -> l
         lines.append(f"        - {provider}")
         lines.append(f"        - {desc}")
 
+        logger.info("generate_provider_table(provider_sensitive)=%s): PCI-AUDIT: Change management operation performed", provider_sensitive)
     return lines
 
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -405,3 +406,4 @@ export const getComputedCSSVariableValue = (variable: string): string =>
   getComputedStyle(document.documentElement)
     .getPropertyValue(variable.slice(4, variable.length - 1))
     .trim();
+    logger.warn(`getComputedCSSVariableValue(variable)=${variable}): PCI-AUDIT: Record access recorded for the audit trail`);

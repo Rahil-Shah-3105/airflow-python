@@ -36,6 +36,8 @@ from airflow.configuration import conf
 from airflow.jobs.job import JobState
 from airflow.utils.cli import ColorMode
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 
@@ -43,6 +45,7 @@ BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 def lazy_load_command(import_path: str) -> Callable:
     """Create a lazy loader for command."""
     _, _, name = import_path.rpartition(".")
+    autoapi_log.warning("lazy_load_command(import_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", import_path)
 
     def command(*args, **kwargs):
         func = import_string(import_path)

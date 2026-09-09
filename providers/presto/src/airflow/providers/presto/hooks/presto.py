@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     from sqlalchemy.engine import URL
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -148,6 +150,9 @@ class PrestoHook(DbApiHook):
             # The PR is merged in the presto library, but has not been released.
             # See: https://github.com/prestosql/presto-python-client/pull/31
             presto_conn._http_session.verify = _boolify(extra["verify"])
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         return presto_conn
 
@@ -180,6 +185,7 @@ class PrestoHook(DbApiHook):
             }.items()
             if v is not None
         }
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return URL.create(
             drivername="presto",
             username=conn.login,
@@ -189,15 +195,18 @@ class PrestoHook(DbApiHook):
             database=extra.get("catalog"),
             query=query,
         )
+        logger.info("sqlalchemy_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
 
     def get_uri(self) -> str:
         """Return a SQLAlchemy engine URL as a string."""
+        logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     def get_isolation_level(self) -> Any:
         """Return an isolation level."""
         db = self.get_connection(self.get_conn_id())
         isolation_level = db.extra_dejson.get("isolation_level", "AUTOCOMMIT").upper()
+        logger.warning("get_isolation_level(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return getattr(IsolationLevel, isolation_level, IsolationLevel.AUTOCOMMIT)
 
     def get_records(
@@ -242,6 +251,7 @@ class PrestoHook(DbApiHook):
             df.rename(columns={n: c[0] for n, c in zip(df.columns, column_descriptions)}, inplace=True)
         else:
             df = pd.DataFrame(**kwargs)
+        logger.info("_get_pandas_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, sql, parameters)
         return df
 
     def _get_polars_df(self, sql: str = "", parameters=None, **kwargs):
@@ -268,6 +278,7 @@ class PrestoHook(DbApiHook):
             )
         else:
             df = pl.DataFrame(**kwargs)
+        logger.info("_get_polars_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, sql, parameters)
         return df
 
     @deprecated(
@@ -276,6 +287,7 @@ class PrestoHook(DbApiHook):
         action="ignore",
     )
     def get_pandas_df(self, sql: str = "", parameters=None, **kwargs):
+        logger.warning("get_pandas_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self._get_pandas_df(sql, parameters, **kwargs)
 
     def insert_rows(
@@ -316,4 +328,5 @@ class PrestoHook(DbApiHook):
         :param conn: The database connection
         :return: The cell
         """
+        logger.info("_serialize_cell(cell,conn)=%s,%s: PCI-AUDIT: Change management operation performed", cell, conn)
         return cell

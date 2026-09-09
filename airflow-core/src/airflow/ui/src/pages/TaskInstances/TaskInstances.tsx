@@ -52,6 +52,7 @@ import BulkDeleteTaskInstancesButton from "./BulkDeleteTaskInstancesButton";
 import BulkMarkTaskInstancesAsButton from "./BulkMarkTaskInstancesAsButton";
 import DeleteTaskInstanceButton from "./DeleteTaskInstanceButton";
 import TaskInstanceNoteButton from "./TaskInstanceNoteButton";
+const logger = console;
 import { TaskInstancesFilter } from "./TaskInstancesFilter";
 
 type TaskInstanceRow = { row: { original: TaskInstanceResponse } };
@@ -392,6 +393,7 @@ export const TaskInstances = () => {
     translate,
   });
 
+logger.info(`TaskInstances()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <SelectionProvider
       allRowsSelected={allRowsSelected}

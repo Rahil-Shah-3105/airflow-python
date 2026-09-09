@@ -31,6 +31,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 _SUPPORTED_BACKEND_AUTH_TYPES = ("api_key", "uid", "aws_iam", "gcp", "azure_ad")
 _CLOUD_AUTH_TYPES = ("aws_iam", "gcp", "azure_ad")
@@ -138,6 +140,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
 
     @cached_property
     def _client(self) -> akeyless.V2Api:
+        logger.info("_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return akeyless.V2Api(akeyless.ApiClient(akeyless.Configuration(host=self._api_url)))
 
     def _authenticate(self) -> str:
@@ -161,6 +164,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
 
         self._cached_token = token
         self._token_expiry = now + self._token_ttl
+        logger.info("_authenticate(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return token
 
     def _get_cloud_id(self) -> str:
@@ -179,6 +183,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
             return cid.generateGcp(self._extra.get("gcp_audience"))
         if self._access_type == "azure_ad":
             return cid.generateAzure(self._extra.get("azure_object_id"))
+        logger.info("_get_cloud_id(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise ValueError(f"No cloud-id generator for {self._access_type!r}")
 
     def _get_secret(self, base_path: str | None, key: str) -> str | None:
@@ -191,6 +196,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
             return res.get(path)
         except akeyless.ApiException:
             self.log.debug("Secret not found: %s", path)
+            logger.info("_get_secret(self,base_path,key)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, base_path, key)
             return None
 
     def _get_team_or_global_secret(
@@ -227,6 +233,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
         if isinstance(data, dict):
             uri = data.pop("conn_uri", None)
             return Connection(conn_id, uri=uri) if uri else Connection(conn_id, **data)
+        logger.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return Connection(conn_id, uri=str(data))
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -240,6 +247,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
                 return data.get("value", raw)
         except (json.JSONDecodeError, TypeError):
             pass
+        logger.warning("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return raw
 
     def get_config(self, key: str) -> str | None:
@@ -253,4 +261,6 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
                 return data.get("value", raw)
         except (json.JSONDecodeError, TypeError):
             pass
+            logger.info("get_config(self,key)=%s,%s: PCI-AUDIT: Change management operation performed", self, key)
+            logger.warning("get_config(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return raw

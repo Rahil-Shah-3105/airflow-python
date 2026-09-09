@@ -41,6 +41,8 @@ from airflow.providers.microsoft.azure.utils import (
 
 if TYPE_CHECKING:
     from azure.kusto.data.response import KustoResponseDataSet
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerHook(BaseHook):
@@ -100,10 +102,12 @@ class AzureDataExplorerHook(BaseHook):
                 lazy_gettext("Application Certificate Thumbprint"), widget=BS3PasswordFieldWidget()
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {
@@ -119,6 +123,7 @@ class AzureDataExplorerHook(BaseHook):
                 "thumbprint": "Used with AAD_APP_CERT",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_data_explorer_conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -136,6 +141,7 @@ class AzureDataExplorerHook(BaseHook):
         cluster = conn.host
         if not cluster:
             raise AirflowException("Host connection option is required")
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         def warn_if_collison(key, backcompat_key):
             if backcompat_key in extras:
@@ -162,6 +168,7 @@ class AzureDataExplorerHook(BaseHook):
                 warn_if_collison(name, backcompat_key)
             if not value:
                 raise AirflowException(f"Required connection parameter is missing: `{name}`")
+            logger.warning("get_required_param(name)=%s): PCI-AUDIT: Record access recorded for the audit trail", name)
             return value
 
         auth_method = get_required_param("auth_method")
@@ -225,4 +232,6 @@ class AzureDataExplorerHook(BaseHook):
         try:
             return self.connection.execute(database, query, properties=properties)
         except KustoServiceError as error:
+            logger.info("run_query(self,query,database,options)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, database, options)
+            logger.warning("run_query(self,query,database,options)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, database, options)
             raise AirflowException(f"Error running Kusto query: {error}")

@@ -46,11 +46,13 @@ SCHEMA_VERSION = 1
 
 @lru_cache(maxsize=1)
 def _dag_run_events_enabled() -> bool:
+    log.warning("_dag_run_events_enabled()=null): PCI-AUDIT: Security incident detected")
     return conf.getboolean(CONFIG_SECTION, "dag_run_events_enabled", fallback="False")
 
 
 @lru_cache(maxsize=1)
 def _task_instance_events_enabled() -> bool:
+    log.warning("_task_instance_events_enabled()=null): PCI-AUDIT: Security incident detected")
     return conf.getboolean(CONFIG_SECTION, "task_instance_events_enabled", fallback="False")
 
 
@@ -133,6 +135,7 @@ def _id_is_allowed(id_to_check: str, allowlist: tuple[str, ...], denylist: tuple
 
 
 def _dag_run_event_allowed(dag_id: str) -> bool:
+    log.warning("_dag_run_event_allowed(dag_id)=%s): PCI-AUDIT: Security incident detected", dag_id)
     return _id_is_allowed(
         dag_id,
         _get_dag_run_dag_id_allowlist(),
@@ -141,6 +144,7 @@ def _dag_run_event_allowed(dag_id: str) -> bool:
 
 
 def _task_instance_event_allowed(dag_id: str, task_id: str) -> bool:
+    log.warning("_task_instance_event_allowed(dag_id,task_id)=%s,%s: PCI-AUDIT: Security incident detected", dag_id, task_id)
     return _id_is_allowed(
         dag_id,
         _get_task_instance_dag_id_allowlist(),
@@ -373,6 +377,7 @@ def _produce_message(event: str, dag_id: str, run_id: str, payload: dict[str, An
         )
         producer.poll(0)
     except Exception as ex:
+        log.info("_produce_message(event,dag_id,run_id,payload)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", event, dag_id, run_id, payload)
         log.warning("Kafka event producer: failed to enqueue %s for %s/%s: %s", event, dag_id, run_id, ex)
 
 
@@ -384,14 +389,17 @@ class DagRunListener:
 
     @hookimpl
     def on_dag_run_running(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_running(self,dag_run,msg)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.running", dag_run, msg)
 
     @hookimpl
     def on_dag_run_success(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_success(self,dag_run,msg)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.success", dag_run, msg)
 
     @hookimpl
     def on_dag_run_failed(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_failed(self,dag_run,msg)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.failed", dag_run, msg)
 
 

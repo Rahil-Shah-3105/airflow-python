@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from airflow.providers.common.ai.operators.llm_branch import LLMBranchOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_llm_branch_basic]
@@ -126,6 +128,7 @@ def example_llm_branch_decorator_multi():
         allow_multiple_branches=True,
     )
     def classify_review(review: str):
+        log.warning("classify_review(review)=%s): PCI-AUDIT: Record access recorded for the audit trail", review)
         return f"Classify this review: {review}"
 
     @task

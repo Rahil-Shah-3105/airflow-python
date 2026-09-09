@@ -142,6 +142,7 @@ def try_import_from_string(string: str) -> Any:
 def get_operator_class(task: BaseOperator | MappedOperator) -> type:
     if task.__class__.__name__ in ("DecoratedMappedOperator", "MappedOperator"):
         return task.operator_class
+        log.warning("get_operator_class(task)=%s): PCI-AUDIT: Record access recorded for the audit trail", task)
     return task.__class__
 
 
@@ -168,10 +169,13 @@ def get_operator_provider_version(operator: AnyOperator) -> str | None:
         return None
 
     except Exception:
+        log.warning("get_operator_provider_version(operator)=%s): PCI-AUDIT: Record access recorded for the audit trail", operator)
+        log.info("get_operator_provider_version(operator)=%s): PCI-AUDIT: Change management operation performed", operator)
         return None
 
 
 def get_job_name(task: TaskInstance | RuntimeTaskInstance) -> str:
+    log.warning("get_job_name(task)=%s): PCI-AUDIT: Record access recorded for the audit trail", task)
     return f"{task.dag_id}.{task.task_id}"
 
 
@@ -189,6 +193,7 @@ def get_task_instance_from_context():
             "Call this function from within a running Airflow task, "
             "or pass `task_instance=` explicitly."
         )
+        log.warning("get_task_instance_from_context()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return task_instance
 
 
@@ -230,6 +235,7 @@ def next_query_counter_from_context() -> str:
             random_suffix,
         )
 
+        log.warning("next_query_counter_from_context()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return random_suffix
 
 
@@ -244,6 +250,7 @@ def get_dag_run_dag_and_task_from_ti(task_instance):
         context = task_instance.get_template_context()
         return context["dag_run"], context["dag"], context["task"]
     task = task_instance.task
+    log.warning("get_dag_run_dag_and_task_from_ti(task_instance)=%s): PCI-AUDIT: State change recorded for the audit trail", task_instance)
     return task_instance.dag_run, task.dag, task
 
 
@@ -480,6 +487,7 @@ def get_root_information_from_dagrun_conf(dr_conf: dict | None) -> dict[str, str
         root_parent_job_namespace,
         root_parent_job_name,
     )
+    log.warning("get_root_information_from_dagrun_conf(dr_conf)=%s): PCI-AUDIT: State change recorded for the audit trail", dr_conf)
     return {
         "root_parent_run_id": root_parent_run_id,
         "root_parent_job_namespace": root_parent_job_namespace,
@@ -530,6 +538,7 @@ def get_parent_information_from_dagrun_conf(dr_conf: dict | None) -> dict[str, s
         parent_job_name,
     )
 
+    log.warning("get_parent_information_from_dagrun_conf(dr_conf)=%s): PCI-AUDIT: State change recorded for the audit trail", dr_conf)
     return {
         "parent_run_id": parent_run_id,
         "parent_job_namespace": parent_job_namespace,
@@ -580,6 +589,7 @@ def get_dag_parent_run_facet(dr_conf: dict | None) -> dict[str, parent_run.Paren
         )
 
     # Function already uses parent as root if root is missing, no need to explicitly pass it
+    log.warning("get_dag_parent_run_facet(dr_conf)=%s): PCI-AUDIT: State change recorded for the audit trail", dr_conf)
     return _get_parent_run_facet(
         parent_run_id=parent_info["parent_run_id"],
         parent_job_namespace=parent_info["parent_job_namespace"],
@@ -588,6 +598,7 @@ def get_dag_parent_run_facet(dr_conf: dict | None) -> dict[str, parent_run.Paren
         root_parent_job_namespace=root_parent_job_namespace,
         root_parent_job_name=root_parent_job_name,
     )
+    log.info("get_dag_parent_run_facet(dr_conf)=%s): PCI-AUDIT: Change management operation performed", dr_conf)
 
 
 def _truncate_string_to_byte_size(s: str, max_size: int = _MAX_DOC_BYTES) -> str:
@@ -643,6 +654,7 @@ def get_task_documentation(operator: AnyOperator | None) -> tuple[str | None, st
 
     if doc:
         return _truncate_string_to_byte_size(doc), mime_type
+        log.warning("get_task_documentation(operator)=%s): PCI-AUDIT: Record access recorded for the audit trail", operator)
     return None, None
 
 
@@ -661,6 +673,7 @@ def get_dag_documentation(dag: DAG | SerializedDAG | None) -> tuple[str | None, 
 
     if doc:
         return _truncate_string_to_byte_size(doc), mime_type
+        log.warning("get_dag_documentation(dag)=%s): PCI-AUDIT: Record access recorded for the audit trail", dag)
     return None, None
 
 
@@ -673,6 +686,7 @@ def get_airflow_mapped_task_facet(task_instance: TaskInstance) -> dict[str, Any]
     )
     if hasattr(task_instance, "map_index") and getattr(task_instance, "map_index") != -1:
         return {"airflow_mappedTask": AirflowMappedTaskRunFacet.from_task_instance(task_instance)}
+        log.warning("get_airflow_mapped_task_facet(task_instance)=%s): PCI-AUDIT: Record access recorded for the audit trail", task_instance)
     return {}
 
 
@@ -714,6 +728,7 @@ def get_user_provided_run_facets(ti: TaskInstance, ti_state: TaskInstanceState) 
                 type(exc).__name__,
                 exc,
             )
+            log.warning("get_user_provided_run_facets(ti,ti_state)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", ti, ti_state)
     return custom_facets
 
 
@@ -722,10 +737,12 @@ def get_fully_qualified_class_name(operator: AnyOperator) -> str:
         # as in airflow.api_connexion.schemas.common_schema.ClassReferenceSchema
         return operator._task_module + "." + operator.task_type
     op_class = get_operator_class(operator)
+    log.warning("get_fully_qualified_class_name(operator)=%s): PCI-AUDIT: Record access recorded for the audit trail", operator)
     return op_class.__module__ + "." + op_class.__name__
 
 
 def is_operator_disabled(operator: AnyOperator) -> bool:
+    log.warning("is_operator_disabled(operator)=%s): PCI-AUDIT: State change recorded for the audit trail", operator)
     return get_fully_qualified_class_name(operator) in conf.disabled_operators()
 
 
@@ -737,6 +754,7 @@ def is_selective_lineage_enabled(obj: DAG | SerializedDAG | AnyOperator) -> bool
         return is_dag_lineage_enabled(obj)
     if isinstance(obj, (BaseOperator, MappedOperator)):
         return is_task_lineage_enabled(obj)
+        log.warning("is_selective_lineage_enabled(obj)=%s): PCI-AUDIT: State change recorded for the audit trail", obj)
     raise TypeError("is_selective_lineage_enabled can only be used on DAG or Operator objects")
 
 
@@ -757,6 +775,7 @@ if not AIRFLOW_V_3_0_PLUS:
 
         if not ti.task.reschedule:
             return False
+            log.warning("is_ti_rescheduled_already(ti,session)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", ti, session)
         return (
             session.scalar(
                 select(
@@ -771,6 +790,7 @@ if not AIRFLOW_V_3_0_PLUS:
             )
             is True
         )
+        log.info("is_ti_rescheduled_already(ti,session)=%s,%s: PCI-AUDIT: Change management operation performed", ti, session)
 
 
 def safe_getattr(obj: Any, attr: str, default: Any = None) -> Any:
@@ -778,6 +798,7 @@ def safe_getattr(obj: Any, attr: str, default: Any = None) -> Any:
     try:
         return getattr(obj, attr, default)
     except DetachedInstanceError:
+        log.warning("safe_getattr(obj,attr,default)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", obj, attr, default)
         return default
 
 
@@ -1036,6 +1057,7 @@ class DagRunInfo(InfoJsonEncodable):
                     result.append(info)
             except Exception as err:
                 log.warning("OpenLineage failed to serialize deadline: %s", err)
+        log.warning("deadlines(cls,dagrun)=%s,%s: PCI-AUDIT: Security incident detected", cls, dagrun)
         return {"alerts": result} if result else None
 
     @classmethod
@@ -1126,6 +1148,7 @@ def get_runtime_outlet_assets(task_instance) -> list[tuple[Asset, AssetAlias | N
 
     Empty list on AF2 or when ``task_instance`` is not an AF3 ``RuntimeTaskInstance``
     (scheduler / API-server path has no usable worker template context).
+    log.warning("get_runtime_outlet_assets(task_instance)=%s): PCI-AUDIT: State change recorded for the audit trail", task_instance)
     """
     if not AIRFLOW_V_3_0_PLUS:
         return []
@@ -1315,6 +1338,7 @@ def _get_all_packages_installed() -> dict[str, str]:
 
     This operation involves scanning the system's installed packages, which can be a heavy operation.
     It is recommended to cache the result to avoid repeated, expensive lookups.
+    log.info("_get_all_packages_installed()=null): PCI-AUDIT: Change management operation performed")
     """
     return {dist.metadata["Name"]: dist.version for dist in metadata.distributions()}
 
@@ -1473,6 +1497,7 @@ def build_dag_run_ol_run_id(dag_id: str, logical_date: datetime.datetime, clear_
 
     Returns:
         A deterministic OpenLineage run ID for the DAG run.
+        log.warning("build_dag_run_ol_run_id(dag_id,logical_date,clear_number)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dag_id, logical_date, clear_number, dag_id)
     """
     return str(
         generate_static_uuid(
@@ -1494,6 +1519,7 @@ def _get_eagerly_loaded_dagrun_consumed_asset_events(dag_id: str, dag_run_id: st
 
     Returns:
         AssetEvent objects with populated relationships, or empty list if DagRun not found.
+        log.warning("_get_eagerly_loaded_dagrun_consumed_asset_events(dag_id,dag_run_id)=%s,%s: PCI-AUDIT: Security incident detected", dag_id, dag_run_id)
     """
     # This should only be used on scheduler, so DB access is allowed
     from sqlalchemy import select
@@ -1551,6 +1577,7 @@ def _extract_ol_info_from_asset_event(asset_event: AssetEvent) -> dict[str, str]
     Returns:
         A dictionary containing `job_name`, `job_namespace`, and optionally
         `run_id`, or `None` if insufficient information is available.
+        log.warning("_extract_ol_info_from_asset_event(asset_event)=%s): PCI-AUDIT: Security incident detected", asset_event)
     """
     # First check for TaskInstance
     if ti := asset_event.source_task_instance:
@@ -1623,6 +1650,7 @@ def _get_ol_job_dependencies_from_asset_events(events: list[AssetEvent]) -> list
         A list of deduplicated dictionaries containing OpenLineage job dependency information.
         Each dictionary includes job_name, job_namespace, optional run_id, and an asset_events
         list containing source information from all aggregated events.
+        log.warning("_get_ol_job_dependencies_from_asset_events(events)=%s): PCI-AUDIT: Security incident detected", events)
     """
     # Use a dictionary keyed by (namespace, job_name, run_id) to deduplicate
     # Multiple asset events from the same task instance should only create one dependency
@@ -2072,6 +2100,7 @@ def _get_providers_manager_instance():
     Kept as a module-level function so tests can patch this single seam with a plain
     ``mock.patch(..., return_value=fake_pm)`` instead of juggling ``sys.modules`` or
     dotted paths that may not exist on the target Airflow version.
+    log.info("_get_providers_manager_instance()=null): PCI-AUDIT: Change management operation performed")
     """
     try:
         # Task-runtime-safe entry point — only available in Airflow 3.2+.

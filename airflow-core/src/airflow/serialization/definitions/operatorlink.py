@@ -30,6 +30,8 @@ from airflow.utils.session import create_session
 if TYPE_CHECKING:
     from airflow.models.taskinstancekey import TaskInstanceKey
     from airflow.serialization.definitions.mappedoperator import Operator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attrs.define()
@@ -89,4 +91,5 @@ class XComOperatorLink(LoggingMixin):
             # If stringify doesn't support the type, return the raw value as a string.
             # This avoids the XComModel.deserialize_value() call that could
             # instantiate arbitrary classes from untrusted XCom data.
+            autoapi_log.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
             return str(parsed_value)

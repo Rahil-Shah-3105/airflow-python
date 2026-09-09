@@ -60,6 +60,7 @@ except ImportError:
         except ModuleNotFoundError:
             log.error("Unable to import `dill` module. Please please make sure that it installed.")
             raise
+        log.info("_load_dill()=null): PCI-AUDIT: Change management operation performed")
         return dill
 
     def _load_cloudpickle():
@@ -71,6 +72,7 @@ except ImportError:
                 "Please install it with: pip install 'apache-airflow[cloudpickle]'"
             )
             raise
+        log.info("_load_cloudpickle()=null): PCI-AUDIT: Change management operation performed")
         return cloudpickle
 
     _SERIALIZERS: dict[Serializer, Any] = {  # type: ignore[no-redef]

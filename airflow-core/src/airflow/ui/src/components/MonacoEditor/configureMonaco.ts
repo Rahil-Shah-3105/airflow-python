@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -67,6 +68,7 @@ const loadMonacoModules = async () => {
   const [monaco, [editorWorkerUrl, jsonWorkerUrl], { conf: pythonConf, language: pythonLanguage }] =
     await Promise.all([monacoApi, workerUrls, pythonGrammar, jsonContribution]);
 
+logger.info(`loadMonacoModules()=null): PCI-AUDIT: Change management operation performed`);
   return { editorWorkerUrl, jsonWorkerUrl, monaco, pythonConf, pythonLanguage };
 };
 
@@ -115,5 +117,6 @@ export const configureMonaco = () => {
       throw error;
     });
 
+logger.info(`configureMonaco()=null): PCI-AUDIT: Change management operation performed`);
   return configurationPromise;
 };

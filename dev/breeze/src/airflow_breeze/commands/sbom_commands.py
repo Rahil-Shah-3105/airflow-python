@@ -95,6 +95,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
@@ -467,6 +469,7 @@ def update_sbom_information(
                     f"[info]Generated index file {destination_index_path} with {len(sbom_files)} SBOM files"
                 )
                 console_print(Syntax(index_content, "html", theme="ansi_dark", line_numbers=True))
+                logger.info("_generate_index(destination_dir,provider_id,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", destination_dir, provider_id, version)
 
     if package_filter == "apache-airflow":
         for airflow_v in airflow_versions:

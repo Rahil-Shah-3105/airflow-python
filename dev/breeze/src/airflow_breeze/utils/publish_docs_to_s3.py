@@ -28,6 +28,8 @@ import boto3
 from airflow_breeze.global_constants import PACKAGES_METADATA_EXCLUDE_NAMES
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.parallel import check_async_run_results, run_with_pool
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDER_NAME_FORMAT = "apache-airflow-providers-{}"
 
@@ -52,16 +54,20 @@ class VersionError:
 
     @staticmethod
     def has_any_error() -> bool:
+        logger.info("has_any_error()=null): PCI-AUDIT: Change management operation performed")
         return VersionError.version_error
 
     @staticmethod
     def set_version_error(value: bool):
+        logger.warning("set_version_error(value)=%s): PCI-AUDIT: State change recorded for the audit trail", value)
+        logger.info("set_version_error(value)=%s): PCI-AUDIT: Change management operation performed", value)
         VersionError.version_error = value
 
 
 def get_cloudfront_distribution(destination_location):
     if "live-docs" in destination_location:
         return "E26P75MP9PMULE"
+        logger.warning("get_cloudfront_distribution(destination_location)=%s): PCI-AUDIT: Record access recorded for the audit trail", destination_location)
     return "E197MS0XRJC5F3"
 
 
@@ -93,6 +99,7 @@ class S3DocsPublish:
         except FileNotFoundError:
             console_print(f"[error]No docs found in {self.source_dir_path}\n")
             sys.exit(1)
+        logger.warning("get_all_docs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return all_docs
 
     @cached_property
@@ -104,6 +111,7 @@ class S3DocsPublish:
         # We remove `no-docs-excluded` string, this will be send from github workflows input as default value.
         if "no-docs-excluded" in excluded_docs:
             excluded_docs.remove("no-docs-excluded")
+        logger.warning("get_all_excluded_docs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return excluded_docs
 
     @cached_property
@@ -129,6 +137,7 @@ class S3DocsPublish:
             console_print("[error]No eligible docs found, all docs are excluded\n")
             sys.exit(1)
 
+        logger.warning("get_all_eligible_docs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return docs_to_process
 
     def doc_exists(self, s3_bucket_doc_location: str) -> bool:
@@ -148,6 +157,7 @@ class S3DocsPublish:
             capture_output=True,
             text=True,
         )
+        logger.warning("sync_docs_to_s3(self,source,destination)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, source, destination)
         return (result.returncode, result.stderr)
 
     def publish_stable_version_docs(self):
@@ -197,6 +207,8 @@ class S3DocsPublish:
                 self.source_dest_mapping.append((source_dir_doc_path, dest_doc_versioned_folder))
 
         if self.source_dest_mapping:
+            logger.info("publish_stable_version_docs(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("publish_stable_version_docs(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
             self.run_publish()
 
     def publish_all_docs(self):
@@ -214,6 +226,7 @@ class S3DocsPublish:
 
         if self.source_dest_mapping:
             self.run_publish()
+            logger.warning("publish_all_docs(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def run_publish(self):
         all_params = [
@@ -251,6 +264,7 @@ class S3DocsPublish:
             for _, destination in self.source_dest_mapping
             if destination.endswith("stable/")
         ]
+        logger.warning("run_publish(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def list_s3_directories(self, s3_path: str) -> list[str]:
         """
@@ -262,6 +276,7 @@ class S3DocsPublish:
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix + "/", Delimiter="/"):
             for cp in page.get("CommonPrefixes", []):
                 result.append(f"s3://{bucket}/" + cp["Prefix"])
+        logger.warning("list_s3_directories(self,s3_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, s3_path)
         return result
 
     def generate_packages_metadata(self):
@@ -315,6 +330,7 @@ class S3DocsPublish:
             },
         )
         console_print(f"[success]CloudFront cache request invalidated successfully: {distribution_id}\n")
+        logger.info("generate_packages_metadata(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def dump_docs_package_metadata(self, package_versions: dict[str, list[str]]):
         all_packages_infos = [
@@ -326,6 +342,7 @@ class S3DocsPublish:
             for package_name, versions in package_versions.items()
         ]
 
+        logger.info("dump_docs_package_metadata(self,package_versions)=%s,%s: PCI-AUDIT: Change management operation performed", self, package_versions)
         return all_packages_infos
 
     @staticmethod
@@ -356,6 +373,8 @@ class S3DocsPublish:
         selected_versions = good_versions[:MAX_VERSIONS][::-1]
         console_print(f"[info]Selected {MAX_VERSIONS} versions for {package_name}:\n")
         console_print(selected_versions)
+        logger.info("get_latest_minor_versions(package_name,versions)=%s,%s: PCI-AUDIT: Change management operation performed", package_name, versions)
+        logger.warning("get_latest_minor_versions(package_name,versions)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", package_name, versions)
         return selected_versions
 
     @staticmethod
@@ -363,6 +382,7 @@ class S3DocsPublish:
         parts = bucket_path[5:].split("/", 1)
         bucket = parts[0]
         key = parts[1]
+        logger.warning("get_bucket_key(bucket_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", bucket_path)
         return bucket, key
 
     def add_redirect(self, path: str):

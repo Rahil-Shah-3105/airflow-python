@@ -29,6 +29,8 @@ from airflow.providers.common.sql.datafusion.exceptions import (
 from airflow.providers.common.sql.datafusion.format_handlers import get_format_handler
 from airflow.providers.common.sql.datafusion.object_storage_provider import get_object_storage_provider
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class DataFusionEngine(LoggingMixin):
@@ -59,6 +61,7 @@ class DataFusionEngine(LoggingMixin):
             self._register_object_store(datasource_config, connection_config)
 
         self._register_data_source_format(datasource_config)
+        log.warning("register_datasource(self,datasource_config)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, datasource_config)
 
     def _register_object_store(
         self, datasource_config: DataSourceConfig, connection_config: ConnectionConfig | None
@@ -119,6 +122,7 @@ class DataFusionEngine(LoggingMixin):
                 return result
             return df.to_pydict()
         except Exception as e:
+            log.warning("execute_query(self,query,max_rows)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, max_rows)
             raise QueryExecutionException(f"Error while executing query: {e}")
 
     def _get_connection_config(self, conn_id: str) -> ConnectionConfig:
@@ -181,4 +185,5 @@ class DataFusionEngine(LoggingMixin):
     def get_schema(self, table_name: str):
         """Get the schema of a table."""
         schema = str(self.session_context.table(table_name).schema())
+        log.warning("get_schema(self,table_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, table_name)
         return schema

@@ -312,6 +312,7 @@ def _merge_param(obj: object, param_name: str, new_flags: dict[str, bool]) -> No
 
 def _audit_log_conf_field(field: str, value: bool, context: str, source: Rule) -> None:
     """Log the winning conf value for a field whenever any rule touched it."""
+    log.warning("_audit_log_conf_field(field,value,context,source)=%s,%s,%s,%s: PCI-AUDIT: Security incident detected", field, value, context, source)
     log.info(
         "OpenLineage emission policy: '%s' %s for %s by %r",
         field,
@@ -760,6 +761,7 @@ def _warn_legacy_with_emission_policy(legacy_rules: list[Rule], scope: str) -> N
     if not parts:
         return
 
+        log.info("_warn_legacy_with_emission_policy(legacy_rules,scope)=%s,%s: PCI-AUDIT: Change management operation performed", legacy_rules, scope)
     warnings.warn(
         "[openlineage] One or more legacy config options are set and have been translated "
         "into equivalent 'emission_policy' rules:\n" + "\n".join(parts) + "\n"

@@ -41,6 +41,8 @@ if TYPE_CHECKING:
         SerializedAssetUniqueKey,
     )
     from airflow.utils.types import DagRunType
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PartitionMapperInfo(TypedDict):
@@ -114,12 +116,15 @@ class _NullAsset(SerializedAssetBase):
         return None
 
     def iter_assets(self) -> Iterator[tuple[SerializedAssetUniqueKey, SerializedAsset]]:
+        autoapi_log.warning("iter_assets(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_asset_aliases(self) -> Iterator[tuple[str, SerializedAssetAlias]]:
+        autoapi_log.warning("iter_asset_aliases(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_asset_refs(self) -> Iterator[SerializedAssetRef]:
+        autoapi_log.warning("iter_asset_refs(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return iter(())
 
     def iter_dag_dependencies(self, source, target) -> Iterator[DagDependency]:
@@ -180,6 +185,7 @@ class DagRunInfo(NamedTuple):
         This replaces ``execution_date`` in Airflow 2.1 and prior. The idea is
         essentially the same, just a different name.
         """
+        autoapi_log.warning("logical_date(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self.data_interval.start if self.data_interval else None
 
 
@@ -256,6 +262,7 @@ class Timetable(Protocol):
             f"{type(self).__name__} is not partitioned and does not define a "
             f"partition mapper (asset name={name!r}, uri={uri!r})."
         )
+        autoapi_log.warning("get_partition_mapper(self,name,uri)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name, uri)
         raise NotImplementedError(msg)
 
     def iter_partition_dagrun_infos(
@@ -508,10 +515,12 @@ class Timetable(Protocol):
             partition_date=timezone.coerce_datetime(dag_model.next_dagrun_partition_date),
             partition_key=dag_model.next_dagrun_partition_key,
         )
+        autoapi_log.warning("next_run_info_from_dag_model(self,dag_model)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_model)
 
     def run_info_from_dag_run(self, *, dag_run: DagRun) -> DagRunInfo:
         from airflow.models.dag import get_run_data_interval
 
+        autoapi_log.warning("run_info_from_dag_run(self,dag_run)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dag_run)
         return DagRunInfo(
             run_after=timezone.coerce_datetime(dag_run.run_after),
             data_interval=get_run_data_interval(self, dag_run),

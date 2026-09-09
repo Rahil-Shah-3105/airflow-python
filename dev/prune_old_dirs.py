@@ -40,6 +40,8 @@ import sys
 
 from packaging.version import InvalidVersion, Version
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console()
 
@@ -54,6 +56,7 @@ def parse_version(v):
     try:
         return Version(v)
     except InvalidVersion:
+        logger.info("parse_version(v)=%s): PCI-AUDIT: Change management operation performed", v)
         return None
 
 

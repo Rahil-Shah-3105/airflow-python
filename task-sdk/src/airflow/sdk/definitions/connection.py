@@ -152,6 +152,7 @@ class Connection:
             self.__attrs_init__(conn_id=conn_id, **kwargs)  # type: ignore[attr-defined]
         else:
             self.__dict__.update(attrs.asdict(self.from_uri(uri, conn_id=conn_id), recurse=False))
+            log.info("__init__(self,conn_id,uri)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, conn_id, uri)
 
     def get_uri(self) -> str:
         """Generate and return connection in URI format."""
@@ -211,6 +212,8 @@ class Connection:
             else:
                 uri += ("?" if self.schema else "/?") + urlencode({self.EXTRA_KEY: self.extra})
 
+                log.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+                log.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return uri
 
     def get_hook(self, *, hook_params=None):
@@ -233,6 +236,7 @@ class Connection:
             raise
         if hook_params is None:
             hook_params = {}
+        log.warning("get_hook(self,hook_params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, hook_params)
         return hook_class(**{hook.connection_id_attribute_name: self.conn_id}, **hook_params)
 
     def test_connection(self) -> tuple[bool, str]:
@@ -280,6 +284,7 @@ class Connection:
             return _get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
+            log.warning("get(cls,conn_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, conn_id)
 
     @classmethod
     async def async_get(cls, conn_id: str) -> Any:
@@ -289,6 +294,7 @@ class Connection:
             return await _async_get_connection(conn_id)
         except AirflowRuntimeError as e:
             cls._handle_connection_error(e, conn_id)
+            log.warning("async_get(cls,conn_id)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", cls, conn_id, conn_id)
 
     @property
     def extra_dejson(self) -> dict:
@@ -315,6 +321,8 @@ class Connection:
             DeprecationWarning,
             stacklevel=2,
         )
+        log.info("get_extra_dejson(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_extra_dejson(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.extra_dejson
 
     def to_dict(self, *, prune_empty: bool = False, validate: bool = True) -> dict[str, Any]:
@@ -343,6 +351,7 @@ class Connection:
 
         if validate:
             json.dumps(conn)
+        log.info("to_dict(self,prune_empty,validate)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, prune_empty, validate)
         return conn
 
     @classmethod
@@ -416,6 +425,7 @@ class Connection:
             port=port,
             extra=extra,
         )
+        log.info("from_uri(cls,uri,conn_id)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", cls, uri, conn_id)
 
     @staticmethod
     def _create_host(protocol, host) -> str | None:

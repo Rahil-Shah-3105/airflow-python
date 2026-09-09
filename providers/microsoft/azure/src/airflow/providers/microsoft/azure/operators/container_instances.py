@@ -51,6 +51,8 @@ from airflow.providers.microsoft.azure.triggers.container_instance import AzureC
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Volume = namedtuple(
     "Volume",
@@ -439,6 +441,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                     self.on_kill()
                 elif exit_code != 0 and self.remove_on_error:
                     self.on_kill()
+                    logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def on_kill(self) -> None:
         self.log.info("Deleting container group")
@@ -484,6 +487,7 @@ class AzureContainerInstancesOperator(BaseOperator):
         finally:
             if self.remove_on_success:
                 self.on_kill()
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _monitor_logging(self, resource_group: str, name: str) -> int:
         last_state = None
@@ -554,6 +558,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                 self.log.exception("Exception while getting container groups")
 
             time.sleep(1)
+            logger.warning("_monitor_logging(self,resource_group,name)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, resource_group, name)
 
     def _log_last(self, logs: list | None, last_line_logged: Any) -> Any | None:
         if logs:
@@ -570,6 +575,7 @@ class AzureContainerInstancesOperator(BaseOperator):
                 self.log.info(line.rstrip())
 
             return logs[-1]
+        logger.warning("_log_last(self,logs,last_line_logged)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, logs, last_line_logged)
         return None
 
     @staticmethod

@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SparkKubernetesSensor(BaseSensorOperator):
@@ -104,6 +106,7 @@ class SparkKubernetesSensor(BaseSensorOperator):
                 driver_pod_name,
                 e,
             )
+            log.warning("_log_driver(self,application_state,response)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, application_state, response)
 
     def poke(self, context: Context) -> bool:
         self.log.info("Poking: %s", self.application_name)
@@ -131,4 +134,5 @@ class SparkKubernetesSensor(BaseSensorOperator):
             self.log.info("Spark application ended successfully")
             return True
         self.log.info("Spark application is still in state: %s", application_state)
+        log.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return False

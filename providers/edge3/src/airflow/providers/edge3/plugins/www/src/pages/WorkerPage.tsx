@@ -33,6 +33,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUiServiceWorker } from "openapi/queries";
 import type { EdgeWorkerState, Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { Link } from "react-router-dom";
 import { LuExternalLink } from "react-icons/lu";
 
@@ -136,6 +137,7 @@ export const WorkerPage = () => {
     setSelectedWorkerNames(new Set());
   }, []);
 
+logger.info(`WorkerPage()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box p={2}>
       <HStack gap={4} mb={4}>

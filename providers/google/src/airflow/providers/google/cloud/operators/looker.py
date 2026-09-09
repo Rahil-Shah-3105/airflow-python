@@ -27,6 +27,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LookerStartPdtBuildOperator(GoogleCloudBaseOperator):
@@ -98,6 +99,7 @@ class LookerStartPdtBuildOperator(GoogleCloudBaseOperator):
                 timeout=self.wait_timeout,
             )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self.materialization_id
 
     def on_kill(self):

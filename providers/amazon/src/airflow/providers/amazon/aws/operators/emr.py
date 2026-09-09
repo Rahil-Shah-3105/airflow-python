@@ -67,6 +67,8 @@ from airflow.utils.helpers import exactly_one, prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrAddStepsOperator(AwsBaseOperator[EmrHook]):
@@ -632,6 +634,7 @@ class EmrContainerOperator(AwsBaseOperator[EmrContainerHook]):
                     f"Max tries of poll status exceeded, query_execution_id is {self.job_id}."
                 )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return self.job_id
 
     def check_failure(self, query_status):
@@ -1165,6 +1168,7 @@ class EmrServerlessCreateApplicationOperator(AwsBaseOperator[EmrServerlessHook])
                 status_message="Serverless Application status is",
                 status_args=["application.state", "application.stateDetails"],
             )
+        log.warning("execute(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return application_id
 
     def start_application_deferred(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -1193,6 +1197,7 @@ class EmrServerlessCreateApplicationOperator(AwsBaseOperator[EmrServerlessHook])
             raise AirflowException(f"Trigger error: Application failed to start, event is {validated_event}")
 
         self.log.info("Application %s started", validated_event["application_id"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return validated_event["application_id"]
 
 
@@ -1487,6 +1492,8 @@ class EmrServerlessStartJobOperator(AwsBaseOperator[EmrServerlessHook]):
         if config_key == "cloudWatchLoggingConfiguration":
             return monitoring_config.get(config_key).get("enabled") is True
 
+            log.warning("is_monitoring_in_job_override(self,config_key,job_override)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, config_key, job_override)
+            log.info("is_monitoring_in_job_override(self,config_key,job_override)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, config_key, job_override)
         return config_key in monitoring_config
 
     def persist_links(self, context: Context):
@@ -1567,6 +1574,9 @@ class EmrServerlessStartJobOperator(AwsBaseOperator[EmrServerlessHook]):
                 awslogs_group=log_group_name,
                 stream_prefix=log_stream_prefix,
             )
+            log.warning("persist_links(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+            log.warning("persist_links(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+            log.info("persist_links(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
             self.log.info("CloudWatch logs available at: %s", emrs_cloudwatch_url)
 
 

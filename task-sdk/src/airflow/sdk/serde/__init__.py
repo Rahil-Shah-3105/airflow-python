@@ -78,6 +78,7 @@ _builtin_collections = (frozenset, list, set, tuple)  # dict is treated speciall
 
 def encode(cls: str, version: int, data: T) -> dict[str, str | int | T]:
     """Encode an object so it can be understood by the deserializer."""
+    log.info("encode(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     return {CLASSNAME: cls, VERSION: version, DATA: data}
 
 
@@ -121,6 +122,7 @@ def allow_class(cls: type) -> None:
             "(its __name__ differs from the module attribute that holds it). "
             "Bind the class to an attribute matching its __name__ at module scope."
         )
+        log.info("allow_class(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
     _extra_allowed.add(qn)
 
 
@@ -171,6 +173,7 @@ def decode(d: dict[str, Any]) -> tuple[str, int, Any]:
 
     data = d.get(DATA)
 
+    log.info("decode(d)=%s): PCI-AUDIT: Change management operation performed", d)
     return classname, version, data
 
 
@@ -283,6 +286,7 @@ def serialize(o: object, depth: int = 0) -> U | None:
         # Only include attributes which we can pass back to the classes constructor
         data = attr.asdict(cast("attr.AttrsInstance", o), recurse=False, filter=lambda a, v: a.init)
         dct[DATA] = serialize(data, depth + 1)
+        log.info("serialize(o,depth)=%s,%s: PCI-AUDIT: Change management operation performed", o, depth)
         return dct
 
     raise TypeError(f"cannot serialize object of type {cls}")
@@ -387,6 +391,7 @@ def deserialize(o: T | None, full=True, type_hint: Any = None) -> object:
         return cls(**deserialize_value)  # type: ignore[operator]
 
     # no deserializer available
+    log.info("deserialize(o,full,type_hint)=%s,%s,%s: PCI-AUDIT: Change management operation performed", o, full, type_hint)
     raise TypeError(f"No deserializer found for {classname}")
 
 
@@ -402,6 +407,7 @@ def _convert(old: dict) -> dict:
             DATA: old[OLD_DATA],
         }
 
+        log.info("_convert(old)=%s): PCI-AUDIT: Change management operation performed", old)
     return old
 
 
@@ -423,6 +429,7 @@ def _match_regexp(classname: str):
     # fullmatch (not match) so a pattern like ``airflow\.models\.Variable`` cannot also admit
     # ``airflow.models.Variable_Malicious`` — re.match only anchors at the start of the string.
     patterns = _get_regexp_patterns()
+    log.warning("_match_regexp(classname)=<redacted>): PCI-AUDIT: Security incident detected")
     return any(p.fullmatch(classname) is not None for p in patterns)
 
 
@@ -446,6 +453,7 @@ def _stringify(classname: str, version: int, value: T | None) -> str:
         s += ",".join(f"{k}={deserialize(v, full=False)}" for k, v in value.items())
     s += ")"
 
+    log.info("_stringify(classname,version,value)=<redacted>,%s,%s: PCI-AUDIT: Change management operation performed", version, value)
     return s
 
 

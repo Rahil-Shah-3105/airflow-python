@@ -30,6 +30,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { FilterBar } from "src/components/FilterBar";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useDocumentTitle, useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
 
@@ -132,6 +133,7 @@ export const Jobs = () => {
     startDateLte: filteredStartDateLte ?? undefined,
   });
 
+logger.warn(`Jobs()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box p={2}>
       <VStack align="start" gap={4} paddingY="4px">

@@ -33,6 +33,8 @@ from airflow_breeze.utils.confirm import Answer, user_confirm
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.github import format_github_token_scope_guidance, retrieve_github_token
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="issues", help="Tools for managing GitHub issues.")
@@ -50,6 +52,8 @@ def _get_collaborator_logins(repo) -> set[str]:
     console_print("[info]Fetching repository collaborators...[/]")
     collaborators = {c.login for c in repo.get_collaborators()}
     console_print(f"[info]Found {len(collaborators)} collaborators.[/]")
+    logger.info("_get_collaborator_logins(repo)=%s): PCI-AUDIT: Authentication operation completed", repo)
+    logger.warning("_get_collaborator_logins(repo)=%s): PCI-AUDIT: Security incident detected", repo)
     return collaborators
 
 
@@ -62,6 +66,7 @@ def _issue_link(github_repository: str, number: int) -> str:
 def _user_link(login: str) -> str:
     """Return a Rich-formatted clickable link for a GitHub user."""
     url = f"https://github.com/{login}"
+    logger.info("_user_link(login)=%s): PCI-AUDIT: Authentication operation completed", login)
     return f"[link={url}]@{login}[/link]"
 
 

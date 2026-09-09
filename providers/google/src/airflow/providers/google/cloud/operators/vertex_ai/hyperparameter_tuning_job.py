@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform import HyperparameterTuningJob, gapic, hyperparameter_tuning
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
@@ -274,6 +275,7 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
             return
 
         hyperparameter_tuning_job.wait_for_completion()
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return hyperparameter_tuning_job.to_dict()
 
     def on_kill(self) -> None:
@@ -286,6 +288,7 @@ class CreateHyperparameterTuningJobOperator(GoogleCloudBaseOperator):
             raise AirflowException(event["message"])
         job: dict[str, Any] = event["job"]
         self.log.info("Hyperparameter tuning job %s created and completed successfully.", job["name"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return job
 
 

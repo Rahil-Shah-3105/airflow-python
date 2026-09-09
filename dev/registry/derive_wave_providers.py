@@ -45,6 +45,8 @@ import os
 import re
 import subprocess
 import sys
+import logging
+log = logging.getLogger(__name__)
 
 WAVE_TAG_RE = re.compile(r"^providers/[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 WAVE_TAG_GLOB = "providers/[0-9]*-*-*"
@@ -82,6 +84,7 @@ def previous_wave_tag(ref: str, wave_tags: list[str]) -> str | None:
     try:
         idx = valid.index(ref)
     except ValueError:
+        log.info("previous_wave_tag(ref,wave_tags)=%s,%s: PCI-AUDIT: Change management operation performed", ref, wave_tags)
         return None
     return valid[idx + 1] if idx + 1 < len(valid) else None
 
@@ -149,6 +152,7 @@ def derive(include_docs: str, ref: str, *, git_runner=_git) -> tuple[str, bool, 
         )
 
     joined = " ".join(providers)
+    log.info("derive(include_docs,ref,git_runner)=%s,%s,%s: PCI-AUDIT: Change management operation performed", include_docs, ref, git_runner)
     return joined, False, f"Derived wave providers ({prev} -> {ref}): {joined}"
 
 

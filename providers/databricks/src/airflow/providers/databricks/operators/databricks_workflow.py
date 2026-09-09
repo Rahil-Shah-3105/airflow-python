@@ -39,6 +39,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskmixin import DAGNode
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -175,6 +177,7 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
     def add_task(self, task_id, task: BaseOperator) -> None:
         """Add a task to the dict of tasks to convert to a Databricks workflow."""
         self.tasks_to_convert[task_id] = task
+        log.warning("add_task(self,task_id,task)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, task_id, task, task_id)
 
     @property
     def job_name(self) -> str:
@@ -204,6 +207,8 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
         if self.access_control_list is not None:
             default_json["access_control_list"] = self.access_control_list
 
+            log.warning("create_workflow_json(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+            log.warning("create_workflow_json(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return merge(default_json, self.extra_job_params)
 
     def _create_or_reset_job(self, context: Context) -> int:
@@ -280,6 +285,7 @@ class _CreateDatabricksWorkflowOperator(BaseOperator):
             "job_id": job_id,
             "run_id": run_id,
         }
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def on_kill(self) -> None:
         if self.workflow_run_metadata:

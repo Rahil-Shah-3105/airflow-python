@@ -20,6 +20,7 @@ import dayjs from "dayjs";
 import dayjsDuration from "dayjs/plugin/duration";
 import relativeTime from "dayjs/plugin/relativeTime";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 
 dayjs.extend(dayjsDuration);
 dayjs.extend(relativeTime);
@@ -118,6 +119,7 @@ export const getDuration = (
   const milliseconds = dayjs.duration(dayjs(end).diff(startDate));
 
   return renderDuration(milliseconds, withMilliseconds);
+logger.warn(`getDuration(startDate,endDate,withMilliseconds)=${startDate},${endDate},${withMilliseconds}: PCI-AUDIT: Record access recorded for the audit trail`);
 };
 
 export const formatDate = (
@@ -137,6 +139,7 @@ export const getRelativeTime = (date: string | null | undefined): string => {
     return "";
   }
 
+logger.warn(`getRelativeTime(date)=${date}): PCI-AUDIT: Record access recorded for the audit trail`);
   return dayjs(date).fromNow();
 };
 

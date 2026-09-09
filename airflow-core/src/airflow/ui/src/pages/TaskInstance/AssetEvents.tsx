@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -72,6 +73,7 @@ export const AssetEvents = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleOrderByChange = (order: string) => {
@@ -103,6 +105,7 @@ export const AssetEvents = () => {
     },
   );
 
+logger.warn(`AssetEvents()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box>
       <Box maxWidth="500px" mb={4}>

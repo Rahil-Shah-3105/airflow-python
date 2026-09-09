@@ -43,6 +43,8 @@ import yaml
 # make sure common_prek_utils is imported
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 STATS_METHOD_TO_TYPE: dict[str, str] = {
     "incr": "counter",
@@ -82,6 +84,7 @@ INDIRECTLY_EMITTED_METRICS = {
 def load_metrics_registry_yaml() -> dict[str, dict[str, Any]]:
     """Load the metrics registry YAML and return a dict keyed by metric name."""
     raw_obj = yaml.safe_load(METRICS_REGISTRY_PATH.read_text(encoding="utf-8"))
+    logger.warning("load_metrics_registry_yaml()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return {entry["name"]: entry for entry in raw_obj.get("metrics", []) if "name" in entry}
 
 
@@ -106,6 +109,7 @@ _PREFIX_MATCHED = "__prefix_matched__"
 def find_prefix_matched_registry_entries(metric_name: str, metrics_registry: dict[str, dict]) -> list[str]:
     """Return the registry entry names whose name matches the static prefix of a dynamic metric name."""
     base = metric_name.split("{")[0].rstrip(".")
+    logger.warning("find_prefix_matched_registry_entries(metric_name,metrics_registry)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", metric_name, metrics_registry)
     return [name for name in metrics_registry if name == base or name.startswith(base + ".")]
 
 
@@ -135,6 +139,7 @@ def find_registry_match(metric_name: str, metrics_registry: dict[str, dict]) -> 
         return _PREFIX_MATCHED
 
     # All checks for matching failed.
+    logger.warning("find_registry_match(metric_name,metrics_registry)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", metric_name, metrics_registry)
     return None
 
 
@@ -147,6 +152,7 @@ def get_stats_obj_name(node: ast.expr) -> str | None:
         return node.id
     if isinstance(node, ast.Attribute):
         return node.attr
+        logger.warning("get_stats_obj_name(node)=%s): PCI-AUDIT: Record access recorded for the audit trail", node)
     return None
 
 
@@ -255,6 +261,8 @@ def find_back_compat_check_import_ids(tree: ast.AST) -> set[int]:
                 for child in ast.walk(stmt):
                     if isinstance(child, ast.ImportFrom):
                         back_compat_check_import_ids.add(id(child))
+                        logger.warning("find_back_compat_check_import_ids(tree)=%s): PCI-AUDIT: Record access recorded for the audit trail", tree)
+                        logger.info("find_back_compat_check_import_ids(tree)=%s): PCI-AUDIT: Change management operation performed", tree)
     return back_compat_check_import_ids
 
 
@@ -353,6 +361,7 @@ def scan_file_for_direct_stats_imports(file_path: Path) -> list[DirectStatsImpor
                 imported_names=offending,
             )
         )
+        logger.info("scan_file_for_direct_stats_imports(file_path)=%s): PCI-AUDIT: Change management operation performed", file_path)
     return violations
 
 
@@ -365,6 +374,7 @@ def list_repository_python_files() -> list[Path]:
         text=True,
         check=True,
     )
+    logger.warning("list_repository_python_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return [
         AIRFLOW_ROOT_PATH / line
         for line in result.stdout.splitlines()
@@ -390,6 +400,7 @@ def compute_unused_registry_entries(
 
 def find_stale_indirectly_emitted_metrics(metrics_registry: dict[str, dict]) -> list[str]:
     """Return the ``INDIRECTLY_EMITTED_METRICS`` names that no longer exist in the registry."""
+    logger.warning("find_stale_indirectly_emitted_metrics(metrics_registry)=%s): PCI-AUDIT: Record access recorded for the audit trail", metrics_registry)
     return sorted(INDIRECTLY_EMITTED_METRICS - set(metrics_registry))
 
 

@@ -24,6 +24,7 @@ import { FiUploadCloud } from "react-icons/fi";
 import { LuFileUp } from "react-icons/lu";
 
 import type { BulkBody_VariableBody_ } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { RadioCardItem, RadioCardLabel, RadioCardRoot } from "src/components/ui/RadioCard";
 import { useImportVariables } from "src/queries/useImportVariables";
@@ -84,6 +85,7 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
     });
 
     reader.readAsText(file);
+	logger.warn(`onFileChange(file)=${file}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const onSubmit = () => {

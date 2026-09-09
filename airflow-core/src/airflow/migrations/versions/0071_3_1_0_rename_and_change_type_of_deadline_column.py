@@ -30,6 +30,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import TIMESTAMP
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "0242ac120002"
 down_revision = "dfee8bd5d574"
@@ -49,6 +51,7 @@ def upgrade():
             existing_nullable=False,
             new_column_name="deadline_time",
         )
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_index("deadline_time_idx", "deadline", ["deadline_time"], unique=False)
 
 

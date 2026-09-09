@@ -43,6 +43,8 @@ else:
 
 if TYPE_CHECKING:
     from aiohttp.client_reqrep import ClientResponse
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def serialize_auth_type(auth: str | type | None) -> str | None:
@@ -170,6 +172,7 @@ class HttpTrigger(BaseTrigger):
             )
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _get_async_hook(self) -> HttpAsyncHook:
         return HttpAsyncHook(

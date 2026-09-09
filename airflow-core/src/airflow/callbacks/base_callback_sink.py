@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from airflow.callbacks.callback_requests import CallbackRequest
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseCallbackSink:
@@ -28,4 +30,5 @@ class BaseCallbackSink:
 
     def send(self, callback: CallbackRequest) -> None:
         """Send callback for execution."""
+        autoapi_log.warning("send(self,callback)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, callback)
         raise NotImplementedError()

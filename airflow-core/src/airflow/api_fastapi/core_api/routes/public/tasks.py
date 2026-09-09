@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.datamodels.tasks import TaskCollectionResponse
 from airflow.api_fastapi.core_api.openapi.exceptions import create_openapi_http_exception_doc
 from airflow.api_fastapi.core_api.security import requires_access_dag
 from airflow.exceptions import TaskNotFound
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 tasks_router = AirflowRouter(tags=["Task"], prefix="/dags/{dag_id}/tasks")
 
@@ -108,5 +110,7 @@ def get_task(dag_id: str, task_id, session: SessionDep, dag_bag: DagBagDep) -> T
     try:
         task = dag.get_task(task_id=task_id)
     except TaskNotFound:
+        autoapi_log.info("get_task(dag_id,task_id,session,dag_bag)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", dag_id, task_id, session, dag_bag)
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Task with id {task_id} was not found")
+        autoapi_log.warning("get_task(dag_id,task_id,session,dag_bag)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, task_id, session, dag_bag, dag_id)
     return cast("TaskResponse", task)

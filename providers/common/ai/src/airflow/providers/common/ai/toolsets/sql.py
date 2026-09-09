@@ -46,6 +46,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
+    import logging
+log = logging.getLogger(__name__)
 
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
 
@@ -274,6 +276,7 @@ class SQLToolset(AbstractToolset[Any]):
                 max_retries=1,
                 args_validator=_PASSTHROUGH_VALIDATOR,
             )
+        log.warning("get_tools(self,ctx)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ctx)
         return tools
 
     async def call_tool(
@@ -329,6 +332,7 @@ class SQLToolset(AbstractToolset[Any]):
             if self._is_ref_allowed("", schema, name) and key not in seen:
                 seen.add(key)
                 tables.append(display)
+                log.warning("add(schema,name,display)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", schema, name, display)
 
         # Schemas referenced by qualified allowed_tables entries: introspect each
         # and return matching tables fully qualified so they round-trip to get_schema.

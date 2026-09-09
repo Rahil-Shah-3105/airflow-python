@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Fully-qualified import names that are forbidden (as returned by get_imports_from_file)
 FORBIDDEN_CONF_IMPORTS = {
@@ -69,6 +71,7 @@ def find_forbidden_conf_imports(path: Path) -> list[str]:
     forbidden = FORBIDDEN_CONF_IMPORTS
     if is_executor_file(path):
         forbidden = forbidden - EXECUTOR_ALLOWED_CONF_IMPORTS
+        logger.warning("find_forbidden_conf_imports(path)=%s): PCI-AUDIT: Record access recorded for the audit trail", path)
     return [imp for imp in imports if imp in forbidden]
 
 
@@ -121,6 +124,7 @@ def main() -> int:
         return 1
 
     console.print("[green]All provider files import conf from the correct module![/]")
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

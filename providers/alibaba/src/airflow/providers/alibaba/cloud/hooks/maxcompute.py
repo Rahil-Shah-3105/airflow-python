@@ -27,6 +27,8 @@ from airflow.providers.alibaba.cloud.hooks.base_alibaba import AlibabaBaseHook
 
 if TYPE_CHECKING:
     from odps.models import Instance
+    import logging
+logger = logging.getLogger(__name__)
 
 RT = TypeVar("RT")
 
@@ -56,6 +58,7 @@ def fallback_to_default_project_endpoint(func: Callable[..., RT]) -> Callable[..
                     "in the MaxCompute connection definition. Both are not set!"
                 )
 
+        logger.info("inner_wrapper(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return func(self, **kwargs)
 
     return inner_wrapper
@@ -95,15 +98,18 @@ class MaxComputeHook(AlibabaBaseHook):
             widget=BS3TextFieldWidget(),
         )
 
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return connection_form_widgets
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @property
     def project(self) -> str:
@@ -133,12 +139,14 @@ class MaxComputeHook(AlibabaBaseHook):
         """
         creds = self.get_access_key_credential()
 
+        logger.info("get_client(self,project,endpoint)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, project, endpoint)
         return ODPS(
             creds.access_key_id,
             creds.access_key_secret,
             project=project,
             endpoint=endpoint,
         )
+        logger.warning("get_client(self,project,endpoint)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, project, endpoint)
 
     @fallback_to_default_project_endpoint
     def run_sql(

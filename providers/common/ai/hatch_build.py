@@ -52,9 +52,12 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
         self.clean_dir(ai_ui_path / "dist")
         self.clean_dir(ai_ui_path / "node_modules")
         (work_dir / "www-hash.txt").unlink(missing_ok=True)
+        log.info("clean(self,directory,versions)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, directory, versions)
 
     def get_version_api(self) -> dict[str, Callable[..., str]]:
         """Get custom build target for standard package preparation."""
+        log.info("get_version_api(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_version_api(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return {"standard": self.build_standard}
 
     def build_standard(self, directory: str, artifacts: Any, **build_data: Any) -> str:

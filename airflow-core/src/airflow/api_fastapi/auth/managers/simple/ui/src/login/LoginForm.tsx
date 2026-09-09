@@ -21,6 +21,7 @@ import React from "react";
 import { Controller, useForm } from "react-hook-form";
 
 import type { LoginBody } from "./Login";
+const logger = console;
 
 type LoginFormProps = {
   readonly isPending: boolean;
@@ -39,6 +40,7 @@ export const LoginForm = ({ isPending, onLogin }: LoginFormProps) => {
     },
   });
 
+logger.info(`LoginForm(isPending,onLogin)=${isPending},${onLogin}: PCI-AUDIT: Authentication operation completed`);
   return (
     <form
       onSubmit={(event: React.SyntheticEvent) => {

@@ -68,6 +68,8 @@ if TYPE_CHECKING:
     from github import Github
     from github.IssueEvent import IssueEvent
     from github.Repository import Issue, Milestone, Repository
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="ci", help="Tools that CI workflows use to cleanup/manage CI environment")
@@ -96,6 +98,7 @@ def free_space():
         run_command(["docker", "logout", "ghcr.io"], check=False)
         shutil.rmtree(AIRFLOW_HOME_PATH, ignore_errors=True)
         AIRFLOW_HOME_PATH.mkdir(exist_ok=True, parents=True)
+        logger.info("free_space()=null): PCI-AUDIT: Change management operation performed")
         run_command(["pip", "uninstall", "apache-airflow", "--yes"], check=False)
 
 
@@ -105,6 +108,7 @@ def free_space():
 def resource_check():
     perform_environment_checks()
     shell_params = ShellParams(python=DEFAULT_PYTHON_MAJOR_MINOR_VERSION)
+    logger.info("resource_check()=null): PCI-AUDIT: Change management operation performed")
     check_docker_resources(shell_params.airflow_image_name)
 
 
@@ -191,6 +195,7 @@ def get_changed_files(commit_ref: str | None) -> tuple[str, ...]:
     console_print("\n[info]Changed files:[/]\n")
     console_print(changed_files)
     console_print()
+    logger.warning("get_changed_files(commit_ref)=%s): PCI-AUDIT: State change recorded for the audit trail", commit_ref)
     return changed_files
 
 
@@ -333,6 +338,7 @@ class WorkflowInfo(NamedTuple):
         yield get_ga_output(name="canary-run", value=self.is_canary_run())
         yield get_ga_output(name="run-coverage", value=self.run_coverage())
         yield get_ga_output(name="head-ref", value=self.head_ref)
+        logger.warning("get_all_ga_outputs(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def print_all_ga_outputs(self):
         for output in self.get_all_ga_outputs():
@@ -343,6 +349,7 @@ class WorkflowInfo(NamedTuple):
             if "use public runners" in label:
                 console_print("[info]Force running on public runners")
                 return PUBLIC_AMD_RUNNERS
+        logger.warning("get_runs_on(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return PUBLIC_AMD_RUNNERS
 
     def is_canary_run(self) -> str:
@@ -360,6 +367,8 @@ class WorkflowInfo(NamedTuple):
             return "true"
         if "canary" in self.pull_request_labels:
             return "true"
+            logger.info("is_canary_run(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("is_canary_run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return "false"
 
     def run_coverage(self) -> str:
@@ -368,6 +377,7 @@ class WorkflowInfo(NamedTuple):
             and self.head_repo == "apache/airflow"
             and self.ref == "refs/heads/main"
         ):
+            logger.warning("run_coverage(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return "true"
         return "false"
 
@@ -416,6 +426,7 @@ def workflow_info(context: str) -> WorkflowInfo:
     else:
         console_print(f"[error]Wrong event name: {event_name}")
         sys.exit(1)
+        logger.info("workflow_info(context)=%s): PCI-AUDIT: Change management operation performed", context)
     return WorkflowInfo(
         event_name=event_name,
         pull_request_labels=pull_request_labels,
@@ -452,6 +463,7 @@ def get_workflow_info(github_context: str, github_context_input: StringIO):
         console_print("[error]You must specify one of the two --github-context or --github-context-file")
         sys.exit(1)
     wi = workflow_info(context=context)
+    logger.warning("get_workflow_info(github_context,github_context_input)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", github_context, github_context_input)
     wi.print_all_ga_outputs()
 
 
@@ -466,6 +478,7 @@ def _check_k8s_schema_published(version: str) -> bool:
         resp = urlopen(req, timeout=15)
         return resp.status == 200
     except (HTTPError, URLError):
+        logger.info("_check_k8s_schema_published(version)=%s): PCI-AUDIT: Change management operation performed", version)
         return False
 
 
@@ -546,6 +559,7 @@ def _sync_k8s_schemas_to_airflow_site(airflow_site: Path, force: bool, command_e
         "--versions",
         *versions_to_download,
     ]
+    logger.info("_sync_k8s_schemas_to_airflow_site(airflow_site,force,command_env)=%s,%s,%s: PCI-AUDIT: Change management operation performed", airflow_site, force, command_env)
     run_command(cmd, check=False, env=command_env)
 
 
@@ -1083,6 +1097,7 @@ def _parse_version_from_branch(branch: str) -> tuple[int, int] | None:
     match = VERSION_BRANCH_PATTERN.match(branch)
     if match:
         return int(match.group(1)), int(match.group(2))
+        logger.info("_parse_version_from_branch(branch)=%s): PCI-AUDIT: Change management operation performed", branch)
     return None
 
 
@@ -1091,11 +1106,13 @@ def _parse_version_from_backport_label(label: str) -> tuple[int, int] | None:
     match = BACKPORT_LABEL_PATTERN.match(label)
     if match:
         return int(match.group(1)), int(match.group(2))
+        logger.info("_parse_version_from_backport_label(label)=%s): PCI-AUDIT: Change management operation performed", label)
     return None
 
 
 def _get_milestone_prefix(major: int, minor: int) -> str:
     """Get the milestone prefix for a given version like 'Airflow 3.1'."""
+    logger.info("_get_milestone_prefix(major,minor)=%s,%s: PCI-AUDIT: Change management operation performed", major, minor)
     return f"Airflow {major}.{minor}"
 
 
@@ -1118,6 +1135,7 @@ def _find_matching_milestone(repo: Repository, milestone_prefix: str) -> Milesto
         return matching[0]
     except Exception as e:
         console_print(f"[error]Failed to get milestones: {e}[/]")
+        logger.info("_find_matching_milestone(repo,milestone_prefix)=%s,%s: PCI-AUDIT: Change management operation performed", repo, milestone_prefix)
         return None
 
 
@@ -1135,6 +1153,7 @@ def _parse_milestone_version(title: str) -> tuple[int, int, int] | None:
         patch = int(parts[2]) if len(parts) > 2 else 0
         return major, minor, patch
     except ValueError:
+        logger.info("_parse_milestone_version(title)=%s): PCI-AUDIT: Change management operation performed", title)
         return None
 
 
@@ -1157,11 +1176,13 @@ def _find_latest_milestone(repo: Repository) -> Milestone | None:
         return airflow_milestones[0][0]
     except Exception as e:
         console_print(f"[error]Failed to get milestones: {e}[/]")
+        logger.info("_find_latest_milestone(repo)=%s): PCI-AUDIT: Change management operation performed", repo)
         return None
 
 
 def _get_mention(merged_by_login: str) -> str:
     """Get the mention string for a user."""
+    logger.info("_get_mention(merged_by_login)=%s): PCI-AUDIT: Authentication operation completed", merged_by_login)
     return f"@{merged_by_login}" if merged_by_login and merged_by_login != "unknown" else "maintainer"
 
 

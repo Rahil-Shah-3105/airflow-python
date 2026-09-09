@@ -29,6 +29,8 @@ from asana.configuration import Configuration
 from asana.rest import ApiException
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AsanaHook(BaseHook):
@@ -60,6 +62,7 @@ class AsanaHook(BaseHook):
         return extras.get(prefixed_name) or None
 
     def get_conn(self) -> ApiClient:
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     @classmethod
@@ -73,10 +76,12 @@ class AsanaHook(BaseHook):
             "workspace": StringField(lazy_gettext("Workspace"), widget=BS3TextFieldWidget()),
             "project": StringField(lazy_gettext("Project"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["port", "host", "login", "schema"],
             "relabeling": {},
@@ -86,6 +91,7 @@ class AsanaHook(BaseHook):
                 "project": "Asana project gid",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @cached_property
     def client(self) -> ApiClient:
@@ -98,6 +104,7 @@ class AsanaHook(BaseHook):
 
         configuration = Configuration()
         configuration.access_token = self.connection.password
+        logger.info("client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ApiClient(configuration)
 
     def create_task(self, task_name: str, params: dict | None) -> dict:
@@ -119,6 +126,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create task with task name: %s", task_name)
+            logger.warning("create_task(self,task_name,params)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, task_name, params)
             raise e
 
     def _merge_create_task_parameters(self, task_name: str, task_params: dict | None) -> dict:
@@ -166,6 +174,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling delete task with task id: %s", task_id)
+            logger.warning("delete_task(self,task_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, task_id, task_id)
             raise e
 
     def find_task(self, params: dict | None) -> list:
@@ -185,6 +194,7 @@ class AsanaHook(BaseHook):
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find task with parameters: %s", params)
+            logger.warning("find_task(self,params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, params)
             raise e
 
     def _merge_find_task_parameters(self, search_parameters: dict | None) -> dict:
@@ -239,6 +249,8 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling update task with task id: %s", task_id)
+            logger.info("update_task(self,task_id,params)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, task_id, params)
+            logger.warning("update_task(self,task_id,params)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, task_id, params, task_id)
             raise e
 
     def create_project(self, params: dict) -> dict:
@@ -260,6 +272,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create project with parameters: %s", merged_params)
+            logger.warning("create_project(self,params)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, params)
             raise e
 
     @staticmethod
@@ -305,6 +318,7 @@ class AsanaHook(BaseHook):
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find projects with parameters: %s", params)
+            logger.warning("find_project(self,params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, params)
             raise e
 
     def update_project(self, project_id: str, params: dict) -> dict:
@@ -324,6 +338,8 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project update with parameter: %s", params)
+            logger.info("update_project(self,project_id,params)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_id, params)
+            logger.warning("update_project(self,project_id,params)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, project_id, params, project_id)
             raise e
 
     def delete_project(self, project_id: str) -> dict:
@@ -339,4 +355,5 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project delete with project id: %s", project_id)
+            logger.warning("delete_project(self,project_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, project_id, project_id)
             raise e

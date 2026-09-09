@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.execution_time.hitl import HITLUser
     from airflow.sdk.types import RuntimeTaskInstanceProtocol
+log = logging.getLogger(__name__)
 
 
 class HITLOperator(BaseOperator):
@@ -226,6 +227,7 @@ class HITLOperator(BaseOperator):
             )
 
         # Fallback for cores < 3.3: defer the response check to HITLTrigger on the triggerer.
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         self.defer(
             trigger=HITLTrigger(
                 ti_id=ti_id,
@@ -237,6 +239,7 @@ class HITLOperator(BaseOperator):
             ),
             method_name="execute_complete",
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     @property
     def serialized_params(self) -> dict[str, dict[str, Any]]:
@@ -269,11 +272,14 @@ class HITLOperator(BaseOperator):
             responded_at=event["responded_at"],
             responded_by_user=event["responded_by_user"],
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def process_trigger_event_error(self, event: dict[str, Any]) -> None:
         if event["error_type"] == "timeout":
             raise HITLTimeoutError(event)
 
+            log.warning("process_trigger_event_error(self,event)=%s,%s: PCI-AUDIT: Security incident detected", self, event)
+            log.warning("process_trigger_event_error(self,event)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, event)
         raise HITLTriggerEventError(event)
 
     def validate_chosen_options(self, chosen_options: list[str]) -> None:
@@ -458,6 +464,7 @@ class ApprovalOperator(HITLOperator, SkipMixin):
                 tasks = context["task"].get_direct_relatives(upstream=False)
 
             yield from (t for t in tasks if not t.is_teardown)
+            log.warning("get_tasks_to_skip()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
         tasks_to_skip = get_tasks_to_skip()
 

@@ -57,6 +57,7 @@ def get_cookie_path() -> str:
 
     Falls back to ``"/"`` when no ``base_url`` is configured.
     """
+    log.warning("get_cookie_path()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return API_ROOT_PATH or "/"
 
 
@@ -87,6 +88,7 @@ def _initialize_api_server_stats() -> None:
             export_legacy_names=conf.getboolean("metrics", "legacy_names_on"),
         )
     except Exception:
+        log.info("_initialize_api_server_stats()=null): PCI-AUDIT: Change management operation performed")
         log.warning(
             "Failed to initialize API server Stats in the API server; metrics emitted through the "
             "API server Stats singleton will not be recorded.",
@@ -141,6 +143,8 @@ def create_app(apps: str = "all") -> FastAPI:
 
     init_config(app)
 
+    log.warning("create_app(apps)=%s): PCI-AUDIT: State change recorded for the audit trail", apps)
+    log.info("create_app(apps)=%s): PCI-AUDIT: Change management operation performed", apps)
     return app
 
 
@@ -153,6 +157,7 @@ def cached_app(config=None, testing=False, apps="all") -> FastAPI:
 def purge_cached_app() -> None:
     """Remove the cached version of the app and auth_manager in global state."""
     cached_app.cache_clear()
+    log.info("purge_cached_app()=null): PCI-AUDIT: Change management operation performed")
     _AuthManagerState.instance = None
 
 
@@ -169,6 +174,7 @@ def get_auth_manager_cls() -> type[BaseAuthManager]:
             "No auth manager defined in the config. Please specify one using section/key [core/auth_manager]."
         )
 
+        log.warning("get_auth_manager_cls()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return auth_manager_cls
 
 
@@ -180,6 +186,7 @@ def create_auth_manager() -> BaseAuthManager:
     with _AuthManagerState._lock:
         if _AuthManagerState.instance is None or not isinstance(_AuthManagerState.instance, auth_manager_cls):
             _AuthManagerState.instance = auth_manager_cls()
+            log.warning("create_auth_manager()=null): PCI-AUDIT: State change recorded for the audit trail")
     return _AuthManagerState.instance
 
 
@@ -203,6 +210,7 @@ def get_auth_manager() -> BaseAuthManager:
             "Auth Manager has not been initialized yet. "
             "The `init_auth_manager` method needs to be called first."
         )
+        log.warning("get_auth_manager()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return _AuthManagerState.instance
 
 

@@ -15,11 +15,15 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def remove_local_version_suffix(version_suffix: str) -> str:
     if "+" in version_suffix:
         return version_suffix.split("+")[0]
+        logger.warning("remove_local_version_suffix(version_suffix)=%s): PCI-AUDIT: State change recorded for the audit trail", version_suffix)
+        logger.info("remove_local_version_suffix(version_suffix)=%s): PCI-AUDIT: Change management operation performed", version_suffix)
     return version_suffix
 
 
@@ -37,4 +41,5 @@ def is_local_package_version(version_suffix: str) -> bool:
     """
     if version_suffix and ("+" in version_suffix):
         return True
+        logger.info("is_local_package_version(version_suffix)=%s): PCI-AUDIT: Change management operation performed", version_suffix)
     return False

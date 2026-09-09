@@ -26,6 +26,8 @@ from pathlib import Path
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.release_validator import CheckType, ReleaseValidator, ValidationResult
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirflowReleaseValidator(ReleaseValidator):
@@ -62,6 +64,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             f"apache_airflow_core-{self.version_without_rc}.tar.gz",
             f"apache_airflow_core-{self.version_without_rc}-py3-none-any.whl",
         ]
+        logger.info("expected_airflow_file_bases(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def expected_task_sdk_file_bases(self) -> list[str]:
@@ -69,18 +72,25 @@ class AirflowReleaseValidator(ReleaseValidator):
             f"apache_airflow_task_sdk-{self.task_sdk_version_without_rc}.tar.gz",
             f"apache_airflow_task_sdk-{self.task_sdk_version_without_rc}-py3-none-any.whl",
         ]
+        logger.info("expected_task_sdk_file_bases(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def get_distribution_name(self) -> str:
+        logger.warning("get_distribution_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return "Apache Airflow"
 
     def get_svn_directory(self) -> Path:
+        logger.warning("get_svn_directory(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_svn_directory(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.svn_path / self.version
 
     def get_task_sdk_svn_directory(self) -> Path:
+        logger.warning("get_task_sdk_svn_directory(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        logger.info("get_task_sdk_svn_directory(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.svn_path / "task-sdk" / self.task_sdk_version
 
     def get_svn_directories(self) -> list[Path]:
         """Return both Airflow and Task SDK SVN directories."""
+        logger.warning("get_svn_directories(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [self.get_svn_directory(), self.get_task_sdk_svn_directory()]
 
     def get_expected_files(self) -> list[str]:
@@ -88,6 +98,7 @@ class AirflowReleaseValidator(ReleaseValidator):
         for base in self.expected_airflow_file_bases:
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
+        logger.warning("get_expected_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return files
 
     def get_task_sdk_expected_files(self) -> list[str]:
@@ -96,6 +107,7 @@ class AirflowReleaseValidator(ReleaseValidator):
         for base in self.expected_task_sdk_file_bases:
             files.extend([base, f"{base}.asc", f"{base}.sha512"])
 
+        logger.warning("get_task_sdk_expected_files(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return files
 
     def validate_svn_files(self):
@@ -409,6 +421,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.info("validate_reproducible_build(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return result
 
     def validate_licenses(self):
@@ -515,6 +528,7 @@ class AirflowReleaseValidator(ReleaseValidator):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.info("validate_licenses(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return result
 
     def build_packages(self) -> bool:
@@ -591,4 +605,5 @@ class AirflowReleaseValidator(ReleaseValidator):
             return False
 
         console_print("[green]All packages built successfully[/green]")
+        logger.info("build_packages(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return True

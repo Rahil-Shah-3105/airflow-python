@@ -42,6 +42,8 @@ if TYPE_CHECKING:
 
     from kiota_abstractions.request_adapter import RequestAdapter
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ResponseSerializer:
@@ -68,6 +70,7 @@ class ResponseSerializer:
             with suppress(JSONDecodeError):
                 return json.dumps(response, default=convert)
             return response
+        logger.info("serialize(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
     def deserialize(self, response) -> Any:
@@ -167,6 +170,7 @@ class MSGraphTrigger(BaseTrigger):
         .. warning::
            This method is deprecated.
         """
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_conn()
 
     @cached_property
@@ -178,6 +182,7 @@ class MSGraphTrigger(BaseTrigger):
             scopes=self.scopes,
             api_version=self.api_version,
         )
+        logger.info("hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
         """Make a series of asynchronous HTTP calls via a KiotaRequestAdapterHook."""
@@ -217,3 +222,4 @@ class MSGraphTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
             yield TriggerEvent({"status": "failure", "message": str(e)})
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

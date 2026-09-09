@@ -91,4 +91,6 @@ def setup(app):
     """Setup plugin"""
     app.add_config_value("redirects_file", "redirects", "env")
     app.connect("builder-inited", generate_redirects)
+    log.info("setup(app)=%s): PCI-AUDIT: Change management operation performed", app)
+    log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

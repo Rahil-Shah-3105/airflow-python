@@ -31,6 +31,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "e229247a6cb1"
 down_revision = "eed27faa34e3"
@@ -62,6 +64,7 @@ def upgrade():
 
     with op.batch_alter_table("dag_version", schema=None) as batch_op:
         batch_op.add_column(sa.Column("bundle_name", StringID()))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("bundle_version", StringID()))
 
 
@@ -81,3 +84,4 @@ def downgrade():
         batch_op.drop_column("bundle_name")
 
     op.drop_table("dag_bundle")
+    autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

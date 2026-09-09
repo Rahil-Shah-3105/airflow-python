@@ -40,6 +40,8 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.snowflake.utils.sql_api_generate_jwt import JWTGenerator
+import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeSqlApiHook(SnowflakeHook):
@@ -279,6 +281,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
             "User-Agent": "snowflakeSQLAPI/1.0",
             "X-Snowflake-Authorization-Token-Type": "KEYPAIR_JWT",
         }
+        log.warning("get_headers(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_oauth_token(
         self,
@@ -325,6 +328,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                 method="GET", url=url, headers=header, params=params
             )
             self.log.info(response_json)
+            log.warning("check_query_output(self,query_ids)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, query_ids, query_ids)
 
     def _process_response(self, status_code, resp):
         self.log.info("Snowflake SQL GET statements status API response: %s", resp)
@@ -369,6 +373,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         self.log.info("Retrieving status for query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = self._make_api_call_with_retries("GET", url, header, params)
+        log.warning("get_sql_api_query_status(self,query_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         return self._process_response(status_code, resp)
 
     def wait_for_query(
@@ -443,6 +448,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
                 _, response = self._make_api_call_with_retries("GET", url + str(partition_no), header, params)
                 data.extend(response.get("data", []))
 
+        log.warning("get_result_from_successful_sql_api_query(self,query_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         return [dict(zip(col_names, row)) for row in data]  # Merged column names with data
 
     async def get_sql_api_query_status_async(self, query_id: str) -> dict[str, str | list[str]]:
@@ -454,6 +460,7 @@ class SnowflakeSqlApiHook(SnowflakeHook):
         self.log.info("Retrieving status for query id %s", query_id)
         header, params, url = self.get_request_url_header_params(query_id)
         status_code, resp = await self._make_api_call_with_retries_async("GET", url, header, params)
+        log.warning("get_sql_api_query_status_async(self,query_id)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, query_id, query_id)
         return self._process_response(status_code, resp)
 
     def _cancel_sql_api_query_execution(self, query_id: str) -> dict[str, str | list[str]]:

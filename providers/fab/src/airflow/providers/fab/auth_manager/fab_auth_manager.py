@@ -231,6 +231,8 @@ class FabAuthManager(BaseAuthManager[User]):
         # Without explicit cleanup, sessions remain in "idle in transaction" state.
         # When the database connection times out (e.g., PostgreSQL's
         # idle_in_transaction_session_timeout), subsequent requests reusing the
+        log.info("get_fastapi_app(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_fastapi_app(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         # invalidated session raise PendingRollbackError.
         @app.middleware("http")
         async def cleanup_session_middleware(request, call_next):
@@ -265,6 +267,8 @@ class FabAuthManager(BaseAuthManager[User]):
         if current_user.is_anonymous and getattr(g, "user", None) is not None and not g.user.is_anonymous:
             return g.user
 
+            log.info("get_user(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            log.warning("get_user(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return current_user
 
     @property
@@ -307,6 +311,7 @@ class FabAuthManager(BaseAuthManager[User]):
         return bool(
             (self.appbuilder and self._get_auth_role_public()) or (not user.is_anonymous and user.is_active)
         )
+        log.warning("is_logged_in(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _get_auth_role_public(self) -> str | None:
         """

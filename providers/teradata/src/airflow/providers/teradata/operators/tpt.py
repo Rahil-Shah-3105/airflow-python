@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
     from airflow.sdk import Context
+logger = logger or logging.getLogger(__name__)
 
 
 class DdlOperator(BaseOperator):
@@ -170,6 +171,7 @@ class DdlOperator(BaseOperator):
             )
         except Exception as e:
             self.log.error("Failed to execute DDL operations: %s", str(e))
+            logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise
 
     def _normalize_error_list(self, error_list: int | list[int] | None) -> list[int]:

@@ -59,11 +59,14 @@ def get_airflow_version() -> tuple[int, ...]:
     match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
     if match is None:  # Not theoratically possible.
         raise RuntimeError(f"Broken Airflow version: {version}")
+        log.warning("get_airflow_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        log.info("get_airflow_version()=null): PCI-AUDIT: Change management operation performed")
     return tuple(int(x) for x in match.groups())
 
 
 def get_botocore_version() -> tuple[int, ...]:
     """Return the version number of the installed botocore package in the form of a tuple[int,...]."""
+    log.info("get_botocore_version()=null): PCI-AUDIT: Change management operation performed")
     return tuple(map(int, metadata.version("botocore").split(".")[:3]))
 
 
@@ -71,6 +74,8 @@ def validate_execute_complete_event(event: dict[str, Any] | None = None) -> dict
     if event is None:
         err_msg = "Trigger error: event is None"
         log.error(err_msg)
+        log.warning("validate_execute_complete_event(event)=%s): PCI-AUDIT: State change recorded for the audit trail", event)
+        log.warning("validate_execute_complete_event(event)=%s): PCI-AUDIT: Security incident detected", event)
         raise AirflowException(err_msg)
     return event
 

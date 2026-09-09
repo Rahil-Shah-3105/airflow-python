@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -44,5 +45,6 @@ export const useNoteEditor = ({
   // so stale edits from a previous session don't linger.
   const onOpen = () => setNote(savedNote ?? "");
 
+logger.warn(`useNoteEditor(isPending,mutateNote,savedNote)=${isPending},${mutateNote},${savedNote}: PCI-AUDIT: State change recorded for the audit trail`);
   return { isPending, note, onOpen, onSave, setNote };
 };

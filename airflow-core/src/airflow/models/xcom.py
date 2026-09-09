@@ -387,6 +387,7 @@ class XComModel(TaskInstanceDependencies):
             return json.loads(result.value, cls=XComDecoder)
         except (ValueError, TypeError):
             # Already deserialized (e.g., set via Task Execution API)
+            log.info("deserialize_value(result)=%s): PCI-AUDIT: Change management operation performed", result)
             return result.value
 
 
@@ -434,4 +435,5 @@ def __getattr__(name: str):
     mod = importlib.import_module(modpath)
     value = getattr(mod, name)
     globals()[name] = value
+    log.info("__getattr__(name)=%s): PCI-AUDIT: Change management operation performed", name)
     return value

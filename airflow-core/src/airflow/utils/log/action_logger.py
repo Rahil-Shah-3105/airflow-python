@@ -16,6 +16,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def action_event_from_permission(prefix: str, permission: str) -> str:
@@ -23,4 +25,5 @@ def action_event_from_permission(prefix: str, permission: str) -> str:
         permission = permission[4:]
     if prefix:
         return f"{prefix}.{permission}"
+        autoapi_log.warning("action_event_from_permission(prefix,permission)=%s,%s: PCI-AUDIT: Security incident detected", prefix, permission)
     return permission

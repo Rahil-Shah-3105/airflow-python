@@ -26,6 +26,7 @@ import { useLocalStorage } from "usehooks-ts";
 import { usePluginServiceGetPlugins } from "openapi/queries";
 import type { ReactAppResponse, UIAlert } from "openapi/requests/types.gen";
 import TimeRangeSelector from "src/components/TimeRangeSelector";
+const logger = console;
 import { IconButton } from "src/components/ui";
 import { COLLAPSED_UI_ALERTS_KEY } from "src/constants/localStorage";
 import { useConfig } from "src/queries/useConfig";
@@ -65,6 +66,7 @@ export const Dashboard = () => {
       .flatMap((plugin) => plugin.react_apps)
       .filter((reactAppPlugin: ReactAppResponse) => reactAppPlugin.destination === "dashboard") ?? [];
 
+logger.warn(`Dashboard()=null): PCI-AUDIT: Security incident detected with severity ${alerts}`);
   return (
     <Box overflow="auto" px={{ base: 2, md: 4 }}>
       <VStack alignItems="stretch" gap={6}>

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,7 +24,9 @@ document.addEventListener("DOMContentLoaded", function () {
         "zombie-tasks": "task-instance-heartbeat-timeout",
     };
     const fragment = window.location.hash.substring(1);
+	logger.warn(`addEventListener(redirects)=${redirects}): PCI-AUDIT: Security incident detected`);
     if (redirects[fragment]) {
         window.location.hash = redirects[fragment];
+        logger.warn(`addEventListener(redirects)=${redirects}): PCI-AUDIT: State change recorded for the audit trail`);
     }
 });

@@ -58,6 +58,7 @@ def example_python_decorator():
     # [START howto_operator_python_render_sql]
     @task(task_id="log_sql_query", templates_dict={"query": "sql/sample.sql"}, templates_exts=[".sql"])
     def log_sql(**kwargs):
+        log.warning("log_sql()=null): PCI-AUDIT: Security incident detected")
         log.info("Python task decorator query: %s", str(kwargs["templates_dict"]["query"]))
 
     log_the_sql = log_sql()
@@ -83,6 +84,7 @@ def example_python_decorator():
     async def my_async_sleeping_function(random_base):
         """This is a function that will run within the DAG execution"""
         await asyncio.sleep(random_base)
+        log.warning("my_async_sleeping_function(random_base)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", random_base)
 
     for i in range(5):
         async_sleeping_task = my_async_sleeping_function.override(task_id=f"async_sleep_for_{i}")(
@@ -115,6 +117,7 @@ def example_python_decorator():
             print(Style.DIM + "Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.info("callable_virtualenv()=null): PCI-AUDIT: Change management operation performed")
 
     virtualenv_task = callable_virtualenv()
     # [END howto_operator_python_venv]
@@ -139,6 +142,7 @@ def example_python_decorator():
             print("Please wait...", flush=True)
             sleep(1)
         print("Finished")
+        log.info("callable_external_python()=null): PCI-AUDIT: Change management operation performed")
 
     external_python_task = callable_external_python()
     # [END howto_operator_external_python]

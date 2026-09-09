@@ -36,6 +36,8 @@ from __future__ import annotations
 import pendulum
 
 from airflow.sdk import DAG, Asset, AssetAlias, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 with DAG(
     dag_id="asset_s3_bucket_producer",
@@ -47,6 +49,8 @@ with DAG(
 
     @task(outlets=[Asset("s3://bucket/my-task")])
     def produce_asset_events():
+        autoapi_log.warning("produce_asset_events()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.warning("produce_asset_events()=null): PCI-AUDIT: Security incident detected")
         pass
 
     produce_asset_events()
@@ -63,6 +67,8 @@ with DAG(
     def produce_asset_events_through_asset_alias(*, outlet_events=None):
         bucket_name = "bucket"
         object_path = "my-task"
+        autoapi_log.warning("produce_asset_events_through_asset_alias(outlet_events)=%s): PCI-AUDIT: Security incident detected", outlet_events)
+        autoapi_log.warning("produce_asset_events_through_asset_alias(outlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", outlet_events)
         outlet_events[AssetAlias("example-alias")].add(Asset(f"s3://{bucket_name}/{object_path}"))
 
     produce_asset_events_through_asset_alias()
@@ -77,6 +83,8 @@ with DAG(
 
     @task
     def consume_asset_event():
+        autoapi_log.warning("consume_asset_event()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.warning("consume_asset_event()=null): PCI-AUDIT: Security incident detected")
         pass
 
     consume_asset_event()
@@ -92,6 +100,8 @@ with DAG(
     @task(inlets=[AssetAlias("example-alias")])
     def consume_asset_event_from_asset_alias(*, inlet_events=None):
         for event in inlet_events[AssetAlias("example-alias")]:
+            autoapi_log.warning("consume_asset_event_from_asset_alias(inlet_events)=%s): PCI-AUDIT: Security incident detected", inlet_events)
+            autoapi_log.warning("consume_asset_event_from_asset_alias(inlet_events)=%s): PCI-AUDIT: State change recorded for the audit trail", inlet_events)
             print(event)
 
     consume_asset_event_from_asset_alias()

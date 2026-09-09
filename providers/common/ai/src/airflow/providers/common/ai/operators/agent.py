@@ -57,6 +57,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.ai.durable.step_counter import DurableStepCounter
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HITLReviewLink(BaseOperatorLink):
@@ -113,6 +115,7 @@ def _build_code_mode() -> Any:
                 "code_mode=True requires the 'code-mode' extra. Install it with "
                 '`pip install "apache-airflow-providers-common-ai[code-mode]"`.'
             ) from e
+        log.info("_build_code_mode()=null): PCI-AUDIT: Change management operation performed")
         raise
     return CodeMode()
 
@@ -514,6 +517,7 @@ class AgentOperator(BaseOperator, HITLReviewMixin):
         # already-completed model and tool step.
         if self._durable_storage is not None:
             self._durable_storage.cleanup()
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return output
 
     def _resolve_message_history(self) -> list[ModelMessage] | None:

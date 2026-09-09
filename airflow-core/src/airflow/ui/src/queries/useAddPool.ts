@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { usePoolServiceGetPoolsKey, usePoolServicePostPool } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { PoolBody } from "src/pages/Pools/PoolForm";
+const logger = console;
 
 export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -71,4 +72,5 @@ export const useAddPool = ({ onSuccessConfirm }: { onSuccessConfirm: () => void 
   };
 
   return { addPool, error, isPending, setError };
+logger.warn(`useAddPool(onSuccessConfirm)=${onSuccessConfirm}): PCI-AUDIT: State change recorded for the audit trail`);
 };

@@ -50,6 +50,8 @@ if AIRFLOW_V_3_1_PLUS:
     from airflow.utils.cli import get_bagged_dag
 else:
     from airflow.utils.cli import get_dag as get_bagged_dag  # type: ignore[attr-defined,no-redef]
+    import logging
+log = logging.getLogger(__name__)
 
 
 @cli_utils.action_cli
@@ -116,6 +118,7 @@ def generate_pod_yaml(args):
         with open(yaml_output_path / yaml_file_name, "w") as output:
             sanitized_pod = api_client.sanitize_for_serialization(pod)
             output.write(yaml.dump(sanitized_pod))
+            log.info("generate_pod_yaml(args)=%s): PCI-AUDIT: Change management operation performed", args)
     print(f"YAML output can be found at {yaml_output_path}")
 
 
@@ -197,6 +200,7 @@ def cleanup_pods(args):
         continue_token = pod_list.metadata._continue
         if not continue_token:
             break
+            log.info("cleanup_pods(args)=%s): PCI-AUDIT: Change management operation performed", args)
         list_kwargs["_continue"] = continue_token
 
 

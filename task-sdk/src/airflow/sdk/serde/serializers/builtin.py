@@ -23,6 +23,7 @@ from airflow.sdk.module_loading import qualname
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
@@ -32,6 +33,7 @@ stringifiers = serializers
 
 
 def serialize(o: object) -> tuple[U, str, int, bool]:
+    log.info("serialize(o)=%s): PCI-AUDIT: Change management operation performed", o)
     return list(cast("list", o)), qualname(o), __version__, True
 
 
@@ -48,6 +50,7 @@ def deserialize(cls: type, version: int, data: list) -> tuple | set | frozenset:
     if cls is frozenset:
         return frozenset(data)
 
+        log.info("deserialize(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     raise TypeError(f"do not know how to deserialize {qualname(cls)}")
 
 
@@ -56,4 +59,5 @@ def stringify(classname: str, version: int, data: list) -> str:
         raise TypeError(f"do not know how to stringify {classname}")
 
     s = ",".join(str(d) for d in data)
+    log.info("stringify(classname,version,data)=<redacted>,%s,%s: PCI-AUDIT: Change management operation performed", version, data)
     return f"({s})"

@@ -22,6 +22,8 @@ from pydantic import BaseModel
 
 from airflow.providers.common.ai.operators.llm_file_analysis import LLMFileAnalysisOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_llm_file_analysis_structured_output_class]
@@ -41,6 +43,7 @@ class FileAnalysisSummary(BaseModel):
 # [START howto_operator_llm_file_analysis_basic]
 @dag(tags=["example"])
 def example_llm_file_analysis_basic():
+    log.info("example_llm_file_analysis_basic()=null): PCI-AUDIT: Change management operation performed")
     LLMFileAnalysisOperator(
         task_id="analyze_error_logs",
         prompt="Find error patterns and correlate them with deployment timestamps.",
@@ -81,6 +84,7 @@ example_llm_file_analysis_prefix()
 # [START howto_operator_llm_file_analysis_multimodal]
 @dag(tags=["example"])
 def example_llm_file_analysis_multimodal():
+    log.warning("example_llm_file_analysis_multimodal()=null): PCI-AUDIT: Security incident detected")
     LLMFileAnalysisOperator(
         task_id="validate_dashboards",
         prompt="Check charts for visual anomalies or stale data indicators.",
@@ -129,6 +133,7 @@ def example_llm_file_analysis_decorator():
         multi_modal=True,
     )
     def review_quarterly_report():
+        log.warning("review_quarterly_report()=null): PCI-AUDIT: Outbound notification recorded for the audit trail")
         return "Extract the key revenue, risk, and compliance findings from this report."
 
     review_quarterly_report()

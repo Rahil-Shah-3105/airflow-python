@@ -44,6 +44,8 @@ if TYPE_CHECKING:
             ResourceMethod as ExtendedResourceMethod,
         )
     from airflow.providers.amazon.aws.auth_manager.user import AwsAuthManagerUser
+    import logging
+log = logging.getLogger(__name__)
 
 
 # Amazon Verified Permissions allows only up to 30 requests per batch_is_authorized call. See
@@ -78,6 +80,7 @@ class AwsAuthManagerAmazonVerifiedPermissionsFacade(LoggingMixin):
     @cached_property
     def avp_policy_store_id(self):
         """Get the Amazon Verified Permission policy store ID from config."""
+        log.warning("avp_policy_store_id(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return conf.get_mandatory_value(CONF_SECTION_NAME, CONF_AVP_POLICY_STORE_ID_KEY)
 
     def is_authorized(
@@ -246,6 +249,8 @@ class AwsAuthManagerAmazonVerifiedPermissionsFacade(LoggingMixin):
         with open(schema_path) as schema_file:
             latest_schema = json.load(schema_file)
 
+            log.info("is_policy_store_schema_up_to_date(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("is_policy_store_schema_up_to_date(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return policy_store_schema == latest_schema
 
     @staticmethod

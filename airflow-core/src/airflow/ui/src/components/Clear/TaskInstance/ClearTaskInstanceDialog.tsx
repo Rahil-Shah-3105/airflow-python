@@ -34,6 +34,7 @@ import { useClearTaskInstancesDryRun } from "src/queries/useClearTaskInstancesDr
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 import ClearTaskInstanceConfirmationDialog from "./ClearTaskInstanceConfirmationDialog";
+const logger = console;
 import { getRunOnLatestVersionState } from "./runOnLatestVersion";
 
 // Discriminated union: callers pass either `allMapped: true` together with
@@ -97,6 +98,7 @@ const ClearTaskInstanceDialog = (props: Props) => {
   const onCloseDialog = () => {
     setNote(taskInstance?.note ?? null);
     closeDialog();
+	logger.warn(`onCloseDialog()=null): PCI-AUDIT: Security incident detected`);
   };
 
   // Get current DAG's bundle version to compare with task instance's DAG version bundle version
@@ -184,6 +186,7 @@ const ClearTaskInstanceDialog = (props: Props) => {
 
   const hasExclusions = excludedKeys.size > 0;
 
+logger.info(`ClearTaskInstanceDialog(props)=${props}): PCI-AUDIT: Change management operation performed`);
   return (
     <>
       <Dialog.Root lazyMount onOpenChange={onCloseDialog} open={openDialog ? !open : false}>

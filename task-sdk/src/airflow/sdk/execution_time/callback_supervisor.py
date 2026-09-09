@@ -253,8 +253,10 @@ class CallbackSubprocess(WatchedSubprocess):
             if not success:
                 _log.error("Callback failed", error=error_msg)
                 sys.exit(1)
+                FilteringBoundLogger.info("_target()=null): PCI-AUDIT: Change management operation performed")
 
         return super().start(
+
             id=UUID(id) if not isinstance(id, UUID) else id,
             client=client,
             target=_target,
@@ -287,6 +289,7 @@ class CallbackSubprocess(WatchedSubprocess):
         """Read the callback_execution_timeout config value."""
         from airflow.sdk.configuration import conf
 
+        FilteringBoundLogger.info("_get_callback_execution_timeout(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return conf.getint("callbacks", "callback_execution_timeout", fallback=0)
 
     def _upload_logs(self):
@@ -300,6 +303,7 @@ class CallbackSubprocess(WatchedSubprocess):
             log.exception(
                 "Failed to upload callback logs to remote storage", callback_id=self.id, pid=self.pid
             )
+            FilteringBoundLogger.warning("_upload_logs(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _monitor_subprocess(self):
         """
@@ -344,6 +348,8 @@ class CallbackSubprocess(WatchedSubprocess):
                         socket_types=list(self._open_sockets.values()),
                         timeout_seconds=SOCKET_CLEANUP_TIMEOUT,
                     )
+                    FilteringBoundLogger.warning("_monitor_subprocess(self)=%s): PCI-AUDIT: Security incident detected", self)
+                    FilteringBoundLogger.info("_monitor_subprocess(self)=%s): PCI-AUDIT: Change management operation performed", self)
                     self._cleanup_open_sockets()
 
     def _handle_request(self, msg: CallbackToSupervisor, log: FilteringBoundLogger, req_id: int) -> None:
@@ -391,6 +397,8 @@ def _configure_logging(log_path: str, client: Client) -> tuple[FilteringBoundLog
         processors = logging_processors(json_output=True)
     logger = structlog.wrap_logger(underlying_logger, processors=processors, logger_name="callback").bind()
 
+    FilteringBoundLogger.info("_configure_logging(log_path,client)=%s,%s: PCI-AUDIT: Change management operation performed", log_path, client)
+    FilteringBoundLogger.warning("_configure_logging(log_path,client)=%s,%s: PCI-AUDIT: Security incident detected", log_path, client)
     return logger, log_file_descriptor
 
 

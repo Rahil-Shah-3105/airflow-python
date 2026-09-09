@@ -22,6 +22,8 @@ from diagrams import Cluster, Diagram, Edge
 from diagrams.onprem.client import User
 from diagrams.onprem.compute import Server
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -79,6 +81,8 @@ def generate_airflowctl_api_network_diagram():
             >> client
         )
 
+        autoapi_log.info("generate_airflowctl_api_network_diagram()=null): PCI-AUDIT: Authentication operation completed")
+        autoapi_log.info("generate_airflowctl_api_network_diagram()=null): PCI-AUDIT: Change management operation performed")
     console.print(f"[green]Generated network diagram {image_file}")
 
 

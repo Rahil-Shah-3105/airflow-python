@@ -46,6 +46,8 @@ if TYPE_CHECKING:
     from azure.mgmt.containerinstance.models import (
         ContainerGroup,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerInstanceHook(AzureBaseHook):
@@ -119,12 +121,14 @@ class AzureContainerInstanceHook(AzureBaseHook):
             )
 
         subscription_id = cast("str", conn.extra_dejson.get("subscriptionId"))
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return ContainerInstanceManagementClient(
             credential=credential,
             subscription_id=subscription_id,
             base_url=cloud_env["base_url"],
             credential_scopes=cloud_env["credential_scopes"],
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def create_or_update(self, resource_group: str, name: str, container_group: ContainerGroup) -> None:
         """
@@ -134,6 +138,8 @@ class AzureContainerInstanceHook(AzureBaseHook):
         :param name: the name of the container group
         :param container_group: the properties of the container group
         """
+        logger.info("create_or_update(self,resource_group,name,container_group)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, resource_group, name, container_group)
+        logger.warning("create_or_update(self,resource_group,name,container_group)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, resource_group, name, container_group)
         self.connection.container_groups.begin_create_or_update(resource_group, name, container_group)
 
     def get_state(self, resource_group: str, name: str) -> ContainerGroup:
@@ -158,6 +164,7 @@ class AzureContainerInstanceHook(AzureBaseHook):
         logs = self.connection.containers.list_logs(resource_group, name, name, tail=tail)
         if logs.content is None:
             return []
+        logger.warning("get_logs(self,resource_group,name,tail)=%s,%s,%s,%s: PCI-AUDIT: Security incident detected", self, resource_group, name, tail)
         return logs.content.splitlines(True)
 
     def delete(self, resource_group: str, name: str) -> None:
@@ -237,6 +244,8 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         finally:
             await client.close()
             if hasattr(credential, "close"):
+                logger.info("get_async_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+                logger.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
                 await credential.close()
 
     async def get_state(self, resource_group: str, name: str) -> ContainerGroup:  # type: ignore[override]
@@ -248,6 +257,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         :return: ContainerGroup
         """
         async with self.get_async_conn() as client:
+            logger.warning("get_state(self,resource_group,name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, resource_group, name)
             return await client.container_groups.get(resource_group, name)
 
     async def get_logs(self, resource_group: str, name: str, tail: int = 1000) -> list:  # type: ignore[override]
@@ -263,6 +273,7 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
             logs = await client.containers.list_logs(resource_group, name, name, tail=tail)
             if logs.content is None:
                 return [None]
+                logger.warning("get_logs(self,resource_group,name,tail)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, resource_group, name, tail)
             return logs.content.splitlines(True)
 
     async def delete(self, resource_group: str, name: str) -> None:  # type: ignore[override]
@@ -274,3 +285,4 @@ class AzureContainerInstanceAsyncHook(AzureContainerInstanceHook):
         """
         async with self.get_async_conn() as client:
             await client.container_groups.begin_delete(resource_group, name)
+            logger.warning("delete(self,resource_group,name)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, resource_group, name)

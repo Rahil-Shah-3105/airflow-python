@@ -28,6 +28,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class _GoogleSearchAdsBaseOperator(BaseOperator):
@@ -56,6 +57,7 @@ class _GoogleSearchAdsBaseOperator(BaseOperator):
 
     @cached_property
     def hook(self):
+        log.info("hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return GoogleSearchAdsReportingHook(
             gcp_conn_id=self.gcp_conn_id,
             api_version=self.api_version,
@@ -131,6 +133,7 @@ class GoogleSearchAdsSearchOperator(_GoogleSearchAdsBaseOperator):
             validate_only=self.validate_only,
         )
         self.log.info("Query result: %s", response)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return response
 
 

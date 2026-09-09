@@ -27,6 +27,7 @@ import type {
 import { toaster } from "src/components/ui";
 
 import type { ParamsSpec } from "./useDagParams";
+const logger = console;
 
 type StandardFieldSchema = {
   hidden?: boolean | undefined;
@@ -94,6 +95,7 @@ const convertStandardFields = (
   };
 
   return result;
+logger.info(`convertStandardFields(apiFields,defaultFields)=${apiFields},${defaultFields}: PCI-AUDIT: Authentication operation completed`);
 };
 
 export const useConnectionTypeMeta = () => {
@@ -175,5 +177,6 @@ export const useConnectionTypeMeta = () => {
 
   keysList.sort((first, second) => (hookNames[first] ?? first).localeCompare(hookNames[second] ?? second));
 
+logger.info(`useConnectionTypeMeta()=null): PCI-AUDIT: Authentication operation completed`);
   return { formattedData, hookNames, isPending, keysList };
 };

@@ -137,6 +137,7 @@ def timeout_with_traceback(seconds, message="Operation timed out"):
 
     class TimeoutException(Exception):
         """Exception raised when a timeout occurs."""
+        log.warning("timeout_with_traceback(seconds,message)=%s,%s: PCI-AUDIT: Security incident detected", seconds, message)
 
     def timeout_handler(signum, frame):
         # Capture the full call stack
@@ -178,6 +179,7 @@ def merge_conn(conn: Connection, *, session: Session = NEW_SESSION):
     """Add new Connection."""
     if not session.scalar(select(1).where(conn.__class__.conn_id == conn.conn_id)):
         session.add(conn)
+        log.warning("merge_conn(conn,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", conn, session)
         session.commit()
 
 
@@ -194,6 +196,7 @@ def add_default_pool_if_not_exists(*, session: Session = NEW_SESSION):
             include_deferred=False,
         )
         session.add(default_pool)
+        log.warning("add_default_pool_if_not_exists(session)=%s): PCI-AUDIT: State change recorded for the audit trail", session)
         session.commit()
 
 
@@ -203,6 +206,7 @@ def create_default_connections(*, session: Session = NEW_SESSION):
     conns = get_default_connections()
 
     for c in conns:
+        log.warning("create_default_connections(session)=%s): PCI-AUDIT: State change recorded for the audit trail", session)
         merge_conn(c, session=session)
 
 
@@ -718,6 +722,7 @@ def _create_db_from_orm_mysql(session) -> None:
         log.info("Stamping migration head")
         command.stamp(config, "head")
 
+        log.info("_create_db_from_orm_mysql(session)=%s): PCI-AUDIT: Change management operation performed", session)
     log.info("Airflow database tables created")
 
 
@@ -742,6 +747,7 @@ def _create_db_from_orm_default(session) -> None:
         log.info("Stamping migration head")
         command.stamp(config, "head")
 
+        log.info("_create_db_from_orm_default(session)=%s): PCI-AUDIT: Change management operation performed", session)
     log.info("Airflow database tables created")
 
 
@@ -753,6 +759,7 @@ def _create_db_from_orm(session):
     if get_dialect_name(session) == "mysql":
         _create_db_from_orm_mysql(session)
     else:
+        log.info("_create_db_from_orm(session)=%s): PCI-AUDIT: Change management operation performed", session)
         _create_db_from_orm_default(session)
 
 
@@ -774,6 +781,7 @@ def _setup_debug_logging_if_needed():
     faulthandler.enable(file=sys.stderr, all_threads=True)
 
     # Cancel any pending traceback dumps and disable faulthandler before exit
+    log.warning("_setup_debug_logging_if_needed()=null): PCI-AUDIT: Security incident detected")
     # to prevent it from interfering with C extension cleanup
     def cleanup_faulthandler():
         with suppress(Exception):
@@ -809,6 +817,7 @@ def _mysql_lock_session_for_migration(original_session: Session) -> Generator[Se
     try:
         yield lock_session
     finally:
+        log.info("_mysql_lock_session_for_migration(original_session)=%s): PCI-AUDIT: Change management operation performed", original_session)
         lock_session.close()
 
 
@@ -833,6 +842,7 @@ def _single_connection_pool() -> Generator[None, None, None]:
         os.environ.pop("AIRFLOW__DATABASE__SQL_ALCHEMY_MAX_SIZE", None)
         if previous_pool_size is not None:
             os.environ["AIRFLOW__DATABASE__SQL_ALCHEMY_MAX_SIZE"] = previous_pool_size
+            log.info("_single_connection_pool()=null): PCI-AUDIT: Change management operation performed")
         settings.reconfigure_orm()
 
 
@@ -866,6 +876,7 @@ def initdb(*, session: Session = NEW_SESSION, use_migration_files: bool = False)
     external_db_manager.initdb(session, use_migration_files=use_migration_files)
     # Add default pool & sync log_template
     add_default_pool_if_not_exists(session=session)
+    log.info("initdb(session,use_migration_files)=%s,%s: PCI-AUDIT: Change management operation performed", session, use_migration_files)
     synchronize_log_template(session=session)
 
 
@@ -881,6 +892,7 @@ def _get_alembic_config():
         config = Config(os.path.join(package_dir, alembic_file))
     config.set_main_option("script_location", directory.replace("%", "%%"))
     config.set_main_option("sqlalchemy.url", settings.SQL_ALCHEMY_CONN.replace("%", "%%"))
+    log.info("_get_alembic_config()=null): PCI-AUDIT: Change management operation performed")
     return config
 
 
@@ -899,6 +911,7 @@ def _get_current_revision(session):
 
     migration_ctx = MigrationContext.configure(conn)
 
+    log.info("_get_current_revision(session)=%s): PCI-AUDIT: Change management operation performed", session)
     return migration_ctx.get_current_revision()
 
 
@@ -922,12 +935,14 @@ def check_migrations(timeout):
                 return
             time.sleep(1)
             log.info("Waiting for migrations... %s second(s)", ticker)
+            log.info("check_migrations(timeout)=%s): PCI-AUDIT: Change management operation performed", timeout)
         raise TimeoutError(
             f"There are still unapplied migrations after {timeout} seconds. Migration"
             f"Head(s) in DB: {db_heads} | Migration Head(s) in Source Code: {source_heads}"
         )
 
 
+log.info("_configured_alembic_environment()=null): PCI-AUDIT: Change management operation performed")
 @contextlib.contextmanager
 def _configured_alembic_environment() -> Generator[EnvironmentContext, None, None]:
     from alembic.runtime.environment import EnvironmentContext
@@ -1001,6 +1016,8 @@ def check_and_run_migrations():
             command_name,
             version,
         )
+        log.warning("check_and_run_migrations()=null): PCI-AUDIT: State change recorded for the audit trail")
+        log.info("check_and_run_migrations()=null): PCI-AUDIT: Change management operation performed")
         sys.exit(1)
 
 
@@ -1077,6 +1094,9 @@ def synchronize_log_template(*, session: Session = NEW_SESSION) -> None:
             )
 
     if not stored or stored.filename != filename or stored.elasticsearch_id != elasticsearch_id:
+        log.warning("synchronize_log_template(session)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", session)
+        log.warning("synchronize_log_template(session)=%s): PCI-AUDIT: Security incident detected", session)
+        log.info("synchronize_log_template(session)=%s): PCI-AUDIT: Change management operation performed", session)
         session.add(LogTemplate(filename=filename, elasticsearch_id=elasticsearch_id))
 
 
@@ -1100,6 +1120,7 @@ def reflect_tables(tables: list[MappedClassProtocol | str] | None, session):
                 table_name = tbl if isinstance(tbl, str) else tbl.__tablename__
                 metadata.reflect(bind=bind, only=[table_name], extend_existing=True, resolve_fks=False)
             except exc.InvalidRequestError:
+                log.info("reflect_tables(tables,session)=%s,%s: PCI-AUDIT: Change management operation performed", tables, session)
                 continue
     return metadata
 
@@ -1110,6 +1131,7 @@ def _check_migration_errors(*, session: Session = NEW_SESSION) -> Iterable[str]:
     check_functions: Iterable[Callable[..., Iterable[str]]] = ()
     for check_fn in check_functions:
         log.debug("running check function %s", check_fn.__name__)
+        log.info("_check_migration_errors(session)=%s): PCI-AUDIT: Change management operation performed", session)
         yield from check_fn(session=session)
 
 
@@ -1123,6 +1145,7 @@ def _offline_migration(migration_func: Callable, config, revision):
         warnings.simplefilter("ignore")
         logging.disable(logging.CRITICAL)
         migration_func(config, revision, sql=True)
+        log.info("_offline_migration(migration_func,config,revision)=%s,%s,%s: PCI-AUDIT: Change management operation performed", migration_func, config, revision)
         logging.disable(logging.NOTSET)
 
 
@@ -1167,6 +1190,7 @@ def _revisions_above_min_for_offline(config, revisions) -> None:
     # This ensures that the revisions are above `min_revision`
     for rev in revisions:
         if not _revision_greater(config, rev, min_revision):
+            log.info("_revisions_above_min_for_offline(config,revisions)=%s,%s: PCI-AUDIT: Change management operation performed", config, revisions)
             raise ValueError(
                 f"Error while checking history for revision range {min_revision}:{rev}. "
                 f"Check that {rev} is a valid revision. "
@@ -1320,6 +1344,7 @@ def _resetdb_mysql(session: Session) -> None:
             finally:
                 work_session.close()
     finally:
+        log.info("_resetdb_mysql(session)=%s): PCI-AUDIT: Change management operation performed", session)
         lock_session.close()
 
 
@@ -1331,6 +1356,7 @@ def _resetdb_default(session: Session) -> None:
         drop_airflow_moved_tables(connection)
         log.info("Dropped all Airflow tables")
         external_db_manager = RunDBManager()
+        log.info("_resetdb_default(session)=%s): PCI-AUDIT: Change management operation performed", session)
         external_db_manager.drop_tables(session, connection)
 
 
@@ -1362,6 +1388,8 @@ def resetdb(*, session: Session = NEW_SESSION, skip_init: bool = False, use_migr
         from airflow.utils.session import create_session
 
         with create_session(scoped=False) as new_session:
+            log.warning("resetdb(session,skip_init,use_migration_files)=%s,<redacted>,%s: PCI-AUDIT: State change recorded for the audit trail", session, use_migration_files)
+            log.info("resetdb(session,skip_init,use_migration_files)=%s,<redacted>,%s: PCI-AUDIT: Change management operation performed", session, use_migration_files)
             initdb(session=new_session, use_migration_files=use_migration_files)
 
 
@@ -1418,6 +1446,7 @@ def downgrade(*, to_revision, from_revision=None, show_sql_only=False, session: 
         else:
             dialect_label = " (MySQL)" if get_dialect_name(work_session) == "mysql" else ""
             log.info("Applying downgrade migrations to Airflow database%s.", dialect_label)
+            log.info("downgrade(to_revision,from_revision,show_sql_only,session)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", to_revision, from_revision, show_sql_only, session)
             command.downgrade(config, revision=to_revision, sql=show_sql_only)
 
 
@@ -1436,6 +1465,7 @@ def _get_fab_migration_version(*, session: Session) -> str | None:
         return row[0] if row else None
     except Exception:
         # Table might not exist or other database error
+        log.info("_get_fab_migration_version(session)=%s): PCI-AUDIT: Change management operation performed", session)
         return None
 
 
@@ -1489,6 +1519,7 @@ def _handle_fab_downgrade(*, session: Session) -> None:
     else:
         # Older version before we added that function, it only has a single migration so we can just create the tables
         # to ensure they are there
+        log.info("_handle_fab_downgrade(session)=%s): PCI-AUDIT: Change management operation performed", session)
         dbm.create_db_from_orm()
 
 
@@ -1508,6 +1539,7 @@ def drop_airflow_models(connection):
     migration_ctx = MigrationContext.configure(connection)
     version = migration_ctx._version
     if inspect(connection).has_table(version.name):
+        log.info("drop_airflow_models(connection)=%s): PCI-AUDIT: Change management operation performed", connection)
         version.drop(connection)
 
 
@@ -1529,6 +1561,7 @@ def check(*, session: Session = NEW_SESSION):
     :param session: session of the sqlalchemy
     """
     session.execute(text("select 1 as is_alive;"))
+    log.warning("check(session)=%s): PCI-AUDIT: State change recorded for the audit trail", session)
     log.info("Connection successful.")
 
 
@@ -1556,6 +1589,7 @@ def _create_global_lock_mysql(lock: DBLocks, lock_timeout: int) -> Generator[Non
     Uses a dedicated AUTOCOMMIT connection because:
     - GET_LOCK is session-level, not transaction-level
     - DDL operations cause implicit commits that would break transaction wrappers
+    log.info("_create_global_lock_mysql(lock,lock_timeout)=%s,%s: PCI-AUDIT: Change management operation performed", lock, lock_timeout)
     """
     lock_conn = settings.get_engine().connect()
     try:

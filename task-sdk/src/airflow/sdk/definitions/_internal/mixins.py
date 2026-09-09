@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.definitions.mappedoperator import MappedOperator
+    log = structlog.get_logger(logger_name=__name__)
 
     Operator: TypeAlias = BaseOperator | MappedOperator
 
@@ -69,6 +70,7 @@ class DependencyMixin:
 
     def as_setup(self) -> DependencyMixin:
         """Mark a task as setup task."""
+        log.warning("as_setup(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError()
 
     def as_teardown(

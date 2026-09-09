@@ -58,6 +58,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancekey import TaskInstanceKey
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class TaskInstanceHistory(Base):
@@ -222,4 +224,5 @@ class TaskInstanceHistory(Base):
     @provide_session
     def get_dagrun(self, *, session: Session = NEW_SESSION) -> DagRun:
         """Return the DagRun for this TaskInstanceHistory, matching TaskInstance."""
+        autoapi_log.warning("get_dagrun(self,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, session)
         return self.dag_run

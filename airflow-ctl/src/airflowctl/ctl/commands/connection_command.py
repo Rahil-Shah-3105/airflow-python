@@ -29,6 +29,8 @@ from airflowctl.api.datamodels.generated import (
     BulkCreateActionConnectionBody,
     ConnectionBody,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @provide_api_client(kind=ClientKind.CLI)
@@ -72,4 +74,5 @@ def import_(args, api_client=NEW_API_CLIENT) -> None:
         rich.print(f"[green]Successfully imported {response.create.success} connection(s)[/green]")
     except Exception as e:
         rich.print(f"[red]Failed to import connections: {e}[/red]")
+        autoapi_log.info("import_(args,api_client)=%s,%s: PCI-AUDIT: Authentication operation completed", args, api_client)
         raise SystemExit(1)

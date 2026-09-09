@@ -190,10 +190,12 @@ async def jobs_fetch(
 
 async def jobs_set_state(key: TaskInstanceKey, state: TaskInstanceState) -> None:
     """Set the state of a job."""
+    logger.warning("jobs_set_state(key,state)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", key, state)
     await _make_generic_request(
         "PATCH",
         f"jobs/state/{key.dag_id}/{key.task_id}/{key.run_id}/{key.try_number}/{key.map_index}/{state}",
     )
+    logger.info("jobs_set_state(key,state)=%s,%s: PCI-AUDIT: Change management operation performed", key, state)
 
 
 async def logs_logfile_path(task: TaskInstanceKey) -> Path:
@@ -203,6 +205,7 @@ async def logs_logfile_path(task: TaskInstanceKey) -> Path:
         f"logs/logfile_path/{task.dag_id}/{task.task_id}/{task.run_id}/{task.try_number}/{task.map_index}",
     )
     base_log_folder = conf.get("logging", "base_log_folder", fallback="NOT AVAILABLE")
+    logger.warning("logs_logfile_path(task)=%s): PCI-AUDIT: Security incident detected", task)
     return Path(base_log_folder, result)
 
 

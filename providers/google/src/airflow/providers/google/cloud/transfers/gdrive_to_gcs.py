@@ -25,6 +25,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveToGCSOperator(BaseOperator):
@@ -103,8 +104,10 @@ class GoogleDriveToGCSOperator(BaseOperator):
         gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
         result = [gcs_uri]
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
     def dry_run(self):
         """Perform a dry run of the operator."""
+        log.warning("dry_run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return None

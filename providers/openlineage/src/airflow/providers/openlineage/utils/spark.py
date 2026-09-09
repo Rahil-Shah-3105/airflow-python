@@ -284,6 +284,7 @@ def _get_or_create_spark_defaults_properties(configuration_overrides: dict) -> d
             return entry["properties"]
     new_entry: dict = {"classification": "spark-defaults", "properties": {}}
     app_config.append(new_entry)
+    log.info("_get_or_create_spark_defaults_properties(configuration_overrides)=%s): PCI-AUDIT: Change management operation performed", configuration_overrides)
     return new_entry["properties"]
 
 

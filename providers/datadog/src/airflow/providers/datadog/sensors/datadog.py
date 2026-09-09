@@ -27,6 +27,8 @@ from airflow.providers.datadog.hooks.datadog import DatadogHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DatadogSensor(BaseSensorOperator):
@@ -97,4 +99,5 @@ class DatadogSensor(BaseSensorOperator):
             return self.response_check(response)
 
         # If no check was inserted, assume any event that matched yields true.
+        logger.info("poke(self,context)=%s,%s: PCI-AUDIT: Authentication operation completed", self, context)
         return bool(response)

@@ -63,6 +63,8 @@ from typing import Annotated, Literal
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, initialize_breeze_prek
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -173,6 +175,7 @@ def _structural_check(docs: list[object]) -> list[str]:
         if key in seen:
             errors.append(f"duplicate resource ({api_version} {kind} {namespace}/{name})")
         seen.add(key)
+        logger.info("_structural_check(docs)=%s): PCI-AUDIT: Change management operation performed", docs)
     return errors
 
 

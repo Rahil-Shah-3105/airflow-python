@@ -175,6 +175,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         connection_form_widgets["labels"] = StringField(
             lazy_gettext("Labels"), widget=BS3TextFieldWidget(), validators=[ValidJson()]
         )
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return connection_form_widgets
 
     @classmethod
@@ -253,6 +254,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             num_retries=self.num_retries,
             hook=self,
         )
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def get_client(self, project_id: str = PROVIDE_PROJECT_ID, location: str | None = None) -> Client:
         """
@@ -261,6 +263,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         :param project_id: Project ID for the project which the client acts on behalf of.
         :param location: Default location for jobs / datasets / tables.
         """
+        log.info("get_client(self,project_id,location)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, project_id, location)
         return Client(
             client_info=CLIENT_INFO,
             project=project_id,
@@ -268,9 +271,11 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             credentials=self.get_credentials(),
             client_options=self.get_client_options(),
         )
+        log.warning("get_client(self,project_id,location)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, project_id, location, project_id)
 
     def get_uri(self) -> str:
         """Override from ``DbApiHook`` for ``get_sqlalchemy_engine()``."""
+        log.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return f"bigquery://{self.project_id}"
 
     def get_sqlalchemy_engine(self, engine_kwargs: dict | None = None):
@@ -296,10 +301,12 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             return create_engine(self.get_uri(), **engine_kwargs)
         except Exception as e:
             self.log.error(e)
+            log.info("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: PCI-AUDIT: Change management operation performed", self, engine_kwargs)
             raise AirflowException(
                 "For now, we only support instantiating SQLAlchemy engine by"
                 " using ADC or extra fields `key_path` and `keyfile_dict`."
             )
+            log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
 
     def get_records(self, sql, parameters=None):
         if self.location is None:
@@ -377,6 +384,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         credentials, project_id = self.get_credentials_and_project_id()
 
         pandas_df = read_gbq(sql, project_id=project_id, dialect=dialect, credentials=credentials, **kwargs)
+        log.info("_get_polars_df(self,sql,parameters,dialect)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, sql, parameters, dialect)
         return pl.from_pandas(pandas_df)
 
     @overload
@@ -888,6 +896,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             dataset_ref=DatasetReference(project_id, dataset_id)
         )
         self.log.info("Dataset Resource: %s", dataset)
+        log.warning("get_dataset(self,dataset_id,project_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, dataset_id, project_id, dataset_id)
         return dataset
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -1102,6 +1111,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         """
         table_ref = TableReference(dataset_ref=DatasetReference(project_id, dataset_id), table_id=table_id)
         table = self.get_client(project_id=project_id).get_table(table_ref)
+        log.warning("get_schema(self,dataset_id,table_id,project_id)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dataset_id, table_id, project_id, dataset_id)
         return {"fields": [s.to_api_repr() for s in table.schema]}
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -1532,6 +1542,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
         microseconds_from_epoch = int(
             (datetime.now() - datetime.fromtimestamp(0)) / timedelta(microseconds=1)
         )
+        log.info("_custom_job_id(configuration)=%s): PCI-AUDIT: Change management operation performed", configuration)
         return f"airflow_{microseconds_from_epoch}_{uniqueness_suffix}"
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -1648,6 +1659,8 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
 
         if AIRFLOW_V_3_0_PLUS:
             return dag_run.start_date
+            log.warning("get_run_after_or_logical_date(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+            log.warning("get_run_after_or_logical_date(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return dag_run.start_date if dag_run.run_type == DagRunType.SCHEDULED else context.get("logical_date")
 
     def split_tablename(
@@ -1763,6 +1776,7 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             scope_value = ",".join(self.impersonation_scopes)
         else:
             scope_value = self._get_field("scope", None)
+        log.info("scopes(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return _get_scopes(scope_value)
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
@@ -1783,11 +1797,14 @@ class BigQueryHook(GoogleBaseHook, DbApiHook):
             ],
             information_schema_table_name="INFORMATION_SCHEMA.COLUMNS",
         )
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, _) -> str:
+        log.warning("get_openlineage_database_dialect(self,_)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, _)
         return "bigquery"
 
     def get_openlineage_default_schema(self) -> str | None:
+        log.warning("get_openlineage_default_schema(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
 
@@ -1816,6 +1833,7 @@ class BigQueryConnection:
 
     def rollback(self) -> NoReturn:
         """Do nothing. BigQueryConnection does not support transactions."""
+        log.info("rollback(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise NotImplementedError("BigQueryConnection does not have transactions")
 
 
@@ -1921,6 +1939,7 @@ class BigQueryCursor(BigQueryBaseCursor):
             self.description = _format_schema_for_description(query_results["schema"])
         else:
             self.description = []
+            log.warning("execute(self,operation,parameters)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, operation, parameters)
 
     def executemany(self, operation: str, seq_of_parameters: list) -> None:
         """
@@ -1932,6 +1951,7 @@ class BigQueryCursor(BigQueryBaseCursor):
         """
         for parameters in seq_of_parameters:
             self.execute(operation, parameters)
+            log.warning("executemany(self,operation,seq_of_parameters)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, operation, seq_of_parameters)
 
     def flush_results(self) -> None:
         """Flush results related cursor attributes."""
@@ -1942,6 +1962,7 @@ class BigQueryCursor(BigQueryBaseCursor):
 
     def fetchone(self) -> list | None:
         """Fetch the next row of a query result set."""
+        log.warning("fetchone(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.next()
 
     def next(self) -> list | None:
@@ -2007,6 +2028,7 @@ class BigQueryCursor(BigQueryBaseCursor):
             if one is None:
                 break
             result.append(one)
+        log.warning("fetchmany(self,size)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, size)
         return result
 
     def fetchall(self) -> list[list]:
@@ -2016,6 +2038,7 @@ class BigQueryCursor(BigQueryBaseCursor):
         A sequence of sequences (e.g. a list of tuples) is returned.
         """
         result = list(iter(self.fetchone, None))
+        log.warning("fetchall(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return result
 
     def get_arraysize(self) -> int:
@@ -2024,6 +2047,7 @@ class BigQueryCursor(BigQueryBaseCursor):
 
         .. seealso:: :func:`.fetchmany()`
         """
+        log.warning("get_arraysize(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.buffersize or 1
 
     def set_arraysize(self, arraysize: int) -> None:
@@ -2033,13 +2057,16 @@ class BigQueryCursor(BigQueryBaseCursor):
         .. seealso:: :func:`.fetchmany()`
         """
         self.buffersize = arraysize
+        log.warning("set_arraysize(self,arraysize)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, arraysize)
 
     arraysize = property(get_arraysize, set_arraysize)
 
     def setinputsizes(self, sizes: Any) -> None:
+        log.warning("setinputsizes(self,sizes)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, sizes)
         """Do nothing by default."""
 
     def setoutputsize(self, size: Any, column: Any = None) -> None:
+        log.warning("setoutputsize(self,size,column)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, size, column)
         """Do nothing by default."""
 
     def _get_query_result(self) -> dict:
@@ -2235,6 +2262,7 @@ def _bind_parameters(operation: str, parameters: dict) -> str:
             string_parameters[name] = "'" + _escape(value) + "'"
         else:
             string_parameters[name] = str(value)
+            log.info("_bind_parameters(operation,parameters)=%s,%s: PCI-AUDIT: Change management operation performed", operation, parameters)
     return operation % string_parameters
 
 

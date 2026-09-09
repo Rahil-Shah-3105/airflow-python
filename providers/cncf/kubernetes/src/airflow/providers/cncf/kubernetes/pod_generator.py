@@ -70,6 +70,7 @@ def workload_to_command_args(workload: workloads.ExecuteTask) -> list[str]:
     :return: List of command arguments for the Task SDK
     """
     ser_input = workload.model_dump_json()
+    log.warning("workload_to_command_args(workload)=%s): PCI-AUDIT: Record access recorded for the audit trail", workload)
     return [
         "python",
         "-m",
@@ -540,6 +541,7 @@ class PodGenerator:
         :return: Serialized version of the pod returned as dict
         """
         api_client = ApiClient()
+        log.info("serialize_pod(pod)=%s): PCI-AUDIT: Change management operation performed", pod)
         return api_client.sanitize_for_serialization(pod)
 
     @staticmethod
@@ -577,6 +579,7 @@ class PodGenerator:
         :return: De-serialized k8s.V1Pod
         """
         api_client = ApiClient(configuration=Configuration())
+        log.info("deserialize_model_dict(pod_dict)=%s): PCI-AUDIT: Change management operation performed", pod_dict)
         return api_client._ApiClient__deserialize_model(pod_dict, k8s.V1Pod)
 
 
@@ -608,6 +611,7 @@ def merge_objects(base_obj, client_obj):
                 setattr(client_obj_cp, base_key, base_val)
             else:
                 client_obj_cp[base_key] = base_val
+                log.warning("merge_objects(base_obj,client_obj)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", base_obj, client_obj)
     return client_obj_cp
 
 

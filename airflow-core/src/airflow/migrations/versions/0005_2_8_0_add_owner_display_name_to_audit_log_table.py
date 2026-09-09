@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "f7bf2a57d0a6"
@@ -43,6 +45,7 @@ TABLE_NAME = "log"
 def upgrade():
     """Add owner_display_name column to log."""
     with op.batch_alter_table(TABLE_NAME) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("owner_display_name", sa.String(500)))
 
 

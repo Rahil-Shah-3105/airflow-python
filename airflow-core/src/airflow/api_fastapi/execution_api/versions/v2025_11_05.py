@@ -20,6 +20,8 @@ from __future__ import annotations
 from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_version_for, schema
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import DagRun, TIRunContext
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddTriggeringUserNameField(VersionChange):
@@ -33,4 +35,6 @@ class AddTriggeringUserNameField(VersionChange):
     def remove_triggering_user_name_from_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the `triggering_user_name` field from the dag_run object when converting to the previous version."""
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.info("remove_triggering_user_name_from_dag_run(response)=%s): PCI-AUDIT: Change management operation performed", response)
             response.body["dag_run"].pop("triggering_user_name", None)
+            autoapi_log.warning("remove_triggering_user_name_from_dag_run(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)

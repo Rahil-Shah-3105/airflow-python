@@ -44,6 +44,7 @@ from google.cloud.dataform_v1beta1.types import (
 
 from airflow.providers.google.cloud.hooks.dataform import DataformHook
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+log = structlog.get_logger(__name__)
 
 
 class DataformCreateCompilationResultOperator(GoogleCloudBaseOperator):
@@ -516,6 +517,7 @@ class DataformCancelWorkflowInvocationOperator(GoogleCloudBaseOperator):
             metadata=self.metadata,
         )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
 class DataformCreateRepositoryOperator(GoogleCloudBaseOperator):
     """

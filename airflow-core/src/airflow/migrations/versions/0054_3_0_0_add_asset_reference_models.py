@@ -31,6 +31,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "38770795785f"
@@ -79,6 +81,7 @@ def upgrade():
             ondelete="CASCADE",
         ),
     )
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_index(
         "idx_dag_schedule_asset_uri_reference_dag_id",
         "dag_schedule_asset_uri_reference",

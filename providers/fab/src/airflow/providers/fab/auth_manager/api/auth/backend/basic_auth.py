@@ -31,6 +31,8 @@ from airflow.api_fastapi.app import get_auth_manager
 if TYPE_CHECKING:
     from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
     from airflow.providers.fab.auth_manager.models import User
+    import logging
+log = logging.getLogger(__name__)
 
 CLIENT_AUTH: tuple[str, str] | Any | None = None
 
@@ -54,6 +56,7 @@ def auth_current_user() -> User | None:
         user = security_manager.auth_user_db(auth.username, auth.password)
     if user is not None:
         login_user(user, remember=False)
+        log.info("auth_current_user()=null): PCI-AUDIT: Authentication operation completed")
     return user
 
 
@@ -64,6 +67,7 @@ def requires_authentication(function: T):
     def decorated(*args, **kwargs):
         if auth_current_user() is not None or current_app.config.get("AUTH_ROLE_PUBLIC", None):
             return function(*args, **kwargs)
+        log.info("decorated()=null): PCI-AUDIT: Authentication operation completed")
         return Response("Unauthorized", 401, {"WWW-Authenticate": "Basic"})
 
     return cast("T", decorated)

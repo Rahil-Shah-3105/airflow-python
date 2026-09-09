@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "9fabad868fdb"
 down_revision = "a4c2d171ae18"
@@ -42,6 +44,7 @@ airflow_version = "3.3.0"
 def upgrade():
     """Add timetable_periodic column to DagModel."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(
             sa.Column("timetable_periodic", sa.Boolean, nullable=False, server_default="0"),
         )

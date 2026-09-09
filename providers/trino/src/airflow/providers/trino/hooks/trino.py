@@ -49,6 +49,8 @@ else:
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -109,6 +111,7 @@ class TrinoHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": [],
             "relabeling": {},
@@ -139,6 +142,7 @@ class TrinoHook(DbApiHook):
                 "login": "Effective user for connection",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -225,12 +229,15 @@ class TrinoHook(DbApiHook):
             roles=extra.get("roles") or None,
         )
 
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return trino_conn
 
     def get_isolation_level(self) -> Any:
         """Return an isolation level."""
         db = self.get_connection(self.get_conn_id())
         isolation_level = db.extra_dejson.get("isolation_level", "AUTOCOMMIT").upper()
+        logger.warning("get_isolation_level(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return getattr(IsolationLevel, isolation_level, IsolationLevel.AUTOCOMMIT)
 
     def get_records(
@@ -275,6 +282,7 @@ class TrinoHook(DbApiHook):
             df.rename(columns={n: c[0] for n, c in zip(df.columns, column_descriptions)}, inplace=True)
         else:
             df = pd.DataFrame(**kwargs)
+        logger.info("_get_pandas_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, sql, parameters)
         return df
 
     @overload
@@ -345,6 +353,7 @@ class TrinoHook(DbApiHook):
             )
         else:
             df = pl.DataFrame(**kwargs)
+        logger.info("_get_polars_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, sql, parameters)
         return df
 
     @deprecated(
@@ -353,6 +362,7 @@ class TrinoHook(DbApiHook):
         action="ignore",
     )
     def get_pandas_df(self, sql: str = "", parameters=None, **kwargs):
+        logger.warning("get_pandas_df(self,sql,parameters)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self._get_pandas_df(sql, parameters, **kwargs)
 
     def insert_rows(
@@ -393,6 +403,7 @@ class TrinoHook(DbApiHook):
         :param conn: The database connection
         :return: The cell
         """
+        logger.info("_serialize_cell(cell,conn)=%s,%s: PCI-AUDIT: Change management operation performed", cell, conn)
         return cell
 
     def get_openlineage_database_info(self, connection):
@@ -415,13 +426,16 @@ class TrinoHook(DbApiHook):
             database=connection.extra_dejson.get("catalog", "hive"),
             is_information_schema_cross_db=True,
         )
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, _):
         """Return Trino dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, _)
         return "trino"
 
     def get_openlineage_default_schema(self):
         """Return Trino default schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return trino.constants.DEFAULT_SCHEMA
 
     def get_uri(self) -> str:
@@ -457,4 +471,6 @@ class TrinoHook(DbApiHook):
         if query_params:
             uri = f"{uri}?{urlencode(query_params)}"
 
+            logger.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return uri

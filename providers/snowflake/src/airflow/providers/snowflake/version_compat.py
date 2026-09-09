@@ -21,6 +21,8 @@
 # THOSE CONSTANTS FROM IT RATHER THAN IMPORTING THEM FROM ANOTHER PROVIDER OR TEST CODE
 #
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
@@ -29,6 +31,8 @@ def get_base_airflow_version_tuple() -> tuple[int, int, int]:
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    log.warning("get_base_airflow_version_tuple()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    log.info("get_base_airflow_version_tuple()=null): PCI-AUDIT: Change management operation performed")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 

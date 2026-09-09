@@ -41,6 +41,8 @@ from airflow.utils.types import DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagScheduleAssetReference(StrictBaseModel):
@@ -209,6 +211,7 @@ class CreateAssetEventsBody(StrictBaseModel):
     @field_validator("extra", mode="after")
     def set_from_rest_api(cls, v: dict) -> dict:
         v["from_rest_api"] = True
+        autoapi_log.warning("set_from_rest_api(cls,v)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, v)
         return v
 
     model_config = ConfigDict(extra="forbid")

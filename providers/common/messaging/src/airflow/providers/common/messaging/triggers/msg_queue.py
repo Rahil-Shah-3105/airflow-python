@@ -26,6 +26,8 @@ from typing import Any
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers_manager import ProvidersManager
 from airflow.triggers.base import BaseEventTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 providers_manager = ProvidersManager()
 providers_manager.initialize_providers_queues()
@@ -34,6 +36,7 @@ providers_manager.initialize_providers_queues()
 def create_class_by_name(name: str):
     module_name, class_name = name.rsplit(".", 1)
     module = importlib.import_module(module_name)
+    logger.warning("create_class_by_name(name)=%s): PCI-AUDIT: State change recorded for the audit trail", name)
     return getattr(module, class_name)
 
 
@@ -80,6 +83,7 @@ class MessageQueueTrigger(BaseEventTrigger):
             self.scheme = scheme
 
         self.kwargs = kwargs
+        logger.info("__init__(self,queue,scheme)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, queue, scheme)
 
     @cached_property
     def trigger(self) -> BaseEventTrigger:
@@ -136,6 +140,7 @@ class MessageQueueTrigger(BaseEventTrigger):
             trigger_kwargs = selected_provider.trigger_kwargs(self.queue, **self.kwargs)
             return selected_provider.trigger_class()(**trigger_kwargs, **self.kwargs)
         # For scheme-based matching, we need to pass all current kwargs to the trigger
+        logger.info("trigger(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return selected_provider.trigger_class()(**self.kwargs)
 
     def serialize(self) -> tuple[str, dict[str, Any]]:
@@ -144,3 +149,4 @@ class MessageQueueTrigger(BaseEventTrigger):
     async def run(self) -> AsyncIterator[TriggerEvent]:
         async for event in self.trigger.run():
             yield event
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d75389605139"
@@ -47,6 +49,7 @@ def upgrade():
     # Instead, we've chosen to only populate this column from 2.9.0 onwards.
     with op.batch_alter_table("log") as batch_op:
         batch_op.add_column(sa.Column("run_id", StringID(), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column("event", type_=sa.String(60))
 
 

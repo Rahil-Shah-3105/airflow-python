@@ -49,6 +49,8 @@ from airflowctl.exceptions import (
     AirflowCtlNotFoundException,
 )
 from airflowctl.utils.module_loading import import_string
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 
@@ -56,6 +58,7 @@ BUILD_DOCS = "BUILDING_AIRFLOW_DOCS" in os.environ
 def lazy_load_command(import_path: str) -> Callable:
     """Create a lazy loader for command."""
     _, _, name = import_path.rpartition(".")
+    autoapi_log.warning("lazy_load_command(import_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", import_path)
 
     def command(*args, **kwargs):
         func = import_string(import_path)
@@ -146,11 +149,14 @@ class Arg:
         for k, v in locals().items():
             if k not in ("self", "flags") and v is not _UNSET:
                 self.kwargs[k] = v
+                autoapi_log.info("__init__(self,file_path)=%s,%s: PCI-AUDIT: Change management operation performed", self, file_path)
+                autoapi_log.info("__init__(self,file_path)=%s,%s: PCI-AUDIT: Authentication operation completed", self, file_path)
 
     def add_to_parser(self, parser: argparse.ArgumentParser):
         """Add this argument to an ArgumentParser."""
         if "metavar" in self.kwargs and "type" not in self.kwargs:
             if self.kwargs["metavar"] == "DIRPATH":
+                autoapi_log.warning("add_to_parser(self,parser)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, parser)
 
                 def type(x):
                     return self._is_valid_directory(parser, x)
@@ -186,6 +192,7 @@ def positive_int(*, allow_zero):
 
 def string_list_type(val):
     """Parse comma-separated list and returns list of string (strips whitespace)."""
+    autoapi_log.warning("string_list_type(val)=%s): PCI-AUDIT: Record access recorded for the audit trail", val)
     return [x.strip() for x in val.split(",")]
 
 
@@ -495,6 +502,7 @@ class CommandFactory:
                 "return_type": return_annotation,
                 "parent": parent_node,
             }
+            autoapi_log.warning("get_function_details(node,parent_node)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", node, parent_node)
 
         with open(self.file_path, encoding="utf-8") as file:
             tree = ast.parse(file.read(), filename=self.file_path)
@@ -806,6 +814,7 @@ class CommandFactory:
             def check_operation_and_collect_list_of_dict(dict_obj: dict) -> list:
                 """Check if the object is a nested dictionary and collect list of dictionaries."""
 
+                autoapi_log.warning("check_operation_and_collect_list_of_dict(dict_obj)=%s): PCI-AUDIT: Record access recorded for the audit trail", dict_obj)
                 def is_dict_nested(obj: dict) -> bool:
                     """Check if the object is a nested dictionary."""
                     return any(isinstance(i, dict) or isinstance(i, list) for i in obj.values())
@@ -895,6 +904,7 @@ def add_auth_token_to_all_commands(commands: Iterable[CLICommand]) -> list[CLICo
             new_commands.append(command._replace(subcommands=new_subcommands))
         else:
             new_commands.append(command)
+            autoapi_log.warning("add_auth_token_to_all_commands(commands)=%s): PCI-AUDIT: State change recorded for the audit trail", commands)
     return new_commands
 
 

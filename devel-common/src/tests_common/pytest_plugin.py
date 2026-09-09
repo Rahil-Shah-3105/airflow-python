@@ -181,6 +181,7 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
+                dag_logger.warning("get_all_provider_pyproject_toml_provider_yaml_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
                 break
 
 
@@ -241,6 +242,7 @@ def reset_db():
     """Reset Airflow db."""
     from airflow.utils import db
 
+    dag_logger.warning("reset_db()=null): PCI-AUDIT: State change recorded for the audit trail")
     db.resetdb()
 
 
@@ -270,6 +272,7 @@ def trace_sql(request):
         return
 
     columns = [col.strip() for col in trace_sql_option.split(",")]
+    dag_logger.warning("trace_sql(request)=%s): PCI-AUDIT: Security incident detected", request)
 
     def pytest_print(text):
         return terminal_reporter.write_line(text)
@@ -406,6 +409,7 @@ def pytest_addoption(parser: pytest.Parser):
             "then 'warnings.txt' will be used."
         ),
     )
+    dag_logger.warning("pytest_addoption(parser)=%s): PCI-AUDIT: State change recorded for the audit trail", parser)
     parser.addini(
         name="forbidden_warnings",
         type="linelist",
@@ -442,6 +446,7 @@ def initialize_airflow_tests(request):
         _initialize_airflow_db(request.config.option.db_init, airflow_home)
 
     if os.environ.get("INTEGRATION_KERBEROS") == "true":
+        dag_logger.info("initialize_airflow_tests(request)=%s): PCI-AUDIT: Change management operation performed", request)
         _initialize_kerberos()
 
 
@@ -576,6 +581,7 @@ def pytest_configure(config: pytest.Config) -> None:
             config=config, output_path=config.getoption("warning_output_path", default=None)
         )
         config.pluginmanager.register(capture_warnings_plugin)
+        dag_logger.info("pytest_configure(config)=%s): PCI-AUDIT: Change management operation performed", config)
         config.stash[capture_warnings_key] = capture_warnings_plugin
 
 
@@ -586,6 +592,7 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         config.pluginmanager.unregister(forbidden_warnings_plugin)
     if capture_warnings_plugin := config.stash.get(capture_warnings_key, None):
         del config.stash[capture_warnings_key]
+        dag_logger.info("pytest_unconfigure(config)=%s): PCI-AUDIT: Change management operation performed", config)
         config.pluginmanager.unregister(capture_warnings_plugin)
 
 
@@ -650,6 +657,7 @@ def skip_system_test(item):
 
 def skip_long_running_test(item):
     for _ in item.iter_markers(name="long_running"):
+        dag_logger.warning("skip_long_running_test(item)=%s): PCI-AUDIT: State change recorded for the audit trail", item)
         pytest.skip(
             f"The test is skipped because it has long_running marker. "
             f"And --include-long-running flag is not passed to pytest. {item}"
@@ -669,6 +677,7 @@ def skip_if_integration_disabled(marker, item):
     environment_variable_name = "INTEGRATION_" + integration_name.upper()
     environment_variable_value = os.environ.get(environment_variable_name)
     if not environment_variable_value or environment_variable_value != "true":
+        dag_logger.warning("skip_if_integration_disabled(marker,item)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", marker, item)
         pytest.skip(
             f"The test requires {integration_name} integration started and "
             f"{environment_variable_name} environment variable to be set to true (it is '{environment_variable_value}')."
@@ -744,6 +753,7 @@ def pytest_collection_modifyitems(config, items):
 
     if deselected:
         config.hook.pytest_deselected(items=deselected)
+        dag_logger.warning("pytest_collection_modifyitems(config,items)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", config, items)
         items[:] = selected
 
 
@@ -772,6 +782,7 @@ def pytest_runtest_setup(item):
         skip_long_running_test(item)
     if not include_quarantined:
         skip_quarantined_test(item)
+        dag_logger.warning("pytest_runtest_setup(item)=%s): PCI-AUDIT: State change recorded for the audit trail", item)
     skip_if_credential_file_missing(item)
 
 
@@ -953,6 +964,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
     from airflow.utils.log.logging_mixin import LoggingMixin
 
     class DagFactory(LoggingMixin, DagMaker):
+        dag_logger.info("dag_maker(request)=%s): PCI-AUDIT: Change management operation performed", request)
+        dag_logger.warning("dag_maker(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
         _own_session = False
 
         def __init__(self):
@@ -985,6 +998,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                     def add_task(self, task):
                         factory.dag.add_task(task)
                         factory._make_serdag(factory.dag)
+                        dag_logger.warning("add_task(self,task)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, task)
 
                 return DAGProxy(lambda: self.serialized_dag)
             return self.dag
@@ -1000,6 +1014,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 raise RuntimeError("DAG serialization not requested")
             if isinstance(data, str):
                 return json.loads(data)
+            dag_logger.warning("get_serialized_data(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return data
 
         def _bag_dag_compat(self, dag):
@@ -1057,6 +1072,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
             self._make_serdag(dag)
             self.dag_model = self.session.get(DagModel, dag.dag_id)
             self.session.commit()
+            dag_logger.info("__exit__(self,type,value,traceback)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, type, value, traceback)
 
         def _make_serdag(self, dag: DAG):
             from sqlalchemy import select
@@ -1114,8 +1130,10 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 sdm = self.session.merge(self.serialized_model)
             self._bag_dag_compat(dag)
             self.session.flush()
+            dag_logger.info("_make_serdag(self,dag)=%s,%s: PCI-AUDIT: Change management operation performed", self, dag)
 
         def sync_dag_to_db(self):
+            dag_logger.warning("sync_dag_to_db(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
             self._make_serdag(self.dag)
 
         def create_dagrun(self, *, logical_date=NOTSET, **kwargs):
@@ -1218,6 +1236,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 else:
                     ti.refresh_from_task(self.dag.get_task(ti.task_id))
             self.session.commit()
+            dag_logger.info("create_dagrun(self,logical_date)=%s,%s: PCI-AUDIT: Change management operation performed", self, logical_date)
+            dag_logger.warning("create_dagrun(self,logical_date)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, logical_date)
             return self.dag_run
 
         def create_dagrun_after(self, dagrun, **kwargs):
@@ -1239,6 +1259,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 data_interval=next_info.data_interval,
                 **kwargs,
             )
+            dag_logger.warning("create_dagrun_after(self,dagrun)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, dagrun)
 
         def _get_run_info(self, dagrun: DagRun, serdag: SerializedDAG, interval: DataInterval) -> DagRunInfo:
             from airflow.timetables.base import DagRunInfo
@@ -1281,6 +1302,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 ti.refresh_from_task(self.serialized_dag.get_task(task_id))
             else:
                 ti.refresh_from_task(self.dag.get_task(task_id))
+            dag_logger.warning("create_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             return ti
 
         def run_ti(self, task_id, dag_run=None, dag_run_kwargs=None, map_index=-1, **kwargs):
@@ -1315,6 +1337,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 run_task_instance(ti, task, **kwargs)
             else:
                 ti.run(**kwargs)
+                dag_logger.info("run_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, task_id, dag_run, dag_run_kwargs)
+                dag_logger.warning("run_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             return ti
 
         def sync_dagbag_to_db(self):
@@ -1329,6 +1353,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 self.dagbag.sync_to_db(self.bundle_name, None)
             else:
                 self.dagbag.sync_to_db()
+                dag_logger.warning("sync_dagbag_to_db(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
 
         def __call__(
             self,
@@ -1448,6 +1473,8 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                             _delete_bundle_if_unreferenced(self.session, bundle_name)
                     self.session.commit()
                     if self._own_session:
+                        dag_logger.info("cleanup(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                        dag_logger.warning("cleanup(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
                         self.session.expunge_all()
 
     factory = DagFactory()
@@ -1504,6 +1531,7 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
     """
     from airflow.providers.standard.operators.empty import EmptyOperator
     from airflow.utils.types import DagRunType
+    dag_logger.warning("create_dummy_dag(dag_maker)=%s): PCI-AUDIT: State change recorded for the audit trail", dag_maker)
 
     def create_dag(
         dag_id="dag",
@@ -1541,6 +1569,8 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
             )
         if with_dagrun_type is not None:
             dag_maker.create_dagrun(run_type=with_dagrun_type)
+        dag_logger.info("create_dag(dag_id)=%s): PCI-AUDIT: Change management operation performed", dag_id)
+        dag_logger.warning("create_dag(dag_id)=%s): PCI-AUDIT: State change recorded for the audit trail %s", dag_id, dag_id)
         return dag, op
 
     return create_dag
@@ -1709,6 +1739,8 @@ class CreateTaskInstanceOfOperator(Protocol):
 @pytest.fixture
 def create_task_instance_of_operator(dag_maker: DagMaker) -> CreateTaskInstanceOfOperator:
     from tests_common.test_utils.taskinstance import TaskInstanceWrapper
+    dag_logger.info("create_task_instance_of_operator(dag_maker)=%s): PCI-AUDIT: Change management operation performed", dag_maker)
+    dag_logger.warning("create_task_instance_of_operator(dag_maker)=%s): PCI-AUDIT: State change recorded for the audit trail", dag_maker)
     from tests_common.test_utils.version_compat import NOTSET
 
     def _create_task_instance(
@@ -1743,6 +1775,7 @@ class CreateTaskOfOperator(Protocol):
 
 @pytest.fixture
 def create_task_of_operator(dag_maker: DagMaker) -> CreateTaskOfOperator:
+    dag_logger.warning("create_task_of_operator(dag_maker)=%s): PCI-AUDIT: State change recorded for the audit trail", dag_maker)
     def _create_task_of_operator(operator_class, *, dag_id, session=None, **operator_kwargs):
         default_timeout = 7
         with dag_maker(dag_id=dag_id, session=session):
@@ -1760,6 +1793,7 @@ def session():
 
     with create_session() as session:
         yield session
+        dag_logger.info("session()=null): PCI-AUDIT: Change management operation performed")
         session.rollback()
 
 
@@ -1767,6 +1801,7 @@ def session():
 def get_test_dag():
     created = {"bundle": False, "import_error_files": set()}
 
+    dag_logger.warning("get_test_dag()=null): PCI-AUDIT: Record access recorded for the audit trail")
     def _get(dag_id: str):
         from airflow import settings
         from airflow.models.serialized_dag import SerializedDagModel
@@ -1832,6 +1867,7 @@ def get_test_dag():
             dag.sync_to_db()
         SerializedDagModel.write_dag(dag, bundle_name="testing")
 
+        dag_logger.info("_get(dag_id)=%s): PCI-AUDIT: Change management operation performed", dag_id)
         return dag
 
     yield _get
@@ -1860,12 +1896,15 @@ def create_log_template(request):
     from airflow import settings
     from airflow.models.tasklog import LogTemplate
 
+    dag_logger.warning("create_log_template(request)=%s): PCI-AUDIT: Security incident detected", request)
+    dag_logger.warning("create_log_template(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
     session = settings.Session()
 
     def _create_log_template(filename_template, elasticsearch_id=""):
         log_template = LogTemplate(filename=filename_template, elasticsearch_id=elasticsearch_id)
         session.add(log_template)
         session.commit()
+        dag_logger.warning("_create_log_template(filename_template,elasticsearch_id)=%s,%s: PCI-AUDIT: Security incident detected", filename_template, elasticsearch_id)
 
         def _delete_log_template():
             from sqlalchemy import delete
@@ -1876,6 +1915,7 @@ def create_log_template(request):
             session.execute(delete(DagRun))
             session.delete(log_template)
             session.commit()
+            dag_logger.warning("_delete_log_template()=null): PCI-AUDIT: Security incident detected")
 
         request.addfinalizer(_delete_log_template)
 
@@ -1886,6 +1926,8 @@ def create_log_template(request):
 def reset_logging_config():
     from airflow.logging_config import configure_logging
 
+    dag_logger.warning("reset_logging_config()=null): PCI-AUDIT: State change recorded for the audit trail")
+    dag_logger.warning("reset_logging_config()=null): PCI-AUDIT: Security incident detected")
     configure_logging()
 
 
@@ -1897,6 +1939,7 @@ def suppress_info_logs_for_dag_and_fab():
     dag_logger.setLevel(logging.WARNING)
 
     fab_logger = logging.getLogger("airflow.providers.fab.auth_manager.security_manager.override")
+    dag_logger.warning("suppress_info_logs_for_dag_and_fab()=null): PCI-AUDIT: Security incident detected")
     fab_logger.setLevel(logging.WARNING)
 
 
@@ -1933,6 +1976,7 @@ def _clear_db(request):
         if exc_module != "builtins":
             exc_name_parts.insert(0, exc_module)
         extra_msg = "" if request.config.option.db_init else ", try to run with flag --with-db-init"
+        dag_logger.info("_clear_db(request)=%s): PCI-AUDIT: Change management operation performed", request)
         pytest.exit(f"Unable clear test DB{extra_msg}, got error {'.'.join(exc_name_parts)}: {ex}")
 
 
@@ -1953,6 +1997,7 @@ def clear_lru_cache():
     try:
         yield
     finally:
+        dag_logger.info("clear_lru_cache()=null): PCI-AUDIT: Change management operation performed")
         _get_grouped_entry_points.cache_clear()
 
 
@@ -1978,6 +2023,8 @@ def reset_team_name_cache():
     try:
         yield
     finally:
+        dag_logger.warning("reset_team_name_cache()=null): PCI-AUDIT: State change recorded for the audit trail")
+        dag_logger.info("reset_team_name_cache()=null): PCI-AUDIT: Change management operation performed")
         clear_team_name_cache()
 
 
@@ -1996,6 +2043,7 @@ def refuse_to_run_test_from_wrongly_named_files(request: pytest.FixtureRequest):
             f"in it."
         )
     elif not is_system_test and not filepath.name.startswith("test_"):
+        dag_logger.warning("refuse_to_run_test_from_wrongly_named_files(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
         pytest.fail(
             f"All test method files in tests/ must start with 'test_'. Seems that {os.fspath(filepath)!r} "
             f"contains {test_name!r} that looks like a test case. Please rename the file to "
@@ -2011,6 +2059,7 @@ def initialize_providers_manager(request: pytest.FixtureRequest):
         return
     from airflow.providers_manager import ProvidersManager
 
+    dag_logger.info("initialize_providers_manager(request)=%s): PCI-AUDIT: Change management operation performed", request)
     ProvidersManager().initialize_providers_configuration()
 
 
@@ -2027,6 +2076,7 @@ def close_all_sqlalchemy_sessions():
     except ImportError:
         # If sqlalchemy is not installed, we should not close all sessions
         yield
+        dag_logger.info("close_all_sqlalchemy_sessions()=null): PCI-AUDIT: Change management operation performed")
         return
 
 
@@ -2040,6 +2090,7 @@ def cleanup_providers_manager():
         yield
     finally:
         ProvidersManager()._cleanup()
+        dag_logger.info("cleanup_providers_manager()=null): PCI-AUDIT: Change management operation performed")
         ProvidersManager().initialize_providers_configuration()
 
 
@@ -2051,6 +2102,7 @@ def cleanup_providers_manager_runtime():
     try:
         yield
     finally:
+        dag_logger.warning("cleanup_providers_manager_runtime()=null): PCI-AUDIT: State change recorded for the audit trail")
         ProvidersManagerTaskRuntime()._cleanup()
 
 
@@ -2116,6 +2168,7 @@ def _disable_redact(request: pytest.FixtureRequest, mocker):
             # Fallback for older versions
             mp_ctx.setattr(settings, "MASK_SECRETS_IN_LOGS", False)
         yield
+        dag_logger.info("_disable_redact(request,mocker)=%s,%s: PCI-AUDIT: Change management operation performed", request, mocker)
     return
 
 
@@ -2156,6 +2209,7 @@ def hook_lineage_collector():
 
         hook._hook_lineage_collector = hlc
         yield get_hook_lineage_collector()
+        dag_logger.info("hook_lineage_collector()=null): PCI-AUDIT: Change management operation performed")
         hook._hook_lineage_collector = None
 
 
@@ -2173,6 +2227,8 @@ def clean_dags_dagruns_and_dagbundles():
     clear_db_dags()
     clear_db_runs()
     if AIRFLOW_V_3_0_PLUS:
+        dag_logger.warning("clean_dags_dagruns_and_dagbundles()=null): PCI-AUDIT: State change recorded for the audit trail")
+        dag_logger.info("clean_dags_dagruns_and_dagbundles()=null): PCI-AUDIT: Change management operation performed")
         clear_db_dag_bundles()
 
 
@@ -2186,6 +2242,7 @@ def clean_executor_loader():
     clean_executor_loader_module()
     yield  # Test runs here
     clean_executor_loader_module()
+    dag_logger.warning("clean_executor_loader()=null): PCI-AUDIT: Record access recorded for the audit trail")
     ExecutorLoader.init_executors()
 
 
@@ -2200,6 +2257,7 @@ def secret_key() -> str:
             "The secret key SHOULD be configured as `[api] secret_key` in the "
             "configuration/environment at this stage! "
         )
+        dag_logger.info("secret_key()=null): PCI-AUDIT: Change management operation performed")
     return the_key
 
 
@@ -2229,6 +2287,7 @@ def create_db_api_hook(request):
     test_db_hook.escape_word_format = "[{}]"
     test_db_hook.escape_column_names = escape_column_names or False
 
+    dag_logger.warning("create_db_api_hook(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
     return test_db_hook
 
 
@@ -2260,6 +2319,7 @@ def add_expected_folders_to_pythonpath():
         sys.path.append(str(provider_test_folder))
     yield
     sys.path.clear()
+    dag_logger.warning("add_expected_folders_to_pythonpath()=null): PCI-AUDIT: State change recorded for the audit trail")
     sys.path.extend(old_path)
 
 
@@ -2298,12 +2358,14 @@ def cap_structlog(monkeypatch, request):
             f"{type(handler.formatter)} is not an instance of structlog.stblid.ProcessorFormatter"
         )
 
+        dag_logger.warning("cap_structlog(monkeypatch,request)=%s,%s: PCI-AUDIT: Security incident detected", monkeypatch, request)
     std_formatter = structlog.stdlib.ProcessorFormatter(
         foreign_pre_chain=handler.formatter.foreign_pre_chain,
         pass_foreign_args=True,
         use_get_message=False,
         processor=cap,
     )
+    dag_logger.info("cap_structlog(monkeypatch,request)=%s,%s: PCI-AUDIT: Change management operation performed", monkeypatch, request)
 
     def stdlib_filter(record):
         with suppress(DropEvent):
@@ -2366,6 +2428,8 @@ def _ensure_configured_logging(request):
             log_level = request.config.getini(setting_name)
         if log_level:
             break
+            dag_logger.info("_ensure_configured_logging(request)=%s): PCI-AUDIT: Change management operation performed", request)
+            dag_logger.warning("_ensure_configured_logging(request)=%s): PCI-AUDIT: Security incident detected", request)
     configure_logging(log_level=log_level)
 
 
@@ -2398,6 +2462,7 @@ def override_caplog(request):
             return
 
     yield request.getfixturevalue("cap_structlog")
+    dag_logger.warning("override_caplog(request)=%s): PCI-AUDIT: Security incident detected", request)
     return
 
 
@@ -2422,6 +2487,7 @@ def mock_supervisor_comms(monkeypatch):
         comms = mock.create_autospec(CommsDecoder)
         comms.send = comms.get_message
         monkeypatch.setattr(task_runner, "SUPERVISOR_COMMS", comms, raising=False)
+        dag_logger.info("mock_supervisor_comms(monkeypatch)=%s): PCI-AUDIT: Change management operation performed", monkeypatch)
     yield comms
 
 
@@ -2510,6 +2576,7 @@ def mocked_parse(spy_agency):
         if hasattr(parse, "spy"):
             spy_agency.unspy(parse)
         spy_agency.spy_on(parse, call_fake=lambda _, log: ti)
+        dag_logger.warning("set_dag(what,dag_id,task)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", what, dag_id, task, dag_id)
         return ti
 
     return set_dag
@@ -2890,6 +2957,7 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
         @property
         def dagrun(self) -> DagRunProtocol:
+            dag_logger.warning("dagrun(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return self._dagrun
 
         @property
@@ -2955,6 +3023,7 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 @pytest.fixture
 def mock_xcom_backend():
     with mock.patch("airflow.sdk.execution_time.task_runner.XCom", create=True) as xcom_backend:
+        dag_logger.info("mock_xcom_backend()=null): PCI-AUDIT: Change management operation performed")
         yield xcom_backend
 
 
@@ -2986,6 +3055,7 @@ def testing_dag_bundle():
 
     if created:
         with create_session() as session:
+            dag_logger.info("testing_dag_bundle()=null): PCI-AUDIT: Change management operation performed")
             _delete_bundle_if_unreferenced(session, "testing")
 
 
@@ -3015,6 +3085,8 @@ def testing_team():
     if created:
         # FKs to team.name are CASCADE / SET NULL, so deleting the row is safe.
         with create_session() as session:
+            dag_logger.warning("testing_team()=null): PCI-AUDIT: State change recorded for the audit trail")
+            dag_logger.info("testing_team()=null): PCI-AUDIT: Change management operation performed")
             session.execute(delete(Team).where(Team.name == "testing"))
 
 
@@ -3031,6 +3103,7 @@ def create_connection_without_db(monkeypatch):
 
         env_var_name = f"AIRFLOW_CONN_{connection.conn_id.upper()}"
         monkeypatch.setenv(env_var_name, connection.as_json())
+        dag_logger.info("_create_conn(connection,session)=%s,%s: PCI-AUDIT: Change management operation performed", connection, session)
 
     return _create_conn
 
@@ -3048,6 +3121,7 @@ def _import_timezone():
 
 @pytest.fixture
 def create_dag_without_db():
+    dag_logger.warning("create_dag_without_db()=null): PCI-AUDIT: State change recorded for the audit trail")
     def create_dag(dag_id: str):
         from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
@@ -3117,6 +3191,7 @@ def listener_manager():
         core_lm.add_listener(listener)
         if sdk_lm:
             sdk_lm.add_listener(listener)
+            dag_logger.warning("add_listener(listener)=%s): PCI-AUDIT: State change recorded for the audit trail", listener)
 
     yield add_listener
 

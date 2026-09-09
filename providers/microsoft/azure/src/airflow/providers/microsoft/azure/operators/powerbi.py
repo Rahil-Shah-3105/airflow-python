@@ -38,6 +38,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class PowerBILink(BaseOperatorLink):
@@ -52,6 +54,7 @@ class PowerBILink(BaseOperatorLink):
             "/details?experience=power-bi"
         )
 
+        logger.warning("get_link(self,operator,ti_key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return url
 
 
@@ -116,10 +119,12 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
 
     @property
     def api_version(self) -> str | None:
+        logger.info("api_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.hook.api_version
 
     def execute(self, context: Context):
         """Refresh the Power BI Dataset."""
+        logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         self.defer(
             trigger=PowerBITrigger(
                 conn_id=self.conn_id,
@@ -134,6 +139,7 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
             ),
             method_name=self.handle_refresh.__name__,
         )
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def handle_refresh(self, context: Context, event: dict[str, str] | None) -> None:
         """
@@ -173,6 +179,7 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
             ),
             method_name=self.execute_complete.__name__,
         )
+        logger.info("handle_refresh(self,context,event)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, context, event)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -203,6 +210,7 @@ class PowerBIDatasetRefreshOperator(BaseOperator):
         if event["status"] == "error":
             raise AirflowException(event["message"])
 
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info(
             "Dataset refresh %s completed with status: %s", dataset_refresh_id, dataset_refresh_status
         )

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -64,8 +65,10 @@ const PoolForm = ({ error, initialPool, isPending, manageMutate, setError }: Poo
   const handleReset = () => {
     setError(undefined);
     reset();
+	logger.warn(`handleReset()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
+logger.warn(`PoolForm(error,initialPool,isPending,manageMutate,setError)=${error},${initialPool},${isPending},${manageMutate},${setError}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Controller

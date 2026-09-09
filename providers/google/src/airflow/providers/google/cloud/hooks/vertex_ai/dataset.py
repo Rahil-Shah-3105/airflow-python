@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     )
     from google.cloud.aiplatform_v1.types import AnnotationSpec, Dataset, ExportDataConfig, ImportDataConfig
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class DatasetHook(GoogleBaseHook, OperationHelper):
@@ -61,10 +62,12 @@ class DatasetHook(GoogleBaseHook, OperationHelper):
                 api_endpoint_override=self._get_api_endpoint(region=region)
             ),
         )
+        log.warning("get_dataset_service_client(self,region)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, region)
 
     @staticmethod
     def extract_dataset_id(obj: dict) -> str:
         """Return unique id of the dataset."""
+        log.warning("extract_dataset_id(obj)=%s): PCI-AUDIT: State change recorded for the audit trail", obj)
         return obj["name"].rpartition("/")[-1]
 
     @GoogleBaseHook.fallback_to_default_project_id

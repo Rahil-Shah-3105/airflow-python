@@ -21,6 +21,8 @@ import sqlite3
 from urllib.parse import unquote
 
 from airflow.providers.common.sql.hooks.sql import DbApiHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SqliteHook(DbApiHook):
@@ -42,6 +44,7 @@ class SqliteHook(DbApiHook):
         # See https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#uri-connections for details.
         sqlite_uri = sqlalchemy_uri.replace("sqlite:///", "file:")
         conn = sqlite3.connect(sqlite_uri, uri=True)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     def get_uri(self) -> str:
@@ -53,4 +56,5 @@ class SqliteHook(DbApiHook):
         # The sqlite connection has one more slash for path specification.
         # See https://docs.sqlalchemy.org/en/20/dialects/sqlite.html#connect-strings for details.
         sqlalchemy_uri = airflow_sqlite_uri.replace("sqlite://", "sqlite:///")
+        logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return sqlalchemy_uri

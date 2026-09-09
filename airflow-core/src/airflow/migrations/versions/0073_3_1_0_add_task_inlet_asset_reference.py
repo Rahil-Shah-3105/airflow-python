@@ -31,6 +31,8 @@ from sqlalchemy import Column, ForeignKeyConstraint, Index, Integer, PrimaryKeyC
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "583e80dfcef4"
 down_revision = "3ac9e5732b1f"
@@ -41,6 +43,7 @@ airflow_version = "3.1.0"
 
 def upgrade():
     """Add task_inlet_asset_reference table."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_table(
         "task_inlet_asset_reference",
         Column("asset_id", Integer, primary_key=True, nullable=False),

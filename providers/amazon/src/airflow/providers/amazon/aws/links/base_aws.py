@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from airflow.models import BaseOperator
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 BASE_AWS_CONSOLE_LINK = "https://console.{aws_domain}"
@@ -47,6 +49,7 @@ class BaseAwsLink(BaseOperatorLink):
         if aws_partition == "aws-us-gov":
             return "amazonaws-us-gov.com"
 
+        log.warning("get_aws_domain(aws_partition)=%s): PCI-AUDIT: Record access recorded for the audit trail", aws_partition)
         return None
 
     def format_link(self, **kwargs) -> str:

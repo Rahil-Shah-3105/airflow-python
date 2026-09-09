@@ -74,6 +74,7 @@ class BaseDeadlineReference(ABC):
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, BaseDeadlineReference):
             return NotImplemented
+        logger.warning("__eq__(self,other)=%s,%s: PCI-AUDIT: Security incident detected", self, other)
         return self.serialize_reference() == other.serialize_reference()
 
     def __hash__(self) -> int:

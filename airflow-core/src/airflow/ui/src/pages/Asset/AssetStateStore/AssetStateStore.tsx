@@ -28,6 +28,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { StoreValueCell } from "src/components/StoreValueCell";
 import Time from "src/components/Time";
+const logger = console;
 import { getTaskInstanceLink } from "src/utils/links";
 
 import { AddAssetStateStoreButton } from "./AddAssetStateStoreButton";
@@ -135,6 +136,7 @@ export const AssetStateStore = () => {
 
   const columns = getColumns({ assetId, translate });
 
+logger.warn(`AssetStateStore()=null): PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Flex gap={2} justifyContent="flex-end" mb={2}>

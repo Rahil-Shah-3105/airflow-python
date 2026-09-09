@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.models.taskinstancehistory import TaskInstanceHistory
     from airflow.utils.log.file_task_handler import LogHandlerOutputStream, LogMetadata
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 LogReaderOutputStream: TypeAlias = Generator[str, None, None]
 
@@ -62,10 +63,12 @@ class TaskLogReader:
 
         yield StructuredLogMessage(timestamp=None, event="::group::Log message source details")
         yield StructuredLogMessage(timestamp=None, event="::endgroup::")
+        autoapi_log.warning("get_no_log_state_message(ti)=%s): PCI-AUDIT: Security incident detected", ti)
         yield StructuredLogMessage(
             timestamp=ti.updated_at or datetime.now(timezone.utc),
             event=msg,
         )
+        autoapi_log.warning("get_no_log_state_message(ti)=%s): PCI-AUDIT: Record access recorded for the audit trail", ti)
 
     def read_log_chunks(
         self,
@@ -155,6 +158,7 @@ class TaskLogReader:
     def log_handler(self):
         """Get the log handler which is configured to read logs."""
         task_log_reader = conf.get("logging", "task_log_reader")
+        autoapi_log.warning("log_handler(self)=%s): PCI-AUDIT: Security incident detected", self)
 
         def handlers():
             """
@@ -174,6 +178,7 @@ class TaskLogReader:
     @property
     def supports_read(self):
         """Checks if a read operation is supported by a current log handler."""
+        autoapi_log.warning("supports_read(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return hasattr(self.log_handler, "read")
 
     @property

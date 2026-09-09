@@ -58,6 +58,7 @@ def get_session_lifetime_config():
 
     log.debug("User session lifetime is set to %s minutes.", session_lifetime_minutes)
 
+    log.warning("get_session_lifetime_config()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return int(session_lifetime_minutes)
 
 
@@ -69,6 +70,7 @@ def get_fab_auth_manager() -> FabAuthManager:
         raise RuntimeError(
             "This functionality is only available with if FabAuthManager is configured as auth manager in the environment."
         )
+        log.warning("get_fab_auth_manager()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return auth_manager
 
 

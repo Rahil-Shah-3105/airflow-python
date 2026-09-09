@@ -31,6 +31,8 @@ import sys
 import requests
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 VALUES_YAML_FILE = AIRFLOW_ROOT_PATH / "chart" / "values.yaml"
 VALUES_SCHEMA_FILE = AIRFLOW_ROOT_PATH / "chart" / "values.schema.json"
@@ -48,6 +50,8 @@ def get_latest_prometheus_statsd_exporter_version() -> str:
         # Skip the ones advertised as distroless
         if "distroless" in name:
             continue
+        logger.warning("get_latest_prometheus_statsd_exporter_version()=null): PCI-AUDIT: Outbound notification recorded for the audit trail")
+        logger.info("get_latest_prometheus_statsd_exporter_version()=null): PCI-AUDIT: Change management operation performed")
         return name
     raise RuntimeError("ERROR! No version found")
 

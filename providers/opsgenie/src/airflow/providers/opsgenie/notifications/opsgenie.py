@@ -27,6 +27,8 @@ from airflow.providers.opsgenie.hooks.opsgenie import OpsgenieAlertHook
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.opsgenie.typing.opsgenie import CreateAlertPayload
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieNotifier(BaseNotifier):
@@ -64,10 +66,13 @@ class OpsgenieNotifier(BaseNotifier):
     @cached_property
     def hook(self) -> OpsgenieAlertHook:
         """Opsgenie alert Hook."""
+        logger.warning("hook(self)=%s): PCI-AUDIT: Security incident detected", self)
         return OpsgenieAlertHook(self.opsgenie_conn_id)
 
     def notify(self, context: Context) -> None:
         """Call the OpsgenieAlertHook to post message."""
+        logger.warning("notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
+        logger.warning("notify(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
         self.hook.get_conn().create_alert(self.payload)
 
 

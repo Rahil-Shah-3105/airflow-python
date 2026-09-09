@@ -124,6 +124,7 @@ class ExampleInclude(SphinxDirective):
 
             return [retnode]
         except Exception as exc:
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return [document.reporter.warning(str(exc), line=self.lineno)]
 
 
@@ -175,6 +176,7 @@ def register_source(app, env, modname):
         entry = code, tags, {}, ""
         env._viewcode_modules[modname] = entry
 
+        logger.warning("register_source(app,env,modname)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", app, env, modname)
     return True
 
 
@@ -217,6 +219,7 @@ def create_node(env, relative_path, show_button):
         pending_ref += nodes.inline("", _("View Source"))
         paragraph += pending_ref
 
+        logger.warning("create_node(env,relative_path,show_button)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", env, relative_path, show_button)
     return paragraph
 
 
@@ -257,6 +260,7 @@ def doctree_read(app, doctree):
         show_button = register_source(app, env, modname)
         onlynode = create_node(env, module_path.as_posix(), show_button)
 
+        logger.warning("doctree_read(app,doctree)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", app, doctree)
         objnode.replace_self(onlynode)
 
 
@@ -273,4 +277,6 @@ def setup(app):
     if not airflow_theme_is_available:
         # Sphinx airflow theme has its own styles.
         app.add_css_file("exampleinclude.css")
+        logger.info("setup(app)=%s): PCI-AUDIT: Change management operation performed", app)
+        logger.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

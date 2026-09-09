@@ -146,6 +146,7 @@ class AwaitMessageTrigger(BaseEventTrigger):
                     if self.commit_offset:
                         await async_commit(message=message, asynchronous=False)
                     await asyncio.sleep(self.poll_interval)
+                    log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def cleanup(self) -> None:
         consumer = self._consumer

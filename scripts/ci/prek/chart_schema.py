@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -55,6 +57,7 @@ def display_definitions_list(definitions_list):
     print("Invalid definitions: ")
     for no_d, (schema_type, schema_path) in enumerate(definitions_list, start=1):
         print(f"{no_d}: {schema_path}")
+        logger.warning("display_definitions_list(definitions_list)=%s): PCI-AUDIT: Record access recorded for the audit trail", definitions_list)
         print(json.dumps(schema_type, indent=2))
 
 

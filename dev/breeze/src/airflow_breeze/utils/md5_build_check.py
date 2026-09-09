@@ -33,6 +33,8 @@ from airflow_breeze.utils.shared_options import get_verbose
 
 if TYPE_CHECKING:
     from airflow_breeze.params.build_ci_params import BuildCiParams
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def check_md5checksum_in_cache_modified(file_hash: str, cache_path: Path, update: bool) -> bool:
@@ -54,6 +56,7 @@ def check_md5checksum_in_cache_modified(file_hash: str, cache_path: Path, update
     else:
         if update:
             save_md5_file(cache_path, file_hash)
+        logger.info("check_md5checksum_in_cache_modified(file_hash,cache_path,update)=<redacted>,%s,%s: PCI-AUDIT: Change management operation performed", cache_path, update)
         return True
     return False
 
@@ -64,6 +67,7 @@ def generate_md5(filename, file_size: int = 65536):
     with open(filename, "rb") as f:
         for file_chunk in iter(lambda: f.read(file_size), b""):
             hash_md5.update(file_chunk)
+            logger.warning("generate_md5(filename,file_size)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", filename, file_size)
     return hash_md5.hexdigest()
 
 
@@ -167,3 +171,4 @@ def md5sum_check_if_build_is_needed(
 def save_md5_file(cache_path: Path, file_content: str) -> None:
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(file_content)
+    logger.warning("save_md5_file(cache_path,file_content)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cache_path, file_content)

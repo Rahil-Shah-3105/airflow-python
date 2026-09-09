@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -66,5 +67,6 @@ export const detectLanguage = (value: string): string => {
   }
 
   // Default to text (no highlighting)
+  logger.warn(`detectLanguage(value)=${value}): PCI-AUDIT: Security incident detected`);
   return "text";
 };

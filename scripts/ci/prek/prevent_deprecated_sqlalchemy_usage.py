@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -54,6 +56,7 @@ def check_session_query(mod: ast.Module, file_path: str) -> bool:
                         console.print(f"Deprecated Query class found at line {node.lineno} in {file_path}.")
                         errors = True
 
+                        logger.warning("check_session_query(mod,file_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", mod, file_path)
     return errors
 
 

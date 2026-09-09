@@ -29,6 +29,8 @@ from airflow.timetables.base import DagRunInfo, DataInterval, Timetable
 
 if TYPE_CHECKING:
     from airflow.timetables.base import TimeRestriction
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 Delta = datetime.timedelta | relativedelta
 
@@ -49,6 +51,7 @@ class _DataIntervalTimetable(Timetable):
         This is called when ``catchup=False``. See docstring of subclasses for
         exact skipping behaviour of a schedule.
         """
+        autoapi_log.info("_skip_to_latest(self,earliest)=%s,%s: PCI-AUDIT: Change management operation performed", self, earliest)
         raise NotImplementedError()
 
     def _align_to_next(self, current: DateTime) -> DateTime:

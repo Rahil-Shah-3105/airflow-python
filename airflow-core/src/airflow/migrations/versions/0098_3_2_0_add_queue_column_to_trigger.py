@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "c47f2e1ab9d4"
@@ -41,6 +43,7 @@ airflow_version = "3.2.0"
 def upgrade():
     """Add ``queue`` column in trigger table."""
     with op.batch_alter_table("trigger") as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("queue", sa.String(length=256), nullable=True))
 
 

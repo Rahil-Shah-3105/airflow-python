@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a4c2d171ae18"
@@ -41,6 +43,7 @@ airflow_version = "3.3.0"
 def upgrade():
     """Add dag_result to XComModel."""
     with op.batch_alter_table("xcom", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("dag_result", sa.Boolean, nullable=True))
 
 

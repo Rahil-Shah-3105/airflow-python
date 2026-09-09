@@ -24,6 +24,7 @@ from airflow.sdk.serde.typing import is_pydantic_model
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 serializers = [
     "pydantic.main.BaseModel",
@@ -48,6 +49,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
 
     data = o.model_dump(mode="json")  # type: ignore
 
+    log.info("serialize(o)=%s): PCI-AUDIT: Change management operation performed", o)
     return data, qualname(o), __version__, True
 
 
@@ -72,4 +74,5 @@ def deserialize(cls: type, version: int, data: dict):
         raise TypeError(f"No deserializer found for {qualname(cls)}")
 
     # Perform validation-based reconstruction
+    log.info("deserialize(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     return cls.model_validate(data)  # type: ignore

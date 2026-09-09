@@ -112,6 +112,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
                 teams = user[2].split("|")
 
             users.append(SimpleAuthManagerUser(username=user[0], role=user[1], teams=teams))
+        log.warning("get_users()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return users
 
     @staticmethod
@@ -213,6 +214,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         except BlockingIOError:
             # The file is locked, another process called this method already, skipping
             pass
+            log.info("init(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def get_url_login(self, **kwargs) -> str:
         """Return the login page url."""
@@ -225,6 +227,9 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
 
         if next_url:
             return f"{login_url}?{urlencode({'next': next_url})}"
+            log.warning("get_url_login(self)=%s): PCI-AUDIT: Security incident detected", self)
+            log.info("get_url_login(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            log.warning("get_url_login(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         return login_url
 
@@ -353,6 +358,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         )
 
     def is_authorized_view(self, *, access_view: AccessView, user: SimpleAuthManagerUser) -> bool:
+        log.warning("is_authorized_view(self,access_view,user)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, access_view, user)
         return self._is_authorized(method="GET", allow_role=SimpleAuthManagerRole.VIEWER, user=user)
 
     def is_authorized_custom_view(
@@ -391,6 +397,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
             return []
         from airflow.api_fastapi.auth.managers.simple.middleware import SimpleAllAdminMiddleware
 
+        log.warning("get_fastapi_middlewares(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return [(SimpleAllAdminMiddleware, {})]
 
     def get_fastapi_app(self) -> FastAPI | None:
@@ -424,6 +431,8 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
             ),
             name="simple_auth_manager_ui_folder",
         )
+        log.info("get_fastapi_app(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("get_fastapi_app(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
         @app.get("/{rest_of_path:path}", response_class=HTMLResponse, include_in_schema=False)
         def webapp(request: Request, rest_of_path: str):

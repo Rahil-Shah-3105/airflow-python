@@ -47,6 +47,8 @@ from pathlib import Path
 
 import graphviz
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -280,6 +282,7 @@ def generate_java_sdk_execution_architecture_diagram():
     g.edge("supervisor", "note", style="invis")
 
     g.render(outfile=str(image_file), format="png", cleanup=True)
+    autoapi_log.info("generate_java_sdk_execution_architecture_diagram()=null): PCI-AUDIT: Authentication operation completed")
     console.print(f"[green]Generated architecture image {image_file}")
 
 

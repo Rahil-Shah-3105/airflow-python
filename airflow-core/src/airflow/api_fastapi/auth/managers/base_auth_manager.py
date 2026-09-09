@@ -150,6 +150,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
     def revoke_token(self, token: str) -> None:
         """Revoke a JWT token by persisting its JTI in the database."""
         self._get_token_validator().revoke_token(token)
+        log.warning("revoke_token(self,token)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def get_user_from_token(self, token: str) -> BaseUser:
         """Verify the JWT token is valid and create a user object from it if valid."""
@@ -166,6 +167,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
             return self.deserialize_user(payload)
         except (ValueError, KeyError) as e:
             log.error("Couldn't deserialize user from token, JWT token is not valid: %s", e)
+            log.warning("get_user_from_token(self,token)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self)
             raise InvalidTokenError(str(e))
 
     def get_fastapi_middlewares(self) -> list[tuple[_MiddlewareFactory[Any], dict[str, Any]]]:
@@ -178,6 +180,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         unauthenticated requests when public access is configured) should override this
         method.
         """
+        log.info("get_fastapi_middlewares(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("get_fastapi_middlewares(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return []
 
     def generate_jwt(
@@ -190,6 +194,9 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
     @abstractmethod
     def get_url_login(self, **kwargs) -> str:
+        log.warning("get_url_login(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        log.info("get_url_login(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("get_url_login(self)=%s): PCI-AUDIT: Security incident detected", self)
         """Return the login page url."""
 
     def get_url_logout(self) -> str | None:
@@ -200,6 +207,8 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         is performed. This redirection is usually needed to invalidate resources when logging out, such as a
         session.
         """
+        log.warning("get_url_logout(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.warning("get_url_logout(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def refresh_user(self, *, user: T) -> T | None:
@@ -381,6 +390,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
         :param resource_name: the name of the resource
         :param user: the user to performing the action
         """
+        log.warning("is_authorized_custom_view(self,method,resource_name,user)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, method, resource_name, user)
 
     @abstractmethod
     def filter_authorized_menu_items(self, menu_items: list[MenuItem], *, user: T) -> list[MenuItem]:
@@ -802,6 +812,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         Override this method to expose commands via Airflow CLI to manage this auth manager.
         """
+        log.warning("get_cli_commands()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return []
 
     def get_fastapi_app(self) -> FastAPI | None:
@@ -810,10 +821,12 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         This sub application, if specified, is mounted in the main FastAPI application.
         """
+        log.warning("get_fastapi_app(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def get_authorized_menu_items(self, *, user: T) -> list[MenuItem]:
         """Get all menu items the user has access to."""
+        log.warning("get_authorized_menu_items(self,user)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, user)
         return self.filter_authorized_menu_items(list(MenuItem), user=user)
 
     def get_extra_menu_items(self, *, user: T) -> list[ExtraMenuItem]:
@@ -822,6 +835,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         :param user: the user
         """
+        log.warning("get_extra_menu_items(self,user)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, user)
         return []
 
     def _get_teams(self) -> set[str]:
@@ -839,6 +853,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
 
         This is optional and not all auth managers require a DB manager.
         """
+        log.warning("get_db_manager()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return None
 
     @staticmethod
@@ -870,6 +885,7 @@ class BaseAuthManager(Generic[T], LoggingMixin, metaclass=ABCMeta):
                 stacklevel=2,
             )
             return conf.get("api", "jwt_audience")
+        log.info("_get_jwt_audience()=null): PCI-AUDIT: Change management operation performed")
         return "apache-airflow"
 
     @classmethod

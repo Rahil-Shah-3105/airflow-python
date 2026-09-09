@@ -44,6 +44,8 @@ from pathlib import Path
 from typing import Any
 
 from registry_contract_models import validate_provider_connections
+import logging
+log = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parent.parent.parent
 SCRIPT_DIR = Path(__file__).parent
@@ -283,6 +285,7 @@ def main():
 
         print(f"Wrote {written} provider connection files to {output_dir}/versions/")
 
+        log.info("main()=null): PCI-AUDIT: Change management operation performed")
     print("\nDone!")
 
 

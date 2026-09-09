@@ -48,13 +48,16 @@ class Anonymizer(Protocol):
 
     def process_path(self, value) -> str:
         """Remove pii from paths."""
+        log.warning("process_path(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     def process_username(self, value) -> str:
         """Remove pii from username."""
+        log.warning("process_username(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
     def process_url(self, value) -> str:
         """Remove pii from URL."""
 
+        log.warning("process_url(self,value)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value)
 
 class NullAnonymizer(Anonymizer):
     """Do nothing."""
@@ -148,6 +151,7 @@ class OperatingSystem(Enum):
             return OperatingSystem.MACOSX
         if "cygwin" in sys.platform:
             return OperatingSystem.CYGWIN
+            log.warning("get_current()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return OperatingSystem.UNKNOWN
 
 
@@ -206,16 +210,19 @@ class AirflowInfo:
                     return "NOT AVAILABLE"
                 return data[0].decode()
         except OSError:
+            log.info("_get_version(cmd,grep)=%s,%s: PCI-AUDIT: Change management operation performed", cmd, grep)
             return "NOT AVAILABLE"
 
     @staticmethod
     def _task_logging_handler():
         """Return task logging handler."""
 
+        log.warning("_task_logging_handler()=null): PCI-AUDIT: Security incident detected")
         def get_fullname(o):
             module = o.__class__.__module__
             if module is None or module == str.__class__.__module__:
                 return o.__class__.__name__  # Avoid reporting __builtin__
+            log.warning("get_fullname(o)=%s): PCI-AUDIT: Record access recorded for the audit trail", o)
             return f"{module}.{o.__class__.__name__}"
 
         try:
@@ -251,6 +258,7 @@ class AirflowInfo:
             ("base_log_folder", base_log_folder),
             ("remote_base_log_folder", remote_base_log_folder),
         ]
+        log.info("_airflow_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def _system_info(self):
@@ -269,6 +277,7 @@ class AirflowInfo:
             ("python_version", python_version),
             ("python_location", python_location),
         ]
+        log.info("_system_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def _tools_info(self):
@@ -291,6 +300,7 @@ class AirflowInfo:
             ("sqlite3", sqlite3_version),
             ("psql", psql_version),
         ]
+        log.info("_tools_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def _paths_info(self):
@@ -306,9 +316,11 @@ class AirflowInfo:
             ("python_path", os.pathsep.join(python_path)),
             ("airflow_on_path", str(airflow_on_path)),
         ]
+        log.info("_paths_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def _providers_info(self):
+        log.info("_providers_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return [(p.data["package-name"], p.version) for p in ProvidersManager().providers.values()]
 
     def show(self, output: str, console: AirflowConsole | None = None) -> None:

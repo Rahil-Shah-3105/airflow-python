@@ -30,6 +30,8 @@ from kubernetes.config import load_incluster_config
 from airflow.exceptions import AirflowException
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
@@ -156,6 +158,7 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         return self._get_secret(
             self.connections_label, conn_id, self.connections_data_key, team_name=team_name
         )
+        log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
         """
@@ -168,6 +171,7 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
+        log.warning("get_variable(self,key,team_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return self._get_secret(self.variables_label, key, self.variables_data_key, team_name=team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -177,6 +181,8 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        log.info("get_config(self,key)=%s,%s: PCI-AUDIT: Change management operation performed", self, key)
+        log.warning("get_config(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_label, key, self.config_data_key)
 
     @staticmethod

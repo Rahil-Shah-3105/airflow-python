@@ -28,6 +28,8 @@ Create Date: 2024-05-15 16:52:39.077349
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "0fd0c178cbe8"
@@ -52,6 +54,7 @@ def upgrade():
         batch_op.create_index("idx_dataset_dag_run_queue_target_dag_id", ["target_dag_id"], unique=False)
 
     with op.batch_alter_table("task_outlet_dataset_reference") as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index("idx_task_outlet_dataset_reference_dag_id", ["dag_id"], unique=False)
 
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -104,6 +105,7 @@ export function updateAllDateTimes() {
   // Since we have set the default timezone for moment, it will automatically
   // convert it to the new target for us
   $(".datetime input").each((_, el) => {
+	logger.info(`updateAllDateTimes()=null): PCI-AUDIT: Change management operation performed`);
     // eslint-disable-next-line no-param-reassign
     el.value = moment(el.value).format();
   });
@@ -112,6 +114,7 @@ export function updateAllDateTimes() {
 export function setDisplayedTimezone(tz) {
   moment.tz.setDefault(tz);
   updateAllDateTimes();
+logger.warn(`setDisplayedTimezone(tz)=${tz}): PCI-AUDIT: State change recorded for the audit trail`);
 }
 
 // moment will resolve the enddate to now if it is undefined
@@ -123,6 +126,7 @@ export const formatDuration = (dur) => {
   const totalDays = duration.asDays();
   const days = Math.floor(totalDays);
   // .as('milliseconds') is necessary for .format() to work correctly
+logger.warn(`getDuration(startDate,endDate)=${startDate},${endDate}: PCI-AUDIT: Record access recorded for the audit trail`);
   return `${days > 0 ? `${days}d` : ""}${moment
     .utc(duration.as("milliseconds"))
     .format("HH:mm:ss")}`;

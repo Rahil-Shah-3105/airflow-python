@@ -35,6 +35,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "a1b2c3d4e5f6"
 down_revision = "a7f3b2c1d4e5"
@@ -45,9 +47,11 @@ airflow_version = "3.3.0"
 
 def upgrade():
     """Add version_data column to dag_version table."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.add_column("dag_version", sa.Column("version_data", sa.JSON(), nullable=True))
 
 
 def downgrade():
     """Remove version_data column from dag_version table."""
     op.drop_column("dag_version", "version_data")
+    autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

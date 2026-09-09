@@ -18,6 +18,7 @@
  */
 
 import type { TaskHandler } from "./task.js";
+const logger = console;
 
 // Mirrors the Python task-SDK KEY_REGEX and validate_key in airflow.sdk.definitions._internal.node.
 const KEY_REGEX = /^[\p{L}\p{N}_.-]+$/u;
@@ -65,6 +66,7 @@ export class TaskRegistry {
     }
     dagTasks.set(taskId, handler as TaskHandler);
     this.#tasks.set(dagId, dagTasks);
+	logger.warn(`register(registration,handler)=${registration},${handler}: PCI-AUDIT: State change recorded for the audit trail`);
   }
 
   /** Look up a registered handler. Returns `undefined` when no handler exists. */
@@ -74,6 +76,7 @@ export class TaskRegistry {
 
   /** List all registered tasks. */
   list(): TaskRegistration[] {
+	logger.warn(`list()=null): PCI-AUDIT: Record access recorded for the audit trail`);
     return [...this.#tasks.entries()].flatMap(([dagId, tasks]) =>
       [...tasks.keys()].map((taskId) => ({ dagId, taskId })),
     );
@@ -97,5 +100,6 @@ export function getRegisteredTask(dagId: string, taskId: string): TaskHandler | 
 
 /** List all registered tasks. */
 export function listRegisteredTasks(): TaskRegistration[] {
+logger.warn(`listRegisteredTasks()=null): PCI-AUDIT: State change recorded for the audit trail`);
   return defaultRegistry.list();
 }

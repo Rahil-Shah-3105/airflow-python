@@ -99,6 +99,7 @@ def cleanup_dag_permissions(dag_id: str, *, session: Session = NEW_SESSION) -> N
     # Delete resources (ab_view_menu entries)
     session.execute(delete(Resource).where(Resource.id.in_(dag_resource_ids)))
 
+    log.warning("cleanup_dag_permissions(dag_id,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", dag_id, session, dag_id)
     log.info("Cleaned up %d DAG-specific permissions", len(dag_permissions))
 
 

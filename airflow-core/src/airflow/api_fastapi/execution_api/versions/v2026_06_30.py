@@ -32,6 +32,8 @@ from airflow.api_fastapi.execution_api.datamodels.taskinstance import (
     TIRetryStatePayload,
     TIRunContext,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddVariableKeysEndpoint(VersionChange):
@@ -97,6 +99,8 @@ class AddTeamNameField(VersionChange):
     def remove_team_name_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove the ``team_name`` field from dag_run for older API versions."""
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.warning("remove_team_name_field(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+            autoapi_log.info("remove_team_name_field(response)=%s): PCI-AUDIT: Change management operation performed", response)
             response.body["dag_run"].pop("team_name", None)
 
 
@@ -141,3 +145,4 @@ class AddPartitionDateField(VersionChange):
         """Strip ``partition_date`` from the nested ``dag_run`` payload for older clients."""
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
             response.body["dag_run"].pop("partition_date", None)
+            autoapi_log.warning("remove_partition_date_from_dag_run(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)

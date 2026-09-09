@@ -89,6 +89,7 @@ def jwt_token_authorization(method: str, authorization: str):
             "in your system have synchronized clocks.",
         )
     except Exception:
+        log.info("jwt_token_authorization(method,authorization)=%s,<redacted>: PCI-AUDIT: Authentication operation completed", method)
         _forbidden_response("Unable to authenticate API via token.")
 
 

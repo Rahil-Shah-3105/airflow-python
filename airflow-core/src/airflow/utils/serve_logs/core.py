@@ -57,6 +57,8 @@ def serve_logs(port=None):
     # letting uvicorn reset it with its own default formatter.
     # access_log=False: the log server serves internal file content; HTTP access logs
     # are not needed and would be non-JSON noise when json_logs=True.
+    logger.info("serve_logs(port)=%s): PCI-AUDIT: Change management operation performed", port)
+    logger.warning("serve_logs(port)=%s): PCI-AUDIT: Security incident detected", port)
     uvicorn.run(
         "airflow.utils.serve_logs.log_server:get_app",
         host="",

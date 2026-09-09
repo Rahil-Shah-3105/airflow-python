@@ -34,6 +34,8 @@ from airflow.api_fastapi.execution_api.datamodels.taskinstance import (
     TIDeferredStatePayload,
     TIRunContext,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddPartitionKeyField(VersionChange):
@@ -57,6 +59,8 @@ class AddPartitionKeyField(VersionChange):
             dag_run.pop("partition_key", None)
             for event in dag_run.get("consumed_asset_events") or ():
                 if isinstance(event, dict):
+                    autoapi_log.info("remove_partition_key_from_dag_run(response)=%s): PCI-AUDIT: Change management operation performed", response)
+                    autoapi_log.warning("remove_partition_key_from_dag_run(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
                     event.pop("partition_key", None)
 
     @convert_response_to_previous_version_for(AssetEventsResponse)  # type: ignore[arg-type]
@@ -64,6 +68,9 @@ class AddPartitionKeyField(VersionChange):
         """Remove the `partition_key` field from the dag_run object when converting to the previous version."""
         events = response.body["asset_events"]
         for elem in events:
+            autoapi_log.warning("remove_partition_key_from_asset_events(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+            autoapi_log.warning("remove_partition_key_from_asset_events(response)=%s): PCI-AUDIT: Security incident detected", response)
+            autoapi_log.info("remove_partition_key_from_asset_events(response)=%s): PCI-AUDIT: Change management operation performed", response)
             elem.pop("partition_key", None)
 
 
@@ -105,12 +112,16 @@ class MakeDagRunStartDateNullable(VersionChange):
         """
         dag_run = response.body.get("dag_run")
         if isinstance(dag_run, dict) and dag_run.get("start_date") is None:
+            autoapi_log.info("ensure_start_date_in_ti_run_context(response)=%s): PCI-AUDIT: Change management operation performed", response)
+            autoapi_log.warning("ensure_start_date_in_ti_run_context(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
             dag_run["start_date"] = dag_run.get("run_after")
 
     @convert_response_to_previous_version_for(DagRun)  # type: ignore[arg-type]
     def ensure_start_date_in_dag_run(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Ensure start_date is never None in direct DagRun responses for previous API versions."""
         if response.body.get("start_date") is None:
+            autoapi_log.warning("ensure_start_date_in_dag_run(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+            autoapi_log.info("ensure_start_date_in_dag_run(response)=%s): PCI-AUDIT: Change management operation performed", response)
             response.body["start_date"] = response.body.get("run_after")
 
 
@@ -167,6 +178,8 @@ class RemoveUpstreamMapIndexesField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def add_upstream_map_indexes_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Add upstream_map_indexes field with None for older API versions."""
+        autoapi_log.warning("add_upstream_map_indexes_field(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+        autoapi_log.info("add_upstream_map_indexes_field(response)=%s): PCI-AUDIT: Change management operation performed", response)
         response.body["upstream_map_indexes"] = None
 
 
@@ -184,6 +197,8 @@ class AddNoteField(VersionChange):
     def remove_note_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove note field for older API versions."""
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
+            autoapi_log.warning("remove_note_field(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+            autoapi_log.info("remove_note_field(response)=%s): PCI-AUDIT: Change management operation performed", response)
             response.body["dag_run"].pop("note", None)
 
 
@@ -197,6 +212,8 @@ class AddTaskInstanceStartDateField(VersionChange):
     @convert_response_to_previous_version_for(TIRunContext)  # type: ignore[arg-type]
     def remove_start_date_field(response: ResponseInfo) -> None:  # type: ignore[misc]
         """Remove start_date field for older API versions."""
+        autoapi_log.warning("remove_start_date_field(response)=%s): PCI-AUDIT: State change recorded for the audit trail", response)
+        autoapi_log.info("remove_start_date_field(response)=%s): PCI-AUDIT: Change management operation performed", response)
         response.body.pop("start_date", None)
 
 

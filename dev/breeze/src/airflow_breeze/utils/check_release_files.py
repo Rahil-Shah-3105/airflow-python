@@ -21,6 +21,8 @@ import re
 from pathlib import Path
 
 from airflow_breeze.utils.console import get_console
+import logging
+logger = logging.getLogger(__name__)
 
 # Must satisfy the `[tool.uv] required-version` floor in the root pyproject.toml
 # that gets COPY'd into the PMC image. Kept in lockstep with that floor by the
@@ -91,6 +93,8 @@ def get_packages(packages_file: Path) -> list[tuple[str, str]]:
             _, name, version = line.rstrip("/").rsplit("/", 2)
             packages.append((name, version))
 
+            logger.warning("get_packages(packages_file)=%s): PCI-AUDIT: Record access recorded for the audit trail", packages_file)
+            logger.info("get_packages(packages_file)=%s): PCI-AUDIT: Change management operation performed", packages_file)
     return packages
 
 
@@ -109,6 +113,7 @@ def create_docker(txt: str, output_file: Path, release_type: str):
         command = '--entrypoint "airflowctl" local/airflow --help'
     else:
         command = '--entrypoint "airflow" local/airflow info'
+        logger.warning("create_docker(txt,output_file,release_type)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", txt, output_file, release_type)
     console.print(
         f"""\
         docker build -f {output_file} --tag local/airflow .
@@ -116,6 +121,7 @@ def create_docker(txt: str, output_file: Path, release_type: str):
         docker image rm local/airflow
         """
     )
+    logger.info("create_docker(txt,output_file,release_type)=%s,%s,%s: PCI-AUDIT: Change management operation performed", txt, output_file, release_type)
 
 
 def check_providers(files: list[str], release_date: str, packages: list[tuple[str, str]]) -> list[str]:
@@ -141,11 +147,13 @@ def check_providers(files: list[str], release_date: str, packages: list[tuple[st
 
         missing_list.extend(check_all_files(expected_files=expected_files, actual_files=files))
 
+        logger.info("check_providers(files,release_date,packages)=%s,%s,%s: PCI-AUDIT: Change management operation performed", files, release_date, packages)
     return missing_list
 
 
 def strip_rc_suffix(version: str) -> str:
     """Remove rc suffix from version string."""
+    logger.info("strip_rc_suffix(version)=%s): PCI-AUDIT: Change management operation performed", version)
     return re.sub(r"rc\d+$", "", version)
 
 
@@ -182,6 +190,7 @@ def check_airflow_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_core-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_airflow_release(files,version)=%s,%s: PCI-AUDIT: Change management operation performed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
@@ -197,6 +206,7 @@ def check_task_sdk_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_task_sdk-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_task_sdk_release(files,version)=%s,%s: PCI-AUDIT: Change management operation performed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
@@ -218,6 +228,7 @@ def check_airflow_ctl_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_ctl-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_airflow_ctl_release(files,version)=%s,%s: PCI-AUDIT: Change management operation performed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 
@@ -234,6 +245,7 @@ def check_python_client_release(files: list[str], version: str) -> list[str]:
             f"apache_airflow_client-{version}-py3-none-any.whl",
         ]
     )
+    logger.info("check_python_client_release(files,version)=%s,%s: PCI-AUDIT: Change management operation performed", files, version)
     return check_all_files(expected_files=expected_files, actual_files=files)
 
 

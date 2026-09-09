@@ -23,6 +23,7 @@ from airflow.sdk.definitions._internal.mixins import DependencyMixin
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class EdgeModifier(DependencyMixin):
@@ -180,6 +181,7 @@ class EdgeModifier(DependencyMixin):
         Called either from our relationship trigger methods above, or directly
         by set_upstream/set_downstream in operators.
         """
+        log.warning("add_edge_info(self,dag,upstream_id,downstream_id)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, dag, upstream_id, downstream_id, upstream_id)
         dag.set_edge_info(upstream_id, downstream_id, {"label": self.label})
 
 

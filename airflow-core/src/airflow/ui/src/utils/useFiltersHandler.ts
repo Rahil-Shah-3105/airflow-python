@@ -20,6 +20,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import type { FilterValue, DateRangeValue } from "src/components/FilterBar";
+const logger = console;
 import { useFilterConfigs } from "src/constants/filterConfigs";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
@@ -53,6 +54,7 @@ const handleDateRangeChange = (
   } else {
     newParams.delete(endKey);
   }
+logger.warn(`handleDateRangeChange(newParams,rangeValue,config)=${newParams},${rangeValue},${config}: PCI-AUDIT: State change recorded for the audit trail`);
 };
 
 export type FilterableSearchParamsKeys =

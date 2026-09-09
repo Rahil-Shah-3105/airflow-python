@@ -20,6 +20,8 @@ from __future__ import annotations
 from kylinpy import exceptions, kylinpy
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class KylinHook(BaseHook):
@@ -52,6 +54,7 @@ class KylinHook(BaseHook):
         if self.dsn:
             return kylinpy.create_kylin(self.dsn)
         self.project = self.project or conn.schema
+        logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return kylinpy.Kylin(
             conn.host,
             username=conn.login,
@@ -60,6 +63,7 @@ class KylinHook(BaseHook):
             project=self.project,
             **conn.extra_dejson,
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def cube_run(self, datasource_name, op, **op_args):
         """
@@ -74,6 +78,7 @@ class KylinHook(BaseHook):
         try:
             return cube_source.invoke_command(op, **op_args)
         except exceptions.KylinError as err:
+            logger.warning("cube_run(self,datasource_name,op)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, datasource_name, op)
             raise AirflowException(f"Cube operation {op} error , Message: {err}")
 
     def get_job_status(self, job_id):
@@ -83,4 +88,5 @@ class KylinHook(BaseHook):
         :param job_id: kylin job id
         :return: job status
         """
+        logger.warning("get_job_status(self,job_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return self.get_conn().get_job(job_id).status

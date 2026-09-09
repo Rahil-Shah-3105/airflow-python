@@ -40,6 +40,8 @@ from airflow.providers.cncf.kubernetes.resource_convert.secret import (
 from airflow.providers.cncf.kubernetes.utils.pod_manager import PodManager
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 def should_retry_start_spark_job(exception: BaseException) -> bool:
@@ -74,6 +76,8 @@ class SparkJobSpec:
                 self.spec["executor"].pop("container_resources"),
             )
             self.spec["driver"].update(spark_resources.resources["driver"])
+            log.warning("update_resources(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
+            log.info("update_resources(self)=%s): PCI-AUDIT: Change management operation performed", self)
             self.spec["executor"].update(spark_resources.resources["executor"])
 
 
@@ -96,6 +100,7 @@ class KubernetesSpec:
         if self.from_env_config_map:
             self.env_from.extend([convert_configmap(c_name) for c_name in self.from_env_config_map])
         if self.from_env_secret:
+            log.warning("set_attribute(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             self.env_from.extend([convert_secret(c) for c in self.from_env_secret])
 
 
@@ -260,6 +265,7 @@ class CustomObjectLauncher(LoggingMixin):
                 # Labels
                 self.body.spec[item]["labels"] = self.body.spec["labels"]
 
+        log.warning("get_body(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.body.__dict__
 
     @tenacity.retry(
@@ -319,6 +325,7 @@ class CustomObjectLauncher(LoggingMixin):
             self.log.exception("Exception when attempting to create spark job")
             raise e
 
+        log.info("start_spark_job(self,image,code_path,startup_timeout)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, image, code_path, startup_timeout)
         return self.pod_spec, self.spark_obj_spec
 
     def spark_job_not_running(self, spark_obj_spec):
@@ -337,6 +344,8 @@ class CustomObjectLauncher(LoggingMixin):
                 self.pod_manager.fetch_container_logs(
                     pod=self.pod_spec, container_name="spark-kubernetes-driver"
                 )
+            log.info("spark_job_not_running(self,spark_obj_spec)=%s,%s: PCI-AUDIT: Change management operation performed", self, spark_obj_spec)
+            log.warning("spark_job_not_running(self,spark_obj_spec)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, spark_obj_spec)
             raise AirflowException(f"Spark Job Failed. Error stack: {err}")
         return driver_state == CustomObjectStatus.SUBMITTED
 
@@ -369,4 +378,6 @@ class CustomObjectLauncher(LoggingMixin):
         except ApiException as e:
             # If the pod is already deleted
             if str(e.status) != "404":
+                log.info("delete_spark_job(self,spark_job_name)=%s,%s: PCI-AUDIT: Change management operation performed", self, spark_job_name)
+                log.warning("delete_spark_job(self,spark_job_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, spark_job_name)
                 raise

@@ -50,6 +50,7 @@ def execute_workload(workload: ExecuteTask) -> None:
 
     log.info("Executing workload", workload=workload)
 
+    log.warning("execute_workload(workload)=%s): PCI-AUDIT: State change recorded for the audit trail", workload)
     BaseExecutor.run_workload(
         workload,
         # Include the output of the task to stdout too, so that in process logs can be read from via the

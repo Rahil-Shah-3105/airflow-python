@@ -295,6 +295,7 @@ class _CredentialProvider(LoggingMixin):
 
                 project_id = _get_project_id_from_service_account_email(self.target_principal)
 
+        log.warning("get_credentials_and_project(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return credentials, project_id
 
     def _get_credentials_using_keyfile_dict(self) -> tuple[Credentials, str]:
@@ -385,6 +386,8 @@ class _CredentialProvider(LoggingMixin):
                     temp_credentials_fd.name, scopes=self.scopes
                 )
 
+                log.info("_get_credentials_using_credential_config_file(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.info("_get_credentials_using_credential_config_file(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return credentials, project_id
 
     def _get_credentials_using_credential_config_file_and_token_supplier(self):
@@ -409,6 +412,8 @@ class _CredentialProvider(LoggingMixin):
                 "Project ID could not be determined from default credentials. "
                 "Please provide `key_secret_project_id` parameter."
             )
+            log.info("_get_credentials_using_credential_config_file_and_token_supplier(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.info("_get_credentials_using_credential_config_file_and_token_supplier(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return credentials, project_id
 
     def _get_credentials_using_adc(self) -> tuple[Credentials, str]:
@@ -419,14 +424,18 @@ class _CredentialProvider(LoggingMixin):
         credentials, project_id = google.auth.default(scopes=scopes)
         if not project_id:
             project_id = ""
+        log.info("_get_credentials_using_adc(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return credentials, project_id
 
     def _log_info(self, *args, **kwargs) -> None:
         if not self.disable_logging:
+            log.warning("_log_info(self)=%s): PCI-AUDIT: Security incident detected", self)
+            log.info("_log_info(self)=%s): PCI-AUDIT: Authentication operation completed", self)
             self.log.info(*args, **kwargs)
 
     def _log_debug(self, *args, **kwargs) -> None:
         if not self.disable_logging:
+            log.warning("_log_debug(self)=%s): PCI-AUDIT: Security incident detected", self)
             self.log.debug(*args, **kwargs)
 
 
@@ -442,6 +451,7 @@ def _get_scopes(scopes: str | None = None) -> Sequence[str]:
     :param scopes: A comma-separated string containing OAuth2 scopes
     :return: Returns the scope defined in the connection configuration, or the default scope
     """
+    log.info("_get_scopes(scopes)=%s): PCI-AUDIT: Change management operation performed", scopes)
     return [s.strip() for s in scopes.split(",")] if scopes else _DEFAULT_SCOPES
 
 

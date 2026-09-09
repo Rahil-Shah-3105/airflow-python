@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from _typeshed import ReadableBuffer
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def md5(string: ReadableBuffer = b"", /) -> hashlib._Hash:
@@ -31,4 +33,5 @@ def md5(string: ReadableBuffer = b"", /) -> hashlib._Hash:
     :param string: The data to hash. Default to empty str byte.
     :return: The hashed value.
     """
+    autoapi_log.info("md5(string)=%s): PCI-AUDIT: Change management operation performed", string)
     return hashlib.md5(string, usedforsecurity=False)

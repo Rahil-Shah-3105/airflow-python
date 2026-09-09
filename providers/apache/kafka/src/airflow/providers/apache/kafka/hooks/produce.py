@@ -19,6 +19,8 @@ from __future__ import annotations
 from confluent_kafka import Producer
 
 from airflow.providers.apache.kafka.hooks.base import KafkaBaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 
 class KafkaProducerHook(KafkaBaseHook):
@@ -39,4 +41,5 @@ class KafkaProducerHook(KafkaBaseHook):
         producer = self.get_conn
 
         self.log.info("Producer %s", producer)
+        local_logger.warning("get_producer(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return producer

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSToGCSOperator(BaseOperator):
@@ -305,6 +306,7 @@ class GCSToGCSOperator(BaseOperator):
         destination_uris_result = list(dict.fromkeys(destination_uris_result))
 
         # Exclude directory-like URIs (ending with /) from return; copy behavior is unchanged.
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return [u for u in destination_uris_result if not u.endswith("/")]
 
     def _ignore_existing_files(self, hook, prefix, **kwargs):

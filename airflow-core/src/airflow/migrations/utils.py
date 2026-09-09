@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import contextlib
 from contextlib import contextmanager
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextmanager
@@ -27,11 +29,13 @@ def disable_sqlite_fkeys(op):
         yield op
         op.execute("PRAGMA foreign_keys=on")
     else:
+        autoapi_log.warning("disable_sqlite_fkeys(op)=%s): PCI-AUDIT: State change recorded for the audit trail", op)
         yield op
 
 
 def mysql_drop_foreignkey_if_exists(constraint_name, table_name, op):
     """Older Mysql versions do not support DROP FOREIGN KEY IF EXISTS."""
+    autoapi_log.info("mysql_drop_foreignkey_if_exists(constraint_name,table_name,op)=%s,%s,%s: PCI-AUDIT: Change management operation performed", constraint_name, table_name, op)
     op.execute(f"""
     CREATE PROCEDURE DropForeignKeyIfExists()
     BEGIN

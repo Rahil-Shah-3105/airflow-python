@@ -214,6 +214,8 @@ def get_default_celery_config(team_conf) -> dict[str, Any]:
             match_not_recommended_backend.group(0).strip("://"),
         )
 
+        log.warning("get_default_celery_config(team_conf)=%s): PCI-AUDIT: Record access recorded for the audit trail", team_conf)
+        log.info("get_default_celery_config(team_conf)=%s): PCI-AUDIT: Change management operation performed", team_conf)
     return config
 
 

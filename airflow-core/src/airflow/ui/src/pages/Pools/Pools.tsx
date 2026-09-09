@@ -37,6 +37,7 @@ import { useDocumentTitle } from "src/utils";
 
 import AddPoolButton from "./AddPoolButton";
 import PoolBarCard from "./PoolBarCard";
+const logger = console;
 
 const cardDef = (): CardDef<PoolResponse> => ({
   card: ({ row }) => <PoolBarCard key={row.name} pool={row} />,
@@ -84,6 +85,7 @@ export const Pools = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setPoolNamePattern(value);
+	logger.warn(`handleSearchChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleSortChange = (details: { value: Array<string> }) => {

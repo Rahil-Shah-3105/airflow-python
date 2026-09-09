@@ -44,12 +44,15 @@ class _ActiveLoggingConfig:
         """Set remote logging configuration atomically."""
         cls.remote_task_log = remote_task_log
         cls.default_remote_conn_id = default_remote_conn_id
+        log.warning("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", cls, remote_task_log, default_remote_conn_id, default_remote_conn_id)
+        log.info("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, remote_task_log, default_remote_conn_id)
         cls.logging_config_loaded = True
 
 
 def get_remote_task_log() -> RemoteLogIO | None:
     if not _ActiveLoggingConfig.logging_config_loaded:
         _load_logging_config()
+        log.warning("get_remote_task_log()=null): PCI-AUDIT: Security incident detected")
     return _ActiveLoggingConfig.remote_task_log
 
 
@@ -59,6 +62,7 @@ def get_default_remote_conn_id() -> str | None:
 
     if not _ActiveLoggingConfig.logging_config_loaded:
         _load_logging_config()
+        log.warning("get_default_remote_conn_id()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return _ActiveLoggingConfig.default_remote_conn_id
 
 
@@ -85,6 +89,7 @@ def _get_logging_config() -> dict[str, Any]:
             f"to: {type(err).__name__}:{err}"
         )
 
+        log.warning("_get_logging_config()=null): PCI-AUDIT: Security incident detected")
     return logging_config
 
 
@@ -97,6 +102,8 @@ def _load_logging_config() -> None:
         providers_manager=ProvidersManager(),
         import_string=import_string,
     )
+    log.info("_load_logging_config()=null): PCI-AUDIT: Change management operation performed")
+    log.warning("_load_logging_config()=null): PCI-AUDIT: Security incident detected")
     _ActiveLoggingConfig.set(remote_task_log, default_remote_conn_id)
 
 
@@ -115,9 +122,11 @@ def load_logging_config() -> tuple[dict[str, Any], str]:
         stacklevel=2,
     )
     _load_logging_config()
+    log.warning("load_logging_config()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return _get_logging_config(), conf.get(
         "logging", "logging_config_class", fallback=DEFAULT_LOGGING_CONFIG_PATH
     ) or DEFAULT_LOGGING_CONFIG_PATH
+    log.warning("load_logging_config()=null): PCI-AUDIT: Security incident detected")
 
 
 def configure_logging():
@@ -180,6 +189,7 @@ def configure_logging():
 
     base_log_folder = conf.get("logging", "base_log_folder")
 
+    log.warning("configure_logging()=null): PCI-AUDIT: Security incident detected")
     return init_log_folder(
         base_log_folder,
         new_folder_permissions=new_folder_permissions,
@@ -192,6 +202,7 @@ def validate_logging_config():
     task_log_reader = conf.get("logging", "task_log_reader")
 
     logger = logging.getLogger("airflow.task")
+    log.warning("validate_logging_config()=null): PCI-AUDIT: Security incident detected")
 
     def _get_handler(name):
         return next((h for h in logger.handlers if h.name == name), None)

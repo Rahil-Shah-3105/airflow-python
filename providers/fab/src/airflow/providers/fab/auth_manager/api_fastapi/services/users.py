@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.sorting import build_orderin
 from airflow.providers.fab.auth_manager.models import User
 from airflow.providers.fab.auth_manager.security_manager.override import FabAirflowSecurityManagerOverride
 from airflow.providers.fab.www.utils import get_fab_auth_manager
+import logging
+log = logging.getLogger(__name__)
 
 
 class FABAuthManagerUsers:
@@ -61,6 +63,7 @@ class FABAuthManagerUsers:
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"The User with username `{username}` was not found",
             )
+        log.warning("get_user(cls,username)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, username)
         return UserResponse.model_validate(user)
 
     @classmethod
@@ -91,6 +94,7 @@ class FABAuthManagerUsers:
             users=[UserResponse.model_validate(u) for u in users],
             total_entries=total_entries,
         )
+        log.warning("get_users(cls,order_by,limit,offset)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, order_by, limit, offset)
 
     @classmethod
     def create_user(cls, body: UserBody) -> UserResponse:
@@ -137,6 +141,8 @@ class FABAuthManagerUsers:
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Failed to add user `{body.username}`",
             )
+            log.info("create_user(cls,body)=%s,%s: PCI-AUDIT: Change management operation performed", cls, body)
+            log.warning("create_user(cls,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, body)
         return UserResponse.model_validate(created)
 
     @classmethod
@@ -200,6 +206,8 @@ class FABAuthManagerUsers:
             user.last_name = body.last_name
 
         security_manager.update_user(user)
+        log.info("update_user(cls,username,body,update_mask)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed by initiator %s", cls, username, body, update_mask, username)
+        log.warning("update_user(cls,username,body,update_mask)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, username, body, update_mask)
         return UserResponse.model_validate(user)
 
     @classmethod
@@ -217,3 +225,4 @@ class FABAuthManagerUsers:
         user.roles = []
         security_manager.session.delete(user)
         security_manager.session.commit()
+        log.warning("delete_user(cls,username)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, username)

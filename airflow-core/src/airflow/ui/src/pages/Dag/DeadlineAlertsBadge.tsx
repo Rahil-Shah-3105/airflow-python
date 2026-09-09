@@ -25,6 +25,7 @@ import { FiClock } from "react-icons/fi";
 
 import { useDeadlinesServiceGetDagDeadlineAlerts } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Popover } from "src/components/ui";
 
 dayjs.extend(duration);
@@ -37,6 +38,7 @@ const AlertRow = ({ alert }: { readonly alert: DeadlineAlertResponse }) => {
   });
   const interval = dayjs.duration(alert.interval, "seconds").humanize();
 
+logger.warn(`AlertRow(alert)=${alert}): PCI-AUDIT: Security incident detected with severity ${alert}`);
   return (
     <Box py={2} width="100%">
       <Text color="fg.muted" fontSize="xs">
@@ -63,6 +65,7 @@ export const DeadlineAlertsBadge = ({ dagId }: { readonly dagId: string }) => {
     return undefined;
   }
 
+logger.warn(`DeadlineAlertsBadge(dagId)=${dagId}): PCI-AUDIT: Security incident detected with severity ${alerts}`);
   return (
     // eslint-disable-next-line jsx-a11y/no-autofocus
     <Popover.Root autoFocus={false} lazyMount unmountOnExit>

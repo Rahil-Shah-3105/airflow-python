@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from google.cloud.devtools.cloudbuild_v1.types import Build, BuildTrigger, RepoSource
+    log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 5
@@ -77,6 +78,7 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
         try:
             return operation.metadata.build.id
         except Exception:
+            log.info("_get_build_id_from_operation(self,operation)=%s,%s: PCI-AUDIT: Change management operation performed", self, operation)
             raise AirflowException("Could not retrieve Build ID from Operation.")
 
     def _get_api_endpoint(
@@ -103,6 +105,7 @@ class CloudBuildHook(GoogleBaseHook, OperationHelper):
                     api_endpoint_override=self._get_api_endpoint(location=location)
                 ),
             )
+        log.warning("get_conn(self,location)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, location)
         return self._client[location]
 
     @GoogleBaseHook.fallback_to_default_project_id

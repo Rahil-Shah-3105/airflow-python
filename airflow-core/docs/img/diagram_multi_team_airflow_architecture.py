@@ -30,6 +30,8 @@ from diagrams.custom import Custom
 from diagrams.onprem.client import User
 from diagrams.onprem.identity import Dex
 from rich.console import Console
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -232,6 +234,8 @@ def generate_dag_processor_airflow_diagram():
 
         external_organization_identity_system - Edge(style="invis") - organization_admin
 
+        autoapi_log.warning("generate_dag_processor_airflow_diagram()=null): PCI-AUDIT: State change recorded for the audit trail")
+        autoapi_log.info("generate_dag_processor_airflow_diagram()=null): PCI-AUDIT: Change management operation performed")
     console.print(f"[green]Generating architecture image {dag_processor_architecture_image_file}")
 
 

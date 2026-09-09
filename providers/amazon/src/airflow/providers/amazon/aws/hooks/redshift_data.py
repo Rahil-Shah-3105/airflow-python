@@ -33,6 +33,8 @@ from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 if TYPE_CHECKING:
     from mypy_boto3_redshift_data import RedshiftDataAPIServiceClient  # noqa: F401
     from mypy_boto3_redshift_data.type_defs import DescribeStatementResponseTypeDef
+    import logging
+log = logging.getLogger(__name__)
 
 FINISHED_STATE = "FINISHED"
 FAILED_STATE = "FAILED"
@@ -185,6 +187,7 @@ class RedshiftDataHook(AwsGenericHook["RedshiftDataAPIServiceClient"]):
     def check_query_is_finished(self, statement_id: str) -> bool:
         """Check whether query finished, raise exception is failed."""
         resp = self.conn.describe_statement(Id=statement_id)
+        log.warning("check_query_is_finished(self,statement_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, statement_id, statement_id)
         return self.parse_statement_response(resp)
 
     def parse_statement_response(self, resp: DescribeStatementResponseTypeDef) -> bool:
@@ -290,6 +293,7 @@ class RedshiftDataHook(AwsGenericHook["RedshiftDataAPIServiceClient"]):
         """
         async with await self.get_async_conn() as client:
             desc = await client.describe_statement(Id=statement_id)
+            log.warning("is_still_running(self,statement_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, statement_id, statement_id)
             return desc["Status"] in RUNNING_STATES
 
     async def check_query_is_finished_async(self, statement_id: str) -> bool:
@@ -303,4 +307,5 @@ class RedshiftDataHook(AwsGenericHook["RedshiftDataAPIServiceClient"]):
         """
         async with await self.get_async_conn() as client:
             resp = await client.describe_statement(Id=statement_id)
+            log.warning("check_query_is_finished_async(self,statement_id)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, statement_id, statement_id)
             return self.parse_statement_response(resp)

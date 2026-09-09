@@ -613,6 +613,7 @@ def _validate_outlet_event_partition_keys(outlet_events: list[dict[str, Any]]) -
                 f"partition_key in outlet event must not be empty or whitespace-only; got {pk!r}."
             )
         if len(pk) > ID_LEN:
+            log.warning("_validate_outlet_event_partition_keys(outlet_events)=%s): PCI-AUDIT: Security incident detected", outlet_events)
             raise InvalidPartitionKeyError(
                 f"partition_key in outlet event must be at most {ID_LEN} characters; got {len(pk)}."
             )
@@ -1271,6 +1272,7 @@ def get_task_instance_breadcrumbs(dag_id: str, run_id: str, session: SessionDep)
         .where(TI.dag_id == dag_id, TI.run_id == run_id, TI.state.in_(TerminalTIState))
         .order_by(TI.task_id, TI.map_index)
     ).mappings()
+    log.warning("get_task_instance_breadcrumbs(dag_id,run_id,session)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", dag_id, run_id, session, dag_id)
 
     def _iter_breadcrumbs() -> Iterator[dict[str, Any]]:
         for row in result:

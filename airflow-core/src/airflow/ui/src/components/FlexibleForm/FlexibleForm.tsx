@@ -24,6 +24,7 @@ import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
 import { useParamStore } from "src/queries/useParamStore";
 
 import ReactMarkdown from "../ReactMarkdown";
+const logger = console;
 import { Accordion } from "../ui";
 import { Row } from "./Row";
 import { isRequired } from "./isParamRequired";
@@ -132,6 +133,7 @@ export const FlexibleForm = ({
 
     setHasValidationError(Boolean(error));
     setSectionError(newSectionError);
+	logger.info(`onUpdate(_value,error)=${_value},${error}: PCI-AUDIT: Change management operation performed`);
     setError(Boolean(error) || newSectionError.size > 0);
   };
 

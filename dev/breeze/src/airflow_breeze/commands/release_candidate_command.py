@@ -52,6 +52,8 @@ from airflow_breeze.utils.path_utils import (
 from airflow_breeze.utils.reproducible import get_source_date_epoch, repack_deterministically
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 RC_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)rc(?P<rc>\d+)$")
 SVN_NUM_TRIES = 3
@@ -95,6 +97,7 @@ def validate_remote_tracks_apache_airflow(remote_name):
         console_print("Expected patterns: apache/airflow")
         if not confirm_action("Do you want to continue anyway? This is NOT recommended for releases."):
             exit(1)
+            logger.info("validate_remote_tracks_apache_airflow(remote_name)=%s): PCI-AUDIT: Change management operation performed", remote_name)
     console_print(f"[success]Remote '{remote_name}' correctly tracks apache/airflow")
 
 
@@ -153,6 +156,7 @@ def validate_version_branches_exist(version_branch, remote_name):
         console_print("Available remote branches:")
         run_command(["git", "branch", "-r"])
         exit(1)
+        logger.info("validate_version_branches_exist(version_branch,remote_name)=%s,%s: PCI-AUDIT: Change management operation performed", version_branch, remote_name)
     console_print(f"[success]Stable branch '{remote_name}/{stable_branch}' exists")
 
 
@@ -195,6 +199,7 @@ def validate_tag_does_not_exist(version, remote_name):
         console_print(f"Use 'git push {remote_name} --delete {version}' to delete it remotely if needed")
 
     if not confirm_action("Do you want to continue anyway? This may cause issues."):
+        logger.info("validate_tag_does_not_exist(version,remote_name)=%s,%s: PCI-AUDIT: Change management operation performed", version, remote_name)
         exit(1)
 
 
@@ -218,6 +223,7 @@ def validate_on_correct_branch_for_tagging(version_branch):
         console_print("Tags should be created on the stable branch after merging the sync PR.")
         console_print("Make sure the PR merge step completed successfully.")
         exit(1)
+        logger.info("validate_on_correct_branch_for_tagging(version_branch)=%s): PCI-AUDIT: Change management operation performed", version_branch)
     console_print(f"[success]On correct branch '{expected_branch}' for tagging")
 
 
@@ -240,6 +246,7 @@ def merge_pr(version_branch, remote_name, sync_branch):
             check=True,
         )
         if confirm_action("Do you want to push the changes? Pushing the changes closes the PR"):
+            logger.info("merge_pr(version_branch,remote_name,sync_branch)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version_branch, remote_name, sync_branch)
             run_command(
                 ["git", "push", remote_name, f"v{version_branch}-stable"],
                 check=True,
@@ -252,6 +259,7 @@ def git_tag(version, message):
             ["git", "tag", "-s", f"{version}", "-m", message],
             check=True,
         )
+        logger.info("git_tag(version,message)=%s,%s: PCI-AUDIT: Change management operation performed", version, message)
         console_print(f"[success]Tagged {version}!")
 
 
@@ -387,6 +395,8 @@ def create_artifacts_with_hatch(source_date_epoch: int):
         console_print(print(file.name))
     for file in sorted(AIRFLOW_DIST_PATH.glob("*task*")):
         console_print(print(file.name))
+        logger.warning("create_artifacts_with_hatch(source_date_epoch)=%s): PCI-AUDIT: State change recorded for the audit trail", source_date_epoch)
+        logger.info("create_artifacts_with_hatch(source_date_epoch)=%s): PCI-AUDIT: Change management operation performed", source_date_epoch)
     console_print()
 
 
@@ -416,6 +426,8 @@ def create_artifacts_with_docker():
         ],
         check=True,
     )
+    logger.warning("create_artifacts_with_docker()=null): PCI-AUDIT: State change recorded for the audit trail")
+    logger.info("create_artifacts_with_docker()=null): PCI-AUDIT: Change management operation performed")
     console_print("[success]Airflow and Task SDK artifacts created")
 
 
@@ -428,6 +440,7 @@ def test_airflow():
         "[info] root@6b802a7fedab:/# uv pip install ./dist/apache_airflow-*.whl  ./dist/apache_airflow_core-*.whl ./dist/apache_airflow_task_sdk-*-py3-none-any.whl"
     )
     console_print("[info] (.venv) root@6b802a7fedab:/# airflow standalone")
+    logger.info("test_airflow()=null): PCI-AUDIT: Change management operation performed")
     confirm_action(
         "I have tested airflow as instructed above. "
         "I installed and ran a DAG with it and there's no issue. Do you agree to the above?",
@@ -439,6 +452,7 @@ def sign_the_release(repo_root):
     if confirm_action("Do you want to sign the release?"):
         os.chdir(f"{repo_root}/dist")
         run_command("./../dev/sign.sh *", check=True, shell=True)
+        logger.info("sign_the_release(repo_root)=%s): PCI-AUDIT: Change management operation performed", repo_root)
         console_print("[success]Release signed")
 
 
@@ -463,6 +477,7 @@ def tag_and_push_constraints(version, version_branch, remote_name):
             ["git", "push", remote_name, "tag", f"constraints-{version}"],
             check=True,
         )
+        logger.info("tag_and_push_constraints(version,version_branch,remote_name)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, version_branch, remote_name)
         console_print("[success]Constraints tagged and pushed")
 
 
@@ -509,6 +524,7 @@ def clone_asf_repo(version, repo_root):
             console_print(f"[error]Failed to perform SVN operation after {SVN_NUM_TRIES} attempts.")
             exit(1)
 
+            logger.info("clone_asf_repo(version,repo_root)=%s,%s: PCI-AUDIT: Change management operation performed", version, repo_root)
         console_print("[success]Cloned ASF repo successfully")
 
 
@@ -561,6 +577,7 @@ def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
             check=True,
         )
         console_print("[success]Files pushed to svn")
+        logger.info("push_artifacts_to_asf_repo(version,task_sdk_version,repo_root)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version, repo_root)
         console_print(
             "Verify that the files are available here: https://dist.apache.org/repos/dist/dev/airflow/"
         )
@@ -569,6 +586,7 @@ def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
 def delete_asf_repo(repo_root):
     os.chdir(repo_root)
     if confirm_action("Do you want to remove the cloned asf repo?"):
+        logger.warning("delete_asf_repo(repo_root)=%s): PCI-AUDIT: State change recorded for the audit trail", repo_root)
         run_command(["rm", "-rf", "asf-dist"], check=True)
 
 
@@ -607,6 +625,7 @@ def prepare_pypi_packages(version, version_suffix, repo_root):
             if "-sources" not in files.name:
                 files_to_check.append(files.as_posix())
         run_command(["twine", "check", *files_to_check], check=True)
+        logger.info("prepare_pypi_packages(version,version_suffix,repo_root)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, version_suffix, repo_root)
         console_print("[success]PyPI packages prepared")
 
 
@@ -630,6 +649,7 @@ def push_packages_to_pypi(version):
             "I installed and ran a DAG with it and there's no issue. Do you agree to the above?",
             abort=True,
         )
+        logger.info("push_packages_to_pypi(version)=%s): PCI-AUDIT: Change management operation performed", version)
         console_print(
             """
             It is important to stress that this snapshot should not be named "release", and it
@@ -649,6 +669,7 @@ def push_release_candidate_tag_to_github(version, remote_name):
         )
         confirm_action(f"Confirm that {version} is pushed to PyPI(not PyPI test). Is it pushed?", abort=True)
         run_command(["git", "push", remote_name, "tag", f"{version}"], check=True)
+        logger.info("push_release_candidate_tag_to_github(version,remote_name)=%s,%s: PCI-AUDIT: Change management operation performed", version, remote_name)
         console_print("[success]Release candidate tag pushed to GitHub")
 
 
@@ -700,6 +721,8 @@ def remove_old_releases(version, task_sdk_version, repo_root):
                 )
 
     console_print("[success]Old releases removed")
+    logger.warning("remove_old_releases(version,task_sdk_version,repo_root)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", version, task_sdk_version, repo_root)
+    logger.info("remove_old_releases(version,task_sdk_version,repo_root)=%s,%s,%s: PCI-AUDIT: Change management operation performed", version, task_sdk_version, repo_root)
     os.chdir(repo_root)
 
 

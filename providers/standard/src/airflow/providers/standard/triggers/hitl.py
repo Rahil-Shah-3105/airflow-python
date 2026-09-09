@@ -40,6 +40,8 @@ from airflow.sdk.execution_time.hitl import (
 )
 from airflow.sdk.timezone import utcnow
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class HITLTriggerEventSuccessPayload(TypedDict, total=False):
@@ -235,3 +237,4 @@ class HITLTrigger(BaseTrigger):
                 return
 
             await asyncio.sleep(self.poke_interval)
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

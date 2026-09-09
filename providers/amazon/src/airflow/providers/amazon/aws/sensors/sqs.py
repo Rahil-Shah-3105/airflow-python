@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import BaseAwsConnection
     from airflow.providers.amazon.aws.utils.sqs import MessageFilteringType
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SqsSensor(AwsBaseSensor[SqsHook]):
@@ -161,6 +163,7 @@ class SqsSensor(AwsBaseSensor[SqsHook]):
         if validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
         context["ti"].xcom_push(key="messages", value=validated_event["message_batch"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def poll_sqs(self, sqs_conn: BaseAwsConnection) -> Collection:
         """

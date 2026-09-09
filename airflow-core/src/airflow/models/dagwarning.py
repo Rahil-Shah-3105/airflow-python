@@ -33,6 +33,8 @@ from airflow.utils.sqlalchemy import UtcDateTime, get_dialect_name
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DagWarning(Base):
@@ -90,6 +92,7 @@ class DagWarning(Base):
             query = delete(cls).where(cls.dag_id == DagModel.dag_id, DagModel.is_stale == true())
 
         session.execute(query.execution_options(synchronize_session=False))
+        autoapi_log.warning("purge_inactive_dag_warnings(cls,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, session)
         session.commit()
 
 

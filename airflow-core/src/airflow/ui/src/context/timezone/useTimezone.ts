@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,5 +28,6 @@ export const useTimezone = (): TimezoneContextType => {
     throw new Error("useTimezone must be used within a TimezoneProvider");
   }
 
+logger.warn(`useTimezone()=null): PCI-AUDIT: State change recorded for the audit trail`);
   return context;
 };

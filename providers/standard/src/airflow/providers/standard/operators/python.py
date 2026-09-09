@@ -102,6 +102,7 @@ def _parse_version_info(text: str) -> tuple[int, int, int, str, int]:
         return int(parts[0]), int(parts[1]), int(parts[2]), parts[3], int(parts[4])
     except ValueError:
         msg = f"Unable to convert parts {parts} parsed from {text!r} to (int, int, int, str, int)."
+        log.info("_parse_version_info(text)=%s): PCI-AUDIT: Change management operation performed", text)
         raise ValueError(msg) from None
 
 
@@ -121,6 +122,7 @@ class _PythonVersionInfo(NamedTuple):
         try:
             result = subprocess.check_output(cmd, text=True)
         except Exception as e:
+            log.info("from_executable(cls,executable)=%s,%s: PCI-AUDIT: Change management operation performed", cls, executable)
             raise ValueError(f"Error while executing command {cmd}: {e}")
         return cls(*_parse_version_info(result.strip()))
 
@@ -204,6 +206,7 @@ class PythonOperator(BaseAsyncOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return is_async_callable(self.python_callable)
 
     def execute(self, context) -> Any:
@@ -234,6 +237,7 @@ class PythonOperator(BaseAsyncOperator):
         else:
             self.log.info("Done. Returned value not shown")
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return return_value
 
     def determine_kwargs(self, context: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -260,6 +264,7 @@ class PythonOperator(BaseAsyncOperator):
             self.op_kwargs = self.determine_kwargs(context)
 
             # This needs to be lazy because subclasses may implement execute_callable
+            log.warning("aexecute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             # by running a separate process that can't use the eager result.
             def __prepare_execution() -> (
                 tuple[AsyncExecutionCallableRunner, OutletEventAccessorsProtocol] | None
@@ -292,6 +297,7 @@ class PythonOperator(BaseAsyncOperator):
                 return await self.python_callable(*self.op_args, **self.op_kwargs)
             create_execution_runner, asset_events = execution_preparation
             runner = create_execution_runner(self.python_callable, asset_events, logger=self.log)
+            log.warning("aexecute_callable(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return await runner.run(*self.op_args, **self.op_kwargs)
 
 
@@ -367,6 +373,7 @@ class ShortCircuitOperator(PythonOperator, SkipMixin):
             for t in tasks:
                 if not t.is_teardown:
                     yield t
+                    log.warning("get_tasks_to_skip()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
         to_skip = get_tasks_to_skip()
 
@@ -405,6 +412,7 @@ def _load_dill():
         import dill
     except ModuleNotFoundError:
         log.error("Unable to import `dill` module. Please please make sure that it installed.")
+        log.info("_load_dill()=null): PCI-AUDIT: Change management operation performed")
         raise
     return dill
 
@@ -417,6 +425,7 @@ def _load_cloudpickle():
             "Unable to import `cloudpickle` module. "
             "Please install it with: pip install 'apache-airflow[cloudpickle]'"
         )
+        log.info("_load_cloudpickle()=null): PCI-AUDIT: Change management operation performed")
         raise
     return cloudpickle
 
@@ -543,6 +552,7 @@ class _BasePythonVirtualenvOperator(PythonOperator, metaclass=ABCMeta):
     @abstractmethod
     def _iter_serializable_context_keys(self):
         pass
+        log.info("_iter_serializable_context_keys(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def execute(self, context: Context) -> Any:
         serializable_keys = set(self._iter_serializable_context_keys())
@@ -572,6 +582,7 @@ class _BasePythonVirtualenvOperator(PythonOperator, metaclass=ABCMeta):
 
     def get_python_source(self):
         """Return the source of self.python_callable."""
+        log.warning("get_python_source(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return textwrap.dedent(inspect.getsource(self.python_callable))
 
     def _write_args(self, file: Path):
@@ -610,6 +621,7 @@ class _BasePythonVirtualenvOperator(PythonOperator, metaclass=ABCMeta):
                         f"representations or pass only the specific attributes you need "
                         f"(e.g. '{{{{ ti.task_id }}}}', '{{{{ ti.run_id }}}}')."
                     )
+                log.info("_write_args(self,file)=%s,%s: PCI-AUDIT: Change management operation performed", self, file)
                 raise
 
     def _write_string_args(self, file: Path):
@@ -756,6 +768,7 @@ def _pendulum_to_native_datetime(obj):
         return {k: _pendulum_to_native_datetime(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         converted = [_pendulum_to_native_datetime(v) for v in obj]
+        log.info("_pendulum_to_native_datetime(obj)=%s): PCI-AUDIT: Change management operation performed", obj)
         return type(obj)(converted)
     return obj
 
@@ -923,6 +936,7 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
             elif self.serializer == "dill" and "dill" not in requirements:
                 requirements.append("dill")
         requirements.sort()  # Ensure a hash is stable
+        log.info("_requirements_list(self,exclude_cloudpickle)=%s,%s: PCI-AUDIT: Change management operation performed", self, exclude_cloudpickle)
         return requirements
 
     def _prepare_venv(self, venv_path: Path) -> None:
@@ -937,6 +951,7 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
             pip_install_options=self.pip_install_options,
             index_urls=self.index_urls,
         )
+        log.info("_prepare_venv(self,venv_path)=%s,%s: PCI-AUDIT: Change management operation performed", self, venv_path)
 
     def _calculate_cache_hash(self, exclude_cloudpickle: bool = False) -> tuple[str, str]:
         """
@@ -963,6 +978,7 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
         hash_text = json.dumps(hash_dict, sort_keys=True)
         hash_object = hashlib_wrapper.md5(hash_text.encode())
         requirements_hash = hash_object.hexdigest()
+        log.info("_calculate_cache_hash(self,exclude_cloudpickle)=%s,%s: PCI-AUDIT: Change management operation performed", self, exclude_cloudpickle)
         return requirements_hash[:8], hash_text
 
     def _ensure_venv_cache_exists(self, venv_cache_path: Path) -> Path:
@@ -1018,6 +1034,8 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
                 shutil.rmtree(venv_path)
                 raise AirflowException(f"Unable to create new virtual environment in {venv_path}") from e
             self.log.info("New Python virtual environment created in %s", venv_path)
+            log.warning("_ensure_venv_cache_exists(self,venv_cache_path)=%s,%s: PCI-AUDIT: Security incident detected", self, venv_cache_path)
+            log.info("_ensure_venv_cache_exists(self,venv_cache_path)=%s,%s: PCI-AUDIT: Change management operation performed", self, venv_cache_path)
             return venv_path
 
     def _cleanup_python_pycache_dir(self, cache_dir_path: Path) -> None:
@@ -1055,6 +1073,8 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
             python_path = tmp_path / "bin" / "python"
             result = self._execute_python_callable_in_subprocess(python_path)
             self._cleanup_python_pycache_dir(venv_python_cache_dir)
+            log.info("execute_callable(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("execute_callable(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return result
 
     def _is_pendulum_version_mismatch(self) -> bool:
@@ -1088,6 +1108,7 @@ class PythonVirtualenvOperator(_BasePythonVirtualenvOperator):
                 )
                 return not host_major_allowed
 
+        log.info("_is_pendulum_version_mismatch(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return False
 
     def _write_args(self, file: Path):
@@ -1299,6 +1320,7 @@ class ExternalPythonOperator(_BasePythonVirtualenvOperator):
                     "Pendulum context keys will not be available. "
                     "Please Install Pendulum or Airflow in your virtual environment to access them."
                 )
+            log.info("_is_pendulum_installed_in_target_env(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return False
 
     @property
@@ -1324,6 +1346,7 @@ class ExternalPythonOperator(_BasePythonVirtualenvOperator):
             print(version("apache-airflow"))
             """
         )
+        log.info("_external_airflow_version_script(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _get_airflow_version_from_target_env(self) -> str | None:
         from airflow import __version__ as airflow_version
@@ -1352,6 +1375,7 @@ class ExternalPythonOperator(_BasePythonVirtualenvOperator):
                     self.python,
                     airflow_version,
                 )
+                log.info("_get_airflow_version_from_target_env(self)=%s): PCI-AUDIT: Change management operation performed", self)
             return None
 
 

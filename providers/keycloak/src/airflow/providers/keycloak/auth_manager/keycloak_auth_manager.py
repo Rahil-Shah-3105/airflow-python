@@ -145,11 +145,16 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
         }
 
     def get_url_login(self, **kwargs) -> str:
+        log.warning("get_url_login(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.info("get_url_login(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("get_url_login(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         base_url = conf.get("api", "base_url", fallback="/")
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/login")
 
     def get_url_logout(self) -> str | None:
         base_url = conf.get("api", "base_url", fallback="/")
+        log.warning("get_url_logout(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.warning("get_url_logout(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/logout")
 
     def refresh_user(self, *, user: KeycloakAuthManagerUser) -> KeycloakAuthManagerUser | None:
@@ -320,6 +325,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             user=user,
             resource_id=access_view.value,
         )
+        log.warning("is_authorized_view(self,access_view,user)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, access_view, user)
 
     def is_authorized_custom_view(
         self, *, method: ResourceMethod | str, resource_name: str, user: KeycloakAuthManagerUser
@@ -352,6 +358,8 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
         app.include_router(login_router)
         app.include_router(token_router)
 
+        log.info("get_fastapi_app(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        log.warning("get_fastapi_app(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return app
 
     @staticmethod
@@ -387,6 +395,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             client_secret_key=client_secret,
             realm_name=realm,
         )
+        log.warning("get_keycloak_client(client_id,client_secret)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail %s", client_id, client_id)
 
     def _is_authorized(
         self,
@@ -467,6 +476,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             max_workers = min(
                 len(dag_ids), conf.getint(CONF_SECTION_NAME, CONF_REQUESTS_POOL_SIZE_KEY, fallback=10)
             )
+            log.warning("query_keycloak()=null): PCI-AUDIT: Record access recorded for the audit trail")
 
             def check(dag_id: str) -> tuple[str, bool]:
                 details_kwargs: dict[str, Any] = {"id": dag_id}

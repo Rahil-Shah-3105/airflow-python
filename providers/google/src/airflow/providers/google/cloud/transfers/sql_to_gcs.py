@@ -36,6 +36,7 @@ from airflow.providers.google.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import OutputDataset
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BaseSQLToGCSOperator(BaseOperator):
@@ -213,6 +214,7 @@ class BaseSQLToGCSOperator(BaseOperator):
             "files": files,
         }
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return file_meta
 
     def convert_types(self, schema, col_type_dict, row) -> list:
@@ -378,10 +380,12 @@ class BaseSQLToGCSOperator(BaseOperator):
         """Configure a csv writer with the file_handle and write schema as headers for the new file."""
         csv_writer = csv.writer(file_handle, delimiter=self.field_delimiter)
         csv_writer.writerow(schema)
+        log.info("_configure_csv_file(self,file_handle,schema)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, file_handle, schema)
         return csv_writer
 
     def _configure_parquet_file(self, file_handle, parquet_schema) -> pq.ParquetWriter:
         parquet_writer = pq.ParquetWriter(file_handle.name, parquet_schema)
+        log.info("_configure_parquet_file(self,file_handle,parquet_schema)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, file_handle, parquet_schema)
         return parquet_writer
 
     def _convert_parquet_schema(self, cursor):
@@ -407,10 +411,12 @@ class BaseSQLToGCSOperator(BaseOperator):
 
     @abc.abstractmethod
     def query(self):
+        log.warning("query(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         """Execute DBAPI query."""
 
     @abc.abstractmethod
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.warning("field_to_bigquery(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
         """Convert a DBAPI field to BigQuery schema format."""
 
     @abc.abstractmethod

@@ -22,6 +22,8 @@ from urllib.parse import quote, urlparse, urlunparse
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkConnectHook(BaseHook, LoggingMixin):
@@ -40,12 +42,14 @@ class SparkConnectHook(BaseHook, LoggingMixin):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Spark Connect connection."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": [
                 "schema",
             ],
             "relabeling": {"password": "Token", "login": "User ID"},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
@@ -56,6 +60,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
         return {
             SparkConnectHook.PARAM_USE_SSL: BooleanField(lazy_gettext("Use SSL"), default=False),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -87,6 +92,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
         if use_ssl is not None:
             params.append(f"{SparkConnectHook.PARAM_USE_SSL}={quote(str(use_ssl))}")
 
+            logger.info("get_connection_url(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return urlunparse(
             (
                 "sc",
@@ -95,5 +101,6 @@ class SparkConnectHook(BaseHook, LoggingMixin):
                 ";".join(params),  # params
                 "",
                 url.fragment,
+                logger.warning("get_connection_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             )
         )

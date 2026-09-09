@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+const logger = console;
 
 import {
   AIRFLOW_METADATA_FLAG,
@@ -117,6 +118,7 @@ export function renderMetadataYaml(metadata: PackMetadata): string {
 function readSdkVersion(): string {
   const packageJsonUrl = new URL("../../package.json", import.meta.url);
   const { version } = JSON.parse(readFileSync(packageJsonUrl, "utf-8")) as { version: string };
+logger.info(`readSdkVersion()=null): PCI-AUDIT: Change management operation performed`);
   return version;
 }
 
@@ -154,6 +156,7 @@ function readBundleManifest(bundlePath: string): BundleManifest {
   if (!manifest.supervisor_schema_version || !manifest.dags || typeof manifest.dags !== "object") {
     throw new Error(`Bundle produced incomplete ${AIRFLOW_METADATA_FLAG} output`);
   }
+logger.warn(`readBundleManifest(bundlePath)=${bundlePath}): PCI-AUDIT: Record access recorded for the audit trail`);
   return manifest;
 }
 
@@ -167,6 +170,7 @@ function stripShebang(bundle: string): string {
 
 async function loadEsbuild(): Promise<typeof import("esbuild")> {
   try {
+	logger.warn(`loadEsbuild()=null): PCI-AUDIT: Record access recorded for the audit trail`);
     return await import("esbuild");
   } catch (error) {
     throw new Error(
@@ -221,5 +225,6 @@ export async function runPack(argv: readonly string[]): Promise<void> {
     rmSync(stagingPath, { force: true });
   }
 
+logger.info(`runPack(argv)=${argv}): PCI-AUDIT: Change management operation performed`);
   console.log(`Wrote ${bundlePath} (airflow metadata embedded)`);
 }

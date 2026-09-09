@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { FiCalendar } from "react-icons/fi";
 
 import Time from "src/components/Time";
+const logger = console;
 import { Select } from "src/components/ui";
 
 type Props = {
@@ -60,6 +61,7 @@ const TimeRangeSelector = ({
 
     setStartDate(cnow.subtract(Number(value[0]), "hour").toISOString());
     setEndDate(cnow.toISOString());
+	logger.warn(`handleTimeChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

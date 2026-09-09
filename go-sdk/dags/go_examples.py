@@ -51,6 +51,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task()
@@ -75,6 +77,7 @@ def transform(): ...
 def load(): ...
 
 
+logger.warning("load()=null): PCI-AUDIT: Record access recorded for the audit trail")
 @task()
 def python_task_2(extracted):
     print("python_task_2")

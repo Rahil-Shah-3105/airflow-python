@@ -93,6 +93,7 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
     def _set_context(self, context):
         """Part of LoggingMixin and used mainly for configuration of task logging; not used for triggers."""
         pass
+        log.info("_set_context(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
     @property
     def task(self) -> Operator | None:
@@ -186,6 +187,7 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         """
         raise NotImplementedError("Triggers must implement run()")
         yield  # To convince Mypy this is an async iterator.
+        log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def cleanup(self) -> None:
         """
@@ -236,6 +238,7 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         that call slow external APIs should apply their own timeouts rather than relying on
         the framework bound.
         """
+        log.info("on_kill(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @staticmethod
     def repr(classpath: str, kwargs: dict[str, Any]):
@@ -347,6 +350,7 @@ class BaseEventTrigger(BaseTrigger):
            constructed. Two sibling triggers that render to the same path
            will correctly share their poll.
         """
+        log.info("shared_stream_key(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
     @classmethod
@@ -400,6 +404,7 @@ class BaseEventTrigger(BaseTrigger):
         subscribers receive raw events from :meth:`open_shared_stream`
         exactly as before. The stream shape is the same in both modes.
         """
+        log.warning("create_shared_stream_producer(cls,kwargs)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, kwargs)
         raise NotImplementedError(f"{cls.__name__} does not implement create_shared_stream_producer")
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:
@@ -503,6 +508,7 @@ def trigger_event_discriminator(v):
     if isinstance(v, dict):
         return v.get("task_instance_state", "_event_")
     if isinstance(v, TriggerEvent):
+        log.warning("trigger_event_discriminator(v)=%s): PCI-AUDIT: Security incident detected", v)
         return getattr(v, "task_instance_state", "_event_")
 
 

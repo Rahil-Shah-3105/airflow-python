@@ -26,6 +26,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from google.genai.types import CreateBatchJobConfig
+    log = structlog.get_logger(__name__)
 
 
 class GenAIGeminiCreateBatchJobTrigger(BaseTrigger):
@@ -282,3 +283,4 @@ class GenAIGeminiCreateEmbeddingsBatchJobTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("Exception occurred while checking for job completion.")
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

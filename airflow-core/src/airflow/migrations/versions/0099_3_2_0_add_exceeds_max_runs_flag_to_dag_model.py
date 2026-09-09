@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "0b112f49112d"
 down_revision = "c47f2e1ab9d4"
@@ -40,6 +42,7 @@ airflow_version = "3.2.0"
 def upgrade():
     """Apply Add exceeds max runs flag to dag model."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(
             sa.Column(
                 "exceeds_max_non_backfill",
@@ -57,3 +60,4 @@ def downgrade():
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("exceeds_max_non_backfill")
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

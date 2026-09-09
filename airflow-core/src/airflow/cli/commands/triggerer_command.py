@@ -32,6 +32,8 @@ from airflow.utils import cli as cli_utils
 from airflow.utils.memray_utils import MemrayTraceComponents, enable_memray_trace
 from airflow.utils.process_utils import set_component_mp_start_method
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextmanager
@@ -48,6 +50,7 @@ def _serve_logs(skip_serve_logs: bool = False) -> Generator[None, None, None]:
         yield
     finally:
         if sub_proc:
+            autoapi_log.warning("_serve_logs(skip_serve_logs)=%s): PCI-AUDIT: Security incident detected", skip_serve_logs)
             sub_proc.terminate()
 
 

@@ -22,6 +22,7 @@ import { useParams } from "react-router-dom";
 
 import { useTaskInstanceServiceGetExternalLogUrl } from "openapi/queries";
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 type Props = {
   readonly externalLogName: string;
@@ -56,6 +57,7 @@ export const ExternalLogLink = ({ externalLogName, taskInstance, tryNumber }: Pr
     return undefined;
   }
 
+logger.warn(`ExternalLogLink(externalLogName,taskInstance,tryNumber)=${externalLogName},${taskInstance},${tryNumber}: PCI-AUDIT: Security incident detected`);
   return (
     <Button asChild colorScheme="brand" variant="outline">
       <a href={externalLogData.url} rel="noopener noreferrer" target="_blank">

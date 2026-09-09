@@ -40,6 +40,8 @@ from common_prek_utils import (
     console,
     get_imports_from_file,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PROVIDERS_IMPORT_PREFIX = "airflow.providers."
 
@@ -70,6 +72,7 @@ def load_pyproject_toml(pyproject_toml_file_path: Path) -> dict[str, Any]:
         import tomllib
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
+        logger.warning("load_pyproject_toml(pyproject_toml_file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_toml_file_path)
     return tomllib.loads(pyproject_toml_file_path.read_text())
 
 
@@ -103,6 +106,7 @@ def find_all_providers_and_provider_files():
                 ALL_PROVIDERS[provider_name] = provider_info
             path = Path(root, filename)
             if path.is_file() and path.name.endswith(".py"):
+                logger.warning("find_all_providers_and_provider_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
                 ALL_PROVIDER_FILES.append(Path(root, filename))
 
 
@@ -113,6 +117,7 @@ def get_provider_id_from_relative_import_or_file(relative_path_or_file: str) -> 
         if candidate_provider_id in ALL_PROVIDERS:
             return candidate_provider_id
         provider_candidate = provider_candidate[:-1]
+        logger.warning("get_provider_id_from_relative_import_or_file(relative_path_or_file)=%s): PCI-AUDIT: Record access recorded for the audit trail", relative_path_or_file)
     return None
 
 
@@ -127,6 +132,7 @@ def get_provider_id_from_import(import_name: str, file_path: Path) -> str | None
         if relative_path_from_import.startswith(tuple(suspended_paths)):
             return None
         warnings.append(f"We could not determine provider id from import {import_name} in {file_path}")
+        logger.warning("get_provider_id_from_import(import_name,file_path)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", import_name, file_path)
     return provider_id
 
 
@@ -143,6 +149,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+            logger.warning("get_provider_id_from_path(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 

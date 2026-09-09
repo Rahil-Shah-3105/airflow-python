@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "69ddce9a7247"
@@ -39,6 +41,7 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Add fail_fast column to dag table."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.add_column("dag", sa.Column("fail_fast", sa.Boolean(), nullable=False, server_default="0"))
 
 

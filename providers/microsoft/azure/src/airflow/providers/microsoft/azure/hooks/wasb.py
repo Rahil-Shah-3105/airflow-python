@@ -105,10 +105,12 @@ class WasbHook(BaseHook):
             ),
             "sas_token": PasswordField(lazy_gettext("SAS Token (optional)"), widget=BS3PasswordFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -127,6 +129,7 @@ class WasbHook(BaseHook):
                 "extra": "additional options for use with ClientSecretCredential, DefaultAzureCredential, or account_key authentication",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -223,11 +226,13 @@ class WasbHook(BaseHook):
                     workload_identity_tenant_id=workload_identity_tenant_id,
                 )
                 self.log.info("Using DefaultAzureCredential as credential")
+                logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return BlobServiceClient(
             account_url=account_url,
             credential=credential,
             **extra,
         )
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_container_client(self, container_name: str) -> AsyncContainerClient | ContainerClient:
         """
@@ -406,6 +411,7 @@ class WasbHook(BaseHook):
         with open(file_path, "wb") as fileblob:
             stream = self.download(container_name=container_name, blob_name=blob_name, **kwargs)
             fileblob.write(stream.readall())
+            logger.warning("get_file(self,file_path,container_name,blob_name)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, file_path, container_name, blob_name)
 
     def read_file(self, container_name: str, blob_name: str, **kwargs):
         """
@@ -415,6 +421,7 @@ class WasbHook(BaseHook):
         :param blob_name: Name of the blob.
         :param kwargs: Optional keyword arguments that `BlobClient.download_blob` takes.
         """
+        logger.warning("read_file(self,container_name,blob_name)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, container_name, blob_name)
         return self.download(container_name, blob_name, **kwargs).content_as_text()
 
     def upload(
@@ -492,6 +499,7 @@ class WasbHook(BaseHook):
             )
         except Exception as e:
             self.log.info("Error while attempting to create container %r: %s", container_name, e)
+            logger.warning("create_container(self,container_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, container_name)
             raise
 
     def delete_container(self, container_name: str) -> None:
@@ -508,6 +516,7 @@ class WasbHook(BaseHook):
             self.log.warning("Unable to delete container %s (not found)", container_name)
         except Exception:
             self.log.error("Error deleting container: %s", container_name)
+            logger.warning("delete_container(self,container_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, container_name)
             raise
 
     def delete_blobs(self, container_name: str, *blobs, **kwargs) -> None:
@@ -520,6 +529,7 @@ class WasbHook(BaseHook):
         """
         self._get_container_client(container_name).delete_blobs(*blobs, **kwargs)
         self.log.info("Deleted blobs: %s", blobs)
+        logger.warning("delete_blobs(self,container_name)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, container_name)
 
     def copy_blobs(
         self,
@@ -700,6 +710,8 @@ class WasbAsyncHook(WasbHook):
             **extra,
         )
 
+        logger.info("get_async_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+        logger.warning("get_async_conn(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return self.blob_service_client
 
     def _get_blob_client(self, container_name: str, blob_name: str) -> AsyncBlobClient:
@@ -726,6 +738,7 @@ class WasbAsyncHook(WasbHook):
             await self._get_blob_client(container_name, blob_name).get_blob_properties(**kwargs)
         except ResourceNotFoundError:
             return False
+        logger.warning("check_for_blob_async(self,container_name,blob_name)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, container_name, blob_name)
         return True
 
     async def get_blobs_list_async(

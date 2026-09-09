@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from requests.models import PreparedRequest, Response
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 DBT_CAUSE_MAX_LENGTH = 255
 
@@ -76,6 +78,7 @@ def _get_provider_info() -> tuple[str, str]:
     package_name = manager.hooks[DbtCloudHook.conn_type].package_name  # type: ignore[union-attr]
     provider = manager.providers[package_name]
 
+    log.info("_get_provider_info()=null): PCI-AUDIT: Change management operation performed")
     return package_name, provider.version
 
 
@@ -91,6 +94,7 @@ class TokenAuth(AuthBase):
         request.headers["Content-Type"] = "application/json"
         request.headers["Authorization"] = f"Token {self.token}"
 
+        log.info("__call__(self,request)=%s,%s: PCI-AUDIT: Change management operation performed", self, request)
         return request
 
 
@@ -183,6 +187,7 @@ class DbtCloudHook(HttpHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Build custom field behavior for the dbt Cloud connection form in the Airflow UI."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {"login": "Account ID", "password": "API Token", "host": "Tenant"},
@@ -191,6 +196,7 @@ class DbtCloudHook(HttpHook):
                 "extra": "Optional JSON-formatted extra.",
             },
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -260,9 +266,12 @@ class DbtCloudHook(HttpHook):
         headers["User-Agent"] = f"{package_name}-v{provider_version}"
         headers["Content-Type"] = "application/json"
         headers["Authorization"] = f"Token {self.connection.password}"
+        log.info("get_headers_tenants_from_connection(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_headers_tenants_from_connection(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return headers, tenant
 
     def _log_request_error(self, attempt_num: int, error: str) -> None:
+        log.warning("_log_request_error(self,attempt_num,error)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, attempt_num, error)
         self.log.error("Attempt %s API Request to DBT failed with reason: %s", attempt_num, error)
 
     @staticmethod
@@ -356,6 +365,7 @@ class DbtCloudHook(HttpHook):
         session = Session()
         session.auth = self.auth_type(self.connection.password)
 
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return session
 
     def _paginate(
@@ -436,6 +446,7 @@ class DbtCloudHook(HttpHook):
             # Cache is shared between sync and async resolution to avoid duplicate
             # metadata DB lookups on the same hook instance.
             self._cached_account_id = int(conn.login)
+        log.info("_resolve_account_id(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self._cached_account_id
 
     async def _resolve_account_id_async(self) -> int:
@@ -449,6 +460,7 @@ class DbtCloudHook(HttpHook):
             # Cache is shared between sync and async resolution to avoid duplicate
             # metadata DB lookups on the same hook instance.
             self._cached_account_id = int(conn.login)
+        log.info("_resolve_account_id_async(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self._cached_account_id
 
     def list_accounts(self) -> list[Response]:
@@ -457,6 +469,7 @@ class DbtCloudHook(HttpHook):
 
         :return: List of request responses.
         """
+        log.warning("list_accounts(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._run_and_get_response()
 
     @fallback_to_default_account
@@ -467,6 +480,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_account(self,account_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, account_id, account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/")
 
     @fallback_to_default_account
@@ -497,6 +511,8 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.info("get_project(self,project_id,account_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, project_id, account_id)
+        log.warning("get_project(self,project_id,account_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, project_id, account_id, project_id)
         return self._run_and_get_response(endpoint=f"{account_id}/projects/{project_id}/", api_version="v3")
 
     @fallback_to_default_account
@@ -578,6 +594,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_job(self,job_id,account_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(endpoint=f"{account_id}/jobs/{job_id}")
 
     @fallback_to_default_account
@@ -760,6 +777,7 @@ class DbtCloudHook(HttpHook):
             endpoint=f"{account_id}/runs/",
             payload=payload,
         )
+        log.warning("get_job_runs(self,account_id,payload)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, account_id, payload, account_id)
 
     @fallback_to_default_account
     def get_job_run(
@@ -794,6 +812,7 @@ class DbtCloudHook(HttpHook):
 
         self.log.info("Current status of job run %s: %s", run_id, DbtCloudJobRunStatus(job_run_status).name)
 
+        log.warning("get_job_run_status(self,run_id,account_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
         return job_run_status
 
     def wait_for_job_run_status(
@@ -858,6 +877,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         """
         self._run_and_get_response(method="POST", endpoint=f"{account_id}/runs/{run_id}/cancel/")
+        log.warning("cancel_job_run(self,run_id,account_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
 
     @fallback_to_default_account
     def list_job_run_artifacts(
@@ -950,6 +970,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("retry_failed_job_run(self,job_id,account_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(method="POST", endpoint=f"{account_id}/jobs/{job_id}/rerun/")
 
     def test_connection(self) -> tuple[bool, str]:

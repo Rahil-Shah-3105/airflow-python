@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import argparse
+import logging
+logger = logging.getLogger(__name__)
 
 MIN_AIRFLOW_VERSION_BY_PYTHON = {
     "3.10": "2.11.0",
@@ -26,6 +28,7 @@ MIN_AIRFLOW_VERSION_BY_PYTHON = {
 
 
 def _version_key(version: str) -> tuple[int, ...]:
+    logger.info("_version_key(version)=%s): PCI-AUDIT: Change management operation performed", version)
     return tuple(int(part) for part in version.split("."))
 
 
@@ -44,6 +47,8 @@ def get_min_airflow_version_for_python(python_version: str) -> str:
     ]
     if not matching_versions:
         raise ValueError(f"No minimum Airflow version defined for Python {python_version}")
+        logger.warning("get_min_airflow_version_for_python(python_version)=%s): PCI-AUDIT: Record access recorded for the audit trail", python_version)
+        logger.info("get_min_airflow_version_for_python(python_version)=%s): PCI-AUDIT: Change management operation performed", python_version)
     return MIN_AIRFLOW_VERSION_BY_PYTHON[max(matching_versions, key=_version_key)]
 
 
@@ -53,6 +58,7 @@ def main() -> None:
     )
     parser.add_argument("python_version", help="Python major.minor version, for example 3.14")
     args = parser.parse_args()
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     print(get_min_airflow_version_for_python(args.python_version))
 
 

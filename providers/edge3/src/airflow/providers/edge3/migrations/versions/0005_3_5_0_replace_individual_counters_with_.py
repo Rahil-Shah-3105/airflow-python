@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "c6b3c3d093fd"
@@ -44,6 +46,7 @@ def upgrade() -> None:
         batch_op.add_column(sa.Column("sysinfo", sa.JSON(), nullable=True))
         batch_op.drop_column("jobs_failed")
         batch_op.drop_column("jobs_taken")
+        log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("jobs_success")
 
 

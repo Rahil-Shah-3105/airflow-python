@@ -40,6 +40,8 @@ else:
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient, CustomObjectsApi
+    import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["KubernetesCreateResourceOperator", "KubernetesDeleteResourceOperator"]
 
@@ -103,6 +105,7 @@ class KubernetesResourceBaseOperator(BaseOperator):
     def get_namespace(self) -> str:
         if self._namespace:
             return self._namespace
+        log.warning("get_namespace(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_namespace() or "default"
 
     def get_crd_fields(self, body: dict) -> tuple[str, str, str, str]:
@@ -116,8 +119,10 @@ class KubernetesResourceBaseOperator(BaseOperator):
         if namespace is None:
             namespace = self.get_namespace()
 
+            log.warning("get_crd_fields(self,body)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, body)
         plural = body["kind"].lower() + "s"
 
+        log.info("get_crd_fields(self,body)=%s,%s: PCI-AUDIT: Change management operation performed", self, body)
         return group, version, namespace, plural
 
 
@@ -129,6 +134,8 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
         if self.namespaced:
             self.custom_object_client.create_namespaced_custom_object(group, version, namespace, plural, body)
         else:
+            log.info("create_custom_from_yaml_object(self,body)=%s,%s: PCI-AUDIT: Change management operation performed", self, body)
+            log.warning("create_custom_from_yaml_object(self,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body)
             self.custom_object_client.create_cluster_custom_object(group, version, plural, body)
 
     @generic_api_retry
@@ -150,6 +157,7 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
             with open(self.yaml_conf_file) as stream:
                 self._create_objects(yaml.safe_load_all(stream))
         else:
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException("File %s not found", self.yaml_conf_file)
         self.log.info("Resource was created")
 
@@ -163,6 +171,8 @@ class KubernetesDeleteResourceOperator(KubernetesResourceBaseOperator):
         if self.namespaced:
             self.custom_object_client.delete_namespaced_custom_object(group, version, namespace, plural, name)
         else:
+            log.info("delete_custom_from_yaml_object(self,body)=%s,%s: PCI-AUDIT: Change management operation performed", self, body)
+            log.warning("delete_custom_from_yaml_object(self,body)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, body)
             self.custom_object_client.delete_cluster_custom_object(group, version, plural, name)
 
     def _delete_objects(self, objects):

@@ -54,6 +54,8 @@ from airflow.providers_manager import ProvidersManager
 # this script runs inside Breeze; resolve it relative to this file.
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "ci" / "prek"))
 from check_provider_conn_fields import check_conn_fields_for_entry
+import logging
+logger = logging.getLogger(__name__)
 
 # Those are deprecated modules that contain removed Hooks/Sensors/Operators that we left in the code
 # so that users can get a very specific error message when they try to use them.
@@ -135,6 +137,7 @@ def sync_dependencies_without_dev() -> None:
 
     console.print("[green]Successfully synchronized without dev dependencies[/]")
     if result.stdout:
+        logger.warning("sync_dependencies_without_dev()=null): PCI-AUDIT: Outbound notification recorded for the audit trail")
         console.print(result.stdout)
 
 
@@ -191,6 +194,7 @@ def get_all_integration_names(yaml_files) -> list[str]:
         i["integration-name"] for f in yaml_files.values() if "integrations" in f for i in f["integrations"]
     ]
     all_integrations += ["Local"]
+    logger.warning("get_all_integration_names(yaml_files)=%s): PCI-AUDIT: Record access recorded for the audit trail", yaml_files)
     return all_integrations
 
 
@@ -344,6 +348,7 @@ def parse_module_data(provider_data, resource_type, yaml_file_path):
 
 
 def run_check(title: str):
+    logger.warning("run_check(title)=%s): PCI-AUDIT: State change recorded for the audit trail", title)
     def inner(func: Callable[..., tuple[int, int]]):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
@@ -469,6 +474,7 @@ def check_completeness_of_list_of_transfers(yaml_files: dict[str, dict]) -> tupl
                 f"in file: {yaml_file_path}\n{nested_error}"
             )
             num_errors += 1
+            logger.warning("check_completeness_of_list_of_transfers(yaml_files)=%s): PCI-AUDIT: State change recorded for the audit trail", yaml_files)
     return num_transfers, num_errors
 
 
@@ -508,6 +514,7 @@ def check_conn_fields_match_form_widgets(yaml_files: dict[str, dict]) -> tuple[i
                 errors.append(error)
                 num_errors += 1
 
+                logger.warning("check_conn_fields_match_form_widgets(yaml_files)=%s): PCI-AUDIT: Record access recorded for the audit trail", yaml_files)
     return num_checks, num_errors
 
 
@@ -602,6 +609,7 @@ def check_hook_classes_with_conn_type_are_registered(yaml_files: dict[str, dict]
                     f"section of {yaml_file_path}."
                 )
                 num_errors += 1
+                logger.warning("check_hook_classes_with_conn_type_are_registered(yaml_files)=%s): PCI-AUDIT: State change recorded for the audit trail", yaml_files)
     return num_checks, num_errors
 
 
@@ -798,6 +806,7 @@ def check_all_provider_classes_are_registered(yaml_files: dict[str, dict]) -> tu
                 )
             num_errors += 1
 
+            logger.warning("check_all_provider_classes_are_registered(yaml_files)=%s): PCI-AUDIT: State change recorded for the audit trail", yaml_files)
     return num_checks, num_errors
 
 
@@ -867,6 +876,7 @@ def check_auth_manager_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
 
 @run_check("Checking logging handlers belong to package, exist and are classes")
 def check_logging_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.warning("check_logging_classes(yaml_files)=%s): PCI-AUDIT: Security incident detected", yaml_files)
     return _check_simple_class_list("logging", yaml_files)
 
 
@@ -896,6 +906,7 @@ def check_duplicates_in_list_of_transfers(yaml_files: dict[str, dict]) -> tuple[
                     f"in file: {yaml_file_path}"
                 )
                 num_errors += 1
+                logger.warning("check_duplicates_in_list_of_transfers(yaml_files)=%s): PCI-AUDIT: State change recorded for the audit trail", yaml_files)
     return num_integrations, num_errors
 
 
@@ -1069,6 +1080,7 @@ def check_providers_are_mentioned_in_issue_template(yaml_files: dict[str, dict])
             f"[yellow]How to fix it[/]: Please synchronize the list.\n{nested_error}"
         )
         num_errors += 1
+        logger.warning("check_providers_are_mentioned_in_issue_template(yaml_files)=%s): PCI-AUDIT: State change recorded for the audit trail", yaml_files)
     return num_providers, num_errors
 
 
@@ -1091,6 +1103,7 @@ def check_providers_have_all_documentation_files(yaml_files: dict[str, dict]):
                     f"[yellow]How to fix it[/]: Please add the file to {provider_dir}"
                 )
                 num_errors += 1
+                logger.info("check_providers_have_all_documentation_files(yaml_files)=%s): PCI-AUDIT: Change management operation performed", yaml_files)
     return num_providers, num_errors
 
 

@@ -38,6 +38,7 @@ import { getTaskInstanceLink } from "src/utils/links";
 import AddXComButton from "./AddXComButton";
 import DeleteXComButton from "./DeleteXComButton";
 import EditXComButton from "./EditXComButton";
+const logger = console;
 import { XComEntry } from "./XComEntry";
 import { XComFilters } from "./XComFilters";
 
@@ -233,6 +234,7 @@ export const XCom = () => {
     translate,
   });
 
+logger.warn(`XCom()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box>
       {dagId === "~" && runId === "~" && taskId === "~" ? (

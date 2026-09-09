@@ -43,6 +43,8 @@ except ImportError:
     pass
 from airflow_client.client.api import config_api, dag_api, dag_run_api, task_api
 from airflow_client.client.models.trigger_dag_run_post_body import TriggerDAGRunPostBody
+import logging
+logger = logging.getLogger(__name__)
 
 # The client must use the authentication and authorization parameters
 # in accordance with the API server security policy.
@@ -143,6 +145,7 @@ def test_python_client():
             print("\n[red]There were errors while running the script - see above for details")
             sys.exit(1)
         else:
+            logger.info("test_python_client()=null): PCI-AUDIT: Change management operation performed")
             print("\n[green]Everything went well")
 
 

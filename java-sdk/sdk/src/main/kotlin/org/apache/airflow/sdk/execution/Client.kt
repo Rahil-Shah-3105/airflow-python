@@ -27,6 +27,7 @@ import org.apache.airflow.sdk.execution.comm.GetXCom
 import org.apache.airflow.sdk.execution.comm.SetXCom
 import org.apache.airflow.sdk.execution.comm.VariableResult
 import org.apache.airflow.sdk.execution.comm.XComResult
+private val logger = Logger(Client::class.java)
 
 /**
  * @suppress
@@ -54,6 +55,7 @@ interface Client {
     mapIndex: Int? = null,
     includePriorDates: Boolean = false,
   ): XComResult
+logger.warn("getXCom(key,dagId,taskId,runId,mapIndex,includePriorDates)={},{},{},{},<redacted>,{}: PCI-AUDIT: Record access recorded for the audit trail {}", key, dagId, taskId, runId, includePriorDates, dagId)
 
   fun setXCom(
     key: String,

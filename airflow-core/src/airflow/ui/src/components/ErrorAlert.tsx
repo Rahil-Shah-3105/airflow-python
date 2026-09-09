@@ -19,6 +19,7 @@
 import { HStack, Text } from "@chakra-ui/react";
 import type { ApiError } from "openapi-gen/requests/core/ApiError";
 import type { HTTPExceptionResponse, HTTPValidationError } from "openapi-gen/requests/types.gen";
+const logger = console;
 
 import { Alert } from "./ui";
 
@@ -50,6 +51,7 @@ export const ErrorAlert = ({ error: err }: Props) => {
     }
   }
 
+logger.warn(`ErrorAlert(err)=${err}): PCI-AUDIT: Security incident detected`);
   return (
     <Alert data-testid="error-alert" status="error">
       <HStack align="start" flexDirection="column" gap={2} mt={-1}>

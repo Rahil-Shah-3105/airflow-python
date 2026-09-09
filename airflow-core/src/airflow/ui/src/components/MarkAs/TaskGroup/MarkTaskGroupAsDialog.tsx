@@ -27,6 +27,7 @@ import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
 import { Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { usePatchTaskGroup } from "src/queries/usePatchTaskGroup";
 import { usePatchTaskGroupDryRun } from "src/queries/usePatchTaskGroupDryRun";
 
@@ -91,6 +92,7 @@ const MarkTaskGroupAsDialog = ({ groupTaskInstance, onClose, open, state }: Prop
     total_entries: 0,
   };
 
+logger.info(`MarkTaskGroupAsDialog(groupTaskInstance,onClose,open,state)=${groupTaskInstance},${onClose},${open},${state}: PCI-AUDIT: Change management operation performed`);
   return (
     <Dialog.Root
       lazyMount

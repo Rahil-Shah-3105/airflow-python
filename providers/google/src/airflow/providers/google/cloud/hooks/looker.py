@@ -33,6 +33,7 @@ from airflow.version import version
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    log = structlog.get_logger(__name__)
 
 
 class LookerHook(BaseHook):
@@ -196,6 +197,7 @@ class LookerHook(BaseHook):
         settings = LookerApiSettings(conn)
 
         transport = requests_transport.RequestsTransport.configure(settings)
+        log.warning("get_looker_sdk(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return methods40.Looker40SDK(
             auth_session.AuthSession(settings, transport, serialize.deserialize40, "4.0"),
             serialize.deserialize40,
@@ -249,6 +251,8 @@ class LookerApiSettings(api_settings.ApiSettings):
         if "timeout" in extras:
             config["timeout"] = extras["timeout"]  # optional
 
+            log.warning("read_config(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+            log.info("read_config(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return config
 
 

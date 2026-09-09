@@ -24,6 +24,7 @@ import { useDagServiceGetDagDetails } from "openapi/queries";
 import { DagVersionDetails } from "src/components/DagVersionDetails";
 import RenderedJsonField from "src/components/RenderedJsonField";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { renderDuration } from "src/utils";
 
@@ -35,6 +36,7 @@ export const Details = () => {
     dagId,
   });
 
+logger.info(`Details()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box p={2}>
       {dag === undefined ? (

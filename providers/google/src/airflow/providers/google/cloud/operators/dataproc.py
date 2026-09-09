@@ -73,6 +73,7 @@ if TYPE_CHECKING:
     from google.type.interval_pb2 import Interval
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class PreemptibilityType(Enum):
@@ -602,6 +603,7 @@ class ClusterGenerator:
         if self.enable_component_gateway:
             cluster_data["endpoint_config"] = {"enable_http_port_access": self.enable_component_gateway}
 
+        log.info("_build_cluster_data(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return cluster_data
 
     def make(self):
@@ -610,6 +612,7 @@ class ClusterGenerator:
 
         :return: Dict representing Dataproc cluster.
         """
+        log.info("make(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._build_cluster_data()
 
 

@@ -22,6 +22,8 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _on_config_inited(app, config):
@@ -41,4 +43,5 @@ def setup(app: Sphinx):
         directivename="provider",
         rolename="provider",
     )
+    autoapi_log.warning("setup(app)=%s): PCI-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

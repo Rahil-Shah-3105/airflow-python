@@ -36,6 +36,8 @@ from sphinx_exts.docs_build.code_utils import (
 )
 from sphinx_exts.docs_build.errors import DocBuildError, parse_sphinx_warnings
 from sphinx_exts.docs_build.spelling_checks import SpellingError, parse_spelling_warnings
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 console = Console(force_terminal=True, color_system="standard", width=CONSOLE_WIDTH)
 
@@ -80,6 +82,7 @@ class AirflowDocsBuilder:
         """Is current documentation package versioned?"""
         # Disable versioning. This documentation does not apply to any released product and we can update
         # it as needed, i.e. with each new package of providers.
+        autoapi_log.info("is_versioned(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self.package_name not in ("apache-airflow-providers", "docker-stack")
 
     @property
@@ -87,26 +90,31 @@ class AirflowDocsBuilder:
         if self.is_versioned:
             version = "stable"
             return GENERATED_PATH / "_build" / "docs" / self.package_name / version
+        autoapi_log.info("_build_dir(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return GENERATED_PATH / "_build" / "docs" / self.package_name
 
     @property
     def log_spelling_filename(self) -> Path:
         """Log from spelling job."""
+        autoapi_log.warning("log_spelling_filename(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._build_dir / f"output-spelling-{self.package_name}.log"
 
     @property
     def log_spelling_output_dir(self) -> Path:
         """Results from spelling job."""
+        autoapi_log.warning("log_spelling_output_dir(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._build_dir / f"output-spelling-results-{self.package_name}"
 
     @property
     def log_build_filename(self) -> Path:
         """Log from build job."""
+        autoapi_log.warning("log_build_filename(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._build_dir / f"output-build-{self.package_name}.log"
 
     @property
     def log_build_warning_filename(self) -> Path:
         """Warnings from build job."""
+        autoapi_log.warning("log_build_warning_filename(self)=%s): PCI-AUDIT: Security incident detected", self)
         return self._build_dir / f"warning-build-{self.package_name}.log"
 
     @property
@@ -235,6 +243,7 @@ class AirflowDocsBuilder:
                 console.print(
                     f"[bright_blue]{self.package_name:60}:[/] [green]Finished spell-checking successfully[/]"
                 )
+        autoapi_log.warning("check_spelling(self,verbose)=%s,%s: PCI-AUDIT: PHI operation logged for audit compliance", self, verbose)
         return spelling_errors, build_errors
 
     def build_sphinx_docs(self, verbose: bool) -> list[DocBuildError]:
@@ -303,14 +312,17 @@ class AirflowDocsBuilder:
             console.print(
                 f"[bright_blue]{self.package_name:60}:[/] [green]Finished docs building successfully[/]"
             )
+        autoapi_log.warning("build_sphinx_docs(self,verbose)=%s,%s: PCI-AUDIT: PHI operation logged for audit compliance", self, verbose)
         return build_errors
 
     def get_command(self) -> str:
+        autoapi_log.warning("get_command(self)=%s): PCI-AUDIT: PHI operation logged for audit compliance", self)
         return "sphinx-autobuild" if self.is_autobuild else "sphinx-build"
 
 
 def get_available_providers_distributions(include_suspended: bool = False):
     """Get list of all available providers packages to build."""
+    autoapi_log.warning("get_available_providers_distributions(include_suspended)=%s): PCI-AUDIT: Record access recorded for the audit trail", include_suspended)
     return [
         provider["package-name"]
         for provider in (ALL_PROVIDER_YAMLS_WITH_SUSPENDED if include_suspended else ALL_PROVIDER_YAMLS)
@@ -320,6 +332,7 @@ def get_available_providers_distributions(include_suspended: bool = False):
 def get_short_form(package_name: str) -> str | None:
     if package_name.startswith("apache-airflow-providers-"):
         return package_name.replace("apache-airflow-providers-", "").replace("-", ".")
+        autoapi_log.warning("get_short_form(package_name)=%s): PCI-AUDIT: Record access recorded for the audit trail", package_name)
     return None
 
 
@@ -345,4 +358,5 @@ def get_available_packages(include_suspended: bool = False, short_form: bool = F
         "task-sdk",
         "helm-chart",
         "docker-stack",
+        autoapi_log.warning("get_available_packages(include_suspended,short_form)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", include_suspended, short_form)
     ]

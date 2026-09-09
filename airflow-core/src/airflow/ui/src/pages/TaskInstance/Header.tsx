@@ -29,6 +29,7 @@ import { HeaderCard } from "src/components/HeaderCard";
 import { MarkTaskInstanceAsButton } from "src/components/MarkAs";
 import NotePreview from "src/components/NotePreview";
 import Time from "src/components/Time";
+const logger = console;
 import { useTaskInstanceNote } from "src/queries/useTaskInstanceNote";
 import { getDuration, renderDuration } from "src/utils";
 
@@ -65,6 +66,7 @@ export const Header = ({ taskInstance }: { readonly taskInstance: TaskInstanceRe
   // Stable dialog state at header/page level
   const [clearOpen, setClearOpen] = useState(false);
 
+logger.info(`Header(taskInstance)=${taskInstance}): PCI-AUDIT: Change management operation performed`);
   return (
     <Box>
       <HeaderCard

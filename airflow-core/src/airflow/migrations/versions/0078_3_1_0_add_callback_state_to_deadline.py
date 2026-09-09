@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "f56f68b9e02f"
@@ -43,6 +45,7 @@ def upgrade():
     with op.batch_alter_table("deadline", schema=None) as batch_op:
         batch_op.add_column(sa.Column("callback_state", sa.String(length=20), nullable=True))
         batch_op.drop_index(batch_op.f("deadline_time_idx"))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.create_index(
             "deadline_callback_state_time_idx", ["callback_state", "deadline_time"], unique=False
         )

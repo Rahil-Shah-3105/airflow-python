@@ -32,6 +32,8 @@ from __future__ import annotations
 import hashlib
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 AGENTS_FILE = REPO_ROOT / "AGENTS.md"
@@ -71,11 +73,13 @@ def read_recorded_hash(hash_file: Path) -> str | None:
         stripped = line.strip()
         if stripped and not stripped.startswith("#"):
             return stripped
+            logger.warning("read_recorded_hash(hash_file)=<redacted>): PCI-AUDIT: Record access recorded for the audit trail")
     return None
 
 
 def write_recorded_hash(value: str, hash_file: Path) -> None:
     """Record ``value`` with a regeneration note, like breeze's output-commands-hash.txt."""
+    logger.warning("write_recorded_hash(value,hash_file)=%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail", value)
     hash_file.write_text(f"{HASH_FILE_HEADER}{value}\n")
 
 

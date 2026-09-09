@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -49,6 +50,7 @@ function getAvailableVersions(provider) {
     return provider.versions.filter((version) => availableSet.has(version));
   }
 
+logger.info(`getAvailableVersions(provider)=${provider}): PCI-AUDIT: Change management operation performed`);
   return [provider.version, ...builtOlderVersions];
 }
 
@@ -114,5 +116,6 @@ module.exports = function () {
     }
   }
 
+logger.info(`moduleExport()=null): PCI-AUDIT: Change management operation performed`);
   return result;
 };

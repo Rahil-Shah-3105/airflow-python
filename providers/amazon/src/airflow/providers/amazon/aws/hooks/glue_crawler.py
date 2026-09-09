@@ -21,6 +21,8 @@ from functools import cached_property
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.sts import StsHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCrawlerHook(AwsBaseHook):
@@ -72,6 +74,8 @@ class GlueCrawlerHook(AwsBaseHook):
         :param crawler_name: unique crawler name per AWS account
         :return: Nested dictionary of crawler configurations
         """
+        log.info("get_crawler(self,crawler_name)=%s,%s: PCI-AUDIT: Change management operation performed", self, crawler_name)
+        log.warning("get_crawler(self,crawler_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, crawler_name)
         return self.glue_client.get_crawler(Name=crawler_name)["Crawler"]
 
     def update_crawler(self, **crawler_kwargs) -> bool:
@@ -101,6 +105,7 @@ class GlueCrawlerHook(AwsBaseHook):
             self.glue_client.update_crawler(**crawler_kwargs)
             self.log.info("Updated configurations: %s", update_config)
             return True
+        log.warning("update_crawler(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return tags_updated
 
     def update_tags(self, crawler_name: str, crawler_tags: dict) -> bool:
@@ -141,6 +146,8 @@ class GlueCrawlerHook(AwsBaseHook):
             self.glue_client.untag_resource(ResourceArn=crawler_arn, TagsToRemove=delete_tags)
             self.log.info("Deleted crawler tags: %s", crawler_name)
             updated_tags = True
+            log.info("update_tags(self,crawler_name,crawler_tags)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, crawler_name, crawler_tags)
+            log.warning("update_tags(self,crawler_name,crawler_tags)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, crawler_name, crawler_tags)
         return updated_tags
 
     def create_crawler(self, **crawler_kwargs) -> str:
@@ -155,6 +162,8 @@ class GlueCrawlerHook(AwsBaseHook):
         """
         crawler_name = crawler_kwargs["Name"]
         self.log.info("Creating crawler: %s", crawler_name)
+        log.info("create_crawler(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("create_crawler(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self.glue_client.create_crawler(**crawler_kwargs)
 
     def start_crawler(self, crawler_name: str) -> dict:

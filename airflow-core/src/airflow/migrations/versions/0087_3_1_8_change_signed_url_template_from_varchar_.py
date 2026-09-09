@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "509b94a1042d"
@@ -44,6 +46,7 @@ def upgrade():
     """Apply Change signed_url_template from VARCHAR(200) to TEXT."""
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("dag_bundle", schema=None) as batch_op:
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.alter_column(
                 "signed_url_template",
                 existing_type=sa.VARCHAR(length=200),

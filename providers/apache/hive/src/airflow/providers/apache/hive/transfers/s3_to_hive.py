@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class S3ToHiveOperator(BaseOperator):
@@ -234,6 +236,7 @@ class S3ToHiveOperator(BaseOperator):
                     recreate=self.recreate,
                     tblproperties=self.tblproperties,
                 )
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _get_top_row_as_list(self, file_name):
         with open(file_name) as file:

@@ -28,6 +28,7 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from google.auth.credentials import Credentials
+    log = structlog.get_logger(__name__)
 
 SECRET_ID_PATTERN = r"^[a-zA-Z0-9-_]*$"
 
@@ -63,6 +64,7 @@ class _SecretManagerClient(LoggingMixin):
     def client(self) -> SecretManagerServiceClient:
         """Create an authenticated KMS client."""
         _client = SecretManagerServiceClient(credentials=self.credentials, client_info=CLIENT_INFO)
+        log.info("client(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return _client
 
     def get_secret(self, secret_id: str, project_id: str, secret_version: str = "latest") -> str | None:
@@ -96,4 +98,6 @@ class _SecretManagerClient(LoggingMixin):
                 """,
                 secret_id,
             )
+            log.info("get_secret(self,secret_id,project_id,secret_version)=%s,<redacted>,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, project_id)
+            log.warning("get_secret(self,secret_id,project_id,secret_version)=%s,<redacted>,%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail %s", self, project_id, project_id)
             return None

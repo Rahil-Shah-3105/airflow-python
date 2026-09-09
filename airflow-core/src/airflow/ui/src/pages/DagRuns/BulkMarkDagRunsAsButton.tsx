@@ -23,6 +23,7 @@ import { FiX } from "react-icons/fi";
 import { LuCheck } from "react-icons/lu";
 
 import type { DagRunMutableStates, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ActionAccordion } from "src/components/ActionAccordion";
 import { ActionErrors } from "src/components/ActionErrors";
 import { allowedStates } from "src/components/MarkAs/utils";
@@ -52,6 +53,7 @@ const BulkMarkDagRunsAsButton = ({ deselectKeys, selectedDagRuns }: Props) => {
     onOpen();
   };
 
+logger.info(`BulkMarkDagRunsAsButton(deselectKeys,selectedDagRuns)=${deselectKeys},${selectedDagRuns}: PCI-AUDIT: Change management operation performed`);
   return (
     <Box>
       <Menu.Root positioning={{ gutter: 0, placement: "top" }}>

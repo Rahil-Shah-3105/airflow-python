@@ -33,6 +33,7 @@ import { encodeRequest, encodeResponse, FrameReader, type Frame } from "./frames
 import { connectTcp } from "./tcp-connect.js";
 import { Deferred } from "./deferred.js";
 import type { LogChannel } from "./log-channel.js";
+const logger = console;
 
 /** What `CommChannel.connect` resolves to: the live channel plus the
  *  supervisor's first frame (StartupDetails / DagFileParseRequest),
@@ -229,6 +230,7 @@ export class CommChannel {
       id: frame.id,
       type: describeFrameType(frame.body),
     });
+	logger.warn(`deliverSupervisorFrame(frame)=${frame}): PCI-AUDIT: Security incident detected`);
   }
 
   private handleClose(err: Error | null): void {

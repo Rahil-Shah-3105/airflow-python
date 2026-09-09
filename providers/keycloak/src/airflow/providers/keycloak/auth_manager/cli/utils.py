@@ -19,11 +19,14 @@ from __future__ import annotations
 import functools
 from collections.abc import Callable
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def dry_run_message_wrap(func: Callable) -> Callable:
     """Wrap CLI commands to display dry-run messages."""
 
+    log.warning("dry_run_message_wrap(func)=%s): PCI-AUDIT: State change recorded for the audit trail", func)
     @functools.wraps(func)
     def wrapper(*args, **kwargs):
         # detect args object (first positional or keyword)
@@ -61,6 +64,7 @@ def dry_run_preview(preview_func: Callable[..., None]) -> Callable:
     :param preview_func: Function to call for previewing what would be created.
                         Should accept the same arguments as the decorated function.
     """
+    log.warning("dry_run_preview(preview_func)=%s): PCI-AUDIT: State change recorded for the audit trail", preview_func)
 
     def decorator(func: Callable) -> Callable:
         @functools.wraps(func)

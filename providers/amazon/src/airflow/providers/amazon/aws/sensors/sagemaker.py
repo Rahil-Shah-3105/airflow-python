@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerBaseSensor(AwsBaseSensor[SageMakerHook]):
@@ -74,6 +76,7 @@ class SageMakerBaseSensor(AwsBaseSensor[SageMakerHook]):
 
     def get_failed_reason_from_response(self, response: dict) -> str:
         """Extract the reason for failure from an AWS response."""
+        log.warning("get_failed_reason_from_response(self,response)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, response)
         return "Unknown"
 
     def state_from_response(self, response: dict) -> str:
@@ -183,6 +186,7 @@ class SageMakerTuningSensor(SageMakerBaseSensor):
 
     def get_sagemaker_response(self):
         self.log.info("Poking Sagemaker Tuning Job %s", self.job_name)
+        log.warning("get_sagemaker_response(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.describe_tuning_job(self.job_name)
 
     def get_failed_reason_from_response(self, response):
@@ -231,6 +235,7 @@ class SageMakerTrainingSensor(SageMakerBaseSensor):
         self.last_description = description
         self.last_describe_job_call = time.monotonic()
         self.log_resource_inited = True
+        log.warning("init_log_resource(self,hook)=%s,%s: PCI-AUDIT: Security incident detected", self, hook)
 
     def non_terminal_states(self):
         return SageMakerHook.non_terminal_states

@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "66a7743fe20e"
@@ -44,6 +46,7 @@ def upgrade():
         batch_op.add_column(sa.Column("triggering_user_name", sa.String(length=512), nullable=True))
 
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("triggering_user_name", sa.String(length=512), nullable=True))
 
 

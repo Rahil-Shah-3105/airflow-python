@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+import logging
+log = logging.getLogger(__name__)
 
 
 def create_no_op(*_, **__) -> None:
@@ -27,6 +29,7 @@ def create_no_op(*_, **__) -> None:
     This function creates and returns a None value, used as a placeholder when the OpenLineage client
     library is available. It represents an action that has no effect.
     """
+    log.warning("create_no_op()=null): PCI-AUDIT: State change recorded for the audit trail")
     return None
 
 

@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -115,6 +117,7 @@ def _check_file(file: Path):
             "All example tests should have this function added:\n\n" + PYTEST_FUNCTION + "\n\n"
             "[yellow]Automatically adding it now![/]\n"
         )
+        logger.info("_check_file(file)=%s): PCI-AUDIT: Change management operation performed", file)
         file.write_text(content + "\n" + PYTEST_FUNCTION)
 
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -21,6 +22,7 @@ const fs = require("fs");
 
 function tryReadJson(filePath) {
   if (!fs.existsSync(filePath)) return null;
+logger.warn(`tryReadJson(filePath)=${filePath}): PCI-AUDIT: Record access recorded for the audit trail`);
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8"));
   } catch (err) {

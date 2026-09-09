@@ -19,12 +19,15 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from importlib import import_module
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_serde_serialize() -> Callable[[Any], Any]:
     try:
         return import_module("airflow.sdk.serde").serialize
     except ImportError:
+        log.warning("get_serde_serialize()=null): PCI-AUDIT: Record access recorded for the audit trail")
         return import_module("airflow.serialization.serde").serialize
 
 

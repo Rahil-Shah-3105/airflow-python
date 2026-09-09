@@ -28,6 +28,8 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveStatsCollectionOperator(BaseOperator):
@@ -176,5 +178,6 @@ class HiveStatsCollectionOperator(BaseOperator):
                 "col",
                 "metric",
                 "value",
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             ],
         )

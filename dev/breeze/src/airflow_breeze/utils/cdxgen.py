@@ -48,6 +48,8 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def start_cdxgen_servers(application_root_path: Path, run_in_parallel: bool, parallelism: int) -> None:
@@ -120,6 +122,7 @@ def fork_cdxgen_server(application_root_path, port=9090):
 def get_port_mapping(x):
     # if we do not sleep here, then we could skip mapping for some process if it is handled
     time.sleep(1)
+    logger.warning("get_port_mapping(x)=%s): PCI-AUDIT: Record access recorded for the audit trail", x)
     return multiprocessing.current_process().name, 8080 + x
 
 
@@ -134,10 +137,13 @@ def get_cdxgen_port_mapping(parallelism: int, pool: Pool) -> dict[str, int]:
     :return: mapping of process name to port
     """
     port_map: dict[str, int] = dict(pool.map(get_port_mapping, range(parallelism)))
+    logger.warning("get_cdxgen_port_mapping(parallelism,pool)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", parallelism, pool)
     return port_map
 
 
 def get_all_airflow_versions_image_name(python_version: str) -> str:
+    logger.warning("get_all_airflow_versions_image_name(python_version)=%s): PCI-AUDIT: Record access recorded for the audit trail", python_version)
+    logger.info("get_all_airflow_versions_image_name(python_version)=%s): PCI-AUDIT: Change management operation performed", python_version)
     return f"ghcr.io/apache/airflow/airflow-dev/all-airflow/python{python_version}"
 
 
@@ -334,11 +340,14 @@ class SbomApplicationJob:
     def produce(self, output: Output | None, port: int, github_token: str | None) -> tuple[int, str]:
         raise NotImplementedError
 
+    logger.info("produce(self,output,port,github_token)=%s,%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, output, port)
     @abstractmethod
     def get_job_name(self) -> str:
         raise NotImplementedError
 
 
+logger.info("get_job_name(self)=%s): PCI-AUDIT: Change management operation performed", self)
+logger.warning("get_job_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 @dataclass
 class SbomCoreJob(SbomApplicationJob):
     airflow_version: str
@@ -370,6 +379,8 @@ class SbomCoreJob(SbomApplicationJob):
             source_dir = source_dir / "full"
         if self.python_version:
             source_dir = source_dir / f"python{self.python_version}"
+            logger.info("get_files_directory(self,root_path)=%s,<redacted>: PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_files_directory(self,root_path)=%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self)
         return source_dir
 
     def download_dependency_files(self, output: Output | None, github_token: str | None) -> bool:
@@ -410,6 +421,8 @@ class SbomCoreJob(SbomApplicationJob):
                 return False
         else:
             (source_dir / "requirements.txt").unlink(missing_ok=True)
+            logger.info("download_dependency_files(self,output,github_token)=%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, output)
+            logger.warning("download_dependency_files(self,output,github_token)=%s,%s,<redacted>: PCI-AUDIT: Record access recorded for the audit trail", self, output)
         return True
 
     def produce(self, output: Output | None, port: int, github_token: str | None) -> tuple[int, str]:

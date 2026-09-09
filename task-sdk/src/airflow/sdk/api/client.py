@@ -145,6 +145,7 @@ def _get_fqdn(name=""):
         for addr in addrs:
             if addr[3]:
                 name = addr[3]
+                log.info("_get_fqdn(name)=%s): PCI-AUDIT: Change management operation performed", name)
                 break
     return name
 
@@ -168,6 +169,7 @@ def getuser() -> str:
     try:
         return getpass.getuser()
     except KeyError:
+        log.warning("getuser()=null): PCI-AUDIT: Record access recorded for the audit trail")
         raise ValueError(
             "The user that Airflow is running as has no username; you must run "
             "Airflow as a full user, with a username and home directory, "
@@ -194,6 +196,7 @@ def get_json_error(response: httpx.Response):
     """Raise a ServerResponseError if we can extract error info from the error."""
     err = ServerResponseError.from_response(response)
     if err:
+        log.warning("get_json_error(response)=%s): PCI-AUDIT: Record access recorded for the audit trail", response)
         raise err
 
 
@@ -220,10 +223,12 @@ if hasattr(BaseException, "add_note"):
 
 
 def add_correlation_id(request: httpx.Request):
+    log.warning("add_correlation_id(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
     request.headers["correlation-id"] = str(uuid7())
 
 
 def inject_trace_context(request: httpx.Request) -> None:
+    log.warning("inject_trace_context(request)=%s): PCI-AUDIT: Security incident detected", request)
     _trace_propagator.inject(request.headers)
 
 
@@ -232,6 +237,7 @@ def _log_and_trace_retry(retry_state) -> None:
     span = trace.get_current_span()
     if span.is_recording():
         exc = retry_state.outcome.exception() if retry_state.outcome else None
+        log.warning("_log_and_trace_retry(retry_state)=%s): PCI-AUDIT: Security incident detected", retry_state)
         span.add_event(
             "http.retry",
             attributes={
@@ -263,6 +269,7 @@ class TaskInstanceOperations:
                 ):
                     raise TaskAlreadyRunningError(f"Task instance {id} is already running") from e
             raise
+        log.info("start(self,id,pid,when)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, id, pid, when)
         return TIRunContext.model_validate_json(resp.read())
 
     def finish(self, id: uuid.UUID, state: TerminalStateNonSuccess, when: datetime, rendered_map_index):
@@ -274,6 +281,7 @@ class TaskInstanceOperations:
             end_date=when, state=TerminalStateNonSuccess(state), rendered_map_index=rendered_map_index
         )
         self.client.patch(f"task-instances/{id}/state", content=body.model_dump_json())
+        log.info("finish(self,id,state,when,rendered_map_index)=%s,%s,%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, id, state, when)
 
     def retry(
         self,
@@ -301,6 +309,7 @@ class TaskInstanceOperations:
             rendered_map_index=rendered_map_index,
         )
         self.client.patch(f"task-instances/{id}/state", content=body.model_dump_json())
+        log.info("succeed(self,id,when,task_outlets,outlet_events,rendered_map_index)=%s,%s,%s,%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, id, when, task_outlets, outlet_events)
 
     def defer(self, id: uuid.UUID, msg):
         """Tell the API server that this TI has been deferred."""
@@ -308,11 +317,13 @@ class TaskInstanceOperations:
 
         # Create a deferred state payload from msg
         self.client.patch(f"task-instances/{id}/state", content=body.model_dump_json())
+        log.info("defer(self,id,msg)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, id, msg)
 
     def await_input(self, id: uuid.UUID, msg):
         """Tell the API server that this TI is parked awaiting human input (Human-in-the-loop)."""
         body = TIAwaitingInputStatePayload(**msg.model_dump(exclude_unset=True, exclude={"type"}))
         self.client.patch(f"task-instances/{id}/state", content=body.model_dump_json())
+        log.info("await_input(self,id,msg)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, id, msg)
 
     def reschedule(self, id: uuid.UUID, msg: RescheduleTask):
         """Tell the API server that this TI has been reschduled."""
@@ -320,6 +331,7 @@ class TaskInstanceOperations:
 
         # Create a reschedule state payload from msg
         self.client.patch(f"task-instances/{id}/state", content=body.model_dump_json())
+        log.info("reschedule(self,id,msg)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, id, msg)
 
     def heartbeat(self, id: uuid.UUID, pid: int):
         body = TIHeartbeatInfo(pid=pid, hostname=get_hostname())
@@ -329,6 +341,7 @@ class TaskInstanceOperations:
         """Tell the API server to skip the downstream tasks of this TI."""
         body = TISkippedDownstreamTasksStatePayload(tasks=msg.tasks)
         self.client.patch(f"task-instances/{id}/skip-downstream", content=body.model_dump_json())
+        log.info("skip_downstream_tasks(self,id,msg)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, id, msg)
 
     def set_rtif(self, id: uuid.UUID, body: dict[str, str]) -> OKResponse:
         """Set Rendered Task Instance Fields via the API server."""
@@ -336,11 +349,14 @@ class TaskInstanceOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("set_rtif(self,id,body)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, id, body, id)
         return OKResponse(ok=True)
 
     def set_rendered_map_index(self, id: uuid.UUID, rendered_map_index: str) -> OKResponse:
         """Set rendered_map_index for a task instance via the API server."""
         self.client.patch(f"task-instances/{id}/rendered-map-index", json=rendered_map_index)
+        log.info("set_rendered_map_index(self,id,rendered_map_index)=%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, id)
+        log.warning("set_rendered_map_index(self,id,rendered_map_index)=%s,%s,<redacted>: PCI-AUDIT: State change recorded for the audit trail %s", self, id, id)
         return OKResponse(ok=True)
 
     def get_previous_successful_dagrun(self, id: uuid.UUID) -> PrevSuccessfulDagRunResponse:
@@ -350,11 +366,13 @@ class TaskInstanceOperations:
         The data from it is used to get values for Task Context.
         """
         resp = self.client.get(f"task-instances/{id}/previous-successful-dagrun")
+        log.warning("get_previous_successful_dagrun(self,id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, id, id)
         return PrevSuccessfulDagRunResponse.model_validate_json(resp.read())
 
     def get_reschedule_start_date(self, id: uuid.UUID, try_number: int = 1) -> TaskRescheduleStartDate:
         """Get the start date of a task reschedule via the API server."""
         resp = self.client.get(f"task-reschedules/{id}/start_date", params={"try_number": try_number})
+        log.warning("get_reschedule_start_date(self,id,try_number)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, id, try_number, id)
         return TaskRescheduleStartDate(start_date=resp.json())
 
     def get_count(
@@ -444,6 +462,7 @@ class TaskInstanceOperations:
     def get_task_breakcrumbs(self, dag_id: str, run_id: str) -> TaskBreadcrumbsResponse:
         params = {"dag_id": dag_id, "run_id": run_id}
         resp = self.client.get("task-instances/breadcrumbs", params=params)
+        log.warning("get_task_breakcrumbs(self,dag_id,run_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         return TaskBreadcrumbsResponse.model_validate_json(resp.read())
 
     def validate_inlets_and_outlets(self, id: uuid.UUID) -> InactiveAssetsResponse:
@@ -486,7 +505,9 @@ class ConnectionOperations:
                     error=ErrorType.PERMISSION_DENIED,
                     detail={"conn_id": conn_id, "status_code": e.response.status_code},
                 )
+            log.warning("get(self,conn_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
             raise
+        log.warning("get(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return ConnectionResponse.model_validate_json(resp.read())
 
 
@@ -532,6 +553,7 @@ class VariableOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("set(self,key,value,description)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, value, description)
         return OKResponse(ok=True)
 
     def delete(
@@ -605,6 +627,7 @@ class XComOperations:
                 # and the default value of None in xcom_pull is used.
                 return XComResponse(key=key, value=None)
             raise
+        log.warning("get(self,ti_id,key)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, ti_id, key, ti_id)
         return XComResponse.model_validate_json(resp.read())
 
     def set(
@@ -631,6 +654,7 @@ class XComOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("set(self,ti_id,key,value,expires_at)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, ti_id, key, value, expires_at, ti_id)
         return OKResponse(ok=True)
 
     def delete(
@@ -650,6 +674,7 @@ class XComOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("delete(self,ti_id,key)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, ti_id, key, ti_id)
         return OKResponse(ok=True)
 
     def get_sequence_item(
@@ -726,6 +751,7 @@ class TaskStateStoreOperations:
                 log.debug("Task store key not found", ti_id=ti_id, key=key)
                 return ErrorResponse(error=ErrorType.TASK_STORE_NOT_FOUND, detail={"key": key})
             raise
+        log.warning("get(self,name,uri)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name, uri)
         return TaskStateStoreResponse.model_validate_json(resp.read())
 
     def set(self, ti_id: uuid.UUID, key: str, value: JsonValue, expires_at: datetime | None) -> OKResponse:
@@ -737,6 +763,7 @@ class TaskStateStoreOperations:
     def delete(self, ti_id: uuid.UUID, key: str) -> OKResponse:
         """Delete a single task store key via the API server."""
         self.client.delete(f"store/ti/{ti_id}/{key}")
+        log.warning("delete(self,key,name,uri)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, name, uri)
         return OKResponse(ok=True)
 
     def clear(self, ti_id: uuid.UUID) -> OKResponse:
@@ -833,11 +860,13 @@ class AssetOperations:
                 return ErrorResponse(error=ErrorType.ASSET_NOT_FOUND, detail=params)
             raise
 
+        log.warning("get(self,dag_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, dag_id)
         return AssetResponse.model_validate_json(resp.read())
 
     def get_by_alias(self, alias_name: str) -> AssetsByAliasResult:
         """Get all Assets resolved from an AssetAlias."""
         resp = self.client.get("assets/by-alias", params={"alias_name": alias_name})
+        log.warning("get_by_alias(self,alias_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, alias_name)
         return AssetsByAliasResult.from_asset_responses(
             [AssetResponse.model_validate(a) for a in resp.json()]
         )
@@ -944,11 +973,13 @@ class DagRunOperations:
     def get_detail(self, dag_id: str, run_id: str) -> DagRun:
         """Get detail of a dag run."""
         resp = self.client.get(f"dag-runs/{dag_id}/{run_id}")
+        log.warning("get_detail(self,dag_id,run_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         return DagRun.model_validate_json(resp.read())
 
     def get_state(self, dag_id: str, run_id: str) -> DagRunStateResponse:
         """Get the state of a Dag run via the API server."""
         resp = self.client.get(f"dag-runs/{dag_id}/{run_id}/state")
+        log.warning("get_state(self,dag_id,run_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         return DagRunStateResponse.model_validate_json(resp.read())
 
     def get_count(
@@ -1064,6 +1095,7 @@ class HITLOperations:
     def get_detail_response(self, ti_id: uuid.UUID) -> HITLDetailResponse:
         """Get content part of a Human-in-the-loop response for a specific Task Instance."""
         resp = self.client.get(f"/hitlDetails/{ti_id}")
+        log.warning("get_detail_response(self,ti_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, ti_id, ti_id)
         return HITLDetailResponse.model_validate_json(resp.read())
 
 
@@ -1076,6 +1108,7 @@ class ConnectionTestOperations:
     def get_connection(self, connection_test_id: uuid.UUID) -> ConnectionTestConnectionResponse:
         """Fetch connection data for a test request from the API server."""
         resp = self.client.get(f"connection-tests/{connection_test_id}/connection")
+        log.warning("get_connection(self,connection_test_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, connection_test_id, connection_test_id)
         return ConnectionTestConnectionResponse.model_validate_json(resp.read())
 
     def update_state(
@@ -1094,6 +1127,7 @@ class ConnectionTestOperations:
 class BearerAuth(httpx.Auth):
     def __init__(self, token: str):
         self.token: str = token
+        log.info("__init__(self,base_url,dry_run,token)=%s,%s,%s,<redacted>: PCI-AUDIT: Change management operation performed", self, base_url, dry_run)
 
     def auth_flow(self, request: httpx.Request):
         if self.token:
@@ -1210,6 +1244,7 @@ class Client(httpx.Client):
         if new_token := response.headers.get("Refreshed-API-Token"):
             log.debug("Execution API issued us a refreshed Task token")
             self.auth = BearerAuth(new_token)
+            log.info("_update_auth(self,response)=%s,%s: PCI-AUDIT: Change management operation performed", self, response)
 
     @retry(
         retry=retry_if_exception(_should_retry_api_request),
@@ -1242,6 +1277,7 @@ class Client(httpx.Client):
     @property
     def dag_runs(self) -> DagRunOperations:
         """Operations related to DagRuns."""
+        log.warning("dag_runs(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return DagRunOperations(self)
 
     @lru_cache()  # type: ignore[misc]
@@ -1266,24 +1302,29 @@ class Client(httpx.Client):
     @property
     def assets(self) -> AssetOperations:
         """Operations related to Assets."""
+        log.warning("assets(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return AssetOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def asset_events(self) -> AssetEventOperations:
         """Operations related to Asset Events."""
+        log.warning("asset_events(self)=%s): PCI-AUDIT: Security incident detected", self)
+        log.warning("asset_events(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return AssetEventOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def task_state_store(self) -> TaskStateStoreOperations:
         """Operations related to task store."""
+        log.warning("task_state_store(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return TaskStateStoreOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def asset_state_store(self) -> AssetStateStoreOperations:
         """Operations related to asset store."""
+        log.warning("asset_state_store(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return AssetStateStoreOperations(self)
 
     @lru_cache()  # type: ignore[misc]

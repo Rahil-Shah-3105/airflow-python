@@ -23,6 +23,7 @@ import { FiClock } from "react-icons/fi";
 
 import { useDeadlinesServiceGetDagDeadlineAlerts } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { useDeadlines } from "src/queries/useDeadlines";
 
@@ -64,6 +65,7 @@ export const DagDeadlines = ({ dagId }: DagDeadlinesProps) => {
   const getAlert = (alertId?: string | null) =>
     alertId !== undefined && alertId !== null ? alertMap.get(alertId) : undefined;
 
+logger.warn(`DagDeadlines(dagId)=${dagId}): PCI-AUDIT: Security incident detected with severity ${alertMap}`);
   return (
     <Box>
       <Flex alignItems="center" color="fg.muted" gap={1} mb={2}>

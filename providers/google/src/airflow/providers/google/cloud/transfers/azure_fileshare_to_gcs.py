@@ -36,6 +36,7 @@ except ModuleNotFoundError as e:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AzureFileShareToGCSOperator(BaseOperator):
@@ -203,4 +204,5 @@ class AzureFileShareToGCSOperator(BaseOperator):
 
         if not self.return_gcs_uris:
             return files
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return uploaded_gcs_uris

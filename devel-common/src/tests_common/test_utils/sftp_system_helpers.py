@@ -23,6 +23,8 @@ from contextlib import contextmanager
 from airflow.exceptions import AirflowException
 from airflow.models import Connection
 from airflow.utils.process_utils import patch_environ
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 SFTP_CONNECTION_ID = os.environ.get("SFTP_CONNECTION_ID", "sftp_default")
 
@@ -48,4 +50,6 @@ def provide_sftp_default_connection(key_file_path: str):
         extra=json.dumps(creds.get("extra", None)),
     )
     with patch_environ({f"AIRFLOW_CONN_{conn.conn_id.upper()}": conn.get_uri()}):
+        autoapi_log.info("provide_sftp_default_connection(key_file_path)=%s): PCI-AUDIT: Change management operation performed", key_file_path)
         yield
+        autoapi_log.info("provide_sftp_default_connection(key_file_path)=%s): PCI-AUDIT: Authentication operation completed", key_file_path)

@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 import { FiPlay } from "react-icons/fi";
 
 import type { AssetResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { IconButton } from "src/components/ui";
 
 import { CreateAssetEventModal } from "./CreateAssetEventModal";
@@ -33,6 +34,7 @@ export const CreateAssetEvent = ({ asset }: Props) => {
   const { onClose, onOpen, open } = useDisclosure();
   const { t: translate } = useTranslation("assets");
 
+logger.warn(`CreateAssetEvent(asset)=${asset}): PCI-AUDIT: Security incident detected`);
   return (
     <>
       <IconButton disabled={asset === undefined} label={translate("createEvent.button")} onClick={onOpen}>

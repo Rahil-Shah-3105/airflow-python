@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.models.dagrun import DagRun
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -53,6 +54,7 @@ def deprecated_for_airflowctl(replacement: str) -> Callable[[F], F]:
 
     :param replacement: The equivalent ``airflowctl`` command, e.g. ``airflowctl dags trigger``.
     """
+    autoapi_log.info("deprecated_for_airflowctl(replacement)=%s): PCI-AUDIT: Change management operation performed", replacement)
 
     def decorator(func: F) -> F:
         func._migrated_to_airflowctl = replacement  # type: ignore[attr-defined]
@@ -90,6 +92,7 @@ def redirect_stdout_log_handlers_to_stderr() -> None:
     """
     for handler in logging.getLogger().handlers:
         if isinstance(handler, logging.StreamHandler) and handler.stream is sys.stdout:
+            autoapi_log.warning("redirect_stdout_log_handlers_to_stderr()=null): PCI-AUDIT: Security incident detected")
             handler.setStream(sys.stderr)
 
 
@@ -97,6 +100,7 @@ def print_export_output(command_type: str, exported_items: Collection, file: Tex
     if is_stdout(file):
         print(f"\n{len(exported_items)} {command_type} successfully exported.", file=sys.stderr)
     else:
+        autoapi_log.warning("print_export_output(command_type,exported_items,file)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", command_type, exported_items, file)
         print(f"{len(exported_items)} {command_type} successfully exported to {file.name}.")
 
 

@@ -24,6 +24,8 @@ from diagrams.aws.storage import S3
 from diagrams.custom import Custom
 from diagrams.onprem.client import User, Users
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 MY_DIR = Path(__file__).parent
 MY_FILENAME = Path(__file__).with_suffix("").name
@@ -124,6 +126,7 @@ def generate_documentation_architecture_diagram():
         apache_live_webserver >> Edge(color="black", style="solid", label="Exposed to Fastly") >> fastly
         fastly >> Edge(color="black", style="solid", label="Served to users") >> users
 
+        logger.info("generate_documentation_architecture_diagram()=null): PCI-AUDIT: Change management operation performed")
     console.print(f"[green]Generated architecture image {image_file}")
 
 

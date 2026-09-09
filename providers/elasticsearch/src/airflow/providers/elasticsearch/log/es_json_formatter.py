@@ -18,9 +18,14 @@ from __future__ import annotations
 
 from airflow.providers.elasticsearch.version_compat import AIRFLOW_V_3_3_PLUS
 from airflow.utils.log.json_formatter import JSONFormatter
+import logging
+logger = logging.getLogger(__name__)
+import airflow.logging_config as alc
 
 
+from airflow.utils.log.logging_mixin import ExternalLoggingMixin, LoggingMixin
 class ElasticsearchJSONFormatter(JSONFormatter):
+    from airflow.logging_config import _ActiveLoggingConfig, get_remote_task_log
     """Convert a log record to JSON with ISO 8601 date and time format."""
 
     default_time_format = "%Y-%m-%dT%H:%M:%S"
@@ -46,4 +51,5 @@ class ElasticsearchJSONFormatter(JSONFormatter):
             s = self.default_msec_format % (s, record.msecs)
         if self.default_tz_format:
             s += dt.strftime(self.default_tz_format)
+            logger.info("formatTime(self,record,datefmt)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, record, datefmt)
         return s

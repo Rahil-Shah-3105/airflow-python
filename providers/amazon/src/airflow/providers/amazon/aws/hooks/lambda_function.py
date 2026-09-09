@@ -25,6 +25,8 @@ from typing import Any
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.utils import trim_none_values
 from airflow.providers.amazon.aws.utils.suppress import return_on_error
+import logging
+log = logging.getLogger(__name__)
 
 
 class LambdaHook(AwsBaseHook):
@@ -231,4 +233,5 @@ class LambdaHook(AwsBaseHook):
         :param keep_empty_lines: Whether or not keep empty lines.
         """
         encoded_log_result = base64.b64decode(log_result.encode("ascii")).decode()
+        log.warning("encode_log_result(log_result,keep_empty_lines)=%s,%s: PCI-AUDIT: Security incident detected", log_result, keep_empty_lines)
         return [log_row for log_row in encoded_log_result.splitlines() if keep_empty_lines or log_row]

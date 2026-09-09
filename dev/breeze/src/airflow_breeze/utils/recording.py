@@ -26,6 +26,8 @@ from airflow_breeze.utils.path_utils import in_autocomplete
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_COLUMNS = 129
 
@@ -45,10 +47,12 @@ def enable_recording_of_help_output(path: str, title: str | None, width: str | N
         width_int = DEFAULT_COLUMNS
     else:
         width_int = int(width)
+        logger.warning("enable_recording_of_help_output(path,title,width,unique_id)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", path, title, width, unique_id, width)
 
     def save_output_as_svg():
         for console in help_consoles:
             console.save_svg(path=path, title=title, unique_id=unique_id)
+            logger.warning("save_output_as_svg()=null): PCI-AUDIT: State change recorded for the audit trail")
 
     atexit.register(save_output_as_svg)
     click.rich_click.MAX_WIDTH = width_int

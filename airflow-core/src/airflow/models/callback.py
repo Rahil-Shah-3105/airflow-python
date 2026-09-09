@@ -185,14 +185,18 @@ class Callback(Base, BaseWorkload):
         prefix = self.data.get("prefix", "")
         name = f"{prefix}.callback_{status}" if prefix else f"callback_{status}"
 
+        log.info("get_metric_info(self,status,result,team_name)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, status, result, team_name)
+        log.warning("get_metric_info(self,status,result,team_name)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, status, result, team_name, result)
         return {"stat": name, "tags": tags}
 
     def get_dag_id(self) -> str | None:
         """Return the DAG ID for scheduler routing."""
+        log.warning("get_dag_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("dag_id")
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("executor")
 
     @staticmethod
@@ -210,6 +214,7 @@ class Callback(Base, BaseWorkload):
                 return ExecutorCallback(callback_def, fetch_method=CallbackFetchMethod.IMPORT_PATH, **kwargs)
 
             case _:
+                log.warning("create_from_sdk_def(callback_def)=%s): PCI-AUDIT: State change recorded for the audit trail", callback_def)
                 raise ValueError(f"Cannot handle Callback of type {type(callback_def)}")
 
 
@@ -264,6 +269,7 @@ class TriggererCallback(Callback):
 
             session.add(self)
         else:
+            log.warning("handle_event(self,event,session)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, event, session)
             log.error("Unexpected event received: %s", event.payload)
 
 
@@ -309,4 +315,5 @@ class DagProcessorCallback(Callback):
         callback_request_class = getattr(module, self.data["req_class"])
         # Get the function (from the instance) that we need to call
         from_json = getattr(callback_request_class, "from_json")
+        log.warning("get_callback_request(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return from_json(self.data["req_data"])

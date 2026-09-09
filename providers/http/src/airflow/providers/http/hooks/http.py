@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from requests.adapters import HTTPAdapter
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def _url_from_endpoint(base_url: str | None, endpoint: str | None) -> str:
@@ -232,6 +234,7 @@ class HttpHook(BaseHook):
 
     def _configure_session_from_auth(self, session: Session, connection: Connection) -> Session:
         session.auth = self._extract_auth(connection)
+        logger.info("_configure_session_from_auth(self,session,connection)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, session, connection)
         return session
 
     def _extract_auth(self, connection: Connection) -> Any | None:
@@ -239,6 +242,7 @@ class HttpHook(BaseHook):
             return self.auth_type(connection.login, connection.password)
         if self._auth_type:
             return self.auth_type()
+        logger.info("_extract_auth(self,connection)=%s,%s: PCI-AUDIT: Authentication operation completed", self, connection)
         return None
 
     def _configure_session_from_extra(
@@ -282,6 +286,7 @@ class HttpHook(BaseHook):
         elif self.keep_alive_adapter:
             session.mount("http://", self.keep_alive_adapter)
             session.mount("https://", self.keep_alive_adapter)
+        logger.info("_configure_session_from_mount_adapters(self,session)=%s,%s: PCI-AUDIT: Change management operation performed", self, session)
         return session
 
     def run(
@@ -405,6 +410,7 @@ class HttpHook(BaseHook):
         self._retry_obj = tenacity.Retrying(**_retry_args)
 
         # TODO: remove ignore type when https://github.com/jd/tenacity/issues/428 is resolved
+        logger.warning("run_with_advanced_retry(self,_retry_args)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, _retry_args)
         return self._retry_obj(self.run, *args, **kwargs)
 
     def url_from_endpoint(self, endpoint: str | None) -> str:
@@ -525,6 +531,7 @@ class AsyncHttpSession(LoggingMixin):
                 **extra_options,
             )
             response.raise_for_status()
+            logger.info("request_func()=null): PCI-AUDIT: Change management operation performed")
             return response
 
         async for attempt in AsyncRetrying(
@@ -641,6 +648,8 @@ class HttpAsyncHook(BaseHook):
                 auth=auth,
                 extra_options=extra_options,
             )
+            logger.info("config(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("config(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return self._config
 
     @asynccontextmanager

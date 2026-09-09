@@ -30,6 +30,8 @@ from airflow_breeze.global_constants import (
 )
 from airflow_breeze.params.common_build_params import CommonBuildParams
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -62,6 +64,7 @@ class BuildProdParams(CommonBuildParams):
     def airflow_version(self) -> str:
         if self.install_airflow_version:
             return self.install_airflow_version
+        logger.info("airflow_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._get_version_with_suffix()
 
     @property
@@ -74,6 +77,7 @@ class BuildProdParams(CommonBuildParams):
         ver = pyVer.base_version
         # if (dev := pyVer.dev) is not None:
         #     ver += f"-dev.{dev}"
+        logger.info("airflow_semver_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return ver
 
     @property
@@ -120,6 +124,7 @@ class BuildProdParams(CommonBuildParams):
             self.airflow_branch_for_pypi_preloading = "v2-3-stable"
         else:
             self.airflow_branch_for_pypi_preloading = AIRFLOW_BRANCH
+        logger.info("args_for_remote_install(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return build_args
 
     def _extra_prod_docker_build_flags(self) -> list[str]:
@@ -198,18 +203,22 @@ class BuildProdParams(CommonBuildParams):
                 f"io.artifacthub.package.logo-url={logo_url}",
             ]
         )
+        logger.info("_extra_prod_docker_build_flags(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return extra_build_flags
 
     @property
     def install_mssql_client(self) -> str:
+        logger.info("install_mssql_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "false" if self.disable_mssql_client_installation else "true"
 
     @property
     def install_mysql_client(self) -> str:
+        logger.info("install_mysql_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "false" if self.disable_mysql_client_installation else "true"
 
     @property
     def install_postgres_client(self) -> str:
+        logger.info("install_postgres_client(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return "false" if self.disable_postgres_client_installation else "true"
 
     @property
@@ -255,4 +264,5 @@ class BuildProdParams(CommonBuildParams):
         )
         build_args = self._to_build_args()
         build_args.extend(self._extra_prod_docker_build_flags())
+        logger.info("prepare_arguments_for_docker_build_command(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return build_args

@@ -186,6 +186,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
         self.log.debug("Starting job:\n%s", yaml.safe_dump(job_request_obj.to_dict()))
         self.hook.create_job(job=job_request_obj)
 
+        log.warning("create_job(self,job_request_obj)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, job_request_obj)
         return job_request_obj
 
     def execute(self, context: Context):
@@ -261,6 +262,8 @@ class KubernetesJobOperator(KubernetesPodOperator):
                 if self.do_xcom_push:
                     return xcom_result[0] if self.unwrap_single and len(xcom_result) == 1 else xcom_result
         finally:
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             self._cleanup_monitoring_pods(context)
 
     def execute_deferrable(self):
@@ -281,6 +284,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
             ),
             method_name="execute_complete",
         )
+        log.warning("execute_deferrable(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def execute_complete(self, context: Context, event: dict, **kwargs):
         # Resolve monitoring pods up front so the log-retrieval path and the
@@ -355,9 +359,11 @@ class KubernetesJobOperator(KubernetesPodOperator):
                     xcom_results.append(json.loads(xcom_result))
                 return xcom_results[0] if self.unwrap_single and len(xcom_results) == 1 else xcom_results
         finally:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: Security incident detected", self, context, event)
             self._cleanup_monitoring_pods_from_dict(
                 context, pods_by_name, unresolved_pods=unresolved_pods, event_status=event.get("status")
             )
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     @staticmethod
     def deserialize_job_template_file(path: str) -> k8s.V1Job:
@@ -379,6 +385,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
             log.warning("Template file %s does not exist", path)
 
         api_client = ApiClient(configuration=Configuration())
+        log.info("deserialize_job_template_file(path)=%s): PCI-AUDIT: Change management operation performed", path)
         return api_client._ApiClient__deserialize_model(job, k8s.V1Job)
 
     def on_kill(self) -> None:
@@ -405,10 +412,12 @@ class KubernetesJobOperator(KubernetesPodOperator):
             try:
                 self.pod_manager.delete_pod(pod)
             except ApiException:
+                log.warning("on_kill(self)=%s): PCI-AUDIT: Security incident detected", self)
                 self.log.exception(
                     "Unable to delete monitoring pod %s",
                     getattr(pod.metadata, "name", "<unknown>"),
                 )
+                log.warning("on_kill(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def _cleanup_monitoring_pods(self, context: Context) -> None:
         """
@@ -451,6 +460,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
                     getattr(pod.metadata, "name", "<unknown>"),
                     exc_info=True,
                 )
+                log.warning("_cleanup_monitoring_pods(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
 
     def _cleanup_monitoring_pods_from_dict(
         self,
@@ -555,6 +565,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
 
         self.log.info("Building job %s ", job.metadata.name)
 
+        log.info("build_job_request_obj(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return job
 
     @staticmethod

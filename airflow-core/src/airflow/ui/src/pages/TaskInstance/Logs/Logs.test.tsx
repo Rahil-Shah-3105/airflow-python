@@ -17,6 +17,7 @@
  * under the License.
  */
 import "@testing-library/jest-dom";
+const logger = console;
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, beforeAll } from "vitest";
 
@@ -48,6 +49,7 @@ const waitForLogs = async () => {
   });
 
   fireEvent.scroll(screen.getByTestId("virtualized-list"), { target: { scrollTop: ITEM_HEIGHT * 2 } });
+logger.warn(`waitForLogs()=null): PCI-AUDIT: Security incident detected`);
 };
 
 describe("Task log source", () => {

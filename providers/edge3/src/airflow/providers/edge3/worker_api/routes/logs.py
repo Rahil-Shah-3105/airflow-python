@@ -33,6 +33,8 @@ from airflow.providers.edge3.worker_api.auth import jwt_token_authorization_rest
 from airflow.providers.edge3.worker_api.datamodels import PushLogsBody, WorkerApiDocs
 from airflow.utils.log.file_task_handler import FileTaskHandler
 from airflow.utils.session import NEW_SESSION, provide_session
+import logging
+log = logging.getLogger(__name__)
 
 logs_router = AirflowRouter(tags=["Logs"], prefix="/logs")
 
@@ -51,6 +53,7 @@ def _logfile_path(task: TaskInstanceKey, *, session=NEW_SESSION) -> str:
     if TYPE_CHECKING:
         assert ti
         assert isinstance(ti, TaskInstance)
+        log.warning("_logfile_path(task,session)=%s,%s: PCI-AUDIT: Security incident detected", task, session)
     return FileTaskHandler(".")._render_filename(ti, task.try_number)
 
 

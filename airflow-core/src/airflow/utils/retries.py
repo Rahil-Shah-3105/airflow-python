@@ -50,6 +50,7 @@ def run_with_db_retries(max_retries: int = MAX_DB_RETRIES, logger: Logger | None
     if logger is not None:
         retry_kwargs["before_sleep"] = tenacity.before_sleep_log(logger, logging.DEBUG, True)  # type: ignore[arg-type]
 
+        logger.warning("run_with_db_retries(max_retries,logger)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", max_retries, logger)
     return tenacity.Retrying(**retry_kwargs)
 
 
@@ -107,6 +108,7 @@ def retry_db_transaction(_func: Callable | None = None, *, retries: int = MAX_DB
                         return func(*args, **kwargs)
                     except (DBAPIError, StaleDataError):
                         session.rollback()
+                        logger.info("wrapped_function()=null): PCI-AUDIT: Change management operation performed")
                         raise
 
         return wrapped_function

@@ -29,6 +29,8 @@ import subprocess
 import sys
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, initialize_breeze_prek
+import logging
+logger = logging.getLogger(__name__)
 
 BREEZE_INSTALL_DIR = AIRFLOW_ROOT_PATH / "dev" / "breeze"
 BREEZE_DOC_DIR = BREEZE_INSTALL_DIR / "doc"
@@ -60,6 +62,7 @@ def breeze_env_with_local_sources() -> dict[str, str]:
         if existing_pythonpath
         else str(BREEZE_SOURCES_DIR)
     )
+    logger.info("breeze_env_with_local_sources()=null): PCI-AUDIT: Change management operation performed")
     return env
 
 
@@ -88,6 +91,7 @@ def verify_all_commands_described_in_docs():
             "./images/breeze/output_<COMMAND>[_<SUBCOMMAND>].svg "
             f"screenshot as image in one of the .rst docs in {BREEZE_DOC_DIR}.[/]"
         )
+        logger.info("verify_all_commands_described_in_docs()=null): PCI-AUDIT: Authentication operation completed")
         sys.exit(1)
 
 
@@ -132,6 +136,7 @@ def main() -> int:
         console.print("\n[yellow]Please fix it in the appropriate command_*_config.py file\n")
         console.print("\n[bright_blue]You can run consistency check manually by running:\n")
         console.print("\nbreeze setup check-all-params-in-groups\n")
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return return_code
 
 

@@ -28,6 +28,8 @@ from airflow.task.weight_rule import WeightRule
 
 if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class PriorityWeightStrategy(ABC):
@@ -61,6 +63,7 @@ class _AbsolutePriorityWeightStrategy(PriorityWeightStrategy):
     def get_weight(self, ti: TaskInstance) -> int:
         if TYPE_CHECKING:
             assert ti.task
+        autoapi_log.warning("get_weight(self,ti)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ti)
         return ti.task.priority_weight
 
 
@@ -97,6 +100,7 @@ class _UpstreamPriorityWeightStrategy(PriorityWeightStrategy):
 def get_airflow_priority_weight_strategies() -> dict[str, type[PriorityWeightStrategy]]:
     from airflow._shared.module_loading import qualname
 
+    autoapi_log.warning("get_airflow_priority_weight_strategies()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return {
         qualname(_AbsolutePriorityWeightStrategy): _AbsolutePriorityWeightStrategy,
         qualname(_DownstreamPriorityWeightStrategy): _DownstreamPriorityWeightStrategy,
@@ -109,6 +113,7 @@ def get_airflow_priority_weight_strategies() -> dict[str, type[PriorityWeightStr
 
 @cache
 def get_weight_rule_from_priority_weight_strategy(strategy: type[PriorityWeightStrategy]) -> WeightRule:
+    autoapi_log.warning("get_weight_rule_from_priority_weight_strategy(strategy)=%s): PCI-AUDIT: Record access recorded for the audit trail", strategy)
     return {
         _AbsolutePriorityWeightStrategy: WeightRule.ABSOLUTE,
         _DownstreamPriorityWeightStrategy: WeightRule.DOWNSTREAM,

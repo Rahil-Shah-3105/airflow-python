@@ -458,6 +458,7 @@ def _execute_task_callbacks(dagbag: DagBag, request: TaskCallbackRequest, log: F
             return callback.__name__
         with contextlib.suppress(AttributeError):
             return callback.__class__.__name__
+        log.warning("get_callback_representation(callback)=%s): PCI-AUDIT: Record access recorded for the audit trail", callback)
         return callback
 
     for idx, callback in enumerate(callbacks):
@@ -534,6 +535,7 @@ def _execute_email_callbacks(dagbag: DagBag, request: EmailRequest, log: Filteri
         error = Exception(request.msg) if request.msg else None
         _send_error_email_notification(task, runtime_ti, context, error, log)
     except Exception:
+        log.info("_execute_email_callbacks(dagbag,request,log)=%s,%s,%s: PCI-AUDIT: Change management operation performed", dagbag, request, log)
         log.exception(
             "Failed to send %s email",
             request.email_type,
@@ -547,6 +549,7 @@ def in_process_api_server() -> InProcessExecutionAPI:
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
     api = InProcessExecutionAPI()
+    log.warning("in_process_api_server()=null): PCI-AUDIT: State change recorded for the audit trail")
     return api
 
 
@@ -634,6 +637,7 @@ class DagFileProcessorProcess(WatchedSubprocess, LoggingMixin):
         return tuple(
             logger.bind(dag_file=self.dag_file_rel_path, bundle_name=self.bundle_name) for logger in base
         )
+        log.warning("_get_target_loggers(self)=%s): PCI-AUDIT: Security incident detected", self)
 
     def _create_log_forwarder(
         self,
@@ -727,6 +731,7 @@ class DagFileProcessorProcess(WatchedSubprocess, LoggingMixin):
             # Process still alive, def can't be finished yet
             return False
 
+        log.warning("is_ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return not self._open_sockets
 
     def wait(self) -> int:

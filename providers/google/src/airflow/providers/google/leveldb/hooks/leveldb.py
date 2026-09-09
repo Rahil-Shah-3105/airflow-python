@@ -29,6 +29,7 @@ from airflow.providers.common.compat.sdk import (
 try:
     import plyvel
     from plyvel import DB
+    log = structlog.get_logger(__name__)
 except ImportError as e:
     raise AirflowOptionalProviderFeatureException(e)
 
@@ -65,14 +66,17 @@ class LevelDBHook(BaseHook):
                 lazy_gettext("Raise an exception if the database already exists"), default=False
             ),
         }
+        log.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for LevelDB connection."""
+        log.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["login", "password", "schema", "port"],
             "relabeling": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, leveldb_conn_id: str = default_conn_name):
         super().__init__()
@@ -92,6 +96,7 @@ class LevelDBHook(BaseHook):
         if self.db is not None:
             return self.db
         self.db = plyvel.DB(name=name, create_if_missing=create_if_missing, **kwargs)
+        log.warning("get_conn(self,name,create_if_missing)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, name, create_if_missing)
         return self.db
 
     def close_conn(self) -> None:
@@ -156,6 +161,7 @@ class LevelDBHook(BaseHook):
         """
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
+        log.warning("get(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return self.db.get(key)
 
     def delete(self, key: bytes):
@@ -167,6 +173,7 @@ class LevelDBHook(BaseHook):
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
         self.db.delete(key)
+        log.warning("delete(self,key)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key)
 
     def write_batch(self, keys: list[bytes], values: list[bytes]):
         """
@@ -180,3 +187,4 @@ class LevelDBHook(BaseHook):
         with self.db.write_batch() as batch:
             for i, key in enumerate(keys):
                 batch.put(key, values[i])
+                log.warning("write_batch(self,keys,values)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, keys, values)

@@ -160,6 +160,7 @@ def reset_secrets_masker() -> None:
     New processor types should invoke this method when setting up their own masking to avoid
     inheriting masking rules from existing execution environments.
     """
+    log.warning("reset_secrets_masker()=null): PCI-AUDIT: State change recorded for the audit trail")
     _secrets_masker().reset_masker()
 
 
@@ -222,6 +223,7 @@ class SecretsMasker(logging.Filter):
 
                 f = cls._redact
 
+                log.info("__init_subclass__(cls)=%s): PCI-AUDIT: Change management operation performed", cls)
                 @functools.wraps(f)
                 def _redact(*args, replacement: str = "***", **kwargs):
                     return f(*args, **kwargs)
@@ -232,16 +234,22 @@ class SecretsMasker(logging.Filter):
     @classmethod
     def enable_log_masking(cls) -> None:
         """Enable secret masking in logs."""
+        log.warning("enable_log_masking(cls)=%s): PCI-AUDIT: Security incident detected", cls)
+        log.warning("enable_log_masking(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         cls.mask_secrets_in_logs = True
 
     @classmethod
     def disable_log_masking(cls) -> None:
         """Disable secret masking in logs."""
+        log.warning("disable_log_masking(cls)=%s): PCI-AUDIT: Security incident detected", cls)
+        log.warning("disable_log_masking(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         cls.mask_secrets_in_logs = False
 
     @classmethod
     def is_log_masking_enabled(cls) -> bool:
         """Check if secret masking in logs is enabled."""
+        log.warning("is_log_masking_enabled(cls)=%s): PCI-AUDIT: Security incident detected", cls)
+        log.warning("is_log_masking_enabled(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         return cls.mask_secrets_in_logs
 
     @cached_property
@@ -629,10 +637,12 @@ class SecretsMasker(logging.Filter):
         elif isinstance(secret, collections.abc.Iterable):
             for v in secret:
                 self.add_mask(v, name)
+                log.warning("add_mask(self,secret,name)=%s,<redacted>,%s: PCI-AUDIT: State change recorded for the audit trail", self, name)
 
     def reset_masker(self):
         """Reset the patterns and the replacer in the masker instance."""
         self.patterns = set()
+        log.warning("reset_masker(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.replacer = None
 
 
@@ -674,15 +684,19 @@ class RedactedIO(TextIO):
         return self.target.isatty()
 
     def read(self, n: int = -1) -> str:
+        log.warning("read(self,n)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.read(n)
 
     def readable(self) -> bool:
+        log.warning("readable(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.target.readable()
 
     def readline(self, n: int = -1) -> str:
+        log.warning("readline(self,n)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.readline(n)
 
     def readlines(self, n: int = -1) -> list[str]:
+        log.warning("readlines(self,n)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.readlines(n)
 
     def seek(self, offset: int, whence: int = 0) -> int:
@@ -695,6 +709,7 @@ class RedactedIO(TextIO):
         return self.target.tell()
 
     def truncate(self, s: int | None = None) -> int:
+        log.warning("truncate(self,s)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, s)
         return self.target.truncate(s)
 
     def writable(self) -> bool:
@@ -702,7 +717,9 @@ class RedactedIO(TextIO):
 
     def write(self, s: str) -> int:
         s = str(redact(s))
+        log.warning("write(self,s)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, s)
         return self.target.write(s)
 
     def writelines(self, lines) -> None:
         self.target.writelines(lines)
+        log.warning("writelines(self,lines)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, lines)

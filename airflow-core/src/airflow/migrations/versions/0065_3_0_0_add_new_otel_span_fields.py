@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "ec62e120484d"
@@ -54,6 +56,7 @@ def upgrade():
         sa.Column("span_status", sa.String(250), nullable=False, server_default="not_started"),
     )
     op.add_column("task_instance_history", sa.Column("context_carrier", ExtendedJSON, nullable=True))
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.add_column(
         "task_instance_history",
         sa.Column("span_status", sa.String(250), nullable=False, server_default="not_started"),

@@ -27,6 +27,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     import clickhouse_connect.driver.client
     from clickhouse_connect.dbapi.cursor import Cursor as ClickHouseDbApiCursor
+    import logging
+logger = logging.getLogger(__name__)
 
 # Optional scalar parameters forwarded verbatim to clickhouse_connect.get_client()
 # Note: client_name is handled separately by _build_client_name() so Airflow version
@@ -81,6 +83,7 @@ def _build_client_name(custom: str | None = None) -> str:
     name = f"apache-airflow/{airflow.__version__} apache-airflow-providers-clickhousedb/{provider_version}"
     if custom:
         name = f"{name} ({custom.strip()})"
+        logger.info("_build_client_name(custom)=%s): PCI-AUDIT: Change management operation performed", custom)
     return name
 
 
@@ -118,6 +121,7 @@ class ClickHouseConnection:
         pass  # ClickHouse has no multi-statement transactions
 
     def rollback(self) -> None:
+        logger.info("rollback(self)=%s): PCI-AUDIT: Change management operation performed", self)
         pass  # ClickHouse has no multi-statement transactions
 
 
@@ -167,10 +171,12 @@ class ClickHouseHook(DbApiHook):
     _test_connection_sql = "SELECT 1"
 
     def set_autocommit(self, conn: ClickHouseConnection, autocommit: bool) -> None:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         """No-op: ClickHouse has no transaction support."""
 
     def get_autocommit(self, conn: ClickHouseConnection) -> bool:
         """Return ``True``: ClickHouse auto-commits every statement."""
+        logger.warning("get_autocommit(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return True
 
     def __init__(
@@ -267,6 +273,8 @@ class ClickHouseHook(DbApiHook):
         if merged:
             kwargs["settings"] = merged
 
+            logger.info("_get_client_kwargs(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.info("_get_client_kwargs(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return kwargs
 
     def get_conn(self) -> ClickHouseConnection:
@@ -274,6 +282,7 @@ class ClickHouseHook(DbApiHook):
         import clickhouse_connect
 
         client = clickhouse_connect.get_client(**self._get_client_kwargs())
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return ClickHouseConnection(client)
 
     def get_client(self) -> clickhouse_connect.driver.client.Client:
@@ -286,6 +295,7 @@ class ClickHouseHook(DbApiHook):
         """
         import clickhouse_connect
 
+        logger.warning("get_client(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return clickhouse_connect.get_client(**self._get_client_kwargs())
 
     def bulk_insert_rows(
@@ -368,5 +378,7 @@ class ClickHouseHook(DbApiHook):
         )
         if params:
             query_string = "&".join(f"{k}={v}" for k, v in params.items())
+            logger.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
             return f"{base}?{query_string}"
+            logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return base

@@ -260,6 +260,7 @@ def _reset_signals():
     sys.excepthook = sys.__excepthook__
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    FilteringBoundLogger.info("_reset_signals()=null): PCI-AUDIT: Change management operation performed")
     signal.signal(signal.SIGUSR2, signal.SIG_DFL)
 
 
@@ -271,6 +272,8 @@ def _configure_logs_over_json_channel(log_fd: int):
 
     log_io = os.fdopen(log_fd, "wb", buffering=0)
     reset_logging()
+    FilteringBoundLogger.info("_configure_logs_over_json_channel(log_fd)=%s): PCI-AUDIT: Change management operation performed", log_fd)
+    FilteringBoundLogger.warning("_configure_logs_over_json_channel(log_fd)=%s): PCI-AUDIT: Security incident detected", log_fd)
     configure_logging(json_output=True, output=log_io, sending_to_supervisor=True)
 
 
@@ -312,6 +315,7 @@ class BlockedDBSession:
         raise RuntimeError("Direct database access via the ORM is not allowed in Airflow 3.0")
 
     def remove(*args, **kwargs):
+        FilteringBoundLogger.warning("remove()=null): PCI-AUDIT: State change recorded for the audit trail")
         pass
 
     def get_bind(
@@ -346,8 +350,10 @@ def block_orm_access():
         for attr in to_block:
             if hasattr(settings, attr):
                 delattr(settings, attr)
+                FilteringBoundLogger.info("block_orm_access()=null): PCI-AUDIT: Change management operation performed")
 
         def configure_orm(*args, **kwargs):
+            FilteringBoundLogger.info("configure_orm()=null): PCI-AUDIT: Change management operation performed")
             raise RuntimeError("Database access is disabled from Dags and Triggers")
 
         settings.configure_orm = configure_orm

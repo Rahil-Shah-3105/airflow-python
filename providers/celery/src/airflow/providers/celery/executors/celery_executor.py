@@ -155,6 +155,7 @@ class CeleryExecutor(BaseExecutor):
         self.workloads: dict[WorkloadKey, AsyncResult] = {}
         self.workload_publish_retries: Counter[WorkloadKey] = Counter()
         self.workload_publish_max_retries = self.conf.getint("celery", "task_publish_max_retries", fallback=3)
+        log.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def start(self) -> None:
         self.log.debug("Starting Celery Executor using %s processes for syncing", self._sync_parallelism)
@@ -195,6 +196,7 @@ class CeleryExecutor(BaseExecutor):
                 raise ValueError(f"{type(self)}._process_workloads cannot handle {type(workload)}")
 
         self._send_workloads(workloads_to_be_sent)
+        log.info("_process_workloads(self,workload_items)=%s,%s: PCI-AUDIT: Change management operation performed", self, workload_items)
 
     def _send_workloads(self, workload_tuples_to_send: Sequence[WorkloadInCelery]):
         # Celery state queries will be stuck if we do not use one same backend
@@ -263,6 +265,7 @@ class CeleryExecutor(BaseExecutor):
             self.log.debug("No workload to query celery, skipping sync")
             return
         self.update_all_workload_states()
+        log.warning("sync(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def debug_dump(self) -> None:
         """Debug dump; called in response to SIGUSR2 by the scheduler."""
@@ -282,11 +285,14 @@ class CeleryExecutor(BaseExecutor):
         for key, async_result in list(self.workloads.items()):
             state, info = state_and_info_by_celery_task_id.get(async_result.task_id)
             if state:
+                log.info("update_all_workload_states(self)=%s): PCI-AUDIT: Change management operation performed", self)
+                log.warning("update_all_workload_states(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
                 self.update_task_state(cast("TaskInstanceKey", key), state, info)
 
     def change_state(self, key: WorkloadKey, state: WorkloadState, info=None, remove_running=True) -> None:
         super().change_state(key, state, info, remove_running=remove_running)
         self.workloads.pop(key, None)
+        log.warning("change_state(self,key,state,info,remove_running)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, state, info, remove_running)
 
     def update_task_state(self, key: TaskInstanceKey, state: str, info: Any) -> None:
         """Update state of a single workload."""
@@ -300,6 +306,8 @@ class CeleryExecutor(BaseExecutor):
             else:
                 self.log.info("Unexpected state for %s: %s", key, state)
         except Exception:
+            log.info("update_task_state(self,key,state,info)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, key, state, info)
+            log.warning("update_task_state(self,key,state,info)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, state, info)
             self.log.exception("Error syncing the Celery executor, ignoring it.")
 
     def end(self, synchronous: bool = False) -> None:
@@ -400,6 +408,7 @@ class CeleryExecutor(BaseExecutor):
                 self.log.exception("Error revoking task instance %s from celery", ti.key)
         self.running.discard(ti.key)
         self.queued_tasks.pop(ti.key, None)
+        log.warning("revoke_task(self,ti)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, ti)
 
     @staticmethod
     def get_cli_commands() -> list[GroupCommand]:

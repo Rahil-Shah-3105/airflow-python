@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteJobSensor(BaseSensorOperator):
@@ -87,6 +89,7 @@ class AirbyteJobSensor(BaseSensorOperator):
             return True
 
         self.log.info("Waiting for job %s to complete.", self.airbyte_job_id)
+        logger.info("poke(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return False
 
     def execute(self, context: Context) -> Any:
@@ -121,6 +124,7 @@ class AirbyteJobSensor(BaseSensorOperator):
             elif state == JobStatusEnum.CANCELLED:
                 raise AirflowException(f"Job was cancelled:\n{job}")
             else:
+                logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
                 raise AirflowException(
                     f"Encountered unexpected state `{state}` for job_id `{self.airbyte_job_id}"
                 )

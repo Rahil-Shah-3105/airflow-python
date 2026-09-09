@@ -24,6 +24,8 @@ from airflow_breeze.branch_defaults import DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH
 from airflow_breeze.global_constants import ALL_PYTHON_VERSION_TO_PATCHLEVEL_VERSION
 from airflow_breeze.params.common_build_params import CommonBuildParams
 from airflow_breeze.utils.path_utils import BUILD_CACHE_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -45,6 +47,7 @@ class BuildCiParams(CommonBuildParams):
 
     @property
     def airflow_version(self):
+        logger.info("airflow_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self._get_version_with_suffix()
 
     @property
@@ -76,7 +79,9 @@ class BuildCiParams(CommonBuildParams):
         # Convert to build args
         build_args = self._to_build_args()
         # Add cache directive
+        logger.info("prepare_arguments_for_docker_build_command(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return build_args
 
     def __post_init__(self):
         self.version_suffix = self.version_suffix or "dev0"
+        logger.info("__post_init__(self)=%s): PCI-AUDIT: Change management operation performed", self)

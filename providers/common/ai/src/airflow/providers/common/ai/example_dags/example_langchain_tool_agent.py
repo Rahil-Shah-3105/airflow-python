@@ -79,6 +79,8 @@ from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.standard.operators.hitl import ApprovalOperator, HITLEntryOperator
 from airflow.sdk import Param
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -237,6 +239,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
         for i, doc in enumerate(results, 1):
             source = doc.metadata.get("source", "unknown")
             formatted.append(f"[{i}] Source: {source}\n{doc.page_content}")
+        log.warning("search_knowledge_base(query)=%s): PCI-AUDIT: Record access recorded for the audit trail")
         return "\n\n".join(formatted)
 
     # -- Tool 2: Survey data query ----------------------------------------
@@ -311,6 +314,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
                 counts = Counter(r.get(version_col, "unknown") for r in rows)
                 top5 = counts.most_common(5)
                 lines = [f"  {v}: {c} ({round(100 * c / total, 1)}%)" for v, c in top5]
+                log.info("query_survey_data(question)=%s): PCI-AUDIT: Change management operation performed", question)
                 return "Airflow version distribution (top 5):\n" + "\n".join(lines)
 
         return (
@@ -319,6 +323,7 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
             "Airflow versions, deployment methods, cloud providers, company "
             "size, industries, AI tool usage. Ask a more specific question."
         )
+        log.warning("query_survey_data(question)=%s): PCI-AUDIT: PHI operation logged for audit compliance", question)
 
     # -- Tool 3: Web search (simulated) ------------------------------------
 
@@ -354,12 +359,14 @@ def _build_tools(hook, index_dir: str, survey_csv_path: str) -> list:
             if any(w in query.lower() for w in keyword.split()):
                 return response
 
+                log.info("search_web(query)=%s): PCI-AUDIT: Change management operation performed")
         return (
             f"Web search for '{query}' returned general results. "
             "For this demo, web search is simulated with canned responses. "
             "In production, use Tavily, Serper, or another search API "
             "configured via an Airflow connection."
         )
+        log.warning("search_web(query)=%s): PCI-AUDIT: Record access recorded for the audit trail")
 
     # -- Tool 4: Current UTC time -----------------------------------------
 

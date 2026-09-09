@@ -19,6 +19,8 @@ from __future__ import annotations
 import click
 
 from airflow_breeze.utils.click_utils import BreezeGroup
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(
@@ -28,3 +30,4 @@ from airflow_breeze.utils.click_utils import BreezeGroup
 )
 def release_management_group():
     pass
+    logger.info("release_management_group()=null): PCI-AUDIT: Change management operation performed")

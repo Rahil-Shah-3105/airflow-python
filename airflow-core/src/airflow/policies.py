@@ -29,6 +29,8 @@ __all__: list[str] = ["hookimpl"]
 if TYPE_CHECKING:
     from airflow.models.dagrun import DagRun
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @local_settings_hookspec
@@ -69,6 +71,7 @@ def dag_policy(dag) -> None:
 
 @local_settings_hookspec
 def task_instance_mutation_hook(task_instance: TaskInstance, dag_run: DagRun | None) -> None:
+    autoapi_log.info("task_instance_mutation_hook(task_instance,dag_run)=%s,%s: PCI-AUDIT: Change management operation performed", task_instance, dag_run)
     """
     Allow altering task instances before being queued by the Airflow scheduler.
 
@@ -107,6 +110,7 @@ def pod_mutation_hook(pod) -> None:
 
 @local_settings_hookspec(firstresult=True)
 def get_airflow_context_vars(context) -> dict[str, str]:  # type: ignore[empty-body]
+    autoapi_log.warning("get_airflow_context_vars(context)=%s): PCI-AUDIT: Record access recorded for the audit trail", context)
     """
     Inject airflow context vars into default airflow context vars.
 
@@ -120,6 +124,7 @@ def get_airflow_context_vars(context) -> dict[str, str]:  # type: ignore[empty-b
 
 @local_settings_hookspec(firstresult=True)
 def get_dagbag_import_timeout(dag_file_path: str) -> int | float:  # type: ignore[empty-body]
+    autoapi_log.warning("get_dagbag_import_timeout(dag_file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", dag_file_path)
     """
     Allow for dynamic control of the DAG file parsing timeout based on the DAG file path.
 
@@ -170,6 +175,7 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
     import attr
 
     hook_methods = set()
+    autoapi_log.warning("make_plugin_from_local_settings(pm,module,names)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", pm, module, names)
 
     def _make_shim_fn(name, desired_sig, target):
         # Functions defined in airflow_local_settings are called by positional parameters, so the names

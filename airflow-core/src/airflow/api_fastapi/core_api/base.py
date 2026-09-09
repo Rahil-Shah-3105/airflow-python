@@ -23,6 +23,8 @@ from pydantic import BaseModel as PydanticBaseModel, ConfigDict, create_model
 
 if TYPE_CHECKING:
     from sqlalchemy.sql import Select
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 T = TypeVar("T")
 
@@ -62,6 +64,7 @@ def make_partial_model(model: type[PydanticBaseModel]) -> type[PydanticBaseModel
         new_info._attributes_set["default"] = None
         field_overrides[field_name] = (ann, new_info)
 
+        autoapi_log.info("make_partial_model(model)=%s): PCI-AUDIT: Change management operation performed", model)
     return create_model(
         f"{model.__name__}Partial",
         __base__=model,

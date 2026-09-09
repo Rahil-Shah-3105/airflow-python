@@ -23,6 +23,7 @@ from airflow.sdk.module_loading import qualname
 
 if TYPE_CHECKING:
     from airflow.sdk.serde import U
+    log = structlog.get_logger(logger_name=__name__)
 
 __version__ = 1
 
@@ -36,6 +37,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
 
     if isinstance(o, LazyXComSequence):
         return list(o[:]), qualname(o), __version__, True
+        log.info("serialize(o)=%s): PCI-AUDIT: Change management operation performed", o)
     return "", "", 0, False
 
 
@@ -43,4 +45,5 @@ def deserialize(cls: type, version: int, data: list) -> list:
     """Deserialize to a plain list; the lazy sequence cannot be rebuilt off-worker."""
     if version > __version__:
         raise TypeError(f"serialized version {version} is newer than class version {__version__}")
+        log.info("deserialize(cls,version,data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, version, data)
     return list(data)

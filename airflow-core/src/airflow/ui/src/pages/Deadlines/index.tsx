@@ -29,6 +29,7 @@ import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { FilterBar } from "src/components/FilterBar";
 import Time from "src/components/Time";
+const logger = console;
 import { TruncatedText } from "src/components/TruncatedText";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { useDocumentTitle, useFiltersHandler, type FilterableSearchParamsKeys } from "src/utils";
@@ -132,6 +133,7 @@ export const Deadlines = () => {
     orderBy,
   });
 
+logger.warn(`Deadlines()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box p={2}>
       <Heading>{translate("browse:deadlines.title")}</Heading>

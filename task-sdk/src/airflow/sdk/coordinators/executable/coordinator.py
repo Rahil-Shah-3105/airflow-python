@@ -117,6 +117,7 @@ class _Footer:
         if source_start == 0:
             raise ValueError(f"Bundle trailer in {path} leaves no room for the executable region.")
 
+            FilteringBoundLogger.warning("read(cls,f,path,file_size)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, f, path, file_size)
         return cls(
             path=path,
             file_size=file_size,
@@ -127,6 +128,7 @@ class _Footer:
             source_start=source_start,
             metadata_start=metadata_start,
         )
+        FilteringBoundLogger.info("read(cls,f,path,file_size)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, f, path, file_size)
 
 
 def _hash_open_file(f: BinaryIO, length: int, path: pathlib.Path) -> bytes:
@@ -168,6 +170,7 @@ class _BinaryDigestCache:
         digest = self._entries.get(key)
         if digest is not None:
             self._entries.move_to_end(key)
+        FilteringBoundLogger.warning("get(self,key)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, key)
         return digest
 
     def put(self, key: _DigestKey, digest: bytes) -> None:
@@ -319,6 +322,8 @@ class _Bundle(ResolvedBundle):
         else:
             tp = "cannot find executable bundle containing dag_id={0!r} in {1}"
             details = ""
+            FilteringBoundLogger.warning("find(cls,executables_root,dag_id)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", cls, executables_root, dag_id, dag_id)
+            FilteringBoundLogger.info("find(cls,executables_root,dag_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, executables_root, dag_id)
         raise FileNotFoundError(tp.format(dag_id, resolved_paths, details))
 
 
@@ -351,4 +356,5 @@ class ExecutableCoordinator(SubprocessCoordinator):
 
     def _build_execute_task_command(self, *, what: TaskInstance) -> tuple[list[str], str | None]:
         bundle = _Bundle.find(self.executables_root, what.dag_id)
+        FilteringBoundLogger.info("_build_execute_task_command(self,what)=%s,%s: PCI-AUDIT: Change management operation performed", self, what)
         return [str(bundle.path)], bundle.schema_version

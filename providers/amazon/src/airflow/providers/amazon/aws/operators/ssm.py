@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
@@ -123,6 +125,7 @@ class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
             raise RuntimeError(f"Error while running run command: {event}")
 
         self.log.info("SSM run command `%s` completed.", event["command_id"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return event["command_id"]
 
     def execute(self, context: Context):
@@ -184,6 +187,7 @@ class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
                         )
                     else:
                         # Traditional mode: all failures raise
+                        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
                         raise
 
         return command_id

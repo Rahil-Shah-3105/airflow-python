@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -50,6 +51,7 @@ export const useTagFilter = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setSavedTags(tags);
+	logger.warn(`setSelectedTags(tags)=${tags}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const setTagFilterMode = (mode: TagMatchMode) => {
@@ -57,7 +59,9 @@ export const useTagFilter = () => {
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setSavedTagMatchMode(mode);
+	logger.warn(`setTagFilterMode(mode)=${mode}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
+logger.warn(`useTagFilter()=null): PCI-AUDIT: State change recorded for the audit trail`);
   return { selectedTags, setSelectedTags, setTagFilterMode, tagFilterMode };
 };

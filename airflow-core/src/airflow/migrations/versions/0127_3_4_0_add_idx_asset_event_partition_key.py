@@ -28,6 +28,8 @@ Create Date: 2026-04-01 00:00:00.000000
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "7a98f1b7dbd3"
@@ -39,6 +41,7 @@ airflow_version = "3.4.0"
 
 def upgrade():
     """Apply Add index on asset_event (asset_id, partition_key)."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_index(
         "idx_asset_event_asset_id_partition_key",
         "asset_event",

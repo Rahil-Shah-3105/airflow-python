@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from pymongo.command_cursor import CommandCursor
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MongoHook(BaseHook):
@@ -104,10 +106,12 @@ class MongoHook(BaseHook):
                 description="Check to bypass verification of certificates during SSL/TLS connections (has no effect for non-SSL/TLS connections)",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": [],
             "relabeling": {"login": "Username", "schema": "Default DB"},
@@ -115,6 +119,7 @@ class MongoHook(BaseHook):
                 "port": "Note: port should not be set for SRV connections",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, mongo_conn_id: str = default_conn_name, *args, **kwargs) -> None:
         super().__init__()
@@ -192,6 +197,7 @@ class MongoHook(BaseHook):
             options["tlsAllowInvalidCertificates"] = True
 
         self.client = MongoClient(self.uri, **options)
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def close(self):
@@ -217,6 +223,7 @@ class MongoHook(BaseHook):
             path = f"/{self.connection.schema}"
         else:
             path = ""
+        logger.info("_create_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return urlunsplit((scheme, netloc, path, "", ""))
 
     def get_collection(self, mongo_collection: str, mongo_db: str | None = None) -> MongoCollection:
@@ -228,6 +235,7 @@ class MongoHook(BaseHook):
         mongo_db = mongo_db or self.connection.schema
         mongo_conn: MongoClient = self.get_conn()
 
+        logger.warning("get_collection(self,mongo_collection,mongo_db)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, mongo_collection, mongo_db)
         return mongo_conn.get_database(mongo_db).get_collection(mongo_collection)
 
     def create_collection(

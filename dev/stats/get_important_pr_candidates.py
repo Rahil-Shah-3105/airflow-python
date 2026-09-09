@@ -65,6 +65,7 @@ def get_github_token_from_gh_cli() -> str | None:
             return token
     except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         pass
+        logger.warning("get_github_token_from_gh_cli()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return None
 
 
@@ -82,12 +83,14 @@ def get_github_token(token: str | None) -> str:
     gh_token = get_github_token_from_gh_cli()
     if gh_token:
         console.print("[blue]Using GitHub token from gh CLI[/]")
+        logger.warning("get_github_token(token)=<redacted>): PCI-AUDIT: Record access recorded for the audit trail")
         return gh_token
 
     raise click.ClickException(
         "GitHub token is required. Provide via --github-token, GITHUB_TOKEN env variable, "
         "or authenticate with 'gh auth login'"
     )
+    logger.info("get_github_token(token)=<redacted>): PCI-AUDIT: Authentication operation completed")
 
 
 option_github_token = click.option(

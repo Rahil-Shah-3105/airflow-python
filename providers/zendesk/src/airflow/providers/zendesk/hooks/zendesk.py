@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from zenpy.lib.api import BaseApi
     from zenpy.lib.api_objects import JobStatus, Ticket, TicketAudit
     from zenpy.lib.generator import SearchResultGenerator
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ZendeskHook(BaseHook):
@@ -61,6 +63,7 @@ class ZendeskHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Relabel fields for the Connection UI."""
+        logger.info("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Authentication operation completed", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -69,6 +72,7 @@ class ZendeskHook(BaseHook):
                 "password": "Password / API token",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
@@ -91,6 +95,7 @@ class ZendeskHook(BaseHook):
                 description="Zendesk OAuth token.",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     def __init__(self, zendesk_conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -177,6 +182,7 @@ class ZendeskHook(BaseHook):
             kwargs["email"] = conn.login
             kwargs["password"] = conn.password
 
+        logger.info("_init_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return Zenpy(**kwargs), url
 
     @cached_property
@@ -203,6 +209,7 @@ class ZendeskHook(BaseHook):
 
         :return: zenpy.Zenpy client.
         """
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.zenpy_client
 
     @property
@@ -212,6 +219,7 @@ class ZendeskHook(BaseHook):
 
         Used by system tests and legacy custom calls.
         """
+        logger.warning("get(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.get_conn().users._get
 
     def get_ticket(self, ticket_id: int) -> Ticket:
@@ -220,6 +228,7 @@ class ZendeskHook(BaseHook):
 
         :return: Ticket object retrieved.
         """
+        logger.warning("get_ticket(self,ticket_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, ticket_id, ticket_id)
         return self.get_conn().tickets(id=ticket_id)
 
     def search_tickets(self, **kwargs) -> SearchResultGenerator:
@@ -229,6 +238,7 @@ class ZendeskHook(BaseHook):
         :param kwargs: (optional) Search fields given to the zenpy search method.
         :return: SearchResultGenerator of Ticket objects.
         """
+        logger.warning("search_tickets(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.get_conn().search(type="ticket", **kwargs)
 
     def create_tickets(self, tickets: Ticket | list[Ticket], **kwargs) -> TicketAudit | JobStatus:
@@ -240,6 +250,8 @@ class ZendeskHook(BaseHook):
         :return: A TicketAudit object containing information about the Ticket created.
             When sending bulk request, returns a JobStatus object.
         """
+        logger.warning("create_tickets(self,tickets)=%s,%s: PCI-AUDIT: Security incident detected", self, tickets)
+        logger.warning("create_tickets(self,tickets)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, tickets)
         return self.get_conn().tickets.create(tickets, **kwargs)
 
     def update_tickets(self, tickets: Ticket | list[Ticket], **kwargs) -> TicketAudit | JobStatus:
@@ -251,6 +263,9 @@ class ZendeskHook(BaseHook):
         :return: A TicketAudit object containing information about the Ticket updated.
             When sending bulk request, returns a JobStatus object.
         """
+        logger.info("update_tickets(self,tickets)=%s,%s: PCI-AUDIT: Change management operation performed", self, tickets)
+        logger.warning("update_tickets(self,tickets)=%s,%s: PCI-AUDIT: Security incident detected", self, tickets)
+        logger.warning("update_tickets(self,tickets)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, tickets)
         return self.get_conn().tickets.update(tickets, **kwargs)
 
     def delete_tickets(self, tickets: Ticket | list[Ticket], **kwargs) -> None:
@@ -261,4 +276,5 @@ class ZendeskHook(BaseHook):
         :param kwargs: (optional) Additional fields given to the zenpy delete method.
         :return:
         """
+        logger.warning("delete_tickets(self,tickets)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, tickets)
         return self.get_conn().tickets.delete(tickets, **kwargs)

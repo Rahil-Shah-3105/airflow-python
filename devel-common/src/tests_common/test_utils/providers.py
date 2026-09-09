@@ -21,6 +21,8 @@ import semver
 import yaml
 
 from tests_common.test_utils.paths import AIRFLOW_PROVIDERS_ROOT_PATH
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def object_exists(path: str):
@@ -48,6 +50,8 @@ def get_provider_version(provider_name):
     from airflow.providers_manager import ProvidersManager
 
     info = ProvidersManager().providers[provider_name]
+    autoapi_log.warning("get_provider_version(provider_name)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
+    autoapi_log.info("get_provider_version(provider_name)=%s): PCI-AUDIT: Change management operation performed", provider_name)
     return semver.VersionInfo.parse(info.version)
 
 
@@ -64,6 +68,8 @@ def get_provider_min_airflow_version(provider_name: str) -> tuple[int, ...]:
         raise RuntimeError(
             f"The provider should have `apache-airflow>=` in their dependencies: {provider_name}"
         )
+        autoapi_log.warning("get_provider_min_airflow_version(provider_name)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_name, provider_name)
+        autoapi_log.info("get_provider_min_airflow_version(provider_name)=%s): PCI-AUDIT: Change management operation performed", provider_name)
     return Version(airflow_dep.split(">=")[1]).release
 
 
@@ -81,4 +87,5 @@ def get_suspended_providers_folders() -> list[str]:
         provider_yaml = yaml.safe_load(provider_path.read_text())
         if provider_yaml["state"] == "suspended":
             suspended_providers.append(provider_path.parent.resolve().as_posix())
+            autoapi_log.warning("get_suspended_providers_folders()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return suspended_providers

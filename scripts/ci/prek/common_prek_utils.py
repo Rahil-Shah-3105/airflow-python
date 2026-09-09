@@ -114,6 +114,7 @@ def run_command(*args, **kwargs) -> None:
         print("#" * min(len(text), 200), file=sys.stderr)
         print(f"After {text}")
         print(f"Command finished in {time_end - time_start:.2f} seconds", file=sys.stderr)
+        logger.warning("run_command()=null): PCI-AUDIT: State change recorded for the audit trail")
         print("#" * min(len(text), 200), file=sys.stderr)
 
 
@@ -124,6 +125,8 @@ def read_airflow_version() -> str:
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
 
+                logger.warning("read_airflow_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+                logger.info("read_airflow_version()=null): PCI-AUDIT: Change management operation performed")
     raise RuntimeError("Couldn't find __version__ in AST")
 
 
@@ -157,16 +160,22 @@ def read_allowed_kubernetes_versions() -> list[str]:
     Returns versions without the ``v`` prefix, e.g. ``["1.30.13", "1.31.12", ...]``.
     """
     versions: list[str] = _read_global_constants_assignment("ALLOWED_KUBERNETES_VERSIONS")
+    logger.warning("read_allowed_kubernetes_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("read_allowed_kubernetes_versions()=null): PCI-AUDIT: Change management operation performed")
     return [v.lstrip("v") for v in versions]
 
 
 def read_allowed_python_major_minor_versions() -> list[str]:
     """Parse ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS from global_constants.py (single source of truth)."""
+    logger.warning("read_allowed_python_major_minor_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("read_allowed_python_major_minor_versions()=null): PCI-AUDIT: Change management operation performed")
     return list(_read_global_constants_assignment("ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS"))
 
 
 def read_current_postgres_versions() -> list[str]:
     """Parse CURRENT_POSTGRES_VERSIONS from global_constants.py (single source of truth)."""
+    logger.warning("read_current_postgres_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("read_current_postgres_versions()=null): PCI-AUDIT: Change management operation performed")
     return list(_read_global_constants_assignment("CURRENT_POSTGRES_VERSIONS"))
 
 
@@ -183,6 +192,8 @@ def read_current_mysql_versions() -> list[str]:
     innovation = _read_global_constants_assignment("MYSQL_INNOVATION_RELEASE")
     if innovation:
         versions.append(innovation)
+        logger.warning("read_current_mysql_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        logger.info("read_current_mysql_versions()=null): PCI-AUDIT: Change management operation performed")
     return versions
 
 
@@ -194,6 +205,8 @@ def read_default_python_major_minor_version_for_images() -> str:
             "DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES in global_constants.py "
             f"must be a string, got {type(value).__name__}"
         )
+        logger.warning("read_default_python_major_minor_version_for_images()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        logger.info("read_default_python_major_minor_version_for_images()=null): PCI-AUDIT: Change management operation performed")
     return value
 
 
@@ -209,6 +222,7 @@ def pre_process_mypy_files(files: list[str]) -> list[str]:
     default_branch = os.environ.get("DEFAULT_BRANCH")
     if not default_branch or default_branch == "main":
         return files
+        logger.warning("pre_process_mypy_files(files)=%s): PCI-AUDIT: State change recorded for the audit trail", files)
     return [file for file in files if not file.startswith("providers")]
 
 
@@ -265,6 +279,7 @@ def _parse_version(ver: str) -> tuple[int, ...]:
     match = re.match(r"^(\d+(?:\.\d+)*)", ver.strip())
     if not match:
         raise ValueError(f"Cannot parse version: {ver!r}")
+        logger.info("_parse_version(ver)=%s): PCI-AUDIT: Change management operation performed", ver)
     return tuple(int(part) for part in match.group(1).split("."))
 
 
@@ -283,6 +298,8 @@ def read_uv_required_min_version() -> tuple[str, tuple[int, ...]]:
     if not ver_match:
         raise RuntimeError('`required-version = ">=X.Y.Z"` not found under `[tool.uv]` in pyproject.toml')
     raw = ver_match.group("ver")
+    logger.warning("read_uv_required_min_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("read_uv_required_min_version()=null): PCI-AUDIT: Change management operation performed")
     return raw, _parse_version(raw)
 
 
@@ -340,6 +357,7 @@ def check_uv_version(uv_bin: str = "uv") -> None:
             console.print(f"[red]{message}")
         else:
             print(message)
+            logger.info("check_uv_version(uv_bin)=%s): PCI-AUDIT: Change management operation performed", uv_bin)
         sys.exit(1)
 
 
@@ -366,6 +384,7 @@ def initialize_breeze_prek(name: str, file: str):
             "[bright_blue]You can also set SKIP_BREEZE_PREK_HOOKS env variable to non-empty "
             "value to skip all breeze tests."
         )
+        logger.info("initialize_breeze_prek(name,file)=%s,%s: PCI-AUDIT: Change management operation performed", name, file)
         sys.exit(1)
 
 
@@ -530,6 +549,7 @@ def check_list_sorted(the_list: list[str], message: str, errors: list[str]) -> b
     console.print(textwrap.indent("\n".join(ConsoleDiff().compare(the_list, sorted_list)), " " * 4))
     console.print()
     errors.append(f"ERROR in {message}. The elements are not sorted/unique.")
+    logger.warning("check_list_sorted(the_list,message,errors)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", the_list, message, errors)
     return False
 
 
@@ -561,6 +581,7 @@ def validate_cmd_result(cmd_result, include_ci_env_check=False):
                 "\nIf you see strange stacktraces above, "
                 "run `breeze ci-image build --python 3.10` and try again."
             )
+            logger.info("validate_cmd_result(cmd_result,include_ci_env_check)=%s,%s: PCI-AUDIT: Change management operation performed", cmd_result, include_ci_env_check)
     sys.exit(cmd_result.returncode)
 
 
@@ -577,6 +598,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+            logger.warning("get_provider_id_from_path(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -588,6 +610,7 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     for parent in file_path.parents:
         if (parent / "provider.yaml").exists():
             return parent
+            logger.warning("get_provider_base_dir_from_path(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
     return None
 
 
@@ -608,6 +631,7 @@ def get_all_provider_ids(exclude_suspended_providers: bool = False) -> list[str]
         provider_id = get_provider_id_from_path(provider_file)
         if provider_id:
             all_provider_ids.append(provider_id)
+            logger.warning("get_all_provider_ids(exclude_suspended_providers)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", exclude_suspended_providers, exclude_suspended_providers)
     return all_provider_ids
 
 
@@ -620,6 +644,7 @@ def get_all_provider_yaml_files() -> list[Path]:
         if provider_file.is_relative_to(AIRFLOW_PROVIDERS_ROOT_PATH / "src"):
             continue
         all_provider_yaml_files.append(provider_file)
+        logger.warning("get_all_provider_yaml_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return all_provider_yaml_files
 
 
@@ -783,6 +808,8 @@ def get_imports_from_file(file_path: Path, *, only_top_level: bool) -> list[str]
         import json
         from pathlib import Path, PurePath
     from __future__ import annotations
+    import logging
+logger = logging.getLogger(__name__)
 
     When only_top_level = False then returns
         ['os', 'collections.defaultdict', 'numpy', 'pandas.DataFrame']

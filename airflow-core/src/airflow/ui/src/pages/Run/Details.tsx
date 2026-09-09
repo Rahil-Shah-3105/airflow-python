@@ -26,6 +26,7 @@ import RenderedJsonField from "src/components/RenderedJsonField";
 import { RunTypeIcon } from "src/components/RunTypeIcon";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { ClipboardRoot, ClipboardIconButton } from "src/components/ui";
 import { getDuration, isStatePending, renderDuration, useAutoRefresh } from "src/utils";
 
@@ -50,6 +51,7 @@ export const Details = () => {
     return undefined;
   }
 
+logger.info(`Details()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Table.Root striped>
       <Table.Body>

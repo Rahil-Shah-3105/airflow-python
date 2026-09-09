@@ -49,6 +49,7 @@ from airflow.providers.google.cloud.openlineage.utils import (
 if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset, RunFacet
     from airflow.providers.google.cloud.openlineage.facets import BigQueryJobRunFacet
+    log = structlog.get_logger(__name__)
 
 
 class _BigQueryInsertJobOperatorOpenLineageMixin:
@@ -170,6 +171,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
             run_facets=run_facets,
             job_facets={"sql": SQLJobFacet(query=SQLParser.normalize_sql(self.sql))} if self.sql else {},
         )
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
 
     def _emit_child_query_lineage(
         self,
@@ -258,6 +260,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
             self.log.debug("Unsupported job type for input/output extraction: `%s`.", job_type)  # type: ignore[attr-defined]
             inputs, outputs = [], []
 
+        log.info("_get_inputs_and_outputs(self,properties)=%s,%s: PCI-AUDIT: Change management operation performed", self, properties)
         return inputs, outputs
 
     def _deduplicate_outputs(self, outputs: Iterable[OutputDataset | None]) -> list[OutputDataset]:
@@ -438,6 +441,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
             billedBytes=int(billed_bytes) if billed_bytes else None,
             properties=json.dumps(properties),
         )
+        log.info("_get_bigquery_job_run_facet(properties)=%s): PCI-AUDIT: Change management operation performed", properties)
 
     @staticmethod
     def _get_output_statistics_dataset_facet(
@@ -553,6 +557,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
         default_project = (
             default_dataset_obj.get("projectId", default_project) if default_dataset_obj else default_project
         )
+        log.info("_extract_default_dataset_and_project(properties,default_project)=%s,%s: PCI-AUDIT: Change management operation performed", properties, default_project)
         return default_dataset, default_project
 
     def _validate_output_table_id(

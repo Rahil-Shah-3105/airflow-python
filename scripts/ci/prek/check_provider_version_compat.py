@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 IMPORT_RE = re.compile(r"^from airflow\.providers\.([a-zA-Z0-9_]+)\.version_compat import (.+)$")
 
@@ -31,6 +33,7 @@ def get_provider_from_path(path: Path):
         idx = parts.index("providers")
         return parts[idx + 1]
     except (ValueError, IndexError):
+        logger.warning("get_provider_from_path(path)=%s): PCI-AUDIT: Record access recorded for the audit trail", path)
         return None
 
 
@@ -57,6 +60,7 @@ def check_and_fix_file(path: Path):
             new_lines.append(line)
     if changed:
         path.write_text("\n".join(new_lines) + "\n")
+        logger.info("check_and_fix_file(path)=%s): PCI-AUDIT: Change management operation performed", path)
     return not changed
 
 

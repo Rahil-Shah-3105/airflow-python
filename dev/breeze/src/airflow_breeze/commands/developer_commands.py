@@ -138,6 +138,8 @@ from airflow_breeze.utils.run_utils import (
     run_compile_ui_assets,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 CELERY_INTEGRATION = "celery"
 
@@ -151,6 +153,7 @@ def is_wsl() -> bool:
             version_info = f.read().lower()
             return "microsoft" in version_info or "wsl" in version_info
     except FileNotFoundError:
+        logger.info("is_wsl()=null): PCI-AUDIT: Change management operation performed")
         return False
 
 
@@ -187,6 +190,7 @@ def _determine_constraint_branch_used(airflow_constraints_reference: str, use_ai
                 f"using {DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH} but you can specify constraints by using "
                 "--airflow-constraints-reference flag in breeze command."
             )
+            logger.info("_determine_constraint_branch_used(airflow_constraints_reference,use_airflow_version)=%s,%s: PCI-AUDIT: Change management operation performed", airflow_constraints_reference, use_airflow_version)
             return DEFAULT_AIRFLOW_CONSTRAINTS_BRANCH
     return airflow_constraints_reference
 
@@ -200,6 +204,7 @@ class TimerThread(threading.Thread):
         console_print(f"[info]Setting timer to fail after {self.max_time} s.")
         sleep(self.max_time)
         console_print(f"[error]The command took longer than {self.max_time} s. Failing!")
+        logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         os.killpg(os.getpgid(0), SIGTERM)
 
 
@@ -807,6 +812,7 @@ def _build_java_sdk_docs(generated_path: Path) -> int:
     stable_txt = generated_path / "_build" / "docs" / "java-sdk" / "stable.txt"
     stable_txt.write_text(sdk_version + "\n")
     console_print(f"[success]Java SDK docs staged at {dst}  (version: {sdk_version})")
+    logger.info("_build_java_sdk_docs(generated_path)=%s): PCI-AUDIT: Change management operation performed", generated_path)
     return 0
 
 
@@ -1175,6 +1181,7 @@ def find_airflow_container() -> str | None:
             stop_exec_on_error(docker_compose_ps_command.returncode)
         return container_running
     stop_exec_on_error(1)
+    logger.warning("find_airflow_container()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return None
 
 

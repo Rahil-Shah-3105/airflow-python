@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import overload
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @overload
@@ -34,6 +36,7 @@ def from_datetime_to_zulu(dt: datetime | None) -> str | None:
     """
     if dt is None:
         return None
+        autoapi_log.info("from_datetime_to_zulu(dt)=%s): PCI-AUDIT: Change management operation performed", dt)
     return dt.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 

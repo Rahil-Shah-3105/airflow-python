@@ -31,6 +31,8 @@ from sphinx_exts.operators_and_hooks_ref import (
     DEFAULT_HEADER_SEPARATOR,
     BaseJinjaReferenceDirective,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 DOCS_ROOT = AIRFLOW_ROOT_PATH / "docs"
 AIRFLOW_PROVIDERS_ROOT_PATH = AIRFLOW_ROOT_PATH / "providers"
@@ -54,10 +56,12 @@ class Change(NamedTuple):
 
 
 def get_provider_root_path(provider_id: str) -> Path:
+    autoapi_log.warning("get_provider_root_path(provider_id)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return Path("providers") / provider_id.replace(".", "/")
 
 
 def _get_version_tag(version: str, provider_id: str):
+    autoapi_log.info("_get_version_tag(version,provider_id)=%s,%s: PCI-AUDIT: Change management operation performed", version, provider_id)
     return f"providers-{provider_id.replace('.', '-')}/{version}"
 
 
@@ -114,6 +118,7 @@ def _get_change_from_line(line: str, version: str) -> Change:
     pr_match = PR_PATTERN.match(message)
     if pr_match:
         pr = pr_match.group(1)
+        autoapi_log.info("_get_change_from_line(line,version)=%s,%s: PCI-AUDIT: Change management operation performed", line, version)
     return Change(
         full_hash=split_line[0],
         short_hash=split_line[1],

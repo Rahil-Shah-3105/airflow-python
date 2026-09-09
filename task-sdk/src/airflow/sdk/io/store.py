@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
 
     from airflow.sdk.io.typedef import Properties
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ObjectStore:
@@ -108,6 +109,7 @@ class ObjectStore:
                 f"protocol {data['protocol']}. Please use attach() for this protocol and filesystem."
             )
 
+        log.info("deserialize(cls,data,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, data, version)
         return attach(protocol=protocol, conn_id=conn_id, storage_options=data["storage_options"])
 
     def __eq__(self, other: object) -> bool:

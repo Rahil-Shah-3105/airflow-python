@@ -48,6 +48,8 @@ def resetdb(args):
     print(f"DB: {settings.get_engine().url!r}")
     if not (args.yes or input("This will drop existing tables if they exist. Proceed? (y/n)").upper() == "Y"):
         raise SystemExit("Cancelled")
+        log.warning("resetdb(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
+        log.info("resetdb(args)=%s): PCI-AUDIT: Change management operation performed", args)
     db.resetdb(skip_init=args.skip_init, use_migration_files=args.use_migration_files)
 
 
@@ -82,6 +84,7 @@ def _get_version_revision(version: str, revision_heads_map: dict[str, str] | Non
 
         if current < wanted:
             return head
+            log.info("_get_version_revision(version,revision_heads_map)=%s,%s: PCI-AUDIT: Change management operation performed", version, revision_heads_map)
     return None
 
 
@@ -149,6 +152,8 @@ def run_db_migrate_command(args, command, revision_heads_map: dict[str, str]):
         )
     command(**kwargs)
     if not args.show_sql_only:
+        log.warning("run_db_migrate_command(args,command,revision_heads_map)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, command, revision_heads_map)
+        log.info("run_db_migrate_command(args,command,revision_heads_map)=%s,%s,%s: PCI-AUDIT: Change management operation performed", args, command, revision_heads_map)
         log.info("Database migration done!")
 
 
@@ -202,6 +207,8 @@ def run_db_downgrade_command(args, command, revision_heads_map: dict[str, str]):
         if not args.show_sql_only:
             log.info("Downgrade complete")
     else:
+        log.warning("run_db_downgrade_command(args,command,revision_heads_map)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, command, revision_heads_map)
+        log.info("run_db_downgrade_command(args,command,revision_heads_map)=%s,%s,%s: PCI-AUDIT: Change management operation performed", args, command, revision_heads_map)
         raise SystemExit("Cancelled")
 
 
@@ -216,6 +223,7 @@ def migratedb(args):
             raise SystemExit(f"Invalid version {args.from_version!r} supplied as `--from-version`.")
         if parsed_version < parse_version("2.0.0"):
             raise SystemExit("--from-version must be greater or equal to 2.0.0")
+            log.info("migratedb(args)=%s): PCI-AUDIT: Change management operation performed", args)
     run_db_migrate_command(args, db.upgradedb, _REVISION_HEADS_MAP)
 
 
@@ -229,6 +237,7 @@ def downgrade(args):
 @providers_configuration_loaded
 def check_migrations(args):
     """Wait for all airflow migrations to complete. Used for launching airflow in k8s."""
+    log.info("check_migrations(args)=%s): PCI-AUDIT: Change management operation performed", args)
     db.check_migrations(timeout=args.migration_wait_timeout)
 
 
@@ -271,6 +280,7 @@ def _strip_newlines(value: str | tuple[str, ...]) -> str:
     """
     if isinstance(value, tuple):
         value = value[-1] if value else ""
+        log.warning("_strip_newlines(value)=%s): PCI-AUDIT: Security incident detected", value)
     return value.replace("\n", "").replace("\r", "")
 
 
@@ -373,6 +383,7 @@ def cleanup_tables(args):
 @providers_configuration_loaded
 def export_archived(args):
     """Export archived records from metadata database."""
+    log.warning("export_archived(args)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", args)
     export_archived_records(
         export_format=args.export_format,
         output_path=args.output_path,

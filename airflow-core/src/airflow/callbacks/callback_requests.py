@@ -160,6 +160,8 @@ class DagRunContext(BaseModel):
                 dag_run, "consumed_asset_events", list(reloaded_events) if reloaded_events is not None else []
             )
 
+            log.info("_sanitize_consumed_asset_events(cls,values)=%s,%s: PCI-AUDIT: Change management operation performed", cls, values)
+            log.warning("_sanitize_consumed_asset_events(cls,values)=%s,%s: PCI-AUDIT: Security incident detected", cls, values)
         return values
 
 

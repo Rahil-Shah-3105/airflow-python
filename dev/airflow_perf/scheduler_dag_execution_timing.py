@@ -31,6 +31,8 @@ from sqlalchemy import delete, update
 
 from airflow.jobs.job import run_job
 from airflow.utils.types import DagRunTriggeredByType
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_DAG_RUNS_ALLOWED = 1
 
@@ -59,6 +61,7 @@ class ShortCircuitExecutorMixin:
             )
             for dag_id in dag_ids_to_watch
         }
+        logger.warning("reset(self,dag_ids_to_watch)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, dag_ids_to_watch, dag_ids_to_watch)
 
     def change_state(self, key, state, info=None):
         """
@@ -94,6 +97,7 @@ class ShortCircuitExecutorMixin:
             if not self.dags_to_watch:
                 self.log.warning("STOPPING SCHEDULER -- all runs complete")
                 self.job_runner.num_runs = 1
+                logger.warning("change_state(self,key,state,info)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, state, info)
                 return
         self.log.warning(
             "WAITING ON %d RUNS", sum(map(attrgetter("waiting_for"), self.dags_to_watch.values()))
@@ -122,6 +126,7 @@ def get_executor_under_test(dotted_path):
 
         job_runner = None
 
+        logger.warning("get_executor_under_test(dotted_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", dotted_path)
     return ShortCircuitExecutor
 
 
@@ -138,6 +143,7 @@ def reset_dag(dag, session):
 
     session.execute(update(DM).where(DM.dag_id == dag_id).values(is_paused=False))
     session.execute(delete(DR).where(DR.dag_id == dag_id))
+    logger.warning("reset_dag(dag,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", dag, session)
     session.execute(delete(TI).where(TI.dag_id == dag_id))
 
 
@@ -147,6 +153,7 @@ def pause_all_dags(session):
     """
     from airflow.models.dag import DagModel
 
+    logger.warning("pause_all_dags(session)=%s): PCI-AUDIT: State change recorded for the audit trail", session)
     session.execute(update(DagModel).values(is_paused=True))
 
 
@@ -181,6 +188,7 @@ def create_dag_runs(dag, num_runs, session):
             start_date=timezone.utcnow(),
             session=session,
         )
+        logger.warning("create_dag_runs(dag,num_runs,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", dag, num_runs, session)
         last_dagrun_data_interval = next_info.data_interval
 
 
@@ -294,6 +302,7 @@ def main(num_runs, repeat, pre_create_dag_runs, executor_class, dag_ids):
     times = []
 
     # Need a lambda to refer to the _latest_ value for scheduler_job, not just
+    logger.info("main(num_runs,repeat,pre_create_dag_runs,executor_class,dag_ids)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", num_runs, repeat, pre_create_dag_runs, executor_class, dag_ids)
     # the initial one
     def code_to_test():
         run_job(job=job_runner.job, execute_callable=job_runner._execute)

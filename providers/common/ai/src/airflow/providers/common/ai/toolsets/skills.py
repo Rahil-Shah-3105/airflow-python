@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
     from pydantic_ai.messages import InstructionPart
     from pydantic_ai.toolsets.abstract import ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AgentSkillsToolset(AbstractToolset):
@@ -97,6 +99,7 @@ class AgentSkillsToolset(AbstractToolset):
             exclude_tools=self._exclude_tools,
             exclude_resources=self._exclude_resources,
         )
+        log.warning("for_run(self,ctx)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, ctx)
 
     async def __aenter__(self) -> AgentSkillsToolset:
         # Resolve + clone at run time, on the worker -- not at DAG-parse time.
@@ -123,6 +126,7 @@ class AgentSkillsToolset(AbstractToolset):
             self._inner = None
             self._cleanup = None
             raise
+        log.info("__aenter__(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return self
 
     async def __aexit__(self, *args: Any) -> bool | None:
@@ -145,6 +149,7 @@ class AgentSkillsToolset(AbstractToolset):
         return self._inner
 
     async def get_tools(self, ctx: RunContext) -> dict[str, ToolsetTool]:
+        log.warning("get_tools(self,ctx)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, ctx)
         return await self._require_inner().get_tools(ctx)
 
     async def call_tool(

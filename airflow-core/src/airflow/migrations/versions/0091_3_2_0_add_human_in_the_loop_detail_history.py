@@ -34,6 +34,8 @@ from sqlalchemy.dialects import postgresql
 
 from airflow._shared.timezones import timezone
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "5cc8117e9285"
@@ -45,6 +47,7 @@ airflow_version = "3.2.0"
 
 def upgrade():
     """Add Human In the Loop Detail History table."""
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_table(
         "hitl_detail_history",
         Column(

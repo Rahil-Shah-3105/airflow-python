@@ -21,6 +21,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { TaskInstanceCollectionResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { Tooltip } from "src/components/ui";
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
@@ -50,6 +51,7 @@ const FailedLogs = ({
     return undefined;
   }
 
+logger.warn(`FailedLogs(failedTasks)=${failedTasks}): PCI-AUDIT: Security incident detected`);
   return (
     <Flex flexDirection="column" gap={3}>
       <Flex alignItems="center" justifyContent="space-between">

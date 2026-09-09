@@ -20,6 +20,8 @@ import contextlib
 import platform
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_normalized_platform(single_platform: str) -> str:
@@ -27,6 +29,7 @@ def get_normalized_platform(single_platform: str) -> str:
     Replace different platform variants of the platform provided platforms with the two canonical ones we
     are using: linux/amd64 and linux/arm64.
     """
+    logger.warning("get_normalized_platform(single_platform)=%s): PCI-AUDIT: Record access recorded for the audit trail", single_platform)
     return single_platform.replace("x86_64", "amd64").replace("aarch64", "arm64")
 
 
@@ -46,12 +49,14 @@ def message_on_wsl1_detected(release_name: str | None, kernel_version: tuple[int
         console_print(f"[info]We based our WSL1 detection on the release name: `{release_name}`\n")
     elif kernel_version:
         console_print(f"[info]We based our WSL1 detection on the kernel version: `{kernel_version}`\n")
+        logger.info("message_on_wsl1_detected(release_name,kernel_version)=%s,%s: PCI-AUDIT: Change management operation performed", release_name, kernel_version)
     console_print(
         "[info]If you are running WSL2, please report this issue to the maintainers\n"
         "of Airflow, so we can improve the detection mechanism.\n"
         "You can also try to run the command with `--uv-http-timeout 900` or "
         "`--no-use-uv` flag to skip the WSL1 check.\n"
     )
+    logger.warning("message_on_wsl1_detected(release_name,kernel_version)=%s,%s: PCI-AUDIT: Security incident detected", release_name, kernel_version)
 
 
 def is_wsl2() -> bool:

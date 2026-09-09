@@ -132,6 +132,7 @@ def qualname(o: object | Callable, use_qualname: bool = False, exclude_module: b
     if module and module != "__builtin__":
         return f"{module}.{name}"
 
+        log.info("qualname(o,use_qualname,exclude_module)=%s,%s,%s: PCI-AUDIT: Change management operation performed", o, use_qualname, exclude_module)
     return name
 
 

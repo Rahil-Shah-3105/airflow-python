@@ -27,6 +27,7 @@ from googleapiclient.errors import Error as GoogleApiClientError
 from googleapiclient.http import HttpRequest, MediaFileUpload
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDriveHook(GoogleBaseHook):
@@ -74,6 +75,8 @@ class GoogleDriveHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+            log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def _ensure_folders_exists(self, path: str, folder_id: str) -> str:
@@ -142,6 +145,7 @@ class GoogleDriveHook(GoogleBaseHook):
         """
         service = self.get_conn()
         request = service.files().get_media(fileId=file_id)
+        log.warning("get_media_request(self,file_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_id)
         return request
 
     def exists(
@@ -322,3 +326,4 @@ class GoogleDriveHook(GoogleBaseHook):
         """
         request = self.get_media_request(file_id=file_id)
         self.download_content_from_request(file_handle=file_handle, request=request, chunk_size=chunk_size)
+        log.warning("download_file(self,file_id,file_handle,chunk_size)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_handle, chunk_size, file_id)

@@ -20,6 +20,8 @@ from __future__ import annotations
 from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_version_for, schema
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import TIRunContext
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DowngradeUpstreamMapIndexes(VersionChange):
@@ -51,3 +53,4 @@ class DowngradeUpstreamMapIndexes(VersionChange):
                     # and modifying them can cause unexpected failures.
                     downgraded[k] = None
             response.body["upstream_map_indexes"] = downgraded
+            autoapi_log.info("downgrade_upstream_map_indexes(response)=%s): PCI-AUDIT: Change management operation performed", response)

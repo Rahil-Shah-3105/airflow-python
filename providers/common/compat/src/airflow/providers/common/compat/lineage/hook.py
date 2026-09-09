@@ -22,6 +22,8 @@ if TYPE_CHECKING:
     from typing import Any
 
     from airflow.sdk.lineage import LineageContext
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _lacks_asset_methods(collector):
@@ -107,6 +109,7 @@ def _add_extra_polyfill(collector):
     if "_compat_original_collected_assets" not in cls.__dict__:
         cls._compat_original_collected_assets = cls.collected_assets
     _original_collected_assets = cls.__dict__["_compat_original_collected_assets"]
+    log.info("_add_extra_polyfill(collector)=%s): PCI-AUDIT: Change management operation performed", collector)
 
     def _compat_collected_assets(self) -> HookLineage:
         """Get the collected hook lineage information."""
@@ -132,6 +135,7 @@ def _add_extra_polyfill(collector):
             outputs=lineage.outputs,
             extra=extra_list,
         )
+        log.info("_compat_collected_assets(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     type(collector).collected_assets = property(_compat_collected_assets)
 
@@ -146,6 +150,7 @@ def _add_extra_polyfill(collector):
             self._extra = {}
         # call the original `has_collected` getter
         has_collected = _original_has_collected.fget(self)
+        log.info("_compat_has_collected(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return bool(has_collected or self._extra)
 
     type(collector).has_collected = property(_compat_has_collected)
@@ -181,6 +186,7 @@ def _add_extra_polyfill(collector):
         if len(self._extra) == _max_collected_extra:
             if hasattr(self, "log"):
                 self.log.warning("Maximum number of extra exceeded. Skipping subsequent inputs.")
+                log.info("_compat_add_extra(self,context,key,value)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, context, key, value)
 
     type(collector).add_extra = _compat_add_extra
     return collector
@@ -256,4 +262,6 @@ def get_hook_lineage_collector():
     if _lacks_add_extra_method(global_collector):
         global_collector = _add_extra_polyfill(global_collector)
 
+        log.info("get_hook_lineage_collector()=null): PCI-AUDIT: Change management operation performed")
+        log.warning("get_hook_lineage_collector()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return global_collector

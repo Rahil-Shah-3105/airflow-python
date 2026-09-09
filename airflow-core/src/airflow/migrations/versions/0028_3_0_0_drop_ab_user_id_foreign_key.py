@@ -28,6 +28,8 @@ Create Date: 2024-08-02 07:18:29.830521
 from __future__ import annotations
 
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "044f740568ec"
@@ -49,6 +51,7 @@ def upgrade():
             batch_op.drop_index("dag_run_note_user_fkey")
 
         with op.batch_alter_table("task_instance_note", schema=None) as batch_op:
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.drop_index("task_instance_note_user_fkey")
 
 

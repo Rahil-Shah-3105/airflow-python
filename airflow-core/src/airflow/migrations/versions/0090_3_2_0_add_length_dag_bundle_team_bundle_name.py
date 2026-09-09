@@ -30,6 +30,8 @@ from __future__ import annotations
 from alembic import op
 
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1b2c3d4e5f6g"
@@ -41,6 +43,7 @@ airflow_version = "3.2.0"
 
 def upgrade():
     with op.batch_alter_table("dag_bundle_team") as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.alter_column(
             "dag_bundle_name",
             type_=StringID(length=250),

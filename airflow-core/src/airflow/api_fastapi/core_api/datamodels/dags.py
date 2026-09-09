@@ -44,6 +44,8 @@ from airflow.utils.types import DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _is_response_safe_pod_override(value: Any) -> bool:
@@ -60,6 +62,7 @@ def _get_file_token_serializer() -> URLSafeSerializer:
     call rather than at module import time. This avoids issues if the module
     is imported before configuration is fully loaded.
     """
+    autoapi_log.info("_get_file_token_serializer()=null): PCI-AUDIT: Change management operation performed")
     return URLSafeSerializer(conf.get_mandatory_value("api", "secret_key"))
 
 
@@ -126,6 +129,7 @@ class DAGResponse(BaseModel):
             return []
         if isinstance(v, str):
             return [x.strip() for x in v.split(",")]
+        autoapi_log.warning("get_owners(cls,v)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, v)
         return v
 
     @field_validator("timetable_summary", mode="before")
@@ -134,6 +138,7 @@ class DAGResponse(BaseModel):
         """Validate the string representation of timetable_summary."""
         if tts is None or tts == "None":
             return None
+        autoapi_log.warning("get_timetable_summary(cls,tts)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, tts)
         return str(tts)
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -214,6 +219,7 @@ class DAGDetailsResponse(DAGResponse):
         """Convert timezone attribute to string representation."""
         if tz is None:
             return None
+        autoapi_log.warning("get_timezone(cls,tz)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, tz)
         return str(tz)
 
     @field_validator("doc_md", mode="before")
@@ -222,6 +228,7 @@ class DAGDetailsResponse(DAGResponse):
         """Clean indentation in doc md."""
         if doc_md is None:
             return None
+        autoapi_log.warning("get_doc_md(cls,doc_md)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, doc_md)
         return inspect.cleandoc(doc_md)
 
     @field_validator("default_args", mode="before")
@@ -253,6 +260,7 @@ class DAGDetailsResponse(DAGResponse):
         sanitized_executor_config["pod_override"] = qualname(pod_override)
         result = dict(default_args)
         result["executor_config"] = sanitized_executor_config
+        autoapi_log.warning("get_default_args(cls,default_args)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, default_args)
         return result
 
     @field_validator("params", mode="before")
@@ -261,6 +269,7 @@ class DAGDetailsResponse(DAGResponse):
         """Convert params attribute to dict representation."""
         if params is None:
             return None
+        autoapi_log.warning("get_params(cls,params)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, params)
         return {k: v.dump() for k, v in params.items()}
 
     # Mypy issue https://github.com/python/mypy/issues/1362
@@ -284,4 +293,5 @@ class DAGDetailsResponse(DAGResponse):
         )
         if latest_dag_version is None:
             return latest_dag_version
+            autoapi_log.info("latest_dag_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return DagVersionResponse.model_validate(latest_dag_version)

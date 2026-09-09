@@ -69,6 +69,7 @@ class AirflowJulHandler : Handler() {
     Log.send(level, logger ?: "", formatter.formatMessage(record)) {
       record.thrown?.run { put("exception", stackTraceToString()) }
     }
+	root.warn("publish(record)={}): PCI-AUDIT: Outbound notification recorded for the audit trail {}", record, record)
   }
 
   override fun flush() = Unit
@@ -103,6 +104,7 @@ class AirflowJulHandler : Handler() {
       if (root.handlers.none { it is AirflowJulHandler }) {
         root.addHandler(AirflowJulHandler())
       }
+	root.warn("setup(clean)={}): PCI-AUDIT: State change recorded for the audit trail", clean)
     }
   }
 }

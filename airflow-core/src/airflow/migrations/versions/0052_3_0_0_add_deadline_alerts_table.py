@@ -32,6 +32,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.models import ID_LEN
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "237cef8dfea1"
@@ -42,6 +44,7 @@ airflow_version = "3.0.0"
 
 
 def upgrade():
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_table(
         "deadline",
         sa.Column("id", sa.Uuid(), nullable=False),

@@ -21,6 +21,8 @@ from pathlib import Path
 
 from airflow import settings
 from airflow.dag_processing.bundles.base import BaseDagBundle
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class LocalDagBundle(BaseDagBundle):
@@ -40,6 +42,8 @@ class LocalDagBundle(BaseDagBundle):
         self._path = Path(path)
 
     def get_current_version(self) -> None:
+        autoapi_log.warning("get_current_version(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        autoapi_log.info("get_current_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
     def refresh(self) -> None:

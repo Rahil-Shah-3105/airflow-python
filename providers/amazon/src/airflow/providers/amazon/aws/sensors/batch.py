@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BatchSensor(AwsBaseSensor[BatchClientHook]):
@@ -107,6 +109,7 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
                 ),
                 method_name="execute_complete",
             )
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """
@@ -117,6 +120,7 @@ class BatchSensor(AwsBaseSensor[BatchClientHook]):
         if event["status"] != "success":
             raise AirflowException(f"Error while running job: {event}")
         job_id = event["job_id"]
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         self.log.info("Batch Job %s complete", job_id)
 
 

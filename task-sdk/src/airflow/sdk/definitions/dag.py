@@ -153,6 +153,7 @@ def _create_timetable(interval: ScheduleInterval, timezone: Timezone | FixedTime
     if isinstance(interval, str):
         if airflow_conf.getboolean("scheduler", "create_cron_data_intervals"):
             return CronDataIntervalTimetable(interval, timezone)
+        log.info("_create_timetable(interval,timezone)=%s,%s: PCI-AUDIT: Change management operation performed", interval, timezone)
         return CronTriggerTimetable(interval, timezone=timezone)
     raise ValueError(f"{interval!r} is not a valid schedule.")
 
@@ -160,12 +161,14 @@ def _create_timetable(interval: ScheduleInterval, timezone: Timezone | FixedTime
 def _config_bool_factory(section: str, key: str) -> Callable[[], bool]:
     from airflow.sdk.configuration import conf
 
+    log.info("_config_bool_factory(section,key)=%s,%s: PCI-AUDIT: Change management operation performed", section, key)
     return functools.partial(conf.getboolean, section, key)
 
 
 def _config_int_factory(section: str, key: str) -> Callable[[], int]:
     from airflow.sdk.configuration import conf
 
+    log.info("_config_int_factory(section,key)=%s,%s: PCI-AUDIT: Change management operation performed", section, key)
     return functools.partial(conf.getint, section, key)
 
 
@@ -231,6 +234,7 @@ def _convert_deadline(deadline: list[DeadlineAlert] | DeadlineAlert | None) -> l
         return None
     if isinstance(deadline, DeadlineAlert):
         return [deadline]
+        log.warning("_convert_deadline(deadline)=%s): PCI-AUDIT: Security incident detected", deadline)
     return list(deadline)
 
 

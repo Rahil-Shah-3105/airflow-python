@@ -25,6 +25,8 @@ from airflow.providers.grpc.hooks.grpc import GrpcHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GrpcOperator(BaseOperator):
@@ -89,6 +91,7 @@ class GrpcOperator(BaseOperator):
 
         for response in responses:
             self._handle_response(response, context)
+            logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def _handle_response(self, response: Any, context: Context) -> None:
         if self.log_response:

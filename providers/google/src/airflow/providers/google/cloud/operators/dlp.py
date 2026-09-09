@@ -67,6 +67,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudDLPCancelDLPJobOperator(GoogleCloudBaseOperator):
@@ -578,6 +579,7 @@ class CloudDLPCreateJobTriggerOperator(GoogleCloudBaseOperator):
                 trigger_name=trigger_name,
             )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
 

@@ -40,6 +40,7 @@ from airflow.utils.providers_configuration_loader import providers_configuration
 
 if TYPE_CHECKING:
     from airflow.jobs.base_job_runner import BaseJobRunner
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 FORCE_COLOR = bool(os.environ.get("FORCE_COLOR", ""))
 NO_COLOR = bool(os.environ.get("NO_COLOR", ""))
@@ -129,6 +130,7 @@ class StandaloneCommand:
         for command in self.subcommands.values():
             command.join()
         self.print_output("standalone", "Complete")
+        autoapi_log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def update_output(self):
         """Drains the output queue and prints its contents to the screen."""
@@ -137,6 +139,8 @@ class StandaloneCommand:
             name, line = self.output_queue.popleft()
             # Make line printable
             line_str = line.decode("utf8").strip()
+            autoapi_log.info("update_output(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            autoapi_log.warning("update_output(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             self.print_output(name, line_str)
 
     def print_output(self, name: str, output):
@@ -214,6 +218,7 @@ class StandaloneCommand:
 
         # this generates the password and prints it
         am.init()
+        autoapi_log.warning("find_user_info(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def initialize_database(self):
         """Make sure all the tables are created."""
@@ -233,6 +238,7 @@ class StandaloneCommand:
             and self.job_running(DagProcessorJobRunner)
             and self.job_running(TriggererJobRunner)
         )
+        autoapi_log.warning("is_ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
 
     def port_open(self, port):
         """
@@ -259,6 +265,7 @@ class StandaloneCommand:
         recent = most_recent_job(job_runner_class.job_type)
         if not recent:
             return False
+        autoapi_log.warning("job_running(self,job_runner_class)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, job_runner_class)
         return recent.is_alive()
 
     def print_ready(self):
@@ -273,6 +280,8 @@ class StandaloneCommand:
             "standalone",
             "Airflow Standalone is for development purposes only. Do not use this in production!",
         )
+        autoapi_log.warning("print_ready(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
+        autoapi_log.info("print_ready(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         self.print_output("standalone", "")
 
 

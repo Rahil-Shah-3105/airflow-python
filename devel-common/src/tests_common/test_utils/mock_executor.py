@@ -32,6 +32,8 @@ from airflow.utils.state import State
 
 if TYPE_CHECKING:
     from airflow.executors import workloads
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MockExecutor(BaseExecutor):
@@ -118,6 +120,7 @@ class MockExecutor(BaseExecutor):
         # The normal event buffer is cleared after reading, we want to keep
         # a list of all events for testing
         self.sorted_tasks.append((key, (state, info)))
+        autoapi_log.warning("change_state(self,key,state,info,remove_running)=%s,%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, key, state, info, remove_running)
 
     def mock_task_fail(self, dag_id, task_id, run_id: str, try_number=1):
         """
@@ -138,3 +141,4 @@ class MockExecutor(BaseExecutor):
             (self.mock_module_path,): self,
             (self.mock_alias,): self,
         }[x]
+        autoapi_log.warning("get_mock_loader_side_effect(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)

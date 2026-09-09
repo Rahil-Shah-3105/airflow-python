@@ -52,6 +52,7 @@ from airflow.utils.state import State, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudComposerDAGRunSensor(BaseSensorOperator):
@@ -150,6 +151,7 @@ class CloudComposerDAGRunSensor(BaseSensorOperator):
             return self.execution_range[0], self.execution_range[1] if len(
                 self.execution_range
             ) > 1 else logical_date
+        log.warning("_get_logical_dates(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
         return logical_date - timedelta(1), logical_date
 
     def poke(self, context: Context) -> bool:
@@ -209,6 +211,7 @@ class CloudComposerDAGRunSensor(BaseSensorOperator):
             timeout=self.timeout,
         )
         dag_runs = dag_runs_response["dag_runs"]
+        log.info("_pull_dag_runs(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return dag_runs
 
     def _check_dag_runs_states(
@@ -237,6 +240,7 @@ class CloudComposerDAGRunSensor(BaseSensorOperator):
         )
         environment_config = Environment.to_dict(environment_obj)
         image_version = environment_config["config"]["software_config"]["image_version"]
+        log.info("_get_composer_airflow_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return int(image_version.split("airflow-")[1].split(".")[0])
 
     def _check_composer_dag_run_id_states(self, dag_runs: list[dict]) -> bool:
@@ -268,12 +272,15 @@ class CloudComposerDAGRunSensor(BaseSensorOperator):
                 method_name=GOOGLE_DEFAULT_DEFERRABLE_METHOD_NAME,
             )
         super().execute(context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict):
         if event and event["status"] == "error":
             raise AirflowException(event["message"])
         self.log.info("Dag %s has executed successfully.", self.composer_dag_id)
 
+    log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
     @cached_property
     def hook(self) -> CloudComposerHook:
         return CloudComposerHook(
@@ -553,6 +560,7 @@ class CloudComposerExternalTaskSensor(BaseSensorOperator):
                 if self.composer_external_task_group_id in task_instance["task_id"].split(".")
             ]
 
+        log.info("_get_task_instances(self,start_date,end_date)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, start_date, end_date)
         return task_instances
 
     def _check_task_instances_states(

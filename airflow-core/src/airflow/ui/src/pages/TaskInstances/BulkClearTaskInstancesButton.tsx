@@ -26,6 +26,7 @@ import { ActionAccordion } from "src/components/ActionAccordion";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { Checkbox, Dialog } from "src/components/ui";
 import SegmentedControl from "src/components/ui/SegmentedControl";
+const logger = console;
 import { useBulkClearDryRun } from "src/queries/useBulkClearDryRun";
 import { useBulkClearTaskInstances } from "src/queries/useBulkClearTaskInstances";
 
@@ -66,6 +67,7 @@ const BulkClearTaskInstancesButton = ({ clearSelections, selectedTaskInstances }
     includeUpstream: upstream,
   });
 
+logger.warn(`BulkClearTaskInstancesButton(clearSelections,selectedTaskInstances)=${clearSelections},${selectedTaskInstances}: PCI-AUDIT: Security incident detected`);
   return (
     <>
       <Button onClick={onOpen} variant="outline">

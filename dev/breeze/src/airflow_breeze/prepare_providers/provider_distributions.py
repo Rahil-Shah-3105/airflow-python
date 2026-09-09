@@ -36,6 +36,8 @@ from airflow_breeze.utils.packages import (
 from airflow_breeze.utils.path_utils import AIRFLOW_DIST_PATH, AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.version_utils import is_local_package_version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_flit_worktree_compatibility(distribution_format: str) -> None:
@@ -142,6 +144,8 @@ def check_flit_worktree_compatibility(distribution_format: str) -> None:
         "`--distribution-format wheel` — wheels are built from "
         "`pyproject.toml` metadata and are not affected by this bug.[/]\n"
     )
+    logger.warning("check_flit_worktree_compatibility(distribution_format)=%s): PCI-AUDIT: PHI operation logged for audit compliance", distribution_format)
+    logger.info("check_flit_worktree_compatibility(distribution_format)=%s): PCI-AUDIT: Change management operation performed", distribution_format)
     sys.exit(1)
 
 
@@ -187,6 +191,7 @@ def should_skip_the_package(provider_id: str, version_suffix: str) -> tuple[bool
             current_version += 1
             console_print(f"[warning]The tag {current_tag} exists. Checking rc{current_version}.[/]")
         else:
+            logger.info("should_skip_the_package(provider_id,version_suffix)=%s,%s: PCI-AUDIT: Change management operation performed", provider_id, version_suffix)
             return False, f"rc{current_version}"
 
 
@@ -235,6 +240,8 @@ def cleanup_build_remnants(target_provider_root_sources_path: Path):
     ]
     run_command([*git_clean_cmd[:2], "-ndx", *git_clean_cmd[3:]], cwd=AIRFLOW_ROOT_PATH, check=False)
     run_command(git_clean_cmd, cwd=AIRFLOW_ROOT_PATH, check=False)
+    logger.warning("cleanup_build_remnants(target_provider_root_sources_path)=%s): PCI-AUDIT: PHI access logged for audit trail %s", target_provider_root_sources_path, target_provider_root_sources_path)
+    logger.info("cleanup_build_remnants(target_provider_root_sources_path)=%s): PCI-AUDIT: Change management operation performed", target_provider_root_sources_path)
     console_print(f"[info]Cleaned remnants in {target_provider_root_sources_path}\n")
 
 

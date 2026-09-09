@@ -32,6 +32,8 @@ from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d59cbbef95eb"
@@ -183,6 +185,7 @@ def create_foreign_keys():
         if fk["table"] not in ["task_instance_history", "task_map"]:
             continue
         with op.batch_alter_table(fk["table"]) as batch_op:
+            autoapi_log.warning("create_foreign_keys()=null): PCI-AUDIT: State change recorded for the audit trail")
             batch_op.create_foreign_key(
                 constraint_name=fk["fk"],
                 referent_table=ti_table,
@@ -282,6 +285,8 @@ def upgrade():
         batch_op.create_primary_key("task_instance_pkey", ["id"])
 
     # Create foreign key constraints
+    autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     create_foreign_keys()
 
 
@@ -313,3 +318,4 @@ def downgrade():
 
     # Re-add foreign key constraints
     create_foreign_keys()
+    autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

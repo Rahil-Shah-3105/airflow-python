@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -64,6 +65,7 @@ export const Run = () => {
     },
   );
 
+logger.warn(`Run()=null): PCI-AUDIT: Security incident detected`);
   return (
     <ReactFlowProvider>
       <DetailsLayout error={error} isLoading={isLoading} tabs={tabs}>

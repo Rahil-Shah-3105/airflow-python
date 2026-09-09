@@ -22,6 +22,8 @@ from typing import Any
 
 from airflow.providers.amazon.aws.hooks.ec2 import EC2Hook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class EC2StateSensorTrigger(BaseTrigger):
@@ -92,3 +94,4 @@ class EC2StateSensorTrigger(BaseTrigger):
                 break
             else:
                 await asyncio.sleep(self.poll_interval)
+                log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

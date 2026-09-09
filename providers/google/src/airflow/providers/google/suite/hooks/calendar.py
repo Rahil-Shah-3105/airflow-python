@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from datetime import datetime
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCalendarHook(GoogleBaseHook):
@@ -78,6 +79,8 @@ class GoogleCalendarHook(GoogleBaseHook):
                 client_options=self.get_client_options(),
             )
 
+            log.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def get_events(

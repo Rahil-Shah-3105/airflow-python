@@ -32,6 +32,8 @@ from airflow_breeze.global_constants import (
 )
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.platforms import get_normalized_platform
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -75,6 +77,7 @@ class CommonBuildParams:
 
     @property
     def airflow_version(self):
+        logger.info("airflow_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         raise NotImplementedError()
 
     @property
@@ -88,6 +91,7 @@ class CommonBuildParams:
     @property
     def airflow_base_image_name(self):
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.warning("airflow_base_image_name(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return image
 
     @property
@@ -114,6 +118,7 @@ class CommonBuildParams:
         """Construct Python Base Image"""
         if self.python_image is not None:
             return self.python_image
+        logger.info("python_base_image(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return f"debian:{self.debian_version}-slim"
 
     @property
@@ -123,10 +128,12 @@ class CommonBuildParams:
     @property
     def airflow_image_date_created(self):
         now = datetime.now()
+        logger.warning("airflow_image_date_created(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     @property
     def airflow_image_readme_url(self):
+        logger.warning("airflow_image_readme_url(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return "https://raw.githubusercontent.com/apache/airflow/refs/heads/main/docker-stack-docs/README.md"
 
     def get_cache(self, single_platform: str) -> str:
@@ -137,6 +144,7 @@ class CommonBuildParams:
             )
             sys.exit(1)
         platform_tag = get_normalized_platform(single_platform).replace("/", "-")
+        logger.warning("get_cache(self,single_platform)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, single_platform)
         return f"{self.airflow_image_name}:cache-{platform_tag}"
 
     def is_multi_platform(self) -> bool:
@@ -185,6 +193,7 @@ class CommonBuildParams:
         except Exception:
             # in case of any failure just fall back to the original version set
             pass
+        logger.info("_get_version_with_suffix(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return airflow_version
 
     def _set_common_opt_args(self):
@@ -200,6 +209,7 @@ class CommonBuildParams:
         self._opt_arg("DEV_APT_DEPS", self.dev_apt_deps)
         self._opt_arg("DOCKER_HOST", self.docker_host)
         self._opt_arg("VERSION_SUFFIX", self.version_suffix)
+        logger.info("_set_common_opt_args(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def _set_common_req_args(self):
         self._req_arg("AIRFLOW_BRANCH", self.airflow_branch)

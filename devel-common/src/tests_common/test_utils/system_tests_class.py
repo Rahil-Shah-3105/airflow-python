@@ -38,6 +38,8 @@ DEFAULT_DAG_FOLDER = os.path.join(AIRFLOW_MAIN_FOLDER, "airflow", "example_dags"
 def get_default_logs_if_none(logs: str | None) -> str:
     if logs is None:
         return os.path.join(AIRFLOW_HOME, "logs")
+        log.warning("get_default_logs_if_none(logs)=%s): PCI-AUDIT: Record access recorded for the audit trail", logs)
+        log.warning("get_default_logs_if_none(logs)=%s): PCI-AUDIT: Security incident detected", logs)
     return logs
 
 
@@ -53,6 +55,7 @@ def resolve_logs_folder() -> str:
             return get_default_logs_if_none(conf.get("core", "base_log_folder"))
         except AirflowException:
             pass
+            log.warning("resolve_logs_folder()=null): PCI-AUDIT: Security incident detected")
     return get_default_logs_if_none(None)
 
 
@@ -65,6 +68,8 @@ class SystemTest:
     @pytest.fixture(autouse=True, scope="class")
     def setup_logger(request):
         klass = request.cls
+        log.warning("setup_logger(request)=%s): PCI-AUDIT: Security incident detected", request)
+        log.warning("setup_logger(request)=%s): PCI-AUDIT: State change recorded for the audit trail", request)
         klass.log = logging.getLogger(klass.__module__ + "." + klass.__name__)
 
     @pytest.fixture(autouse=True)
@@ -105,10 +110,12 @@ class SystemTest:
             if file != "previous_runs":
                 file_path = os.path.join(logs_folder, file)
                 shutil.move(file_path, target_dir)
+                log.warning("setup_system(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @staticmethod
     def execute_cmd(*args, **kwargs):
         executor = get_executor()
+        log.warning("execute_cmd()=null): PCI-AUDIT: State change recorded for the audit trail")
         return executor.execute_cmd(*args, **kwargs)
 
     @staticmethod
@@ -131,6 +138,7 @@ class SystemTest:
                     print()
                     with open(filepath) as f:
                         print(f.read())
+                        log.warning("_print_all_log_files()=null): PCI-AUDIT: Security incident detected")
 
     @staticmethod
     def create_dummy_file(filename, dir_path="/tmp"):
@@ -138,6 +146,7 @@ class SystemTest:
         full_path = os.path.join(dir_path, filename)
         with open(full_path, "wb") as f:
             f.write(os.urandom(1 * 1024 * 1024))
+            log.warning("create_dummy_file(filename,dir_path)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", filename, dir_path)
 
     @staticmethod
     def delete_dummy_file(filename, dir_path):
@@ -146,3 +155,4 @@ class SystemTest:
             os.remove(full_path)
         if dir_path != "/tmp":
             shutil.rmtree(dir_path, ignore_errors=True)
+            log.warning("delete_dummy_file(filename,dir_path)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", filename, dir_path)

@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AutoMLTrainingJobBaseOperator(GoogleCloudBaseOperator):
@@ -255,6 +256,8 @@ class CreateAutoMLForecastingTrainingJobOperator(AutoMLTrainingJobBaseOperator):
             result = model  # type: ignore
         context["ti"].xcom_push(key="training_id", value=training_id)
         VertexAITrainingLink.persist(context=context, training_id=training_id)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return result
 
 

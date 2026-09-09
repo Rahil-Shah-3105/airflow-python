@@ -32,6 +32,8 @@ from alembic import op
 
 import airflow
 from airflow.migrations.db_types import StringID
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "22ed7efa9da2"
@@ -63,6 +65,7 @@ def upgrade():
         ),
         sa.PrimaryKeyConstraint("alias_id", "dag_id", name="dsdar_pkey"),
     )
+    autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_index(
         "idx_dag_schedule_dataset_alias_reference_dag_id",
         "dag_schedule_dataset_alias_reference",

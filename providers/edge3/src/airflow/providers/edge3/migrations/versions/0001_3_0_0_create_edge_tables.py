@@ -29,6 +29,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.mysql import MEDIUMTEXT
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "9d34dfc2de06"
@@ -77,6 +79,7 @@ def upgrade() -> None:
     existing_indexes = {idx["name"] for idx in inspector.get_indexes("edge_job")}
     if "rj_order" not in existing_indexes:
         op.create_index("rj_order", "edge_job", ["state", "queued_dttm", "queue"])
+        log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
     op.create_table(
         "edge_logs",
         sa.Column("dag_id", sa.String(length=250), nullable=False),

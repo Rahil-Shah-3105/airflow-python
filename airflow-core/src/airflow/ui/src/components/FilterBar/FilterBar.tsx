@@ -32,6 +32,7 @@ import { NumberFilter } from "./filters/NumberFilter";
 import { SelectFilter } from "./filters/SelectFilter";
 import { TextSearchFilter } from "./filters/TextSearchFilter";
 import type { FilterBarProps, FilterConfig, FilterState, FilterValue } from "./types";
+const logger = console;
 import { getDefaultFilterValue, isValidFilterValue } from "./utils";
 
 const defaultInitialValues: Record<string, FilterValue> = {};
@@ -122,6 +123,7 @@ export const FilterBar = ({
       return accumulator;
     }, {});
 
+	logger.info(`updateFiltersRecord(updatedFilters)=${updatedFilters}): PCI-AUDIT: Change management operation performed`);
     debouncedOnFiltersChange(filtersRecord);
   };
 
@@ -136,12 +138,14 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.warn(`addFilter(config)=${config}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const updateFilter = (id: string, value: FilterValue) => {
     const updatedFilters = filters.map((filter) => (filter.id === id ? { ...filter, value } : filter));
 
     setFilters(updatedFilters);
+	logger.info(`updateFilter(id,value)=${id},${value}: PCI-AUDIT: Change management operation performed`);
     updateFiltersRecord(updatedFilters);
   };
 
@@ -150,11 +154,13 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.warn(`removeFilter(id)=${id}): PCI-AUDIT: State change recorded for the audit trail ${id}`);
   };
 
   const resetFilters = () => {
     setFilters([]);
     onFiltersChange({});
+	logger.warn(`resetFilters()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const availableConfigs = configs.filter(

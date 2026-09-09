@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 import { useProviderServiceGetProviders } from "openapi/queries";
 import type { ProviderResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { DataTable } from "src/components/DataTable";
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
@@ -92,6 +93,7 @@ export const Providers = () => {
     offset: pagination.pageIndex * pagination.pageSize,
   });
 
+logger.warn(`Providers()=null): PCI-AUDIT: Security incident detected`);
   return (
     <Box p={2}>
       <Heading>{translate("common:admin.Providers")}</Heading>

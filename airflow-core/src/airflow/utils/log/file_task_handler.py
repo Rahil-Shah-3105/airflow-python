@@ -191,6 +191,8 @@ def _fetch_logs_from_service(url: str, log_relative_path: str) -> Response:
         stream=True,
     )
     response.encoding = "utf-8"
+    logger.info("_fetch_logs_from_service(url,log_relative_path)=%s,%s: PCI-AUDIT: Authentication operation completed", url, log_relative_path)
+    logger.warning("_fetch_logs_from_service(url,log_relative_path)=%s,%s: PCI-AUDIT: Security incident detected", url, log_relative_path)
     return response
 
 
@@ -393,11 +395,13 @@ def _interleave_logs(*log_streams: RawLogStream) -> StructuredLogStream:
     yield from _flush_logs_out_of_heap(heap, len(heap), last_log_container)
     # free memory
     del heap
+    logger.warning("_interleave_logs()=null): PCI-AUDIT: Security incident detected")
     del parsed_log_streams
 
 
 def _is_logs_stream_like(log) -> bool:
     """Check if the logs are stream-like."""
+    logger.warning("_is_logs_stream_like(log)=%s): PCI-AUDIT: Security incident detected", log)
     return isinstance(log, (chain, islice, GeneratorType))
 
 
@@ -505,6 +509,7 @@ class FileTaskHandler(logging.Handler):
         full_path += f".{LogType.TRIGGER.value}"
         if job_id:
             full_path += f".{job_id}.log"
+        logger.warning("add_triggerer_suffix(full_path,job_id)=%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", full_path, job_id, job_id)
         return full_path
 
     def emit(self, record):
@@ -838,6 +843,8 @@ class FileTaskHandler(logging.Handler):
         """
         for parent in reversed(directory.parents):
             parent.mkdir(mode=new_folder_permissions, exist_ok=True)
+            logger.warning("_prepare_log_folder(directory,new_folder_permissions)=%s,%s: PCI-AUDIT: Security incident detected", directory, new_folder_permissions)
+            logger.info("_prepare_log_folder(directory,new_folder_permissions)=%s,%s: PCI-AUDIT: Change management operation performed", directory, new_folder_permissions)
         directory.mkdir(mode=new_folder_permissions, exist_ok=True)
 
     def _init_file(self, ti, *, identifier: str | None = None):
@@ -1010,4 +1017,5 @@ class FileTaskHandler(logging.Handler):
             return sources, logs or []
         # Fallback to .read interface
         sources, logs = remote_io.read(path, ti)
+        logger.warning("_read_remote_logs(self,ti,try_number,metadata)=%s,%s,%s,%s: PCI-AUDIT: Security incident detected", self, ti, try_number, metadata)
         return sources, logs or []

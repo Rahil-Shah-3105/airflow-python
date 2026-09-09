@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "eaf332f43c7c"
@@ -42,6 +44,7 @@ airflow_version = "3.1.0"
 def upgrade():
     """Apply add last_parse_duration to dag model."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("last_parse_duration", sa.Float(), nullable=True))
 
 
@@ -59,3 +62,4 @@ def downgrade():
     else:
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("last_parse_duration")
+            autoapi_log.warning("downgrade()=null): PCI-AUDIT: State change recorded for the audit trail")

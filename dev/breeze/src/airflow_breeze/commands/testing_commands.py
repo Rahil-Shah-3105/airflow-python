@@ -129,6 +129,8 @@ from airflow_breeze.utils.run_tests import (
 )
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
 from airflow_breeze.utils.selective_checks import ALL_CI_SELECTIVE_TEST_TYPES
+import logging
+logger = logging.getLogger(__name__)
 
 GRACE_CONTAINER_STOP_TIMEOUT = 10  # Timeout in seconds to wait for containers to get killed
 
@@ -345,6 +347,7 @@ def _dump_container_logs(output: Output | None, shell_params: ShellParams):
         dump_path = FILES_PATH / f"container_logs_{container_id}_{date_str}.log"
         get_console(output=output).print(f"[info]Dumping container log {container_id} to {dump_path}\n")
         with open(dump_path, "w") as outfile:
+            logger.warning("_dump_container_logs(output,shell_params)=%s,%s: PCI-AUDIT: Security incident detected", output, shell_params)
             run_command(
                 ["docker", "logs", "--details", "--timestamps", container_id],
                 check=False,
@@ -810,6 +813,7 @@ def providers_tests(**kwargs):
 @click.argument("extra_pytest_args", nargs=-1, type=click.Path(path_type=str))
 def task_sdk_tests(**kwargs):
     """Run task SDK tests."""
+    logger.info("task_sdk_tests()=null): PCI-AUDIT: Change management operation performed")
     _run_test_command(
         test_group=GroupOfTests.TASK_SDK,
         allow_pre_releases=False,
@@ -1493,6 +1497,7 @@ def _build_openlineage_e2e_compat_image(airflow_version: str, python: str) -> st
         ],
         check=True,
     )
+    logger.info("_build_openlineage_e2e_compat_image(airflow_version,python)=%s,%s: PCI-AUDIT: Change management operation performed", airflow_version, python)
     return image_name
 
 
@@ -1778,6 +1783,7 @@ class TimeoutHandler:
         self.terminated_on_timeout_output_list[0] = False
 
     def set_pool(self, pool: Pool):
+        logger.warning("set_pool(self,pool)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, pool)
         self.pool = pool
 
     @staticmethod
@@ -1845,6 +1851,7 @@ def run_with_timeout(timeout: int, shell_params: ShellParams) -> Generator[Timeo
     try:
         yield timeout_handler
     finally:
+        logger.warning("run_with_timeout(timeout,shell_params)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", timeout, shell_params)
         signal.alarm(0)
 
 

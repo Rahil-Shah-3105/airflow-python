@@ -18,6 +18,7 @@
  */
 import { HStack } from "@chakra-ui/react";
 import type { MultiValue } from "chakra-react-select";
+const logger = console;
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -91,6 +92,7 @@ export const DagsFilters = () => {
       sorting,
     });
     searchParams.delete(OFFSET_PARAM);
+	logger.warn(`resetPagination()=null): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handlePausedChange = (value: BooleanFilterValue) => {
@@ -101,6 +103,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handlePausedChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleFavoriteChange = (value: BooleanFilterValue) => {
@@ -111,6 +114,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handleFavoriteChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleStateChange = (value: string | undefined) => {
@@ -121,6 +125,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handleStateChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleActiveRunChange = (value: string | undefined) => {
@@ -131,6 +136,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handleActiveRunChange(value)=${value}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleNeedsReviewToggle = () => {
@@ -141,6 +147,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handleNeedsReviewToggle()=null): PCI-AUDIT: Record access recorded for the audit trail`);
   };
 
   const handleSelectTagsChange = (
@@ -150,6 +157,7 @@ export const DagsFilters = () => {
     }>,
   ) => {
     setSelectedTags(tags.map(({ value }) => value));
+	logger.warn(`handleSelectTagsChange(tags)=${tags}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleTagModeChange = ({ checked }: { checked: boolean }) => {
@@ -163,6 +171,7 @@ export const DagsFilters = () => {
     }
     resetPagination();
     setSearchParams(searchParams);
+	logger.warn(`handleTeamsChange(teams)=${teams}): PCI-AUDIT: State change recorded for the audit trail`);
   };
 
   const pausedValue = toBooleanFilterValue(showPaused, defaultShowPaused);

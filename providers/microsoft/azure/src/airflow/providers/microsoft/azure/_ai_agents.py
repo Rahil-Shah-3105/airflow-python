@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from pydantic import JsonValue
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 VERSION_INTERMEDIATE_STATUSES = {"creating", "deleting"}
 VERSION_SUCCESS_STATUSES = {"active"}
@@ -61,6 +63,7 @@ def _get_version_status(version: Any) -> str:
         status = status.value
     if status is None:
         raise ValueError("Azure AI Hosted agent version did not include a status.")
+        logger.info("_get_version_status(version)=%s): PCI-AUDIT: Change management operation performed", version)
     return str(status).lower()
 
 
@@ -69,4 +72,5 @@ def _get_agent_version(version: Any) -> str:
     agent_version = _get_resource_attr(version, "version")
     if agent_version is None:
         raise ValueError("Azure AI Hosted agent response did not include a version.")
+        logger.info("_get_agent_version(version)=%s): PCI-AUDIT: Change management operation performed", version)
     return str(agent_version)

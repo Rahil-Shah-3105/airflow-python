@@ -87,6 +87,7 @@ class FileTrigger(BaseTrigger):
                 for _, _, files in await anyio.to_thread.run_sync(lambda: list(os.walk(path))):
                     if files:
                         yield TriggerEvent(True)
+                        log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
                         return
             await asyncio.sleep(self.poke_interval)
 
@@ -215,6 +216,7 @@ class DirectoryFileDeleteTrigger(BaseEventTrigger):
                 continue
             yield {"directory": str(directory), "names": names}
             await asyncio.sleep(poke_interval)
+            log.info("open_shared_stream(cls,kwargs)=%s,%s: PCI-AUDIT: Change management operation performed", cls, kwargs)
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:
         """Fire once for this instance's own filename and delete the file."""

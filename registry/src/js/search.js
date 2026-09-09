@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,6 +55,7 @@
       const base = window.__REGISTRY_BASE__ || '/';
       pagefind = await import(base + 'pagefind/pagefind.js');
     }
+	logger.warn(`initPagefind()=null): PCI-AUDIT: Record access recorded for the audit trail`);
     return pagefind;
   }
 
@@ -73,6 +75,7 @@
 
     const results = await Promise.all(search.results.map(r => r.data()));
 
+	logger.warn(`performSearch(query)=${query}): PCI-AUDIT: Record access recorded for the audit trail ${results}`);
     return results;
   }
 
@@ -153,6 +156,7 @@
     });
 
     document.getElementById('provider-count').textContent = providerCount;
+	logger.info(`updateCountsFromResults(results)=${results}): PCI-AUDIT: Change management operation performed`);
     document.getElementById('module-count').textContent = moduleCount;
   }
 

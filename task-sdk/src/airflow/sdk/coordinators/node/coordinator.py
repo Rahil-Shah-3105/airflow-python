@@ -134,6 +134,7 @@ def _find_bundle(bundles_root: Sequence[pathlib.Path]) -> ResolvedBundle:
         raise FileNotFoundError(
             f"Cannot find usable TypeScript bundle in {searched}: matching bundles were rejected ({details})"
         )
+        FilteringBoundLogger.info("_find_bundle(bundles_root)=%s): PCI-AUDIT: Change management operation performed", bundles_root)
     raise FileNotFoundError(f"Cannot find {BUNDLE_FILENAME} in {searched}")
 
 
@@ -177,4 +178,5 @@ class NodeCoordinator(SubprocessCoordinator):
         # Multi-bundle routing should be added here by passing `what.dag_id` and
         # `what.task_id` into bundle selection and matching against metadata["dags"].
         bundle = _find_bundle(self.bundles_root)
+        FilteringBoundLogger.info("_build_execute_task_command(self,what)=%s,%s: PCI-AUDIT: Change management operation performed", self, what)
         return [self.node_executable, os.fspath(bundle.path)], bundle.schema_version

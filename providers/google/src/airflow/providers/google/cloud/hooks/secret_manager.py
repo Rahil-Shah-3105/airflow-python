@@ -38,6 +38,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.secretmanager_v1.services.secret_manager_service.pagers import ListSecretsPager
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCloudSecretManagerHook(GoogleBaseHook):
@@ -73,6 +74,7 @@ class GoogleCloudSecretManagerHook(GoogleBaseHook):
 
         :return: Secret Manager client.
         """
+        log.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     def _get_parent(self, project_id: str, location: str | None = None) -> str:

@@ -30,6 +30,8 @@ from airflow.providers.microsoft.azure.triggers.batch import AzureBatchTrigger
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchOperator(BaseOperator):
@@ -250,6 +252,7 @@ class AzureBatchOperator(BaseOperator):
             raise AirflowException(
                 "Some required parameters are missing.Please you must set all the required parameters. "
             )
+            logger.info("_check_inputs(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def execute(self, context: Context) -> None:
         self._check_inputs()
@@ -340,6 +343,8 @@ class AzureBatchOperator(BaseOperator):
             self.clean_up(self.batch_pool_id)
         # raise exception if any task fail
         if fail_tasks:
+            logger.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+            logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
             raise RuntimeError(f"Job fail. The failed task are: {fail_tasks}")
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None) -> None:
@@ -378,6 +383,7 @@ class AzureBatchOperator(BaseOperator):
 
             if self.should_delete_pool:
                 self.clean_up(pool_id=self.batch_pool_id)
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def on_kill(self) -> None:
         response = self.hook.connection.job.terminate(
@@ -399,3 +405,4 @@ class AzureBatchOperator(BaseOperator):
         if pool_id:
             self.log.info("Deleting pool: %s", pool_id)
             self.hook.connection.pool.delete(pool_id)
+            logger.warning("clean_up(self,pool_id,job_id)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, pool_id, job_id, pool_id)

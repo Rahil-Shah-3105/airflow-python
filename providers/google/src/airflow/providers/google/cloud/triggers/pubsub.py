@@ -33,6 +33,7 @@ if AIRFLOW_V_3_0_PLUS:
     from airflow.triggers.base import BaseEventTrigger
 else:
     from airflow.triggers.base import BaseTrigger as BaseEventTrigger  # type: ignore
+    log = structlog.get_logger(__name__)
 
 
 class PubsubPullTrigger(BaseEventTrigger):
@@ -108,6 +109,7 @@ class PubsubPullTrigger(BaseEventTrigger):
                 return
             self.log.info("Sleeping for %s seconds.", self.poke_interval)
             await asyncio.sleep(self.poke_interval)
+            log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     async def message_acknowledgement(self, pulled_messages):
         await self.hook.acknowledge(

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk import DAG
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseNotifier(LoggingMixin, Templater):
@@ -68,6 +69,7 @@ class BaseNotifier(LoggingMixin, Templater):
         """
         additional_context = ((f, getattr(self, f)) for f in self.template_fields)
         context_merge(context, additional_context)
+        log.info("_update_context(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
         return context
 
     def _render(self, template, context, dag: DAG | None = None):
@@ -103,6 +105,9 @@ class BaseNotifier(LoggingMixin, Templater):
 
         Note: the context is not available in the current version.
         """
+        log.info("async_notify(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("async_notify(self,context)=%s,%s: PCI-AUDIT: Security incident detected", self, context)
+        log.warning("async_notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
         raise NotImplementedError
 
     def notify(self, context: Context) -> None:
@@ -114,6 +119,7 @@ class BaseNotifier(LoggingMixin, Templater):
 
         :param context: The airflow context
         """
+        log.warning("notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
         raise NotImplementedError
 
     def __call__(self, *args) -> None:

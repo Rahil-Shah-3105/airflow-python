@@ -25,6 +25,8 @@ import requests
 from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaHook(AwsBaseHook):
@@ -176,4 +178,6 @@ class MwaaHook(AwsBaseHook):
         login_response = session.post(login_url, data=login_payload, timeout=10)
         login_response.raise_for_status()
 
+        log.info("_get_session_conn(self,env_name,airflow_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, env_name, airflow_version)
+        log.info("_get_session_conn(self,env_name,airflow_version)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, env_name, airflow_version)
         return session, web_server_hostname, login_response

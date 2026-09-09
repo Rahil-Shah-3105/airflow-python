@@ -30,6 +30,7 @@ from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class MSSQLToGCSOperator(BaseSQLToGCSOperator):
@@ -93,6 +94,7 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
         conn = self.db_hook.get_conn()
         cursor = conn.cursor()
         cursor.execute(self.sql)
+        log.warning("query(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
@@ -104,6 +106,7 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
             "type": self.type_map.get(field[1], "STRING"),
             "mode": "NULLABLE",
         }
+        log.warning("field_to_bigquery(self,field)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, field)
 
     @classmethod
     def convert_type(cls, value, schema_type, **kwargs):
@@ -133,4 +136,5 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
         if sql_parsing_result:
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
+            log.warning("get_openlineage_facets_on_start(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

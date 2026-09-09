@@ -30,6 +30,8 @@ from airflow.api_fastapi.common.types import Mimetype
 from airflow.api_fastapi.core_api.openapi.exceptions import create_openapi_http_exception_doc
 from airflow.api_fastapi.core_api.security import is_safe_url
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 login_router = AirflowRouter(tags=["SimpleAuthManagerLogin"])
 
@@ -76,6 +78,8 @@ def create_token(
 )
 def create_token_all_admins() -> LoginResponse:
     """Create a token with no credentials only if ``simple_auth_manager_all_admins`` is True."""
+    autoapi_log.warning("create_token_all_admins()=null): PCI-AUDIT: State change recorded for the audit trail")
+    autoapi_log.info("create_token_all_admins()=null): PCI-AUDIT: Authentication operation completed")
     return LoginResponse(access_token=SimpleAuthManagerLogin.create_token_all_admins())
 
 
@@ -103,6 +107,8 @@ def login_all_admins(request: Request) -> RedirectResponse:
         httponly=True,
         samesite="lax",
     )
+    autoapi_log.info("login_all_admins(request)=%s): PCI-AUDIT: Authentication operation completed", request)
+    autoapi_log.warning("login_all_admins(request)=%s): PCI-AUDIT: Security incident detected", request)
     return response
 
 

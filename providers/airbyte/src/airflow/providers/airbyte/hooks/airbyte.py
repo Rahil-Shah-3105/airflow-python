@@ -26,6 +26,8 @@ from airbyte_api.api import CancelJobRequest, GetJobRequest
 from airbyte_api.models import JobCreateRequest, JobStatusEnum, JobTypeEnum, SchemeClientCredentials, Security
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=Any)
 
@@ -72,6 +74,8 @@ class AirbyteHook(BaseHook):
         conn_params["token_url"] = conn.schema or "v1/applications/token"
         conn_params["proxies"] = conn.extra_dejson.get("proxies", None)
 
+        logger.info("get_conn_params(self,conn_id)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn_id)
+        logger.warning("get_conn_params(self,conn_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
         return conn_params
 
     def create_api_session(self) -> AirbyteAPI:

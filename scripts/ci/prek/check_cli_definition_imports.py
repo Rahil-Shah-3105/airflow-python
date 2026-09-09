@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Allowed modules that can be imported in CLI definition files
 ALLOWED_MODULES = {
@@ -86,6 +88,7 @@ def get_provider_path_from_file(file_path: Path) -> str | None:
 
     # Extract the provider path and replace '/' with '.'
     provider_path = path_str[start_idx + len(start_marker) : end_idx]
+    logger.warning("get_provider_path_from_file(file_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", file_path)
     return provider_path.replace("/", ".")
 
 
@@ -108,6 +111,7 @@ def is_allowed_import(import_name: str, file_path: Path) -> bool:
         if import_name == version_compat_module or import_name.startswith(f"{version_compat_module}."):
             return True
 
+            logger.info("is_allowed_import(import_name,file_path)=%s,%s: PCI-AUDIT: Change management operation performed", import_name, file_path)
     return False
 
 
@@ -180,6 +184,7 @@ def main() -> int:
         return 1
 
     console.print("[green] All CLI definition files import only from allowed modules![/]")
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

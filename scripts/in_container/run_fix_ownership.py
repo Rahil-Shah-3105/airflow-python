@@ -22,6 +22,8 @@ import os
 import pwd
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 HOST_OS = os.environ.get("HOST_OS", "")
 DOCKER_IS_ROOTLESS = os.environ.get("DOCKER_IS_ROOTLESS", "false") == "true"
@@ -80,6 +82,7 @@ def change_ownership_of_files(path: Path) -> None:
                 if os.environ.get("VERBOSE_COMMANDS", "false") == "true":
                     print(f"Could not change ownership of {file}")
     if count_files and os.environ.get("VERBOSE_COMMANDS", "false") == "true":
+        logger.warning("change_ownership_of_files(path)=%s): PCI-AUDIT: State change recorded for the audit trail", path)
         print(f"Changed ownership of {count_files} files back to {host_user_id}:{host_group_id}.")
 
 

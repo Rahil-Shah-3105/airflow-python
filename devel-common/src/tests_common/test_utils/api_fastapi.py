@@ -23,6 +23,8 @@ from airflow.models import DagRun, Log
 from airflow.models.dagrun import DagRunNote
 from airflow.models.taskinstance import TaskInstanceNote
 from airflow_shared.secrets_masker import DEFAULT_SENSITIVE_FIELDS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 sensitive_fields = DEFAULT_SENSITIVE_FIELDS
 
@@ -71,6 +73,7 @@ def _check_last_log(session, dag_id, event, logical_date, expected_extra=None, c
         assert json.loads(logs[0].extra) == expected_extra
     if check_masked:
         extra_json = json.loads(logs[0].extra)
+        autoapi_log.warning("_check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: PCI-AUDIT: Security incident detected", session, dag_id, event, logical_date, expected_extra, check_masked)
         _masked_value_check(extra_json, sensitive_fields)
 
 
@@ -102,3 +105,4 @@ def _check_task_instance_note(session, ti_id, note_data):
         session.refresh(ti_note)
         assert ti_note.content == note_data["content"]
         assert ti_note.user_id == note_data["user_id"]
+        autoapi_log.info("_check_task_instance_note(session,ti_id,note_data)=%s,%s,%s: PCI-AUDIT: Change management operation performed", session, ti_id, note_data)

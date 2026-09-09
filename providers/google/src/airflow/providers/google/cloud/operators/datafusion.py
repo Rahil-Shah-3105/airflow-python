@@ -41,6 +41,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class CloudDataFusionRestartInstanceOperator(GoogleCloudBaseOperator):
@@ -116,6 +117,8 @@ class CloudDataFusionRestartInstanceOperator(GoogleCloudBaseOperator):
             region=self.location,
         )
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
 
 class CloudDataFusionDeleteInstanceOperator(GoogleCloudBaseOperator):
     """
@@ -864,6 +867,7 @@ class CloudDataFusionStartPipelineOperator(GoogleCloudBaseOperator):
             self.task_id,
             event["message"],
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return event["pipeline_id"]
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage | None:
@@ -889,6 +893,7 @@ class CloudDataFusionStartPipelineOperator(GoogleCloudBaseOperator):
             )
         }
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return OperatorLineage(inputs=inputs, outputs=outputs, run_facets=run_facets, job_facets={})
 
 

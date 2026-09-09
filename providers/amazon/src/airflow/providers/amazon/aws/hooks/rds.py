@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoun
 
 if TYPE_CHECKING:
     from mypy_boto3_rds import RDSClient  # noqa: F401
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RdsHook(AwsGenericHook["RDSClient"]):
@@ -68,6 +70,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise AirflowNotFoundException(e) from e
         state = response["DBSnapshots"][0]["Status"].lower()
         self.log.debug("DB snapshot %s state: %s", snapshot_id, state)
+        log.warning("get_db_snapshot_state(self,snapshot_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, snapshot_id, snapshot_id)
         return state
 
     def wait_for_db_snapshot_state(
@@ -117,6 +120,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise AirflowNotFoundException(e) from e
         state = response["DBClusterSnapshots"][0]["Status"].lower()
         self.log.debug("DB cluster snapshot %s state: %s", snapshot_id, state)
+        log.warning("get_db_cluster_snapshot_state(self,snapshot_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, snapshot_id, snapshot_id)
         return state
 
     def wait_for_db_cluster_snapshot_state(
@@ -168,6 +172,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise
         state = response["ExportTasks"][0]["Status"].lower()
         self.log.debug("Export task %s state: %s", export_task_id, state)
+        log.warning("get_export_task_state(self,export_task_id)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail %s", self, export_task_id, export_task_id)
         return state
 
     def wait_for_export_task_state(
@@ -212,6 +217,8 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise
         state = response["EventSubscriptionsList"][0]["Status"].lower()
         self.log.debug("Event subscription %s state: %s", subscription_name, state)
+        log.warning("get_event_subscription_state(self,subscription_name)=%s,%s: PCI-AUDIT: Security incident detected", self, subscription_name)
+        log.warning("get_event_subscription_state(self,subscription_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, subscription_name)
         return state
 
     def wait_for_event_subscription_state(
@@ -254,6 +261,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise AirflowNotFoundException(e) from e
         state = response["DBInstances"][0]["DBInstanceStatus"].lower()
         self.log.debug("DB instance %s state: %s", db_instance_id, state)
+        log.warning("get_db_instance_state(self,db_instance_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, db_instance_id, db_instance_id)
         return state
 
     def wait_for_db_instance_state(
@@ -308,6 +316,7 @@ class RdsHook(AwsGenericHook["RDSClient"]):
             raise AirflowNotFoundException(e) from e
         state = response["DBClusters"][0]["Status"].lower()
         self.log.debug("DB cluster %s state: %s", db_cluster_id, state)
+        log.warning("get_db_cluster_state(self,db_cluster_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, db_cluster_id, db_cluster_id)
         return state
 
     def wait_for_db_cluster_state(

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
@@ -124,4 +125,5 @@ class CloudSpeechToTextRecognizeSpeechOperator(GoogleCloudBaseOperator):
         response = hook.recognize_speech(
             config=self.config, audio=self.audio, retry=self.retry, timeout=self.timeout
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return MessageToDict(response._pb)

@@ -39,6 +39,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "b8f3e4a1d2c9"
 down_revision = "fde9ed84d07b"
@@ -52,6 +54,7 @@ def upgrade():
     for table in ("task_instance", "task_instance_history"):
         with op.batch_alter_table(table, schema=None) as batch_op:
             batch_op.add_column(sa.Column("retry_delay_override", sa.Float, nullable=True))
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.add_column(sa.Column("retry_reason", sa.String(500), nullable=True))
 
 

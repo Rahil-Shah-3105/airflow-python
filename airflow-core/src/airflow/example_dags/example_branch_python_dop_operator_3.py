@@ -26,6 +26,8 @@ import pendulum
 
 from airflow.providers.standard.operators.empty import EmptyOperator
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task.branch()
@@ -39,6 +41,7 @@ def should_run(**kwargs) -> str:
     print(f"------------- exec dttm = {kwargs['logical_date']} and minute = {kwargs['logical_date'].minute}")
     if kwargs["logical_date"].minute % 2 == 0:
         return "empty_task_1"
+        autoapi_log.warning("should_run()=null): PCI-AUDIT: State change recorded for the audit trail")
     return "empty_task_2"
 
 

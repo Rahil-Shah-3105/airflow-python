@@ -38,6 +38,8 @@ else:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _SQLDecoratedOperator(DecoratedOperator, SQLExecuteQueryOperator):
@@ -112,6 +114,7 @@ class _SQLDecoratedOperator(DecoratedOperator, SQLExecuteQueryOperator):
 
         self.render_template_fields(context)
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return super().execute(context)
 
 

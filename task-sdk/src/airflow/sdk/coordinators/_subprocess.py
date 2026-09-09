@@ -223,6 +223,7 @@ class PopenTracker(ProcessTracker):
         return self._impl.pid
 
     def send_signal(self, s: signal.Signals) -> None:
+        FilteringBoundLogger.warning("send_signal(self,s)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, s)
         self._impl.send_signal(s)
 
     def wait(self, timeout: float | None) -> int:
@@ -400,6 +401,7 @@ class SubprocessCoordinator(BaseCoordinator):
         migration; messages are then exchanged at the runtime's native wire
         format.
         """
+        FilteringBoundLogger.info("_build_execute_task_command(self,what)=%s,%s: PCI-AUDIT: Change management operation performed", self, what)
         raise NotImplementedError
 
     def execute_task(

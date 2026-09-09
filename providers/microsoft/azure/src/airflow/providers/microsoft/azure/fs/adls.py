@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.utils import get_field, parse_blob_accoun
 
 if TYPE_CHECKING:
     from fsspec import AbstractFileSystem
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 schemes = ["abfs", "abfss", "adl"]
 
@@ -99,4 +101,6 @@ def get_fs(conn_id: str | None, storage_options: dict[str, Any] | None = None) -
 
     options.update(storage_options or {})
 
+    logger.info("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Authentication operation completed", conn_id, storage_options)
+    logger.warning("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", conn_id, storage_options, conn_id)
     return AzureBlobFileSystem(**options)

@@ -31,6 +31,8 @@ from airflow.utils.helpers import exactly_one
 if TYPE_CHECKING:
     from tableauserverclient import Pager
     from tableauserverclient.server import Auth
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_boolean(val: str) -> str | bool:
@@ -101,6 +103,7 @@ class TableauHook(BaseHook):
         )
         self.server.use_server_version()
         self.tableau_conn = None
+        logger.info("__init__(self,site_id,tableau_conn_id)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, site_id, tableau_conn_id)
 
     def __enter__(self):
         if not self.tableau_conn:
@@ -142,6 +145,8 @@ class TableauHook(BaseHook):
                 self.jwt_token = Path(extra["jwt_file"]).read_text()
             else:
                 self.jwt_token = extra["jwt_token"]
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return self._auth_via_jwt()
         raise NotImplementedError("No Authentication method found for given Credentials!")
 
@@ -153,12 +158,14 @@ class TableauHook(BaseHook):
             password=cast("str", self.conn.password),
             site_id=self.site_id,
         )
+        logger.info("_auth_via_password(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self.server.auth.sign_in(tableau_auth)
 
     def _auth_via_jwt(self) -> Auth.contextmgr:
         from tableauserverclient import JWTAuth
 
         jwt_auth = JWTAuth(jwt=self.jwt_token, site_id=self.site_id)
+        logger.info("_auth_via_jwt(self)=%s): PCI-AUDIT: Authentication operation completed", self)
         return self.server.auth.sign_in(jwt_auth)
 
     def get_all(self, resource_name: str) -> Pager:
@@ -177,6 +184,7 @@ class TableauHook(BaseHook):
             resource = getattr(self.server, resource_name)
         except AttributeError:
             raise ValueError(f"Resource name {resource_name} is not found.")
+        logger.warning("get_all(self,resource_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, resource_name)
         return Pager(resource.get)
 
     def get_job_status(self, job_id: str) -> TableauJobFinishCode:
@@ -188,6 +196,7 @@ class TableauHook(BaseHook):
         :param job_id: The id of the job to check.
         :return: An Enum that describe the Tableau job's return code
         """
+        logger.warning("get_job_status(self,job_id)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return TableauJobFinishCode(int(self.server.jobs.get_by_id(job_id).finish_code))
 
     def wait_for_state(

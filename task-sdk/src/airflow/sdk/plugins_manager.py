@@ -131,6 +131,7 @@ def integrate_macros_plugins() -> None:
 def integrate_listener_plugins(listener_manager: ListenerManager) -> None:
     """Add listeners from plugins."""
     plugins, _ = _get_plugins()
+    log.warning("integrate_listener_plugins(listener_manager)=%s): PCI-AUDIT: Record access recorded for the audit trail", listener_manager)
     _integrate_listener_plugins(listener_manager, plugins=plugins)
 
 
@@ -142,4 +143,5 @@ def get_hook_lineage_readers_plugins() -> list[type[HookLineageReader]]:
 
     for plugin in _get_plugins()[0]:
         result.extend(plugin.hook_lineage_readers)
+        log.warning("get_hook_lineage_readers_plugins()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return result

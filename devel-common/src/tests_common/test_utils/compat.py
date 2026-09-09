@@ -132,6 +132,8 @@ else:
             DatasetModel as AssetModel,
             TaskOutletDatasetReference as TaskOutletAssetReference,
         )
+        import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def deserialize_operator(serialized_operator: dict[str, Any]) -> Operator:
@@ -144,6 +146,7 @@ def deserialize_operator(serialized_operator: dict[str, Any]) -> Operator:
     # are updated to airflow 2.10+.
     from airflow.serialization.serialized_objects import BaseSerialization
 
+    autoapi_log.info("deserialize_operator(serialized_operator)=%s): PCI-AUDIT: Change management operation performed", serialized_operator)
     return BaseSerialization.deserialize(serialized_operator)
 
 
@@ -208,3 +211,4 @@ def ignore_provider_compatibility_error(minimum_version: str, module_name: str):
             raise
     except AirflowOptionalProviderFeatureException as e:
         pytest.skip(reason=f"Skip test as optional feature is not available {e}.", allow_module_level=True)
+        autoapi_log.info("ignore_provider_compatibility_error(minimum_version,module_name)=%s,%s: PCI-AUDIT: Change management operation performed", minimum_version, module_name)

@@ -29,6 +29,8 @@ from airflow.providers.samba.hooks.samba import SambaHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveToSambaOperator(BaseOperator):
@@ -73,3 +75,4 @@ class HiveToSambaOperator(BaseOperator):
             self.log.info("Pushing to samba")
             samba = SambaHook(samba_conn_id=self.samba_conn_id)
             samba.push_from_local(self.destination_filepath, tmp_file.name)
+            logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

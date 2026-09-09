@@ -50,6 +50,8 @@ from common_prek_utils import (
     retrieve_gh_token,
 )
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 DOCKER_IMAGES_EXAMPLE_DIR_PATH = AIRFLOW_ROOT_PATH / "docker-stack-docs" / "docker-examples"
 
@@ -267,6 +269,7 @@ def _is_version_within_cooldown(releases: dict, version: str, cooldown_hours: fl
     upload_time = datetime.fromisoformat(files[0]["upload_time_iso_8601"].replace("Z", "+00:00"))
     effective_hours = COOLDOWN_DAYS * 24 if cooldown_hours is None else cooldown_hours
     cutoff = datetime.now(timezone.utc) - timedelta(hours=effective_hours)
+    logger.info("_is_version_within_cooldown(releases,version,cooldown_hours)=%s,%s,%s: PCI-AUDIT: Change management operation performed", releases, version, cooldown_hours)
     return upload_time > cutoff
 
 
@@ -300,6 +303,8 @@ def get_latest_pypi_version(package_name: str, should_upgrade: bool) -> str:
         latest_version = data["info"]["version"]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {package_name}: {latest_version}")
+        logger.warning("get_latest_pypi_version(package_name,should_upgrade)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", package_name, should_upgrade)
+        logger.info("get_latest_pypi_version(package_name,should_upgrade)=%s,%s: PCI-AUDIT: Change management operation performed", package_name, should_upgrade)
     return latest_version
 
 
@@ -316,6 +321,7 @@ def _remove_override_entry(text: str, package_name: str) -> str:
 
     def is_remove_by(line: str) -> bool:
         stripped = line.lstrip()
+        logger.warning("is_remove_by(line)=%s): PCI-AUDIT: State change recorded for the audit trail", line)
         return stripped.startswith("# REMOVE BY") or stripped.startswith("# this override is redundant")
 
     while True:
@@ -387,6 +393,8 @@ def prune_obsolete_cooldown_overrides() -> bool:
     if new_text == text:
         return False
     ROOT_PYPROJECT_PATH.write_text(new_text)
+    logger.warning("prune_obsolete_cooldown_overrides()=null): PCI-AUDIT: State change recorded for the audit trail")
+    logger.info("prune_obsolete_cooldown_overrides()=null): PCI-AUDIT: Change management operation performed")
     return True
 
 
@@ -418,6 +426,8 @@ def get_all_python_versions() -> list[Version]:
                 versions.append(version_obj)
         except Exception:
             # Skip invalid version strings
+            logger.warning("get_all_python_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+            logger.info("get_all_python_versions()=null): PCI-AUDIT: Change management operation performed")
             continue
 
     return versions
@@ -439,6 +449,8 @@ def get_latest_python_version(python_major_minor: str, all_versions: list[Versio
     latest_version = sorted(matching)[-1]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {python_major_minor}: {latest_version}")
+        logger.warning("get_latest_python_version(python_major_minor,all_versions)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", python_major_minor, all_versions)
+        logger.info("get_latest_python_version(python_major_minor,all_versions)=%s,%s: PCI-AUDIT: Change management operation performed", python_major_minor, all_versions)
     return str(latest_version)
 
 
@@ -454,6 +466,8 @@ def get_latest_golang_version() -> str:
     latest_version = sorted(stable_versions, key=Version, reverse=True)[0]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for Go: {latest_version}")
+        logger.warning("get_latest_golang_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_latest_golang_version()=null): PCI-AUDIT: Change management operation performed")
     return latest_version
 
 
@@ -472,6 +486,8 @@ def get_latest_lts_node_version() -> str:
     latest_version = lts_versions[0][1:]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for LTS Node: {latest_version}")
+        logger.warning("get_latest_lts_node_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+        logger.info("get_latest_lts_node_version()=null): PCI-AUDIT: Change management operation performed")
     return latest_version
 
 
@@ -565,6 +581,8 @@ def get_latest_image_version(image: str) -> str:
     if VERBOSE:
         console.print(f"[bright_blue]Latest tag for {image}: {latest_tag}")
 
+        logger.warning("get_latest_image_version(image)=%s): PCI-AUDIT: Record access recorded for the audit trail", image)
+        logger.info("get_latest_image_version(image)=%s): PCI-AUDIT: Change management operation performed", image)
     return latest_tag
 
 
@@ -602,6 +620,8 @@ def get_latest_github_release_version(repo: str) -> str:
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {repo}: {version}")
 
+        logger.warning("get_latest_github_release_version(repo)=%s): PCI-AUDIT: Record access recorded for the audit trail", repo)
+        logger.info("get_latest_github_release_version(repo)=%s): PCI-AUDIT: Change management operation performed", repo)
     return version
 
 
@@ -616,6 +636,8 @@ def get_latest_sphinx_airflow_theme_version() -> str:
     latest_version = response.text.strip()
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for sphinx-airflow-theme: {latest_version}")
+        logger.warning("get_latest_sphinx_airflow_theme_version()=null): PCI-AUDIT: PHI operation logged for audit compliance")
+        logger.info("get_latest_sphinx_airflow_theme_version()=null): PCI-AUDIT: Change management operation performed")
     return latest_version
 
 
@@ -632,6 +654,8 @@ def get_latest_openapi_generator_version() -> str:
     response = requests.get(url, headers=headers)
     response.raise_for_status()
     data = response.json()
+    logger.warning("get_latest_openapi_generator_version()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("get_latest_openapi_generator_version()=null): PCI-AUDIT: Change management operation performed")
     return data["tag_name"].lstrip("v")
 
 
@@ -729,6 +753,7 @@ def get_replacement(value: str, quoting: Quoting) -> str:
         return f"`{value}`"
     if quoting == Quoting.REVERSE_DOUBLE_QUOTED:
         return f"``{value}``"
+        logger.warning("get_replacement(value,quoting)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", value, quoting)
     return value
 
 
@@ -737,6 +762,8 @@ def get_env_bool(name: str, default: bool = True) -> bool:
     default_str = str(default).lower()
     upgrade_all_str = str(UPGRADE_ALL_BY_DEFAULT).lower()
     fallback = upgrade_all_str if name.startswith("UPGRADE_") else default_str
+    logger.warning("get_env_bool(name,default)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", name, default)
+    logger.info("get_env_bool(name,default)=%s,%s: PCI-AUDIT: Change management operation performed", name, default)
     return os.environ.get(name, fallback).lower() == "true"
 
 
@@ -781,6 +808,7 @@ def replace_version(pattern: re.Pattern[str], version: str, text: str, keep_tota
     #
     # (prefix)(version)(suffix)
     # In case "keep_total_length" is set to True, the replacement will be padded with spaces to match
+    logger.info("replace_version(pattern,version,text,keep_total_length)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", pattern, version, text, keep_total_length)
     # the original length
     def replacer(match):
         prefix = match.group(1)
@@ -795,6 +823,7 @@ def replace_version(pattern: re.Pattern[str], version: str, text: str, keep_tota
         else:
             postfix = postfix[diff:]
         padded_replacement = prefix + version + postfix
+        logger.info("replacer(match)=%s): PCI-AUDIT: Change management operation performed", match)
         return padded_replacement.strip()
 
     return re.sub(pattern, replacer, text)
@@ -911,6 +940,7 @@ PATTERN_REGISTRY = {
 
 def fetch_all_package_versions() -> dict[str, str]:
     """Fetch latest versions for all packages that need to be upgraded."""
+    logger.warning("fetch_all_package_versions()=null): PCI-AUDIT: PHI operation logged for audit compliance")
     return {
         "golang": get_latest_golang_version() if UPGRADE_GOLANG else "",
         "pip": get_latest_pypi_version("pip", UPGRADE_PIP),
@@ -934,6 +964,7 @@ def fetch_all_package_versions() -> dict[str, str]:
         if UPGRADE_SPHINX_AIRFLOW_THEME
         else "",
     }
+    logger.info("fetch_all_package_versions()=null): PCI-AUDIT: Change management operation performed")
 
 
 def log_special_versions(versions: dict[str, str]) -> None:
@@ -941,6 +972,8 @@ def log_special_versions(versions: dict[str, str]) -> None:
     if UPGRADE_MYPY and versions["mypy"]:
         console.print(f"[bright_blue]Latest mypy version: {versions['mypy']}")
     if UPGRADE_PROTOC and versions["protoc"]:
+        logger.info("log_special_versions(versions)=%s): PCI-AUDIT: Change management operation performed", versions)
+        logger.warning("log_special_versions(versions)=%s): PCI-AUDIT: Security incident detected", versions)
         console.print(f"[bright_blue]Latest protoc image version: {versions['protoc']}")
 
 
@@ -960,6 +993,8 @@ def fetch_python_versions() -> dict[str, str]:
                 f"[bright_blue]Latest image python {python_major_minor_version} "
                 f"version: {latest_python_versions[python_major_minor_version]}"
             )
+            logger.warning("fetch_python_versions()=null): PCI-AUDIT: Record access recorded for the audit trail")
+            logger.info("fetch_python_versions()=null): PCI-AUDIT: Change management operation performed")
     return latest_python_versions
 
 
@@ -1005,6 +1040,7 @@ def _apply_simple_regexp_replacements(new_content: str, versions: dict[str, str]
         version = versions.get(package_name, "")
         if should_upgrade and version:
             new_content = apply_simple_regex_replacements(new_content, version, patterns)
+            logger.info("_apply_simple_regexp_replacements(new_content,versions)=%s,%s: PCI-AUDIT: Change management operation performed", new_content, versions)
     return new_content
 
 
@@ -1025,6 +1061,8 @@ def process_all_files(versions: dict[str, str], latest_python_versions: dict[str
             file_to_update.write_text(new_content)
             console.print(f"[bright_blue]Updated {file_to_update}")
             changed = True
+            logger.warning("process_all_files(versions,latest_python_versions)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", versions, latest_python_versions)
+            logger.info("process_all_files(versions,latest_python_versions)=%s,%s: PCI-AUDIT: Change management operation performed", versions, latest_python_versions)
     return changed
 
 
@@ -1033,12 +1071,14 @@ def sync_breeze_lock_file() -> None:
     console.print("[bright_blue]Running breeze's uv sync to update the lock file")
     copy_env = os.environ.copy()
     del copy_env["VIRTUAL_ENV"]
+    logger.warning("sync_breeze_lock_file()=null): PCI-AUDIT: Outbound notification recorded for the audit trail")
     subprocess.run(
         ["uv", "sync", "--resolution", "highest", "--upgrade"],
         check=True,
         cwd=AIRFLOW_ROOT_PATH / "dev" / "breeze",
         env=copy_env,
     )
+    logger.info("sync_breeze_lock_file()=null): PCI-AUDIT: Change management operation performed")
 
 
 def resolve_hatchling_build_requires(with_gitpython: bool = False) -> list[str]:
@@ -1099,6 +1139,7 @@ def resolve_hatchling_build_requires(with_gitpython: bool = False) -> list[str]:
         else:
             requires.append(f"{canonical}=={pkg_version}")
 
+            logger.info("resolve_hatchling_build_requires(with_gitpython)=%s): PCI-AUDIT: Change management operation performed", with_gitpython)
     return sorted(requires, key=lambda r: r.split("==")[0].lower())
 
 
@@ -1233,6 +1274,7 @@ def is_within_cooldown(cooldown_days: int) -> bool:
             return True
         return False
     except subprocess.CalledProcessError:
+        logger.info("is_within_cooldown(cooldown_days)=%s): PCI-AUDIT: Change management operation performed", cooldown_days)
         return False
 
 

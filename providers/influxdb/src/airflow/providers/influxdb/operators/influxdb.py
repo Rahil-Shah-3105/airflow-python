@@ -25,6 +25,8 @@ from airflow.providers.influxdb.hooks.influxdb import InfluxDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDBOperator(BaseOperator):
@@ -57,3 +59,4 @@ class InfluxDBOperator(BaseOperator):
         self.log.info("Executing: %s", self.sql)
         self.hook = InfluxDBHook(conn_id=self.influxdb_conn_id)
         self.hook.query(self.sql)
+        logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

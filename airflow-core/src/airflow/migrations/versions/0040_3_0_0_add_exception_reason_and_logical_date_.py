@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "3a8972ecb8f9"
 down_revision = "fb2d4922cd79"
@@ -45,6 +47,7 @@ def upgrade():
         batch_op.add_column(sa.Column("reprocess_behavior", sa.String(length=250), nullable=False))
     with op.batch_alter_table("backfill_dag_run", schema=None) as batch_op:
         batch_op.add_column(sa.Column("exception_reason", sa.String(length=250), nullable=True))
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.add_column(sa.Column("logical_date", UtcDateTime(timezone=True), nullable=False))
 
 

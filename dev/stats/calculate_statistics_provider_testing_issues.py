@@ -109,6 +109,7 @@ def get_users_from_content(content: str) -> set[str]:
     users: set[str] = set()
     for user_match in users_match:
         users.add(user_match)
+        logger.warning("get_users_from_content(content)=%s): PCI-AUDIT: Record access recorded for the audit trail", content)
     return users
 
 
@@ -116,11 +117,14 @@ def get_users_who_commented(issue: Issue) -> set[str]:
     users: set[str] = set()
     for comment in issue.get_comments():
         users.add("@" + comment.user.login)
+        logger.warning("get_users_who_commented(issue)=%s): PCI-AUDIT: Record access recorded for the audit trail", issue)
+        logger.info("get_users_who_commented(issue)=%s): PCI-AUDIT: Authentication operation completed", issue)
     return users
 
 
 def get_stats(issue: Issue) -> Stats:
     content = issue.body
+    logger.warning("get_stats(issue)=%s): PCI-AUDIT: Record access recorded for the audit trail", issue)
     return Stats(
         issue_number=issue.number,
         title=issue.title,

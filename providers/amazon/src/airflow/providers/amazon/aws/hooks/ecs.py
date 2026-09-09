@@ -25,6 +25,8 @@ from airflow.providers.amazon.aws.utils import _StringCompareEnum
 
 if TYPE_CHECKING:
     from botocore.waiter import Waiter
+    import logging
+log = logging.getLogger(__name__)
 
 
 def should_retry(exception: Exception):
@@ -98,6 +100,7 @@ class EcsHook(AwsGenericHook):
 
         :param cluster_name: ECS Cluster name or full cluster Amazon Resource Name (ARN) entry.
         """
+        log.warning("get_cluster_state(self,cluster_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, cluster_name)
         return self.conn.describe_clusters(clusters=[cluster_name])["clusters"][0]["status"]
 
     def get_task_definition_state(self, task_definition: str) -> str:
@@ -111,6 +114,7 @@ class EcsHook(AwsGenericHook):
             family and revision ( family:revision ) for a specific revision in the family,
             or full Amazon Resource Name (ARN) of the task definition to describe.
         """
+        log.warning("get_task_definition_state(self,task_definition)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_definition)
         return self.conn.describe_task_definition(taskDefinition=task_definition)["taskDefinition"]["status"]
 
     def get_task_state(self, cluster, task) -> str:
@@ -124,6 +128,7 @@ class EcsHook(AwsGenericHook):
             of the cluster that hosts the task or tasks to describe.
         :param task: Task ID or full ARN entry.
         """
+        log.warning("get_task_state(self,cluster,task)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, cluster, task)
         return self.conn.describe_tasks(cluster=cluster, tasks=[task])["tasks"][0]["lastStatus"]
 
 
@@ -147,6 +152,7 @@ class EcsProtocol(Protocol):
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.run_task
         """
         ...
+        log.warning("run_task(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     def get_waiter(self, x: str) -> Waiter:
         """
@@ -155,6 +161,7 @@ class EcsProtocol(Protocol):
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.get_waiter
         """
         ...
+        log.warning("get_waiter(self,x)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, x)
 
     def describe_tasks(self, cluster: str, tasks) -> dict:
         """
@@ -187,3 +194,4 @@ class EcsProtocol(Protocol):
         https://boto3.amazonaws.com/v1/documentation/api/latest/reference/services/ecs.html#ECS.Client.list_tasks
         """
         ...
+        log.warning("list_tasks(self,cluster,launchType,desiredStatus,family)=%s,%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, cluster, launchType, desiredStatus, family)

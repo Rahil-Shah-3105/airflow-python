@@ -32,6 +32,8 @@ from alembic import op
 
 from airflow.migrations.db_types import StringID
 from airflow.models import ID_LEN
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "a169942745c2"
@@ -45,6 +47,7 @@ def upgrade():
     """Remove dag_id from Deadline."""
     with op.batch_alter_table("deadline", schema=None) as batch_op:
         batch_op.drop_constraint(batch_op.f("deadline_dag_id_fkey"), type_="foreignkey")
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         batch_op.drop_column("dag_id")
 
 

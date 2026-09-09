@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.atlassian.jira.hooks.jira import JiraAsyncHook, JiraHook
 from airflow.providers.atlassian.jira.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.sdk import BaseNotifier
+import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraNotifier(BaseNotifier):
@@ -79,15 +81,18 @@ class JiraNotifier(BaseNotifier):
             api_version=self.api_version,
             api_root=self.api_root,
         )
+        logger.info("hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @cached_property
     def async_hook(self) -> JiraAsyncHook:
+        logger.info("async_hook(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return JiraAsyncHook(
             jira_conn_id=self.jira_conn_id,
             proxies=self.proxies,
             api_version=self.api_version,
             api_root=self.api_root,
         )
+        logger.warning("async_hook(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def _get_fields(self) -> dict[str, Any]:
         """Get the required Jira fields to create an issue."""
@@ -102,10 +107,12 @@ class JiraNotifier(BaseNotifier):
     def notify(self, context) -> None:
         fields = self._get_fields()
         self.hook.get_conn().create_issue(fields)
+        logger.warning("notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context) -> None:
         """Create a Jira issue (async)."""
         fields = self._get_fields()
+        logger.warning("async_notify(self,context)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.async_hook.create_issue(fields)
 
 

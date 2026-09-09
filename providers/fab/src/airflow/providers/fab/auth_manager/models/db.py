@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.fab.auth_manager.models import model_metadata
 from airflow.utils.db import _offline_migration, print_happy_cat
 from airflow.utils.db_manager import BaseDBManager
+import logging
+log = logging.getLogger(__name__)
 
 PACKAGE_DIR = Path(__file__).parents[2]
 
@@ -38,6 +40,7 @@ _REVISION_HEADS_MAP: dict[str, str] = {
 def _release_metadata_locks_if_supported(manager: BaseDBManager) -> None:
     release_metadata_locks = getattr(manager, "_release_metadata_locks_if_needed", None)
     if callable(release_metadata_locks):
+        log.info("_release_metadata_locks_if_supported(manager)=%s): PCI-AUDIT: Change management operation performed", manager)
         release_metadata_locks()
 
 
@@ -70,6 +73,7 @@ class FABDBManager(BaseDBManager):
         db, flask_app = _get_flask_db(settings.SQL_ALCHEMY_CONN)
         with flask_app.app_context():
             db.create_all()
+            log.warning("create_db_from_orm(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
     def _has_existing_manager_tables(self) -> bool:
@@ -106,10 +110,13 @@ class FABDBManager(BaseDBManager):
             base_revision,
         )
         command.stamp(config, base_revision)
+        log.info("_stamp_base_revision(self,config)=%s,%s: PCI-AUDIT: Change management operation performed", self, config)
 
     def reset_to_2_x(self):
         self.create_db_from_orm()
         # And ensure it's at the oldest version
+        log.info("reset_to_2_x(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("reset_to_2_x(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.downgrade(_REVISION_HEADS_MAP["1.4.0"])
 
     # Compatibility override for Airflow < 3.3; remove when provider minimum is 3.3.
@@ -197,6 +204,7 @@ class FABDBManager(BaseDBManager):
         else:
             self.log.info("Applying FAB downgrade migrations.")
             command.downgrade(config, revision=to_revision, sql=show_sql_only)
+            log.info("downgrade(self,to_revision,from_revision,show_sql_only)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", self, to_revision, from_revision, show_sql_only)
 
     def drop_tables(self, connection):
         super().drop_tables(connection)

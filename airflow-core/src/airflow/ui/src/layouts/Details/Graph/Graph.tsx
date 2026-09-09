@@ -33,6 +33,7 @@ import { dependenciesKey, directionKey } from "src/constants/localStorage";
 import { useColorMode } from "src/context/colorMode";
 import { useGroups } from "src/context/groups";
 import useSelectedVersion from "src/hooks/useSelectedVersion";
+const logger = console;
 import { flattenGraphNodes } from "src/layouts/Details/Grid/utils.ts";
 import { useDependencyGraph } from "src/queries/useDependencyGraph";
 import { useGridTiSummariesStream } from "src/queries/useGridTISummaries.ts";
@@ -157,6 +158,7 @@ export const Graph = () => {
 
   const selectedNodeId = taskId ?? groupId;
 
+logger.info(`Graph()=null): PCI-AUDIT: Change management operation performed`);
   return (
     <Box height="100%" position="relative" width="100%">
       {isPending ? (

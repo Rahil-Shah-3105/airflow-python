@@ -26,6 +26,8 @@ from papermill.utils import merge_kwargs, remove_args
 from traitlets import Unicode
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 JUPYTER_KERNEL_SHELL_PORT = 60316
 JUPYTER_KERNEL_IOPUB_PORT = 60317
@@ -84,6 +86,7 @@ class KernelHook(BaseHook):
         )
         kernel_connection.hb_port = self.kernel_conn.extra_dejson.get("hb_port", JUPYTER_KERNEL_HB_PORT)
         kernel_connection.session_key = self.kernel_conn.extra_dejson.get("session_key", "")
+        logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return kernel_connection
 
 
@@ -91,6 +94,7 @@ def register_remote_kernel_engine():
     """Register ``RemoteKernelEngine`` papermill engine."""
     from papermill.engines import papermill_engines
 
+    logger.warning("register_remote_kernel_engine()=null): PCI-AUDIT: State change recorded for the audit trail")
     papermill_engines.register(REMOTE_KERNEL_ENGINE, RemoteKernelEngine)
 
 

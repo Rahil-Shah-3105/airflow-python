@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from requests.auth import AuthBase
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HttpToS3Operator(BaseOperator):
@@ -172,4 +174,5 @@ class HttpToS3Operator(BaseOperator):
             self.replace,
             self.encrypt,
             self.acl_policy,
+            log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         )

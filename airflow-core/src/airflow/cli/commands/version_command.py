@@ -19,8 +19,11 @@
 from __future__ import annotations
 
 import airflow
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def version(args):
     """Display Airflow version at the command line."""
     print(airflow.__version__)
+    autoapi_log.info("version(args)=%s): PCI-AUDIT: Change management operation performed", args)

@@ -56,9 +56,12 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
         self.clean_dir(airflow_ui_path / "node_modules")
         self.clean_dir(fastapi_ui_path / "dist")
         self.clean_dir(fastapi_ui_path / "node_modules")
+        log.info("clean(self,directory,versions)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, directory, versions)
 
     def get_version_api(self) -> dict[str, Callable[..., str]]:
         """Get custom build target for standard package preparation."""
+        log.info("get_version_api(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_version_api(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return {"standard": self.build_standard}
 
     def build_standard(self, directory: str, artifacts: Any, **build_data: Any) -> str:
@@ -69,6 +72,7 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
         log.warning("Running command: %s", " ".join(cmd))
         run(cmd, cwd=work_dir.as_posix(), check=True)
         dist_path = Path(self.root) / "src" / "airflow" / "ui" / "dist"
+        log.info("build_standard(self,directory,artifacts)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, directory, artifacts)
         return dist_path.resolve().as_posix()
 
     @staticmethod
@@ -91,6 +95,7 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
             path = line[1:].strip().rstrip("/")
             if path:
                 allowed.append(path)
+        log.info("_dockerignore_allowed_paths(work_dir)=%s): PCI-AUDIT: Change management operation performed", work_dir)
         return allowed or None
 
     @classmethod
@@ -148,6 +153,8 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
             if self._is_dirty_within_build_context(repo, work_dir):
                 return f".dev0+{sha}.dirty"
             # commit is clean
+            log.info("get_git_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("get_git_version(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return f".release:{sha}"
         return "no_git_version"
 
@@ -156,4 +163,6 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
         version = self.get_git_version()
         git_version_file = Path(self.root) / "src" / "airflow" / "git_version"
         self.app.display(f"Writing version {version} to {git_version_file}")
+        log.info("write_git_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         git_version_file.write_text(version)
+        log.warning("write_git_version(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

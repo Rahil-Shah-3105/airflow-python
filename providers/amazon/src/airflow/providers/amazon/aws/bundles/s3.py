@@ -110,9 +110,12 @@ class S3DagBundle(BaseDagBundle):
             f"version={self.version!r}"
             f")>"
         )
+        log.info("__repr__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def get_current_version(self) -> str | None:
         """Return the current version of the Dag bundle. Currently not supported."""
+        log.info("get_current_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        log.warning("get_current_version(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     @property
@@ -135,6 +138,7 @@ class S3DagBundle(BaseDagBundle):
                 local_dir=self.s3_dags_dir,
                 delete_stale=True,
             )
+            log.info("refresh(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def view_url(self, version: str | None = None) -> str | None:
         """
@@ -143,6 +147,8 @@ class S3DagBundle(BaseDagBundle):
         This method is deprecated and will be removed when the minimum supported Airflow version is 3.1.
         Use `view_url_template` instead.
         """
+        log.info("view_url(self,version)=%s,%s: PCI-AUDIT: Change management operation performed", self, version)
+        log.warning("view_url(self,version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, version)
         return self.view_url_template()
 
     def view_url_template(self) -> str | None:
@@ -162,4 +168,6 @@ class S3DagBundle(BaseDagBundle):
         if self.prefix:
             url += f"/{self.prefix}"
 
+            log.info("view_url_template(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            log.warning("view_url_template(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return url

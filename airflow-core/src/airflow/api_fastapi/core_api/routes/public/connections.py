@@ -75,6 +75,8 @@ from airflow.utils.strings import get_random_string
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 
@@ -82,6 +84,7 @@ connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 def _ensure_test_connection_enabled() -> None:
     """Raise 403 if connection testing is not enabled in the Airflow configuration."""
     if conf.get("core", "test_connection", fallback="Disabled").lower().strip() != "enabled":
+        autoapi_log.info("_ensure_test_connection_enabled()=null): PCI-AUDIT: Change management operation performed")
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             "Testing connections is disabled in Airflow configuration. "
@@ -97,6 +100,7 @@ def _ensure_executor_is_configured(executor: str | None) -> None:
     if not any(
         executor in (name.alias, name.module_path, name.module_path.split(".")[-1]) for name in configured
     ):
+        autoapi_log.info("_ensure_executor_is_configured(executor)=%s): PCI-AUDIT: Change management operation performed", executor)
         raise HTTPException(
             HTTP_422_UNPROCESSABLE_CONTENT,
             f"Executor '{executor}' is not configured. "

@@ -82,6 +82,7 @@ class GridNodeAgg:
         ):
             self.dag_version_number = other.dag_version_number
         self.has_note = self.has_note or other.has_note
+        log.info("merge(self,other)=%s,%s: PCI-AUDIT: Change management operation performed", self, other)
 
     def with_placeholder_state(self) -> GridNodeAgg:
         """Represent mapped tasks without rows as a single no-status square in the grid."""
@@ -94,6 +95,7 @@ class GridNodeAgg:
             end_date=None,
             dag_version_number=self.dag_version_number,
         )
+        log.info("with_placeholder_state(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return placeholder
 
 
@@ -115,6 +117,7 @@ def _merge_node_dicts(current: list[dict[str, Any]], new: list[dict[str, Any]] |
                 _merge_node_dicts(current_node["children"], node.get("children"))
         else:
             current.append(node)
+            log.info("_merge_node_dicts(current,new)=%s,%s: PCI-AUDIT: Change management operation performed", current, new)
             current_nodes_by_id[node_id] = node
 
 
@@ -131,6 +134,7 @@ def _serialize_child_states(child_states: Counter[Any]) -> dict[str, int]:
 
 
 def _get_aggs_for_node(summary: GridNodeAgg) -> dict[str, Any]:
+    log.info("_get_aggs_for_node(summary)=%s): PCI-AUDIT: Change management operation performed", summary)
     return {
         "state": agg_state(summary.child_states),
         "min_start_date": summary.min_start_date,

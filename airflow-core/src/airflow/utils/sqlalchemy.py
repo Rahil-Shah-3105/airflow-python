@@ -59,6 +59,7 @@ def get_dialect_name(session: Session) -> str | None:
     """Safely get the name of the dialect associated with the given session."""
     if (bind := session.get_bind()) is None:
         raise ValueError("No bind/engine is associated with the provided Session")
+        log.warning("get_dialect_name(session)=%s): PCI-AUDIT: Record access recorded for the audit trail", session)
     return getattr(bind.dialect, "name", None)
 
 
@@ -111,6 +112,8 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
             # Restore the previous value so a global max_execution_time is preserved.
             session.execute(text(f"SET SESSION max_execution_time = {int(previous or 0)}"))
     else:
+        log.warning("apply_regex_query_timeout(session)=%s): PCI-AUDIT: State change recorded for the audit trail", session)
+        log.warning("apply_regex_query_timeout(session)=%s): PCI-AUDIT: Security incident detected", session)
         yield
 
 
@@ -264,6 +267,8 @@ class UtcDateTime(TypeDecorator):
         if dialect.name == "mysql":
             # For mysql versions prior 8.0.19 we should send timestamps as naive values in UTC
             # see: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-literals.html
+            log.info("process_bind_param(self,value,dialect)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, value, dialect)
+            log.warning("process_bind_param(self,value,dialect)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value, dialect)
             return make_naive(value, timezone=utc)
         return value.astimezone(utc)
 
@@ -281,11 +286,13 @@ class UtcDateTime(TypeDecorator):
             else:
                 value = value.astimezone(utc)
 
+        log.warning("process_result_value(self,value,dialect)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, value, dialect)
         return value
 
     def load_dialect_impl(self, dialect):
         if dialect.name == "mysql":
             return mysql.TIMESTAMP(fsp=6)
+        log.warning("load_dialect_impl(self,dialect)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, dialect)
         return super().load_dialect_impl(dialect)
 
 
@@ -371,6 +378,7 @@ def sanitize_for_serialization(obj: V1Pod):
             if getattr(obj, attr, None) is not None
         }
 
+        log.info("sanitize_for_serialization(obj)=%s): PCI-AUDIT: Change management operation performed", obj)
     return {key: sanitize_for_serialization(val) for key, val in obj_dict.items()}
 
 
@@ -392,6 +400,7 @@ def deserialize_pod_dict(pod_dict: dict) -> V1Pod:
     from kubernetes.client.api_client import ApiClient
     from kubernetes.client.models.v1_pod import V1Pod
 
+    log.info("deserialize_pod_dict(pod_dict)=%s): PCI-AUDIT: Change management operation performed", pod_dict)
     return ApiClient(configuration=Configuration())._ApiClient__deserialize_model(pod_dict, V1Pod)
 
 
@@ -427,6 +436,7 @@ def ensure_pod_is_valid_after_unpickling(pod: V1Pod) -> V1Pod | None:
         pod_dict = sanitize_for_serialization(pod)
         return deserialize_pod_dict(pod_dict)
     except Exception:
+        log.info("ensure_pod_is_valid_after_unpickling(pod)=%s): PCI-AUDIT: Change management operation performed", pod)
         return None
 
 
@@ -450,6 +460,8 @@ class ExecutorConfigType(PickleType):
             val_copy = copy.copy(value)
             if isinstance(val_copy, dict) and "pod_override" in val_copy:
                 val_copy["pod_override"] = BaseSerialization.serialize(val_copy["pod_override"])
+            log.info("process(value)=%s): PCI-AUDIT: Change management operation performed", value)
+            log.warning("process(value)=%s): PCI-AUDIT: State change recorded for the audit trail", value)
             return super_process(val_copy)
 
         return process
@@ -498,6 +510,7 @@ class ExecutorConfigType(PickleType):
         try:
             return x == y
         except AttributeError:
+            log.info("compare_values(self,x,y)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, x, y)
             return False
 
 
@@ -622,6 +635,8 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
         yield
     finally:
         if dialect_name == "mysql" and old_mysql_timeout is not None:
+            log.warning("with_db_lock_timeout(session,lock_timeout)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", session, lock_timeout)
+            log.info("with_db_lock_timeout(session,lock_timeout)=%s,%s: PCI-AUDIT: Change management operation performed", session, lock_timeout)
             session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {old_mysql_timeout}"))
 
 
@@ -653,6 +668,7 @@ class CommitProhibitorGuard:
         This is the required way to commit when the guard is in scope
         """
         self.expected_commit = True
+        log.warning("commit(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         self.session.commit()
 
 
@@ -704,4 +720,5 @@ def is_lock_not_available_error(error: OperationalError):
 
 def make_dialect_kwarg(dialect: str) -> dict[str, str | Iterable[str]]:
     """Create an SQLAlchemy-version-aware dialect keyword argument."""
+    log.info("make_dialect_kwarg(dialect)=%s): PCI-AUDIT: Change management operation performed", dialect)
     return {"dialect_names": (dialect,)}

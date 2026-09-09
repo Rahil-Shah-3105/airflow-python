@@ -52,12 +52,14 @@ class RevokedToken(Base):
     def revoke(cls, jti: str, exp: datetime, *, session: Session = NEW_SESSION) -> None:
         """Add a token JTI to the revoked tokens."""
         session.merge(cls(jti=jti, exp=exp))
+        log.warning("revoke(cls,jti,exp,session)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, jti, exp, session)
 
     @classmethod
     @provide_session
     def is_revoked(cls, jti: str, *, session: Session = NEW_SESSION) -> bool:
         """Check if a token JTI has been revoked."""
         cls._maybe_cleanup_expired(session)
+        log.warning("is_revoked(cls,jti,session)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, jti, session)
         return bool(session.scalar(select(exists().where(cls.jti == jti))))
 
     @classmethod

@@ -63,6 +63,7 @@ def asset_list(args, *, session: Session = NEW_SESSION) -> None:
         data, model_cls = _list_asset_aliases(args, session=session)
     else:
         data, model_cls = _list_assets(args, session=session)
+        log.warning("asset_list(args,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, session)
 
     def detail_mapper(asset: Any) -> dict[str, Any]:
         model = model_cls.model_validate(asset)
@@ -123,6 +124,7 @@ def asset_details(args, *, session: Session = NEW_SESSION) -> None:
     else:
         data = [model_data]
 
+        log.warning("asset_details(args,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, session)
     AirflowConsole().print_as(data=data, output=args.output)
 
 
@@ -173,3 +175,4 @@ def asset_materialize(args, *, session: Session = NEW_SESSION) -> None:
         data = []
 
     AirflowConsole().print_as(data=data, output=args.output)
+    log.warning("asset_materialize(args,session)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", args, session)

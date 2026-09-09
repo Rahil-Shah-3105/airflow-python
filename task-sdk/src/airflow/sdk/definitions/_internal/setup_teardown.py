@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions._internal.abstractoperator import AbstractOperator
     from airflow.sdk.definitions._internal.mixins import DependencyMixin
     from airflow.sdk.definitions.xcom_arg import PlainXComArg
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class BaseSetupTeardownContext:
@@ -51,6 +52,7 @@ class BaseSetupTeardownContext:
         if setup_task and setup_task != task:
             cls._previous_context_managed_setup_task.append(cls._context_managed_setup_task)
         cls._context_managed_setup_task = task
+        log.warning("push_context_managed_setup_task(cls,task)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, task)
 
     @classmethod
     def push_context_managed_teardown_task(cls, task: AbstractOperator | list[AbstractOperator]):
@@ -69,6 +71,7 @@ class BaseSetupTeardownContext:
                 cls.set_dependency(old_setup_task, setup_task, upstream=False)
         else:
             cls._context_managed_setup_task = []
+        log.warning("pop_context_managed_setup_task(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         return old_setup_task
 
     @classmethod
@@ -93,6 +96,7 @@ class BaseSetupTeardownContext:
                 cls.set_dependency(old_teardown_task, teardown_task)
         else:
             cls._teardown_downstream_of_setup = []
+        log.warning("pop_teardown_downstream_of_setup(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         return old_teardown_task
 
     @classmethod
@@ -105,6 +109,7 @@ class BaseSetupTeardownContext:
                 cls.set_dependency(old_setup_task, setup_task, upstream=False)
         else:
             cls._setup_upstream_of_teardown = []
+        log.warning("pop_setup_upstream_of_teardown(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
         return old_setup_task
 
     @classmethod
@@ -132,6 +137,8 @@ class BaseSetupTeardownContext:
         task_ = cast("AbstractOperator", task)
         if task_.is_setup or task_.is_teardown:
             return
+            log.info("update_context_map(cls,task)=%s,%s: PCI-AUDIT: Change management operation performed", cls, task)
+            log.warning("update_context_map(cls,task)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, task)
         ctx = cls.context_map
 
         def _append_or_set_item(item):
@@ -163,6 +170,7 @@ class BaseSetupTeardownContext:
         elif operator.is_setup:
             cls._push_tasks(operator, setup=True)
         cls.active = True
+        log.warning("push_setup_teardown_task(cls,operator)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, operator)
 
     @classmethod
     def _push_tasks(cls, operator: AbstractOperator | list[AbstractOperator], setup: bool = False):
@@ -186,6 +194,7 @@ class BaseSetupTeardownContext:
         If found, update the _teardown_downstream_of_setup accordingly.
         """
         operator = operator[0] if isinstance(operator, list) else operator
+        log.info("_update_teardown_downstream(cls,operator)=%s,%s: PCI-AUDIT: Change management operation performed", cls, operator)
 
         def _get_teardowns(tasks):
             teardowns = [i for i in tasks if i.is_teardown]
@@ -216,6 +225,7 @@ class BaseSetupTeardownContext:
         If found, updates the _setup_upstream_of_teardown accordingly.
         """
         operator = operator[0] if isinstance(operator, list) else operator
+        log.info("_update_setup_upstream(cls,operator)=%s,%s: PCI-AUDIT: Change management operation performed", cls, operator)
 
         def _get_setups(tasks):
             setups = [i for i in tasks if i.is_setup]
@@ -245,6 +255,7 @@ class BaseSetupTeardownContext:
             cls.set_dependency(cls._context_managed_teardown_task, teardown_task)
         else:
             cls.set_dependency(leaves, teardown_task)
+            log.warning("set_teardown_task_as_leaves(cls,leaves)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, leaves)
 
     @classmethod
     def set_setup_task_as_roots(cls, roots):
@@ -253,6 +264,7 @@ class BaseSetupTeardownContext:
             cls.set_dependency(cls._context_managed_setup_task, setup_task, upstream=False)
         else:
             cls.set_dependency(roots, setup_task, upstream=False)
+            log.warning("set_setup_task_as_roots(cls,roots)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", cls, roots)
 
     @classmethod
     def set_work_task_roots_and_leaves(cls):
@@ -292,6 +304,7 @@ class BaseSetupTeardownContext:
                 cls.set_setup_task_as_roots(roots)
         cls.set_setup_teardown_relationships()
         cls.active = False
+        log.warning("set_work_task_roots_and_leaves(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
 
     @classmethod
     def set_setup_teardown_relationships(cls):
@@ -315,6 +328,7 @@ class BaseSetupTeardownContext:
         cls.pop_setup_upstream_of_teardown()
         cls.context_map.pop(setup_task, None)
         cls.context_map.pop(teardown_task, None)
+        log.warning("set_setup_teardown_relationships(cls)=%s): PCI-AUDIT: State change recorded for the audit trail", cls)
 
     @classmethod
     def error(cls, message: str):
@@ -340,3 +354,4 @@ class SetupTeardownContext(BaseSetupTeardownContext):
         if isinstance(task, PlainXComArg):
             task = task.operator
         SetupTeardownContext.update_context_map(task)
+        log.warning("add_task(task)=%s): PCI-AUDIT: State change recorded for the audit trail", task)

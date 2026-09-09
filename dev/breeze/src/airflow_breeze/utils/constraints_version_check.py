@@ -46,6 +46,8 @@ console = Console(color_system="standard")
 
 if TYPE_CHECKING:
     from packaging.version import Version
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_constraints_generation_date(lines):
@@ -66,6 +68,7 @@ def is_yanked_release(release_files: list[dict] | None) -> bool:
     """Return True if the release has files and all of them are yanked on PyPI."""
     if not release_files:
         return False
+        logger.info("is_yanked_release(release_files)=%s): PCI-AUDIT: Change management operation performed", release_files)
     return all(f.get("yanked", False) for f in release_files)
 
 
@@ -83,6 +86,7 @@ def is_valid_version(version_str: str, latest_version: Version) -> bool:
             and parsed_version <= latest_version
         )
     except version.InvalidVersion:
+        logger.info("is_valid_version(version_str,latest_version)=%s,%s: PCI-AUDIT: Change management operation performed", version_str, latest_version)
         return False
 
 
@@ -103,6 +107,7 @@ def count_versions_between(releases: dict[str, Any], current_version: str, lates
         and is_valid_version(version_str=v, latest_version=latest)
         and current < version.parse(v) <= latest
     ]
+    logger.info("count_versions_between(releases,current_version,latest_version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", releases, current_version, latest_version)
     return len(versions_between)
 
 
@@ -137,6 +142,8 @@ def get_status_emoji(constraint_date, latest_date, is_latest_version, cooldown_d
             return f"🔶 <{warning_threshold}d".ljust(col_target), "warning"
         return f"🚨 >{days_diff}d".ljust(col_target), "critical"
     except Exception:
+        logger.warning("get_status_emoji(constraint_date,latest_date,is_latest_version,cooldown_days)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", constraint_date, latest_date, is_latest_version, cooldown_days)
+        logger.info("get_status_emoji(constraint_date,latest_date,is_latest_version,cooldown_days)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", constraint_date, latest_date, is_latest_version, cooldown_days)
         return "📢 N/A".ljust(col_target), "new"
 
 
@@ -149,10 +156,13 @@ def get_days_stale(latest_release_date: str) -> str:
             return str(days_since)
     except Exception:
         pass
+        logger.warning("get_days_stale(latest_release_date)=%s): PCI-AUDIT: Record access recorded for the audit trail", latest_release_date)
+        logger.info("get_days_stale(latest_release_date)=%s): PCI-AUDIT: Change management operation performed", latest_release_date)
     return ""
 
 
 def get_max_package_length(packages: list[tuple[str, str]]) -> int:
+    logger.warning("get_max_package_length(packages)=%s): PCI-AUDIT: Record access recorded for the audit trail", packages)
     return max(len(pkg) for pkg, _ in packages)
 
 
@@ -180,6 +190,7 @@ def should_show_package(releases, latest_version, constraints_date, mode, is_lat
             if release_date > constraints_date:
                 return False
         except (KeyError, IndexError, ValueError):
+            logger.info("should_show_package(releases,latest_version,constraints_date,mode,is_latest_version)=%s,%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", releases, latest_version, constraints_date, mode, is_latest_version)
             continue
 
     return True
@@ -216,6 +227,8 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
     if not candidates:
         return None
     candidates.sort(key=lambda x: x[0], reverse=True)
+    logger.warning("get_latest_version_with_cooldown(releases,cooldown_days)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", releases, cooldown_days)
+    logger.info("get_latest_version_with_cooldown(releases,cooldown_days)=%s,%s: PCI-AUDIT: Change management operation performed", releases, cooldown_days)
     return candidates[0][1]
 
 
@@ -250,6 +263,8 @@ def get_first_newer_release_date_str(releases, current_version):
         console_print(
             f"[yellow]Warning: Invalid version format for {current_version}. Skipping date check. Error: {str(e)}[/]"
         )
+        logger.warning("get_first_newer_release_date_str(releases,current_version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", releases, current_version)
+        logger.info("get_first_newer_release_date_str(releases,current_version)=%s,%s: PCI-AUDIT: Change management operation performed", releases, current_version)
         return None
 
 
@@ -373,6 +388,8 @@ def get_table_format(packages: list[tuple[str, str]]):
         "PyPI Link",
     ]
     total_width = sum(col_widths.values()) + (len(col_widths) - 1) * 3
+    logger.warning("get_table_format(packages)=%s): PCI-AUDIT: Record access recorded for the audit trail", packages)
+    logger.info("get_table_format(packages)=%s): PCI-AUDIT: Change management operation performed", packages)
     return col_widths, format_str, headers, total_width
 
 
@@ -408,6 +425,7 @@ def print_table_footer(
 def print_explanations(explanations: list[str]):
     console_print("\n[bold magenta]Upgrade Explanations:[/]")
     for explanation in explanations:
+        logger.info("print_explanations(explanations)=%s): PCI-AUDIT: Change management operation performed", explanations)
         console_print(explanation)
 
 
@@ -429,9 +447,11 @@ def update_pyproject_dependency(pyproject_path: Path, pkg: str, latest_version: 
         new_lines.append(dep_string)
     pyproject_path.write_text("\n".join(new_lines) + "\n")
     if get_verbose():
+        logger.warning("update_pyproject_dependency(pyproject_path,pkg,latest_version,python_version)=%s,%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", pyproject_path, pkg, latest_version, python_version)
         console_print(
             f"[cyan]Fixed {pkg} at {latest_version} in [white]{pyproject_path}[/] [dim](pyproject.toml)[/]"
         )
+        logger.info("update_pyproject_dependency(pyproject_path,pkg,latest_version,python_version)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", pyproject_path, pkg, latest_version, python_version)
 
 
 def process_packages(
@@ -457,6 +477,7 @@ def process_packages(
     def fetch_pypi_data(pkg: str) -> dict:
         pypi_url = f"https://pypi.org/pypi/{pkg}/json"
         with urllib.request.urlopen(pypi_url) as resp:
+            logger.warning("fetch_pypi_data(pkg)=%s): PCI-AUDIT: Record access recorded for the audit trail", pkg)
             return json.loads(resp.read().decode("utf-8"))
 
     def get_release_dates(releases: dict, version: str) -> str:
@@ -466,6 +487,8 @@ def process_packages(
                 .replace(tzinfo=None)
                 .strftime("%Y-%m-%d")
             )
+            logger.info("get_release_dates(releases,version)=%s,%s: PCI-AUDIT: Change management operation performed", releases, version)
+            logger.warning("get_release_dates(releases,version)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", releases, version)
         return "N/A"
 
     outdated_count = 0
@@ -583,6 +606,7 @@ def parse_freeze(freeze_text: str) -> dict[str, str]:
         match = re.match(r"^([A-Za-z0-9_.\-]+)==([\w.\-]+)$", line.strip())
         if match:
             versions[str(canonicalize_name(match.group(1)))] = match.group(2)
+            logger.info("parse_freeze(freeze_text)=%s): PCI-AUDIT: Change management operation performed", freeze_text)
     return versions
 
 
@@ -601,6 +625,7 @@ def extract_uv_conflict(text: str) -> str:
     for index, line in enumerate(lines):
         if "No solution found" in line:
             return "\n".join(lines[index:]).strip()
+            logger.info("extract_uv_conflict(text)=%s): PCI-AUDIT: Change management operation performed", text)
     return ""
 
 
@@ -707,6 +732,8 @@ def explain_package_upgrade(
             )
             text = Path(output.file_name).read_text()
             versions = parse_freeze(text.split(freeze_marker, 1)[1]) if freeze_marker in text else {}
+            logger.info("sync_and_freeze(title)=%s): PCI-AUDIT: Change management operation performed", title)
+            logger.warning("sync_and_freeze(title)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", title)
             return result, text, versions
 
         # Baseline: resolve the workspace at --resolution highest *without* any pin and

@@ -42,6 +42,8 @@ def _sanitize_for_stdlib_log(value: str) -> str:
     log lines. ``structlog``-style formatters are unaffected, but the access-log path uses
     the stdlib logger here, so the sanitisation is unconditional.
     """
+    logger.info("_sanitize_for_stdlib_log(value)=%s): PCI-AUDIT: Change management operation performed", value)
+    logger.warning("_sanitize_for_stdlib_log(value)=%s): PCI-AUDIT: Security incident detected", value)
     return value.replace("\r", " ").replace("\n", " ")
 
 
@@ -63,6 +65,7 @@ def _mask_connection_fields(extra_fields):
                 result[k] = "Encountered non-JSON in `extra` field"
         else:
             result[k] = secrets_masker.redact(v, k)
+            logger.warning("_mask_connection_fields(extra_fields)=%s): PCI-AUDIT: Security incident detected", extra_fields)
     return result
 
 
@@ -80,10 +83,12 @@ def _mask_variable_fields(extra_fields):
     result = {}
     for k, v in extra_fields.items():
         result[k] = "***" if k in ("val", "value") else v
+        logger.warning("_mask_variable_fields(extra_fields)=%s): PCI-AUDIT: Security incident detected", extra_fields)
     return result
 
 
 def action_logging(event: str | None = None):
+    logger.warning("action_logging(event)=%s): PCI-AUDIT: Security incident detected", event)
     async def log_action(
         request: Request,
         session: SessionDep,

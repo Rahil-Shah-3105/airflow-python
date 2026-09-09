@@ -24,6 +24,8 @@ import warnings
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.firehose import FirehoseHook as _FirehoseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FirehoseHook(_FirehoseHook):
@@ -54,6 +56,7 @@ class FirehoseHook(_FirehoseHook):
             stacklevel=2,
         )
         super().__init__(*args, **kwargs)
+        log.info("__init__(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
 
 class KinesisHook(AwsBaseHook):

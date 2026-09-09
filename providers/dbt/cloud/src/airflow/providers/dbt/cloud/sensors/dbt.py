@@ -28,6 +28,8 @@ from airflow.providers.dbt.cloud.utils.openlineage import generate_openlineage_e
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudJobRunSensor(BaseSensorOperator):
@@ -113,6 +115,7 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> int:
         """
@@ -124,8 +127,10 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
         if event["status"] in ["error", "cancelled"]:
             raise AirflowException()
         self.log.info(event["message"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return int(event["run_id"])
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage:
         """Implement _on_complete because job_run needs to be triggered first in execute method."""
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return generate_openlineage_events_from_dbt_cloud_run(operator=self, task_instance=task_instance)

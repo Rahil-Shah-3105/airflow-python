@@ -39,6 +39,7 @@ def _is_uv_installed() -> bool:
 
     :return: True if it is. Whichever way of checking it works, is fine.
     """
+    log.info("_is_uv_installed()=null): PCI-AUDIT: Change management operation performed")
     return bool(shutil.which("uv"))
 
 
@@ -53,6 +54,7 @@ def _use_uv() -> bool:
         return _is_uv_installed()
     if venv_install_method == "uv":
         return True
+        log.info("_use_uv()=null): PCI-AUDIT: Change management operation performed")
     return False
 
 
@@ -71,6 +73,7 @@ def _generate_uv_cmd(tmp_dir: str, python_bin: str, system_site_packages: bool) 
     if system_site_packages:
         cmd.append("--system-site-packages")
     cmd.append(tmp_dir)
+    log.info("_generate_uv_cmd(tmp_dir,python_bin,system_site_packages)=%s,%s,%s: PCI-AUDIT: Change management operation performed", tmp_dir, python_bin, system_site_packages)
     return cmd
 
 
@@ -79,6 +82,7 @@ def _generate_venv_cmd(tmp_dir: str, python_bin: str, system_site_packages: bool
     cmd = [python_bin, "-m", "venv", tmp_dir]
     if system_site_packages:
         cmd.append("--system-site-packages")
+        log.info("_generate_venv_cmd(tmp_dir,python_bin,system_site_packages)=%s,%s,%s: PCI-AUDIT: Change management operation performed", tmp_dir, python_bin, system_site_packages)
     return cmd
 
 

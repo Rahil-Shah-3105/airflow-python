@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import (
     BaseSensorOperator,
     context_to_airflow_vars,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
@@ -37,6 +39,8 @@ def get_base_airflow_version_tuple() -> tuple[int, int, int]:
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    logger.warning("get_base_airflow_version_tuple()=null): PCI-AUDIT: Record access recorded for the audit trail")
+    logger.info("get_base_airflow_version_tuple()=null): PCI-AUDIT: Change management operation performed")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 

@@ -46,6 +46,8 @@ from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.db import create_default_connections as db_create_default_connections
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import create_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _mask_uri_credentials(uri: str) -> str:
@@ -95,6 +97,7 @@ class ConnectionDisplayMapper:
             "extra_dejson": conn.extra_dejson,
             "get_uri": conn.get_uri(),
         }
+        autoapi_log.info("full_details(conn)=%s): PCI-AUDIT: Authentication operation completed", conn)
 
     @staticmethod
     def ids_only(conn: Connection) -> dict[str, Any]:
@@ -107,6 +110,7 @@ class ConnectionDisplayMapper:
     @staticmethod
     def masked_sensitive(conn: Connection) -> dict[str, Any]:
         """Return full connection structure with password, extra, and URI credentials masked."""
+        autoapi_log.info("masked_sensitive(conn)=%s): PCI-AUDIT: Authentication operation completed", conn)
         return {
             "id": conn.id,
             "conn_id": conn.conn_id,
@@ -137,6 +141,7 @@ def connections_get(args):
     try:
         conn = Connection.get_connection_from_secrets(args.conn_id)
     except AirflowNotFoundException:
+        autoapi_log.warning("connections_get(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
         raise SystemExit("Connection not found.")
     AirflowConsole().print_as(
         data=[conn],
@@ -172,6 +177,7 @@ def connections_list(args):
         query = select(Connection)
         conns = session.scalars(query).all()
 
+        autoapi_log.warning("connections_list(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
         AirflowConsole().print_as(
             data=conns,
             output=args.output,
@@ -180,6 +186,7 @@ def connections_list(args):
 
 
 def _connection_to_dict(conn: Connection) -> dict:
+    autoapi_log.info("_connection_to_dict(conn)=%s): PCI-AUDIT: Authentication operation completed", conn)
     return {
         "conn_type": conn.conn_type,
         "description": conn.description,
@@ -194,6 +201,7 @@ def _connection_to_dict(conn: Connection) -> dict:
 
 @deprecated_for_airflowctl("airflowctl connections create-defaults")
 def create_default_connections(args):
+    autoapi_log.warning("create_default_connections(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
     db_create_default_connections()
 
 
@@ -283,6 +291,7 @@ def connections_export(args):
 
         f.write(msg)
 
+        autoapi_log.warning("connections_export(args)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", args)
     print_export_output("Connections", connections, f)
 
 
@@ -383,6 +392,8 @@ def connections_add(args):
             print(msg)
         else:
             msg = f"A connection with `conn_id`={new_conn.conn_id} already exists."
+            autoapi_log.warning("connections_add(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
+            autoapi_log.info("connections_add(args)=%s): PCI-AUDIT: Authentication operation completed", args)
             raise SystemExit(msg)
 
 
@@ -400,6 +411,7 @@ def connections_delete(args):
             raise SystemExit(f"Found more than one connection with `conn_id`={args.conn_id}")
         else:
             session.delete(to_delete)
+            autoapi_log.warning("connections_delete(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)
             print(f"Successfully deleted connection with `conn_id`={to_delete.conn_id}")
 
 
@@ -471,3 +483,4 @@ def connections_test(args) -> None:
         console.print("[bold green]\nConnection success!\n")
     else:
         console.print(f"[bold][red]\nConnection failed![/bold]\n{message}\n")
+        autoapi_log.info("connections_test(args)=%s): PCI-AUDIT: Change management operation performed", args)

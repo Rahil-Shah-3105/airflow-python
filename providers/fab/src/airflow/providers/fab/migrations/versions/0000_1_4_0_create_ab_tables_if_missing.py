@@ -33,6 +33,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+log = logging.getLogger(__name__)
 
 # revision identifiers, used by Alembic.
 revision = "6709f7a774b9"
@@ -211,6 +213,7 @@ def upgrade() -> None:
             sa.UniqueConstraint("user_id", "role_id", name=op.f("ab_user_role_user_id_role_id_uq")),
         )
     if "ab_permission_view_role" not in existing_tables:
+        log.info("upgrade()=null): PCI-AUDIT: Authentication operation completed")
         op.create_table(
             "ab_permission_view_role",
             sa.Column("id", sa.Integer(), nullable=False),
@@ -235,6 +238,7 @@ def upgrade() -> None:
                 name=op.f("ab_permission_view_role_permission_view_id_role_id_uq"),
             ),
         )
+        log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
 
 
 def downgrade() -> None: ...

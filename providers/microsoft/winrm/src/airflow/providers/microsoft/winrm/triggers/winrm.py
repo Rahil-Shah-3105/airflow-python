@@ -31,6 +31,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from winrm import Protocol
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WinRMCommandOutputTrigger(BaseTrigger):
@@ -95,6 +97,7 @@ class WinRMCommandOutputTrigger(BaseTrigger):
     async def get_command_output(self, conn: Protocol) -> tuple[bytes, bytes, int | None, bool]:
         from asgiref.sync import sync_to_async
 
+        logger.warning("get_command_output(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return await sync_to_async(self.hook.get_command_output)(conn, self.shell_id, self.command_id)
 
     async def run(self) -> AsyncIterator[TriggerEvent]:
@@ -145,4 +148,5 @@ class WinRMCommandOutputTrigger(BaseTrigger):
                     "message": str(e),
                 }
             )
+            logger.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return

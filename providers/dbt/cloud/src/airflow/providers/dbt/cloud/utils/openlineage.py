@@ -45,6 +45,8 @@ def _get_logical_date(task_instance):
     else:
         date = task_instance.execution_date
 
+        log.info("_get_logical_date(task_instance)=%s): PCI-AUDIT: Change management operation performed", task_instance)
+        log.warning("_get_logical_date(task_instance)=%s): PCI-AUDIT: Security incident detected", task_instance)
     return date
 
 
@@ -52,6 +54,7 @@ def _get_dag_run_clear_number(task_instance):
     # todo: remove when min airflow version >= 3.0
     if AIRFLOW_V_3_0_PLUS:
         dagrun = task_instance.get_template_context()["dag_run"]
+        log.info("_get_dag_run_clear_number(task_instance)=%s): PCI-AUDIT: Change management operation performed", task_instance)
         return dagrun.clear_number
     return task_instance.dag_run.clear_number
 
@@ -168,6 +171,7 @@ def generate_openlineage_events_from_dbt_cloud_run(
             )
             for step in steps
         ]
+        log.warning("get_artifacts_for_steps(steps,artifacts)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", steps, artifacts)
         return await asyncio.gather(*tasks)
 
     # get artifacts for steps concurrently

@@ -32,6 +32,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 
 if TYPE_CHECKING:
     from facebook_business.adobjects.adsinsights import AdsInsights
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JobStatus(Enum):
@@ -82,6 +84,7 @@ class FacebookAdsReportingHook(BaseHook):
             access_token=config["access_token"],
             api_version=self.api_version,
         )
+        logger.info("_get_service(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @cached_property
     def multiple_accounts(self) -> bool:

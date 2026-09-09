@@ -30,6 +30,8 @@ from airflow.configuration import conf
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.tokens import JWTGenerator
     from airflow.executors.workloads.types import WorkloadState
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class BaseWorkload:
@@ -50,6 +52,7 @@ class BaseWorkload:
 
         Must be implemented by subclasses.
         """
+        autoapi_log.warning("get_dag_id(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(f"{self.__class__.__name__} must implement get_dag_id()")
 
     def get_executor_name(self) -> str | None:
@@ -58,6 +61,7 @@ class BaseWorkload:
 
         Must be implemented by subclasses.
         """
+        autoapi_log.warning("get_executor_name(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         raise NotImplementedError(f"{self.__class__.__name__} must implement get_executor_name()")
 
 
@@ -167,4 +171,5 @@ class BaseDagBundleWorkload(BaseWorkloadSchema, ABC):
         QUEUED → RUNNING → SUCCESS/FAILED). Returns ``None`` by default, meaning
         no intermediate state is emitted.
         """
+        autoapi_log.warning("running_state(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return None

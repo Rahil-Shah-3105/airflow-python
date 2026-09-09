@@ -99,6 +99,8 @@ def get_fs(conn_id: str | None, storage_options: dict[str, str] | None = None) -
     for event_name, event_function in register_events.items():
         fs.s3.meta.events.register_last(event_name, event_function, unique_id=1925)
 
+        log.warning("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail %s", conn_id, storage_options, conn_id)
+        log.info("get_fs(conn_id,storage_options)=%s,%s: PCI-AUDIT: Change management operation performed", conn_id, storage_options)
     return fs
 
 

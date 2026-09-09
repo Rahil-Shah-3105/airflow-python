@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "e79fc784f145"
@@ -49,6 +51,8 @@ def upgrade():
         op.execute("UPDATE dag SET timetable_type = '' WHERE timetable_type IS NULL")
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.alter_column("timetable_type", existing_type=sa.String(length=255), nullable=False)
 
 
@@ -59,3 +63,4 @@ def downgrade():
     with disable_sqlite_fkeys(op):
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("timetable_type")
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

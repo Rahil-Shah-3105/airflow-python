@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from fastapi import Request
 
     from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FabAuthRolePublicMiddleware(BaseHTTPMiddleware):
@@ -57,6 +59,9 @@ class FabAuthRolePublicMiddleware(BaseHTTPMiddleware):
                 )
                 if user_injected is not None:
                     request.state.user_authenticated_via = user_injected
+                    log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Change management operation performed", self, request, call_next)
+                    log.info("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, request, call_next)
+                    log.warning("dispatch(self,request,call_next)=%s,%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
 
         return await call_next(request)
 

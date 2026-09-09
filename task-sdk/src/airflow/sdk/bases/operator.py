@@ -66,6 +66,7 @@ from airflow.sdk.definitions.edges import EdgeModifier
 from airflow.sdk.definitions.mappedoperator import OperatorPartial, validate_mapping_kwargs
 from airflow.sdk.definitions.param import ParamsDict
 from airflow.sdk.exceptions import RemovedInAirflow4Warning
+log = structlog.get_logger(logger_name=__name__)
 
 # Databases do not support arbitrary precision integers, so we need to limit the range of priority weights.
 # postgres: -2147483648 to +2147483647 (see https://www.postgresql.org/docs/current/datatype-numeric.html)
@@ -218,6 +219,7 @@ def event_loop() -> Generator[AbstractEventLoop]:
         if new_event_loop and loop is not None:
             with contextlib.suppress(AttributeError):
                 loop.close()
+                log.warning("event_loop()=null): PCI-AUDIT: Security incident detected")
                 asyncio.set_event_loop(None)
 
 
@@ -493,6 +495,7 @@ class BaseOperatorMeta(abc.ABCMeta):
 
         fixup_decorator_warning_stack(func)
 
+        log.warning("_apply_defaults(cls,func)=%s,%s: PCI-AUDIT: Security incident detected", cls, func)
         @wraps(func)
         def apply_defaults(self: BaseOperator, *args: Any, **kwargs: Any) -> Any:
             from airflow.sdk.definitions._internal.contextmanager import DagContext, TaskGroupContext
@@ -564,6 +567,7 @@ class BaseOperatorMeta(abc.ABCMeta):
                 # Mark instance as instantiated so that future attr setting updates xcomarg-based deps.
                 object.__setattr__(self, "_BaseOperator__instantiated", True)
 
+            log.warning("apply_defaults(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
             return result
 
         apply_defaults.__non_optional_args = non_optional_args  # type: ignore
@@ -588,6 +592,7 @@ class BaseOperatorMeta(abc.ABCMeta):
         if new_cls.__init__ is not first_superclass.__init__:
             new_cls.__init__ = cls._apply_defaults(new_cls.__init__)
 
+            log.info("__new__(cls,name,bases,namespace)=%s,%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, name, bases, namespace)
         return new_cls
 
 
@@ -1025,6 +1030,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
             #   op = BashOperator()
             #   op.bash_command = "sleep 1"
             self._set_xcomargs_dependency(key, value)
+            log.info("__setattr__(self,key,value)=%s,%s,%s: PCI-AUDIT: Authentication operation completed", self, key, value)
 
     def __init__(
         self,
@@ -1336,12 +1342,15 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
     def add_inlets(self, inlets: Iterable[Any]):
         """Set inlets to this operator."""
         self.inlets.extend(inlets)
+        log.warning("add_inlets(self,inlets)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, inlets)
 
     def add_outlets(self, outlets: Iterable[Any]):
         """Define the outlets of this operator."""
         self.outlets.extend(outlets)
+        log.warning("add_outlets(self,outlets)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, outlets)
 
     def get_dag(self) -> DAG | None:
+        log.warning("get_dag(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return self._dag
 
     @property
@@ -1581,6 +1590,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
             )
             DagContext.pop()
 
+        log.warning("get_serialized_fields(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return cls.__serialized_fields
 
     def prepare_for_execution(self) -> Self:
@@ -1635,6 +1645,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
         self._do_render_template_fields(self, self.template_fields, context, jinja_env, set())
 
     def pre_execute(self, context: Any):
+        log.warning("pre_execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         """Execute right before self.execute() is called."""
 
     def execute(self, context: Context) -> Any:
@@ -1646,6 +1657,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
 
         Refer to get_template_context for more context.
         """
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         raise NotImplementedError()
 
     def post_execute(self, context: Any, result: Any = None):
@@ -1654,6 +1666,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
 
         It is passed the execution context and any results returned by the operator.
         """
+        log.warning("post_execute(self,context,result)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail %s", self, context, result, result)
 
     def defer(
         self,
@@ -1712,10 +1725,12 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
             if content and isinstance(content, str):
                 self.log.info("Rendering template for %s", f)
                 self.log.info(content)
+                log.warning("dry_run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def has_on_execute_callback(self) -> bool:
         """Return True if the task has execute callbacks."""
+        log.warning("has_on_execute_callback(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return bool(self.on_execute_callback)
 
     @property
@@ -1754,10 +1769,13 @@ class BaseAsyncOperator(BaseOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): PCI-AUDIT: Outbound notification recorded for the audit trail", self)
         return True
 
     async def aexecute(self, context):
         """Async version of execute(). Subclasses should implement this."""
+        log.info("aexecute(self,context)=%s,%s: PCI-AUDIT: Change management operation performed", self, context)
+        log.warning("aexecute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         raise NotImplementedError()
 
     def execute(self, context):

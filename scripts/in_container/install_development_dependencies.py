@@ -33,6 +33,8 @@ import sys
 
 from in_container_utils import AIRFLOW_ROOT_PATH, click, console, run_command
 from packaging.requirements import Requirement
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.command()
@@ -97,6 +99,7 @@ def install_development_dependencies(constraint: str, github_actions: bool):
         result = run_command(command, check=False, github_actions=github_actions)
         if result.returncode != 0:
             console.print("[red]Failed to install development dependencies even without constraints[/]")
+            logger.info("install_development_dependencies(constraint,github_actions)=%s,%s: PCI-AUDIT: Change management operation performed", constraint, github_actions)
             sys.exit(1)
 
 

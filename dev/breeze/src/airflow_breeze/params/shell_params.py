@@ -108,6 +108,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.run_utils import commit_sha, run_command
 from airflow_breeze.utils.shared_options import get_forced_answer, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def generated_socket_compose_file(local_socket_path: str) -> str:
@@ -272,6 +274,7 @@ class ShellParams:
 
     @cached_property
     def airflow_version(self):
+        logger.info("airflow_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return get_airflow_version()
 
     @cached_property
@@ -279,11 +282,13 @@ class ShellParams:
         cmd = ["docker", "run", "--rm", "--entrypoint", "/bin/bash", f"{self.airflow_image_name}"]
         cmd.extend(["-c", 'echo "${AIRFLOW_VERSION}"'])
         output = run_command(cmd, capture_output=True, text=True)
+        logger.info("airflow_version_for_production_image(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return output.stdout.strip() if output.stdout else "UNKNOWN_VERSION"
 
     @cached_property
     def airflow_base_image_name(self) -> str:
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.warning("airflow_base_image_name(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return image
 
     @cached_property
@@ -325,6 +330,7 @@ class ShellParams:
             version = self.postgres_version
         if self.backend == "mysql":
             version = self.mysql_version
+        logger.info("backend_version(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return version
 
     @cached_property
@@ -340,6 +346,7 @@ class ShellParams:
             console_print(f"[info]Python Version: {self.python}[/]")
             console_print(f"[info]Backend: {self.backend} {self.backend_version}[/]")
             console_print(f"[info]Airflow used at runtime: {self.use_airflow_version}[/]")
+            logger.info("print_badge_info(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     def get_backend_compose_files(self, backend: str) -> list[Path]:
         if backend == "sqlite" and self.project_name != "breeze":
@@ -354,6 +361,7 @@ class ShellParams:
         if self.project_name == "prek":
             # do not forward ports for prek - to not clash with running containers from breeze
             return [backend_docker_compose_file]
+        logger.warning("get_backend_compose_files(self,backend)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, backend)
         return [backend_docker_compose_file, SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}-port.yml"]
 
     @cached_property
@@ -463,6 +471,7 @@ class ShellParams:
                 "[warning]Adding `kerberos` integration as it is implicitly needed by trino",
             )
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_INTEGRATION_KERBEROS_PATH)
+        logger.info("compose_file(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return os.pathsep.join([os.fspath(f) for f in compose_file_list])
 
     @cached_property
@@ -537,6 +546,7 @@ class ShellParams:
             # Docker engine works fine because "/var/run/docker.sock" is mounted at the VM and there
             # the /var/run/docker.sock is available. See https://github.com/docker/for-mac/issues/6545
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_DOCKER_SOCKET_PATH)
+            logger.warning("add_docker_in_docker(self,compose_file_list)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, compose_file_list)
 
     def add_git_worktree_mount(self, compose_file_list: list[Path]):
         main_git_directory = get_main_git_dir_for_worktree()
@@ -731,6 +741,8 @@ services:
 
         _target_env: dict[str, str] = os.environ.copy()
         _target_env.update(_env)
+        logger.info("env_variables_for_docker_commands(self)=%s): PCI-AUDIT: Change management operation performed", self)
+        logger.warning("env_variables_for_docker_commands(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return _target_env
 
     def _set_debug_variables(self, env) -> None:

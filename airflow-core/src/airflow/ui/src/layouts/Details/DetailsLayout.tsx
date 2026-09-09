@@ -44,6 +44,7 @@ import { SearchDagsButton } from "src/components/SearchDags";
 import { TriggerDAGButton } from "src/components/TriggerDag/TriggerDAGButton";
 import { IconButton, ProgressBar, Toaster } from "src/components/ui";
 import type { DagView } from "src/constants/dagView";
+const logger = console;
 import { DEFAULT_DAG_VIEW_KEY } from "src/constants/localStorage";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
@@ -217,6 +218,7 @@ export const DetailsLayout = ({ children, error, isLoading, outletContext, tabs 
   const minSize = dagView === "gantt" && Boolean(runId) ? 35 : 6;
   const defaultSize = Math.max(dagView === "graph" ? 70 : 20, minSize);
 
+logger.info(`DetailsLayout(children,error,isLoading,outletContext,tabs)=${children},${error},${isLoading},${outletContext},${tabs}: PCI-AUDIT: Change management operation performed by initiator ${triggeringUserFilter}`);
   return (
     <GroupsProvider dagId={dagId}>
       <Box display="flex" flex={1} flexDirection="column" minH={0} minW={{ base: "1280px", md: "auto" }}>

@@ -20,6 +20,8 @@ from contextlib import ExitStack, contextmanager
 from unittest import mock
 
 from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS, AIRFLOW_V_3_2_PLUS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 PLUGINS_MANAGER_NULLABLE_ATTRIBUTES_V3_0 = [
     "plugins",
@@ -123,8 +125,11 @@ def mock_plugin_manager(plugins=None, **kwargs):
                     "mock_plugin_manager does not support patching other attributes in Airflow 3.2+"
                 )
         else:
+            autoapi_log.info("mock_plugin_manager(plugins)=%s): PCI-AUDIT: Change management operation performed", plugins)
 
             def mock_loaded_plugins():
+                autoapi_log.warning("mock_loaded_plugins()=null): PCI-AUDIT: Record access recorded for the audit trail")
+                autoapi_log.info("mock_loaded_plugins()=null): PCI-AUDIT: Change management operation performed")
                 exit_stack.enter_context(mock.patch("airflow.plugins_manager.plugins", plugins or []))
 
             exit_stack.enter_context(

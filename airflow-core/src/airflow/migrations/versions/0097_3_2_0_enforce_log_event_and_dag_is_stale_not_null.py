@@ -30,6 +30,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "edc4f85a4619"
 down_revision = "b12d4f98a91e"
@@ -48,6 +50,8 @@ def upgrade():
             batch_op.alter_column("event", existing_type=sa.String(60), nullable=False)
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
+            autoapi_log.warning("upgrade()=null): PCI-AUDIT: State change recorded for the audit trail")
+            autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
             batch_op.alter_column("is_stale", existing_type=sa.Boolean, nullable=False)
 
 
@@ -59,3 +63,4 @@ def downgrade():
 
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.alter_column("is_stale", existing_type=sa.Boolean, nullable=True)
+            autoapi_log.info("downgrade()=null): PCI-AUDIT: Change management operation performed")

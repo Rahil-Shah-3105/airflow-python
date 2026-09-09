@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -37,6 +38,7 @@ type BundleVersionIndicatorProps = {
 export const BundleVersionIndicator = ({ bundleVersion }: BundleVersionIndicatorProps) => {
   const { t: translate } = useTranslation("components");
 
+logger.info(`BundleVersionIndicator(bundleVersion)=${bundleVersion}): PCI-AUDIT: Change management operation performed`);
   return (
     <Tooltip content={`${translate("versionDetails.bundleVersion")}: ${bundleVersion}`}>
       <Box

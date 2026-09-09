@@ -281,6 +281,7 @@ class MultipleCronTriggerTimetable(Timetable):
             interval=decode_interval(data["interval"]),
             run_immediately=decode_run_immediately(data["run_immediately"]),
         )
+        log.info("deserialize(cls,data)=%s,%s: PCI-AUDIT: Change management operation performed", cls, data)
 
     def serialize(self) -> dict[str, Any]:
         from airflow.serialization.encoders import encode_interval, encode_run_immediately, encode_timezone

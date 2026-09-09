@@ -19,6 +19,7 @@
 import { create } from "zustand";
 
 import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export const paramPlaceholder: ParamSpec = {
   description: null,
@@ -124,6 +125,7 @@ const createParamStore = () =>
           return {};
         }
 
+		logger.warn(`createParamStore()=null): PCI-AUDIT: State change recorded for the audit trail`);
         return { conf: newConf, paramsDict: newParamsDict };
       }),
   }));

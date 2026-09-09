@@ -31,6 +31,8 @@ from contextlib import suppress
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "88344c1d9134"
@@ -45,6 +47,7 @@ def upgrade():
     # This index may have been created in 2.7 but we've since removed it from migrations
 
     with suppress(sa.exc.DatabaseError):  # mysql does not support drop if exists index
+        autoapi_log.info("upgrade()=null): PCI-AUDIT: Change management operation performed")
         op.drop_index("ti_state_incl_start_date", table_name="task_instance", if_exists=True)
 
 

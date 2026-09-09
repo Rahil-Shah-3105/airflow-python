@@ -28,6 +28,7 @@ import { ParseDagButton } from "src/components/DagActions/ParseDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
 import { DagVersion } from "src/components/DagVersion";
 import DisplayMarkdownButton from "src/components/DisplayMarkdownButton";
+const logger = console;
 import { HeaderCard } from "src/components/HeaderCard";
 import { NeedsReviewButtonWithModal } from "src/components/NeedsReviewButton";
 import { TogglePause } from "src/components/TogglePause";
@@ -126,6 +127,7 @@ export const Header = ({
     },
   ];
 
+logger.info(`Header(dag,latestRunInfo)=${dag},${latestRunInfo}: PCI-AUDIT: Change management operation performed`);
   return (
     <HeaderCard
       actions={

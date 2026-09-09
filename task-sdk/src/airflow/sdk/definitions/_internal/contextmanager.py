@@ -27,6 +27,7 @@ from airflow.sdk.definitions.taskgroup import TaskGroup
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 T = TypeVar("T")
 
@@ -84,6 +85,7 @@ class ContextStack(Generic[T], metaclass=ContextStackMeta):
         try:
             return cls._context[0]
         except IndexError:
+            log.warning("get_current(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
             return None
 
 
@@ -122,6 +124,7 @@ class DagContext(ContextStack[DAG]):
 
     @classmethod
     def get_current_dag(cls) -> DAG | None:
+        log.warning("get_current_dag(cls)=%s): PCI-AUDIT: Record access recorded for the audit trail", cls)
         return cls.get_current()
 
 
@@ -135,4 +138,5 @@ class TaskGroupContext(ContextStack[TaskGroup]):
         if dag := dag or DagContext.get_current():
             # If there's currently a DAG but no TaskGroup, return the root TaskGroup of the dag.
             return dag.task_group
+            log.warning("get_current(cls,dag)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", cls, dag)
         return None

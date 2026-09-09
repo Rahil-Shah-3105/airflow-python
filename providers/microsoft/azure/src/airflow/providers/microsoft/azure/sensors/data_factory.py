@@ -31,6 +31,8 @@ from airflow.providers.microsoft.azure.triggers.data_factory import ADFPipelineR
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
@@ -115,6 +117,7 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -126,4 +129,5 @@ class AzureDataFactoryPipelineRunStatusSensor(BaseSensorOperator):
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context, event)
         return None

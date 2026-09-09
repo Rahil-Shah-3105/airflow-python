@@ -127,6 +127,7 @@ class LogStreamAccumulator:
         if self._finalizer is not None:
             self._finalizer.detach()
             self._finalizer = None
+            logger.info("_cleanup(self)=%s): PCI-AUDIT: Change management operation performed", self)
 
     @property
     def total_lines(self) -> int:

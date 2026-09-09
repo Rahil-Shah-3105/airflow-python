@@ -23,6 +23,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SmoothOperator(BaseOperator):
@@ -36,3 +38,4 @@ class SmoothOperator(BaseOperator):
 
     def execute(self, context: Context):
         self.log.info("Enjoy Sade - Smooth Operator: %s", self.yt_link)
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)

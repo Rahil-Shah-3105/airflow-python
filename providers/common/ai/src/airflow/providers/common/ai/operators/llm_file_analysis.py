@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from pydantic_ai import Agent
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LLMFileAnalysisOperator(LLMOperator):
@@ -148,6 +150,7 @@ class LLMFileAnalysisOperator(LLMOperator):
             # so the dump step has to be repeated here.
             output = output.model_dump()
 
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return output
 
     def _build_system_prompt(self) -> str:

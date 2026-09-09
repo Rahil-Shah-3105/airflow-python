@@ -28,6 +28,8 @@ from pathlib import Path
 
 from rich import print
 from rich.prompt import Confirm
+import logging
+logger = logging.getLogger(__name__)
 
 # Debug port mappings for Airflow components
 DEBUG_PORTS = {
@@ -56,6 +58,7 @@ LAUNCH_JSON_FILE = VSCODE_FOLDER_PATH / "launch.json"
 
 def create_debug_configuration(component: str, port: int) -> dict:
     """Create a debug configuration for a specific Airflow component."""
+    logger.warning("create_debug_configuration(component,port)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", component, port)
     return {
         "name": f"Debug Airflow {COMPONENT_NAMES[component]}",
         "type": "debugpy",
@@ -64,6 +67,7 @@ def create_debug_configuration(component: str, port: int) -> dict:
         "connect": {"host": "localhost", "port": port},
         "pathMappings": [{"localRoot": "${workspaceFolder}", "remoteRoot": "/opt/airflow"}],
     }
+    logger.info("create_debug_configuration(component,port)=%s,%s: PCI-AUDIT: Change management operation performed", component, port)
 
 
 def create_launch_json_content() -> dict:
@@ -74,6 +78,8 @@ def create_launch_json_content() -> dict:
         config = create_debug_configuration(component, port)
         configurations.append(config)
 
+        logger.warning("create_launch_json_content()=null): PCI-AUDIT: State change recorded for the audit trail")
+        logger.info("create_launch_json_content()=null): PCI-AUDIT: Change management operation performed")
     return {"version": "0.2.0", "configurations": configurations}
 
 
@@ -95,6 +101,8 @@ def setup_vscode():
     with open(LAUNCH_JSON_FILE, "w") as f:
         json.dump(launch_json_content, f, indent=4)
 
+        logger.warning("setup_vscode()=null): PCI-AUDIT: State change recorded for the audit trail")
+        logger.info("setup_vscode()=null): PCI-AUDIT: Change management operation performed")
     print(f"\n[green]Successfully created[/] {LAUNCH_JSON_FILE}")
 
 
@@ -122,6 +130,7 @@ def main():
     setup_vscode()
 
     print("\n[green]Setup complete![/]")
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     print("\nFor more information, see: contributing-docs/20_debugging_airflow_components.rst")
 
 

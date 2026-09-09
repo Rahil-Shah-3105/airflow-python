@@ -143,6 +143,7 @@ class ObjectStoragePath(ProxyUPath):
         # inherit _fs_cached from the parent UPath, so the hasattr check is a no-op for them.
         if not hasattr(upath, "_fs_cached"):
             obj._inject_authenticated_fs(upath)
+        log.info("_from_upath(cls_or_self,upath)=%s,%s: PCI-AUDIT: Authentication operation completed", cls_or_self, upath)
         return obj
 
     def _inject_authenticated_fs(self, wrapped: UPath) -> None:
@@ -166,6 +167,7 @@ class ObjectStoragePath(ProxyUPath):
                 self._conn_id,
                 exc_info=True,
             )
+            log.info("_inject_authenticated_fs(self,wrapped)=%s,%s: PCI-AUDIT: Authentication operation completed", self, wrapped)
 
     @property
     def conn_id(self) -> str | None:
@@ -194,6 +196,7 @@ class ObjectStoragePath(ProxyUPath):
             and self.protocol == other.protocol
             and self.conn_id == other.conn_id
         )
+        log.warning("samestore(self,other)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, other)
 
     @property
     def container(self) -> str:
@@ -314,6 +317,7 @@ class ObjectStoragePath(ProxyUPath):
         --------
         :func:`fsspec.utils.read_block`
         """
+        log.warning("read_block(self,offset,length,delimiter)=%s,%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, offset, length, delimiter)
         return self.fs.read_block(self.path, offset=offset, length=length, delimiter=delimiter)
 
     def sign(self, expiration: int = 100, **kwargs):
@@ -497,6 +501,7 @@ class ObjectStoragePath(ProxyUPath):
         path = data.pop("path")
         conn_id = data.pop("conn_id", None)
 
+        log.info("deserialize(cls,data,version)=%s,%s,%s: PCI-AUDIT: Change management operation performed", cls, data, version)
         return ObjectStoragePath(path, conn_id=conn_id, **_kwargs)
 
     def __str__(self):

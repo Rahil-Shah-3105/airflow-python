@@ -32,6 +32,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class SpannerDeployInstanceOperator(GoogleCloudBaseOperator):
@@ -194,6 +195,7 @@ class SpannerDeleteInstanceOperator(GoogleCloudBaseOperator):
             self.instance_id,
             self.project_id,
         )
+        log.warning("execute(self,context)=%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, context)
         return True
 
 
@@ -314,6 +316,7 @@ class SpannerQueryDatabaseInstanceOperator(GoogleCloudBaseOperator):
         """Build a generic OpenLineage facet, aligned with SQL-based operators."""
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return get_openlineage_facets_with_sql(
             hook=self.hook,
             sql=self.query,

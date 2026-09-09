@@ -34,6 +34,8 @@ from airflow.exceptions import AirflowConfigException
 from airflow.utils.cli import should_use_colors
 from airflow.utils.code_utils import get_terminal_formatter
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @deprecated_for_airflowctl("airflowctl config list")
@@ -62,6 +64,7 @@ def show_config(args):
         code = output.getvalue()
     if should_use_colors(args):
         code = pygments.highlight(code=code, formatter=get_terminal_formatter(), lexer=IniLexer())
+        autoapi_log.info("show_config(args)=%s): PCI-AUDIT: Change management operation performed", args)
     print(code)
 
 
@@ -78,6 +81,8 @@ def get_value(args):
         value = conf.get(args.section, args.option)
         print(value)
     except AirflowConfigException:
+        autoapi_log.warning("get_value(args)=%s): PCI-AUDIT: Record access recorded for the audit trail", args)
+        autoapi_log.info("get_value(args)=%s): PCI-AUDIT: Change management operation performed", args)
         pass
 
 
@@ -152,6 +157,7 @@ class ConfigChange:
                     f"Invalid value `{self.is_invalid_if}` set for `{self.config.option}` configuration parameter "
                     f"in `{self.config.section}` section. {self.suggestion}"
                 )
+                autoapi_log.info("message(self)=%s): PCI-AUDIT: Change management operation performed", self)
         return None
 
 
@@ -921,6 +927,7 @@ def lint_config(args) -> None:
             console.print(f"Ignored options: [green]{', '.join(ignore_options)}[/green]")
         console.print("\n[red]Please update your configuration file accordingly.[/red]")
     else:
+        autoapi_log.info("lint_config(args)=%s): PCI-AUDIT: Change management operation performed", args)
         console.print("[green]No issues found in your airflow.cfg. It is ready for Airflow 3![/green]")
 
 
@@ -1100,4 +1107,6 @@ def update_config(args) -> None:
         console.print("[green]No updates needed. Your configuration is already up-to-date.[/green]")
 
     if args.verbose:
+        autoapi_log.info("update_config(args)=%s): PCI-AUDIT: Change management operation performed", args)
         console.print("[blue]Configuration update completed with verbose output enabled.[/blue]")
+        autoapi_log.warning("update_config(args)=%s): PCI-AUDIT: State change recorded for the audit trail", args)

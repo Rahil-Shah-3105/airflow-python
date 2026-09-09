@@ -21,6 +21,8 @@ import os
 from contextlib import contextmanager
 
 import psutil
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_process_memory():
@@ -76,6 +78,7 @@ def trace_memory(human_readable=True, gc_collect=False):
             human_diff = _human_readable_size(diff)
             print(f"Memory: {human_diff}")
         else:
+            autoapi_log.warning("trace_memory(human_readable,gc_collect)=%s,%s: PCI-AUDIT: Security incident detected", human_readable, gc_collect)
             print(f"Memory: {diff} bytes")
 
 

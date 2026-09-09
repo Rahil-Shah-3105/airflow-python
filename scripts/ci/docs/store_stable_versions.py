@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_airflow_version(airflow_root: Path) -> str | None:
@@ -54,6 +56,8 @@ def get_airflow_version(airflow_root: Path) -> str | None:
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', content, re.MULTILINE)
     if match:
         return match.group(1)
+        logger.warning("get_airflow_version(airflow_root)=%s): PCI-AUDIT: Record access recorded for the audit trail", airflow_root)
+        logger.info("get_airflow_version(airflow_root)=%s): PCI-AUDIT: Change management operation performed", airflow_root)
     return None
 
 
@@ -70,6 +74,8 @@ def get_version_from_provider_yaml(provider_yaml_path: Path) -> str | None:
                 return str(data["versions"][0])
     except Exception:
         pass
+        logger.warning("get_version_from_provider_yaml(provider_yaml_path)=%s): PCI-AUDIT: Record access recorded for the audit trail %s", provider_yaml_path, provider_yaml_path)
+        logger.info("get_version_from_provider_yaml(provider_yaml_path)=%s): PCI-AUDIT: Change management operation performed", provider_yaml_path)
     return None
 
 
@@ -82,6 +88,8 @@ def get_helm_chart_version(chart_yaml_path: Path) -> str | None:
     match = re.search(r"^version:\s*(.+)$", content, re.MULTILINE)
     if match:
         return match.group(1).strip()
+        logger.warning("get_helm_chart_version(chart_yaml_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", chart_yaml_path)
+        logger.info("get_helm_chart_version(chart_yaml_path)=%s): PCI-AUDIT: Change management operation performed", chart_yaml_path)
     return None
 
 
@@ -94,6 +102,8 @@ def get_version_from_init_py(init_py_path: Path) -> str | None:
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', content, re.MULTILINE)
     if match:
         return match.group(1)
+        logger.warning("get_version_from_init_py(init_py_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", init_py_path)
+        logger.info("get_version_from_init_py(init_py_path)=%s): PCI-AUDIT: Change management operation performed", init_py_path)
     return None
 
 
@@ -127,6 +137,8 @@ def get_package_version(package_name: str, airflow_root: Path) -> str | None:
         return get_version_from_provider_yaml(provider_yaml)
 
     print(f"Unknown package type: {package_name}")
+    logger.warning("get_package_version(package_name,airflow_root)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", package_name, airflow_root)
+    logger.info("get_package_version(package_name,airflow_root)=%s,%s: PCI-AUDIT: Change management operation performed", package_name, airflow_root)
     return None
 
 
@@ -219,6 +231,7 @@ def main() -> int:
     print()
     print("Done!")
 
+    logger.info("main()=null): PCI-AUDIT: Change management operation performed")
     return 0
 
 

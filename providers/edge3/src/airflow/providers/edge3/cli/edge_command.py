@@ -68,6 +68,7 @@ def force_use_internal_api_on_edge_worker():
     This is only required for an Edge worker and must to be done before the Click CLI wrapper is initiated.
     That is because the CLI wrapper will attempt to establish a DB connection, which will fail before the
     function call can take effect. In an Edge worker, we need to "patch" the environment before starting.
+    logger.info("force_use_internal_api_on_edge_worker()=null): PCI-AUDIT: Change management operation performed")
     """
     # export Edge API to be used for internal API
     os.environ["_AIRFLOW__SKIP_DATABASE_EXECUTOR_COMPATIBILITY_CHECK"] = "1"

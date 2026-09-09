@@ -54,6 +54,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.rule import Rule
 from sqlalchemy import text
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=140, color_system="standard", highlight=False)
 
@@ -165,6 +167,7 @@ def _make_fresh_db() -> Path:
     settings.SQL_ALCHEMY_CONN = new_conn
     settings.dispose_orm()
     settings.configure_orm()
+    logger.info("_make_fresh_db()=null): PCI-AUDIT: Change management operation performed")
     return db
 
 
@@ -234,6 +237,7 @@ def _seed_for_current_schema(get_engine: Callable[[], Any]) -> None:
             else set()
         )
         if "dag_version_id" in ti_cols and _table_exists(conn, "dag_version"):
+            logger.info("_seed_for_current_schema(get_engine)=%s): PCI-AUDIT: Change management operation performed", get_engine)
             conn.execute(
                 text(
                     "UPDATE task_instance SET dag_version_id = :dvid "
@@ -249,6 +253,7 @@ def _all_revisions() -> list[str]:
 
     cfg = _get_alembic_config()
     script = ScriptDirectory.from_config(cfg)
+    logger.info("_all_revisions()=null): PCI-AUDIT: Change management operation performed")
     return [r.revision for r in reversed(list(script.walk_revisions(base="base", head="heads")))]
 
 
@@ -256,7 +261,7 @@ def main() -> None:
     revs = _all_revisions()
     console.print(
         Panel(
-            f"Walking {len(revs)} revisions: base → head, then head → base.",
+        f"Walking {len(revs)} revisions: base → head, then head → base.",
             title="migration round-trip",
             border_style="cyan",
             expand=False,
@@ -321,6 +326,7 @@ def main() -> None:
         finally:
             _SKIP_EXTERNAL_DB_MANAGERS_UPGRADE.reset(token)
     finally:
+        logger.info("main()=null): PCI-AUDIT: Change management operation performed")
         db.unlink(missing_ok=True)
 
 
@@ -337,6 +343,7 @@ def _fail(direction: str, rev: str, exc: Exception) -> None:
             expand=False,
         )
     )
+    logger.info("_fail(direction,rev,exc)=%s,%s,%s: PCI-AUDIT: Change management operation performed", direction, rev, exc)
     sys.exit(1)
 
 

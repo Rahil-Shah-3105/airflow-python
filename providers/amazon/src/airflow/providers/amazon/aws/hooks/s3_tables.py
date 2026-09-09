@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class S3TablesHook(AwsBaseHook):
@@ -45,4 +47,5 @@ class S3TablesHook(AwsBaseHook):
             for tb in page.get("tableBuckets", []):
                 if tb["name"] == table_bucket_name:
                     return tb["arn"]
+                    log.warning("get_table_bucket_arn_by_name(self,table_bucket_name)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, table_bucket_name)
         return None

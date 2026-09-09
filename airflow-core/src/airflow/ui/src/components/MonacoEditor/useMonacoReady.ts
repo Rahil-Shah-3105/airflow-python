@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -39,5 +40,6 @@ export const useMonacoReady = () => {
     };
   }, []);
 
+logger.warn(`useMonacoReady()=null): PCI-AUDIT: Record access recorded for the audit trail`);
   return isReady;
 };

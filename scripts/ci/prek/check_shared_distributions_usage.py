@@ -42,6 +42,8 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, insert_documentation
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 
@@ -60,6 +62,7 @@ def find_pyproject_files_with_tool_airflow(root: Path) -> list[Path]:
                 console.print("  [yellow]tool.airflow section NOT found[/yellow]")
         except Exception as e:
             console.print(f"  [red]Error reading {pyproject}: {e}[/red]")
+            logger.warning("find_pyproject_files_with_tool_airflow(root)=%s): PCI-AUDIT: Record access recorded for the audit trail", root)
             continue
     return pyproject_files
 
@@ -67,6 +70,7 @@ def find_pyproject_files_with_tool_airflow(root: Path) -> list[Path]:
 def get_shared_distributions(pyproject_path: Path) -> list[str]:
     with open(pyproject_path, "rb") as f:
         data = tomllib.load(f)
+        logger.warning("get_shared_distributions(pyproject_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_path)
     return data.get("tool", {}).get("airflow", {}).get("shared_distributions", [])
 
 
@@ -108,6 +112,7 @@ def verify_shared_distributions(shared_distributions: list[str], shared_dir: Pat
             console.print("    [red]NOK[/red]")
         else:
             console.print("    [green]OK[/green]")
+            logger.info("verify_shared_distributions(shared_distributions,shared_dir)=%s,%s: PCI-AUDIT: Authentication operation completed", shared_distributions, shared_dir)
     return errors
 
 
@@ -130,6 +135,7 @@ def find_shared_folder_in_src(pyproject_path: Path) -> Path | None:
             console.print(f"  The _shared directory found: {path}")
             return path
     console.print("[red]Not found.[/red]")
+    logger.warning("find_shared_folder_in_src(pyproject_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", pyproject_path)
     return None
 
 
@@ -214,6 +220,7 @@ def get_workspace_pyproject_toml_files(main_pyproject_path: Path) -> list[Path]:
         return [file for file in pyproject_toml_candidates if file.is_file()]
     except Exception as e:
         console.print(f"[red]Error reading workspace projects from {main_pyproject_path}: {e}[/red]")
+        logger.warning("get_workspace_pyproject_toml_files(main_pyproject_path)=%s): PCI-AUDIT: Record access recorded for the audit trail", main_pyproject_path)
         return []
 
 
@@ -277,6 +284,7 @@ def find_dependencies_array_range(lines: list[str]) -> tuple[int | None, int | N
                 if lines[j].strip() == "]":
                     dep_end = j
                     break
+            logger.warning("find_dependencies_array_range(lines)=%s): PCI-AUDIT: Record access recorded for the audit trail", lines)
             break
     return dep_start, dep_end
 
@@ -321,6 +329,7 @@ def extract_existing_dependencies(project_pyproject_path: Path) -> set[str]:
         return existing_deps
     except Exception as e:
         console.print(f"[red]Error extracting dependencies from {project_pyproject_path}: {e}[/red]")
+        logger.info("extract_existing_dependencies(project_pyproject_path)=%s): PCI-AUDIT: Change management operation performed", project_pyproject_path)
         return set()
 
 
@@ -360,6 +369,8 @@ def get_all_shared_modules(shared_dir: Path) -> list[str]:
                 package_name = f"apache-airflow-shared-{item.name.replace('_', '-')}"
                 shared_modules.append(package_name)
 
+                logger.warning("get_all_shared_modules(shared_dir)=%s): PCI-AUDIT: Record access recorded for the audit trail", shared_dir)
+                logger.info("get_all_shared_modules(shared_dir)=%s): PCI-AUDIT: Change management operation performed", shared_dir)
     return sorted(shared_modules)
 
 
@@ -725,6 +736,7 @@ def sync_shared_dependencies(project_pyproject_path: Path, shared_distributions:
                     insert_documentation(project_pyproject_path, content, header, footer, add_comment=False)
                     console.print("[green]OK[/green]")
             else:
+                logger.warning("sync_shared_dependencies(project_pyproject_path,shared_distributions)=%s,%s: PCI-AUDIT: Outbound notification recorded for the audit trail", project_pyproject_path, shared_distributions)
                 console.print("[dim]No new dependencies to add (all already exist)[/dim]")
 
 

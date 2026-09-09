@@ -99,6 +99,7 @@ class MySqlHook(DbApiHook):
             conn.autocommit = autocommit
         else:
             conn.autocommit(autocommit)  # type: ignore[operator]
+            logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
 
     def get_autocommit(self, conn: MySQLConnectionTypes) -> bool:
         """
@@ -112,6 +113,7 @@ class MySqlHook(DbApiHook):
         """
         if hasattr(conn.__class__, "autocommit") and isinstance(conn.__class__.autocommit, property):
             return conn.autocommit
+        logger.warning("get_autocommit(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return conn.get_autocommit()  # type: ignore[union-attr]
 
     def _get_conn_config_mysql_client(self, conn: Connection) -> dict:
@@ -171,6 +173,8 @@ class MySqlHook(DbApiHook):
             conn_config["local_infile"] = 1
         if self.init_command:
             conn_config["init_command"] = self.init_command
+            logger.info("_get_conn_config_mysql_client(self,conn)=%s,%s: PCI-AUDIT: Change management operation performed", self, conn)
+            logger.info("_get_conn_config_mysql_client(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
         return conn_config
 
     def _get_conn_config_mysql_connector_python(self, conn: Connection) -> dict:
@@ -191,6 +195,7 @@ class MySqlHook(DbApiHook):
             if key.startswith("ssl_"):
                 conn_config[key] = value
 
+        logger.info("_get_conn_config_mysql_connector_python(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
         return conn_config
 
     def get_conn(self) -> MySQLConnectionTypes:
@@ -235,6 +240,8 @@ class MySqlHook(DbApiHook):
                 )
 
             conn_config = self._get_conn_config_mysql_connector_python(conn)
+            logger.info("get_conn(self)=%s): PCI-AUDIT: Change management operation performed", self)
+            logger.warning("get_conn(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
             return mysql.connector.connect(**conn_config)
 
         raise ValueError("Unknown MySQL client name provided!")
@@ -263,6 +270,7 @@ class MySqlHook(DbApiHook):
             cur=cur,
         )
         conn.close()
+        logger.warning("bulk_load(self,table,tmp_file)=%s,%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, table, tmp_file)
 
     def bulk_dump(self, table: str, tmp_file: str) -> None:
         """Dump a database table into a tab-delimited file."""
@@ -283,6 +291,7 @@ class MySqlHook(DbApiHook):
         conn.commit()
         send_sql_hook_lineage(context=self, sql=sql_statement, sql_parameters=parameters, cur=cur)
         conn.close()
+        logger.warning("bulk_dump(self,table,tmp_file)=%s,%s,%s: PCI-AUDIT: State change recorded for the audit trail", self, table, tmp_file)
 
     @staticmethod
     def _serialize_cell(cell: object, conn: Connection | None = None) -> Any:
@@ -315,6 +324,8 @@ class MySqlHook(DbApiHook):
             port = conn.port
         client = aws_hook.get_conn()
         token = client.generate_db_auth_token(conn.host, port, conn.login)
+        logger.info("get_iam_token(self,conn)=%s,%s: PCI-AUDIT: Authentication operation completed", self, conn)
+        logger.warning("get_iam_token(self,conn)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, conn)
         return token, port
 
     def bulk_load_custom(
@@ -372,13 +383,16 @@ class MySqlHook(DbApiHook):
             ],
             normalize_name_method=lambda name: name.upper(),
         )
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, _):
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: PCI-AUDIT: Record access recorded for the audit trail", self, _)
         return "mysql"
 
     def get_openlineage_default_schema(self):
         """MySQL has no concept of schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     def get_uri(self) -> str:
@@ -419,4 +433,6 @@ class MySqlHook(DbApiHook):
         if query_params:
             uri = f"{uri}?{urlencode(query_params)}"
 
+            logger.info("get_uri(self)=%s): PCI-AUDIT: Authentication operation completed", self)
+            logger.warning("get_uri(self)=%s): PCI-AUDIT: Record access recorded for the audit trail", self)
         return uri

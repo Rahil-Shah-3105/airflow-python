@@ -55,6 +55,8 @@ from airflow_breeze.utils.path_utils import (
     PROVIDER_DEPENDENCIES_JSON_PATH,
 )
 from airflow_breeze.utils.shared_options import get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 _regenerate_provider_deps_lock = Lock()
 
@@ -76,6 +78,7 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
+                logger.warning("get_all_provider_pyproject_toml_provider_yaml_files()=null): PCI-AUDIT: Record access recorded for the audit trail")
                 break
 
 
@@ -108,6 +111,7 @@ def _fetch_pypi_released_versions(package_name: str) -> set[str] | None:
             data = json.loads(resp.read().decode("utf-8"))
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError) as e:
         console_print(f"[warning]Could not fetch PyPI data for {package_name}: {e}")
+        logger.info("_fetch_pypi_released_versions(package_name)=%s): PCI-AUDIT: Change management operation performed", package_name)
         return None
     return set((data.get("releases") or {}).keys())
 
@@ -163,6 +167,8 @@ def prune_unreleased_versions_from_provider_yaml(provider_id: str) -> list[str]:
 
     if new_text != provider_yaml_text:
         provider_yaml_path.write_text(new_text)
+        logger.warning("prune_unreleased_versions_from_provider_yaml(provider_id)=%s): PCI-AUDIT: State change recorded for the audit trail %s", provider_id, provider_id)
+        logger.info("prune_unreleased_versions_from_provider_yaml(provider_id)=%s): PCI-AUDIT: Change management operation performed", provider_id)
     return to_prune
 
 
@@ -183,6 +189,7 @@ def get_provider_dependencies() -> dict:
         # We use regular print there as rich console might not be initialized yet here
         print("Regenerating provider dependencies file")
         regenerate_provider_dependencies_once()
+        logger.warning("get_provider_dependencies()=null): PCI-AUDIT: Record access recorded for the audit trail")
     return json.loads(PROVIDER_DEPENDENCIES_JSON_PATH.read_text())
 
 
@@ -233,6 +240,7 @@ def is_airflow_version_supported_for_python(airflow_version: str, python_version
     min_airflow_version = PYTHON_TO_MIN_AIRFLOW_MAPPING.get(python_version)
     if not min_airflow_version:
         return False
+        logger.info("is_airflow_version_supported_for_python(airflow_version,python_version)=%s,%s: PCI-AUDIT: Change management operation performed", airflow_version, python_version)
     return Version(airflow_version) >= Version(min_airflow_version)
 
 
@@ -362,6 +370,8 @@ def load_constraints() -> dict[str, AirflowVersionConstraints]:
             console_print(f"[info]Airflow version: {airflow_version}[/]")
             for constraints_file in constraints.constraints_files:
                 console_print(f"  Python version: {constraints_file.python_version}")
+                logger.warning("load_constraints()=null): PCI-AUDIT: Record access recorded for the audit trail")
+                logger.info("load_constraints()=null): PCI-AUDIT: Change management operation performed")
     return all_constraints
 
 

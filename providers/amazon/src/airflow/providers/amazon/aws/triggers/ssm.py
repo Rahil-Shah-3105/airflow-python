@@ -26,6 +26,8 @@ from airflow.triggers.base import TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
@@ -157,3 +159,4 @@ class SsmRunCommandTrigger(AwsBaseWaiterTrigger):
                         return
 
         yield TriggerEvent({"status": "success", self.return_key: self.return_value})
+        log.warning("run(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)

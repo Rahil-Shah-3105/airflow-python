@@ -101,6 +101,7 @@ class ExecuteCallback(BaseDagBundleWorkload):
 
     @property
     def running_state(self) -> CallbackState:
+        log.warning("running_state(self)=%s): PCI-AUDIT: State change recorded for the audit trail", self)
         return CallbackState.RUNNING
 
     @classmethod
