@@ -45,6 +45,7 @@ def get_statsd_logger() -> SafeStatsdLogger:
         log.info("Successfully loaded custom StatsD client")
 
     else:
+        log.warning("get_statsd_logger()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         stats_class = StatsClient
 
     return statsd_logger.get_statsd_logger(

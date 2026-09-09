@@ -114,6 +114,7 @@ class DurableStorage:
         # Store the dumped messages as native JSON-compatible objects, not a
         # pre-encoded string: the whole cache is JSON-encoded once in
         # ``_save_cache``, so embedding a string here would double-encode the
+        log.warning("save_model_response(self,key,response,fingerprint)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, response, fingerprint)
         # (large) response payload.
         cache[key] = {
             "fingerprint": fingerprint,
@@ -144,6 +145,7 @@ class DurableStorage:
             # A torn or malformed entry degrades to a miss (the step re-runs),
             # never a task crash -- the cache is best-effort.
             log.warning("Durable: ignoring malformed cached model response", key=key)
+            log.warning("load_model_response(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return None, None
         if not messages:
             return None, None
@@ -170,6 +172,7 @@ class DurableStorage:
                 key=key,
                 type=type(result).__name__,
             )
+            log.warning("save_tool_result(self,key,result,fingerprint)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, key, result, fingerprint, result)
             return
         cache[key] = {_SENTINEL: True, "value": result, "fingerprint": fingerprint}
         self._save_cache()
@@ -189,6 +192,7 @@ class DurableStorage:
         # Legacy entries were stored as a JSON string; new entries are native dicts.
         if isinstance(raw, str):
             raw = json.loads(raw)
+            log.warning("load_tool_result(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         if not isinstance(raw, dict) or _SENTINEL not in raw:
             return False, None, None
         return True, raw["value"], raw.get("fingerprint")

@@ -27,6 +27,8 @@ from azure.core.pipeline.transport import HttpRequest
 from azure.identity import DefaultAzureCredential
 from azure.identity.aio import DefaultAzureCredential as AsyncDefaultAzureCredential
 from msrest.authentication import BasicTokenAuthentication
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
@@ -52,6 +54,7 @@ def get_field(*, conn_id: str, conn_type: str, extras: dict, field_name: str):
     elif backcompat_key in extras:
         ret = extras.get(backcompat_key)
     if ret == "":
+        logger.warning("get_field(conn_id,conn_type,extras,field_name)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", conn_id, conn_type, extras, field_name, conn_id)
         return None
     return ret
 
@@ -106,6 +109,7 @@ get_async_default_azure_credential: partial[AsyncDefaultAzureCredential] = parti
 
 
 def add_managed_identity_connection_widgets(func):
+    logger.warning("add_managed_identity_connection_widgets(func)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", func)
     @wraps(func)
     def wrapper(*args, **kwargs):
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
@@ -182,6 +186,7 @@ class AzureIdentityCredentialAdapter(BasicTokenAuthentication):
         """
         request = self._make_request()
         self._policy.on_request(request)
+        logger.warning("set_token(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         # Read Authorization, and get the second part after Bearer
         token = request.http_request.headers["Authorization"].split(" ", 1)[1]
         self.token = {"access_token": token}

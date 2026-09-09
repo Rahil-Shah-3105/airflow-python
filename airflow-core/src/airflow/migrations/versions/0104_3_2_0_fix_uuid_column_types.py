@@ -42,6 +42,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "f8c9d7e6b5a4"
@@ -146,6 +148,7 @@ def upgrade():
             onupdate="CASCADE",
         )
 
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with op.batch_alter_table("hitl_detail_history", schema=None) as batch_op:
         batch_op.create_foreign_key(
             "hitl_detail_history_tih_fkey",
@@ -264,6 +267,7 @@ def downgrade():
             ondelete="CASCADE",
             onupdate="CASCADE",
         )
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     with op.batch_alter_table("hitl_detail_history", schema=None) as batch_op:
         batch_op.create_foreign_key(

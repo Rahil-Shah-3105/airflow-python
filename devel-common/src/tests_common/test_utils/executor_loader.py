@@ -24,6 +24,8 @@ import airflow.executors.executor_loader as executor_loader
 
 if TYPE_CHECKING:
     from airflow.executors.executor_utils import ExecutorName
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def clean_executor_loader_module():
@@ -34,6 +36,7 @@ def clean_executor_loader_module():
     executor_loader._module_to_executors_per_team: dict[str | None, dict[str, ExecutorName]] = defaultdict(
         dict
     )
+    autoapi_log.warning("clean_executor_loader_module()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     executor_loader._classname_to_executors_per_team: dict[str | None, dict[str, ExecutorName]] = defaultdict(
         dict
     )

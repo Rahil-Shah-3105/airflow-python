@@ -23,6 +23,8 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SalesforceApexRestOperator(BaseOperator):
@@ -66,6 +68,7 @@ class SalesforceApexRestOperator(BaseOperator):
         conn = sf_hook.get_conn()
         execution_result = conn.apexecute(action=self.endpoint, method=self.method, data=self.payload)
         if self.do_xcom_push:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             result = execution_result
 
         return result

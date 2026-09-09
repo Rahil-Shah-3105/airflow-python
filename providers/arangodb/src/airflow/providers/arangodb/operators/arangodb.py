@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AQLOperator(BaseOperator):
@@ -65,6 +67,7 @@ class AQLOperator(BaseOperator):
         if self.result_processor:
             self.result_processor(result)
 
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class ArangoDBCollectionOperator(BaseOperator):
     """

@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     from facebook_business.adobjects.adsinsights import AdsInsights
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class FlushAction(Enum):
@@ -161,6 +162,7 @@ class FacebookAdsReportToGcsOperator(BaseOperator):
             )
             raise AirflowException(message)
         files_uploaded = self._decide_and_flush(converted_rows_with_action=converted_rows_with_action)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         total_row_count = sum(1 for _ in files_uploaded)
         self.log.info("Facebook Returned data points across %s files", total_row_count)
         return files_uploaded

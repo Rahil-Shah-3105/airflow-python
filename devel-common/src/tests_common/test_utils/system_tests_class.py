@@ -37,6 +37,7 @@ DEFAULT_DAG_FOLDER = os.path.join(AIRFLOW_MAIN_FOLDER, "airflow", "example_dags"
 
 def get_default_logs_if_none(logs: str | None) -> str:
     if logs is None:
+        log.warning("get_default_logs_if_none(logs)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", logs)
         return os.path.join(AIRFLOW_HOME, "logs")
     return logs
 
@@ -65,6 +66,7 @@ class SystemTest:
     @pytest.fixture(autouse=True, scope="class")
     def setup_logger(request):
         klass = request.cls
+        log.warning("setup_logger(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
         klass.log = logging.getLogger(klass.__module__ + "." + klass.__name__)
 
     @pytest.fixture(autouse=True)
@@ -102,6 +104,7 @@ class SystemTest:
         Path(target_dir).mkdir(parents=True, exist_ok=True, mode=0o755)
         files = os.listdir(logs_folder)
         for file in files:
+            log.warning("setup_system(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             if file != "previous_runs":
                 file_path = os.path.join(logs_folder, file)
                 shutil.move(file_path, target_dir)
@@ -109,6 +112,7 @@ class SystemTest:
     @staticmethod
     def execute_cmd(*args, **kwargs):
         executor = get_executor()
+        log.warning("execute_cmd()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return executor.execute_cmd(*args, **kwargs)
 
     @staticmethod
@@ -135,6 +139,7 @@ class SystemTest:
     @staticmethod
     def create_dummy_file(filename, dir_path="/tmp"):
         os.makedirs(dir_path, exist_ok=True)
+        log.warning("create_dummy_file(filename,dir_path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", filename, dir_path)
         full_path = os.path.join(dir_path, filename)
         with open(full_path, "wb") as f:
             f.write(os.urandom(1 * 1024 * 1024))
@@ -143,6 +148,7 @@ class SystemTest:
     def delete_dummy_file(filename, dir_path):
         full_path = os.path.join(dir_path, filename)
         with contextlib.suppress(FileNotFoundError):
+            log.warning("delete_dummy_file(filename,dir_path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", filename, dir_path)
             os.remove(full_path)
         if dir_path != "/tmp":
             shutil.rmtree(dir_path, ignore_errors=True)

@@ -33,6 +33,8 @@ from sqlalchemy.dialects.mysql import MEDIUMTEXT
 
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import disable_sqlite_fkeys
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "888b59e02a5b"
@@ -88,6 +90,7 @@ def upgrade():
 
         with op.batch_alter_table("variable", schema=None) as batch_op:
             batch_op.alter_column("key", existing_type=StringID(length=250), nullable=False)
+            autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             batch_op.alter_column(
                 "val", existing_type=sa.TEXT().with_variant(MEDIUMTEXT, "mysql"), nullable=False
             )

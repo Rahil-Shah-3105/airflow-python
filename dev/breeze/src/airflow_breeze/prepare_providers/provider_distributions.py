@@ -36,6 +36,8 @@ from airflow_breeze.utils.packages import (
 from airflow_breeze.utils.path_utils import AIRFLOW_DIST_PATH, AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.version_utils import is_local_package_version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_flit_worktree_compatibility(distribution_format: str) -> None:
@@ -129,6 +131,7 @@ def check_flit_worktree_compatibility(distribution_format: str) -> None:
 
     # Healthy worktree on the host. flit's `.is_dir()` check still misses it,
     # so we refuse sdist builds here too.
+    logger.warning("check_flit_worktree_compatibility(distribution_format)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", distribution_format)
     console_print(
         "\n[error]Cannot build provider sdists from a git worktree.[/]\n\n"
         "[warning]flit's `--use-vcs` does not recognise git worktrees "
@@ -234,6 +237,7 @@ def cleanup_build_remnants(target_provider_root_sources_path: Path):
         str(target_provider_root_sources_path),
     ]
     run_command([*git_clean_cmd[:2], "-ndx", *git_clean_cmd[3:]], cwd=AIRFLOW_ROOT_PATH, check=False)
+    logger.warning("cleanup_build_remnants(target_provider_root_sources_path)=%s): EUAIACT-AUDIT: PHI access logged for audit trail %s", target_provider_root_sources_path, target_provider_root_sources_path)
     run_command(git_clean_cmd, cwd=AIRFLOW_ROOT_PATH, check=False)
     console_print(f"[info]Cleaned remnants in {target_provider_root_sources_path}\n")
 

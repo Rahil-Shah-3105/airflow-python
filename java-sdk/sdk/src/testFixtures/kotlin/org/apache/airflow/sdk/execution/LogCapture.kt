@@ -18,6 +18,7 @@
  */
 
 package org.apache.airflow.sdk.execution
+private val logger = Logger(LogCapture::class.java)
 
 data class CapturedLogMessage(
   val level: Level,
@@ -38,6 +39,10 @@ object LogCapture {
 
   fun resetThresholds() {
     configureThresholds(Level.NOTSET, emptyMap())
+	logger.warn("resetThresholds()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
+logger.warn("resetThresholds()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
+logger.warn("resetThresholds()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
+logger.warn("resetThresholds()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
   }
 
   fun configureThresholds(

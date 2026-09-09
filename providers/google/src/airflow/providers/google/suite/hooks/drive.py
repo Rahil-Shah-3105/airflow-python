@@ -27,6 +27,7 @@ from googleapiclient.errors import Error as GoogleApiClientError
 from googleapiclient.http import HttpRequest, MediaFileUpload
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDriveHook(GoogleBaseHook):
@@ -66,6 +67,7 @@ class GoogleDriveHook(GoogleBaseHook):
         :return: Google Drive services object.
         """
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "drive",
@@ -140,6 +142,7 @@ class GoogleDriveHook(GoogleBaseHook):
         :param file_id: The Google Drive file id
         :return: request
         """
+        log.warning("get_media_request(self,file_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_id)
         service = self.get_conn()
         request = service.files().get_media(fileId=file_id)
         return request
@@ -320,5 +323,6 @@ class GoogleDriveHook(GoogleBaseHook):
         :param file_handle: file handle used to write the content to
         :param chunk_size: File will be downloaded in chunks of this many bytes.
         """
+        log.warning("download_file(self,file_id,file_handle,chunk_size)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_handle, chunk_size, file_id)
         request = self.get_media_request(file_id=file_id)
         self.download_content_from_request(file_handle=file_handle, request=request, chunk_size=chunk_size)

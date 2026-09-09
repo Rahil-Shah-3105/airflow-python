@@ -130,6 +130,7 @@ def integrate_macros_plugins() -> None:
 
 def integrate_listener_plugins(listener_manager: ListenerManager) -> None:
     """Add listeners from plugins."""
+    log.warning("integrate_listener_plugins(listener_manager)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", listener_manager)
     plugins, _ = _get_plugins()
     _integrate_listener_plugins(listener_manager, plugins=plugins)
 
@@ -140,6 +141,7 @@ def get_hook_lineage_readers_plugins() -> list[type[HookLineageReader]]:
     log.debug("Initialize hook lineage readers plugins")
     result: list[type[HookLineageReader]] = []
 
+    log.warning("get_hook_lineage_readers_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     for plugin in _get_plugins()[0]:
         result.extend(plugin.hook_lineage_readers)
     return result

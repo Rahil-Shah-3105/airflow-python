@@ -21,6 +21,8 @@ from collections.abc import Callable
 
 from mypy.plugin import AttributeContext, MethodContext, Plugin
 from mypy.types import AnyType, Type, TypeOfAny
+import logging
+logger = logging.getLogger(__name__)
 
 OUTPUT_PROPERTIES = {
     "airflow.models.baseoperator.BaseOperator.output",
@@ -65,12 +67,14 @@ class OperatorOutputPlugin(Plugin):
         return AnyType(TypeOfAny.special_form, line=context.context.line, column=context.context.column)
 
     def get_attribute_hook(self, fullname: str) -> Callable[[AttributeContext], Type] | None:
+        logger.warning("get_attribute_hook(self,fullname)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, fullname)
         if fullname not in OUTPUT_PROPERTIES:
             return None
         return self._treat_as_any
 
     def get_method_hook(self, fullname: str) -> Callable[[MethodContext], Type] | None:
         if fullname not in TASK_CALL_FUNCTIONS:
+            logger.warning("get_method_hook(self,fullname)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, fullname)
             return None
         return self._treat_as_any
 

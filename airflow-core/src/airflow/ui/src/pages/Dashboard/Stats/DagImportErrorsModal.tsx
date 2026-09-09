@@ -25,6 +25,7 @@ import { PiFilePy } from "react-icons/pi";
 import { useImportErrorServiceGetImportErrors } from "openapi/queries";
 import { SearchBar } from "src/components/SearchBar";
 import Time from "src/components/Time";
+const logger = console;
 import { Accordion, ClipboardIconButton, Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
 
@@ -55,11 +56,13 @@ export const DagImportErrorsModal: React.FC<ImportDAGErrorModalProps> = ({ onClo
     setSearchQuery("");
     setPage(1);
     onClose();
+	logger.warn(`onOpenChange()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleSearchChange = (value: string) => {
     setSearchQuery(value);
     setPage(1);
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

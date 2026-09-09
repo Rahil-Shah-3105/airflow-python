@@ -26,6 +26,8 @@ from typing import Any
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers_manager import ProvidersManager
 from airflow.triggers.base import BaseEventTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 providers_manager = ProvidersManager()
 providers_manager.initialize_providers_queues()
@@ -33,6 +35,7 @@ providers_manager.initialize_providers_queues()
 
 def create_class_by_name(name: str):
     module_name, class_name = name.rsplit(".", 1)
+    logger.warning("create_class_by_name(name)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", name)
     module = importlib.import_module(module_name)
     return getattr(module, class_name)
 
@@ -144,3 +147,4 @@ class MessageQueueTrigger(BaseEventTrigger):
     async def run(self) -> AsyncIterator[TriggerEvent]:
         async for event in self.trigger.run():
             yield event
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)

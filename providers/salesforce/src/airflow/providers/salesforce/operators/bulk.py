@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from simple_salesforce.bulk import SFBulkHandler
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # Salesforce error statusCode values that indicate a transient server-side
 # condition rather than a permanent data problem. Records that fail with one of
@@ -198,6 +200,7 @@ class SalesforceBulkOperator(BaseOperator):
             result = self._retry_transient_failures(bulk, self.payload, result)
 
         if self.do_xcom_push and result:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return result
 
         return None

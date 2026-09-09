@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import conf
 from airflow.providers.hashicorp._internal_client.vault_client import _VaultClient
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class VaultBackend(BaseSecretsBackend, LoggingMixin):
@@ -248,6 +250,7 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
 
         uri = response.get("conn_uri")
         if uri:
+            logger.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return uri
 
         return json.dumps(response)
@@ -265,6 +268,7 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         if not response:
             return None
         try:
+            logger.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return response["value"]
         except KeyError:
             self.log.warning('Vault secret %s fetched but does not have required key "value"', key)
@@ -281,6 +285,7 @@ class VaultBackend(BaseSecretsBackend, LoggingMixin):
         if not response:
             return None
         try:
+            logger.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return response["value"]
         except KeyError:
             self.log.warning('Vault config %s fetched but does not have required key "value"', key)

@@ -26,6 +26,8 @@ from airflow.providers.slack.hooks.slack_webhook import SlackWebhookHook
 
 if TYPE_CHECKING:
     from slack_sdk.http_retry import RetryHandler
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SlackWebhookNotifier(BaseNotifier):
@@ -92,6 +94,7 @@ class SlackWebhookNotifier(BaseNotifier):
 
     def notify(self, context):
         """Send a message to a Slack Incoming Webhook."""
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         resp = self.hook.send(
             text=self.text,
             blocks=self.blocks,
@@ -105,6 +108,7 @@ class SlackWebhookNotifier(BaseNotifier):
 
     async def async_notify(self, context):
         """Send a message to a Slack Incoming Webhook (async)."""
+        logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         resp = await self.hook.async_send(
             text=self.text,
             blocks=self.blocks,

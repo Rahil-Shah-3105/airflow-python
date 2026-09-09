@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import BaseAwsConnection
     from airflow.providers.amazon.aws.utils.sqs import MessageFilteringType
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SqsSensor(AwsBaseSensor[SqsHook]):
@@ -132,6 +134,7 @@ class SqsSensor(AwsBaseSensor[SqsHook]):
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.defer(
                 trigger=SqsSensorTrigger(
                     sqs_queue=self.sqs_queue,
@@ -158,6 +161,7 @@ class SqsSensor(AwsBaseSensor[SqsHook]):
     def execute_complete(self, context: Context, event: dict | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         if validated_event["status"] != "success":
             raise AirflowException(f"Trigger error: event is {validated_event}")
         context["ti"].xcom_push(key="messages", value=validated_event["message_batch"])

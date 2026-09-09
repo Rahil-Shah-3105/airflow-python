@@ -30,6 +30,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from kubernetes.client import V1Job
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesJobTrigger(BaseTrigger):
@@ -139,6 +141,7 @@ class KubernetesJobTrigger(BaseTrigger):
                 xcom_result = await loop.run_in_executor(None, self.pod_manager.extract_xcom, pod)
                 xcom_results.append(xcom_result)
         job: V1Job = await self.hook.wait_until_job_complete(name=self.job_name, namespace=self.job_namespace)
+        log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         job_dict = job.to_dict()
         error_message = self.hook.is_job_failed(job=job)
         yield TriggerEvent(

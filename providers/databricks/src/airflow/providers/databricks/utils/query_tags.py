@@ -24,10 +24,13 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_airflow_query_tags(context: Context) -> dict[str, str | None]:
     """Return Airflow context metadata as a query-tags dict."""
+    log.warning("get_airflow_query_tags(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
     task_instance = context.get("ti")
     if task_instance is None:
         return {}

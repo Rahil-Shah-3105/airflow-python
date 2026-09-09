@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "e00344393f31"
 down_revision = "6a9e7a527a88"
@@ -47,6 +49,7 @@ def downgrade():
     """Unapply remove external_trigger field."""
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
         batch_op.add_column(sa.Column("external_trigger", sa.BOOLEAN(), autoincrement=False, nullable=True))
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     # restore external_trigger field based on run_type
     dag_run_table = sa.table(
         "dag_run", sa.column("external_trigger", sa.BOOLEAN()), sa.column("run_type", sa.String())

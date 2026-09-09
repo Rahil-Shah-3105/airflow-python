@@ -384,14 +384,17 @@ class DagRunListener:
 
     @hookimpl
     def on_dag_run_running(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_running(self,dag_run,msg)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.running", dag_run, msg)
 
     @hookimpl
     def on_dag_run_success(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_success(self,dag_run,msg)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.success", dag_run, msg)
 
     @hookimpl
     def on_dag_run_failed(self, dag_run: DagRun, msg: str):
+        log.warning("on_dag_run_failed(self,dag_run,msg)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run, msg)
         _produce_dr_message("dag_run.failed", dag_run, msg)
 
 

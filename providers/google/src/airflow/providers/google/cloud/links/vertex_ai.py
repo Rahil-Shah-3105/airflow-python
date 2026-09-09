@@ -22,6 +22,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 VERTEX_AI_BASE_LINK = "/vertex-ai"
 VERTEX_AI_MODEL_LINK = (
@@ -91,6 +92,7 @@ class VertexAIModelExportLink(BaseGoogleLink):
     @classmethod
     def persist(cls, context: Context, **value):
         output_config = value.get("output_config")
+        log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
         bucket_name = cls.extract_bucket_name(output_config)
         super().persist(
             context=context,

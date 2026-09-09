@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
@@ -121,6 +123,7 @@ class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
 
         if event["status"] != "success":
             raise RuntimeError(f"Error while running run command: {event}")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         self.log.info("SSM run command `%s` completed.", event["command_id"])
         return event["command_id"]
@@ -184,6 +187,7 @@ class SsmRunCommandOperator(AwsBaseOperator[SsmHook]):
                         )
                     else:
                         # Traditional mode: all failures raise
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                         raise
 
         return command_id

@@ -66,6 +66,7 @@ class WebHDFSHook(BaseHook):
         :return: a hdfscli InsecureClient or KerberosClient object.
         """
         connection = self._find_valid_server()
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if connection is None:
             raise AirflowWebHDFSHookException("Failed to locate the valid server.")
         return connection
@@ -193,6 +194,7 @@ class WebHDFSHook(BaseHook):
         """
         conn = self.get_conn()
 
+        log.warning("read_file(self,filename)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, filename)
         with conn.read(filename) as reader:
             content = reader.read()
         return content

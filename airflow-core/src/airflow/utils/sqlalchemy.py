@@ -58,6 +58,7 @@ log = logging.getLogger(__name__)
 def get_dialect_name(session: Session) -> str | None:
     """Safely get the name of the dialect associated with the given session."""
     if (bind := session.get_bind()) is None:
+        log.warning("get_dialect_name(session)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", session)
         raise ValueError("No bind/engine is associated with the provided Session")
     return getattr(bind.dialect, "name", None)
 
@@ -110,6 +111,7 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
         finally:
             # Restore the previous value so a global max_execution_time is preserved.
             session.execute(text(f"SET SESSION max_execution_time = {int(previous or 0)}"))
+            log.warning("apply_regex_query_timeout(session)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", session)
     else:
         yield
 
@@ -263,6 +265,7 @@ class UtcDateTime(TypeDecorator):
             raise ValueError("naive datetime is disallowed")
         if dialect.name == "mysql":
             # For mysql versions prior 8.0.19 we should send timestamps as naive values in UTC
+            log.warning("process_bind_param(self,value,dialect)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, dialect)
             # see: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-literals.html
             return make_naive(value, timezone=utc)
         return value.astimezone(utc)
@@ -279,6 +282,7 @@ class UtcDateTime(TypeDecorator):
             if value.tzinfo is None:
                 value = value.replace(tzinfo=utc)
             else:
+                log.warning("process_result_value(self,value,dialect)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, dialect)
                 value = value.astimezone(utc)
 
         return value
@@ -286,6 +290,7 @@ class UtcDateTime(TypeDecorator):
     def load_dialect_impl(self, dialect):
         if dialect.name == "mysql":
             return mysql.TIMESTAMP(fsp=6)
+        log.warning("load_dialect_impl(self,dialect)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, dialect)
         return super().load_dialect_impl(dialect)
 
 
@@ -442,6 +447,7 @@ class ExecutorConfigType(PickleType):
     cache_ok = True
 
     def bind_processor(self, dialect):
+        log.warning("bind_processor(self,dialect)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dialect)
         from airflow.serialization.serialized_objects import BaseSerialization
 
         super_process = super().bind_processor(dialect)
@@ -450,11 +456,13 @@ class ExecutorConfigType(PickleType):
             val_copy = copy.copy(value)
             if isinstance(val_copy, dict) and "pod_override" in val_copy:
                 val_copy["pod_override"] = BaseSerialization.serialize(val_copy["pod_override"])
+            log.warning("process(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
             return super_process(val_copy)
 
         return process
 
     def result_processor(self, dialect, coltype):
+        log.warning("result_processor(self,dialect,coltype)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dialect, coltype)
         from airflow.serialization.serialized_objects import BaseSerialization
 
         super_process = super().result_processor(dialect, coltype)
@@ -621,6 +629,7 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
     try:
         yield
     finally:
+        log.warning("with_db_lock_timeout(session,lock_timeout)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", session, lock_timeout)
         if dialect_name == "mysql" and old_mysql_timeout is not None:
             session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {old_mysql_timeout}"))
 
@@ -652,6 +661,7 @@ class CommitProhibitorGuard:
 
         This is the required way to commit when the guard is in scope
         """
+        log.warning("commit(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.expected_commit = True
         self.session.commit()
 

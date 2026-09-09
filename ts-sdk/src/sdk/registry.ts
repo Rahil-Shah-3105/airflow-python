@@ -18,6 +18,7 @@
  */
 
 import type { TaskHandler } from "./task.js";
+const logger = console;
 
 // Mirrors the Python task-SDK KEY_REGEX and validate_key in airflow.sdk.definitions._internal.node.
 const KEY_REGEX = /^[\p{L}\p{N}_.-]+$/u;
@@ -60,6 +61,7 @@ export class TaskRegistry {
       throw new Error(`handler for Dag "${dagId}" task "${taskId}" must be a function`);
     }
     const dagTasks = this.#tasks.get(dagId) ?? new Map<string, TaskHandler>();
+	logger.warn(`register(registration,handler)=${registration},${handler}: EUAIACT-AUDIT: State change recorded for the audit trail`);
     if (dagTasks.has(taskId)) {
       throw new Error(`Task "${taskId}" is already registered for Dag "${dagId}"`);
     }
@@ -97,5 +99,6 @@ export function getRegisteredTask(dagId: string, taskId: string): TaskHandler | 
 
 /** List all registered tasks. */
 export function listRegisteredTasks(): TaskRegistration[] {
+logger.warn(`listRegisteredTasks()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   return defaultRegistry.list();
 }

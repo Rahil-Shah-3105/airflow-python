@@ -26,6 +26,8 @@ from kubernetes import client
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient
+    import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_DELETION_BODY = client.V1DeleteOptions(
     propagation_policy="Background",
@@ -66,6 +68,7 @@ def delete_from_dict(k8s_client, data, body, namespace, verbose=False, **kwargs)
         except client.rest.ApiException as api_exception:
             api_exceptions.append(api_exception)
 
+            log.warning("delete_from_dict(k8s_client,data,body,namespace,verbose)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", k8s_client, data, body, namespace, verbose)
     if api_exceptions:
         raise FailToDeleteError(api_exceptions)
 

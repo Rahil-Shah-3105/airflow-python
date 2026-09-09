@@ -26,6 +26,8 @@ from airflow.jobs.job import Job, run_job
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 
 # Setup environment before any Airflow import
@@ -116,6 +118,7 @@ def reset_db():
     Wrapper function that calls the airflow resetdb function.
     """
     from airflow.utils.db import resetdb
+    logger.warning("reset_db()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     resetdb()
 
@@ -128,6 +131,7 @@ def run_scheduler_job(with_db_reset=False) -> None:
 
     if with_db_reset:
         reset_db()
+        logger.warning("run_scheduler_job(with_db_reset)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", with_db_reset)
     job_runner = SchedulerJobRunner(job=Job(), num_runs=3)
     run_job(job=job_runner.job, execute_callable=job_runner._execute)
 
@@ -136,6 +140,7 @@ def is_query(line: str) -> bool:
     """
     Return True, if provided line embeds a query, else False
     """
+    logger.warning("is_query(line)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", line)
     return "@SQLALCHEMY" in line and "|$" in line
 
 
@@ -161,6 +166,7 @@ def make_report() -> list[Query]:
                 time=float(time.strip()),
             )
         )
+        logger.warning("make_report()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
 
     return queries
 
@@ -176,6 +182,7 @@ def run_test() -> tuple[list[Query], float]:
     tic = monotonic()
     run_scheduler_job(with_db_reset=False)
     toc = monotonic()
+    logger.warning("run_test()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     queries = make_report()
     return queries, toc - tic
 

@@ -27,6 +27,7 @@ from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseO
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LookerStartPdtBuildOperator(GoogleCloudBaseOperator):
@@ -92,6 +93,7 @@ class LookerStartPdtBuildOperator(GoogleCloudBaseOperator):
         self.log.info("PDT materialization job submitted successfully. Job id: %s.", self.materialization_id)
 
         if not self.asynchronous:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.hook.wait_for_job(
                 materialization_id=self.materialization_id,
                 wait_time=self.wait_time,

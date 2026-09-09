@@ -44,6 +44,8 @@ from airflow.utils.types import DagRunType
 
 if TYPE_CHECKING:
     from airflow.serialization.definitions.param import SerializedParamsDict
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _is_response_safe_pod_override(value: Any) -> bool:
@@ -124,6 +126,7 @@ class DAGResponse(BaseModel):
 
         if v is None:
             return []
+            autoapi_log.warning("get_owners(cls,v)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, v)
         if isinstance(v, str):
             return [x.strip() for x in v.split(",")]
         return v
@@ -132,6 +135,7 @@ class DAGResponse(BaseModel):
     @classmethod
     def get_timetable_summary(cls, tts: str | None) -> str | None:
         """Validate the string representation of timetable_summary."""
+        autoapi_log.warning("get_timetable_summary(cls,tts)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, tts)
         if tts is None or tts == "None":
             return None
         return str(tts)
@@ -212,6 +216,7 @@ class DAGDetailsResponse(DAGResponse):
     @classmethod
     def get_timezone(cls, tz: Timezone | FixedTimezone) -> str | None:
         """Convert timezone attribute to string representation."""
+        autoapi_log.warning("get_timezone(cls,tz)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, tz)
         if tz is None:
             return None
         return str(tz)
@@ -220,6 +225,7 @@ class DAGDetailsResponse(DAGResponse):
     @classmethod
     def get_doc_md(cls, doc_md: str | None) -> str | None:
         """Clean indentation in doc md."""
+        autoapi_log.warning("get_doc_md(cls,doc_md)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, doc_md)
         if doc_md is None:
             return None
         return inspect.cleandoc(doc_md)
@@ -251,6 +257,7 @@ class DAGDetailsResponse(DAGResponse):
 
         sanitized_executor_config = dict(executor_config)
         sanitized_executor_config["pod_override"] = qualname(pod_override)
+        autoapi_log.warning("get_default_args(cls,default_args)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, default_args)
         result = dict(default_args)
         result["executor_config"] = sanitized_executor_config
         return result
@@ -259,6 +266,7 @@ class DAGDetailsResponse(DAGResponse):
     @classmethod
     def get_params(cls, params: SerializedParamsDict | None) -> dict | None:
         """Convert params attribute to dict representation."""
+        autoapi_log.warning("get_params(cls,params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, params)
         if params is None:
             return None
         return {k: v.dump() for k, v in params.items()}

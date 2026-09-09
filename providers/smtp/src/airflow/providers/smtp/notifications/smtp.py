@@ -29,6 +29,8 @@ from airflow.providers.smtp.version_compat import AIRFLOW_V_3_1_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SmtpNotifier(BaseNotifier):
@@ -152,6 +154,7 @@ class SmtpNotifier(BaseNotifier):
 
     def notify(self, context: Context):
         """Send a email via smtp server."""
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         with self.hook as smtp_hook:
             self._build_email_content(smtp_hook, context)
             smtp_hook.send_email_smtp(
@@ -171,6 +174,7 @@ class SmtpNotifier(BaseNotifier):
     async def async_notify(self, context: Context):
         """Send a email via smtp server (async)."""
         async with self.hook as smtp_hook:
+            logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
             self._build_email_content(smtp_hook, context)
             await smtp_hook.asend_email_smtp(
                 smtp_conn_id=self.smtp_conn_id,

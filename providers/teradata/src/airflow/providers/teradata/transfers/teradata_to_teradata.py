@@ -26,6 +26,8 @@ from airflow.providers.teradata.hooks.teradata import TeradataHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataToTeradataOperator(BaseOperator):
@@ -97,6 +99,7 @@ class TeradataToTeradataOperator(BaseOperator):
                         target_fields=target_fields,
                         commit_every=self.rows_chunk,
                     )
+                    logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                     rows_total += len(rows)
             self.log.info("Finished data transfer. Total number of rows transferred - %s", rows_total)
             cursor.close()

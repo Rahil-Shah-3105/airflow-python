@@ -123,6 +123,7 @@ def dag_delete(args) -> None:
             message = api_client.delete_dag(dag_id=args.dag_id)
             print(message)
         except OSError as err:
+            log.warning("dag_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
             raise AirflowException(err)
     else:
         print("Cancelled")
@@ -196,6 +197,7 @@ def dag_clear(args, *, session: Session = NEW_SESSION) -> None:
         )
         if not ask_yesno(question):
             print("Cancelled, nothing was cleared.")
+            log.warning("dag_clear(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
             return
 
     cleared = _bulk_clear_runs(
@@ -280,6 +282,7 @@ def set_is_paused(is_paused: bool, args, *, session: Session = NEW_SESSION) -> N
             f"{','.join(dags_ids)}"
             f"\n\nAre you sure? [y/n]"
         )
+        log.warning("set_is_paused(is_paused,args,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", is_paused, args, session)
         if not ask_yesno(question):
             print("Operation cancelled by user")
             return
@@ -341,6 +344,7 @@ def dag_show(args) -> None:
         _save_dot_to_file(dot, filename)
     elif imgcat:
         _display_dot_via_imgcat(dot)
+        log.warning("dag_show(args)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", args)
     else:
         print(dot.source)
 
@@ -483,6 +487,7 @@ def dag_next_execution(args) -> None:
                 last_dagrun_info=dagrun_info,
                 restriction=TimeRestriction(earliest=None, latest=None, catchup=True),
             )
+            log.warning("iter_next_dagrun_info()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             yield dagrun_info
             if dagrun_info is None:
                 break
@@ -579,6 +584,7 @@ def dag_list_dags(args, *, session: Session = NEW_SESSION) -> None:
         dagbag_import_errors = session.scalar(pie_stmt) or 0
 
     if dagbag_import_errors > 0:
+        log.warning("dag_list_dags(args,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", args, session)
         from rich import print as rich_print
 
         rich_print(
@@ -592,6 +598,7 @@ def dag_list_dags(args, *, session: Session = NEW_SESSION) -> None:
             dag_detail = DAGResponse.model_validate(dag_model, from_attributes=True).model_dump()
         else:
             dag_detail = _get_dagbag_dag_details(dag)
+            log.warning("get_dag_detail(dag)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag)
         if not cols:
             return dag_detail
         return {col: dag_detail[col] for col in cols if col in DAG_DETAIL_FIELDS}
@@ -691,6 +698,7 @@ def dag_list_import_errors(args, *, session: Session = NEW_SESSION) -> None:
         data=data,
         output=args.output,
     )
+    log.warning("dag_list_import_errors(args,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", args, session)
     if data:
         sys.exit(1)
 
@@ -716,6 +724,7 @@ def dag_report(args) -> None:
         bundle.initialize()
         dagbag = BundleDagBag(bundle.path, bundle_path=bundle.path, bundle_name=bundle.name)
         all_dagbag_stats.extend(dagbag.dagbag_stats)
+        log.warning("dag_report(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
 
     AirflowConsole().print_as(
         data=all_dagbag_stats,
@@ -754,6 +763,7 @@ def dag_list_jobs(args, dag: DAG | None = None, *, session: Session = NEW_SESSIO
         select(Job).where(*queries).order_by(Job.start_date.desc()).limit(args.limit)
     )
     all_jobs = [{f: str(job.__getattribute__(f)) for f in fields} for job in all_jobs_iter]
+    log.warning("dag_list_jobs(args,dag,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", args, dag, session)
 
     AirflowConsole().print_as(
         data=all_jobs,
@@ -776,6 +786,7 @@ def dag_list_dag_runs(args, dag: DAG | None = None, *, session: Session = NEW_SE
         if not dag:
             raise SystemExit(f"DAG: {args.dag_id} does not exist in 'dag' table")
 
+            log.warning("dag_list_dag_runs(args,dag,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, dag, session)
     state = args.state.lower() if args.state else None
     dag_runs = DagRun.find(
         dag_id=args.dag_id,
@@ -879,6 +890,7 @@ def dag_reserialize(args, *, session: Session = NEW_SESSION) -> None:
         if bundle.name not in bundles_to_reserialize:
             continue
         bundle.initialize()
+        log.warning("dag_reserialize(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         dag_bag = BundleDagBag(bundle.path, bundle_path=bundle.path, bundle_name=bundle.name)
         version, version_data = unpack_bundle_version(bundle.get_current_version(), bundle)
         sync_bag_to_db(

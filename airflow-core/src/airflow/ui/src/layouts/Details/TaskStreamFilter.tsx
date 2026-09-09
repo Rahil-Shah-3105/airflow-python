@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -78,6 +79,7 @@ export const TaskStreamFilter = () => {
       searchParams.delete("downstream");
     }
     if (hasRoot && hasDirection) {
+	logger.warn(`buildFilterSearch(options)=${options}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
       searchParams.set("root", root);
     } else {
       searchParams.delete("root");

@@ -25,6 +25,8 @@ from typing import Any
 from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.snowflake.utils.common import enclose_param
+import logging
+log = logging.getLogger(__name__)
 
 
 def _validate_parameter(param_name: str, value: str | None) -> str | None:
@@ -149,6 +151,7 @@ class CopyFromExternalStageToSnowflakeOperator(BaseOperator):
         {self.copy_options or ""}
         {self.validation_mode or ""}
         """
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Executing COPY command...")
         self._result = self.hook.run(  # type: ignore # mypy does not work well with return_dictionaries=True
             sql=self._sql,
@@ -312,6 +315,7 @@ class CopyFromExternalStageToSnowflakeOperator(BaseOperator):
         query = SQLParser.normalize_sql(self._sql)
         query = re.sub(r"\n+", "\n", re.sub(r" +", " ", query))
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
         run_facets["externalQuery"] = ExternalQueryRunFacet(
             externalQueryId=self.hook.query_ids[0], source=snowflake_namespace
         )

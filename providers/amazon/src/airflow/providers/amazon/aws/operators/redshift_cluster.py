@@ -41,6 +41,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
@@ -409,6 +411,7 @@ class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
                 if self.delete_cluster_on_failure:
                     try:
                         self._attempt_cleanup_with_retry()
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                     except Exception:
                         self.log.exception(
                             "Failed while attempting to delete Redshift cluster %s.",
@@ -528,6 +531,7 @@ class RedshiftCreateClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
 
         self.log.info("Cluster snapshot created.")
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
 class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
     """
@@ -584,6 +588,7 @@ class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
                 time.sleep(self.poll_interval)
 
     def get_status(self) -> str:
+        log.warning("get_status(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_cluster_snapshot_status(
             snapshot_identifier=self.snapshot_identifier,
         )

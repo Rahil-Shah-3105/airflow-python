@@ -25,6 +25,8 @@ from airbyte_api.models import JobStatusEnum
 
 from airflow.providers.airbyte.hooks.airbyte import AirbyteHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteSyncTrigger(BaseTrigger):
@@ -135,6 +137,7 @@ class AirbyteSyncTrigger(BaseTrigger):
                             "job_id": self.job_id,
                         }
                     )
+                    logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     return
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e), "job_id": self.job_id})
@@ -148,6 +151,7 @@ class AirbyteSyncTrigger(BaseTrigger):
         """
         job_run_status = hook.get_job_status(self.job_id)
         if job_run_status in (JobStatusEnum.RUNNING, JobStatusEnum.PENDING, JobStatusEnum.INCOMPLETE):
+            logger.warning("is_still_running(self,hook)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, hook)
             self.log.debug(
                 "Job run status is: %s with context: %s", job_run_status, hook.get_job_details(self.job_id)
             )

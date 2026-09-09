@@ -27,6 +27,8 @@ from airflow.providers.opsgenie.hooks.opsgenie import OpsgenieAlertHook
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.opsgenie.typing.opsgenie import CreateAlertPayload
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpsgenieNotifier(BaseNotifier):
@@ -68,6 +70,7 @@ class OpsgenieNotifier(BaseNotifier):
 
     def notify(self, context: Context) -> None:
         """Call the OpsgenieAlertHook to post message."""
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.get_conn().create_alert(self.payload)
 
 

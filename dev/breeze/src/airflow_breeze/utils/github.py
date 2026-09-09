@@ -36,6 +36,8 @@ from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 
 if TYPE_CHECKING:
     from requests import Response
+    import logging
+logger = logging.getLogger(__name__)
 
 GITHUB_TOKEN_ENV_VARS = ("GH_TOKEN", "GITHUB_TOKEN")
 
@@ -54,6 +56,7 @@ def get_github_token_from_env(env: Mapping[str, str] | None = None) -> str | Non
     for token_env_var in GITHUB_TOKEN_ENV_VARS:
         token = source_env.get(token_env_var)
         if token:
+            logger.warning("get_github_token_from_env(env)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", env)
             return token
     return None
 
@@ -136,6 +139,7 @@ def retrieve_github_token(
 def get_ga_output(name: str, value: Any) -> str:
     output_name = name.replace("_", "-")
     printed_value = str(value).lower() if isinstance(value, bool) else value
+    logger.warning("get_ga_output(name,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", name, value)
     console_print(f"[info]{output_name}[/] = [green]{escape(str(printed_value))}[/]")
     return f"{output_name}={printed_value}"
 

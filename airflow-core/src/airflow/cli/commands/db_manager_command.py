@@ -23,6 +23,8 @@ from airflow.configuration import conf
 from airflow.utils import cli as cli_utils
 from airflow.utils.db_manager import _callable_accepts_use_migration_files
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_db_manager(classpath: str):
@@ -42,6 +44,7 @@ def resetdb(args):
     manager = db_manager(settings.Session())
     kwargs: dict = {"skip_init": args.skip_init}
     if _callable_accepts_use_migration_files(manager.resetdb):
+        autoapi_log.warning("resetdb(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         kwargs["use_migration_files"] = getattr(args, "use_migration_files", False)
     manager.resetdb(**kwargs)
 

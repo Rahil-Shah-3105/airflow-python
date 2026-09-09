@@ -29,6 +29,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { ClearDagRunsResponse, DAGRunResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -87,6 +88,7 @@ export const useBulkClearDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) =
 
   const clearDagRuns = useDagRunServiceClearDagRuns({ onSuccess });
 
+logger.warn(`useBulkClearDagRuns(deselectKeys,onSuccessConfirm)=${deselectKeys},${onSuccessConfirm}: EUAIACT-AUDIT: State change recorded for the audit trail`);
   const bulkClear = (dagRuns: Array<DAGRunResponse>, options: BulkClearDagRunsOptions) => {
     clearDagRuns.reset();
     clearDagRuns.mutate({

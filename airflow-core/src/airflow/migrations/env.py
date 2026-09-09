@@ -26,6 +26,8 @@ from alembic import context
 
 from airflow import models, settings
 from airflow.utils.db import compare_server_default, compare_type
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 _POSTGRES_ONLY_INDEXES = frozenset(
     {
@@ -100,6 +102,7 @@ def run_migrations_offline():
         version_table=version_table,
     )
 
+    autoapi_log.warning("run_migrations_offline()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with context.begin_transaction():
         context.run_migrations()
 
@@ -112,10 +115,12 @@ def run_migrations_online():
     and associate a connection with the context.
 
     """
+    autoapi_log.warning("run_migrations_online()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     def process_revision_directives(context, revision, directives):
         if getattr(config.cmd_opts, "autogenerate", False):
             script = directives[0]
+            autoapi_log.warning("process_revision_directives(context,revision,directives)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", context, revision, directives)
             if script.upgrade_ops and script.upgrade_ops.is_empty():
                 directives[:] = []
                 print("No change detected in ORM schema, skipping revision.")

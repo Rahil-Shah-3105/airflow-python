@@ -28,6 +28,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AwsBaseWaiterTrigger(BaseTrigger):
@@ -161,6 +163,7 @@ class AwsBaseWaiterTrigger(BaseTrigger):
                     self.status_queries,
                 )
             except AirflowException as e:
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 yield TriggerEvent({"status": "error", "message": str(e), self.return_key: self.return_value})
             else:
                 yield TriggerEvent({"status": "success", self.return_key: self.return_value})

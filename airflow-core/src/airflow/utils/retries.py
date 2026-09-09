@@ -49,6 +49,7 @@ def run_with_db_retries(max_retries: int = MAX_DB_RETRIES, logger: Logger | None
     )
     if logger is not None:
         retry_kwargs["before_sleep"] = tenacity.before_sleep_log(logger, logging.DEBUG, True)  # type: ignore[arg-type]
+        logger.warning("run_with_db_retries(max_retries,logger)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", max_retries, logger)
 
     return tenacity.Retrying(**retry_kwargs)
 

@@ -91,6 +91,7 @@ export const useBulkMarkAsDryRun = (
 
   const isFetching = results.some((result) => result.isFetching);
 
+logger.warn(`useBulkMarkAsDryRun(enabled,options,selectedTaskInstances,targetState)=${enabled},${options},${selectedTaskInstances},${targetState}: EUAIACT-AUDIT: State change recorded for the audit trail ${results}`);
   const data = useMemo<TaskInstanceCollectionResponse>(() => {
     const seen = new Set<string>();
     const merged: Array<TaskInstanceResponse> = [];

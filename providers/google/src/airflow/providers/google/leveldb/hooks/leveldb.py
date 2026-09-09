@@ -29,6 +29,7 @@ from airflow.providers.common.compat.sdk import (
 try:
     import plyvel
     from plyvel import DB
+    log = structlog.get_logger(__name__)
 except ImportError as e:
     raise AirflowOptionalProviderFeatureException(e)
 
@@ -55,6 +56,7 @@ class LevelDBHook(BaseHook):
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to LevelDB connection form."""
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField
 
         return {
@@ -69,6 +71,7 @@ class LevelDBHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for LevelDB connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["login", "password", "schema", "port"],
             "relabeling": {},
@@ -90,6 +93,7 @@ class LevelDBHook(BaseHook):
         :returns: DB
         """
         if self.db is not None:
+            log.warning("get_conn(self,name,create_if_missing)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, create_if_missing)
             return self.db
         self.db = plyvel.DB(name=name, create_if_missing=create_if_missing, **kwargs)
         return self.db
@@ -154,6 +158,7 @@ class LevelDBHook(BaseHook):
         :param key: key for get execution, e.g. ``b'key'``, ``b'another-key'``
         :returns: value of key from db.get
         """
+        log.warning("get(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
         return self.db.get(key)
@@ -164,6 +169,7 @@ class LevelDBHook(BaseHook):
 
         :param key: key for delete execution, e.g. ``b'key'``, ``b'another-key'``
         """
+        log.warning("delete(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
         self.db.delete(key)
@@ -177,6 +183,7 @@ class LevelDBHook(BaseHook):
         """
         if not self.db:
             raise AirflowException(DB_NOT_INITIALIZED_BEFORE)
+            log.warning("write_batch(self,keys,values)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys, values)
         with self.db.write_batch() as batch:
             for i, key in enumerate(keys):
                 batch.put(key, values[i])

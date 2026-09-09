@@ -34,6 +34,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf, poke_mod
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3KeySensor(AwsBaseSensor[S3Hook]):
@@ -196,6 +198,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
         else:
             if not self.poke(context=context):
                 self._defer()
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def _defer(self) -> None:
         """Check for a keys in s3 and defers using the triggerer."""
@@ -227,6 +230,7 @@ class S3KeySensor(AwsBaseSensor[S3Hook]):
             found_keys = self.check_fn(event["files"], **context)  # type: ignore[misc]
             if not found_keys:
                 self._defer()
+                log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         elif event["status"] == "error":
             raise AirflowException(event["message"])
 
@@ -356,6 +360,7 @@ class S3KeysUnchangedSensor(AwsBaseSensor[S3Hook]):
                 return True
 
             self.log.error("FAILURE: Inactivity Period passed, not enough objects found in %s", path)
+            log.warning("is_keys_unchanged(self,current_objects)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, current_objects)
 
             return False
         return False

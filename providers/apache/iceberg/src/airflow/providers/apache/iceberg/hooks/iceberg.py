@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 if TYPE_CHECKING:
     from pyiceberg.catalog import Catalog
     from pyiceberg.table import Table
+    import logging
+logger = logging.getLogger(__name__)
 
 TOKENS_ENDPOINT = "oauth/tokens"
 
@@ -50,6 +52,7 @@ class IcebergHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Iceberg connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {
@@ -99,6 +102,7 @@ class IcebergHook(BaseHook):
 
     def get_conn(self) -> Catalog:
         """Return the pyiceberg Catalog."""
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.catalog
 
     def test_connection(self) -> tuple[bool, str]:
@@ -125,18 +129,21 @@ class IcebergHook(BaseHook):
             "client_secret": conn.password,
             "grant_type": "client_credentials",
         }
+        logger.warning("get_token(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         response = requests.post(f"{base_url}/{TOKENS_ENDPOINT}", data=data, timeout=30)
         response.raise_for_status()
         return response.json()["access_token"]
 
     def get_token_macro(self) -> str:
         """Return a Jinja2 macro that resolves to a fresh token at render time."""
+        logger.warning("get_token_macro(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return f"{{{{ conn.{self.conn_id}.get_hook().get_token() }}}}"
 
     # ---- Namespace operations ----
 
     def list_namespaces(self) -> list[str]:
         """Return all namespace names in the catalog."""
+        logger.warning("list_namespaces(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [".".join(ns) for ns in self.catalog.list_namespaces()]
 
     # ---- Table operations ----
@@ -148,6 +155,7 @@ class IcebergHook(BaseHook):
         :param namespace: Namespace (database/schema) to list tables from.
         :return: List of fully-qualified table names ("namespace.table").
         """
+        logger.warning("list_tables(self,namespace)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, namespace)
         return [".".join(ident) for ident in self.catalog.list_tables(namespace)]
 
     def load_table(self, table_name: str) -> Table:
@@ -157,6 +165,7 @@ class IcebergHook(BaseHook):
         :param table_name: Fully-qualified table name ("namespace.table").
         :return: pyiceberg Table instance.
         """
+        logger.warning("load_table(self,table_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name)
         if "." not in table_name:
             raise ValueError(f"Expected fully-qualified table name (namespace.table), got: {table_name!r}")
         return self.catalog.load_table(table_name)
@@ -185,6 +194,7 @@ class IcebergHook(BaseHook):
                 {"name": "created_at", "type": "timestamptz"},
             ]
         """
+        logger.warning("get_table_schema(self,table_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name)
         table = self.load_table(table_name)
         return [
             {
@@ -213,6 +223,7 @@ class IcebergHook(BaseHook):
         schema = table.schema()
         result = []
         for partition_field in spec.fields:
+            logger.warning("get_partition_spec(self,table_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name)
             source_field = schema.find_field(partition_field.source_id)
             result.append(
                 {
@@ -228,6 +239,7 @@ class IcebergHook(BaseHook):
 
         :param table_name: Fully-qualified table name.
         """
+        logger.warning("get_table_properties(self,table_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name)
         table = self.load_table(table_name)
         return dict(table.properties)
 
@@ -245,6 +257,7 @@ class IcebergHook(BaseHook):
         if num_rows <= limit:
             rows = arrow_table.to_pylist()
         else:
+            logger.warning("get_snapshots(self,table_name,limit)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, table_name, limit)
             rows = arrow_table.slice(offset=num_rows - limit, length=limit).to_pylist()
         rows.reverse()
         return rows

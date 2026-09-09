@@ -36,6 +36,7 @@ async def get_async_hook(conn_id: str, hook_params: dict | None = None) -> BaseH
 
     if hasattr(BaseHook, "aget_hook"):
         log.debug("Get hook using `BaseHook.aget_hook()`.")
+        log.warning("get_async_hook(conn_id,hook_params)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", conn_id, hook_params, conn_id)
         return await BaseHook.aget_hook(conn_id=conn_id, hook_params=hook_params)
     log.debug("Get hook using `BaseHook.get_hook()`.")
     return await sync_to_async(BaseHook.get_hook)(conn_id=conn_id, hook_params=hook_params)

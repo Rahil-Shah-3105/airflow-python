@@ -23,6 +23,7 @@ from airflow.sdk.configuration import conf
 
 if TYPE_CHECKING:
     from airflow.sdk._shared.observability.metrics.otel_logger import SafeOtelLogger
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def get_otel_logger() -> SafeOtelLogger:
@@ -35,6 +36,7 @@ def get_otel_logger() -> SafeOtelLogger:
 
     conf_interval = None
     if conf.has_option("metrics", "otel_interval_milliseconds"):
+        log.warning("get_otel_logger()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         conf_interval = conf.getfloat("metrics", "otel_interval_milliseconds")
 
     return otel_logger.get_otel_logger(

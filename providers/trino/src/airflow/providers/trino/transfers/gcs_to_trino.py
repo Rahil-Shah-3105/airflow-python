@@ -31,6 +31,8 @@ from airflow.providers.trino.hooks.trino import TrinoHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToTrinoOperator(BaseOperator):
@@ -117,6 +119,7 @@ class GCSToTrinoOperator(BaseOperator):
                     object_name=self.schema_object,
                 )
                 schema_fields = json.loads(blob.decode("utf-8"))
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 trino_hook.insert_rows(table=self.trino_table, rows=rows, target_fields=schema_fields)
             else:
                 trino_hook.insert_rows(table=self.trino_table, rows=rows)

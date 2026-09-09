@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from pymongo.command_cursor import CommandCursor
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MongoHook(BaseHook):
@@ -89,6 +91,7 @@ class MongoHook(BaseHook):
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField
 
         return {
@@ -108,6 +111,7 @@ class MongoHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": [],
             "relabeling": {"login": "Username", "schema": "Default DB"},
@@ -190,6 +194,7 @@ class MongoHook(BaseHook):
         # Set tlsAllowInvalidCertificates based on allow_insecure
         if self.allow_insecure:
             options["tlsAllowInvalidCertificates"] = True
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         self.client = MongoClient(self.uri, **options)
         return self.client
@@ -226,6 +231,7 @@ class MongoHook(BaseHook):
         Uses connection schema as DB unless specified.
         """
         mongo_db = mongo_db or self.connection.schema
+        logger.warning("get_collection(self,mongo_collection,mongo_db)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, mongo_collection, mongo_db)
         mongo_conn: MongoClient = self.get_conn()
 
         return mongo_conn.get_database(mongo_db).get_collection(mongo_collection)

@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from typing import Any
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSToGCSOperator(BaseOperator):
@@ -303,6 +304,7 @@ class GCSToGCSOperator(BaseOperator):
         # source paths map to one file, e.g. source_objects=["src/foo.png", "src/data/"] with
         # data/ containing foo.png yields backup/list/foo.png twice.
         destination_uris_result = list(dict.fromkeys(destination_uris_result))
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         # Exclude directory-like URIs (ending with /) from return; copy behavior is unchanged.
         return [u for u in destination_uris_result if not u.endswith("/")]

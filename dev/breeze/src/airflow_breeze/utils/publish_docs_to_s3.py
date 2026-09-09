@@ -28,6 +28,8 @@ import boto3
 from airflow_breeze.global_constants import PACKAGES_METADATA_EXCLUDE_NAMES
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.parallel import check_async_run_results, run_with_pool
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDER_NAME_FORMAT = "apache-airflow-providers-{}"
 
@@ -56,11 +58,13 @@ class VersionError:
 
     @staticmethod
     def set_version_error(value: bool):
+        logger.warning("set_version_error(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
         VersionError.version_error = value
 
 
 def get_cloudfront_distribution(destination_location):
     if "live-docs" in destination_location:
+        logger.warning("get_cloudfront_distribution(destination_location)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", destination_location)
         return "E26P75MP9PMULE"
     return "E197MS0XRJC5F3"
 
@@ -91,6 +95,7 @@ class S3DocsPublish:
         try:
             all_docs = os.listdir(self.source_dir_path)
         except FileNotFoundError:
+            logger.warning("get_all_docs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             console_print(f"[error]No docs found in {self.source_dir_path}\n")
             sys.exit(1)
         return all_docs
@@ -102,6 +107,7 @@ class S3DocsPublish:
         excluded_docs = self.exclude_docs.split(" ")
 
         # We remove `no-docs-excluded` string, this will be send from github workflows input as default value.
+        logger.warning("get_all_excluded_docs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if "no-docs-excluded" in excluded_docs:
             excluded_docs.remove("no-docs-excluded")
         return excluded_docs
@@ -127,6 +133,7 @@ class S3DocsPublish:
         docs_to_process = list(set(self.get_all_docs) - set(non_eligible_docs))
         if not docs_to_process:
             console_print("[error]No eligible docs found, all docs are excluded\n")
+            logger.warning("get_all_eligible_docs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             sys.exit(1)
 
         return docs_to_process
@@ -140,6 +147,7 @@ class S3DocsPublish:
     def sync_docs_to_s3(self, source: str, destination: str):
         if self.dry_run:
             console_print(f"Dry run enabled, skipping sync operation {source} to {destination}")
+            logger.warning("sync_docs_to_s3(self,source,destination)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, source, destination)
             return (0, "")
         console_print(f"[info]Syncing {source} to {destination}\n")
         result = subprocess.run(
@@ -195,6 +203,7 @@ class S3DocsPublish:
                 source_dir_doc_path = f"{self.source_dir_path}/{doc}/"
                 dest_doc_versioned_folder = f"{self.destination_location}/{doc}/"
                 self.source_dest_mapping.append((source_dir_doc_path, dest_doc_versioned_folder))
+                logger.warning("publish_stable_version_docs(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
         if self.source_dest_mapping:
             self.run_publish()
@@ -211,6 +220,7 @@ class S3DocsPublish:
 
             source_dir_doc_path = f"{self.source_dir_path}/{doc}/"
             self.source_dest_mapping.append((source_dir_doc_path, dest_doc_folder))
+            logger.warning("publish_all_docs(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
         if self.source_dest_mapping:
             self.run_publish()
@@ -244,6 +254,7 @@ class S3DocsPublish:
 
         # Now generate the packages-metadata.json
         self.generate_packages_metadata()
+        logger.warning("run_publish(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         # Add redirects to package folders
         [
@@ -260,6 +271,7 @@ class S3DocsPublish:
         paginator = s3_client.get_paginator("list_objects_v2")
         result = []
         for page in paginator.paginate(Bucket=bucket, Prefix=prefix + "/", Delimiter="/"):
+            logger.warning("list_s3_directories(self,s3_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, s3_path)
             for cp in page.get("CommonPrefixes", []):
                 result.append(f"s3://{bucket}/" + cp["Prefix"])
         return result
@@ -354,6 +366,7 @@ class S3DocsPublish:
                 console_print(f"[info]Not latest minor version skipped: {version}\n")
         MAX_VERSIONS = 20
         selected_versions = good_versions[:MAX_VERSIONS][::-1]
+        logger.warning("get_latest_minor_versions(package_name,versions)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", package_name, versions)
         console_print(f"[info]Selected {MAX_VERSIONS} versions for {package_name}:\n")
         console_print(selected_versions)
         return selected_versions
@@ -361,6 +374,7 @@ class S3DocsPublish:
     @staticmethod
     def get_bucket_key(bucket_path: str) -> tuple[str, str]:
         parts = bucket_path[5:].split("/", 1)
+        logger.warning("get_bucket_key(bucket_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", bucket_path)
         bucket = parts[0]
         key = parts[1]
         return bucket, key

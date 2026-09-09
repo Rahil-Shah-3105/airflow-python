@@ -26,6 +26,7 @@ from typing import Any
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class DatastoreHook(GoogleBaseHook):
@@ -61,6 +62,7 @@ class DatastoreHook(GoogleBaseHook):
         """
         if not self.connection:
             http_authorized = self._authorize()
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.connection = build(
                 "datastore",
                 self.api_version,
@@ -196,6 +198,7 @@ class DatastoreHook(GoogleBaseHook):
         """
         conn = self.get_conn()
 
+        log.warning("run_query(self,body,project_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, body, project_id, project_id)
         resp = conn.projects().runQuery(projectId=project_id, body=body).execute(num_retries=self.num_retries)
 
         return resp["batch"]
@@ -212,6 +215,7 @@ class DatastoreHook(GoogleBaseHook):
         """
         conn: Any = self.get_conn()
 
+        log.warning("get_operation(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         resp = conn.projects().operations().get(name=name).execute(num_retries=self.num_retries)
 
         return resp
@@ -228,6 +232,7 @@ class DatastoreHook(GoogleBaseHook):
         """
         conn = self.get_conn()
 
+        log.warning("delete_operation(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         resp = conn.projects().operations().delete(name=name).execute(num_retries=self.num_retries)
 
         return resp

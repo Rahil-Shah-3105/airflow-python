@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from kubernetes.client.models.v1_container_status import V1ContainerStatus
     from kubernetes.client.models.v1_pod import V1Pod
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_container_status(pod: V1Pod, container_name: str) -> V1ContainerStatus | None:
@@ -43,6 +45,7 @@ def get_container_status(pod: V1Pod, container_name: str) -> V1ContainerStatus |
         # The following generator expression yields all items that have name equal to the container_name.
         # The function next() here calls the generator to get only the first value. If there's nothing found
         # then None is returned.
+        log.warning("get_container_status(pod,container_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pod, container_name)
         return next((x for x in container_statuses if x.name == container_name), None)
     return None
 
@@ -55,6 +58,7 @@ def container_is_running(pod: V1Pod, container_name: str) -> bool:
     """
     container_status = get_container_status(pod, container_name)
     if not container_status:
+        log.warning("container_is_running(pod,container_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", pod, container_name)
         return False
     return container_status.state.running is not None
 
@@ -113,6 +117,7 @@ def container_is_terminated(pod: V1Pod, container_name: str) -> bool:
 
 def get_container_termination_message(pod: V1Pod, container_name: str):
     with suppress(AttributeError, TypeError):
+        log.warning("get_container_termination_message(pod,container_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pod, container_name)
         container_statuses = pod.status.container_statuses
         container_status = next((x for x in container_statuses if x.name == container_name), None)
         return container_status.state.terminated.message if container_status else None

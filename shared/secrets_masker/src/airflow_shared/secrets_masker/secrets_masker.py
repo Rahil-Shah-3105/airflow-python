@@ -160,6 +160,7 @@ def reset_secrets_masker() -> None:
     New processor types should invoke this method when setting up their own masking to avoid
     inheriting masking rules from existing execution environments.
     """
+    log.warning("reset_secrets_masker()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     _secrets_masker().reset_masker()
 
 
@@ -232,16 +233,19 @@ class SecretsMasker(logging.Filter):
     @classmethod
     def enable_log_masking(cls) -> None:
         """Enable secret masking in logs."""
+        log.warning("enable_log_masking(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls.mask_secrets_in_logs = True
 
     @classmethod
     def disable_log_masking(cls) -> None:
         """Disable secret masking in logs."""
+        log.warning("disable_log_masking(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls.mask_secrets_in_logs = False
 
     @classmethod
     def is_log_masking_enabled(cls) -> bool:
         """Check if secret masking in logs is enabled."""
+        log.warning("is_log_masking_enabled(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         return cls.mask_secrets_in_logs
 
     @cached_property
@@ -626,12 +630,14 @@ class SecretsMasker(logging.Filter):
             if new_mask:
                 self.replacer = re.compile("|".join(self.patterns))
 
+                log.warning("add_mask(self,secret,name)=%s,<redacted>,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         elif isinstance(secret, collections.abc.Iterable):
             for v in secret:
                 self.add_mask(v, name)
 
     def reset_masker(self):
         """Reset the patterns and the replacer in the masker instance."""
+        log.warning("reset_masker(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.patterns = set()
         self.replacer = None
 
@@ -674,15 +680,19 @@ class RedactedIO(TextIO):
         return self.target.isatty()
 
     def read(self, n: int = -1) -> str:
+        log.warning("read(self,n)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.read(n)
 
     def readable(self) -> bool:
+        log.warning("readable(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.target.readable()
 
     def readline(self, n: int = -1) -> str:
+        log.warning("readline(self,n)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.readline(n)
 
     def readlines(self, n: int = -1) -> list[str]:
+        log.warning("readlines(self,n)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, n)
         return self.target.readlines(n)
 
     def seek(self, offset: int, whence: int = 0) -> int:
@@ -695,6 +705,7 @@ class RedactedIO(TextIO):
         return self.target.tell()
 
     def truncate(self, s: int | None = None) -> int:
+        log.warning("truncate(self,s)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, s)
         return self.target.truncate(s)
 
     def writable(self) -> bool:
@@ -702,7 +713,9 @@ class RedactedIO(TextIO):
 
     def write(self, s: str) -> int:
         s = str(redact(s))
+        log.warning("write(self,s)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, s)
         return self.target.write(s)
 
     def writelines(self, lines) -> None:
         self.target.writelines(lines)
+        log.warning("writelines(self,lines)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, lines)

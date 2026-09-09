@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.metastore_v1.types import Backup, MetadataImport, Service
     from google.cloud.metastore_v1.types.metastore import DatabaseDumpSpec, Restore
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class DataprocMetastoreHook(GoogleBaseHook):
@@ -42,6 +43,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
 
     def get_dataproc_metastore_client(self) -> DataprocMetastoreClient:
         """Return DataprocMetastoreClient."""
+        log.warning("get_dataproc_metastore_client(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return DataprocMetastoreClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -50,6 +52,7 @@ class DataprocMetastoreHook(GoogleBaseHook):
 
     def get_dataproc_metastore_client_v1beta(self):
         """Return DataprocMetastoreClient (from v1 beta)."""
+        log.warning("get_dataproc_metastore_client_v1beta(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         from google.cloud.metastore_v1beta import DataprocMetastoreClient
 
         return DataprocMetastoreClient(

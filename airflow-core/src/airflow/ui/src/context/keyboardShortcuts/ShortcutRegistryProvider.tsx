@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -33,6 +34,7 @@ export const ShortcutRegistryProvider = ({ children }: PropsWithChildren) => {
 
   const register = (entry: ShortcutEntry) => {
     setShortcuts((prev) => [...prev.filter((item) => item.id !== entry.id), entry]);
+	logger.warn(`register(entry)=${entry}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const unregister = (id: string) => {

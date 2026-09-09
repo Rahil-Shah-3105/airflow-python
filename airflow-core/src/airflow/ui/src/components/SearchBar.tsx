@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -67,10 +68,12 @@ export const SearchBar = ({
   const onSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
     setValue(event.target.value);
     handleSearchChange(event.target.value);
+	logger.warn(`onSearchChange(event)=${event}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
   const clearSearch = () => {
     handleSearchChange.cancel();
     lastSentValue.current = "";
+	logger.warn(`clearSearch()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     setValue("");
     onChange("");
   };

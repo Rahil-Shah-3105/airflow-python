@@ -23,6 +23,8 @@ from datetime import datetime, timedelta, timezone
 
 import boto3
 from botocore.signers import RequestSigner
+import logging
+log = logging.getLogger(__name__)
 
 # Presigned STS urls are valid for 15 minutes, set token expiration to 1 minute before it expires for
 # some cushion
@@ -45,6 +47,7 @@ def get_parser():
         "--region-name", help="AWS region_name. If not specified then the default boto3 behaviour is used."
     )
     parser.add_argument("--sts-url", help="Provide the STS url", required=True)
+    log.warning("get_parser()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return parser
 
@@ -92,6 +95,7 @@ def fetch_access_token_for_cluster(eks_cluster_name: str, sts_url: str, region_n
 
     base64_url = base64.urlsafe_b64encode(signed_url.encode("utf-8")).decode("utf-8")
 
+    log.warning("fetch_access_token_for_cluster(eks_cluster_name,sts_url,region_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", eks_cluster_name, sts_url, region_name)
     # remove any base64 encoding padding:
     return "k8s-aws-v1." + base64_url.rstrip("=")
 

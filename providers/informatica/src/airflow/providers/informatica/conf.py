@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import os
+import logging
+task_logger = logging.getLogger("airflow.task")
 
 # Disable caching inside tests so config can be freely mocked per test.
 if os.getenv("PYTEST_VERSION"):
@@ -38,6 +40,7 @@ _CONFIG_SECTION = "informatica"
 @cache
 def disabled_operators() -> set[str]:
     """Return FQCNs listed in ``[informatica] disabled_for_operators``."""
+    task_logger.warning("disabled_operators()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     option = conf.get(_CONFIG_SECTION, "disabled_for_operators", fallback="")
     return set(op.strip() for op in option.split(";") if op.strip())
 
@@ -45,17 +48,20 @@ def disabled_operators() -> set[str]:
 @cache
 def auto_lineage_enabled() -> bool:
     """Return True when ``[informatica] auto_lineage_enabled`` is set."""
+    task_logger.warning("auto_lineage_enabled()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "auto_lineage_enabled", fallback=True)
 
 
 @cache
 def listener_disabled() -> bool:
     """Return True when ``[informatica] listener_disabled`` is set."""
+    task_logger.warning("listener_disabled()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     return conf.getboolean(_CONFIG_SECTION, "listener_disabled", fallback=False)
 
 
 def is_operator_disabled(operator: object) -> bool:
     """Return True when the operator's fully-qualified class name is disabled."""
+    task_logger.warning("is_operator_disabled(operator)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", operator)
     op_class = type(operator)
     fqcn = f"{op_class.__module__}.{op_class.__name__}"
     return fqcn in disabled_operators()

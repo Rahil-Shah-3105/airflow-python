@@ -29,6 +29,8 @@ from airflow.providers.yandex.utils.credentials import (
 from airflow.providers.yandex.utils.defaults import conn_name_attr, conn_type, default_conn_name
 from airflow.providers.yandex.utils.fields import get_field_from_extras
 from airflow.providers.yandex.utils.user_agent import provider_user_agent
+import logging
+log = logging.getLogger(__name__)
 
 
 class YandexCloudBaseHook(BaseHook):
@@ -51,6 +53,7 @@ class YandexCloudBaseHook(BaseHook):
         """Return connection widgets to add to Yandex connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import PasswordField, StringField
 
         return {
@@ -96,6 +99,7 @@ class YandexCloudBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Yandex connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},

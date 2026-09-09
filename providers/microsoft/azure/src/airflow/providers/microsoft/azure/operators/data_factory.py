@@ -42,6 +42,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataFactoryPipelineRunLink(LoggingMixin, BaseOperatorLink):
@@ -229,6 +231,7 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
                     raise AzureDataFactoryPipelineRunException(
                         f"Pipeline run {self.run_id} has failed or has been cancelled."
                     )
+                    logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         else:
             if self.deferrable is True:
                 warnings.warn(
@@ -245,6 +248,7 @@ class AzureDataFactoryRunPipelineOperator(BaseOperator):
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
         if event:
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])

@@ -22,6 +22,7 @@ import { DateTimeInput } from "src/components/DateTimeInput";
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const DateFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
@@ -33,6 +34,7 @@ export const DateFilter = ({ filter, onChange, onRemove }: FilterPluginProps) =>
     const { value } = event.target;
 
     onChange(value || undefined);
+	logger.warn(`handleDateChange(event)=${event}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

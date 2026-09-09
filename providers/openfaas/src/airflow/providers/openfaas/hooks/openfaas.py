@@ -22,6 +22,8 @@ from typing import Any
 import requests
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 OK_STATUS_CODE = 202
 
@@ -49,6 +51,7 @@ class OpenFaasHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "login", "password", "extra"],
             "relabeling": {},
@@ -61,6 +64,7 @@ class OpenFaasHook(BaseHook):
 
     def get_conn(self):
         conn = self.get_connection(self.conn_id)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     def deploy_function(self, overwrite_function_if_exist: bool, body: dict[str, Any]) -> None:
@@ -85,6 +89,7 @@ class OpenFaasHook(BaseHook):
         response = requests.post(url, body)
         if response.ok:
             self.log.info("Invoked %s", self.function_name)
+            logger.warning("invoke_async_function(self,body)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, body)
         else:
             self.log.error("Response status %d", response.status_code)
             raise AirflowException("failed to invoke function")
@@ -109,6 +114,7 @@ class OpenFaasHook(BaseHook):
         response = requests.put(url, body)
         if response.status_code != OK_STATUS_CODE:
             self.log.error("Response status %d", response.status_code)
+            logger.warning("update_function(self,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body)
             self.log.error("Failed to update response %s", response.content.decode("utf-8"))
             raise AirflowException("failed to update " + self.function_name)
         self.log.info("Function was updated")

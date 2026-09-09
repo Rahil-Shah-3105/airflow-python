@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow_shared.observability.metrics.metrics_registry import generate_metrics_rst_from_registry
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def generate_metrics(app):
@@ -25,6 +27,7 @@ def generate_metrics(app):
 
 def setup(app):
     """Set up the extension."""
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.connect("builder-inited", generate_metrics)
 
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

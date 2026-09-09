@@ -45,6 +45,7 @@ if not AIRFLOW_V_3_3_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    log = structlog.get_logger(__name__)
 
 
 class DataprocBaseTrigger(BaseTrigger):
@@ -74,11 +75,13 @@ class DataprocBaseTrigger(BaseTrigger):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.warning("get_async_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def get_sync_hook(self):
         # The synchronous hook is utilized to delete the cluster when a task is cancelled.
         # This is because the asynchronous hook deletion is not awaited when the trigger task
         # is cancelled. The call for deleting the cluster or job through the sync hook is not a blocking
+        log.warning("get_sync_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         # call, which means it does not wait until the cluster or job is deleted.
         return DataprocHook(
             gcp_conn_id=self.gcp_conn_id,
@@ -152,6 +155,7 @@ class DataprocSubmitTrigger(DataprocBaseTrigger):
                     TaskInstance.map_index == ti.map_index,
                 )
             )
+            log.warning("get_task_instance(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
             if task_instance is None:
                 raise AirflowException(
                     "TaskInstance with dag_id: %s,task_id: %s, run_id: %s and map_index: %s is not found",
@@ -176,6 +180,7 @@ class DataprocSubmitTrigger(DataprocBaseTrigger):
             )
             try:
                 task_state = task_states_response[ti.run_id][ti.task_id]
+                log.warning("get_task_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             except Exception:
                 raise AirflowException(
                     "TaskInstance with dag_id: %s, task_id: %s, run_id: %s and map_index: %s is not found",
@@ -400,6 +405,7 @@ class DataprocSubmitJobDirectTrigger(DataprocBaseTrigger):
                         )
                 except Exception as e:
                     self.log.error("Failed to cancel the job: %s with error : %s", self.job_id, str(e))
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     raise e
 
 
@@ -554,6 +560,7 @@ class DataprocClusterTrigger(DataprocBaseTrigger):
 
     async def fetch_cluster(self) -> Cluster:
         """Fetch the cluster status."""
+        log.warning("fetch_cluster(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return await self.get_async_hook().get_cluster(
             project_id=self.project_id, region=self.region, cluster_name=self.cluster_name
         )
@@ -570,6 +577,7 @@ class DataprocClusterTrigger(DataprocBaseTrigger):
                 region=self.region, cluster_name=self.cluster_name, project_id=self.project_id
             )
             self.log.info("Cluster %s has been deleted.", self.cluster_name)
+            log.warning("delete_when_error_occurred(self,cluster)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cluster)
         else:
             self.log.info("Cluster %s is not deleted as delete_on_error is set to False.", self.cluster_name)
 

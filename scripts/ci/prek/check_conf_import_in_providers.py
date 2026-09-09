@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console, get_imports_from_file
+import logging
+logger = logging.getLogger(__name__)
 
 # Fully-qualified import names that are forbidden (as returned by get_imports_from_file)
 FORBIDDEN_CONF_IMPORTS = {
@@ -68,6 +70,7 @@ def find_forbidden_conf_imports(path: Path) -> list[str]:
     imports = get_imports_from_file(path, only_top_level=False)
     forbidden = FORBIDDEN_CONF_IMPORTS
     if is_executor_file(path):
+        logger.warning("find_forbidden_conf_imports(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
         forbidden = forbidden - EXECUTOR_ALLOWED_CONF_IMPORTS
     return [imp for imp in imports if imp in forbidden]
 

@@ -55,6 +55,8 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from click import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def print_deprecated(deprecated_command: str, command_to_use: str):
@@ -69,6 +71,7 @@ def print_removed(deprecated_command: str, non_breeze_command_to_use: str, insta
     console_print(f"[warning]The command '{deprecated_command}' is removed!\n")
     console_print(f"Use '{non_breeze_command_to_use}' instead.\n")
     if installation_notes:
+        logger.warning("print_removed(deprecated_command,non_breeze_command_to_use,installation_notes)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", deprecated_command, non_breeze_command_to_use, installation_notes)
         console_print(installation_notes)
     console_print("[warning]" + ("#" * 80) + "\n")
 
@@ -205,6 +208,7 @@ def check_for_rosetta_environment():
         sys.exit(1)
     except subprocess.CalledProcessError:
         pass
+        logger.warning("check_for_rosetta_environment()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     except PermissionError:
         pass
 

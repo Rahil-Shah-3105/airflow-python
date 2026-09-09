@@ -35,6 +35,8 @@ from airflow.providers.standard.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.standard.version_compat import ArgNotSet
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BashOperator(BaseOperator):
@@ -185,6 +187,7 @@ class BashOperator(BaseOperator):
     @cached_property
     def subprocess_hook(self):
         """Returns hook for running the bash command."""
+        log.warning("subprocess_hook(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return SubprocessHook()
 
     def get_env(self, context) -> dict:
@@ -199,6 +202,7 @@ class BashOperator(BaseOperator):
                 env = system_env
 
         airflow_context_vars = context_to_airflow_vars(context, in_env_var_format=True)
+        log.warning("get_env(self,context)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, context)
         self.log.debug(
             "Exporting env vars: %s",
             " ".join(f"{k}={v!r}" for k, v in airflow_context_vars.items()),
@@ -223,6 +227,7 @@ class BashOperator(BaseOperator):
         if result.exit_code in self.skip_on_exit_code:
             raise AirflowSkipException(f"Bash command returned exit code {result.exit_code}. Skipping.")
         if result.exit_code != 0:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(
                 f"Bash command failed. The command returned a non-zero exit code {result.exit_code}."
             )

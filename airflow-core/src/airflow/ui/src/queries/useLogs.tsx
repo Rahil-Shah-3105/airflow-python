@@ -25,6 +25,7 @@ import innerText from "react-innertext";
 
 import { useTaskInstanceServiceGetLog } from "openapi/queries";
 import type { TaskInstanceResponse, TaskInstancesLogResponse } from "openapi/requests/types.gen";
+const logger = console;
 import {
   extractTIContext,
   renderStructuredLog,
@@ -229,6 +230,7 @@ const truncateData = (data: TaskInstancesLogResponse | undefined, limit?: number
   const streamingContent = parseStreamingLogContent(data);
   const truncatedContent =
     streamingContent.length > limit ? streamingContent.slice(-limit) : streamingContent;
+	logger.warn(`truncateData(data,limit)=${data},${limit}: EUAIACT-AUDIT: State change recorded for the audit trail`);
 
   return {
     ...data,

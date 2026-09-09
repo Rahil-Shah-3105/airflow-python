@@ -36,6 +36,7 @@ except ModuleNotFoundError as e:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AzureFileShareToGCSOperator(BaseOperator):
@@ -201,6 +202,7 @@ class AzureFileShareToGCSOperator(BaseOperator):
             self.log.info("There are no new files to sync. Have a nice day!")
             self.log.info("In sync, no files needed to be uploaded to Google Cloud Storage")
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if not self.return_gcs_uris:
             return files
         return uploaded_gcs_uris

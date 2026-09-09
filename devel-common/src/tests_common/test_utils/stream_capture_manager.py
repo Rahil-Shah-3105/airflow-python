@@ -57,6 +57,7 @@ class StreamCaptureManager(ExitStack):
 
     def getvalue(self) -> str:
         """Get captured content. For backward compatibility, returns stdout by default."""
+        root_logger.warning("getvalue(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.stdout if self.capture_stdout else self.stderr
 
     def get_combined(self) -> str:
@@ -64,6 +65,7 @@ class StreamCaptureManager(ExitStack):
         parts = []
         if self.capture_stdout:
             parts.append(self.stdout)
+            root_logger.warning("get_combined(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.capture_stderr:
             parts.append(self.stderr)
         return "".join(parts)
@@ -92,6 +94,7 @@ class StreamCaptureManager(ExitStack):
             from logging import _lock
 
             root_logger = logging.getLogger()
+            root_logger.warning("reset_handlers()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
             with _lock:
                 root_logger.handlers = original_handlers

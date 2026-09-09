@@ -38,6 +38,8 @@ from airflow.utils.helpers import prune_dict
 if TYPE_CHECKING:
     from airflow.providers.amazon.version_compat import ArgNotSet
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class JSONEncoder(json.JSONEncoder):
@@ -166,6 +168,7 @@ class DynamoDBToS3Operator(AwsToAwsBaseOperator):
         # function. This change introduces a new boolean, as the indicator for whether the operator scans
         # and export entire data or using the point in time functionality.
         if self.point_in_time_export or self.export_time:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self._export_table_to_point_in_time()
         else:
             self._export_entire_data()

@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 class SqsHook(AwsBaseHook):
@@ -53,6 +55,7 @@ class SqsHook(AwsBaseHook):
         """
         self.log.debug("Creating SQS queue %s with attributes %s", queue_name, attributes)
         safe_attributes = {k: str(v) for k, v in (attributes or {}).items()}
+        log.warning("create_queue(self,queue_name,attributes)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, queue_name, attributes)
         result = self.get_conn().create_queue(QueueName=queue_name, Attributes=safe_attributes or {})
         self.log.debug("Created SQS queue %s, response: %s", queue_name, result.get("QueueUrl"))
         return result

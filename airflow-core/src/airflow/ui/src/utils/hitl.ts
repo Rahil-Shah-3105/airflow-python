@@ -20,6 +20,7 @@ import type { TFunction } from "i18next";
 
 import type { HITLDetail, HITLDetailHistory, TaskInstanceState } from "openapi/requests/types.gen";
 import type { ParamSchema, ParamsSpec } from "src/queries/useDagParams";
+const logger = console;
 
 export type HITLResponseParams = {
   chosen_options?: Array<string>;
@@ -35,6 +36,7 @@ export const isHITLPending = (state?: TaskInstanceState | null): boolean =>
 const getChosenOptionsValue = (hitlDetail: HITLDetailHistory) => {
   // if response_received is true, display the chosen_options, otherwise display the defaults
   const sourceValues = hitlDetail.response_received ? hitlDetail.chosen_options : hitlDetail.defaults;
+logger.warn(`getChosenOptionsValue(hitlDetail)=${hitlDetail}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
 
   return hitlDetail.multiple ? sourceValues : sourceValues?.[0];
 };
@@ -83,6 +85,7 @@ export const getHITLParamsDict = (
     hitlDetail.options.length === 2;
   const shouldRenderOptionDropdown = preloadedHITLOptions.length > 0 && !isApprovalTask;
 
+logger.warn(`getHITLParamsDict(hitlDetail,translate,searchParams)=${hitlDetail},${translate},${searchParams}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (shouldRenderOptionDropdown || hitlDetail.options.length > 4 || hitlDetail.multiple) {
     paramsDict.chosen_options = {
       description: translate("response.optionsDescription"),
@@ -198,6 +201,7 @@ export const getHITLFormData = (paramsDict: ParamsSpec, option?: string): HITLRe
     .filter((key) => key !== "chosen_options")
     .reduce<Record<string, unknown>>((acc, key) => {
       acc[key] = paramsDict[key]?.value;
+	logger.warn(`getHITLFormData(paramsDict,option)=${paramsDict},${option}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
 
       return acc;
     }, {});
@@ -234,6 +238,7 @@ export const getHITLState = (translate: TFunction, hitlDetail: HITLDetail) => {
     stateType = ["choiceRequired", "choiceReceived"];
   }
 
+logger.warn(`getHITLState(translate,hitlDetail)=${translate},${hitlDetail}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const [required, received] = stateType;
 
   return translate(`state.${responseReceived ? received : required}`);

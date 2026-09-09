@@ -39,6 +39,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 _PYTHON_SCRIPT_ENV = "__PYTHON_SCRIPT"
 _PYTHON_INPUT_ENV = "__PYTHON_INPUT"
@@ -139,6 +141,7 @@ class _KubernetesDecoratedOperator(DecoratedOperator, KubernetesPodOperator):
                 k8s.V1EnvVar(name=_PYTHON_INPUT_ENV, value=_read_file_contents(input_filename)),
             ]
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.cmds = self._generate_cmds()
             return super().execute(context)
 

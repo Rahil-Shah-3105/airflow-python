@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     from influxdb_client.client.flux_table import FluxTable
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDBHook(BaseHook):
@@ -67,6 +69,7 @@ class InfluxDBHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import StringField
 
         return {
@@ -79,10 +82,12 @@ class InfluxDBHook(BaseHook):
         }
 
     def get_client(self, uri, kwargs) -> InfluxDBClient:
+        logger.warning("get_client(self,uri,kwargs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, uri, kwargs)
         return InfluxDBClient(url=uri, **kwargs)
 
     def get_uri(self, conn: Connection):
         """Add additional parameters to the URI based on InfluxDB host requirements."""
+        logger.warning("get_uri(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         conn_scheme = "https" if conn.schema is None else conn.schema
         conn_port = 7687 if conn.port is None else conn.port
         return f"{conn_scheme}://{conn.host}:{conn_port}"
@@ -98,6 +103,7 @@ class InfluxDBHook(BaseHook):
         if self.client is not None:
             return self.client
 
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.client = self.get_client(self.uri, self.extras)
 
         return self.client
@@ -112,6 +118,7 @@ class InfluxDBHook(BaseHook):
         :return: List
         """
         client = self.get_conn()
+        logger.warning("query(self,query)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         query_api = client.query_api()
         return query_api.query(query)
@@ -126,6 +133,7 @@ class InfluxDBHook(BaseHook):
         :return: pd.DataFrame
         """
         client = self.get_conn()
+        logger.warning("query_to_df(self,query)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         query_api = client.query_api()
         return query_api.query_data_frame(query)
@@ -142,31 +150,37 @@ class InfluxDBHook(BaseHook):
         else:
             write_api = self.client.write_api()
 
+            logger.warning("write(self,bucket_name,point_name,tag_name,tag_value,field_name,field_value,synchronous)=%s,%s,%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, point_name, tag_name, tag_value, field_name, field_value, synchronous)
         p = Point(point_name).tag(tag_name, tag_value).field(field_name, field_value)
 
         write_api.write(bucket=bucket_name, record=p)
 
     def create_organization(self, name):
         """Create a new organization."""
+        logger.warning("create_organization(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return self.client.organizations_api().create_organization(name=name)
 
     def delete_organization(self, org_id):
         """Delete an organization by ID."""
+        logger.warning("delete_organization(self,org_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, org_id, org_id)
         return self.client.organizations_api().delete_organization(org_id=org_id)
 
     def create_bucket(self, bucket_name, description, org_id, retention_rules=None):
         """Create a bucket for an organization."""
+        logger.warning("create_bucket(self,bucket_name,description,org_id,retention_rules)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, bucket_name, description, org_id, retention_rules, org_id)
         return self.client.buckets_api().create_bucket(
             bucket_name=bucket_name, description=description, org_id=org_id, retention_rules=None
         )
 
     def find_bucket_id_by_name(self, bucket_name):
         """Get bucket ID by name."""
+        logger.warning("find_bucket_id_by_name(self,bucket_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name)
         bucket = self.client.buckets_api().find_bucket_by_name(bucket_name)
 
         return "" if bucket is None else bucket.id
 
     def delete_bucket(self, bucket_name):
         """Delete bucket by name."""
+        logger.warning("delete_bucket(self,bucket_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name)
         bucket = self.find_bucket_id_by_name(bucket_name)
         return self.client.buckets_api().delete_bucket(bucket)

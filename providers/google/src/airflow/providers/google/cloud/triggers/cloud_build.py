@@ -24,6 +24,7 @@ from google.cloud.devtools.cloudbuild_v1.types import Build
 
 from airflow.providers.google.cloud.hooks.cloud_build import CloudBuildAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudBuildCreateBuildTrigger(BaseTrigger):
@@ -118,6 +119,7 @@ class CloudBuildCreateBuildTrigger(BaseTrigger):
                     yield TriggerEvent(
                         {"status": "error", "message": "Unidentified status of Cloud Build instance"}
                     )
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     return
 
         except Exception as e:

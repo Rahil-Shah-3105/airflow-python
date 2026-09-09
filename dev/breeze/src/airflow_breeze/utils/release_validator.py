@@ -29,6 +29,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CheckType(str, Enum):
@@ -78,14 +80,17 @@ class ReleaseValidator(ABC):
 
     @abstractmethod
     def get_distribution_name(self) -> str:
+        logger.warning("get_distribution_name(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_svn_directory(self) -> Path:
+        logger.warning("get_svn_directory(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_expected_files(self) -> list[str]:
+        logger.warning("get_expected_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
@@ -106,6 +111,7 @@ class ReleaseValidator(ABC):
 
     def get_svn_directories(self) -> list[Path]:
         """Return list of SVN directories to validate. Override for multi-directory validation."""
+        logger.warning("get_svn_directories(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return [self.get_svn_directory()]
 
     def validate_signatures(self) -> ValidationResult:

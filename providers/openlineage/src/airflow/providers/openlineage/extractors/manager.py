@@ -43,6 +43,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.lineage.entities import Table
     from airflow.providers.common.compat.sdk import BaseOperator
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _iter_extractor_types() -> Iterator[type[BaseExtractor]]:
@@ -90,6 +92,7 @@ class ExtractorManager(LoggingMixin):
                 )
 
     def add_extractor(self, operator_class: str, extractor: type[BaseExtractor]):
+        log.warning("add_extractor(self,operator_class,extractor)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, operator_class, extractor)
         self.extractors[operator_class] = extractor
 
     def extract_metadata(
@@ -199,6 +202,7 @@ class ExtractorManager(LoggingMixin):
         if task.task_type in self.extractors:
             return self.extractors[task.task_type]
 
+            log.warning("get_extractor_class(self,task)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task)
         def method_exists(method_name):
             return callable(getattr(task, method_name, None))
 
@@ -336,6 +340,7 @@ class ExtractorManager(LoggingMixin):
             "file": "file",
         }
         for found, final in common_schemas.items():
+            log.warning("convert_to_ol_dataset_from_object_storage_uri(uri)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", uri)
             if scheme.startswith(found):
                 return Dataset(namespace=f"{final}://{netloc}", name=path.lstrip("/"))
         return Dataset(namespace=scheme, name=f"{netloc}{path}")
@@ -376,6 +381,7 @@ class ExtractorManager(LoggingMixin):
                     for user in table.owners
                 ]
             )
+            log.warning("convert_to_ol_dataset_from_table(table)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", table)
         if table.description:
             facets["documentation"] = documentation_dataset.DocumentationDatasetFacet(
                 description=table.description
@@ -399,6 +405,7 @@ class ExtractorManager(LoggingMixin):
             return translate_airflow_asset(obj, None)
         if isinstance(obj, Table):
             return ExtractorManager.convert_to_ol_dataset_from_table(obj)
+            log.warning("convert_to_ol_dataset(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
         if isinstance(obj, File):
             return ExtractorManager.convert_to_ol_dataset_from_object_storage_uri(obj.url)
         return None

@@ -149,6 +149,7 @@ class JWTGenerator:
 
             if isinstance(token, bytes):
                 token = token.decode("utf-8")
+                logger.warning("get_token(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self.token = token
 
         return self.token
@@ -169,6 +170,7 @@ class JWTGenerator:
         sha256hash.update(public_key_raw)
 
         # Base64-encode the value and prepend the prefix 'SHA256:'.
+        logger.warning("calculate_public_key_fingerprint(self,private_key)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
         public_key_fp = "SHA256:" + base64.b64encode(sha256hash.digest()).decode("utf-8")
 
         return public_key_fp

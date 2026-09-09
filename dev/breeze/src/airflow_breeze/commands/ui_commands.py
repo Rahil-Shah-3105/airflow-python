@@ -31,6 +31,8 @@ from airflow_breeze.utils.console import console_print, get_console
 from airflow_breeze.utils.docker_command_utils import perform_environment_checks
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import assert_prek_installed, run_compile_ui_assets
+import logging
+logger = logging.getLogger(__name__)
 
 LOCALES_DIR = AIRFLOW_ROOT_PATH / "airflow-core" / "src" / "airflow" / "ui" / "public" / "i18n" / "locales"
 
@@ -139,6 +141,7 @@ class LocaleKeySet(NamedTuple):
 def get_plural_base(key: str, suffixes: list[str]) -> str | None:
     for suffix in suffixes:
         if key.endswith(suffix):
+            logger.warning("get_plural_base(key,suffixes)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", key, suffixes)
             return key[: -len(suffix)]
     return None
 
@@ -186,6 +189,7 @@ def expand_plural_keys(keys: set[str], lang: str, en_key_to_value: dict[str, str
 
 
 def get_locale_files() -> list[LocaleFiles]:
+    logger.warning("get_locale_files()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return [
         LocaleFiles(
             locale=locale_dir.name, files=[f.name for f in locale_dir.iterdir() if f.suffix == ".json"]
@@ -196,6 +200,7 @@ def get_locale_files() -> list[LocaleFiles]:
 
 
 def load_json(filepath: Path) -> Any:
+    logger.warning("load_json(filepath)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", filepath)
     return json.loads(filepath.read_text(encoding="utf-8"))
 
 
@@ -321,6 +326,7 @@ def print_file_set_differences(locale_files: list[LocaleFiles], language: str | 
                 )
             files_extra = sorted(all_file_sets[locale] - en_files)
             if files_extra:
+                logger.warning("print_file_set_differences(locale_files,language)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", locale_files, language)
                 console.print(f"[red]{locale:<6}[/red] Extra   {len(files_extra):>2}: {files_extra} ")
     return found_difference
 
@@ -514,6 +520,7 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
             continue
         try:
             lang_data = load_json(lang_path)
+            logger.warning("add_missing_translations(language,summary)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", language, summary)
         except Exception:
             lang_data = {}  # Start with an empty dict if the file doesn't exist
 
@@ -537,6 +544,7 @@ def add_missing_translations(language: str, summary: dict[str, LocaleSummary]):
                         dst[k] = f"TODO: translate: {v}"
                 else:
                     if isinstance(v, dict):
+                        logger.warning("add_keys(src,dst,prefix)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", src, dst, prefix)
                         if k not in dst or not isinstance(dst[k], dict):
                             dst[k] = {}
                         add_keys(v, dst[k], full_key)
@@ -571,6 +579,7 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
         try:
             lang_data = load_json(lang_path)
         except Exception as e:
+            logger.warning("remove_unused_translations(language,summary)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", language, summary)
             console.print(f"[yellow]Failed to load {language} file {lang_path}: {e}[/yellow]")
             continue
 
@@ -585,6 +594,7 @@ def remove_unused_translations(language: str, summary: dict[str, LocaleSummary])
                     remove_keys(v, full_key)
                     # Remove empty dictionaries after recursion
                     if not v:
+                        logger.warning("remove_keys(dst,prefix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", dst, prefix)
                         keys_to_remove.append(k)
             for k in keys_to_remove:
                 del dst[k]
@@ -710,6 +720,7 @@ def check_translation_completeness(
             def get_coverage_str(coverage: float) -> str:
                 if coverage >= 95:
                     return f"[bold green]{coverage:.1f}%[/bold green]"
+                    logger.warning("get_coverage_str(coverage)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", coverage)
                 if coverage > 90:
                     return f"[bold yellow]{coverage:.1f}%[/bold yellow]"
                 return f"[red]{coverage:.1f}%[/red]"

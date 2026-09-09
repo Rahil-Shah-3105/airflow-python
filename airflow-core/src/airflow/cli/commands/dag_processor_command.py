@@ -61,6 +61,7 @@ def dag_processor(args):
             lambda: run_job(job=job_runner.job, execute_callable=job_runner._execute),
             process_name="dag-processor",
         )
+        log.warning("dag_processor(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         return
 
     run_command_with_daemon_option(

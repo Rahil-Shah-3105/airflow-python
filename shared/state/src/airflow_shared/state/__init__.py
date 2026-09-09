@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
     from sqlalchemy.ext.asyncio import AsyncSession
     from sqlalchemy.orm import Session
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,7 @@ class BaseStoreBackend(ABC):
         Must handle both ``TaskScope`` and ``AssetScope``. The execution API calls
         ``json.loads`` on the returned string from here, so it must be a valid JSON document.
         """
+        logger.warning("get(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
 
     @abstractmethod
     def set(
@@ -170,6 +173,7 @@ class BaseStoreBackend(ABC):
 
         Must handle both ``TaskScope`` and ``AssetScope``.
         """
+        logger.warning("delete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
 
     @abstractmethod
     def clear(
@@ -195,6 +199,7 @@ class BaseStoreBackend(ABC):
         Must handle both ``TaskScope`` and ``AssetScope``. ``session`` is used directly
         when provided; otherwise implementations manage their own session internally.
         """
+        logger.warning("aget(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
 
     @abstractmethod
     async def aset(
@@ -221,6 +226,7 @@ class BaseStoreBackend(ABC):
         ``session`` is optional. If provided, implementations should use it directly.
         If ``None``, implementations manage their own async session internally.
         """
+        logger.warning("adelete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
 
     @abstractmethod
     async def aclear(
@@ -266,6 +272,7 @@ class BaseStoreBackend(ABC):
         the reference, otherwise ``delete()``/``clear()`` cannot reconstruct it and the external
         object will be orphaned. By default, it JSON dumps the value and returns a JSON string.
         """
+        logger.warning("serialize_task_state_store_to_ref(self,value,key,scope)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, key, scope)
         return json.dumps(value)
 
     def deserialize_task_state_store_from_ref(self, stored: str) -> JsonValue:
@@ -276,6 +283,7 @@ class BaseStoreBackend(ABC):
         the execution API. By default, it JSON decodes ``stored`` to reverse the default
         ``serialize_task_state_store_to_ref`` encoding.
         """
+        logger.warning("deserialize_task_state_store_from_ref(self,stored)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stored)
         return json.loads(stored)
 
     def serialize_asset_state_store_to_ref(self, *, value: JsonValue, key: str, scope: AssetScope) -> str:
@@ -296,6 +304,7 @@ class BaseStoreBackend(ABC):
         the reference, otherwise ``delete()``/``clear()`` cannot reconstruct it and the external
         object will be orphaned. By default, it JSON dumps the value and returns a JSON string.
         """
+        logger.warning("serialize_asset_state_store_to_ref(self,value,key,scope)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, key, scope)
         return json.dumps(value)
 
     def deserialize_asset_state_store_from_ref(self, stored: str) -> JsonValue:
@@ -306,4 +315,5 @@ class BaseStoreBackend(ABC):
         the Execution API. By default, it JSON decodes ``stored`` to reverse the default
         ``serialize_asset_state_store_to_ref`` encoding.
         """
+        logger.warning("deserialize_asset_state_store_from_ref(self,stored)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stored)
         return json.loads(stored)

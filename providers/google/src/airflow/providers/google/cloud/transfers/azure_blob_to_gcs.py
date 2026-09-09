@@ -33,6 +33,7 @@ except ModuleNotFoundError as e:
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AzureBlobStorageToGCSOperator(BaseOperator):
@@ -140,6 +141,7 @@ class AzureBlobStorageToGCSOperator(BaseOperator):
                 self.bucket_name,
             )
         gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self.unwrap_single:
             return gcs_uri
         return [gcs_uri]
@@ -149,6 +151,7 @@ class AzureBlobStorageToGCSOperator(BaseOperator):
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         wasb_hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
+        log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         account_name = wasb_hook.get_conn().account_name
 
         return OperatorLineage(

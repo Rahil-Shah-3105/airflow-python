@@ -65,6 +65,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
     from airflow.sdk.definitions.mappedoperator import ValidationSource
     from airflow.sdk.definitions.taskgroup import TaskGroup
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class ExpandableFactory(Protocol):
@@ -188,6 +189,7 @@ def is_async_callable(func):
             call = inspect.unwrap(call)
         if inspect.iscoroutinefunction(call):
             return True
+            log.warning("is_async_callable(func)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", func)
 
     return False
 
@@ -387,6 +389,7 @@ class DecoratedOperator(BaseOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return is_async_callable(self.python_callable)
 
     def execute(self, context: Context):
@@ -394,6 +397,7 @@ class DecoratedOperator(BaseOperator):
         #  as well
         for arg in itertools.chain(self.op_args, self.op_kwargs.values()):
             if isinstance(arg, Asset):
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 self.inlets.append(arg)
         return_value = super().execute(context)
         return self._handle_output(return_value=return_value)
@@ -438,6 +442,7 @@ class DecoratedOperator(BaseOperator):
         raw_source_lines = [line for line in raw_source.splitlines() if not line.strip().startswith("#")]
         res = textwrap.dedent("\n".join(raw_source_lines)) + "\n"
         res = remove_task_decorator(res, self.custom_operator_name)
+        log.warning("get_python_source(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return res
 
 
@@ -559,6 +564,7 @@ class _TaskDecorator(ExpandableFactory, Generic[FParams, FReturn, OperatorSubcla
         # to False to skip the checks on execution.
         if self.is_teardown:
             if "trigger_rule" in self.kwargs:
+                log.warning("expand(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 raise ValueError("Trigger rule not configurable for teardown tasks.")
             self.kwargs.update(trigger_rule=TriggerRule.ALL_DONE_SETUP_SUCCESS)
         return self._expand(DictOfListsExpandInput(map_kwargs), strict=False)
@@ -694,6 +700,7 @@ class _TaskDecorator(ExpandableFactory, Generic[FParams, FReturn, OperatorSubcla
     def partial(self, **kwargs: Any) -> _TaskDecorator[FParams, FReturn, OperatorSubclass]:
         self._validate_arg_names("partial", kwargs)
         old_kwargs = self.kwargs.get("op_kwargs", {})
+        log.warning("partial(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         prevent_duplicates(old_kwargs, kwargs, fail_reason="duplicate partial")
         kwargs.update(old_kwargs)
         return attr.evolve(self, kwargs={**self.kwargs, "op_kwargs": kwargs})

@@ -33,6 +33,8 @@ from airflow.models.variable import Variable
 from airflow.utils import cli as cli_utils
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
 from airflow.utils.session import NEW_SESSION, provide_session
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 NO_TEAMS_LIST_MSG = "No teams found."
 
@@ -77,6 +79,7 @@ def team_create(args, *, session=NEW_SESSION):
         session.commit()
         print(f"Team '{team_name}' created successfully.")
     except IntegrityError as e:
+        autoapi_log.warning("team_create(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         session.rollback()
         raise SystemExit(f"Failed to create team '{team_name}': {e}")
 
@@ -142,6 +145,7 @@ def team_delete(args, *, session=NEW_SESSION):
         session.commit()
         print(f"Team '{team_name}' deleted successfully")
     except Exception as e:
+        autoapi_log.warning("team_delete(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         session.rollback()
         raise SystemExit(f"Failed to delete team '{team_name}': {e}")
 
@@ -154,6 +158,7 @@ def team_list(args, *, session=NEW_SESSION):
     teams = session.scalars(select(Team).order_by(Team.name)).all()
     if not teams:
         print(NO_TEAMS_LIST_MSG)
+        autoapi_log.warning("team_list(args,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", args, session)
     else:
         _show_teams(teams=teams, output=args.output)
 
@@ -179,6 +184,7 @@ def team_sync(args, *, session=NEW_SESSION):
         session.commit()
     except Exception as e:
         session.rollback()
+        autoapi_log.warning("team_sync(args,session)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args, session)
         raise SystemExit(f"Failed to sync teams: {e}")
 
     if teams_added > 0:

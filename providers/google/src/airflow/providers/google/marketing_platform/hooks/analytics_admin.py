@@ -46,6 +46,7 @@ if TYPE_CHECKING:
         ListGoogleAdsLinksPager,
     )
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAnalyticsAdminHook(GoogleBaseHook):
@@ -56,6 +57,7 @@ class GoogleAnalyticsAdminHook(GoogleBaseHook):
         self._conn: AnalyticsAdminServiceClient | None = None
 
     def get_conn(self) -> AnalyticsAdminServiceClient:
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._conn:
             self._conn = AnalyticsAdminServiceClient(
                 credentials=self.get_credentials(),

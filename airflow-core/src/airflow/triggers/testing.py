@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SuccessTrigger(BaseTrigger):
@@ -34,6 +36,7 @@ class SuccessTrigger(BaseTrigger):
     async def run(self):
         yield TriggerEvent(True)
 
+        autoapi_log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
 class FailureTrigger(BaseTrigger):
     """

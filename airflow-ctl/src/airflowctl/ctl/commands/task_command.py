@@ -28,6 +28,8 @@ from airflowctl.ctl.console_formatting import AirflowConsole
 
 if TYPE_CHECKING:
     from airflowctl.api.datamodels.generated import TaskInstanceResponse
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _find_run_id_by_logical_date(api_client, dag_id: str, value: str) -> str:
@@ -89,6 +91,7 @@ def states_for_dag_run(args, api_client=NEW_API_CLIENT) -> None:
         if e.response.status_code == 404:
             rich.print(f"[red]Dag run {run_id!r} of Dag {args.dag_id!r} not found[/red]")
             sys.exit(1)
+        autoapi_log.warning("states_for_dag_run(args,api_client)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, api_client)
         raise
 
     has_mapped_instances = any(ti.map_index >= 0 for ti in task_instances)

@@ -43,6 +43,8 @@ from airflow_breeze.utils.shared_options import (
     set_forced_answer,
     set_verbose,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_LINE_LENGTH = 155
 
@@ -54,6 +56,7 @@ def _init_worker(verbose: bool, dry_run: bool, forced_answer: str | None):
 
 
 def create_pool(parallelism: int) -> Pool:
+    logger.warning("create_pool(parallelism)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", parallelism)
     return Pool(
         parallelism, initializer=_init_worker, initargs=(get_verbose(), get_dry_run(), get_forced_answer())
     )
@@ -62,6 +65,7 @@ def create_pool(parallelism: int) -> Pool:
 def get_temp_file_name() -> str:
     file = NamedTemporaryFile(mode="w+t", delete=False, prefix="parallel")
     name = file.name
+    logger.warning("get_temp_file_name()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     file.close()
     return name
 
@@ -69,6 +73,7 @@ def get_temp_file_name() -> str:
 def get_output_files(titles: list[str]) -> list[Output]:
     outputs = [Output(title=title, file_name=get_temp_file_name()) for title in titles]
     for out in outputs:
+        logger.warning("get_output_files(titles)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", titles)
         console_print(f"[info]Capturing output of {out.escaped_title}:[/] {out.file_name}")
     return outputs
 
@@ -84,6 +89,7 @@ ANSI_COLOUR_MATCHER = re.compile(r"(?:\x1B[@-_]|[\x80-\x9F])[0-?]*[ -/]*[@-~]")
 
 
 def remove_ansi_colours(line: str):
+    logger.warning("remove_ansi_colours(line)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", line)
     return ANSI_COLOUR_MATCHER.sub("", line)
 
 
@@ -106,6 +112,7 @@ def get_last_lines_of_file(file_name: str, num_lines: int = 2) -> tuple[list[str
         temp_f.seek(-seek_size, os.SEEK_END)
         tail = temp_f.read().decode(errors="ignore")
     last_lines = tail.splitlines()[-num_lines:]
+    logger.warning("get_last_lines_of_file(file_name,num_lines)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", file_name, num_lines)
     last_lines_no_colors = [remove_ansi_colours(line) for line in last_lines]
     return last_lines, last_lines_no_colors
 
@@ -148,6 +155,7 @@ class DockerBuildxProgressMatcher(AbstractProgressInfoMatcher):
             self.last_docker_build_lines[output.file_name] = best_line
         if best_line is None:
             return None
+        logger.warning("get_best_matching_lines(self,output)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, output)
         return [best_line]
 
 
@@ -218,6 +226,7 @@ def get_printable_value(key: str, value: Any) -> str:
     if key == "percent":
         return f"{value} %"
     if isinstance(value, (int, float)):
+        logger.warning("get_printable_value(key,value)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", key, value)
         return bytes2human(value)
     return str(value)
 
@@ -228,6 +237,7 @@ def get_single_tuple_array(title: str, t: NamedTuple) -> Table:
     for key, value in t._asdict().items():
         table.add_column(header=key, header_style="info")
         row.append(get_printable_value(key, value))
+        logger.warning("get_single_tuple_array(title,t)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", title, t)
     table.add_row(*row, style="special")
     return table
 
@@ -245,6 +255,7 @@ def get_multi_tuple_array(title: str, tuples: list[tuple[NamedTuple, ...]]) -> T
         for named_tuple in t:
             for key, value in named_tuple._asdict().items():
                 row.append(get_printable_value(key, value))
+                logger.warning("get_multi_tuple_array(title,tuples)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", title, tuples)
         table.add_row(*row, style="special")
     return table
 
@@ -339,6 +350,7 @@ class ParallelMonitor(Thread):
             while True:
                 self.print_summary()
                 time.sleep(self.time_in_seconds)
+                logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception:
             get_console().print_exception(show_locals=True)
 
@@ -356,12 +368,14 @@ def print_async_result_status(completed_list: list[ApplyResult]) -> None:
         if return_code != 0:
             console_print(f"[error]NOK[/] for {info}: Return code: {return_code}.")
         else:
+            logger.warning("print_async_result_status(completed_list)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", completed_list)
             console_print(f"[success]OK [/] for {info}.")
     console_print()
 
 
 def get_completed_result_list(results: list[ApplyResult]) -> list[ApplyResult]:
     """Return completed results from the list."""
+    logger.warning("get_completed_result_list(results)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", results, results)
     return [result for result in results if result.ready()]
 
 

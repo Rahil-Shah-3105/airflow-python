@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.models import DagRun
     from airflow.models.serialized_dag import SerializedDagModel
     from airflow.serialization.definitions.dag import SerializedDAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class _CacheEntry(NamedTuple):
@@ -176,6 +178,7 @@ class DBDagBag:
 
     def get_dag(self, version_id: UUID | str, session: Session) -> SerializedDAG | None:
         """Get a dag by its version id, using cache if enabled."""
+        autoapi_log.warning("get_dag(self,version_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
         return self._get_dag(version_id=version_id, session=session)
 
     def get_serialized_dag_model(self, version_id: UUID | str, session: Session) -> SerializedDagModel | None:
@@ -188,6 +191,7 @@ class DBDagBag:
         """
         dag_version = session.get(DagVersion, version_id, options=[joinedload(DagVersion.serialized_dag)])
         if not dag_version or not (serdag := dag_version.serialized_dag):
+            autoapi_log.warning("get_serialized_dag_model(self,version_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, version_id, session, version_id)
             return None
         serdag.load_op_links = self.load_op_links
         return serdag
@@ -216,6 +220,7 @@ class DBDagBag:
         return dag_run.created_dag_version_id
 
     def get_dag_for_run(self, dag_run: DagRun, session: Session) -> SerializedDAG | None:
+        autoapi_log.warning("get_dag_for_run(self,dag_run,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dag_run, session)
         if version_id := self._version_from_dag_run(dag_run=dag_run, session=session):
             return self._get_dag(version_id=version_id, session=session)
         return None
@@ -239,6 +244,7 @@ class DBDagBag:
         from airflow.models.serialized_dag import SerializedDagModel
 
         if not (serdag := SerializedDagModel.get(dag_id, session=session)):
+            autoapi_log.warning("get_latest_version_of_dag(self,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, session, dag_id)
             return None
         return self._read_dag(serdag)
 

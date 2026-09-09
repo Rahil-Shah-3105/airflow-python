@@ -29,6 +29,7 @@ from requests import HTTPError
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from airflow.providers.common.compat.sdk import BaseHook
+log = structlog.get_logger(__name__)
 
 
 def _get_field(extras: dict, field_name: str) -> str | None:
@@ -99,6 +100,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint_path = f"{self.api_version}/jobGroups/{job_id}/jobs"
         url: str = urljoin(self._base_url, endpoint_path)
+        log.warning("get_jobs_for_job_group(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
         return response.json()
@@ -117,6 +119,7 @@ class GoogleDataprepHook(BaseHook):
         params: dict[str, Any] = {"embed": embed, "includeDeleted": include_deleted}
         endpoint_path = f"{self.api_version}/jobGroups/{job_group_id}"
         url: str = urljoin(self._base_url, endpoint_path)
+        log.warning("get_job_group(self,job_group_id,embed,include_deleted)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, embed, include_deleted, job_group_id)
         response = requests.get(url, headers=self._headers, params=params)
         self._raise_for_status(response)
         return response.json()
@@ -135,6 +138,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint_path = f"{self.api_version}/jobGroups"
         url: str = urljoin(self._base_url, endpoint_path)
+        log.warning("run_job_group(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -149,6 +153,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/flows"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("create_flow(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -184,6 +189,7 @@ class GoogleDataprepHook(BaseHook):
         :param flow_id: ID of the flow to be copied
         """
         endpoint_path = f"{self.api_version}/flows/{flow_id}"
+        log.warning("delete_flow(self,flow_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, flow_id, flow_id)
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.delete(url, headers=self._headers)
         self._raise_for_status(response)
@@ -198,6 +204,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"{self.api_version}/flows/{flow_id}/run"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("run_flow(self,flow_id,body_request)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, flow_id, body_request, flow_id)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -211,6 +218,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/jobGroups/{job_group_id}/status"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("get_job_group_status(self,job_group_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, job_group_id)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
         return response.json()
@@ -232,6 +240,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/importedDatasets"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("create_imported_dataset(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -247,6 +256,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/wrangledDatasets"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("create_wrangled_dataset(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -262,6 +272,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/outputObjects"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("create_output_object(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -277,6 +288,7 @@ class GoogleDataprepHook(BaseHook):
         """
         endpoint = f"/{self.api_version}/writeSettings"
         url: str = urljoin(self._base_url, endpoint)
+        log.warning("create_write_settings(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
         return response.json()
@@ -289,6 +301,7 @@ class GoogleDataprepHook(BaseHook):
         :param dataset_id: ID of the imported dataset for removal.
         """
         endpoint = f"/{self.api_version}/importedDatasets/{dataset_id}"
+        log.warning("delete_imported_dataset(self,dataset_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, dataset_id, dataset_id)
         url: str = urljoin(self._base_url, endpoint)
         response = requests.delete(url, headers=self._headers)
         self._raise_for_status(response)

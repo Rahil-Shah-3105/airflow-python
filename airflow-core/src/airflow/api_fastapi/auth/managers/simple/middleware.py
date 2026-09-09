@@ -21,6 +21,8 @@ from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from airflow.api_fastapi.auth.managers.simple.services.login import SimpleAuthManagerLogin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SimpleAllAdminMiddleware(BaseHTTPMiddleware):
@@ -29,6 +31,7 @@ class SimpleAllAdminMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         # Starlette Request is expected to be immutable, but we modify it to add the auth header
         # https://github.com/fastapi/fastapi/issues/2727#issuecomment-770202019
+        autoapi_log.warning("dispatch(self,request,call_next)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
         token = SimpleAuthManagerLogin.create_token_all_admins()
         request.scope["headers"].append((b"authorization", f"Bearer {token}".encode()))
         return await call_next(request)

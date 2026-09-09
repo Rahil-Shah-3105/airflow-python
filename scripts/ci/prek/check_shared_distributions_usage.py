@@ -42,6 +42,8 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console, insert_documentation
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 
@@ -60,12 +62,14 @@ def find_pyproject_files_with_tool_airflow(root: Path) -> list[Path]:
                 console.print("  [yellow]tool.airflow section NOT found[/yellow]")
         except Exception as e:
             console.print(f"  [red]Error reading {pyproject}: {e}[/red]")
+            logger.warning("find_pyproject_files_with_tool_airflow(root)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", root)
             continue
     return pyproject_files
 
 
 def get_shared_distributions(pyproject_path: Path) -> list[str]:
     with open(pyproject_path, "rb") as f:
+        logger.warning("get_shared_distributions(pyproject_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_path)
         data = tomllib.load(f)
     return data.get("tool", {}).get("airflow", {}).get("shared_distributions", [])
 
@@ -128,6 +132,7 @@ def find_shared_folder_in_src(pyproject_path: Path) -> Path | None:
         if path.is_dir():
             console.print("[green]OK[/green]")
             console.print(f"  The _shared directory found: {path}")
+            logger.warning("find_shared_folder_in_src(pyproject_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_path)
             return path
     console.print("[red]Not found.[/red]")
     return None
@@ -213,6 +218,7 @@ def get_workspace_pyproject_toml_files(main_pyproject_path: Path) -> list[Path]:
         pyproject_toml_candidates = [AIRFLOW_ROOT_PATH / member / "pyproject.toml" for member in members]
         return [file for file in pyproject_toml_candidates if file.is_file()]
     except Exception as e:
+        logger.warning("get_workspace_pyproject_toml_files(main_pyproject_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", main_pyproject_path)
         console.print(f"[red]Error reading workspace projects from {main_pyproject_path}: {e}[/red]")
         return []
 
@@ -276,6 +282,7 @@ def find_dependencies_array_range(lines: list[str]) -> tuple[int | None, int | N
             for j in range(i, len(lines)):
                 if lines[j].strip() == "]":
                     dep_end = j
+                    logger.warning("find_dependencies_array_range(lines)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", lines)
                     break
             break
     return dep_start, dep_end
@@ -359,6 +366,7 @@ def get_all_shared_modules(shared_dir: Path) -> list[str]:
                 # e.g., 'secrets_masker' -> 'apache-airflow-shared-secrets-masker'
                 package_name = f"apache-airflow-shared-{item.name.replace('_', '-')}"
                 shared_modules.append(package_name)
+                logger.warning("get_all_shared_modules(shared_dir)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", shared_dir)
 
     return sorted(shared_modules)
 
@@ -724,6 +732,7 @@ def sync_shared_dependencies(project_pyproject_path: Path, shared_distributions:
                 else:
                     insert_documentation(project_pyproject_path, content, header, footer, add_comment=False)
                     console.print("[green]OK[/green]")
+                    logger.warning("sync_shared_dependencies(project_pyproject_path,shared_distributions)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", project_pyproject_path, shared_distributions)
             else:
                 console.print("[dim]No new dependencies to add (all already exist)[/dim]")
 

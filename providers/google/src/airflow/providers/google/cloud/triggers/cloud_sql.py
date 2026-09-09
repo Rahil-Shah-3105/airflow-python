@@ -27,6 +27,7 @@ from asgiref.sync import sync_to_async
 from airflow.providers.google.cloud.hooks.cloud_sql import CloudSQLAsyncHook, CloudSqlOperationStatus
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class CloudSQLExportTrigger(BaseTrigger):
@@ -109,6 +110,7 @@ class CloudSQLExportTrigger(BaseTrigger):
                         self.poke_interval,
                     )
                     await asyncio.sleep(self.poke_interval)
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             self.log.exception("Exception occurred while checking operation status.")
             yield TriggerEvent(

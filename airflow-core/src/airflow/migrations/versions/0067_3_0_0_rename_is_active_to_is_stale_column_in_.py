@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "959e216a3abb"
 down_revision = "0e9519b56710"
@@ -40,6 +42,7 @@ def upgrade():
     """Rename is_active to is_stale column in DAG table."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
         batch_op.alter_column("is_active", new_column_name="is_stale", type_=sa.Boolean)
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     op.execute("UPDATE dag SET is_stale = NOT is_stale")
 
@@ -47,6 +50,7 @@ def upgrade():
 def downgrade():
     """Revert renaming of is_active to is_stale column in DAG table."""
     with op.batch_alter_table("dag", schema=None) as batch_op:
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         batch_op.alter_column("is_stale", new_column_name="is_active", type_=sa.Boolean)
 
     op.execute("UPDATE dag SET is_active = NOT is_active")

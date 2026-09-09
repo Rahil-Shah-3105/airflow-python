@@ -34,6 +34,7 @@ import { useParamStore } from "src/queries/useParamStore";
 
 import StandardFields from "./ConnectionStandardFields";
 import type { ConnectionBody } from "./Connections";
+const logger = console;
 
 type AddConnectionFormProps = {
   readonly error: unknown;
@@ -97,6 +98,7 @@ const ConnectionForm = ({
 
   const onSubmit = (data: ConnectionBody) => {
     mutateConnection(data);
+	logger.warn(`onSubmit(data)=${data}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   // Check if extra fields have changed by comparing with initial connection

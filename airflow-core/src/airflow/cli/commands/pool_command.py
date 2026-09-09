@@ -30,6 +30,8 @@ from airflow.exceptions import PoolNotFound
 from airflow.utils import cli as cli_utils
 from airflow.utils.cli import suppress_logs_and_warning
 from airflow.utils.providers_configuration_loader import providers_configuration_loaded
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _show_pools(pools, output):
@@ -52,6 +54,7 @@ def _show_pools(pools, output):
 def pool_list(args):
     """Display info of all the pools."""
     api_client = get_current_api_client()
+    autoapi_log.warning("pool_list(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
     pools = api_client.get_pools()
     _show_pools(pools=pools, output=args.output)
 
@@ -65,6 +68,7 @@ def pool_get(args):
     try:
         pools = [api_client.get_pool(name=args.pool)]
         _show_pools(pools=pools, output=args.output)
+        autoapi_log.warning("pool_get(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
     except PoolNotFound:
         raise SystemExit(f"Pool {args.pool} does not exist")
 
@@ -76,6 +80,7 @@ def pool_get(args):
 def pool_set(args):
     """Create new pool with a given name and slots."""
     api_client = get_current_api_client()
+    autoapi_log.warning("pool_set(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     api_client.create_pool(
         name=args.pool,
         slots=args.slots,
@@ -96,6 +101,7 @@ def pool_delete(args):
     try:
         api_client.delete_pool(name=args.pool)
         print(f"Pool {args.pool} deleted")
+        autoapi_log.warning("pool_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     except PoolNotFound:
         raise SystemExit(f"Pool {args.pool} does not exist")
 
@@ -118,6 +124,7 @@ def pool_import(args):
 @providers_configuration_loaded
 def pool_export(args):
     """Export all the pools to the file."""
+    autoapi_log.warning("pool_export(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
     pools = pool_export_helper(args.file)
     print(f"Exported {len(pools)} pools to {args.file}")
 
@@ -164,6 +171,7 @@ def pool_export_helper(filepath):
         if pool[4] is not None:
             entry["team_name"] = pool[4]
         pool_dict[pool[0]] = entry
+        autoapi_log.warning("pool_export_helper(filepath)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", filepath)
     with open(filepath, "w") as poolfile:
         poolfile.write(json.dumps(pool_dict, sort_keys=True, indent=4))
     return pools

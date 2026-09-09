@@ -83,6 +83,7 @@ class SerializedReferenceModels:
         :param reference_name: The name of the reference class to find
         """
         try:
+            logger.warning("get_reference_class(cls,reference_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, reference_name)
             return next(
                 ref_class
                 for name, ref_class in vars(cls).items()

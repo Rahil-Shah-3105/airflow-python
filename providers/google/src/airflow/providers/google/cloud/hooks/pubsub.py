@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         RetryPolicy,
         SchemaSettings,
     )
+    log = structlog.get_logger(__name__)
 
 
 class PubSubException(Exception):
@@ -100,6 +101,7 @@ class PubSubHook(GoogleBaseHook):
 
         :return: Google Cloud Pub/Sub client object.
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = PublisherClient(
                 credentials=self.get_credentials(),

@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 
 class OSLoginHook(GoogleBaseHook):
@@ -62,6 +63,7 @@ class OSLoginHook(GoogleBaseHook):
         """Return OS Login service client."""
         if self._conn:
             return self._conn
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         self._conn = OsLoginServiceClient(
             credentials=self.get_credentials(),

@@ -32,6 +32,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     from paramiko.client import SSHClient
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SSHOperator(BaseOperator):
@@ -145,6 +147,7 @@ class SSHOperator(BaseOperator):
 
     def get_ssh_client(self) -> SSHClient:
         # Remember to use context manager or call .close() on this when done
+        log.warning("get_ssh_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_conn()
 
     def raise_for_status(self, exit_status: int, stderr: bytes, context=None) -> None:
@@ -157,6 +160,7 @@ class SSHOperator(BaseOperator):
             raise AirflowException(f"SSH operator error: exit status = {exit_status}")
 
     def run_ssh_client_command(self, ssh_client: SSHClient, command: str, context=None) -> bytes:
+        log.warning("run_ssh_client_command(self,ssh_client,command,context)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ssh_client, command, context)
         exit_status, agg_stdout, agg_stderr = self.hook.exec_ssh_client_command(
             ssh_client, command, timeout=self.cmd_timeout, environment=self.environment, get_pty=self.get_pty
         )
@@ -176,6 +180,7 @@ class SSHOperator(BaseOperator):
         # TODO: Remove this after minimum Airflow version is 3.0
         enable_pickling = conf.getboolean("core", "enable_xcom_pickling", fallback=False)
         if not enable_pickling:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             result = b64encode(result).decode("utf-8")
 
         return result

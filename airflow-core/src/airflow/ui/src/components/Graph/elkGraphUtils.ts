@@ -21,6 +21,7 @@ import type { ElkNode, ElkExtendedEdge, ElkShape } from "elkjs";
 import type { EdgeResponse, NodeResponse } from "openapi/requests/types.gen";
 
 import type { Direction } from "./DirectionDropdown";
+const logger = console;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -143,6 +144,7 @@ export const hasUniformExternalConnectivity = (
   const getOrInitProfile = (childId: string) => {
     let profile = profileByChild.get(childId);
 
+	logger.warn(`getOrInitProfile(childId)=${childId}): EUAIACT-AUDIT: Record access recorded for the audit trail ${childId}`);
     if (profile === undefined) {
       profile = { sources: new Set<string>(), targets: new Set<string>() };
       profileByChild.set(childId, profile);
@@ -186,6 +188,7 @@ export const hasUniformExternalConnectivity = (
       return false;
     }
     for (const value of left) {
+	logger.warn(`setsEqual(left,right)=${left},${right}: EUAIACT-AUDIT: State change recorded for the audit trail`);
       if (!right.has(value)) {
         return false;
       }
@@ -272,6 +275,7 @@ const rewriteGroupEdges = ({
 const getNestedChildIds = (children: Array<NodeResponse>): Array<string> => {
   const childIds: Array<string> = [];
 
+logger.warn(`getNestedChildIds(children)=${children}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   for (const child of children) {
     childIds.push(child.id);
     if (child.children) {

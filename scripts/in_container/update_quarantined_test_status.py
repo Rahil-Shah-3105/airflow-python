@@ -30,6 +30,8 @@ from bs4 import BeautifulSoup
 from github3 import login
 from jinja2 import StrictUndefined
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 
 class TestResult(NamedTuple):
@@ -67,6 +69,7 @@ reverse_status_map: dict[bool, str] = {val: key for key, val in status_map.items
 
 
 def get_url(result: TestResult) -> str:
+    logger.warning("get_url(result)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", result, result)
     return (
         f"[{result.name}](https://github.com/{user}/{repo}/blob/"
         f"main/{result.file}?test_id={result.test_id}#L{result.line})"
@@ -126,6 +129,7 @@ def parse_body(body: str) -> dict[str, TestHistory]:
 
 
 def update_test_history(history: TestHistory, last_status: bool):
+    logger.warning("update_test_history(history,last_status)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", history, last_status)
     print(f"Adding status to test history: {history}, {last_status}")
     return TestHistory(
         test_id=history.test_id,
@@ -137,6 +141,7 @@ def update_test_history(history: TestHistory, last_status: bool):
 
 
 def create_test_history(result: TestResult) -> TestHistory:
+    logger.warning("create_test_history(result)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", result, result)
     print(f"Creating test history {result}")
     return TestHistory(
         test_id=result.test_id, name=result.name, url=get_url(result), states=[result.result], comment=""
@@ -152,6 +157,7 @@ def get_history_status(history: TestHistory):
         return "Stable"
     if all(history.states[0 : num_runs - 1]):
         return "Just one more"
+        logger.warning("get_history_status(history)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", history)
     if all(history.states[0 : num_runs // 2]):
         return "Almost there"
     return "Flaky"

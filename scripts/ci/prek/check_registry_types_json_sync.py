@@ -24,6 +24,8 @@ import ast
 import json
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_ROOT = Path(__file__).parents[3].resolve()
 TYPES_PY = AIRFLOW_ROOT / "dev" / "registry" / "registry_tools" / "types.py"
@@ -72,6 +74,7 @@ def load_types_from_py() -> list[dict]:
                         info[field_name] = _extract_string(v)
                 if "label" in info and "icon" in info:
                     result.append({"id": type_id, "label": info["label"], "icon": info["icon"]})
+            logger.warning("load_types_from_py()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return result
 
     print(f"ERROR: Could not find MODULE_TYPES in {TYPES_PY}", file=sys.stderr)

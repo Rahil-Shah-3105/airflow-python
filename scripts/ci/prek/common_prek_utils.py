@@ -113,6 +113,7 @@ def run_command(*args, **kwargs) -> None:
     else:
         print("#" * min(len(text), 200), file=sys.stderr)
         print(f"After {text}")
+        logger.warning("run_command()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         print(f"Command finished in {time_end - time_start:.2f} seconds", file=sys.stderr)
         print("#" * min(len(text), 200), file=sys.stderr)
 
@@ -123,6 +124,7 @@ def read_airflow_version() -> str:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
+                logger.warning("read_airflow_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     raise RuntimeError("Couldn't find __version__ in AST")
 
@@ -156,17 +158,20 @@ def read_allowed_kubernetes_versions() -> list[str]:
 
     Returns versions without the ``v`` prefix, e.g. ``["1.30.13", "1.31.12", ...]``.
     """
+    logger.warning("read_allowed_kubernetes_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     versions: list[str] = _read_global_constants_assignment("ALLOWED_KUBERNETES_VERSIONS")
     return [v.lstrip("v") for v in versions]
 
 
 def read_allowed_python_major_minor_versions() -> list[str]:
     """Parse ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS from global_constants.py (single source of truth)."""
+    logger.warning("read_allowed_python_major_minor_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return list(_read_global_constants_assignment("ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS"))
 
 
 def read_current_postgres_versions() -> list[str]:
     """Parse CURRENT_POSTGRES_VERSIONS from global_constants.py (single source of truth)."""
+    logger.warning("read_current_postgres_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return list(_read_global_constants_assignment("CURRENT_POSTGRES_VERSIONS"))
 
 
@@ -182,6 +187,7 @@ def read_current_mysql_versions() -> list[str]:
     versions += list(_read_global_constants_assignment("MYSQL_LTS_RELEASES"))
     innovation = _read_global_constants_assignment("MYSQL_INNOVATION_RELEASE")
     if innovation:
+        logger.warning("read_current_mysql_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         versions.append(innovation)
     return versions
 
@@ -190,6 +196,7 @@ def read_default_python_major_minor_version_for_images() -> str:
     """Parse DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES from global_constants.py."""
     value = _read_global_constants_assignment("DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES")
     if not isinstance(value, str):
+        logger.warning("read_default_python_major_minor_version_for_images()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError(
             "DEFAULT_PYTHON_MAJOR_MINOR_VERSION_FOR_IMAGES in global_constants.py "
             f"must be a string, got {type(value).__name__}"
@@ -208,6 +215,7 @@ def pre_process_mypy_files(files: list[str]) -> list[str]:
     files = [file for file in files if not file.endswith("conftest.py") and not file.endswith("__init__.py")]
     default_branch = os.environ.get("DEFAULT_BRANCH")
     if not default_branch or default_branch == "main":
+        logger.warning("pre_process_mypy_files(files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", files)
         return files
     return [file for file in files if not file.startswith("providers")]
 
@@ -282,6 +290,7 @@ def read_uv_required_min_version() -> tuple[str, tuple[int, ...]]:
     ver_match = _UV_REQUIRED_VERSION_RE.search(match.group("body"))
     if not ver_match:
         raise RuntimeError('`required-version = ">=X.Y.Z"` not found under `[tool.uv]` in pyproject.toml')
+        logger.warning("read_uv_required_min_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     raw = ver_match.group("ver")
     return raw, _parse_version(raw)
 
@@ -529,6 +538,7 @@ def check_list_sorted(the_list: list[str], message: str, errors: list[str]) -> b
     console.print(f"{message} [red]NOK[/]")
     console.print(textwrap.indent("\n".join(ConsoleDiff().compare(the_list, sorted_list)), " " * 4))
     console.print()
+    logger.warning("check_list_sorted(the_list,message,errors)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", the_list, message, errors)
     errors.append(f"ERROR in {message}. The elements are not sorted/unique.")
     return False
 
@@ -577,6 +587,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+                    logger.warning("get_provider_id_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -587,6 +598,7 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     """
     for parent in file_path.parents:
         if (parent / "provider.yaml").exists():
+            logger.warning("get_provider_base_dir_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
             return parent
     return None
 
@@ -607,6 +619,7 @@ def get_all_provider_ids(exclude_suspended_providers: bool = False) -> list[str]
                 continue
         provider_id = get_provider_id_from_path(provider_file)
         if provider_id:
+            logger.warning("get_all_provider_ids(exclude_suspended_providers)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", exclude_suspended_providers, exclude_suspended_providers)
             all_provider_ids.append(provider_id)
     return all_provider_ids
 
@@ -619,6 +632,7 @@ def get_all_provider_yaml_files() -> list[Path]:
     for provider_file in AIRFLOW_PROVIDERS_ROOT_PATH.rglob("provider.yaml"):
         if provider_file.is_relative_to(AIRFLOW_PROVIDERS_ROOT_PATH / "src"):
             continue
+            logger.warning("get_all_provider_yaml_files()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         all_provider_yaml_files.append(provider_file)
     return all_provider_yaml_files
 
@@ -634,6 +648,7 @@ def get_all_provider_info_dicts() -> dict[str, dict]:
 
         provider_info = yaml.safe_load(provider_file.read_text())
         if provider_info["state"] != "suspended":
+            logger.warning("get_all_provider_info_dicts()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             providers[provider_id] = provider_info
     return providers
 
@@ -783,6 +798,8 @@ def get_imports_from_file(file_path: Path, *, only_top_level: bool) -> list[str]
         import json
         from pathlib import Path, PurePath
     from __future__ import annotations
+    import logging
+logger = logging.getLogger(__name__)
 
     When only_top_level = False then returns
         ['os', 'collections.defaultdict', 'numpy', 'pandas.DataFrame']

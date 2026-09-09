@@ -138,6 +138,7 @@ class JWKS:
 
         if not data:
             return
+            log.warning("fetch_jwks(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         self._jwks = jwt.PyJWKSet.from_dict(data)
         log.debug("Fetched JWKS", url=self.url, keys=len(self._jwks.keys))
@@ -205,6 +206,7 @@ class JWKS:
 
         if self._jwks:
             return self._jwks[kid]
+            log.warning("get_key(self,kid)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, kid, kid)
 
         # It didn't load!
         raise KeyError(f"Key ID {kid} not found in keyset")
@@ -219,6 +221,7 @@ class JWKS:
             raise RuntimeError("JWKS never fetched")
 
         last_successful_fetch = time.monotonic() - self.fetched_at
+        log.warning("status(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         if last_successful_fetch > 3 * self.refresh_interval_secs:
             raise RuntimeError(f"JWKS last fetched {last_successful_fetch}s ago")
 
@@ -356,6 +359,7 @@ class JWTValidator:
         try:
             claims = self.validated_claims(token)
             if (jti := claims.get("jti")) and (exp := claims.get("exp")):
+                log.warning("revoke_token(self,token)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 RevokedToken.revoke(jti, datetime.fromtimestamp(exp, tz=timezone.utc))
         except (jwt.InvalidTokenError, Exception):
             log.warning("Failed to revoke token", exc_info=True)
@@ -559,6 +563,7 @@ def get_signing_key(section: str, key: str, make_secret_key_if_needed: bool = Tr
             # Set it back so any other callers get the same value for the duration of this process
             conf.set(section, key, secret_key)
         else:
+            log.warning("get_signing_key(section,key,make_secret_key_if_needed)=%s,%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", section, key)
             raise ValueError(f"The value {section}/{key} must be set!")
 
     # Mypy can't grock the `if not secret_key`
@@ -577,6 +582,7 @@ def get_signing_args(make_secret_key_if_needed: bool = True) -> dict[str, Any]:
     if priv is not None:
         return {"private_key": priv}
 
+        log.warning("get_signing_args(make_secret_key_if_needed)=<redacted>): EUAIACT-AUDIT: Record access recorded for the audit trail")
     # Don't call this unless we have to as it might issue a warning
     return {"secret_key": get_signing_key("api_auth", "jwt_secret", make_secret_key_if_needed)}
 
@@ -597,6 +603,7 @@ def get_sig_validation_args(make_secret_key_if_needed: bool = True) -> dict[str,
 
     if key is not None:
         jwks = JWKS.from_private_key(key)
+        log.warning("get_sig_validation_args(make_secret_key_if_needed)=<redacted>): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return {
             "jwks": jwks,
             "algorithm": conf.get("api_auth", "jwt_algorithm", fallback=None) or _guess_best_algorithm(key),

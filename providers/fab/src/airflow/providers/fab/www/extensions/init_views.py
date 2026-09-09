@@ -34,6 +34,7 @@ def init_appbuilder_views(app):
 
     # Remove the session from scoped_session registry to avoid
     # reusing a session with a disconnected connection
+    log.warning("init_appbuilder_views(app)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", app)
     appbuilder.session.remove()
     appbuilder.add_view_no_menu(views.FabIndexView())
 

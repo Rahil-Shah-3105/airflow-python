@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnalyticDBSparkBaseOperator(BaseOperator):
@@ -140,6 +142,7 @@ class AnalyticDBSparkSQLOperator(AnalyticDBSparkBaseOperator):
             cluster_id=self._cluster_id, rg_name=self._rg_name, **self.spark_params
         )
         self.app_id = submit_response.body.data.app_id
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.monitor_application()
         return self.app_id
 

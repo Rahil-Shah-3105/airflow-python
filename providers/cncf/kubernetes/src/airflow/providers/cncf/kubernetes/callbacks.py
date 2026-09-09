@@ -27,6 +27,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 client_type: TypeAlias = k8s.CoreV1Api | async_k8s.CoreV1Api
 
@@ -53,6 +55,7 @@ class KubernetesPodOperatorCallback:
 
         :param client: the created `kubernetes.client.CoreV1Api` client.
         """
+        log.warning("on_sync_client_creation(client,operator)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", client, operator)
         pass
 
     @staticmethod

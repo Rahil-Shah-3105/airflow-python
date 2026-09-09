@@ -30,6 +30,7 @@ from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class MSSQLToGCSOperator(BaseSQLToGCSOperator):
@@ -91,12 +92,14 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
         :return: mssql cursor
         """
         conn = self.db_hook.get_conn()
+        log.warning("query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         cursor = conn.cursor()
         cursor.execute(self.sql)
         return cursor
 
     def field_to_bigquery(self, field) -> dict[str, str]:
         if field[0] in self.bit_fields:
+            log.warning("field_to_bigquery(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
             field = (field[0], 2)
 
         return {
@@ -131,6 +134,7 @@ class MSSQLToGCSOperator(BaseSQLToGCSOperator):
         )
         gcs_output_datasets = self._get_openlineage_output_datasets()
         if sql_parsing_result:
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

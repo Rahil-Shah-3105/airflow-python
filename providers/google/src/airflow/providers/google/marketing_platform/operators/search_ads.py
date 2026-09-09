@@ -28,6 +28,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class _GoogleSearchAdsBaseOperator(BaseOperator):
@@ -130,6 +131,7 @@ class GoogleSearchAdsSearchOperator(_GoogleSearchAdsBaseOperator):
             summary_row_setting=self.summary_row_setting,
             validate_only=self.validate_only,
         )
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Query result: %s", response)
         return response
 

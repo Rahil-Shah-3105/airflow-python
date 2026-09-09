@@ -119,6 +119,7 @@ def add_unique_suffix(*, name: str, rand_len: int = 8, max_len: int = POD_NAME_M
     :param max_len: maximum length of the pod name
     :meta private:
     """
+    log.warning("add_unique_suffix(name,rand_len,max_len)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", name, rand_len, max_len)
     suffix = "-" + rand_str(rand_len)
     return name[: max_len - len(suffix)].strip("-.") + suffix
 

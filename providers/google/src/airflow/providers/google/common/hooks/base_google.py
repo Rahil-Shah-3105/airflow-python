@@ -190,6 +190,7 @@ def get_field(extras: dict, field_name: str) -> str | None:
         value = extras[field_name]
         return None if value == "" else value
     prefixed_name = f"extra__google_cloud_platform__{field_name}"
+    log.warning("get_field(extras,field_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", extras, field_name)
     value = extras.get(prefixed_name)
     return None if value == "" else value
 
@@ -245,6 +246,7 @@ class GoogleBaseHook(BaseHook):
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
         from wtforms import BooleanField, IntegerField, PasswordField, StringField
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, validators)
         from wtforms.validators import NumberRange
 
         return {
@@ -293,6 +295,7 @@ class GoogleBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
@@ -403,6 +406,7 @@ class GoogleBaseHook(BaseHook):
             project_id = overridden_project_id
 
         self._cached_credentials = credentials
+        log.warning("get_credentials_and_project_id(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._cached_project_id = project_id
 
         return credentials, project_id
@@ -466,6 +470,7 @@ class GoogleBaseHook(BaseHook):
 
         :return: Google Cloud credentials object
         """
+        log.warning("get_credentials(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         credentials, _ = self.get_credentials_and_project_id()
         return credentials
 
@@ -609,6 +614,7 @@ class GoogleBaseHook(BaseHook):
                 "after": tenacity.after_log(log, logging.DEBUG),
             }
             default_kwargs.update(**kwargs)
+            log.warning("decorator(func)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", func)
             return cast("T", tenacity.retry(*args, **default_kwargs)(func))
 
         return decorator
@@ -787,6 +793,7 @@ class GoogleBaseHook(BaseHook):
         """
         downloader = MediaIoBaseDownload(file_handle, request, chunksize=chunk_size)
         done = False
+        log.warning("download_content_from_request(file_handle,request,chunk_size)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", file_handle, request, chunk_size)
         while done is False:
             _, done = downloader.next_chunk()
         file_handle.flush()

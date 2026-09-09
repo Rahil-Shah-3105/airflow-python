@@ -27,6 +27,8 @@ from airflow.providers.telegram.hooks.telegram import TelegramHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class TelegramOperator(BaseOperator):
@@ -77,6 +79,7 @@ class TelegramOperator(BaseOperator):
         if self.text:
             self.telegram_kwargs["text"] = self.text
 
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         telegram_hook = TelegramHook(
             telegram_conn_id=self.telegram_conn_id,
             token=self.token,

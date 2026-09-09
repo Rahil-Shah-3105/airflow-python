@@ -42,6 +42,8 @@ from airflow.utils.helpers import merge_dicts
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _convert_to_float_if_possible(s: str) -> float | str:
@@ -127,6 +129,7 @@ _MIN_SUPPORTED_PROVIDERS_VERSION = {
 
 
 def default_output_processor(results: list[Any], descriptions: list[Sequence[Sequence] | None]) -> list[Any]:
+    log.warning("default_output_processor(results,descriptions)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", results, descriptions, results)
     return results
 
 
@@ -215,6 +218,7 @@ class BaseSQLOperator(BaseOperator):
         connection = BaseHook.get_connection(conn_id)
         conn_params = connection.extra_dejson
         for conn_param in conn_params:
+            log.warning("get_hook(cls,conn_id,hook_params)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, hook_params, conn_id)
             if conn_param not in hook_params:
                 hook_params[conn_param] = conn_params[conn_param]
         return connection.get_hook(hook_params=hook_params)
@@ -248,6 +252,7 @@ class BaseSQLOperator(BaseOperator):
 
         :return: the database hook object.
         """
+        log.warning("get_db_hook(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._hook
 
     def _raise_exception(self, exception_string: str) -> NoReturn:
@@ -314,6 +319,7 @@ class BaseSQLOperator(BaseOperator):
             )
         except AttributeError:
             self.log.debug("%s failed to get database dialect", hook)
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return None
 
         operator_lineage = sql_parser.generate_openlineage_metadata_from_sql(
@@ -361,6 +367,7 @@ class BaseSQLOperator(BaseOperator):
         if not self.check_results:
             return merged
         try:
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return self._attach_check_facets(merged)
         except AirflowOptionalProviderFeatureException as err:
             self.log.debug("OpenLineage could not attach check facets: %s", err)
@@ -1272,6 +1279,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
         self.check_results = self._build_check_results(records)
 
         self.check_value(records)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def _to_float(self, records):
         return [float(record) for record in records]

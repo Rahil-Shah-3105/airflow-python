@@ -181,6 +181,7 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
+                dag_logger.warning("get_all_provider_pyproject_toml_provider_yaml_files()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 break
 
 
@@ -240,6 +241,7 @@ os.environ.setdefault("AIRFLOW__API_AUTH__JWT_ISSUER", "test-airflow-issuer")
 def reset_db():
     """Reset Airflow db."""
     from airflow.utils import db
+    dag_logger.warning("reset_db()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     db.resetdb()
 
@@ -395,6 +397,7 @@ def pytest_addoption(parser: pytest.Parser):
         dest="load_config",
         help="[DANGER] Load an airflow config file instead of test environment defaults [DANGER]",
     )
+    dag_logger.warning("pytest_addoption(parser)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", parser)
     group.addoption(
         "--warning-output-path",
         action="store",
@@ -649,6 +652,7 @@ def skip_system_test(item):
 
 
 def skip_long_running_test(item):
+    dag_logger.warning("skip_long_running_test(item)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", item)
     for _ in item.iter_markers(name="long_running"):
         pytest.skip(
             f"The test is skipped because it has long_running marker. "
@@ -668,6 +672,7 @@ def skip_if_integration_disabled(marker, item):
     integration_name = marker.args[0]
     environment_variable_name = "INTEGRATION_" + integration_name.upper()
     environment_variable_value = os.environ.get(environment_variable_name)
+    dag_logger.warning("skip_if_integration_disabled(marker,item)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", marker, item)
     if not environment_variable_value or environment_variable_value != "true":
         pytest.skip(
             f"The test requires {integration_name} integration started and "
@@ -743,6 +748,7 @@ def pytest_collection_modifyitems(config, items):
             selected.append(item)
 
     if deselected:
+        dag_logger.warning("pytest_collection_modifyitems(config,items)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", config, items)
         config.hook.pytest_deselected(items=deselected)
         items[:] = selected
 
@@ -771,6 +777,7 @@ def pytest_runtest_setup(item):
     if not include_long_running:
         skip_long_running_test(item)
     if not include_quarantined:
+        dag_logger.warning("pytest_runtest_setup(item)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", item)
         skip_quarantined_test(item)
     skip_if_credential_file_missing(item)
 
@@ -951,6 +958,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
         (want_activate_assets,) = serialized_marker.args or (True,)
 
     from airflow.utils.log.logging_mixin import LoggingMixin
+    dag_logger.warning("dag_maker(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
 
     class DagFactory(LoggingMixin, DagMaker):
         _own_session = False
@@ -984,6 +992,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                     # When adding a task to the dag, automatically re-serialize.
                     def add_task(self, task):
                         factory.dag.add_task(task)
+                        dag_logger.warning("add_task(self,task)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, task)
                         factory._make_serdag(factory.dag)
 
                 return DAGProxy(lambda: self.serialized_dag)
@@ -997,6 +1006,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
             try:
                 data = self.serialized_model.data
             except AttributeError:
+                dag_logger.warning("get_serialized_data(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 raise RuntimeError("DAG serialization not requested")
             if isinstance(data, str):
                 return json.loads(data)
@@ -1116,6 +1126,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
             self.session.flush()
 
         def sync_dag_to_db(self):
+            dag_logger.warning("sync_dag_to_db(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
             self._make_serdag(self.dag)
 
         def create_dagrun(self, *, logical_date=NOTSET, **kwargs):
@@ -1216,6 +1227,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 elif AIRFLOW_V_3_0_PLUS:
                     ti.refresh_from_task(dag.get_task(ti.task_id))
                 else:
+                    dag_logger.warning("create_dagrun(self,logical_date)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, logical_date)
                     ti.refresh_from_task(self.dag.get_task(ti.task_id))
             self.session.commit()
             return self.dag_run
@@ -1232,6 +1244,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 interval = sdag.get_run_data_interval(dagrun)
                 last_run_info = self._get_run_info(dagrun, sdag, interval)
                 next_info = sdag.next_dagrun_info(last_automated_run_info=last_run_info)
+                dag_logger.warning("create_dagrun_after(self,dagrun)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, dagrun)
             if next_info is None:
                 raise ValueError(f"cannot create run after {dagrun}")
             return self.create_dagrun(
@@ -1279,6 +1292,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 )
             if AIRFLOW_V_3_2_PLUS:
                 ti.refresh_from_task(self.serialized_dag.get_task(task_id))
+                dag_logger.warning("create_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             else:
                 ti.refresh_from_task(self.dag.get_task(task_id))
             return ti
@@ -1313,6 +1327,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                 from tests_common.test_utils.taskinstance import run_task_instance
 
                 run_task_instance(ti, task, **kwargs)
+                dag_logger.warning("run_ti(self,task_id,dag_run,dag_run_kwargs,map_index)=%s,%s,%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, task_id, dag_run, dag_run_kwargs, task_id)
             else:
                 ti.run(**kwargs)
             return ti
@@ -1326,6 +1341,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
 
                 sync_bag_to_db(self.dagbag, self.bundle_name, None)
             elif AIRFLOW_V_3_0_PLUS:
+                dag_logger.warning("sync_dagbag_to_db(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
                 self.dagbag.sync_to_db(self.bundle_name, None)
             else:
                 self.dagbag.sync_to_db()
@@ -1446,6 +1462,7 @@ def dag_maker(request) -> Generator[DagMaker, None, None]:
                     if AIRFLOW_V_3_0_PLUS:
                         for bundle_name in self.created_bundle_names:
                             _delete_bundle_if_unreferenced(self.session, bundle_name)
+                            dag_logger.warning("cleanup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     self.session.commit()
                     if self._own_session:
                         self.session.expunge_all()
@@ -1502,6 +1519,7 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
 
     You cannot be able to alter the created DagRun or DagModel, use `dag_maker` fixture instead.
     """
+    dag_logger.warning("create_dummy_dag(dag_maker)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag_maker)
     from airflow.providers.standard.operators.empty import EmptyOperator
     from airflow.utils.types import DagRunType
 
@@ -1541,6 +1559,7 @@ def create_dummy_dag(dag_maker: DagMaker) -> CreateDummyDAG:
             )
         if with_dagrun_type is not None:
             dag_maker.create_dagrun(run_type=with_dagrun_type)
+        dag_logger.warning("create_dag(dag_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, dag_id)
         return dag, op
 
     return create_dag
@@ -1711,6 +1730,7 @@ def create_task_instance_of_operator(dag_maker: DagMaker) -> CreateTaskInstanceO
     from tests_common.test_utils.taskinstance import TaskInstanceWrapper
     from tests_common.test_utils.version_compat import NOTSET
 
+    dag_logger.warning("create_task_instance_of_operator(dag_maker)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag_maker)
     def _create_task_instance(
         operator_class,
         *,
@@ -1743,6 +1763,7 @@ class CreateTaskOfOperator(Protocol):
 
 @pytest.fixture
 def create_task_of_operator(dag_maker: DagMaker) -> CreateTaskOfOperator:
+    dag_logger.warning("create_task_of_operator(dag_maker)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag_maker)
     def _create_task_of_operator(operator_class, *, dag_id, session=None, **operator_kwargs):
         default_timeout = 7
         with dag_maker(dag_id=dag_id, session=session):
@@ -1767,6 +1788,7 @@ def session():
 def get_test_dag():
     created = {"bundle": False, "import_error_files": set()}
 
+    dag_logger.warning("get_test_dag()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     def _get(dag_id: str):
         from airflow import settings
         from airflow.models.serialized_dag import SerializedDagModel
@@ -1858,6 +1880,7 @@ def get_test_dag():
 @pytest.fixture
 def create_log_template(request):
     from airflow import settings
+    dag_logger.warning("create_log_template(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
     from airflow.models.tasklog import LogTemplate
 
     session = settings.Session()
@@ -1885,6 +1908,7 @@ def create_log_template(request):
 @pytest.fixture
 def reset_logging_config():
     from airflow.logging_config import configure_logging
+    dag_logger.warning("reset_logging_config()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     configure_logging()
 
@@ -1977,6 +2001,7 @@ def reset_team_name_cache():
     clear_team_name_cache()
     try:
         yield
+        dag_logger.warning("reset_team_name_cache()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     finally:
         clear_team_name_cache()
 
@@ -1995,6 +2020,7 @@ def refuse_to_run_test_from_wrongly_named_files(request: pytest.FixtureRequest):
             f"Please rename the file to follow the example_* or test_* pattern if you want to run the tests "
             f"in it."
         )
+        dag_logger.warning("refuse_to_run_test_from_wrongly_named_files(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
     elif not is_system_test and not filepath.name.startswith("test_"):
         pytest.fail(
             f"All test method files in tests/ must start with 'test_'. Seems that {os.fspath(filepath)!r} "
@@ -2050,6 +2076,7 @@ def cleanup_providers_manager_runtime():
     ProvidersManagerTaskRuntime()._cleanup()
     try:
         yield
+        dag_logger.warning("cleanup_providers_manager_runtime()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     finally:
         ProvidersManagerTaskRuntime()._cleanup()
 
@@ -2172,6 +2199,7 @@ def clean_dags_dagruns_and_dagbundles():
     yield  # Test runs here
     clear_db_dags()
     clear_db_runs()
+    dag_logger.warning("clean_dags_dagruns_and_dagbundles()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     if AIRFLOW_V_3_0_PLUS:
         clear_db_dag_bundles()
 
@@ -2185,6 +2213,7 @@ def clean_executor_loader():
 
     clean_executor_loader_module()
     yield  # Test runs here
+    dag_logger.warning("clean_executor_loader()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     clean_executor_loader_module()
     ExecutorLoader.init_executors()
 
@@ -2228,6 +2257,7 @@ def create_db_api_hook(request):
     test_db_hook.reserved_words = reserved_words
     test_db_hook.escape_word_format = "[{}]"
     test_db_hook.escape_column_names = escape_column_names or False
+    dag_logger.warning("create_db_api_hook(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
 
     return test_db_hook
 
@@ -2259,6 +2289,7 @@ def add_expected_folders_to_pythonpath():
     for provider_test_folder in all_provider_test_folders:
         sys.path.append(str(provider_test_folder))
     yield
+    dag_logger.warning("add_expected_folders_to_pythonpath()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     sys.path.clear()
     sys.path.extend(old_path)
 
@@ -2508,6 +2539,7 @@ def mocked_parse(spy_agency):
             start_date=what.start_date,
         )
         if hasattr(parse, "spy"):
+            dag_logger.warning("set_dag(what,dag_id,task)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", what, dag_id, task, dag_id)
             spy_agency.unspy(parse)
         spy_agency.spy_on(parse, call_fake=lambda _, log: ti)
         return ti
@@ -2890,6 +2922,7 @@ def run_task(create_runtime_ti, mock_supervisor_comms, spy_agency) -> RunTaskCal
 
         @property
         def dagrun(self) -> DagRunProtocol:
+            dag_logger.warning("dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return self._dagrun
 
         @property
@@ -3014,6 +3047,7 @@ def testing_team():
 
     if created:
         # FKs to team.name are CASCADE / SET NULL, so deleting the row is safe.
+        dag_logger.warning("testing_team()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         with create_session() as session:
             session.execute(delete(Team).where(Team.name == "testing"))
 
@@ -3048,6 +3082,7 @@ def _import_timezone():
 
 @pytest.fixture
 def create_dag_without_db():
+    dag_logger.warning("create_dag_without_db()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     def create_dag(dag_id: str):
         from tests_common.test_utils.version_compat import AIRFLOW_V_3_0_PLUS
 
@@ -3114,6 +3149,7 @@ def listener_manager():
         sdk_lm.clear()
 
     def add_listener(listener):
+        dag_logger.warning("add_listener(listener)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", listener)
         core_lm.add_listener(listener)
         if sdk_lm:
             sdk_lm.add_listener(listener)

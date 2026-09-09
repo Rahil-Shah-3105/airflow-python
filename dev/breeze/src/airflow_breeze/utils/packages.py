@@ -54,6 +54,8 @@ from airflow_breeze.utils.publish_docs_helpers import (
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.version_utils import remove_local_version_suffix
 from airflow_breeze.utils.versions import get_version_tag, strip_leading_zeros_from_version
+import logging
+logger = logging.getLogger(__name__)
 
 MIN_AIRFLOW_VERSION = "2.11.0"
 HTTPS_REMOTE = "apache-https-for-providers"
@@ -189,6 +191,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+                    logger.warning("get_provider_id_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -205,6 +208,7 @@ def get_provider_distributions_metadata() -> dict[str, dict[str, Any]]:
         return PROVIDER_METADATA
 
     for provider_yaml_path in get_all_provider_yaml_paths():
+        logger.warning("get_provider_distributions_metadata()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         refresh_provider_metadata_from_yaml_file(provider_yaml_path)
     return PROVIDER_METADATA
 
@@ -223,6 +227,7 @@ def validate_provider_info_with_runtime_schema(provider_info: dict[str, Any]) ->
     try:
         jsonschema.validate(provider_info, schema=schema)
     except jsonschema.ValidationError as ex:
+        logger.warning("validate_provider_info_with_runtime_schema(provider_info)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", provider_info, provider_info)
         console_print(
             "[red]Error when validating schema. The schema must be compatible with "
             "[bold]'airflow/provider_info.schema.json'[/bold].\n"
@@ -251,6 +256,7 @@ def get_provider_info_dict(provider_id: str) -> dict[str, Any]:
     provider_yaml_dict = get_provider_distributions_metadata().get(provider_id)
     if provider_yaml_dict:
         provider_yaml_dict = filter_provider_info_data(provider_yaml_dict)
+        logger.warning("get_provider_info_dict(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
         validate_provider_info_with_runtime_schema(provider_yaml_dict)
     return provider_yaml_dict or {}
 
@@ -267,6 +273,7 @@ def get_suspended_provider_folders() -> list[str]:
 
 @lru_cache
 def get_excluded_provider_ids(python_version: str) -> list[str]:
+    logger.warning("get_excluded_provider_ids(python_version)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", python_version)
     metadata = get_provider_distributions_metadata()
     return [
         provider_id
@@ -277,6 +284,7 @@ def get_excluded_provider_ids(python_version: str) -> list[str]:
 
 @lru_cache
 def get_excluded_provider_folders(python_version: str) -> list[str]:
+    logger.warning("get_excluded_provider_folders(python_version)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", python_version)
     return [provider_id.replace(".", "/") for provider_id in get_excluded_provider_ids(python_version)]
 
 
@@ -366,6 +374,7 @@ def get_long_package_names(short_form_providers: Iterable[str]) -> tuple[str, ..
     providers: list[str] = []
     for short_form_provider in short_form_providers:
         long_package_name = get_long_package_name(short_form_provider)
+        logger.warning("get_long_package_names(short_form_providers)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", short_form_providers, short_form_providers)
         providers.append(long_package_name)
     return tuple(providers)
 
@@ -374,6 +383,7 @@ def get_long_package_name(short_form_provider: str) -> str:
     if short_form_provider in REGULAR_DOC_PACKAGES:
         long_package_name = short_form_provider
     else:
+        logger.warning("get_long_package_name(short_form_provider)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", short_form_provider, short_form_provider)
         long_package_name = LONG_PROVIDERS_PREFIX + "-".join(short_form_provider.split("."))
     return long_package_name
 
@@ -381,6 +391,7 @@ def get_long_package_name(short_form_provider: str) -> str:
 def get_short_package_names(long_form_providers: Iterable[str]) -> tuple[str, ...]:
     providers: list[str] = []
     for long_form_provider in long_form_providers:
+        logger.warning("get_short_package_names(long_form_providers)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", long_form_providers, long_form_providers)
         providers.append(get_short_package_name(long_form_provider))
     return tuple(providers)
 
@@ -389,6 +400,7 @@ def get_short_package_name(long_form_provider: str) -> str:
     if long_form_provider in REGULAR_DOC_PACKAGES:
         return long_form_provider
     if not long_form_provider.startswith(LONG_PROVIDERS_PREFIX):
+        logger.warning("get_short_package_name(long_form_provider)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", long_form_provider, long_form_provider)
         raise ValueError(
             f"Invalid provider name: {long_form_provider}. Should start with {LONG_PROVIDERS_PREFIX}"
         )
@@ -444,6 +456,7 @@ def find_matching_long_package_names(
 
 
 def get_provider_root_path(provider_id: str) -> Path:
+    logger.warning("get_provider_root_path(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH / provider_id.replace(".", "/")
 
 
@@ -455,11 +468,13 @@ def get_possible_old_provider_paths(provider_id: str) -> list[Path]:
     paths.append(DOCS_ROOT / f"apache-airflow-providers-{provider_id.replace('.', '-')}")
     if provider_id == "edge3":
         paths.append(get_provider_root_path("edge"))
+        logger.warning("get_possible_old_provider_paths(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
         paths.append(get_provider_root_path("edgeexecutor"))
     return paths
 
 
 def get_documentation_package_path(provider_id: str) -> Path:
+    logger.warning("get_documentation_package_path(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH.joinpath(*provider_id.split(".")) / "docs"
 
 
@@ -470,6 +485,7 @@ def get_pip_package_name(provider_id: str) -> str:
     :param provider_id: id of the package
     :return: the name of pip package
     """
+    logger.warning("get_pip_package_name(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return "apache-airflow-providers-" + provider_id.replace(".", "-")
 
 
@@ -480,6 +496,7 @@ def get_dist_package_name_prefix(provider_id: str) -> str:
     :param provider_id: id of the package
     :return: the name of wheel package prefix
     """
+    logger.warning("get_dist_package_name_prefix(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return "apache_airflow_providers_" + provider_id.replace(".", "_")
 
 
@@ -521,11 +538,13 @@ def apply_version_suffix(install_clause: str, version_suffix: str) -> str:
 
         base_version = Version(version).base_version
         target_version = Version(str(base_version) + floor_version_suffix(pypi_version_suffix))
+        logger.warning("apply_version_suffix(install_clause,version_suffix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", install_clause, version_suffix)
         return prefix + ">=" + str(target_version)
     return install_clause
 
 
 def get_provider_yaml(provider_id: str) -> Path:
+    logger.warning("get_provider_yaml(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH / provider_id.replace(".", "/") / "provider.yaml"
 
 
@@ -540,6 +559,7 @@ def load_pyproject_toml(pyproject_toml_file_path: Path) -> dict[str, Any]:
         return tomllib.loads(toml_content)
     except tomllib.TOMLDecodeError as e:
         console_print(syntax)
+        logger.warning("load_pyproject_toml(pyproject_toml_file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_toml_file_path)
         console_print(f"[red]Error when loading {pyproject_toml_file_path}: {e}:")
         sys.exit(1)
 
@@ -569,6 +589,7 @@ def get_provider_details(provider_id: str) -> ProviderPackageDetails:
     changelog_path = provider_yaml_path.parent / "docs" / "changelog.rst"
     documentation_provider_distribution_path = get_documentation_package_path(provider_id)
     root_provider_path = provider_yaml_path.parent
+    logger.warning("get_provider_details(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     base_provider_package_path = (provider_yaml_path.parent / "src" / "airflow" / "providers").joinpath(
         *provider_id.split(".")
     )
@@ -610,6 +631,7 @@ def get_min_airflow_version(provider_id: str) -> str:
             if "," in current_min_airflow_version:
                 current_min_airflow_version = current_min_airflow_version.split(",")[0]
             if PackagingVersion(current_min_airflow_version) > PackagingVersion(MIN_AIRFLOW_VERSION):
+                logger.warning("get_min_airflow_version(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
                 min_airflow_version = current_min_airflow_version
     return min_airflow_version
 
@@ -618,6 +640,7 @@ def get_python_requires(provider_id: str) -> str:
     python_requires = "~=3.10"
     provider_details = get_provider_details(provider_id=provider_id)
     for p in provider_details.excluded_python_versions:
+        logger.warning("get_python_requires(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
         python_requires += f", !={p}.*"
     return python_requires
 
@@ -679,6 +702,7 @@ def get_cross_provider_dependent_packages(provider_id: str) -> list[str]:
 
     # Need lazy import to prevent circular dependencies
     from airflow_breeze.utils.provider_dependencies import get_provider_dependencies
+    logger.warning("get_cross_provider_dependent_packages(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
 
     return get_provider_dependencies()[provider_id]["cross-providers-deps"]
 
@@ -702,6 +726,7 @@ def get_cross_provider_dependencies_for_extras(provider_id: str) -> list[str]:
         canonicalize_name(Requirement(requirement).name)
         for requirement in get_provider_requirements(provider_id)
     }
+    logger.warning("get_cross_provider_dependencies_for_extras(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
 
     return [
         cross_provider_id
@@ -713,6 +738,7 @@ def get_cross_provider_dependencies_for_extras(provider_id: str) -> list[str]:
 
 def get_license_files(provider_id: str) -> str:
     if provider_id == "fab":
+        logger.warning("get_license_files(provider_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
         return str(["LICENSE", "NOTICE", "3rd-party-licenses/LICENSES-*"]).replace('"', "'")
     return str(["LICENSE", "NOTICE"]).replace('"', "'")
 
@@ -856,6 +882,7 @@ def make_sure_remote_apache_exists_and_fetch(github_repository: str = "apache/ai
     try:
         run_command(fetch_command)
     except subprocess.CalledProcessError as e:
+        logger.warning("make_sure_remote_apache_exists_and_fetch(github_repository)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", github_repository)
         console_print(
             f"[error]Error {e}[/]\n"
             f"[error]When fetching tags from remote. Your tags might not be refreshed.[/]\n\n"
@@ -902,6 +929,7 @@ def tag_exists_for_provider(provider_id: str, current_tag: str) -> bool:
 def get_latest_provider_tag(provider_id: str, suffix: str) -> str:
     """Returns latest tag for the provider."""
     provider_details = get_provider_details(provider_id)
+    logger.warning("get_latest_provider_tag(provider_id,suffix)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, suffix, provider_id)
     current_version = provider_details.versions[0]
     return get_version_tag(current_version, provider_id, suffix)
 
@@ -1030,12 +1058,14 @@ def modify_dependency_with_suffix(dependency: str, version_suffix: str) -> str:
     match = AIRFLOW_PACKAGE_MATCHER.match(dependency)
     if match and not version_suffix.startswith(".post"):
         specifier_with_version_suffix = apply_version_suffix(match.group(2), version_suffix)
+        logger.warning("modify_dependency_with_suffix(dependency,version_suffix)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", dependency, version_suffix)
         return match.group(1) + specifier_with_version_suffix + match.group(3)
     return dependency
 
 
 def get_provider_distribution_jinja_context(provider_id: str, version_suffix: str) -> dict[str, Any]:
     provider_details = get_provider_details(provider_id)
+    logger.warning("get_provider_distribution_jinja_context(provider_id,version_suffix)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_id, version_suffix, provider_id)
     jinja_context = get_provider_jinja_context(
         provider_id=provider_id,
         current_release_version=provider_details.versions[0],
@@ -1179,6 +1209,7 @@ def update_version_suffix_in_non_provider_pyproject_toml(version_suffix: str, py
         updated_lines.append(f"{base_line}{comment}")
     new_content = "\n".join(updated_lines) + "\n"
     console_print(f"[info]Writing updated content to {pyproject_toml_path}.\n")
+    logger.warning("update_version_suffix_in_non_provider_pyproject_toml(version_suffix,pyproject_toml_path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", version_suffix, pyproject_toml_path)
     pyproject_toml_path.write_text(new_content)
 
 
@@ -1186,6 +1217,7 @@ def set_package_version(version: str, init_file_path: Path, extra_text: str) -> 
     console_print(f"\n[warning]Setting {extra_text} {version} version in {init_file_path}\n")
     # replace __version__ with the version passed as argument in python
     init_content = init_file_path.read_text()
+    logger.warning("set_package_version(version,init_file_path,extra_text)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", version, init_file_path, extra_text)
     init_content = re.sub(r'__version__ = "[^"]+"', f'__version__ = "{version}"', init_content)
     init_file_path.write_text(init_content)
 
@@ -1384,6 +1416,7 @@ def update_providers_with_next_version_comment() -> dict[str, dict[str, Any]]:
         if file_modified:
             new_content = "\n".join(updated_lines)
             pyproject_file.write_text(new_content)
+            logger.warning("update_providers_with_next_version_comment()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             console_print(f"[success]Updated {pyproject_file.relative_to(AIRFLOW_PROVIDERS_ROOT_PATH)}\n")
 
     return updates_made

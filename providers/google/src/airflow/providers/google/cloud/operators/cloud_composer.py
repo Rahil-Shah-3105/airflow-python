@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 CLOUD_COMPOSER_BASE_LINK = BASE_LINK + "/composer/environments"
 CLOUD_COMPOSER_DETAILS_LINK = (
@@ -221,6 +222,7 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
             )
             self.log.info("Environment already exists. Checking its state...")
             self._raise_if_environment_not_running(environment)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
             self.log.info("Environment already exists and is in RUNNING state")
             return Environment.to_dict(environment)
@@ -243,6 +245,7 @@ class CloudComposerCreateEnvironmentOperator(GoogleCloudBaseOperator):
             self._raise_if_environment_not_running(env)
 
             self.log.info("Environment created and is in RUNNING state")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return Environment.to_dict(env)
         raise AirflowException(f"Unexpected error in the operation: {event['operation_name']}")
 

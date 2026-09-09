@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import text
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "eaf332f43c7c"
@@ -56,6 +58,7 @@ def downgrade():
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("last_parse_duration")
         conn.execute(text("PRAGMA foreign_keys=ON"))
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     else:
         with op.batch_alter_table("dag", schema=None) as batch_op:
             batch_op.drop_column("last_parse_duration")

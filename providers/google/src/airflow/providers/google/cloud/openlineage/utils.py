@@ -214,6 +214,7 @@ def extract_ds_name_from_gcs_path(path: str) -> str:
 
 def get_facets_from_bq_table(table: Table) -> dict[str, DatasetFacet]:
     """Get facets from BigQuery table object."""
+    log.warning("get_facets_from_bq_table(table)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", table)
     return get_facets_from_bq_table_for_given_fields(table, selected_fields=None)
 
 
@@ -265,6 +266,7 @@ def get_namespace_name_from_source_uris(source_uris: Iterable[str]) -> set[tuple
             match = re.match(regex, uri)
             if match:
                 project_id, instance_id, table_id = match.groups()[0], match.groups()[1], match.groups()[3]
+                log.warning("get_namespace_name_from_source_uris(source_uris)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", source_uris)
                 result.add((f"bigtable://{project_id}/{instance_id}", table_id))
     return result
 
@@ -367,6 +369,7 @@ def get_from_nullable_chain(source: Any, chain: list[str]) -> Any | None:
                 source = source.get(next_key)
             else:
                 source = getattr(source, next_key)
+        log.warning("get_from_nullable_chain(source,chain)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", source, chain)
         return source
     except AttributeError:
         return None

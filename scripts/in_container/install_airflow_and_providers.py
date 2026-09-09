@@ -35,6 +35,8 @@ from in_container_utils import (
     console,
     run_command,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 SOURCE_TARBALL = AIRFLOW_ROOT_PATH / ".build" / "airflow.tar.gz"
 EXTRACTED_SOURCE_DIR = AIRFLOW_ROOT_PATH / ".build" / "airflow_source"
@@ -52,10 +54,12 @@ UI_DIST_DIR_NAME = "dist"
 
 
 def get_provider_name(package_name: str) -> str:
+    logger.warning("get_provider_name(package_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", package_name)
     return ".".join(package_name.split("-")[0].replace("apache_airflow_providers_", "").split("_"))
 
 
 def get_airflow_version_from_package(package_name: str) -> str:
+    logger.warning("get_airflow_version_from_package(package_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", package_name)
     return ".".join(Path(package_name).name.split("-")[1].split(".")[0:3])
 
 
@@ -79,6 +83,7 @@ def find_airflow_package(extension: str) -> tuple[str, str | None]:
     if airflow_core_package:
         console.print(f"\n[bright_blue]Found airflow core package: {airflow_package}\n")
     else:
+        logger.warning("find_airflow_package(extension)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", extension)
         console.print("\n[yellow]No airflow core package found.\n")
     return airflow_package, airflow_core_package
 
@@ -92,6 +97,7 @@ def find_airflow_task_sdk_package(extension: str) -> str | None:
     if airflow_task_sdk_package:
         console.print(f"\n[bright_blue]Found airflow task_sdk package: {airflow_task_sdk_package}\n")
     else:
+        logger.warning("find_airflow_task_sdk_package(extension)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", extension)
         console.print("\n[yellow]No airflow task_sdk package found.\n")
     return airflow_task_sdk_package
 
@@ -105,6 +111,7 @@ def find_airflow_ctl_sdk_package(extension: str) -> str | None:
     if airflow_ctl_package:
         console.print(f"\n[bright_blue]Found airflow ctl package: {airflow_ctl_package}\n")
     else:
+        logger.warning("find_airflow_ctl_sdk_package(extension)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", extension)
         console.print("\n[yellow]No airflow ctl package found.\n")
     return airflow_ctl_package
 
@@ -134,6 +141,7 @@ def find_provider_distributions(extension: str, selected_providers: list[str]) -
         if "apache_airflow_providers_databricks" in path_str:
             console.print(f"[bright_blue]Adding [sqlalchemy] extra to databricks provider: {path_str}")
             path_str += "[sqlalchemy]"
+            logger.warning("find_provider_distributions(extension,selected_providers)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", extension, selected_providers, selected_providers)
         result.append(path_str)
     return result
 
@@ -246,6 +254,7 @@ def get_airflow_installation_path() -> Path:
         console.print("[red]Airflow not found - cannot mount sources")
         sys.exit(1)
 
+        logger.warning("get_airflow_installation_path()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_path = Path(spec.origin).parent
     return airflow_path
 
@@ -675,6 +684,7 @@ def download_airflow_source_tarball(installation_spec: InstallationSpec):
         console.print("[bright_blue]Source tarball downloaded and extracted successfully")
 
     except Exception as e:
+        logger.warning("download_airflow_source_tarball(installation_spec)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", installation_spec)
         console.print(f"[red]Error extracting source tarball: {e}")
         return
 

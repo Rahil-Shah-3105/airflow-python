@@ -146,10 +146,12 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
 
     def get_url_login(self, **kwargs) -> str:
         base_url = conf.get("api", "base_url", fallback="/")
+        log.warning("get_url_login(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/login")
 
     def get_url_logout(self) -> str | None:
         base_url = conf.get("api", "base_url", fallback="/")
+        log.warning("get_url_logout(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/logout")
 
     def refresh_user(self, *, user: KeycloakAuthManagerUser) -> KeycloakAuthManagerUser | None:
@@ -320,6 +322,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             user=user,
             resource_id=access_view.value,
         )
+        log.warning("is_authorized_view(self,access_view,user)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, access_view, user)
 
     def is_authorized_custom_view(
         self, *, method: ResourceMethod | str, resource_name: str, user: KeycloakAuthManagerUser
@@ -350,6 +353,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             ),
         )
         app.include_router(login_router)
+        log.warning("get_fastapi_app(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         app.include_router(token_router)
 
         return app
@@ -379,6 +383,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             client_secret = conf.get(CONF_SECTION_NAME, CONF_CLIENT_SECRET_KEY)
 
         realm = conf.get(CONF_SECTION_NAME, CONF_REALM_KEY)
+        log.warning("get_keycloak_client(client_id,client_secret)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail %s", client_id, client_id)
         server_url = conf.get(CONF_SECTION_NAME, CONF_SERVER_URL_KEY)
 
         return KeycloakOpenID(
@@ -462,6 +467,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             if not dag_ids:
                 return set()
             # Cap workers at the HTTP connection pool size: each is_authorized_dag() call
+            log.warning("query_keycloak()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             # goes through the shared requests.Session, so extra threads would just block
             # waiting for a free connection in urllib3's pool.
             max_workers = min(

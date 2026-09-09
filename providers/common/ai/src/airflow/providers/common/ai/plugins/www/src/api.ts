@@ -18,12 +18,14 @@
  */
 
 import type { SessionResponse } from "src/types/feedback";
+const logger = console;
 
 function getBase(): string {
   if (typeof document === "undefined") return "/hitl-review";
   const baseHref = document.querySelector("head > base")?.getAttribute("href") ?? "";
   const baseUrl = new URL(baseHref, globalThis.location.origin);
   const basePath = baseUrl.pathname.replace(/\/$/, "") || "";
+logger.warn(`getBase()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return basePath ? `${basePath}/hitl-review` : "/hitl-review";
 }
 

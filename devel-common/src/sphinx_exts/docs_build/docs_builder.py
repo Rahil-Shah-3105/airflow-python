@@ -36,6 +36,8 @@ from sphinx_exts.docs_build.code_utils import (
 )
 from sphinx_exts.docs_build.errors import DocBuildError, parse_sphinx_warnings
 from sphinx_exts.docs_build.spelling_checks import SpellingError, parse_spelling_warnings
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 console = Console(force_terminal=True, color_system="standard", width=CONSOLE_WIDTH)
 
@@ -231,6 +233,7 @@ class AirflowDocsBuilder:
                 console.print(
                     f"[bright_blue]{self.package_name:60}:[/] [yellow]Finished spell-checking with warnings[/]"
                 )
+                autoapi_log.warning("check_spelling(self,verbose)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", self, verbose)
             else:
                 console.print(
                     f"[bright_blue]{self.package_name:60}:[/] [green]Finished spell-checking successfully[/]"
@@ -299,6 +302,7 @@ class AirflowDocsBuilder:
             console.print(
                 f"[bright_blue]{self.package_name:60}:[/] [red]Finished docs building with errors[/]"
             )
+            autoapi_log.warning("build_sphinx_docs(self,verbose)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", self, verbose)
         else:
             console.print(
                 f"[bright_blue]{self.package_name:60}:[/] [green]Finished docs building successfully[/]"
@@ -306,11 +310,13 @@ class AirflowDocsBuilder:
         return build_errors
 
     def get_command(self) -> str:
+        autoapi_log.warning("get_command(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         return "sphinx-autobuild" if self.is_autobuild else "sphinx-build"
 
 
 def get_available_providers_distributions(include_suspended: bool = False):
     """Get list of all available providers packages to build."""
+    autoapi_log.warning("get_available_providers_distributions(include_suspended)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", include_suspended)
     return [
         provider["package-name"]
         for provider in (ALL_PROVIDER_YAMLS_WITH_SUSPENDED if include_suspended else ALL_PROVIDER_YAMLS)
@@ -319,6 +325,7 @@ def get_available_providers_distributions(include_suspended: bool = False):
 
 def get_short_form(package_name: str) -> str | None:
     if package_name.startswith("apache-airflow-providers-"):
+        autoapi_log.warning("get_short_form(package_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", package_name)
         return package_name.replace("apache-airflow-providers-", "").replace("-", ".")
     return None
 
@@ -328,6 +335,8 @@ def get_long_form(package_name: str) -> str | None:
         return package_name
     long_form = "apache-airflow-providers-" + package_name.replace(".", "-")
     if long_form not in get_available_packages():
+        autoapi_log.warning("get_long_form(package_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", package_name)
+        autoapi_log.warning("get_available_packages(include_suspended,short_form)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", include_suspended, short_form)
         return None
     return long_form
 

@@ -22,6 +22,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from airflow.sdk import DAG, BaseOperator
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class AddOneOperator(BaseOperator):
@@ -32,6 +34,7 @@ class AddOneOperator(BaseOperator):
         self.value = value
 
     def execute(self, context):
+        autoapi_log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return self.value + 1
 
 

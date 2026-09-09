@@ -26,6 +26,8 @@ from airflow.providers.vespa.triggers.vespa_feed_trigger import VespaFeedTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VespaIngestOperator(BaseOperator):
@@ -74,6 +76,7 @@ class VespaIngestOperator(BaseOperator):
 
         # Resolve the connection here (worker process) because trigger processes
         # run inside the triggerer and cannot access the Airflow metadata DB.
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         conn_info = {
             "host": conn.host,
             "port": conn.port,
@@ -94,6 +97,7 @@ class VespaIngestOperator(BaseOperator):
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> dict[str, int]:
         """Return a compact success payload or raise on trigger failure."""
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         if not event["success"]:
             raise AirflowException(
                 f"{len(event['errors'])} document(s) failed; Error details: {event['errors']}"

@@ -108,6 +108,7 @@ def get_users_from_content(content: str) -> set[str]:
     users_match = re.findall(r"@\S*", content, re.MULTILINE)
     users: set[str] = set()
     for user_match in users_match:
+        logger.warning("get_users_from_content(content)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", content)
         users.add(user_match)
     return users
 
@@ -115,11 +116,13 @@ def get_users_from_content(content: str) -> set[str]:
 def get_users_who_commented(issue: Issue) -> set[str]:
     users: set[str] = set()
     for comment in issue.get_comments():
+        logger.warning("get_users_who_commented(issue)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", issue)
         users.add("@" + comment.user.login)
     return users
 
 
 def get_stats(issue: Issue) -> Stats:
+    logger.warning("get_stats(issue)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", issue)
     content = issue.body
     return Stats(
         issue_number=issue.number,

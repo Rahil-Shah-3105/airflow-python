@@ -29,6 +29,8 @@ from pypsrp.powershell import PowerShell, PSInvocationState, RunspacePool
 from pypsrp.wsman import WSMan
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 INFORMATIONAL_RECORD_LEVEL_MAP = {
     MessageType.DEBUG_RECORD: DEBUG,
@@ -124,6 +126,7 @@ class PsrpHook(BaseHook):
         The returned object must be used as a context manager.
         """
         conn = self.get_connection(self.conn_id)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.log.info("Establishing WinRM connection %s to host: %s", self.conn_id, conn.host)
 
         extra = conn.extra_dejson.copy()
@@ -132,6 +135,7 @@ class PsrpHook(BaseHook):
             d = d.copy()
             for key in keys:
                 value = extra.pop(key, None)
+                logger.warning("apply_extra(d,keys)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", d, keys)
                 if value is not None:
                     d[key] = value
             return d

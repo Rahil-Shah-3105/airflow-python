@@ -44,6 +44,8 @@ from airflow.providers.ssh.utils.remote_job import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SSHRemoteJobOperator(BaseOperator):
@@ -345,6 +347,7 @@ class SSHRemoteJobOperator(BaseOperator):
         self.log.info("Job directory: %s", self._paths.job_dir)
 
         if self.do_xcom_push:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             ti.xcom_push(
                 key="ssh_remote_job",
                 value={
@@ -437,6 +440,7 @@ class SSHRemoteJobOperator(BaseOperator):
             raise AirflowSkipException(f"Remote job returned skip exit code: {exit_code}")
 
         if exit_code != 0:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(f"Remote job failed with exit code: {exit_code}")
 
         self.log.info("Remote job completed successfully")

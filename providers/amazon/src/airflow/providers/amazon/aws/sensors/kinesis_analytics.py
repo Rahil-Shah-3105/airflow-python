@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KinesisAnalyticsV2BaseSensor(AwsBaseSensor[KinesisAnalyticsV2Hook]):
@@ -158,6 +160,7 @@ class KinesisAnalyticsV2StartApplicationCompletedSensor(KinesisAnalyticsV2BaseSe
                 ),
                 method_name="poke",
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         else:
             super().execute(context=context)
 

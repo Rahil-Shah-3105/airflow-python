@@ -25,6 +25,8 @@ from airflow.providers.redis.hooks.redis import RedisHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class RedisPublishOperator(BaseOperator):
@@ -54,6 +56,7 @@ class RedisPublishOperator(BaseOperator):
 
         self.log.info("Sending message %s to Redis on channel %s", self.message, self.channel)
 
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         result = redis_hook.get_conn().publish(channel=self.channel, message=self.message)
 
         self.log.info("Result of publishing %s", result)

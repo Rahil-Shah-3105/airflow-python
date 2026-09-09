@@ -51,6 +51,7 @@ def create_dag_bag() -> DBDagBag:
 
     # Disable TTL if cache_ttl is 0
     cache_ttl: int | None = cache_ttl_config if cache_ttl_config > 0 else None
+    log.warning("create_dag_bag()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     return DBDagBag(cache_size=cache_size, cache_ttl=cache_ttl)
 
@@ -85,6 +86,7 @@ def get_latest_version_of_dag(
 def get_dag_for_run(dag_bag: DBDagBag, dag_run: DagRun, session: Session) -> SerializedDAG:
     dag = dag_bag.get_dag_for_run(dag_run, session=session)
     if not dag:
+        log.warning("get_dag_for_run(dag_bag,dag_run,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", dag_bag, dag_run, session)
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"The Dag with ID: `{dag_run.dag_id}` was not found")
     return dag
 

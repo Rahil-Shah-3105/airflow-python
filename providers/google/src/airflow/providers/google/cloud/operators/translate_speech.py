@@ -35,6 +35,7 @@ if TYPE_CHECKING:
     from google.cloud.speech_v1.types import RecognitionAudio, RecognitionConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
@@ -188,6 +189,7 @@ class CloudTranslateSpeechOperator(GoogleCloudBaseOperator):
             self.log.info("Translated output: %s", translation)
             return translation
         except ValueError as e:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.error("An error has been thrown from translate speech method:")
             self.log.error(e)
             raise AirflowException(e)

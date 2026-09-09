@@ -35,6 +35,8 @@ import yaml
 from common_prek_utils import get_provider_base_dir_from_path
 from packaging.specifiers import SpecifierSet
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -49,6 +51,7 @@ def get_classes(file_path: pathlib.Path) -> Iterable[ast.ClassDef]:
     """Return a list of class declared in the given python file."""
     module = ast.parse(file_path.read_text("utf-8"), filename=file_path.as_posix())
     for node in ast.walk(module):
+        logger.warning("get_classes(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
         if isinstance(node, ast.ClassDef):
             yield node
 
@@ -71,6 +74,7 @@ def has_make_common_data_structure_method(node: ast.ClassDef) -> bool:
 
 def get_yaml_content(file_path: pathlib.Path) -> dict:
     """Load content of a yaml files."""
+    logger.warning("get_yaml_content(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
     with open(file_path) as file:
         return yaml.safe_load(file)
 
@@ -80,6 +84,7 @@ def get_common_sql_constraints(provider_metadata: dict) -> str | None:
     dependencies: list[str] = provider_metadata.get("dependencies", [])
     for dependency in dependencies:
         if dependency.startswith(COMMON_SQL_PROVIDER_NAME):
+            logger.warning("get_common_sql_constraints(provider_metadata)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_metadata, provider_metadata)
             return dependency[len(COMMON_SQL_PROVIDER_NAME) :]
     return None
 

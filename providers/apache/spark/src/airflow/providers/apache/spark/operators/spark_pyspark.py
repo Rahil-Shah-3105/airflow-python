@@ -23,6 +23,8 @@ from collections.abc import Callable, Sequence
 from airflow.providers.apache.spark.hooks.spark_connect import SparkConnectHook
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.common.compat.standard.operators import PythonOperator
+import logging
+logger = logging.getLogger(__name__)
 
 SPARK_CONTEXT_KEYS = ["spark", "sc"]
 
@@ -92,6 +94,7 @@ class PySparkOperator(PythonOperator):
 
         try:
             self.op_kwargs = {**self.op_kwargs, "spark": spark_session}
+            logger.warning("execute_callable(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return super().execute_callable()
         finally:
             spark_session.stop()

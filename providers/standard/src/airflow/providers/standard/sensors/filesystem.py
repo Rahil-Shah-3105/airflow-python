@@ -31,6 +31,8 @@ from airflow.triggers.base import StartTriggerArgs
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FileSensor(BaseSensorOperator):
@@ -120,6 +122,7 @@ class FileSensor(BaseSensorOperator):
     def execute(self, context: Context) -> None:
         if not self.deferrable:
             super().execute(context=context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if not self.poke(context=context):
             self.defer(
                 timeout=datetime.timedelta(seconds=self.timeout),
@@ -132,6 +135,7 @@ class FileSensor(BaseSensorOperator):
             )
 
     def execute_complete(self, context: Context, event: bool | None = None) -> None:
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         if not event:
             raise AirflowException("%s task failed as %s not found.", self.task_id, self.filepath)
         self.log.info("%s completed successfully as %s found.", self.task_id, self.filepath)

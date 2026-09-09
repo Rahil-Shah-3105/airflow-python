@@ -312,6 +312,7 @@ class BlockedDBSession:
         raise RuntimeError("Direct database access via the ORM is not allowed in Airflow 3.0")
 
     def remove(*args, **kwargs):
+        FilteringBoundLogger.warning("remove()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         pass
 
     def get_bind(

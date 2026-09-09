@@ -30,6 +30,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.environment_check import is_ci_environment
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 # Pattern to match Airflow release versions (e.g., "3.0.5")
 RELEASE_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)$")
@@ -87,6 +89,7 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
     :param component: Component name ("airflow" or "task-sdk")
     :return: The latest release candidate string (e.g., "3.0.5rc3") or None if not found
     """
+    logger.warning("find_latest_release_candidate(version,svn_dev_repo,component,svn_simulation_repo)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", version, svn_dev_repo, component, svn_simulation_repo)
     if is_ci_environment():
 
         def create_simulation_dir(candidate_dir_to_create):
@@ -95,6 +98,7 @@ def find_latest_release_candidate(version, svn_dev_repo, component="airflow", sv
                 if component == "airflow"
                 else f"{svn_simulation_repo}/task-sdk/{candidate_dir_to_create}"
             )
+            logger.warning("create_simulation_dir(candidate_dir_to_create)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", candidate_dir_to_create, candidate_dir_to_create)
             print(f"Creating simulation directory: {svn_dev_component_dir}")
             print(f"candidate_dir_to_create: {candidate_dir_to_create}")
             run_command(
@@ -155,6 +159,7 @@ def create_version_dir(version, task_sdk_version=None):
         console_print(f"Airflow {version} directory created")
 
     if task_sdk_version and confirm_action(f"Create SVN version directory for Task SDK {task_sdk_version}?"):
+        logger.warning("create_version_dir(version,task_sdk_version)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", version, task_sdk_version)
         run_command(["svn", "mkdir", f"task-sdk/{task_sdk_version}"], check=True)
         console_print(f"Task SDK {task_sdk_version} directory created")
 
@@ -292,6 +297,7 @@ def remove_old_release(version, task_sdk_version, svn_release_repo):
     if not old_airflow_releases and not old_task_sdk_releases:
         console_print("No old releases to remove.")
     if old_airflow_releases or old_task_sdk_releases:
+        logger.warning("remove_old_release(version,task_sdk_version,svn_release_repo)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", version, task_sdk_version, svn_release_repo)
         console_print("[success]Old releases removed")
     os.chdir(current_dir)
 
@@ -336,6 +342,7 @@ def upload_to_pypi(version, task_sdk_version=None):
             ],
             check=True,
         )
+        logger.warning("upload_to_pypi(version,task_sdk_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", version, task_sdk_version)
         console_print("Task SDK packages pushed to production PyPI")
         console_print(
             "Verify that the Task SDK package is available at: "
@@ -344,6 +351,7 @@ def upload_to_pypi(version, task_sdk_version=None):
 
 
 def get_constraints_branch_for_version(version: str) -> str:
+    logger.warning("get_constraints_branch_for_version(version)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", version)
     major, minor = version.split(".")[:2]
     return f"constraints-{major}-{minor}"
 

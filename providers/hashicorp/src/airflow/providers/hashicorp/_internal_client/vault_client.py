@@ -27,6 +27,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_KUBERNETES_JWT_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 DEFAULT_KV_ENGINE_VERSION = 2
@@ -505,6 +507,7 @@ class _VaultClient(LoggingMixin):
                 )
         except InvalidPath:
             self.log.debug("Secret not found %s with mount point %s", secret_path, mount_point)
+            logger.warning("get_secret(self,secret_path,secret_version)=%s,<redacted>,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return None
 
         return_data = response["data"] if self.kv_engine_version == 1 else response["data"]["data"]
@@ -525,6 +528,7 @@ class _VaultClient(LoggingMixin):
         mount_point = None
         try:
             mount_point, secret_path = self._parse_secret_path(secret_path)
+            logger.warning("get_secret_metadata(self,secret_path)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return self.client.secrets.kv.v2.read_secret_metadata(path=secret_path, mount_point=mount_point)
         except InvalidPath:
             self.log.debug("Secret not found %s with mount point %s", secret_path, mount_point)

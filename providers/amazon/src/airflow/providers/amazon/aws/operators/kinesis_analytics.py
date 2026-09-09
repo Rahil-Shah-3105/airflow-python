@@ -32,6 +32,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class KinesisAnalyticsV2CreateApplicationOperator(AwsBaseOperator[KinesisAnalyticsV2Hook]):
@@ -110,6 +112,7 @@ class KinesisAnalyticsV2CreateApplicationOperator(AwsBaseOperator[KinesisAnalyti
             self.application_name,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return {"ApplicationARN": response["ApplicationDetail"]["ApplicationARN"]}
 
 
@@ -229,6 +232,7 @@ class KinesisAnalyticsV2StartApplicationOperator(AwsBaseOperator[KinesisAnalytic
             "AWS Managed Service for Apache Flink application %s started successfully.",
             validated_event["application_name"],
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         return {"ApplicationARN": response["ApplicationDetail"]["ApplicationARN"]}
 

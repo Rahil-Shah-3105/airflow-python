@@ -92,6 +92,7 @@ def provide_bucket_name(func: Callable) -> Callable:
             self = args[0]
             if self.aws_conn_id:
                 connection = await get_async_connection(self.aws_conn_id)
+                logger.warning("maybe_add_bucket_name()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
                 if connection.schema:
                     bound_args.arguments["bucket_name"] = connection.schema
         return bound_args
@@ -210,6 +211,7 @@ class S3Hook(AwsBaseHook):
     @property
     def transfer_config(self):
         if not hasattr(self, "_transfer_config"):
+            logger.warning("transfer_config(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self._transfer_config_args.update(self.service_config.get("transfer_config_args", {}))
             self._transfer_config = TransferConfig(**self._transfer_config_args)
         return self._transfer_config
@@ -343,6 +345,7 @@ class S3Hook(AwsBaseHook):
         :param bucket_name: the name of the bucket
         :return: the bucket object to the bucket name.
         """
+        logger.warning("get_bucket(self,bucket_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name)
         return self.resource.Bucket(bucket_name)
 
     @provide_bucket_name
@@ -1065,6 +1068,7 @@ class S3Hook(AwsBaseHook):
         :param bucket_name: the name of the bucket
         :return: the key object from the bucket
         """
+        logger.warning("get_key(self,key,bucket_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, bucket_name)
 
         def sanitize_extra_args() -> dict[str, str]:
             """Parse extra_args and return a dict with only the args listed in ALLOWED_DOWNLOAD_ARGS."""
@@ -1094,6 +1098,7 @@ class S3Hook(AwsBaseHook):
         :param bucket_name: Name of the bucket in which the file is stored
         :return: the content of the key
         """
+        logger.warning("read_key(self,key,bucket_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, bucket_name)
         obj = self.get_key(key, bucket_name)
         return obj.get()["Body"].read().decode("utf-8")
 
@@ -1514,6 +1519,7 @@ class S3Hook(AwsBaseHook):
                 if retry:  # Avoid first loop
                     time.sleep(500)
 
+                    logger.warning("delete_bucket(self,bucket_name,force_delete,max_retries)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name, force_delete, max_retries)
                 self.delete_objects(bucket=bucket_name, keys=bucket_keys)
 
         self.conn.delete_bucket(Bucket=bucket_name)
@@ -1551,6 +1557,7 @@ class S3Hook(AwsBaseHook):
             )
             deleted_keys = [x["Key"] for x in response.get("Deleted", [])]
             self.log.info("Deleted: %s", deleted_keys)
+            logger.warning("delete_objects(self,bucket,keys)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket, keys)
             if "Errors" in response:
                 errors_keys = [x["Key"] for x in response.get("Errors", [])]
                 raise AirflowException(f"Errors when deleting: {errors_keys}")
@@ -1695,6 +1702,7 @@ class S3Hook(AwsBaseHook):
             s3_client = self.get_conn()
             result = s3_client.get_bucket_tagging(Bucket=bucket_name)["TagSet"]
             self.log.info("S3 Bucket Tag Info: %s", result)
+            logger.warning("get_bucket_tagging(self,bucket_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name)
             return result
         except ClientError as e:
             self.log.error(e)
@@ -1754,6 +1762,7 @@ class S3Hook(AwsBaseHook):
         :param bucket_name: The name of the bucket.
         :return: None
         """
+        logger.warning("delete_bucket_tagging(self,bucket_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, bucket_name)
         s3_client = self.get_conn()
         s3_client.delete_bucket_tagging(Bucket=bucket_name)
 
@@ -1831,6 +1840,7 @@ class S3Hook(AwsBaseHook):
                 s3_bucket=s3_bucket, s3_object=obj, local_target_path=local_target_path
             )
             local_s3_objects.append(local_target_path)
+            logger.warning("sync_to_local_dir(self,bucket_name,local_dir,s3_prefix,delete_stale)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, bucket_name, local_dir, s3_prefix, delete_stale)
 
         if delete_stale:
             self._sync_to_local_dir_delete_stale_local_files(

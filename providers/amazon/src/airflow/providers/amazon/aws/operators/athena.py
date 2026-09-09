@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import BaseFacet, Dataset, DatasetFacet
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaOperator(AwsBaseOperator[AthenaHook]):
@@ -173,6 +175,7 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
                 f"{self.query_execution_id}. Error: {error_message}"
             )
         if not query_status or query_status in AthenaHook.INTERMEDIATE_STATES:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(
                 f"Final state of Athena job is {query_status}. Max tries of poll status exceeded, "
                 f"query_execution_id is {self.query_execution_id}."
@@ -188,6 +191,7 @@ class AthenaOperator(AwsBaseOperator[AthenaHook]):
                 f"Error while waiting for operation on cluster to complete: {validated_event}"
             )
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         # Save query_execution_id to be later used by listeners
         self.query_execution_id = validated_event["value"]
         return validated_event["value"]

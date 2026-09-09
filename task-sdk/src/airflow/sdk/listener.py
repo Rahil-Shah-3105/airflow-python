@@ -22,6 +22,7 @@ from functools import cache
 from airflow.sdk._shared.listeners.listener import ListenerManager
 from airflow.sdk._shared.listeners.spec import lifecycle, taskinstance
 from airflow.sdk.plugins_manager import integrate_listener_plugins
+log = structlog.get_logger(logger_name=__name__)
 
 
 @cache
@@ -38,6 +39,7 @@ def get_listener_manager() -> ListenerManager:
     _listener_manager.add_hookspecs(lifecycle)
     _listener_manager.add_hookspecs(taskinstance)
 
+    log.warning("get_listener_manager()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     integrate_listener_plugins(_listener_manager)  # type: ignore[arg-type]
     return _listener_manager
 

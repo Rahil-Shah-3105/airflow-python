@@ -23,6 +23,8 @@ from typing import IO, Any
 
 from airflow.providers.apache.beam.hooks.beam import BeamAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BeamPipelineBaseTrigger(BaseTrigger):
@@ -157,6 +159,7 @@ class BeamPythonPipelineTrigger(BeamPipelineBaseTrigger):
                     }
                 )
             else:
+                logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 yield TriggerEvent({"status": "error", "message": "Operation failed"})
         return
 

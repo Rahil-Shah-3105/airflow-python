@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.cloud.aiplatform_v1.types import PscInterfaceConfig
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
@@ -190,6 +191,7 @@ class CustomTrainingJobBaseOperator(GoogleCloudBaseOperator):
             model_id = self.hook.extract_model_id(model)
             context["ti"].xcom_push(key="model_id", value=model_id)
             VertexAIModelLink.persist(context=context, model_id=model_id)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return model
         except KeyError:
             self.log.warning(

@@ -37,6 +37,8 @@ from airflow.providers.yandex.utils.fields import get_field_from_extras
 from airflow.providers.yandex.utils.user_agent import provider_user_agent
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 TEAM_SEP_MULTIPLIER = 2
 
@@ -163,6 +165,7 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
             return None
 
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
+            log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return None
 
         return self._get_secret_value(self.connections_prefix, conn_id, team_name=team_name)
@@ -179,6 +182,7 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
             return None
 
         if self._is_team_specific_accessed_as_global(key, team_name):
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return None
 
         return self._get_secret_value(self.variables_prefix, key, team_name=team_name)
@@ -191,6 +195,7 @@ class LockboxSecretBackend(BaseSecretsBackend, LoggingMixin):
         :return: Config Value
         """
         if self.config_prefix is None:
+            log.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return None
 
         return self._get_secret_value(self.config_prefix, key)

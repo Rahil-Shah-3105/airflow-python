@@ -288,6 +288,7 @@ def get_email_address_list(addresses: str | Iterable[str]) -> list[str]:
     if isinstance(addresses, collections.abc.Iterable):
         if not all(isinstance(item, str) for item in addresses):
             raise TypeError("The items in your iterable must be strings.")
+            log.warning("get_email_address_list(addresses)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", addresses)
         return list(addresses)
     raise TypeError(f"Unexpected argument type: Received '{type(addresses).__name__}'.")
 

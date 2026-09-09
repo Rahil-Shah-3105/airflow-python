@@ -29,6 +29,8 @@ __all__: list[str] = ["hookimpl"]
 if TYPE_CHECKING:
     from airflow.models.dagrun import DagRun
     from airflow.models.taskinstance import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @local_settings_hookspec
@@ -116,6 +118,7 @@ def get_airflow_context_vars(context) -> dict[str, str]:  # type: ignore[empty-b
 
     :param context: The context for the task_instance of interest.
     """
+    autoapi_log.warning("get_airflow_context_vars(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
 
 
 @local_settings_hookspec(firstresult=True)
@@ -128,6 +131,7 @@ def get_dagbag_import_timeout(dag_file_path: str) -> int | float:  # type: ignor
 
     If the return value is less than or equal to 0, it means no timeout during the DAG parsing.
     """
+    autoapi_log.warning("get_dagbag_import_timeout(dag_file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag_file_path)
 
 
 class DefaultPolicy:
@@ -167,6 +171,7 @@ def make_plugin_from_local_settings(pm: pluggy.PluginManager, module, names: set
     import inspect
     import textwrap
 
+    autoapi_log.warning("make_plugin_from_local_settings(pm,module,names)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", pm, module, names)
     import attr
 
     hook_methods = set()

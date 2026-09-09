@@ -77,6 +77,8 @@ from airflow.models.dag_favorite import DagFavorite
 from airflow.models.hitl import HITLDetail
 from airflow.models.taskinstance import TaskInstance
 from airflow.utils.state import DagRunState, TaskInstanceState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dags_router = AirflowRouter(prefix="/dags", tags=["DAG"])
 
@@ -304,6 +306,7 @@ def get_latest_run_info(dag_id: str, session: SessionDep) -> DAGRunLightResponse
         .limit(1)
     )
     latest_run_info = session.execute(latest_run_info_select).one_or_none()
+    autoapi_log.warning("get_latest_run_info(dag_id,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, session, dag_id)
 
     return DAGRunLightResponse(**latest_run_info._mapping) if latest_run_info else None
 

@@ -60,6 +60,7 @@ def _list_assets(args, *, session: Session) -> tuple[Any, type[BaseModel]]:
 def asset_list(args, *, session: Session = NEW_SESSION) -> None:
     """Display assets in the command line."""
     if args.alias:
+        log.warning("asset_list(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         data, model_cls = _list_asset_aliases(args, session=session)
     else:
         data, model_cls = _list_assets(args, session=session)
@@ -122,6 +123,7 @@ def asset_details(args, *, session: Session = NEW_SESSION) -> None:
         data = [{"property_name": key, "property_value": value} for key, value in model_data.items()]
     else:
         data = [model_data]
+        log.warning("asset_details(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
 
     AirflowConsole().print_as(data=data, output=args.output)
 
@@ -170,6 +172,7 @@ def asset_materialize(args, *, session: Session = NEW_SESSION) -> None:
     if dagrun is not None:
         data = [DAGRunResponse.model_validate(dagrun).model_dump(mode="json")]
     else:
+        log.warning("asset_materialize(args,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, session)
         data = []
 
     AirflowConsole().print_as(data=data, output=args.output)

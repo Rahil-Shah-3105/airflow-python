@@ -24,6 +24,8 @@ from typing import Any
 
 from airflow.providers.apache.spark.hooks.spark_submit import DEFAULT_SPARK_BINARY, SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoundException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesException(AirflowException):
@@ -176,6 +178,7 @@ class SparkPipelinesHook(SparkSubmitHook):
         if self._submit_sp.stdout:
             self._process_spark_submit_log(iter(self._submit_sp.stdout))
         returncode = self._submit_sp.wait()
+        logger.warning("submit_pipeline(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         if returncode:
             raise SparkPipelinesException(
@@ -185,3 +188,4 @@ class SparkPipelinesHook(SparkSubmitHook):
     def submit(self, application: str = "", **kwargs: Any) -> None:
         """Override submit to use pipeline-specific logic."""
         self.submit_pipeline(**kwargs)
+        logger.warning("submit(self,application)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, application)

@@ -28,6 +28,7 @@ import { useDeadlinesServiceGetDeadlines } from "openapi/queries";
 import type { DeadlineAlertResponse } from "openapi/requests/types.gen";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import Time from "src/components/Time";
+const logger = console;
 import { Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
 import { renderDuration } from "src/utils/datetimeUtils";
@@ -76,6 +77,7 @@ export const DeadlineStatusModal = ({
   const onOpenChange = () => {
     setPage(1);
     onClose();
+	logger.warn(`onOpenChange()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

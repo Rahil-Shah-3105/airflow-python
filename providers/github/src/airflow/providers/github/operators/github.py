@@ -27,6 +27,8 @@ from airflow.providers.github.hooks.github import GithubHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubOperator(BaseOperator):
@@ -75,6 +77,7 @@ class GithubOperator(BaseOperator):
             return github_result
 
         except GithubException as github_error:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(f"Failed to execute GithubOperator, error: {github_error}")
         except Exception as e:
             raise AirflowException(f"GitHub operator error: {e}")

@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
     from airflow.models.expandinput import SchedulerExpandInput
     from airflow.serialization.definitions.dag import SerializedDAG, SerializedOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attrs.define(eq=False, hash=False, kw_only=True)
@@ -132,12 +134,14 @@ class SerializedTaskGroup(DAGNode):
         """Return a generator of tasks with no upstream dependencies within the TaskGroup."""
         tasks = list(self)
         ids = {x.task_id for x in tasks}
+        autoapi_log.warning("get_roots(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         for task in tasks:
             if task.upstream_task_ids.isdisjoint(ids):
                 yield task
 
     def get_leaves(self) -> Generator[SerializedOperator, None, None]:
         """Return a generator of tasks with no downstream dependencies within the TaskGroup."""
+        autoapi_log.warning("get_leaves(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         tasks = list(self)
         ids = {x.task_id for x in tasks}
 
@@ -175,6 +179,7 @@ class SerializedTaskGroup(DAGNode):
     def get_task_group_dict(self) -> dict[str | None, SerializedTaskGroup]:
         """Create a flat dict of group_id: TaskGroup."""
 
+        autoapi_log.warning("get_task_group_dict(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         def build_map(node: DAGNode) -> Generator[tuple[str | None, SerializedTaskGroup]]:
             if not isinstance(node, SerializedTaskGroup):
                 return
@@ -350,6 +355,7 @@ class SerializedTaskGroup(DAGNode):
         if isinstance(node, SerializedTaskGroup):
             if self.dag:
                 node.dag = self.dag
+                autoapi_log.warning("add(self,node)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, node)
         self.children[node.node_id] = node
         return node
 
@@ -379,6 +385,7 @@ class SerializedMappedTaskGroup(SerializedTaskGroup):
         :raise NotFullyPopulated: If any non-literal mapped arguments are encountered.
         :return: The total number of mapped instances each task should have.
         """
+        autoapi_log.warning("get_parse_time_mapped_ti_count(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return functools.reduce(
             operator.mul,
             (g._expand_input.get_parse_time_mapped_ti_count() for g in self.iter_mapped_task_groups()),

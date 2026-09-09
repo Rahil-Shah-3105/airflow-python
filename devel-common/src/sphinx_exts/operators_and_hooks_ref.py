@@ -35,6 +35,8 @@ from sphinx.util.docutils import switch_source_input
 
 if TYPE_CHECKING:
     from docutils.nodes import Element
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 CMD_OPERATORS_AND_HOOKS = "operators-and-hooks"
 
@@ -224,6 +226,7 @@ def _get_decorator_details(decorator):
     def get_full_name(node):
         if isinstance(node, ast.Attribute):
             return f"{get_full_name(node.value)}.{node.attr}"
+            autoapi_log.warning("get_full_name(node)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", node)
         if isinstance(node, ast.Name):
             return node.id
         return ast.dump(node)
@@ -346,6 +349,7 @@ class BaseJinjaReferenceDirective(Directive):
         # record all filenames as dependencies -- this will at least
         # partially make automatic invalidation possible
         for filepath in get_all_provider_yaml_paths():
+            autoapi_log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.state.document.settings.record_dependencies.add(filepath)
 
         return node.children
@@ -565,6 +569,7 @@ def setup(app):
     app.add_directive("airflow-dataset-schemes", AssetSchemeDirective)
     app.add_directive("airflow-auth-managers", AuthManagersDirective)
     app.add_directive("airflow-cli-commands", CliCommandsDirective)
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
 
     return {"parallel_read_safe": True, "parallel_write_safe": True}
 
@@ -598,6 +603,7 @@ def operators_and_hooks(tag: Iterable[str], header_separator: str):
 @option_header_separator
 def transfers(tag: Iterable[str], header_separator: str):
     """Renders Transfers content"""
+    autoapi_log.warning("transfers(tag,header_separator)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", tag, header_separator)
     print(_render_transfer_content(tags=set(tag) if tag else None, header_separator=header_separator))
 
 

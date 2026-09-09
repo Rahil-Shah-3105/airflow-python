@@ -260,6 +260,7 @@ class CeleryExecutor(BaseExecutor):
 
     def sync(self) -> None:
         if not self.workloads:
+            log.warning("sync(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
             self.log.debug("No workload to query celery, skipping sync")
             return
         self.update_all_workload_states()
@@ -280,6 +281,7 @@ class CeleryExecutor(BaseExecutor):
 
         self.log.debug("Inquiries completed.")
         for key, async_result in list(self.workloads.items()):
+            log.warning("update_all_workload_states(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             state, info = state_and_info_by_celery_task_id.get(async_result.task_id)
             if state:
                 self.update_task_state(cast("TaskInstanceKey", key), state, info)
@@ -298,6 +300,7 @@ class CeleryExecutor(BaseExecutor):
             elif state in (celery_states.STARTED, celery_states.PENDING, celery_states.RETRY):
                 pass
             else:
+                log.warning("update_task_state(self,key,state,info)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, state, info)
                 self.log.info("Unexpected state for %s: %s", key, state)
         except Exception:
             self.log.exception("Error syncing the Celery executor, ignoring it.")
@@ -397,6 +400,7 @@ class CeleryExecutor(BaseExecutor):
             try:
                 self.celery_app.control.revoke(celery_async_result.task_id)
             except Exception:
+                log.warning("revoke_task(self,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti)
                 self.log.exception("Error revoking task instance %s from celery", ti.key)
         self.running.discard(ti.key)
         self.queued_tasks.pop(ti.key, None)

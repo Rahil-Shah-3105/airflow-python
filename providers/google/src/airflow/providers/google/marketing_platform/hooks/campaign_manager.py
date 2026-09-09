@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from googleapiclient import http
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCampaignManagerHook(GoogleBaseHook):
@@ -51,6 +52,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
     def get_conn(self) -> Resource:
         """Retrieve connection to Campaign Manager."""
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "dfareporting",
@@ -68,6 +70,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param profile_id: The DFA user profile ID.
         :param report_id: The ID of the report.
         """
+        log.warning("delete_report(self,profile_id,report_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, profile_id)
         response = (
             self.get_conn()
             .reports()
@@ -83,6 +86,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param profile_id: The DFA user profile ID.
         :param report: The report resource to be inserted.
         """
+        log.warning("insert_report(self,profile_id,report)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, profile_id, report, profile_id)
         response = (
             self.get_conn()
             .reports()
@@ -133,6 +137,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param update_mask: The relevant portions of a report resource,
             according to the rules of patch semantics.
         """
+        log.warning("patch_report(self,profile_id,report_id,update_mask)=%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, profile_id, report_id, update_mask, profile_id)
         response = (
             self.get_conn()
             .reports()
@@ -149,6 +154,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param report_id: The ID of the report.
         :param synchronous: If set and true, tries to run the report synchronously.
         """
+        log.warning("run_report(self,profile_id,report_id,synchronous)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, synchronous, profile_id)
         response = (
             self.get_conn()
             .reports()
@@ -164,6 +170,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param profile_id: The DFA user profile ID.
         :param report_id: The ID of the report.
         """
+        log.warning("update_report(self,profile_id,report_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, profile_id, report_id, profile_id)
         response = (
             self.get_conn()
             .reports()
@@ -180,6 +187,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param report_id: The ID of the report.
         :param file_id: The ID of the report file.
         """
+        log.warning("get_report(self,file_id,profile_id,report_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, file_id, profile_id, report_id, file_id)
         response = (
             self.get_conn()
             .reports()
@@ -198,6 +206,7 @@ class GoogleCampaignManagerHook(GoogleBaseHook):
         :param file_id: The ID of the report file.
         :return: googleapiclient.http.HttpRequest
         """
+        log.warning("get_report_file(self,file_id,profile_id,report_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, file_id, profile_id, report_id, file_id)
         request = (
             self.get_conn()
             .reports()

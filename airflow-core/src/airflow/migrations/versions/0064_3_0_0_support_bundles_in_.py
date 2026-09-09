@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "be2cc2f742cf"
@@ -44,6 +46,7 @@ def upgrade():
 
     with op.batch_alter_table("dag_priority_parsing_request", schema=None) as batch_op:
         batch_op.add_column(sa.Column("bundle_name", sa.String(length=250), nullable=False))
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         batch_op.add_column(sa.Column("relative_fileloc", sa.String(length=2000), nullable=False))
         batch_op.drop_column("fileloc")
 
@@ -54,6 +57,7 @@ def downgrade():
     op.execute("DELETE FROM dag_priority_parsing_request")
 
     with op.batch_alter_table("dag_priority_parsing_request", schema=None) as batch_op:
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         batch_op.add_column(
             sa.Column("fileloc", sa.VARCHAR(length=2000), autoincrement=False, nullable=False)
         )

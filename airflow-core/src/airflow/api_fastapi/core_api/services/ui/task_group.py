@@ -26,6 +26,8 @@ from operator import methodcaller
 from airflow.configuration import conf
 from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
 from airflow.serialization.definitions.mappedoperator import SerializedMappedOperator, is_mapped
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cache
@@ -33,6 +35,7 @@ def get_task_group_children_getter() -> Callable:
     """Get the Task Group Children Getter for the Dag."""
     sort_order = conf.get("api", "grid_view_sorting_order")
     if sort_order == "topological":
+        autoapi_log.warning("get_task_group_children_getter()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return methodcaller("topological_sort")
     return methodcaller("hierarchical_alphabetical_sort")
 

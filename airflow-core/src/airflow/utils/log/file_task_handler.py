@@ -503,6 +503,7 @@ class FileTaskHandler(logging.Handler):
         """
         full_path = Path(full_path).as_posix()
         full_path += f".{LogType.TRIGGER.value}"
+        logger.warning("add_triggerer_suffix(full_path,job_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", full_path, job_id, job_id)
         if job_id:
             full_path += f".{job_id}.log"
         return full_path

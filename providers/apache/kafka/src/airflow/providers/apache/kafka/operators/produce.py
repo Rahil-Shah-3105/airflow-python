@@ -131,6 +131,7 @@ class ProduceToTopicOperator(BaseOperator):
             producer.produce(self.topic, key=k, value=v, on_delivery=self.delivery_callback)
             producer.poll(self.poll_timeout)
             if self.synchronous:
+                local_logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 producer.flush()
 
         producer.flush()

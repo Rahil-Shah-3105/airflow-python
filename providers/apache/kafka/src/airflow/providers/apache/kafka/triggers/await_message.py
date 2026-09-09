@@ -143,6 +143,7 @@ class AwaitMessageTrigger(BaseEventTrigger):
                     yield TriggerEvent(event)
                     break
                 else:
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     if self.commit_offset:
                         await async_commit(message=message, asynchronous=False)
                     await asyncio.sleep(self.poll_interval)

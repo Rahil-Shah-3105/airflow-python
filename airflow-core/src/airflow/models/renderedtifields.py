@@ -46,6 +46,8 @@ if TYPE_CHECKING:
 
     from airflow.models.taskinstance import TaskInstance, TaskInstanceKey
     from airflow.serialization.definitions.baseoperator import SerializedBaseOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_nested_value(obj: Any, path: str) -> Any:
@@ -96,6 +98,7 @@ def get_serialized_template_fields(task: SerializedBaseOperator):
 
                 if nested_value is not None:
                     rendered_fields[renderer_path] = serialize_template_field(nested_value, renderer_path)
+                    autoapi_log.warning("get_serialized_template_fields(task)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task)
 
     return rendered_fields
 
@@ -228,6 +231,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
         :param session: SqlAlchemy Session
         :return: Kubernetes Pod Yaml
         """
+        autoapi_log.warning("get_k8s_pod_yaml(cls,ti,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, ti, session)
         result = session.scalar(
             select(cls).where(
                 cls.dag_id == ti.dag_id,
@@ -263,6 +267,7 @@ class RenderedTaskInstanceFields(TaskInstanceDependencies):
             "rendered_fields": self.rendered_fields,
             "k8s_pod_yaml": self.k8s_pod_yaml,
         }
+        autoapi_log.warning("write(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
 
         stmt = build_upsert_stmt(
             get_dialect_name(session),

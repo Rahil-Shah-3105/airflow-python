@@ -89,6 +89,7 @@ def generate_redirects(app):
 
 def setup(app):
     """Setup plugin"""
+    log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.add_config_value("redirects_file", "redirects", "env")
     app.connect("builder-inited", generate_redirects)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}

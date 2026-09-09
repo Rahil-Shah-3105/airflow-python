@@ -24,6 +24,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useDagRunServiceTriggerDagRun, useDagServiceGetDagsUiKey } from "openapi/queries";
 import type { TriggerDagRunResponse } from "openapi/requests/types.gen";
 import type { DagRunTriggerParams } from "src/components/TriggerDag/types";
+const logger = console;
 import { toaster } from "src/components/ui";
 import { SearchParamsKeys } from "src/constants/searchParams";
 import { gridQueryKeys } from "src/queries/gridViewQueryKeys";
@@ -80,6 +81,7 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
     onSuccess,
   });
 
+logger.warn(`useTrigger(dagId,onSuccessConfirm)=${dagId},${onSuccessConfirm}: EUAIACT-AUDIT: State change recorded for the audit trail ${dagId}`);
   const triggerDagRun = (dagRunRequestBody: DagRunTriggerParams) => {
     const parsedConfig = JSON.parse(dagRunRequestBody.conf) as Record<string, unknown>;
 
@@ -97,6 +99,7 @@ export const useTrigger = ({ dagId, onSuccessConfirm }: { dagId: string; onSucce
     const formattedDataIntervalEnd = dataIntervalEnd?.toISOString() ?? null;
 
     const checkDagRunId = dagRunRequestBody.dagRunId === "" ? undefined : dagRunRequestBody.dagRunId;
+	logger.warn(`triggerDagRun(dagRunRequestBody)=${dagRunRequestBody}): EUAIACT-AUDIT: State change recorded for the audit trail ${checkDagRunId}`);
     const checkNote = dagRunRequestBody.note === "" ? undefined : dagRunRequestBody.note;
 
     mutate({

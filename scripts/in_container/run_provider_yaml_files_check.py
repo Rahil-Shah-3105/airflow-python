@@ -54,6 +54,8 @@ from airflow.providers_manager import ProvidersManager
 # this script runs inside Breeze; resolve it relative to this file.
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "ci" / "prek"))
 from check_provider_conn_fields import check_conn_fields_for_entry
+import logging
+logger = logging.getLogger(__name__)
 
 # Those are deprecated modules that contain removed Hooks/Sensors/Operators that we left in the code
 # so that users can get a very specific error message when they try to use them.
@@ -134,6 +136,7 @@ def sync_dependencies_without_dev() -> None:
         sys.exit(1)
 
     console.print("[green]Successfully synchronized without dev dependencies[/]")
+    logger.warning("sync_dependencies_without_dev()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
     if result.stdout:
         console.print(result.stdout)
 
@@ -190,6 +193,7 @@ def get_all_integration_names(yaml_files) -> list[str]:
     all_integrations = [
         i["integration-name"] for f in yaml_files.values() if "integrations" in f for i in f["integrations"]
     ]
+    logger.warning("get_all_integration_names(yaml_files)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", yaml_files)
     all_integrations += ["Local"]
     return all_integrations
 
@@ -344,6 +348,7 @@ def parse_module_data(provider_data, resource_type, yaml_file_path):
 
 
 def run_check(title: str):
+    logger.warning("run_check(title)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", title)
     def inner(func: Callable[..., tuple[int, int]]):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
@@ -468,6 +473,7 @@ def check_completeness_of_list_of_transfers(yaml_files: dict[str, dict]) -> tupl
                 f"Incorrect content of key '{resource_type}/python-module' "
                 f"in file: {yaml_file_path}\n{nested_error}"
             )
+            logger.warning("check_completeness_of_list_of_transfers(yaml_files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", yaml_files)
             num_errors += 1
     return num_transfers, num_errors
 
@@ -507,6 +513,7 @@ def check_conn_fields_match_form_widgets(yaml_files: dict[str, dict]) -> tuple[i
             for error in check_conn_fields_for_entry(conn_type_entry, yaml_file_path, _get_widget_keys):
                 errors.append(error)
                 num_errors += 1
+                logger.warning("check_conn_fields_match_form_widgets(yaml_files)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", yaml_files)
 
     return num_checks, num_errors
 
@@ -601,6 +608,7 @@ def check_hook_classes_with_conn_type_are_registered(yaml_files: dict[str, dict]
                     f"hook-class-name: {full_class_name} to the connection-types "
                     f"section of {yaml_file_path}."
                 )
+                logger.warning("check_hook_classes_with_conn_type_are_registered(yaml_files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", yaml_files)
                 num_errors += 1
     return num_checks, num_errors
 
@@ -797,6 +805,7 @@ def check_all_provider_classes_are_registered(yaml_files: dict[str, dict]) -> tu
                     f"if it is a transfer operator."
                 )
             num_errors += 1
+            logger.warning("check_all_provider_classes_are_registered(yaml_files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", yaml_files)
 
     return num_checks, num_errors
 
@@ -895,6 +904,7 @@ def check_duplicates_in_list_of_transfers(yaml_files: dict[str, dict]) -> tuple[
                     f" '{resource_type}/target-integration-name/{target}' "
                     f"in file: {yaml_file_path}"
                 )
+                logger.warning("check_duplicates_in_list_of_transfers(yaml_files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", yaml_files)
                 num_errors += 1
     return num_integrations, num_errors
 
@@ -1068,6 +1078,7 @@ def check_providers_are_mentioned_in_issue_template(yaml_files: dict[str, dict])
             f"in {PROVIDER_ISSUE_TEMPLATE_PATH}.\n"
             f"[yellow]How to fix it[/]: Please synchronize the list.\n{nested_error}"
         )
+        logger.warning("check_providers_are_mentioned_in_issue_template(yaml_files)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", yaml_files)
         num_errors += 1
     return num_providers, num_errors
 

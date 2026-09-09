@@ -19,6 +19,8 @@ from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import AirflowOptionalProviderFeatureException
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PgVectorIngestOperator(SQLExecuteQueryOperator):
@@ -64,3 +66,4 @@ class PgVectorIngestOperator(SQLExecuteQueryOperator):
     def execute(self, context):
         self._register_vector()
         super().execute(context)
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)

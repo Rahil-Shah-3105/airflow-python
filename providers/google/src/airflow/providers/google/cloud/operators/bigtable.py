@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.cloud.bigtable.column_family import GarbageCollectionRule
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigtableValidationMixin:
@@ -270,6 +271,7 @@ class BigtableUpdateInstanceOperator(GoogleCloudBaseOperator, BigtableValidation
         )
         BigtableInstanceLink.persist(context=context)
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class BigtableDeleteInstanceOperator(GoogleCloudBaseOperator, BigtableValidationMixin):
     """

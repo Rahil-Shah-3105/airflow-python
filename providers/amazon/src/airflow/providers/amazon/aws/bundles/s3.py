@@ -113,6 +113,7 @@ class S3DagBundle(BaseDagBundle):
 
     def get_current_version(self) -> str | None:
         """Return the current version of the Dag bundle. Currently not supported."""
+        log.warning("get_current_version(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None
 
     @property
@@ -143,6 +144,7 @@ class S3DagBundle(BaseDagBundle):
         This method is deprecated and will be removed when the minimum supported Airflow version is 3.1.
         Use `view_url_template` instead.
         """
+        log.warning("view_url(self,version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, version)
         return self.view_url_template()
 
     def view_url_template(self) -> str | None:
@@ -160,6 +162,7 @@ class S3DagBundle(BaseDagBundle):
             url += f".{self.s3_hook.region_name}"
         url += ".amazonaws.com"
         if self.prefix:
+            log.warning("view_url_template(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             url += f"/{self.prefix}"
 
         return url

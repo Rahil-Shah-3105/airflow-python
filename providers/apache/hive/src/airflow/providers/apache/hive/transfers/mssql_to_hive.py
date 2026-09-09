@@ -32,6 +32,8 @@ from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlToHiveOperator(BaseOperator):
@@ -126,6 +128,7 @@ class MsSqlToHiveOperator(BaseOperator):
                     csv_writer.writerows(cursor)  # type:ignore[arg-type]
                     tmp_file.flush()
 
+                    logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             hive = HiveCliHook(hive_cli_conn_id=self.hive_cli_conn_id, auth=self.hive_auth)
             self.log.info("Loading file into Hive")
             hive.load_file(

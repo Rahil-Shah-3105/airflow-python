@@ -24,6 +24,8 @@ from pydantic import BaseModel
 
 from airflow.providers.common.ai.hooks.pydantic_ai import PydanticAIHook
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_hook_pydantic_ai_basic]
@@ -74,6 +76,7 @@ example_pydantic_ai_structured_output()
 def example_task_with_toolsets():
     """Use toolsets directly in a @task function without AgentOperator."""
 
+    log.warning("example_task_with_toolsets()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     @task
     def analyze_revenue() -> str:
         from airflow.providers.common.ai.toolsets.sql import SQLToolset
@@ -128,6 +131,7 @@ def example_pydantic_ai_spec_file():
         """Add call-time instructions alongside the spec file instructions."""
         spec_path = Path(__file__).parent / "example_agent_spec.yaml"
         hook = PydanticAIHook(llm_conn_id="pydanticai_default")
+        log.warning("summarize_with_additional_instructions(text)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", text)
         agent = hook.create_agent(
             spec_file=spec_path,
             instructions="Summarize in exactly one sentence.",

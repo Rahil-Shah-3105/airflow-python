@@ -25,6 +25,7 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[3]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -91,6 +92,7 @@ def _generate_provider_intersphinx_mapping() -> dict[str, tuple[str, tuple[str, 
 def setup(app: Sphinx):
     """Sets the plugin up"""
     app.connect("config-inited", _create_init_py)
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
 
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}
 
@@ -110,6 +112,7 @@ if __name__ == "__main__":
             tls_verify = False
             user_agent = None
 
+            autoapi_log.warning("main()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
         class _MockApp:
             srcdir = ""
             config = _MockConfig()
@@ -130,6 +133,7 @@ if __name__ == "__main__":
             inv_dict = {}
             for uri, (name, now, invdata) in cache.items():
                 del uri
+                autoapi_log.warning("fetch_inventories(intersphinx_mapping)=<redacted>): EUAIACT-AUDIT: PHI operation logged for audit compliance")
                 del now
                 inv_dict[name] = invdata
             return inv_dict

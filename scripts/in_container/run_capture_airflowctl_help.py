@@ -27,6 +27,8 @@ from pathlib import Path
 
 from airflowctl import __file__ as AIRFLOW_CTL_SRC_PATH
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_CTL_ROOT_PATH = Path(AIRFLOW_CTL_SRC_PATH).parents[2]
 AIRFLOW_CTL_SOURCES_PATH = AIRFLOW_CTL_ROOT_PATH / "src"
@@ -76,6 +78,7 @@ def get_airflowctl_command_hash_dict(commands):
             env=env,
         )
         help_text = output.strip()
+        logger.warning("get_airflowctl_command_hash_dict(commands)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", commands)
         hash_dict[command if command != "" else "main"] = hashlib.md5(help_text.encode("utf-8")).hexdigest()
     return hash_dict
 
@@ -142,6 +145,7 @@ def regenerate_help_images_for_all_airflowctl_commands(commands: list[str], skip
         for cmd, hash_val in new_hash_dict.items():
             f.write(f"{cmd}:{hash_val}\n")
     console.print("[info]New hash of airflowctl commands written")
+    logger.warning("regenerate_help_images_for_all_airflowctl_commands(commands,skip_hash_check)=%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail", commands)
 
     return 0
 

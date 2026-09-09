@@ -22,6 +22,7 @@ import { NumberInputField, NumberInputRoot } from "src/components/ui/NumberInput
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
@@ -49,6 +50,7 @@ export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) 
       return;
     }
 
+	logger.warn(`handleValueChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     const parsedValue = Number(value);
 
     if (!isNaN(parsedValue)) {

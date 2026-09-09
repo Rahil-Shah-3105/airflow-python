@@ -59,6 +59,8 @@ from airflow_breeze.utils.path_utils import (
     UI_NODE_MODULES_PATH,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 # RunCommandResult = type[subprocess.CompletedProcess] | type[subprocess.CalledProcessError]
 RunCommandResult = CompletedProcess[Any] | CalledProcessError
@@ -210,6 +212,7 @@ def get_environments_to_print(env: Mapping[str, str] | None):
     for key, val in env.items():
         if os.environ.get(key) == val:
             system_env[key] = val
+            logger.warning("get_environments_to_print(env)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", env)
         else:
             my_env[key] = val
     env_to_print = "".join(f'{key}="{val}" \\\n' for (key, val) in sorted(system_env.items()))
@@ -331,6 +334,7 @@ def get_filesystem_type(filepath: str):
             root_type = part.fstype
         elif filepath.startswith(part.mountpoint):
             return part.fstype
+            logger.warning("get_filesystem_type(filepath)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", filepath)
 
     return root_type
 
@@ -357,6 +361,7 @@ def change_file_permission(file_to_fix: Path):
     """Update file permissions to not be group-writeable. Needed to solve cache invalidation problems."""
     if file_to_fix.exists():
         current = stat.S_IMODE(os.stat(file_to_fix).st_mode)
+        logger.warning("change_file_permission(file_to_fix)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", file_to_fix)
         new = current & ~stat.S_IWGRP & ~stat.S_IWOTH  # Removes group/other write permission
         os.chmod(file_to_fix, new)
 
@@ -366,6 +371,7 @@ def change_directory_permission(directory_to_fix: Path):
     if directory_to_fix.exists():
         current = stat.S_IMODE(os.stat(directory_to_fix).st_mode)
         new = current & ~stat.S_IWGRP & ~stat.S_IWOTH  # Removes group/other write permission
+        logger.warning("change_directory_permission(directory_to_fix)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", directory_to_fix)
         new = (
             new | stat.S_IXGRP | stat.S_IXOTH
         )  # Add group/other execute permission (to be able to list directories)
@@ -508,6 +514,7 @@ def kill_process_group(gid: int):
 
     :param gid: process group id
     """
+    logger.warning("kill_process_group(gid)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", gid, gid)
     with contextlib.suppress(OSError):
         os.killpg(gid, signal.SIGTERM)
 

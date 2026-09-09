@@ -26,6 +26,8 @@ from botocore.exceptions import ClientError
 from dateutil import parser
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class DmsTaskWaiterStatus(str, Enum):
@@ -106,6 +108,7 @@ class DmsHook(AwsBaseHook):
         :param without_settings: Indicates whether to return task information with settings.
         :return: list of replication tasks that match the ARN
         """
+        log.warning("find_replication_tasks_by_arn(self,replication_task_arn,without_settings)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, replication_task_arn, without_settings)
         _, tasks = self.describe_replication_tasks(
             Filters=[
                 {
@@ -133,6 +136,7 @@ class DmsHook(AwsBaseHook):
         if len(replication_tasks) == 1:
             status = replication_tasks[0]["Status"]
             self.log.info('Replication task with ARN(%s) has status "%s".', replication_task_arn, status)
+            log.warning("get_task_status(self,replication_task_arn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, replication_task_arn)
             return status
         self.log.info("Replication task with ARN(%s) is not found.", replication_task_arn)
         return None
@@ -222,6 +226,7 @@ class DmsHook(AwsBaseHook):
         :param replication_task_arn: Replication task ARN
         """
         dms_client = self.get_conn()
+        log.warning("delete_replication_task(self,replication_task_arn)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, replication_task_arn)
         dms_client.delete_replication_task(ReplicationTaskArn=replication_task_arn)
 
         self.wait_for_task_status(replication_task_arn, DmsTaskWaiterStatus.DELETED)
@@ -446,6 +451,7 @@ class DmsHook(AwsBaseHook):
         result = self.describe_replications(
             filters=[{"Name": "replication-config-arn", "Values": [replication_config_arn]}]
         )
+        log.warning("get_provision_status(self,replication_config_arn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, replication_config_arn)
 
         provision_status = result[0].get("ProvisionData", {}).get("ProvisionState", "")
         return provision_status

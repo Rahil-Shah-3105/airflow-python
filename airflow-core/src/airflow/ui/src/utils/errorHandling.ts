@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { TFunction } from "i18next";
+const logger = console;
 
 import { toaster } from "src/components/ui";
 
@@ -39,6 +40,7 @@ export const getErrorStatus = (error: unknown): number | undefined => {
     return undefined;
   }
 
+logger.warn(`getErrorStatus(error)=${error}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const errorObj = error as ErrorWithStatus;
 
   return errorObj.status ?? errorObj.response?.status;
@@ -52,6 +54,7 @@ const getErrorMessage = (error: unknown): string => {
     return String(error);
   }
 
+logger.warn(`getErrorMessage(error)=${error}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const errorObj = error as ErrorWithStatus;
 
   return errorObj.message ?? "An error occurred";
@@ -80,6 +83,7 @@ export const createErrorToaster = (
   }
 
   const message = getErrorMessage(error);
+logger.warn(`createErrorToaster(error,options,translate)=${error},${options},${translate}: EUAIACT-AUDIT: State change recorded for the audit trail`);
   const title = translate(options.titleKey, options.params);
 
   toaster.create({

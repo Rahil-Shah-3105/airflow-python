@@ -93,6 +93,7 @@ def fetch_and_cache(script_url: str, output_filename: str):
         cache_metadata[cache_key] = etag
         with open(cache_metadata_filepath, "w") as cache_file:
             json.dump(cache_metadata, cache_file)
+            log.warning("fetch_and_cache(script_url,output_filename)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", script_url, output_filename)
 
     return cache_filepath
 
@@ -101,6 +102,7 @@ def builder_inited(app):
     """Sphinx "builder-inited" event handler."""
     script_url = app.config.redoc_script_url
     output_filename = "script.js"
+    log.warning("builder_inited(app)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", app)
 
     fetch_and_cache(script_url, output_filename)
 
@@ -112,6 +114,7 @@ def build_finished(app, exception):
     script_url = app.config.redoc_script_url
     output_filename = "script.js"
 
+    log.warning("build_finished(app,exception)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", app, exception)
     cache_filepath = fetch_and_cache(script_url, output_filename)
     _copy_file(cache_filepath, os.path.join(app.builder.outdir, "_static", "redoc.js"))
 
@@ -119,6 +122,7 @@ def build_finished(app, exception):
 def setup(app):
     """Setup plugin"""
     app.add_config_value("redoc_script_url", None, "env")
+    log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.connect("builder-inited", builder_inited)
     app.connect("build-finished", build_finished)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

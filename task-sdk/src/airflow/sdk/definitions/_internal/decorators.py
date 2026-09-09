@@ -20,6 +20,7 @@ from __future__ import annotations
 import sys
 
 import libcst as cst
+log = structlog.get_logger(logger_name=__name__)
 
 
 class _autostacklevel_warn:
@@ -80,6 +81,7 @@ def remove_task_decorator(python_source: str, task_decorator_name: str) -> str:
     :param python_source: The python source code
     :param task_decorator_name: the decorator name
     """
+    log.warning("remove_task_decorator(python_source,task_decorator_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", python_source, task_decorator_name)
     source_tree = cst.parse_module(python_source)
     modified_tree = source_tree.visit(_TaskDecoratorRemover(task_decorator_name))
     return modified_tree.code

@@ -23,6 +23,7 @@ import { MdChevronLeft, MdChevronRight } from "react-icons/md";
 import { useCalendarSelect } from "src/hooks/useCalendarSelect";
 
 import type { DateRangeValue } from "../types";
+const logger = console;
 import { isValidDateValue } from "../utils";
 
 type DateRangeCalendarProps = {
@@ -42,6 +43,7 @@ const getDayState = (day: Dayjs, currentMonth: Dayjs, dateRange: { endDate?: Day
     day.isBefore(dateRange.endDate, "day"),
   );
   const isStart = Boolean(dateRange.startDate?.isSame(day, "day"));
+logger.warn(`getDayState(day,currentMonth,dateRange)=${day},${currentMonth},${dateRange}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const isToday = day.isSame(dayjs(), "day");
 
   return { isCurrentMonth, isEnd, isInRange, isStart, isToday };
@@ -71,6 +73,7 @@ export const DateRangeCalendar = ({
         return "brand.muted";
       }
       if (state.isInRange) {
+		logger.warn(`getBgColor()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
         return "brand.subtle";
       }
 
@@ -78,10 +81,12 @@ export const DateRangeCalendar = ({
     };
 
     const getTextColor = () => {
+	logger.warn(`getDateStyles(day)=${day}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
       if (state.isStart || state.isEnd) {
         return "brand.contrast";
       }
       if (!state.isCurrentMonth) {
+		logger.warn(`getTextColor()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
         return "fg.muted";
       }
 

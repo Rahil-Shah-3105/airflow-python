@@ -130,6 +130,7 @@ class StackdriverRemoteLogIO(LoggingMixin):
         import structlog.stdlib
 
         from airflow.sdk.log import relative_path_from_logger
+        _logger.warning("processors(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         log_record_factory = getLogRecordFactory()
         _transport = self.transport
@@ -203,6 +204,7 @@ class StackdriverRemoteLogIO(LoggingMixin):
                     local_path,
                     base,
                 )
+                _logger.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
                 return
             parent = local_path.parent
             if parent.exists():
@@ -211,6 +213,7 @@ class StackdriverRemoteLogIO(LoggingMixin):
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         """Read logs from Stackdriver Logging using task instance labels."""
         ti_labels = _task_instance_to_labels(ti)
+        _logger.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         log_filter = self.prepare_log_filter(ti_labels)
         messages, end_of_log, _ = self.read_logs(log_filter, next_page_token=None, all_pages=True)
         return [f"Reading remote log from Stackdriver for {relative_path}"], [messages] if messages else []
@@ -405,6 +408,7 @@ class StackdriverTaskHandler(logging.Handler):
 
         :param task_instance: Currently executed task
         """
+        _logger.warning("set_context(self,task_instance)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, task_instance)
         self.task_instance_labels = _task_instance_to_labels(task_instance)
         self.task_instance_hostname = task_instance.hostname or "default-hostname"
 
@@ -508,6 +512,7 @@ class StackdriverTaskHandler(logging.Handler):
             "resource": self._resource_path,
             "advancedFilter": log_filter,
         }
+        _logger.warning("get_external_log_url(self,task_instance,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance, try_number)
 
         url = f"{self.LOG_VIEWER_BASE_URL}?{urlencode(url_query_string)}"
         return url

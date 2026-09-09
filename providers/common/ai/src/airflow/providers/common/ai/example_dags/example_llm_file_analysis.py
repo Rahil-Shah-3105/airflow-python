@@ -22,6 +22,8 @@ from pydantic import BaseModel
 
 from airflow.providers.common.ai.operators.llm_file_analysis import LLMFileAnalysisOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_llm_file_analysis_structured_output_class]
@@ -129,6 +131,7 @@ def example_llm_file_analysis_decorator():
         multi_modal=True,
     )
     def review_quarterly_report():
+        log.warning("review_quarterly_report()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
         return "Extract the key revenue, risk, and compliance findings from this report."
 
     review_quarterly_report()

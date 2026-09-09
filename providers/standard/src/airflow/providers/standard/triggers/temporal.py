@@ -25,6 +25,8 @@ import pendulum
 
 from airflow.providers.common.compat.sdk import timezone
 from airflow.triggers.base import BaseTrigger, TaskSuccessEvent, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DateTimeTrigger(BaseTrigger):
@@ -82,6 +84,7 @@ class DateTimeTrigger(BaseTrigger):
             self.log.info("Sensor time condition reached; marking task successful and exiting")
             yield TaskSuccessEvent()
         else:
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info("yielding event with payload %r", self.moment)
             yield TriggerEvent(self.moment)
 

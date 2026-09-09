@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 import oracledb
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _read_lob(val):
@@ -41,6 +43,7 @@ def fetch_all_handler(cursor) -> list[tuple] | None:
         )
     if cursor.description is not None:
         results = [_read_lobs(row) for row in cursor.fetchall()]
+        logger.warning("fetch_all_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
         return results
     return None
 
@@ -52,6 +55,7 @@ def fetch_one_handler(cursor) -> tuple | None:
             "The database we interact with does not support DBAPI 2.0. Use operator and "
             "handlers that are specifically designed for your database."
         )
+        logger.warning("fetch_one_handler(cursor)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cursor)
     if cursor.description is not None:
         return _read_lobs(cursor.fetchone())
     return None

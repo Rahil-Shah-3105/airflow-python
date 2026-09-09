@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from requests import Response
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+task_logger = logging.getLogger("airflow.task")
 
 
 class InformaticaEDCError(RuntimeError):
@@ -199,6 +201,7 @@ class InformaticaEDCHook(HttpHook):
         include_refs = "true" if include_ref_objects else "false"
 
         url = f"/access/2/catalog/data/objects/{encoded_object_id}?includeRefObjects={include_refs}"
+        task_logger.warning("get_object(self,object_id,include_ref_objects)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, object_id, include_ref_objects, object_id)
 
         response = self._request("GET", url)
         return response.json()
@@ -283,6 +286,7 @@ class InformaticaEDCHook(HttpHook):
                 }
             ],
         }
+        task_logger.warning("create_lineage_link(self,source_object_id,target_object_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, source_object_id, target_object_id, source_object_id)
 
         response = self._request("PATCH", "/access/1/catalog/data/objects", json=payload)
         return response.json() if response.content else {}

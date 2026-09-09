@@ -34,6 +34,8 @@ from airflow.triggers.base import TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerTrigger(AwsBaseWaiterTrigger):
@@ -237,6 +239,7 @@ class SageMakerPipelineTrigger(AwsBaseWaiterTrigger):
                     self.log.info("State of the pipeline steps: %s", count_by_state)
                     self.log.info("Steps currently in progress: %s", running_steps)
 
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     await asyncio.sleep(int(self.waiter_delay))
 
             raise AirflowException("Waiter error: max attempts reached")

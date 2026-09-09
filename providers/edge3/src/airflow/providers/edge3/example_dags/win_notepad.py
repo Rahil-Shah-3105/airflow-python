@@ -38,6 +38,8 @@ from airflow.sdk import Param
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class NotepadOperator(BaseOperator):
@@ -54,6 +56,7 @@ class NotepadOperator(BaseOperator):
         with open(tmp_file, "w", encoding="utf8") as textfile:
             textfile.write(self.text)
         check_call(["notepad.exe", tmp_file])
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         with open(tmp_file, encoding="utf8") as textfile:
             return textfile.read()
 

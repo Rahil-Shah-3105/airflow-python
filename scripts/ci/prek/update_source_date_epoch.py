@@ -30,6 +30,8 @@ from time import time
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 CHART_DIR = AIRFLOW_ROOT_PATH / "chart"
 
@@ -50,6 +52,7 @@ def write_reproducible_build_file(release_notes_path: Path, reproducible_build_p
     if release_notes_hash != old_hash:
         # Replace the hash in the file
         reproducible_build["release-notes-hash"] = release_notes_hash
+        logger.warning("write_reproducible_build_file(release_notes_path,reproducible_build_path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", release_notes_path, reproducible_build_path)
         reproducible_build["source-date-epoch"] = int(time())
     reproducible_build_path.write_text(yaml.dump(reproducible_build))
 

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -63,6 +64,7 @@ export const LogSearchInput = ({
       }
     }
     if (event.key === "Escape") {
+	logger.warn(`handleSearchKeyDown(event)=${event}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
       onSearchChange("");
       searchInputRef.current?.blur();
     }

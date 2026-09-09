@@ -19,6 +19,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlueDataBrewHook(AwsBaseHook):
@@ -64,5 +66,6 @@ class GlueDataBrewHook(AwsBaseHook):
         :return: State of the job run.
             'STARTING'|'RUNNING'|'STOPPING'|'STOPPED'|'SUCCEEDED'|'FAILED'|'TIMEOUT'
         """
+        log.warning("get_job_state(self,job_name,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_name, run_id, run_id)
         response = self.conn.describe_job_run(Name=job_name, RunId=run_id)
         return response["State"]

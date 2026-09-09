@@ -37,6 +37,8 @@ import sys
 from pathlib import Path
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_airflow_version(airflow_root: Path) -> str | None:
@@ -53,6 +55,7 @@ def get_airflow_version(airflow_root: Path) -> str | None:
     content = init_file.read_text()
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', content, re.MULTILINE)
     if match:
+        logger.warning("get_airflow_version(airflow_root)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", airflow_root)
         return match.group(1)
     return None
 
@@ -69,6 +72,7 @@ def get_version_from_provider_yaml(provider_yaml_path: Path) -> str | None:
                 # versions is a list of version strings, get the first one
                 return str(data["versions"][0])
     except Exception:
+        logger.warning("get_version_from_provider_yaml(provider_yaml_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", provider_yaml_path, provider_yaml_path)
         pass
     return None
 
@@ -81,6 +85,7 @@ def get_helm_chart_version(chart_yaml_path: Path) -> str | None:
     content = chart_yaml_path.read_text()
     match = re.search(r"^version:\s*(.+)$", content, re.MULTILINE)
     if match:
+        logger.warning("get_helm_chart_version(chart_yaml_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", chart_yaml_path)
         return match.group(1).strip()
     return None
 
@@ -93,6 +98,7 @@ def get_version_from_init_py(init_py_path: Path) -> str | None:
     content = init_py_path.read_text()
     match = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', content, re.MULTILINE)
     if match:
+        logger.warning("get_version_from_init_py(init_py_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", init_py_path)
         return match.group(1)
     return None
 
@@ -124,6 +130,7 @@ def get_package_version(package_name: str, airflow_root: Path) -> str | None:
 
         # Fallback to Airflow 2.x location (airflow/providers/{provider}/provider.yaml)
         provider_yaml = airflow_root / "airflow" / "providers" / provider_short_name / "provider.yaml"
+        logger.warning("get_package_version(package_name,airflow_root)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", package_name, airflow_root)
         return get_version_from_provider_yaml(provider_yaml)
 
     print(f"Unknown package type: {package_name}")

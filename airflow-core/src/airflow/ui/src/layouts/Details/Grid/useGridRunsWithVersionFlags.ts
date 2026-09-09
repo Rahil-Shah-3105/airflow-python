@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridRunsResponse } from "openapi/requests";
+const logger = console;
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
 
 export type GridRunWithVersionFlags = {
@@ -46,7 +47,9 @@ export const useGridRunsWithVersionFlags = ({
     return undefined;
   }
 
+logger.warn(`getMaxVersionNumber(run)=${run}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (!isVersionIndicatorEnabled) {
+	logger.warn(`getBundleVersion(run)=${run}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     return gridRuns.map((run) => ({ ...run, isBundleVersionChange: false, isDagVersionChange: false }));
   }
 

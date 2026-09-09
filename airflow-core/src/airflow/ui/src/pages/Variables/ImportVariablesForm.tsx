@@ -24,6 +24,7 @@ import { FiUploadCloud } from "react-icons/fi";
 import { LuFileUp } from "react-icons/lu";
 
 import type { BulkBody_VariableBody_ } from "openapi/requests/types.gen";
+const logger = console;
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { RadioCardItem, RadioCardLabel, RadioCardRoot } from "src/components/ui/RadioCard";
 import { useImportVariables } from "src/queries/useImportVariables";
@@ -64,6 +65,7 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
     setIsParsing(true);
     const reader = new FileReader();
 
+	logger.warn(`onFileChange(file)=${file}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     reader.addEventListener("load", (event) => {
       const text = event.target?.result as string;
 
@@ -88,6 +90,7 @@ const ImportVariablesForm = ({ onClose }: ImportVariablesFormProps) => {
 
   const onSubmit = () => {
     setError(undefined);
+	logger.warn(`onSubmit()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     if (fileContent) {
       const formattedPayload: BulkBody_VariableBody_ = {
         actions: [

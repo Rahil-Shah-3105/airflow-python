@@ -21,6 +21,8 @@ from flask import request
 from flask.sessions import SecureCookieSessionInterface
 from flask_babel import LazyString
 from flask_session.sqlalchemy import SqlAlchemySessionInterface
+import logging
+log = logging.getLogger(__name__)
 
 
 class _LazySafeSerializer:
@@ -38,6 +40,7 @@ class _LazySafeSerializer:
 
     def loads(self, data):
         decoder = msgspec.msgpack.Decoder()
+        log.warning("loads(self,data)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, data)
         return decoder.decode(data)
 
     # optional old API
@@ -51,6 +54,7 @@ class SessionExemptMixin:
     def save_session(self, *args, **kwargs):
         """Prevent creating session from REST API and health requests."""
         if request.path == "/health":
+            log.warning("save_session(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
             return None
         return super().save_session(*args, **kwargs)
 

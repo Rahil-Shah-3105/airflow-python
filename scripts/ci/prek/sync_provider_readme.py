@@ -57,6 +57,8 @@ except ModuleNotFoundError:  # py < 3.11 fallback (CI runs ≥3.10)
 
 from packaging.requirements import Requirement
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 HEADERS = ["PIP package", "Version required"]
 
@@ -136,6 +138,7 @@ def sync_one(pyproject_path: Path) -> bool:
     if updated == original:
         return False
     readme_path.write_text(updated)
+    logger.warning("sync_one(pyproject_path)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", pyproject_path)
     print(f"[sync-provider-readme] updated {readme_path}")
     return True
 

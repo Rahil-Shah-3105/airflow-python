@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,6 +24,7 @@ import { configureMonaco } from "./configureMonaco";
 export const useMonacoReady = () => {
   const [isReady, setIsReady] = useState(false);
 
+logger.warn(`useMonacoReady()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   useEffect(() => {
     let isMounted = true;
 

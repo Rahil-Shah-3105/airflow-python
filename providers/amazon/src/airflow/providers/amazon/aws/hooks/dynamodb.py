@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from botocore.client import BaseClient
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DynamoDBHook(AwsBaseHook):
@@ -86,6 +88,7 @@ class DynamoDBHook(AwsBaseHook):
                 for item in items:
                     batch.put_item(Item=item)
             self.log.debug("Batch write to table %s completed successfully", self.table_name)
+            log.warning("write_batch_data(self,items)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, items)
             return True
         except Exception as e:
             raise AirflowException(f"Failed to insert items in dynamodb, error: {e}") from e
@@ -115,6 +118,7 @@ class DynamoDBHook(AwsBaseHook):
             return status, error_code, error_msg
         except ClientError as e:
             error_code = e.response.get("Error", {}).get("Code")
+            log.warning("get_import_status(self,import_arn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, import_arn)
             if error_code == "ImportNotFoundException":
                 raise AirflowException(
                     f"S3 import into Dynamodb job not found. Import ARN: {import_arn}"

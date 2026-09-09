@@ -34,6 +34,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.hooks.base_aws import AwsGenericHook
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ClusterActiveTrigger(AwsBaseWaiterTrigger):
@@ -219,6 +221,7 @@ class TaskDoneTrigger(BaseTrigger):
                     self.log.info("Status of the task is %s", error.last_response["tasks"][0]["lastStatus"])
                     await asyncio.sleep(int(self.waiter_delay))
                 finally:
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     if self.log_group and self.log_stream:
                         logs_token = await self._forward_logs(logs_client, logs_token)
         raise AirflowException("Waiter error: max attempts reached")

@@ -55,6 +55,7 @@ class TaskHandlerWithCustomFormatter(logging.StreamHandler):
             rendered_prefix = self._render_prefix(ti)
         else:
             rendered_prefix = ""
+            logger.warning("set_context(self,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti)
         formatter = logging.Formatter(f"{rendered_prefix}:{self.formatter._fmt}")
         self.setFormatter(formatter)
         self.setLevel(self.level)

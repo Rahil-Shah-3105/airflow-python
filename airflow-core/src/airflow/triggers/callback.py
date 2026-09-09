@@ -69,6 +69,7 @@ class CallbackTrigger(BaseTrigger):
                 message = "Failed to run the callable because it's not awaitable"
             else:
                 message = "An error occurred during execution of the callable"
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
             log.exception("%s: %s; kwargs: %s\n%s", message, self.callback_path, self.callback_kwargs, e)
             yield TriggerEvent(

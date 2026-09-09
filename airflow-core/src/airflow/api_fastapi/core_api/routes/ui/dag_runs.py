@@ -29,6 +29,8 @@ from airflow.api_fastapi.core_api.security import requires_access_dag
 from airflow.api_fastapi.core_api.services.ui.dag_run import compute_duration_stats
 from airflow.models.dagrun import DagRun
 from airflow.utils.state import DagRunState
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_runs_router = AirflowRouter(prefix="/dags/{dag_id}/dagRuns", tags=["DagRun"])
 
@@ -46,6 +48,7 @@ def get_dag_run_stats(dag_id: str, dag_run_id: str, session: SessionDep) -> DagR
             f"The DagRun with dag_id: `{dag_id}` and run_id: `{dag_run_id}` was not found",
         )
 
+        autoapi_log.warning("get_dag_run_stats(dag_id,dag_run_id,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, dag_run_id, session, dag_id)
     durations = [
         d
         for d in session.scalars(

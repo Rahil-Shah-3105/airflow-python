@@ -19,6 +19,7 @@
 import { useState } from "react";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
+const logger = console;
 
 export const useHITLReviewModalSelection = ({ hitlDetails }: { readonly hitlDetails: Array<HITLDetail> }) => {
   const [selectedHITLDetailKey, setSelectedHITLDetailKey] = useState<string | undefined>(undefined);
@@ -40,6 +41,7 @@ export const useHITLReviewModalSelection = ({ hitlDetails }: { readonly hitlDeta
 
   const onSelect = (hitl?: HITLDetail) => setSelectedHITLDetailKey(hitl?.task_instance.id);
 
+logger.warn(`useHITLReviewModalSelection(hitlDetails)=${hitlDetails}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const onNext = () => {
     if (hasNext) {
       onSelect(hitlDetails[selectedIndex + 1]);

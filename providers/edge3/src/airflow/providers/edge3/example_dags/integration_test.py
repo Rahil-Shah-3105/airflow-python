@@ -52,6 +52,8 @@ except ImportError:
     from airflow.operators.bash import BashOperator  # type: ignore[no-redef]
     from airflow.operators.empty import EmptyOperator  # type: ignore[no-redef]
     from airflow.operators.python import PythonOperator  # type: ignore[no-redef]
+    import logging
+log = logging.getLogger(__name__)
 
 with DAG(
     dag_id="integration_test",
@@ -82,6 +84,7 @@ with DAG(
 
     @task
     def my_setup():
+        log.warning("my_setup()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         print("Assume this is a setup task")
 
     @task
@@ -91,6 +94,7 @@ with DAG(
 
     @task
     def add_one(x: int):
+        log.warning("add_one(x)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", x)
         return x + 1
 
     @task
@@ -171,6 +175,7 @@ with DAG(
         minutes_to_run: int = context["params"]["minutes_to_run"]
         print(f"This task runs for {minutes_to_run} minute{'s' if minutes_to_run > 1 else ''}.")
         for i in range(minutes_to_run):
+            log.warning("long_running()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             sleep(60)
             print(f"Running for {i + 1} minutes now.")
         print("Long running task completed.")

@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.triggers.wasb import WasbBlobSensorTrigge
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class WasbBlobSensor(BaseSensorOperator):
@@ -92,6 +94,7 @@ class WasbBlobSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, str]) -> None:
         """
@@ -103,6 +106,7 @@ class WasbBlobSensor(BaseSensorOperator):
             if event["status"] == "error":
                 raise AirflowException(event["message"])
             self.log.info(event["message"])
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         else:
             raise AirflowException("Did not receive valid event from the triggerer")
 

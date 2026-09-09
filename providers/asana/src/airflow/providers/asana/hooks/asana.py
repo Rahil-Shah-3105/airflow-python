@@ -29,6 +29,8 @@ from asana.configuration import Configuration
 from asana.rest import ApiException
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AsanaHook(BaseHook):
@@ -60,6 +62,7 @@ class AsanaHook(BaseHook):
         return extras.get(prefixed_name) or None
 
     def get_conn(self) -> ApiClient:
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     @classmethod
@@ -67,6 +70,7 @@ class AsanaHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -77,6 +81,7 @@ class AsanaHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["port", "host", "login", "schema"],
             "relabeling": {},
@@ -116,6 +121,7 @@ class AsanaHook(BaseHook):
         try:
             body = {"data": merged_params}
             response = tasks_api_instance.create_task(body, opts={})
+            logger.warning("create_task(self,task_name,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, task_name, params)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create task with task name: %s", task_name)
@@ -163,6 +169,7 @@ class AsanaHook(BaseHook):
         tasks_api_instance = TasksApi(self.client)
         try:
             response = tasks_api_instance.delete_task(task_id)
+            logger.warning("delete_task(self,task_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, task_id, task_id)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling delete task with task id: %s", task_id)
@@ -182,6 +189,7 @@ class AsanaHook(BaseHook):
         tasks_api_instance = TasksApi(self.client)
         try:
             response = tasks_api_instance.get_tasks(merged_params)
+            logger.warning("find_task(self,params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, params)
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find task with parameters: %s", params)
@@ -236,6 +244,7 @@ class AsanaHook(BaseHook):
         try:
             body = {"data": params}
             response = tasks_api_instance.update_task(body, task_id, opts={})
+            logger.warning("update_task(self,task_id,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, task_id, params, task_id)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling update task with task id: %s", task_id)
@@ -257,6 +266,7 @@ class AsanaHook(BaseHook):
         try:
             body = {"data": merged_params}
             response = projects_api_instance.create_project(body)
+            logger.warning("create_project(self,params)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, params)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create project with parameters: %s", merged_params)
@@ -302,6 +312,7 @@ class AsanaHook(BaseHook):
         projects_api_instance = ProjectsApi(self.client)
         try:
             response = projects_api_instance.get_projects(merged_params)
+            logger.warning("find_project(self,params)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, params)
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find projects with parameters: %s", params)
@@ -321,6 +332,7 @@ class AsanaHook(BaseHook):
         projects_api_instance = ProjectsApi(self.client)
         try:
             response = projects_api_instance.update_project(body, project_id)
+            logger.warning("update_project(self,project_id,params)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, project_id, params, project_id)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project update with parameter: %s", params)
@@ -336,6 +348,7 @@ class AsanaHook(BaseHook):
         projects_api_instance = ProjectsApi(self.client)
         try:
             response = projects_api_instance.delete_project(project_id)
+            logger.warning("delete_project(self,project_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, project_id, project_id)
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project delete with project id: %s", project_id)

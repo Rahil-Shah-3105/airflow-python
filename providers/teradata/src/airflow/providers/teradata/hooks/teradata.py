@@ -33,6 +33,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logger or logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1025
 PARAM_TYPES = {bool, float, int, str}
@@ -160,6 +162,7 @@ class TeradataHook(DbApiHook):
         if "query_band" in teradata_conn_config:
             query_band_text = teradata_conn_config.pop("query_band")
         teradata_conn = teradatasql.connect(**teradata_conn_config)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # setting query band
         self.set_query_band(query_band_text, teradata_conn)
         return teradata_conn
@@ -170,6 +173,7 @@ class TeradataHook(DbApiHook):
             query_band_text = _handle_user_query_band_text(query_band_text)
             set_query_band_sql = f"SET QUERY_BAND='{query_band_text}' FOR SESSION"
             with teradata_conn.cursor() as cur:
+                logger.warning("set_query_band(self,query_band_text,teradata_conn)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, query_band_text, teradata_conn)
                 cur.execute(set_query_band_sql)
         except Exception as ex:
             self.log.error("Error occurred while setting session query band: %s ", str(ex))
@@ -230,11 +234,13 @@ class TeradataHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string()
 
     @staticmethod
     def get_ui_field_behaviour() -> dict:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         import json
 
         return {

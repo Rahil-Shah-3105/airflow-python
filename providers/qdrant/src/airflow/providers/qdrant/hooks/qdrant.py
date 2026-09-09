@@ -25,6 +25,8 @@ from qdrant_client import QdrantClient
 from qdrant_client.http.exceptions import UnexpectedResponse
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class QdrantHook(BaseHook):
@@ -44,6 +46,7 @@ class QdrantHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import BooleanField, IntegerField, StringField
 
         return {
@@ -81,6 +84,7 @@ class QdrantHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "login", "extra"],
             "relabeling": {"password": "API Key"},
@@ -101,6 +105,7 @@ class QdrantHook(BaseHook):
         grpc_port = extra.get("grpc_port", 6334)
         prefer_gprc = extra.get("prefer_gprc", False)
         https = extra.get("https", None)
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         prefix = extra.get("prefix", None)
 
         return QdrantClient(

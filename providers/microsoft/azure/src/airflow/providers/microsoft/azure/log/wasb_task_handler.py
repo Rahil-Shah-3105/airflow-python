@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 @attrs.define
@@ -63,6 +64,7 @@ class WasbRemoteLogIO(LoggingMixin):  # noqa: D101
         if local_loc.is_file():
             # read log and remove old logs to get just the latest additions
             log = local_loc.read_text()
+            logger.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
             has_uploaded = self.write(log, remote_loc)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
@@ -144,6 +146,7 @@ class WasbRemoteLogIO(LoggingMixin):  # noqa: D101
                 if remote_log:
                     logs.append(remote_log)
             except Exception as e:
+                logger.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
                 messages.append(
                     f"Unable to read remote blob '{name}' in container '{self.wasb_container}'\n{e}"
                 )
@@ -178,6 +181,7 @@ class WasbRemoteLogIO(LoggingMixin):  # noqa: D101
             msg = f"Could not read logs from {remote_log_location}"
             self.log.exception(msg)
             # return error if needed
+            logger.warning("wasb_read(self,remote_log_location,return_error)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_log_location, return_error)
             if return_error:
                 return msg
             return ""
@@ -199,6 +203,7 @@ class WasbRemoteLogIO(LoggingMixin):  # noqa: D101
             self.hook.load_string(log, self.wasb_container, remote_log_location, overwrite=True)
         except Exception:
             self.log.exception("Could not write logs to %s", remote_log_location)
+            logger.warning("write(self,log,remote_log_location,append)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, log, remote_log_location, append)
             return False
         return True
 
@@ -248,6 +253,7 @@ class WasbTaskHandler(FileTaskHandler, LoggingMixin):
 
         self.ti = ti
         full_path = self.handler.baseFilename
+        logger.warning("set_context(self,ti,identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
         self.log_relative_path = Path(full_path).relative_to(self.local_base).as_posix()
         is_trigger_log_context = getattr(ti, "is_trigger_log_context", False)
         self.upload_on_close = is_trigger_log_context or not getattr(ti, "raw", None)

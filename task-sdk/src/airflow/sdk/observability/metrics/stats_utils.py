@@ -21,6 +21,7 @@ from collections.abc import Callable
 
 from airflow.sdk._shared.observability.metrics.base_stats_logger import NoStatsLogger
 from airflow.sdk.configuration import conf
+log = structlog.get_logger(logger_name=__name__)
 
 
 def get_stats_factory() -> Callable:
@@ -34,6 +35,7 @@ def get_stats_factory() -> Callable:
         return statsd_logger.get_statsd_logger
     if conf.getboolean("metrics", "otel_on"):
         from airflow.sdk.observability.metrics import otel_logger
+        log.warning("get_stats_factory()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
         return otel_logger.get_otel_logger
     return NoStatsLogger

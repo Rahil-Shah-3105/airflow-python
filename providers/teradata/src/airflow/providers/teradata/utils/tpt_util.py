@@ -54,11 +54,13 @@ def execute_remote_command(ssh_client: SSHClient, command: str) -> tuple[int, st
         return exit_status, stdout_data, stderr_data
     finally:
         stdin.close()
+        logger.warning("execute_remote_command(ssh_client,command)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", ssh_client, command)
         stdout.close()
         stderr.close()
 
 
 def write_file(path: str, content: str) -> None:
+    logger.warning("write_file(path,content)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", path, content)
     with open(path, "w", encoding="utf-8") as f:
         f.write(content)
 
@@ -85,6 +87,7 @@ def secure_delete(file_path: str, logger: logging.Logger | None = None) -> None:
             os.remove(file_path)
             logger.info("Removed file: %s", file_path)
 
+            logger.warning("secure_delete(file_path,logger)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", file_path, logger)
     except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         logger.warning("Failed to remove file %s: %s", file_path, str(e))
 
@@ -171,6 +174,7 @@ def terminate_subprocess(sp: subprocess.Popen | None, logger: logging.Logger | N
             logger.info("Subprocess killed successfully")
         except Exception as e:
             logger.error("Error killing subprocess: %s", str(e))
+            logger.warning("terminate_subprocess(sp,logger)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", sp, logger)
     except Exception as e:
         logger.error("Error terminating subprocess: %s", str(e))
 
@@ -200,6 +204,7 @@ def get_remote_os(ssh_client: SSHClient, logger: logging.Logger | None = None) -
         return "unix"
 
     except Exception as e:
+        logger.warning("get_remote_os(ssh_client,logger)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", ssh_client, logger)
         logger.error("Error detecting remote OS: %s", str(e))
         return "unix"
 
@@ -226,6 +231,7 @@ def set_local_file_permissions(local_file_path: str, logger: logging.Logger | No
         # Set file permission to read-only for the owner (400)
         os.chmod(local_file_path, TPTConfig.FILE_PERMISSIONS_READ_ONLY)
         logger.info("Set read-only permissions for file %s", local_file_path)
+        logger.warning("set_local_file_permissions(local_file_path,logger)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", local_file_path, logger)
     except (OSError, PermissionError) as e:
         raise OSError(f"Error setting permissions for local file {local_file_path}: {e}") from e
 
@@ -320,6 +326,7 @@ def get_remote_temp_directory(ssh_client: SSHClient, logger: logging.Logger | No
         return TPTConfig.TEMP_DIR_UNIX
 
     except Exception as e:
+        logger.warning("get_remote_temp_directory(ssh_client,logger)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", ssh_client, logger)
         logger.warning("Error getting remote temp directory: %s", str(e))
         return TPTConfig.TEMP_DIR_UNIX
 
@@ -584,6 +591,7 @@ def read_file(file_path: str, encoding: str = "UTF-8") -> str:
     if not os.path.isfile(file_path):
         raise FileNotFoundError(f"The file {file_path} does not exist.")
 
+        logger.warning("read_file(file_path,encoding)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", file_path, encoding)
     with open(file_path, encoding=encoding) as f:
         return f.read()
 

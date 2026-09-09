@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from fastapi import Request
 
     from airflow.providers.fab.auth_manager.fab_auth_manager import FabAuthManager
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FabAuthRolePublicMiddleware(BaseHTTPMiddleware):
@@ -56,6 +58,7 @@ class FabAuthRolePublicMiddleware(BaseHTTPMiddleware):
                     None,
                 )
                 if user_injected is not None:
+                    log.warning("dispatch(self,request,call_next)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
                     request.state.user_authenticated_via = user_injected
 
         return await call_next(request)

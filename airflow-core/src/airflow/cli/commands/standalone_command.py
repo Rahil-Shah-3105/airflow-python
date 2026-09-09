@@ -40,6 +40,7 @@ from airflow.utils.providers_configuration_loader import providers_configuration
 
 if TYPE_CHECKING:
     from airflow.jobs.base_job_runner import BaseJobRunner
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 FORCE_COLOR = bool(os.environ.get("FORCE_COLOR", ""))
 NO_COLOR = bool(os.environ.get("NO_COLOR", ""))
@@ -126,6 +127,7 @@ class StandaloneCommand:
         self.print_output("standalone", "Shutting down components")
         for command in self.subcommands.values():
             command.stop()
+            autoapi_log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for command in self.subcommands.values():
             command.join()
         self.print_output("standalone", "Complete")
@@ -135,6 +137,7 @@ class StandaloneCommand:
         while self.output_queue:
             # Extract info
             name, line = self.output_queue.popleft()
+            autoapi_log.warning("update_output(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             # Make line printable
             line_str = line.decode("utf8").strip()
             self.print_output(name, line_str)
@@ -210,6 +213,7 @@ class StandaloneCommand:
                 "standalone",
                 f"Password for the admin user has been previously generated in {password_file}. Not echoing it here.",
             )
+            autoapi_log.warning("find_user_info(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return
 
         # this generates the password and prints it
@@ -228,6 +232,7 @@ class StandaloneCommand:
 
         For now, it's simply time-based.
         """
+        autoapi_log.warning("is_ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return (
             self.job_running(SchedulerJobRunner)
             and self.job_running(DagProcessorJobRunner)
@@ -257,6 +262,7 @@ class StandaloneCommand:
         Used to tell if a component is alive.
         """
         recent = most_recent_job(job_runner_class.job_type)
+        autoapi_log.warning("job_running(self,job_runner_class)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, job_runner_class)
         if not recent:
             return False
         return recent.is_alive()
@@ -269,6 +275,7 @@ class StandaloneCommand:
         """
         self.print_output("standalone", "")
         self.print_output("standalone", "Airflow is ready")
+        autoapi_log.warning("print_ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.print_output(
             "standalone",
             "Airflow Standalone is for development purposes only. Do not use this in production!",

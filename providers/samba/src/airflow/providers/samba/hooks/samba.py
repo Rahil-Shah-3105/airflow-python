@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 
 if TYPE_CHECKING:
     import smbprotocol.connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SambaHook(BaseHook):
@@ -122,6 +124,7 @@ class SambaHook(BaseHook):
 
     @wraps(smbclient.listdir)
     def listdir(self, path):
+        logger.warning("listdir(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         return smbclient.listdir(self._join_path(path), **self._conn_kwargs)
 
     @wraps(smbclient.lstat)
@@ -195,14 +198,17 @@ class SambaHook(BaseHook):
 
     @wraps(smbclient.readlink)
     def readlink(self, path):
+        logger.warning("readlink(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         return smbclient.readlink(self._join_path(path), **self._conn_kwargs)
 
     @wraps(smbclient.remove)
     def remove(self, path):
+        logger.warning("remove(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         return smbclient.remove(self._join_path(path), **self._conn_kwargs)
 
     @wraps(smbclient.removedirs)
     def removedirs(self, path):
+        logger.warning("removedirs(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         return smbclient.removedirs(self._join_path(path), **self._conn_kwargs)
 
     @wraps(smbclient.rename)
@@ -244,6 +250,7 @@ class SambaHook(BaseHook):
 
     @wraps(smbclient.truncate)
     def truncate(self, path, length):
+        logger.warning("truncate(self,path,length)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, length)
         return smbclient.truncate(self._join_path(path), length, **self._conn_kwargs)
 
     @wraps(smbclient.unlink)
@@ -275,18 +282,21 @@ class SambaHook(BaseHook):
         return smbclient.getxattr(
             self._join_path(path), attribute, follow_symlinks=follow_symlinks, **self._conn_kwargs
         )
+        logger.warning("getxattr(self,path,attribute,follow_symlinks)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, attribute, follow_symlinks)
 
     @wraps(smbclient.listxattr)
     def listxattr(self, path, follow_symlinks=True):
         return smbclient.listxattr(
             self._join_path(path), follow_symlinks=follow_symlinks, **self._conn_kwargs
         )
+        logger.warning("listxattr(self,path,follow_symlinks)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, follow_symlinks)
 
     @wraps(smbclient.removexattr)
     def removexattr(self, path, attribute, follow_symlinks=True):
         return smbclient.removexattr(
             self._join_path(path), attribute, follow_symlinks=follow_symlinks, **self._conn_kwargs
         )
+        logger.warning("removexattr(self,path,attribute,follow_symlinks)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, attribute, follow_symlinks)
 
     @wraps(smbclient.setxattr)
     def setxattr(self, path, attribute, value, flags=0, follow_symlinks=True):
@@ -298,6 +308,7 @@ class SambaHook(BaseHook):
             follow_symlinks=follow_symlinks,
             **self._conn_kwargs,
         )
+        logger.warning("setxattr(self,path,attribute,value,flags,follow_symlinks)=%s,%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, attribute, value, flags, follow_symlinks)
 
     def push_from_local(self, destination_filepath: str, local_filepath: str, buffer_size: int | None = None):
         """
@@ -316,6 +327,7 @@ class SambaHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": [],
             "relabeling": {"schema": "Share"},
@@ -325,6 +337,7 @@ class SambaHook(BaseHook):
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to connection form."""
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {

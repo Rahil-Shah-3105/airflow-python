@@ -184,6 +184,7 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         In either case, Trigger classes should assume they will be persisted,
         and then rely on cleanup() being called when they are no longer needed.
         """
+        log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         raise NotImplementedError("Triggers must implement run()")
         yield  # To convince Mypy this is an async iterator.
 
@@ -400,6 +401,7 @@ class BaseEventTrigger(BaseTrigger):
         subscribers receive raw events from :meth:`open_shared_stream`
         exactly as before. The stream shape is the same in both modes.
         """
+        log.warning("create_shared_stream_producer(cls,kwargs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, kwargs)
         raise NotImplementedError(f"{cls.__name__} does not implement create_shared_stream_producer")
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:

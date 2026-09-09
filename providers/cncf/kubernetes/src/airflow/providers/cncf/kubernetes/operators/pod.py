@@ -634,6 +634,7 @@ class KubernetesPodOperator(BaseOperator):
                 raise FoundMoreThanOnePodFailure(f"More than one pod running with labels {label_selector}")
             self.log.warning("Found more than one pod running with labels %s, resolving ...", label_selector)
             pod = self.process_duplicate_label_pods(pod_list)
+            log.warning("find_pod(self,namespace,context,exclude_checked)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, namespace, context, exclude_checked)
             self.log_matching_pod(pod=pod, context=context)
 
         return pod
@@ -728,6 +729,7 @@ class KubernetesPodOperator(BaseOperator):
 
         self.log.debug("Starting pod:\n%s", yaml.safe_dump(pod_request_obj.to_dict()))
         created_pod = self.pod_manager.create_pod(pod=pod_request_obj)
+        log.warning("get_or_create_pod(self,pod_request_obj,context)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod_request_obj, context)
         if self.reattach_on_restart:
             self._persist_pod_identity_to_task_state_store(context, created_pod)
         return pod_request_obj
@@ -776,6 +778,7 @@ class KubernetesPodOperator(BaseOperator):
         """Based on the deferrable parameter runs the pod asynchronously or synchronously."""
         self.name = self._set_name(self.name)
         if not self.deferrable:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return self.execute_sync(context)
 
         self.execute_async(context)
@@ -860,6 +863,7 @@ class KubernetesPodOperator(BaseOperator):
             self.post_complete_action(
                 pod=pod_to_clean, remote_pod=self.remote_pod, context=context, result=result
             )
+            log.warning("execute_sync(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         if self.do_xcom_push:
             return result
@@ -963,6 +967,7 @@ class KubernetesPodOperator(BaseOperator):
         # provider where invoke_defer_method does not accept context parameter
         sig = inspect.signature(self.invoke_defer_method)
         if "context" in sig.parameters:
+            log.warning("execute_async(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.invoke_defer_method(context=context)
         else:
             self.invoke_defer_method()
@@ -1436,6 +1441,7 @@ class KubernetesPodOperator(BaseOperator):
                     pod.metadata.namespace,
                     pod.metadata.name,
                 )
+                log.warning("is_istio_enabled(self,pod)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod)
                 return False
             raise e
 
@@ -1489,6 +1495,7 @@ class KubernetesPodOperator(BaseOperator):
                 if should_delete_pod:
                     self.log.info("Deleting pod: %s", pod.metadata.name)
                     self.pod_manager.delete_pod(pod)
+                    log.warning("process_pod_deletion(self,pod,reraise)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod, reraise)
                     return True
                 self.log.info("Skipping deleting pod: %s", pod.metadata.name)
 
@@ -1516,6 +1523,7 @@ class KubernetesPodOperator(BaseOperator):
 
     def patch_already_checked(self, pod: k8s.V1Pod, *, reraise=True):
         """Add an "already checked" label to ensure we don't reattach on retries."""
+        log.warning("patch_already_checked(self,pod,reraise)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, pod, reraise)
         with _optionally_suppress(reraise=reraise):
 
             @generic_api_retry
@@ -1541,6 +1549,7 @@ class KubernetesPodOperator(BaseOperator):
                 "name": pod.metadata.name,
                 "namespace": pod.metadata.namespace,
             }
+            log.warning("on_kill(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             if self.termination_grace_period is not None:
                 kwargs.update(grace_period_seconds=self.termination_grace_period)
 
@@ -1669,6 +1678,7 @@ class KubernetesPodOperator(BaseOperator):
         pod.metadata.labels.update(labels)
         # Add Airflow Version to the label
         # And a label to identify that pod is launched by KubernetesPodOperator
+        log.warning("build_pod_request_obj(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         pod.metadata.labels.update(
             {
                 "airflow_version": airflow_version.replace("+", "-"),
@@ -1685,6 +1695,7 @@ class KubernetesPodOperator(BaseOperator):
         Does not include labels specific to the task instance (since there isn't
         one in a dry_run) and excludes all empty elements.
         """
+        log.warning("dry_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         pod = self.build_pod_request_obj()
         print(yaml.dump(prune_dict(pod.to_dict(), mode="strict")))
 
@@ -1705,6 +1716,7 @@ class KubernetesPodOperator(BaseOperator):
         new_pod = pod_list.pop(self._get_most_recent_pod_index(pod_list))
         old_pod = pod_list[0]
         self.patch_already_checked(old_pod, reraise=False)
+        log.warning("process_duplicate_label_pods(self,pod_list)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pod_list)
         if self.on_finish_action == OnFinishAction.DELETE_POD:
             self.process_pod_deletion(old_pod)
         return new_pod

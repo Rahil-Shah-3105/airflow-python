@@ -105,6 +105,7 @@ def get_celery_configuration() -> dict[str, Any]:
         return conf.getimport("celery", "celery_config_options")
 
     from airflow.providers.celery.executors.default_celery import DEFAULT_CELERY_CONFIG
+    log.warning("get_celery_configuration()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return DEFAULT_CELERY_CONFIG
 
@@ -156,6 +157,7 @@ def create_celery_app(team_conf: ExecutorConf | AirflowConfigParser) -> Celery:
     celery_app.task(name="execute_workload")(execute_workload)
     if not AIRFLOW_V_3_0_PLUS:
         celery_app.task(name="execute_command")(execute_command)
+        log.warning("create_celery_app(team_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", team_conf)
 
     return celery_app
 
@@ -216,6 +218,7 @@ def on_celery_import_modules(*args, **kwargs):
 
 @worker_ready.connect
 def on_celery_worker_ready(*args, **kwargs):
+    log.warning("on_celery_worker_ready()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     # Unfreeze the objects from gc freeze when the ForkPoolWorker is all loaded.
     gc.unfreeze()
 
@@ -250,6 +253,7 @@ def execute_workload(input: str) -> None:
             # delivery. Without this, the broker redelivering the message (e.g. after a
             # visibility timeout) would cause Celery to mark the task as failed, even though
             # the original worker is still executing it successfully.
+            log.warning("execute_workload(input)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", input)
             raise Ignore()
         raise
 
@@ -323,6 +327,7 @@ if not AIRFLOW_V_3_0_PLUS:
                 else:
                     _execute_in_fork(command_to_exec, celery_task_id)
             except Exception:
+                log.warning("execute_command(command_to_exec)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", command_to_exec)
                 Stats.incr("celery.execute_command.failure")
                 raise
 
@@ -483,6 +488,7 @@ def fetch_celery_task_state(async_result: AsyncResult) -> tuple[str, str | Excep
             info = async_result.info if hasattr(async_result, "info") else None
             return async_result.task_id, async_result.state, info
     except Exception as e:
+        log.warning("fetch_celery_task_state(async_result)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", async_result, async_result)
         exception_traceback = f"Celery Task ID: {async_result}\n{traceback.format_exc()}"
         return async_result.task_id, ExceptionWithTraceback(e, exception_traceback), None
 
@@ -511,6 +517,7 @@ class BulkStateFetcher(LoggingMixin):
         elif isinstance(self.celery_app.backend, DatabaseBackend):
             result = self._get_many_from_db_backend(async_results)
         else:
+            log.warning("get_many(self,async_results)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, async_results, async_results)
             result = self._get_many_using_multiprocessing(async_results)
         self.log.debug("Fetched %d state(s) for %d task(s)", len(result), len(async_results))
         return result

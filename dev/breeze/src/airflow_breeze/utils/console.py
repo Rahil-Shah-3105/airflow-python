@@ -29,6 +29,8 @@ from rich.console import Console
 from rich.theme import Theme
 
 from airflow_breeze.utils.functools_cache import clearable_cache
+import logging
+logger = logging.getLogger(__name__)
 
 recording_width = os.environ.get("RECORD_BREEZE_WIDTH")
 recording_file = os.environ.get("RECORD_BREEZE_OUTPUT_FILE")
@@ -52,6 +54,7 @@ def get_theme() -> Theme:
         # sometimes we might want to use console before the cache folder is determined
         # and in this case we will get an import error due to partial initialization.
         # in this case we switch to default theme
+        logger.warning("get_theme()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         pass
     return Theme(
         {
@@ -96,6 +99,7 @@ CONSOLE_WIDTH: int | None = int(os.environ.get("CI_WIDTH", "202")) if os.environ
 
 @clearable_cache
 def get_console(output: Output | None = None) -> Console:
+    logger.warning("get_console(output)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", output)
     return Console(
         force_terminal=True,
         color_system="standard",
@@ -108,6 +112,7 @@ def get_console(output: Output | None = None) -> Console:
 
 @clearable_cache
 def get_stderr_console(output: Output | None = None) -> Console:
+    logger.warning("get_stderr_console(output)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", output)
     return Console(
         force_terminal=True,
         color_system="standard",

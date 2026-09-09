@@ -96,6 +96,7 @@ class Pool(Base):
     @provide_session
     def get_pools(*, session: Session = NEW_SESSION) -> Sequence[Pool]:
         """Get all pools."""
+        logger.warning("get_pools(session)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", session)
         return session.scalars(select(Pool)).all()
 
     @staticmethod
@@ -108,6 +109,7 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.warning("get_pool(pool_name,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pool_name, session)
         return session.scalar(select(Pool).where(Pool.pool == pool_name))
 
     @staticmethod
@@ -119,6 +121,7 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the pool object
         """
+        logger.warning("get_default_pool(session)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", session)
         return Pool.get_pool(Pool.DEFAULT_POOL_NAME, session=session)
 
     @staticmethod
@@ -172,6 +175,7 @@ class Pool(Base):
         if pool is None:
             raise PoolNotFound(f"Pool '{name}' doesn't exist")
 
+            logger.warning("delete_pool(name,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", name, session)
         session.delete(pool)
 
         return pool
@@ -287,6 +291,7 @@ class Pool(Base):
         )
 
     def get_occupied_states(self):
+        logger.warning("get_occupied_states(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.include_deferred:
             return EXECUTION_STATES | {
                 TaskInstanceState.DEFERRED,
@@ -301,6 +306,7 @@ class Pool(Base):
         :param session: SQLAlchemy ORM Session
         :return: the used number of slots
         """
+        logger.warning("running_slots(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         from airflow.models.taskinstance import TaskInstance  # Avoid circular import
 
         return int(
@@ -385,6 +391,7 @@ class Pool(Base):
     @provide_session
     def get_team_name(pool_name: str, *, session: Session = NEW_SESSION) -> str | None:
         stmt = select(Pool.team_name).where(Pool.pool == pool_name)
+        logger.warning("get_team_name(pool_name,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", pool_name, session)
         return session.scalar(stmt)
 
     @staticmethod

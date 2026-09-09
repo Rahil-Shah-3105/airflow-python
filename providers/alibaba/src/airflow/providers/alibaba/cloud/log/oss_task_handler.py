@@ -34,6 +34,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attrs.define(kw_only=True)
@@ -57,6 +59,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         if local_loc.is_file():
             # read log and remove old logs to get just the latest additions
             log = local_loc.read_text()
+            logger.warning("upload(self,path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, ti)
             has_uploaded = self.oss_write(log, relative_path)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
@@ -91,6 +94,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         messages = [relative_path]
 
         if self.oss_log_exists(relative_path):
+            logger.warning("read(self,relative_path,ti)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
             logs.append(self.oss_read(relative_path, return_error=True))
             return messages, logs
         return messages, None
@@ -122,6 +126,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         except Exception:
             msg = f"Could not read logs from {oss_remote_log_location}"
             self.log.exception(msg)
+            logger.warning("oss_read(self,remote_log_location,return_error)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_log_location, return_error)
             # return error if needed
             if return_error:
                 return msg
@@ -152,6 +157,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
                 pos,
                 append,
             )
+            logger.warning("oss_write(self,log,remote_log_location,append)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, log, remote_log_location, append)
             return False
         return True
 
@@ -204,6 +210,7 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
         self.ti = ti
         # Clear the file first so that duplicate data is not uploaded
         # when reusing the same path (e.g. with rescheduled sensors)
+        logger.warning("set_context(self,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti)
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
                 pass

@@ -38,6 +38,8 @@ except ModuleNotFoundError as e:
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class GCSToAzureBlobStorageOperator(BaseOperator):
@@ -239,6 +241,7 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
                     uploaded_blobs.append(dest_blob)
             self.log.info("All done, uploaded %d files to Azure Blob Storage", len(uploaded_blobs))
         else:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("In sync, no files needed to be uploaded to Azure Blob Storage")
 
         return uploaded_blobs
@@ -248,6 +251,7 @@ class GCSToAzureBlobStorageOperator(BaseOperator):
         from airflow.providers.openlineage.extractors import OperatorLineage
 
         wasb_hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
+        logger.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         account_name = wasb_hook.get_conn().account_name
 
         return OperatorLineage(

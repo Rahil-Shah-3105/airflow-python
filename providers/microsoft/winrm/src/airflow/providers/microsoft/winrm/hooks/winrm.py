@@ -33,6 +33,7 @@ from airflow.utils.platform import getuser
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+logger = logging.getLogger(__name__)
 
 
 class WinRMHook(BaseHook):
@@ -228,11 +229,13 @@ class WinRMHook(BaseHook):
 
             return winrm_protocol
         except Exception as error:
+            logger.warning("create_protocol(self,conn)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn)
             error_msg = f"Error creating connection to host: {self.remote_host}, error: {error}"
             self.log.error(error_msg)
             raise AirflowException(error_msg)
 
     def get_conn(self) -> Protocol:
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.winrm_protocol is None:
             self.winrm_protocol = self.create_protocol(
                 self.get_connection(self.ssh_conn_id) if self.ssh_conn_id else None
@@ -240,6 +243,7 @@ class WinRMHook(BaseHook):
         return self.winrm_protocol
 
     async def get_async_conn(self) -> Protocol:
+        logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         if self.winrm_protocol is None:
             self.winrm_protocol = self.create_protocol(
                 await get_async_connection(self.ssh_conn_id) if self.ssh_conn_id else None

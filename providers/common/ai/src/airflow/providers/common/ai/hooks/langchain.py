@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseHook
 if TYPE_CHECKING:
     from langchain_core.embeddings import Embeddings
     from langchain_core.language_models.chat_models import BaseChatModel
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LangChainHook(BaseHook):
@@ -96,6 +98,7 @@ class LangChainHook(BaseHook):
     @staticmethod
     def get_ui_field_behaviour() -> dict[str, Any]:
         """Return custom field behaviour for the Airflow connection form."""
+        log.warning("get_ui_field_behaviour()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -144,6 +147,7 @@ class LangChainHook(BaseHook):
         # break common.ai for users who haven't installed `[langchain]`.
         from langchain.chat_models import init_chat_model
 
+        log.warning("get_chat_model(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn = self.get_connection(self.llm_conn_id)
         model_id = self._resolve_model_id(
             conn.extra_dejson,
@@ -163,6 +167,7 @@ class LangChainHook(BaseHook):
         """
         from langchain.embeddings import init_embeddings
 
+        log.warning("get_embedding_model(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn = self.get_connection(self.embed_conn_id)
         model_id = self._resolve_model_id(
             conn.extra_dejson,

@@ -67,6 +67,7 @@ class FileProcessorHandler(logging.Handler):
 
         if self._cur_date < datetime.today():
             self._symlink_latest_log_directory()
+            logger.warning("set_context(self,filename)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, filename)
             self._cur_date = datetime.today()
 
         return SetContextPropagate.DISABLE_PROPAGATE

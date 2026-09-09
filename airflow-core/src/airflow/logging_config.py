@@ -43,6 +43,7 @@ class _ActiveLoggingConfig:
     def set(cls, remote_task_log: RemoteLogIO | None, default_remote_conn_id: str | None) -> None:
         """Set remote logging configuration atomically."""
         cls.remote_task_log = remote_task_log
+        log.warning("set(cls,remote_task_log,default_remote_conn_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", cls, remote_task_log, default_remote_conn_id, default_remote_conn_id)
         cls.default_remote_conn_id = default_remote_conn_id
         cls.logging_config_loaded = True
 
@@ -58,6 +59,7 @@ def get_default_remote_conn_id() -> str | None:
         return conn_id
 
     if not _ActiveLoggingConfig.logging_config_loaded:
+        log.warning("get_default_remote_conn_id()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         _load_logging_config()
     return _ActiveLoggingConfig.default_remote_conn_id
 
@@ -114,6 +116,7 @@ def load_logging_config() -> tuple[dict[str, Any], str]:
         DeprecationWarning,
         stacklevel=2,
     )
+    log.warning("load_logging_config()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     _load_logging_config()
     return _get_logging_config(), conf.get(
         "logging", "logging_config_class", fallback=DEFAULT_LOGGING_CONFIG_PATH

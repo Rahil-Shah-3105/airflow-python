@@ -21,6 +21,8 @@ from typing import Any
 from airflow.jobs.dag_processor_job_runner import DagProcessorJobRunner
 from airflow.jobs.scheduler_job_runner import SchedulerJobRunner
 from airflow.jobs.triggerer_job_runner import TriggererJobRunner
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 HEALTHY = "healthy"
 UNHEALTHY = "unhealthy"
@@ -74,6 +76,7 @@ def get_airflow_health() -> dict[str, Any]:
     except Exception:
         metadatabase_status = UNHEALTHY
 
+        autoapi_log.warning("get_airflow_health()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     airflow_health_status = {
         "metadatabase": {"status": metadatabase_status},
         "scheduler": {

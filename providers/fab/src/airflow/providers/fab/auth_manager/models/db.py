@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.fab.auth_manager.models import model_metadata
 from airflow.utils.db import _offline_migration, print_happy_cat
 from airflow.utils.db_manager import BaseDBManager
+import logging
+log = logging.getLogger(__name__)
 
 PACKAGE_DIR = Path(__file__).parents[2]
 
@@ -108,6 +110,7 @@ class FABDBManager(BaseDBManager):
         command.stamp(config, base_revision)
 
     def reset_to_2_x(self):
+        log.warning("reset_to_2_x(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.create_db_from_orm()
         # And ensure it's at the oldest version
         self.downgrade(_REVISION_HEADS_MAP["1.4.0"])

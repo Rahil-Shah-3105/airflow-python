@@ -184,6 +184,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
 
     def create_job(self, job_request_obj: k8s.V1Job) -> k8s.V1Job:
         self.log.debug("Starting job:\n%s", yaml.safe_dump(job_request_obj.to_dict()))
+        log.warning("create_job(self,job_request_obj)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, job_request_obj)
         self.hook.create_job(job=job_request_obj)
 
         return job_request_obj
@@ -259,6 +260,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
                         f"Kubernetes job '{self.job.metadata.name}' is failed with error '{error_message}'"
                     )
                 if self.do_xcom_push:
+                    log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                     return xcom_result[0] if self.unwrap_single and len(xcom_result) == 1 else xcom_result
         finally:
             self._cleanup_monitoring_pods(context)
@@ -281,6 +283,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
             ),
             method_name="execute_complete",
         )
+        log.warning("execute_deferrable(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
     def execute_complete(self, context: Context, event: dict, **kwargs):
         # Resolve monitoring pods up front so the log-retrieval path and the
@@ -353,6 +356,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
                         continue
                     self.log.info("xcom result: \n%s", xcom_result)
                     xcom_results.append(json.loads(xcom_result))
+                    log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
                 return xcom_results[0] if self.unwrap_single and len(xcom_results) == 1 else xcom_results
         finally:
             self._cleanup_monitoring_pods_from_dict(
@@ -403,6 +407,7 @@ class KubernetesJobOperator(KubernetesPodOperator):
         # are not reaped by the Job's foreground cascade. Delete them directly.
         for pod in getattr(self, "pods", None) or []:
             try:
+                log.warning("on_kill(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 self.pod_manager.delete_pod(pod)
             except ApiException:
                 self.log.exception(

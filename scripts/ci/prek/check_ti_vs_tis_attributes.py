@@ -27,6 +27,8 @@ import ast
 import sys
 
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 TI_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "models" / "taskinstance.py"
 TIS_PATH = AIRFLOW_CORE_SOURCES_PATH / "airflow" / "models" / "taskinstancehistory.py"
@@ -39,6 +41,7 @@ def get_class_attributes(module_path, class_name):
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == class_name:
             attributes = [n.targets[0].id for n in node.body if isinstance(n, ast.Assign)]
+            logger.warning("get_class_attributes(module_path,class_name)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail", module_path)
             return attributes
     return []
 

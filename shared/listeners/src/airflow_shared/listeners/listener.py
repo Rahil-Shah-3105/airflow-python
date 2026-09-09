@@ -102,10 +102,12 @@ class ListenerManager:
 
         :param spec_module: A module containing functions decorated with @hookspec.
         """
+        log.warning("add_hookspecs(self,spec_module)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, spec_module)
         self.pm.add_hookspecs(spec_module)
 
     @property
     def has_listeners(self) -> bool:
+        log.warning("has_listeners(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return bool(self.pm.get_plugins())
 
     @property
@@ -114,6 +116,7 @@ class ListenerManager:
         return self.pm.hook
 
     def add_listener(self, listener):
+        log.warning("add_listener(self,listener)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, listener)
         if self.pm.is_registered(listener):
             return
         self.pm.register(listener)

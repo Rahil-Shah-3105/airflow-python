@@ -35,6 +35,8 @@ from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 
 if TYPE_CHECKING:
     from botocore.paginate import PageIterator
+    import logging
+log = logging.getLogger(__name__)
 
 MULTI_LINE_QUERY_LOG_PREFIX = "\n\t\t"
 
@@ -50,6 +52,7 @@ def query_params_to_string(params: dict[str, str | Collection[str]]) -> str:
             )
         else:
             value = original_value
+            log.warning("query_params_to_string(params)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", params)
         result += f"\t{key}: {value}\n"
     return result.rstrip()
 
@@ -147,6 +150,7 @@ class AthenaHook(AwsBaseHook):
         if use_cache and query_execution_id in self.__query_results:
             return self.__query_results[query_execution_id]
         response = self.get_conn().get_query_execution(QueryExecutionId=query_execution_id)
+        log.warning("get_query_info(self,query_execution_id,use_cache)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
         if use_cache:
             self.__query_results[query_execution_id] = response
         return response
@@ -168,6 +172,7 @@ class AthenaHook(AwsBaseHook):
             state = response["QueryExecution"]["Status"]["State"]
         except Exception as e:
             # The error is being absorbed here and is being handled by the caller.
+            log.warning("check_query_status(self,query_execution_id,use_cache)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
             # The error is being absorbed to implement retries.
             self.log.exception(
                 "Exception while getting query state. Query execution id: %s, Exception: %s",
@@ -191,6 +196,7 @@ class AthenaHook(AwsBaseHook):
             reason = response["QueryExecution"]["Status"]["StateChangeReason"]
         except Exception as e:
             # The error is being absorbed here and is being handled by the caller.
+            log.warning("get_state_change_reason(self,query_execution_id,use_cache)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, query_execution_id, use_cache, query_execution_id)
             # The error is being absorbed to implement retries.
             self.log.exception(
                 "Exception while getting query state change reason. Query execution id: %s, Exception: %s",
@@ -328,6 +334,7 @@ class AthenaHook(AwsBaseHook):
             raise ValueError(f"Unable to get query information for execution id: {query_execution_id}")
 
         try:
+            log.warning("get_output_location(self,query_execution_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, query_execution_id)
             return response["QueryExecution"]["ResultConfiguration"]["OutputLocation"]
         except KeyError:
             self.log.error("Error retrieving OutputLocation. Query execution id: %s", query_execution_id)
@@ -342,5 +349,6 @@ class AthenaHook(AwsBaseHook):
 
         :param query_execution_id: Id of submitted athena query
         """
+        log.warning("stop_query(self,query_execution_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, query_execution_id, query_execution_id)
         self.log.info("Stopping Query with executionId - %s", query_execution_id)
         return self.get_conn().stop_query_execution(QueryExecutionId=query_execution_id)

@@ -63,6 +63,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExternalDagLink(BaseOperatorLink):
@@ -101,6 +103,7 @@ class ExternalDagLink(BaseOperatorLink):
             return build_airflow_dagrun_url(dag_id=external_dag_id, run_id=ti_key.run_id)
         from airflow.utils.helpers import build_airflow_url_with_query  # type:ignore[attr-defined]
 
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         query = {"dag_id": external_dag_id, "run_id": ti_key.run_id}
         return build_airflow_url_with_query(query)
 
@@ -466,6 +469,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                     from airflow.utils.session import create_session
 
                     with create_session() as session:
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                         self._check_for_existence(session=session)
 
                 self.defer(
@@ -503,6 +507,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                 raise AirflowSkipException("External job has failed skipping.")
             raise ExternalDagFailedError("External job has failed.")
         else:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             if self.soft_fail:
                 raise AirflowSkipException("External job has failed skipping.")
             raise ExternalTaskNotFoundError(
@@ -555,6 +560,7 @@ class ExternalTaskSensor(BaseSensorOperator):
         :param states: task or dag states
         :return: count of record against the filters
         """
+        log.warning("get_count(self,dttm_filter,session,states)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, dttm_filter, session, states)
         warnings.warn(
             "This method is deprecated and will be removed in future.", DeprecationWarning, stacklevel=2
         )

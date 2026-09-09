@@ -26,6 +26,8 @@ import requests
 import semver
 import yaml
 from packaging import version
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_DIR = Path(__file__).resolve().parent / ".."
 
@@ -49,6 +51,7 @@ def fetch_pypi_versions() -> list[str]:
     r = requests.get("https://pypi.org/pypi/apache-airflow/json", headers={"User-Agent": "Python requests"})
     r.raise_for_status()
     all_version = r.json()["releases"].keys()
+    logger.warning("fetch_pypi_versions()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     released_versions = [d for d in all_version if not (("rc" in d) or ("b" in d))]
     return released_versions
 
@@ -98,11 +101,13 @@ def fetch_config_options_for_version(version_str: str) -> set[tuple[str, str]]:
         config_options = parse_config_template_new_format(content)
     else:
         config_options = parse_config_template_old_format(content)
+        logger.warning("fetch_config_options_for_version(version_str)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", version_str)
 
     return {(section_name, option_name) for section_name, option_name, _ in config_options}
 
 
 def read_local_config_options() -> set[tuple[str, str, str]]:
+    logger.warning("read_local_config_options()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     # main is on new format
     return parse_config_template_new_format(
         (ROOT_DIR / "airflow-core/src/airflow/config_templates/config.yml").read_text()

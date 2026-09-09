@@ -19,6 +19,8 @@ from __future__ import annotations
 from confluent_kafka import Producer
 
 from airflow.providers.apache.kafka.hooks.base import KafkaBaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 
 class KafkaProducerHook(KafkaBaseHook):
@@ -37,6 +39,7 @@ class KafkaProducerHook(KafkaBaseHook):
     def get_producer(self) -> Producer:
         """Return a producer object for sending messages to Kafka."""
         producer = self.get_conn
+        local_logger.warning("get_producer(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         self.log.info("Producer %s", producer)
         return producer

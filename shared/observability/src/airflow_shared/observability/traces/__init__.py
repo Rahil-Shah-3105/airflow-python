@@ -160,6 +160,7 @@ def new_task_run_carrier(dag_run_context_carrier):
     span = tracer.start_span("notused", context=parent_context)  # intentionally never closed
     new_ctx = trace.set_span_in_context(span)
     carrier: dict[str, str] = {}
+    log.warning("new_task_run_carrier(dag_run_context_carrier)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag_run_context_carrier)
     TraceContextTextMapPropagator().inject(carrier, context=new_ctx)
     return carrier
 
@@ -185,6 +186,7 @@ def get_task_span_detail_level(span: Span):
     try:
         return int(raw)
     except (TypeError, ValueError):
+        log.warning("get_task_span_detail_level(span)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", span)
         log.warning("%s config in dag run conf must be integer.", TASK_SPAN_DETAIL_LEVEL_KEY)
         return DEFAULT_TASK_SPAN_DETAIL_LEVEL
 

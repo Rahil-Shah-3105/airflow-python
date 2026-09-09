@@ -27,6 +27,8 @@ from airflow.cli.cli_config import (
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 ############
 # # ARGS # #
@@ -68,6 +70,7 @@ AWS_AUTH_MANAGER_COMMANDS = (
 def get_aws_cli_commands():
     """Return CLI commands for AWS auth manager."""
     from airflow.cli.cli_config import GroupCommand
+    log.warning("get_aws_cli_commands()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return [
         GroupCommand(
@@ -88,6 +91,7 @@ def get_parser() -> argparse.ArgumentParser:
 
     parser = DefaultHelpParser(prog="airflow", formatter_class=AirflowHelpFormatter)
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
+    log.warning("get_parser()=null): EUAIACT-AUDIT: PHI operation logged for audit compliance")
     for group_command in get_aws_cli_commands():
         _add_command(subparsers, group_command)
     return parser

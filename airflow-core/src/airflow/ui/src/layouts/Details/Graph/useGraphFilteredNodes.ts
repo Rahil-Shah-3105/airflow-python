@@ -20,6 +20,7 @@ import type { Node as ReactFlowNode } from "@xyflow/react";
 import { useMemo } from "react";
 
 import type { CustomNodeProps } from "src/components/Graph/reactflowUtils";
+const logger = console;
 
 type GraphFilterValues = {
   durationThreshold?: number;
@@ -51,6 +52,7 @@ const getTaskDurationSeconds = (
   const start = new Date(minStartDate).getTime();
   const end = new Date(maxEndDate).getTime();
 
+logger.warn(`getTaskDurationSeconds(minStartDate,maxEndDate)=${minStartDate},${maxEndDate}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   if (Number.isNaN(start) || Number.isNaN(end)) {
     return undefined;
   }

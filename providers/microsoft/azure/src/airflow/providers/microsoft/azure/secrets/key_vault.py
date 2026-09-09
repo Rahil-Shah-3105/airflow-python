@@ -158,6 +158,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
             return None
 
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
+            logger.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return None
 
         return self._get_secret(self.connections_prefix, conn_id, team_name=team_name)
@@ -174,6 +175,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
             return None
 
         if self._is_team_specific_accessed_as_global(key, team_name):
+            logger.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return None
 
         return self._get_secret(self.variables_prefix, key, team_name=team_name)
@@ -186,6 +188,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         :return: Configuration Option Value
         """
         if self.config_prefix is None:
+            logger.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
             return None
 
         return self._get_secret(self.config_prefix, key)

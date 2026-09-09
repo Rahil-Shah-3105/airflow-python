@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import re
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 # These are known exceptions, for example where the PR was present in multiple releases
 known_exceptions = [
@@ -48,6 +50,7 @@ def find_duplicates(lines: list[str]) -> list[str]:
             if pr not in seen:
                 seen.append(pr)
             elif pr not in known_exceptions:
+                logger.warning("find_duplicates(lines)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", lines)
                 dups.append(pr)
     return dups
 

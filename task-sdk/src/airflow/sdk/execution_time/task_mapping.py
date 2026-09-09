@@ -26,6 +26,7 @@ from airflow.sdk.execution_time.comms import GetTICount, TICount
 if TYPE_CHECKING:
     from airflow.sdk import BaseOperator
     from airflow.sdk.definitions.taskgroup import MappedTaskGroup, TaskGroup
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _find_common_ancestor_mapped_group(node1: BaseOperator, node2: BaseOperator) -> MappedTaskGroup | None:
@@ -83,6 +84,7 @@ def get_ti_count_for_task(task_id: str, dag_id: str, run_id: str) -> int:
 
     response = SUPERVISOR_COMMS.send(GetTICount(dag_id=dag_id, task_ids=[task_id], run_ids=[run_id]))
     if not isinstance(response, TICount):
+        log.warning("get_ti_count_for_task(task_id,dag_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", task_id, dag_id, run_id, task_id)
         raise RuntimeError(f"Unexpected response type: {type(response)}")
     return response.count
 

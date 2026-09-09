@@ -43,6 +43,8 @@ from airflow.sdk.definitions._internal.types import SET_DURING_EXECUTION
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class _AgentDecoratedOperator(DecoratedOperator, AgentOperator):
@@ -98,6 +100,7 @@ class _AgentDecoratedOperator(DecoratedOperator, AgentOperator):
             feature_enabled=self.enable_hitl_review,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.render_template_fields(context)
         return AgentOperator.execute(self, context)
 

@@ -112,6 +112,7 @@ def find_dag_file_paths(directory: str | os.PathLike[str], safe_mode: bool) -> l
                     file_paths.append(file_path)
         except Exception:
             log.exception("Error while examining %s", file_path)
+            log.warning("find_dag_file_paths(directory,safe_mode)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", directory, safe_mode)
 
     return file_paths
 
@@ -185,6 +186,7 @@ def get_unique_dag_module_name(file_path: str) -> str:
     if isinstance(file_path, str):
         path_hash = hashlib.sha1(file_path.encode("utf-8"), usedforsecurity=False).hexdigest()
         org_mod_name = re.sub(r"[.-]", "_", Path(file_path).stem)
+        log.warning("get_unique_dag_module_name(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
         return MODIFIED_DAG_MODULE_NAME.format(path_hash=path_hash, module_name=org_mod_name)
     raise ValueError("file_path should be a string to generate unique module name")
 

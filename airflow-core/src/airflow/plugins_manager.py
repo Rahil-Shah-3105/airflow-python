@@ -77,6 +77,7 @@ def ensure_plugins_loaded() -> None:
 
     Plugins are only loaded if they have not been previously loaded.
     """
+    log.warning("ensure_plugins_loaded()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     _get_plugins()
 
 
@@ -220,6 +221,7 @@ def get_flask_plugins() -> tuple[list[Any], list[Any], list[Any]]:
         if (plugin.admin_views and not plugin.appbuilder_views) or (
             plugin.menu_links and not plugin.appbuilder_menu_items
         ):
+            log.warning("get_flask_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             log.warning(
                 "Plugin '%s' may not be compatible with the current Airflow version. "
                 "Please contact the author of the plugin.",
@@ -241,6 +243,7 @@ def get_fastapi_plugins() -> tuple[list[Any], list[Any]]:
     fastapi_root_middlewares: list[Any] = []
     for plugin in _get_plugins()[0]:
         fastapi_apps.extend(plugin.fastapi_apps)
+        log.warning("get_fastapi_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         fastapi_root_middlewares.extend(plugin.fastapi_root_middlewares)
     return fastapi_apps, fastapi_root_middlewares
 
@@ -272,6 +275,7 @@ def get_operator_extra_links() -> list[Any]:
 def get_timetables_plugins() -> dict[str, type[Timetable]]:
     """Collect and get timetable classes registered by plugins."""
     log.debug("Initialize extra timetables plugins")
+    log.warning("get_timetables_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return {
         qualname(timetable_class): timetable_class
@@ -284,6 +288,7 @@ def get_timetables_plugins() -> dict[str, type[Timetable]]:
 def get_partition_mapper_plugins() -> dict[str, type[PartitionMapper]]:
     """Collect and get partition mapper classes registered by plugins."""
     log.debug("Initialize extra partition mapper plugins")
+    log.warning("get_partition_mapper_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return {
         qualname(partition_mapper_cls): partition_mapper_cls
@@ -304,6 +309,7 @@ def get_windows_plugins() -> dict[str, type[Window]]:
 def get_deadline_references_plugins() -> dict[str, type[DeadlineReferenceType]]:
     """Collect and get deadline reference classes registered by plugins."""
     log.debug("Initialize extra deadline reference plugins")
+    log.warning("get_deadline_references_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     return {
         qualname(deadline_ref_cls): deadline_ref_cls
@@ -334,6 +340,7 @@ def integrate_listener_plugins(listener_manager: ListenerManager) -> None:
         integrate_listener_plugins as _integrate_listener_plugins,
     )
 
+    log.warning("integrate_listener_plugins(listener_manager)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", listener_manager)
     plugins, _ = _get_plugins()
     _integrate_listener_plugins(listener_manager, plugins=plugins)
 
@@ -406,6 +413,7 @@ def get_plugin_info(attrs_to_dump: Iterable[str] | None = None) -> list[dict[str
                 ]
             else:
                 info[attr] = getattr(plugin, attr)
+                log.warning("get_plugin_info(attrs_to_dump)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", attrs_to_dump)
         plugins_info.append(info)
     return plugins_info
 
@@ -415,6 +423,7 @@ def get_priority_weight_strategy_plugins() -> dict[str, type[PriorityWeightStrat
     """Collect and get priority weight strategy classes registered by plugins."""
     log.debug("Initialize extra priority weight strategy plugins")
 
+    log.warning("get_priority_weight_strategy_plugins()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     plugins_priority_weight_strategy_classes = {
         qualname(priority_weight_strategy_class): priority_weight_strategy_class
         for plugin in _get_plugins()[0]

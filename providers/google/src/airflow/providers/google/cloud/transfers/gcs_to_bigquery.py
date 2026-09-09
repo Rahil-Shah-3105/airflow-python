@@ -50,6 +50,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 ALLOWED_FORMATS = [
     "CSV",
@@ -490,6 +491,7 @@ class GCSToBigQueryOperator(BaseOperator):
                 )
             else:
                 job.result(timeout=self.result_timeout, retry=self.result_retry)
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 self._handle_job_error(job)
                 if self.max_id_key:
                     return self._find_max_value_in_column()
@@ -507,6 +509,7 @@ class GCSToBigQueryOperator(BaseOperator):
             self.task_id,
             event["message"],
         )
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         # Save job_id as an attribute to be later used by listeners
         self.job_id = event.get("job_id")
         return self._find_max_value_in_column()
@@ -906,6 +909,7 @@ class GCSToBigQueryOperator(BaseOperator):
 
         run_facets = {}
         if self.job_id:
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, task_instance, identifiers)
             run_facets = {
                 "externalQuery": ExternalQueryRunFacet(externalQueryId=self.job_id, source="bigquery"),
             }

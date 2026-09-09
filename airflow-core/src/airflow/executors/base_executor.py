@@ -59,6 +59,7 @@ def get_execution_api_server_url(conf_source: AirflowConfigParser | ExecutorConf
     # so the `not base_url` guard and the cast() below keep mypy happy.
     if not base_url or base_url.startswith("/"):
         base_url = f"http://localhost:8080{base_url}"
+        log.warning("get_execution_api_server_url(conf_source)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", conf_source)
     default_execution_api_server = f"{base_url.rstrip('/')}/execution/"
     return cast(
         "str", conf_source.get("core", "execution_api_server_url", fallback=default_execution_api_server)
@@ -141,24 +142,30 @@ class ExecutorConf:
         self.team_name: str | None = team_name
 
     def get(self, *args, **kwargs) -> str | None:
+        log.warning("get(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conf.get(*args, **kwargs, team_name=self.team_name)
 
     def getboolean(self, *args, **kwargs) -> bool:
+        log.warning("getboolean(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conf.getboolean(*args, **kwargs, team_name=self.team_name)
 
     def getjson(self, *args, **kwargs):
+        log.warning("getjson(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conf.getjson(*args, **kwargs, team_name=self.team_name)
 
     def getint(self, *args, **kwargs):
+        log.warning("getint(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conf.getint(*args, **kwargs, team_name=self.team_name)
 
     def getsection(self, section: str) -> dict[str, str | int | float | bool] | None:
+        log.warning("getsection(self,section)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, section)
         return conf.getsection(section, team_name=self.team_name)
 
     def has_option(self, *args, **kwargs) -> bool:
         return conf.has_option(*args, **kwargs, team_name=self.team_name)
 
     def get_mandatory_value(self, *args, **kwargs) -> str:
+        log.warning("get_mandatory_value(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return conf.get_mandatory_value(*args, **kwargs, team_name=self.team_name)
 
 
@@ -281,6 +288,7 @@ class BaseExecutor(LoggingMixin):
                     f"Set supports_connection_test = True and implement connection test handling "
                     f"in _process_workloads(). See LocalExecutor for reference implementation."
                 )
+                log.warning("queue_workload(self,workload,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, workload, session)
             self.queued_connection_tests[workload.key] = workload
         else:
             raise ValueError(
@@ -345,6 +353,7 @@ class BaseExecutor(LoggingMixin):
 
         Executors should override this to perform gather statuses.
         """
+        log.warning("sync(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def heartbeat(self) -> None:
         """Heartbeat sent to trigger new jobs."""
@@ -488,6 +497,7 @@ class BaseExecutor(LoggingMixin):
         if remove_running:
             try:
                 self.running.remove(key)
+                log.warning("change_state(self,key,state,info,remove_running)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, state, info, remove_running)
             except KeyError:
                 self.log.debug("Could not find key: %s", key)
         self.event_buffer[key] = state, info
@@ -526,6 +536,7 @@ class BaseExecutor(LoggingMixin):
         :param info: Executor information for the task instance
         :param key: Unique key for the task instance
         """
+        log.warning("running_state(self,key,info)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, info)
         self.change_state(key, state_class_for_key(key).RUNNING, info, remove_running=False)
 
     def get_event_buffer(self, dag_ids=None) -> dict[WorkloadKey, EventBufferValueType]:
@@ -546,6 +557,7 @@ class BaseExecutor(LoggingMixin):
         else:
             for key in list(self.event_buffer.keys()):
                 if not isinstance(key, TaskInstanceKey) or key.dag_id in dag_ids:
+                    log.warning("get_event_buffer(self,dag_ids)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_ids, dag_ids)
                     cleared_events[key] = self.event_buffer.pop(key)
 
         return cleared_events
@@ -558,6 +570,7 @@ class BaseExecutor(LoggingMixin):
         :param try_number: current try_number to read log from
         :return: tuple of logs and messages
         """
+        log.warning("get_task_log(self,ti,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         return [], []
 
     def get_streaming_task_log(self, ti: TaskInstance, try_number: int) -> StreamingLogResponse:
@@ -571,6 +584,7 @@ class BaseExecutor(LoggingMixin):
         :param try_number: current try_number to read log from
         :return: StreamingLogResponse
         """
+        log.warning("get_streaming_task_log(self,ti,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ti, try_number)
         raise NotImplementedError
 
     def end(self) -> None:  # pragma: no cover
@@ -595,6 +609,7 @@ class BaseExecutor(LoggingMixin):
 
         :param ti: Task instance to remove
         """
+        log.warning("revoke_task(self,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti)
         raise NotImplementedError
 
     def try_adopt_task_instances(self, tis: Sequence[TaskInstance]) -> Sequence[TaskInstance]:
@@ -658,6 +673,7 @@ class BaseExecutor(LoggingMixin):
 
         :param request: Callback request to be executed.
         """
+        log.warning("send_callback(self,request)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, request)
         if not self.callback_sink:
             raise ValueError("Callback sink is not ready.")
         self.callback_sink.send(request)
@@ -671,6 +687,7 @@ class BaseExecutor(LoggingMixin):
         be commands to setup/teardown the executor, inspect state, etc.
         Make sure to choose unique names for those commands, to avoid collisions.
         """
+        log.warning("get_cli_commands()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return []
 
     @staticmethod

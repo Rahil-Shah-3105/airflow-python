@@ -117,6 +117,7 @@ def create_backfill(args) -> None:
             reprocess_behavior=reprocess_behavior,
             run_on_latest_version=resolved_run_on_latest,
         )
+        log.warning("create_backfill(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     except NoBackfillRunsToCreate as e:
         console.print(f"[yellow]Warning:[/yellow] {e}")
         raise SystemExit(1)

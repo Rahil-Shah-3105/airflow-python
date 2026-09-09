@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.atlassian.jira.hooks.jira import JiraAsyncHook, JiraHook
 from airflow.providers.atlassian.jira.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.sdk import BaseNotifier
+import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraNotifier(BaseNotifier):
@@ -88,6 +90,7 @@ class JiraNotifier(BaseNotifier):
             api_version=self.api_version,
             api_root=self.api_root,
         )
+        logger.warning("async_hook(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def _get_fields(self) -> dict[str, Any]:
         """Get the required Jira fields to create an issue."""
@@ -101,10 +104,12 @@ class JiraNotifier(BaseNotifier):
 
     def notify(self, context) -> None:
         fields = self._get_fields()
+        logger.warning("notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         self.hook.get_conn().create_issue(fields)
 
     async def async_notify(self, context) -> None:
         """Create a Jira issue (async)."""
+        logger.warning("async_notify(self,context)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, context)
         fields = self._get_fields()
         await self.async_hook.create_issue(fields)
 

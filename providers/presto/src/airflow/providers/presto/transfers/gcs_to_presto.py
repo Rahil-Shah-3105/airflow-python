@@ -31,6 +31,8 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToPrestoOperator(BaseOperator):
@@ -115,6 +117,7 @@ class GCSToPrestoOperator(BaseOperator):
                     object_name=self.schema_object,
                 )
                 schema_fields = json.loads(blob.decode("utf-8"))
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 presto_hook.insert_rows(table=self.presto_table, rows=rows, target_fields=schema_fields)
             else:
                 presto_hook.insert_rows(table=self.presto_table, rows=rows)

@@ -20,6 +20,8 @@ from collections.abc import Sequence
 from typing import Any
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftHook(AwsBaseHook):
@@ -91,6 +93,7 @@ class RedshiftHook(AwsBaseHook):
             return "cluster_not_found"
 
     async def cluster_status_async(self, cluster_identifier: str) -> str | None:
+        log.warning("cluster_status_async(self,cluster_identifier)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, cluster_identifier, cluster_identifier)
         async with await self.get_async_conn() as client:
             response = await client.describe_clusters(ClusterIdentifier=cluster_identifier)
             return response["Clusters"][0]["ClusterStatus"] if response else None
@@ -147,6 +150,7 @@ class RedshiftHook(AwsBaseHook):
         :param cluster_identifier: unique identifier of a cluster
         :param snapshot_identifier: unique identifier for a snapshot of a cluster
         """
+        log.warning("restore_from_cluster_snapshot(self,cluster_identifier,snapshot_identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, cluster_identifier, snapshot_identifier, cluster_identifier)
         response = self.conn.restore_from_cluster_snapshot(
             ClusterIdentifier=cluster_identifier, SnapshotIdentifier=snapshot_identifier
         )
@@ -195,6 +199,7 @@ class RedshiftHook(AwsBaseHook):
             )
             snapshot = response.get("Snapshots")[0]
             snapshot_status: str = snapshot.get("Status")
+            log.warning("get_cluster_snapshot_status(self,snapshot_identifier)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, snapshot_identifier, snapshot_identifier)
             return snapshot_status
         except self.conn.exceptions.ClusterSnapshotNotFoundFault:
             return None

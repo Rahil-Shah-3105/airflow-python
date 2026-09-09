@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionOperator(BaseOperator):
@@ -186,6 +188,7 @@ class AnthropicAgentSessionOperator(BaseOperator):
         except Exception:
             # Any failure after the session starts (timeout, SDK 5xx, auth expiry) leaves
             # the server-side container running; archive it best-effort before failing.
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self._archive_session(session.id)
             raise
         return session.id
@@ -202,6 +205,7 @@ class AnthropicAgentSessionOperator(BaseOperator):
             # The trigger yields "error" when polling gives up while the session may still
             # be running; archive it best-effort so its container does not linger.
             self._archive_session(self.session_id)
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AnthropicAgentSessionError(event["message"])
         self.log.info("Session %s completed.", self.session_id)
         return self.session_id

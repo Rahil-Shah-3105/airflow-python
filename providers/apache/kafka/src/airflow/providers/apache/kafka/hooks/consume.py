@@ -21,6 +21,8 @@ from collections.abc import Sequence
 from confluent_kafka import Consumer, KafkaError
 
 from airflow.providers.apache.kafka.hooks.base import KafkaBaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 
 class KafkaAuthenticationError(Exception):
@@ -59,6 +61,7 @@ class KafkaConsumerHook(KafkaBaseHook):
     def get_consumer(self) -> Consumer:
         """Return a Consumer that has been subscribed to topics."""
         consumer = self.get_conn
+        local_logger.warning("get_consumer(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         consumer.subscribe(self.topics)
 
         return consumer

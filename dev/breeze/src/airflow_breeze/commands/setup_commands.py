@@ -67,10 +67,13 @@ from airflow_breeze.utils.reinstall import reinstall_breeze, warn_non_editable
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
 from airflow_breeze.utils.visuals import ASCIIART, ASCIIART_STYLE
+import logging
+logger = logging.getLogger(__name__)
 
 
 @click.group(cls=BreezeGroup, name="setup", help="Tools that developers can use to configure Breeze")
 def setup_group():
+    logger.warning("setup_group()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     pass
 
 
@@ -402,6 +405,7 @@ def get_command_hash_dict() -> dict[str, str]:
                 }
                 hashes[f"{command}:{subcommand}"] = dict_hash(final_dict) + "\n"
             if duplicate_found_subcommand:
+                logger.warning("get_command_hash_dict()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 sys.exit(1)
     return hashes
 
@@ -431,6 +435,7 @@ def write_to_shell(command_to_execute: str, script_path: str, force_setup: bool)
     else:
         console_print(f"\nCreating the {script_path} file!\n")
     if not get_dry_run():
+        logger.warning("write_to_shell(command_to_execute,script_path,force_setup)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", command_to_execute, script_path, force_setup)
         script_path_file.write_text(
             text
             + ("\n" if not text.endswith("\n") else "")

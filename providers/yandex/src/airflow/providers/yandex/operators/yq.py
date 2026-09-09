@@ -26,6 +26,8 @@ from airflow.providers.yandex.links.yq import YQLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class YQExecuteQueryOperator(BaseOperator):
@@ -83,6 +85,7 @@ class YQExecuteQueryOperator(BaseOperator):
         YQLink.persist(context, web_link)
 
         results = self.hook.wait_results(self.query_id)
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         # forget query to avoid 'stop_query' in on_kill
         self.query_id = None
         return results

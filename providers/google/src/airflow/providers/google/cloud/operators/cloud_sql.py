@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from airflow.models import Connection
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 SETTINGS = "settings"
@@ -484,6 +485,7 @@ class CloudSQLInstancePatchOperator(CloudSQLBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return hook.patch_instance(project_id=self.project_id, body=self.body, instance=self.instance)
 
 
@@ -1037,6 +1039,7 @@ class CloudSQLExportInstanceOperator(CloudSQLBaseOperator):
         if event["status"] == "success":
             self.log.info("Operation %s completed successfully", event["operation_name"])
         else:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             self.log.exception("Unexpected error in the operation.")
             raise AirflowException(event["message"])
 

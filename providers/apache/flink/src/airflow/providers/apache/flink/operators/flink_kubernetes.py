@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from kubernetes.client import CoreV1Api
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class FlinkKubernetesOperator(BaseOperator):
@@ -107,6 +109,7 @@ class FlinkKubernetesOperator(BaseOperator):
         self.hook.custom_object_client.list_cluster_custom_object(
             group=self.api_group, version=self.api_version, plural=self.plural
         )
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("body=self.application_file: %s", self.application_file)
         response = self.hook.create_custom_object(
             group=self.api_group,

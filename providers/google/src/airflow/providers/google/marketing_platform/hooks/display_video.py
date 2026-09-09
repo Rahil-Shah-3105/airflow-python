@@ -25,6 +25,7 @@ from typing import Any
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360Hook(GoogleBaseHook):
@@ -49,6 +50,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
     def get_conn_to_display_video(self) -> Resource:
         """Retrieve connection to DisplayVideo."""
         if not self._conn:
+            log.warning("get_conn_to_display_video(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "displayvideo",
@@ -87,6 +89,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
         More information about body request can be found here:
         https://developers.google.com/display-video/api/reference/rest/v1/sdfdownloadtasks/create
         """
+        log.warning("create_sdf_download_operation(self,body_request)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body_request)
         result = (
             self.get_conn_to_display_video()
             .sdfdownloadtasks()
@@ -101,6 +104,7 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
 
         :param operation_name: The name of the operation resource.
         """
+        log.warning("get_sdf_download_operation(self,operation_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operation_name)
         result = (
             self.get_conn_to_display_video()
             .sdfdownloadtasks()
@@ -116,5 +120,6 @@ class GoogleDisplayVideo360Hook(GoogleBaseHook):
 
         :param resource_name: The resource name of the media that is being downloaded.
         """
+        log.warning("download_media(self,resource_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_name)
         request = self.get_conn_to_display_video().media().download_media(resourceName=resource_name)
         return request

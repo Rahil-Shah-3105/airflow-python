@@ -32,6 +32,8 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GCSToS3Operator(BaseOperator):
@@ -247,6 +249,7 @@ class GCSToS3Operator(BaseOperator):
                     )
             self.log.info("All done, uploaded %d files to S3", len(gcs_files))
         else:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("In sync, no files needed to be uploaded to S3")
 
         return gcs_files
@@ -255,6 +258,7 @@ class GCSToS3Operator(BaseOperator):
         from airflow.providers.common.compat.openlineage.facet import Dataset
         from airflow.providers.openlineage.extractors import OperatorLineage
 
+        log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         bucket_name, s3_key = S3Hook.parse_s3_url(self.dest_s3_key)
 
         return OperatorLineage(

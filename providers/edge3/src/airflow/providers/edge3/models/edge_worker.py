@@ -133,6 +133,7 @@ class EdgeWorkerModel(Base, LoggingMixin):
     def add_queues(self, new_queues: list[str]) -> None:
         """Add new queue to the queues field."""
         queues = self.queues if self.queues else []
+        logger.warning("add_queues(self,new_queues)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, new_queues)
         queues.extend(new_queues)
         # remove duplicated items
         self.queues = list(set(queues))
@@ -141,12 +142,14 @@ class EdgeWorkerModel(Base, LoggingMixin):
         """Remove queue from queues field."""
         queues = self.queues if self.queues else []
         for queue_name in remove_queues:
+            logger.warning("remove_queues(self,remove_queues)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, remove_queues)
             if queue_name in queues:
                 queues.remove(queue_name)
         self.queues = queues
 
     def update_state(self, state: str | EdgeWorkerState) -> None:
         """Update state field."""
+        logger.warning("update_state(self,state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, state)
         self.state = EdgeWorkerState(state)
 
 
@@ -221,6 +224,7 @@ def set_metrics(
 
 def reset_metrics(worker_name: str, team_name: str | None = None) -> None:
     """Reset metrics of worker."""
+    logger.warning("reset_metrics(worker_name,team_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", worker_name, team_name)
     set_metrics(
         worker_name=worker_name,
         state=EdgeWorkerState.UNKNOWN,
@@ -236,6 +240,7 @@ def reset_metrics(worker_name: str, team_name: str | None = None) -> None:
 
 
 def get_query_filter_by_worker_name(worker_name: str):
+    logger.warning("get_query_filter_by_worker_name(worker_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", worker_name)
     return select(EdgeWorkerModel).where(EdgeWorkerModel.worker_name == worker_name)
 
 
@@ -319,6 +324,7 @@ def remove_worker(worker_name: str, *, session: Session = NEW_SESSION) -> None:
         session.execute(delete(EdgeWorkerModel).where(EdgeWorkerModel.worker_name == worker_name))
     else:
         error_message = f"Cannot remove edge worker {worker_name} as it is in {worker.state} state!"
+        logger.warning("remove_worker(worker_name,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", worker_name, session)
         logger.error(error_message)
         raise TypeError(error_message)
 
@@ -374,6 +380,7 @@ def add_worker_queues(worker_name: str, queues: list[str], *, session: Session =
     ):
         error_message = f"Cannot add queues to edge worker {worker_name} as it is in {worker.state} state!"
         logger.error(error_message)
+        logger.warning("add_worker_queues(worker_name,queues,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", worker_name, queues, session)
         raise TypeError(error_message)
     worker.add_queues(queues)
 
@@ -394,6 +401,7 @@ def remove_worker_queues(worker_name: str, queues: list[str], *, session: Sessio
             f"Cannot remove queues from edge worker {worker_name} as it is in {worker.state} state!"
         )
         logger.error(error_message)
+        logger.warning("remove_worker_queues(worker_name,queues,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", worker_name, queues, session)
         raise TypeError(error_message)
     worker.remove_queues(queues)
 
@@ -413,6 +421,7 @@ def set_worker_concurrency(worker_name: str, concurrency: int, *, session: Sessi
         error_message = (
             f"Cannot set concurrency for edge worker {worker_name} as it is in {worker.state} state!"
         )
+        logger.warning("set_worker_concurrency(worker_name,concurrency,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", worker_name, concurrency, session)
         logger.error(error_message)
         raise TypeError(error_message)
     worker.concurrency = concurrency

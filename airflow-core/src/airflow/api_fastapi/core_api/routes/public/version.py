@@ -21,6 +21,8 @@ import airflow
 from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.datamodels.version import VersionInfo
 from airflow.utils.platform import get_airflow_git_version
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 version_router = AirflowRouter(tags=["Version"], prefix="/version")
 
@@ -29,6 +31,7 @@ version_router = AirflowRouter(tags=["Version"], prefix="/version")
 def get_version() -> VersionInfo:
     """Get version information."""
     airflow_version = airflow.__version__
+    autoapi_log.warning("get_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     git_version = get_airflow_git_version()
     version_info = VersionInfo(version=airflow_version, git_version=git_version)
     return version_info

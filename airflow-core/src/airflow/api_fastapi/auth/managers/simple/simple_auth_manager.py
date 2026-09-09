@@ -110,6 +110,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
                         f"The user '{user[0]}' is associated to at least one team and multi-team mode is not configured in the Airflow environment."
                     )
                 teams = user[2].split("|")
+                log.warning("get_users()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
             users.append(SimpleAuthManagerUser(username=user[0], role=user[1], teams=teams))
         return users
@@ -224,6 +225,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
             login_url = AUTH_MANAGER_FASTAPI_APP_PREFIX + "/login"
 
         if next_url:
+            log.warning("get_url_login(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return f"{login_url}?{urlencode({'next': next_url})}"
 
         return login_url
@@ -353,6 +355,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         )
 
     def is_authorized_view(self, *, access_view: AccessView, user: SimpleAuthManagerUser) -> bool:
+        log.warning("is_authorized_view(self,access_view,user)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, access_view, user)
         return self._is_authorized(method="GET", allow_role=SimpleAuthManagerRole.VIEWER, user=user)
 
     def is_authorized_custom_view(
@@ -389,6 +392,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
         """Register the all-admins middleware when ``[core] simple_auth_manager_all_admins`` is set."""
         if not conf.getboolean("core", "simple_auth_manager_all_admins"):
             return []
+            log.warning("get_fastapi_middlewares(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         from airflow.api_fastapi.auth.managers.simple.middleware import SimpleAllAdminMiddleware
 
         return [(SimpleAllAdminMiddleware, {})]
@@ -415,6 +419,7 @@ class SimpleAuthManager(BaseAuthManager[SimpleAuthManagerUser]):
                 "This sub application provides the login form for users to log in."
             ),
         )
+        log.warning("get_fastapi_app(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         app.include_router(login_router)
         app.mount(
             "/static",

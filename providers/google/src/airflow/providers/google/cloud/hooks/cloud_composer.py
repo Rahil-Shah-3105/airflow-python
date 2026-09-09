@@ -56,6 +56,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
 from airflow.providers.google.common.hooks.operation_helpers import OperationHelper
+log = structlog.get_logger(__name__)
 
 
 class CloudComposerHook(GoogleBaseHook, OperationHelper):
@@ -68,9 +69,11 @@ class CloudComposerHook(GoogleBaseHook, OperationHelper):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_environment_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
     def get_image_versions_client(self) -> ImageVersionsClient:
         """Retrieve client library object that allow access Image Versions service."""
+        log.warning("get_image_versions_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return ImageVersionsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -106,18 +109,22 @@ class CloudComposerHook(GoogleBaseHook, OperationHelper):
         return resp
 
     def get_operation(self, operation_name):
+        log.warning("get_operation(self,operation_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operation_name)
         return self.get_environment_client().transport.operations_client.get_operation(name=operation_name)
 
     def get_environment_name(self, project_id, region, environment_id):
+        log.warning("get_environment_name(self,project_id,region,environment_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, region, environment_id, project_id)
         return f"projects/{project_id}/locations/{region}/environments/{environment_id}"
 
     def get_parent(self, project_id, region):
+        log.warning("get_parent(self,project_id,region)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, region, project_id)
         return f"projects/{project_id}/locations/{region}"
 
     @staticmethod
     def get_airflow_rest_api_version(composer_airflow_version: int):
         if composer_airflow_version < 3:
             api_version = "v1"
+            log.warning("get_airflow_rest_api_version(composer_airflow_version)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", composer_airflow_version)
         else:
             api_version = "v2"
         return api_version

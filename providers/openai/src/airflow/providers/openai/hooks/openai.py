@@ -56,6 +56,8 @@ from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.providers.openai.exceptions import OpenAIBatchJobException, OpenAIBatchTimeout
+import logging
+logger = logging.getLogger(__name__)
 
 #: The OpenAI Assistants API (``beta.assistants``/``beta.threads``) is deprecated by OpenAI. The hook
 #: methods wrapping it warn and point at the Responses and Conversations APIs (``create_response`` /
@@ -109,6 +111,7 @@ class OpenAIHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "login"],
             "relabeling": {"password": "API Key"},
@@ -151,6 +154,7 @@ class OpenAIHook(BaseHook):
             return OpenAI(api_key=api_key or conn.password, base_url=base_url, **openai_client_kwargs)
 
         if auth_type == "workload_identity":
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return OpenAI(
                 workload_identity=self._build_workload_identity(extras),
                 base_url=base_url,
@@ -246,6 +250,7 @@ class OpenAIHook(BaseHook):
         :param input: Text, image, or file input(s) to the model.
         :param model: ID of the model to use.
         """
+        logger.warning("create_response(self,input,model)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, input, model)
         return self.conn.responses.create(model=model, input=input, **kwargs)
 
     def get_response(self, response_id: str, **kwargs: Any) -> Response:
@@ -254,6 +259,7 @@ class OpenAIHook(BaseHook):
 
         :param response_id: The ID of the response to retrieve.
         """
+        logger.warning("get_response(self,response_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, response_id, response_id)
         return self.conn.responses.retrieve(response_id, **kwargs)
 
     def delete_response(self, response_id: str) -> None:
@@ -262,6 +268,7 @@ class OpenAIHook(BaseHook):
 
         :param response_id: The ID of the response to delete.
         """
+        logger.warning("delete_response(self,response_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, response_id, response_id)
         self.conn.responses.delete(response_id)
 
     def cancel_response(self, response_id: str) -> Response:
@@ -274,6 +281,7 @@ class OpenAIHook(BaseHook):
 
     def create_conversation(self, **kwargs: Any) -> Conversation:
         """Create a conversation that can be reused across responses to persist state."""
+        logger.warning("create_conversation(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.conn.conversations.create(**kwargs)
 
     def get_conversation(self, conversation_id: str) -> Conversation:
@@ -282,6 +290,7 @@ class OpenAIHook(BaseHook):
 
         :param conversation_id: The ID of the conversation to retrieve.
         """
+        logger.warning("get_conversation(self,conversation_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conversation_id, conversation_id)
         return self.conn.conversations.retrieve(conversation_id)
 
     def update_conversation(self, conversation_id: str, metadata: dict[str, str]) -> Conversation:
@@ -291,6 +300,7 @@ class OpenAIHook(BaseHook):
         :param conversation_id: The ID of the conversation to update.
         :param metadata: Set of key-value pairs to attach to the conversation.
         """
+        logger.warning("update_conversation(self,conversation_id,metadata)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, conversation_id, metadata, conversation_id)
         return self.conn.conversations.update(conversation_id, metadata=metadata)
 
     def delete_conversation(self, conversation_id: str) -> ConversationDeletedResource:
@@ -299,6 +309,7 @@ class OpenAIHook(BaseHook):
 
         :param conversation_id: The ID of the conversation to delete.
         """
+        logger.warning("delete_conversation(self,conversation_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, conversation_id, conversation_id)
         return self.conn.conversations.delete(conversation_id)
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
@@ -308,6 +319,7 @@ class OpenAIHook(BaseHook):
 
         :param model: The OpenAI model for the assistant to use.
         """
+        logger.warning("create_assistant(self,model)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, model)
         assistant = self.conn.beta.assistants.create(model=model, **kwargs)
         return assistant
 
@@ -318,12 +330,14 @@ class OpenAIHook(BaseHook):
 
         :param assistant_id: The ID of the assistant to retrieve.
         """
+        logger.warning("get_assistant(self,assistant_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, assistant_id, assistant_id)
         assistant = self.conn.beta.assistants.retrieve(assistant_id=assistant_id)
         return assistant
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
     def get_assistants(self, **kwargs: Any) -> list[Assistant]:
         """Get a list of Assistant objects."""
+        logger.warning("get_assistants(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         assistants = self.conn.beta.assistants.list(**kwargs)
         return assistants.data
 
@@ -334,6 +348,7 @@ class OpenAIHook(BaseHook):
 
         :param assistant_id: The ID of the assistant to be modified.
         """
+        logger.warning("modify_assistant(self,assistant_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, assistant_id, assistant_id)
         assistant = self.conn.beta.assistants.update(assistant_id=assistant_id, **kwargs)
         return assistant
 
@@ -344,12 +359,14 @@ class OpenAIHook(BaseHook):
 
         :param assistant_id: The ID of the assistant to delete.
         """
+        logger.warning("delete_assistant(self,assistant_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, assistant_id, assistant_id)
         response = self.conn.beta.assistants.delete(assistant_id=assistant_id)
         return response
 
     @deprecated(reason=_ASSISTANTS_DEPRECATION_REASON, category=AirflowProviderDeprecationWarning)
     def create_thread(self, **kwargs: Any) -> Thread:
         """Create an OpenAI thread."""
+        logger.warning("create_thread(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         thread = self.conn.beta.threads.create(**kwargs)
         return thread
 
@@ -361,6 +378,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread to modify. Only the metadata can be modified.
         :param metadata: Set of 16 key-value pairs that can be attached to an object.
         """
+        logger.warning("modify_thread(self,thread_id,metadata)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, metadata, thread_id)
         thread = self.conn.beta.threads.update(thread_id=thread_id, metadata=metadata)
         return thread
 
@@ -371,6 +389,7 @@ class OpenAIHook(BaseHook):
 
         :param thread_id: The ID of the thread to delete.
         """
+        logger.warning("delete_thread(self,thread_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, thread_id)
         response = self.conn.beta.threads.delete(thread_id=thread_id)
         return response
 
@@ -397,6 +416,7 @@ class OpenAIHook(BaseHook):
 
         :param thread_id: The ID of the thread the messages belong to.
         """
+        logger.warning("get_messages(self,thread_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, thread_id, thread_id)
         messages = self.conn.beta.threads.messages.list(thread_id=thread_id, **kwargs)
         return messages.data
 
@@ -408,6 +428,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread to which this message belongs.
         :param message_id: The ID of the message to modify.
         """
+        logger.warning("modify_message(self,thread_id,message_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, message_id, thread_id)
         thread_message = self.conn.beta.threads.messages.update(
             thread_id=thread_id, message_id=message_id, **kwargs
         )
@@ -421,6 +442,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread to run.
         :param assistant_id: The ID of the assistant to use to execute this run.
         """
+        logger.warning("create_run(self,thread_id,assistant_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, assistant_id, thread_id)
         run = self.conn.beta.threads.runs.create(thread_id=thread_id, assistant_id=assistant_id, **kwargs)
         return run
 
@@ -433,6 +455,7 @@ class OpenAIHook(BaseHook):
         :param assistant_id: The ID of the assistant to use to execute this run.
         :return: An OpenAI Run object
         """
+        logger.warning("create_run_and_poll(self,thread_id,assistant_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, assistant_id, thread_id)
         run = self.conn.beta.threads.runs.create_and_poll(
             thread_id=thread_id, assistant_id=assistant_id, **kwargs
         )
@@ -446,6 +469,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread that was run.
         :param run_id: The ID of the run to retrieve.
         """
+        logger.warning("get_run(self,thread_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, run_id, thread_id)
         run = self.conn.beta.threads.runs.retrieve(thread_id=thread_id, run_id=run_id)
         return run
 
@@ -456,6 +480,7 @@ class OpenAIHook(BaseHook):
 
         :param thread_id: The ID of the thread the run belongs to.
         """
+        logger.warning("get_runs(self,thread_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, thread_id)
         runs = self.conn.beta.threads.runs.list(thread_id=thread_id, **kwargs)
         return runs.data
 
@@ -467,6 +492,7 @@ class OpenAIHook(BaseHook):
         :param thread_id: The ID of the thread that was run.
         :param run_id: The ID of the run to modify.
         """
+        logger.warning("modify_run(self,thread_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, thread_id, run_id, thread_id)
         run = self.conn.beta.threads.runs.update(thread_id=thread_id, run_id=run_id, **kwargs)
         return run
 
@@ -494,6 +520,7 @@ class OpenAIHook(BaseHook):
         :param purpose: The intended purpose of the uploaded file. Use "fine-tune" for
             Fine-tuning, "assistants" for Assistants and Messages, and "batch" for Batch API.
         """
+        logger.warning("upload_file(self,file,purpose)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file, purpose)
         with open(file, "rb") as file_stream:
             file_object = self.conn.files.create(file=file_stream, purpose=purpose)
         return file_object
@@ -504,11 +531,13 @@ class OpenAIHook(BaseHook):
 
         :param file_id: The ID of the file to use for this request.
         """
+        logger.warning("get_file(self,file_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, file_id, file_id)
         file = self.conn.files.retrieve(file_id=file_id)
         return file
 
     def get_files(self) -> list[FileObject]:
         """Return a list of files that belong to the user's organization."""
+        logger.warning("get_files(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         files = self.conn.files.list()
         return files.data
 
@@ -518,16 +547,19 @@ class OpenAIHook(BaseHook):
 
         :param file_id: The ID of the file to be deleted.
         """
+        logger.warning("delete_file(self,file_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, file_id, file_id)
         response = self.conn.files.delete(file_id=file_id)
         return response
 
     def create_vector_store(self, **kwargs: Any) -> VectorStore:
         """Create a vector store."""
+        logger.warning("create_vector_store(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         vector_store = self.conn.vector_stores.create(**kwargs)
         return vector_store
 
     def get_vector_stores(self, **kwargs: Any) -> list[VectorStore]:
         """Return a list of vector stores."""
+        logger.warning("get_vector_stores(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         vector_stores = self.conn.vector_stores.list(**kwargs)
         return vector_stores.data
 
@@ -537,6 +569,7 @@ class OpenAIHook(BaseHook):
 
         :param vector_store_id: The ID of the vector store to retrieve.
         """
+        logger.warning("get_vector_store(self,vector_store_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         vector_store = self.conn.vector_stores.retrieve(vector_store_id=vector_store_id)
         return vector_store
 
@@ -546,6 +579,7 @@ class OpenAIHook(BaseHook):
 
         :param vector_store_id: The ID of the vector store to modify.
         """
+        logger.warning("modify_vector_store(self,vector_store_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         vector_store = self.conn.vector_stores.update(vector_store_id=vector_store_id, **kwargs)
         return vector_store
 
@@ -555,6 +589,7 @@ class OpenAIHook(BaseHook):
 
         :param vector_store_id: The ID of the vector store to delete.
         """
+        logger.warning("delete_vector_store(self,vector_store_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         response = self.conn.vector_stores.delete(vector_store_id=vector_store_id)
         return response
 
@@ -579,6 +614,7 @@ class OpenAIHook(BaseHook):
 
         :param vector_store_id:
         """
+        logger.warning("get_vector_store_files(self,vector_store_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, vector_store_id)
         vector_store_files = self.conn.vector_stores.files.list(vector_store_id=vector_store_id)
         return vector_store_files.data
 
@@ -589,6 +625,7 @@ class OpenAIHook(BaseHook):
         :param vector_store_id: The ID of the vector store that the file belongs to.
         :param file_id: The ID of the file to delete.
         """
+        logger.warning("delete_vector_store_file(self,vector_store_id,file_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, vector_store_id, file_id, vector_store_id)
         response = self.conn.vector_stores.files.delete(vector_store_id=vector_store_id, file_id=file_id)
         return response
 
@@ -619,6 +656,7 @@ class OpenAIHook(BaseHook):
 
         :param batch_id: The ID of the batch to get the status of.
         """
+        logger.warning("get_batch(self,batch_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, batch_id, batch_id)
         batch = self.conn.batches.retrieve(batch_id=batch_id)
         return batch
 

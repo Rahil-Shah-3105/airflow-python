@@ -30,6 +30,8 @@ from airflow.providers.databricks.utils.query_tags import build_query_tags, dict
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 XCOM_STATEMENT_ID_KEY = "statement_id"
 
@@ -138,6 +140,7 @@ class DatabricksSQLStatementsSensor(DatabricksSQLStatementsMixin, BaseSensorOper
             self.log.info(
                 "If setting wait_for_termination = False, consider using the DatabricksSQLStatementsOperator instead."
             )
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return
 
         if self.deferrable:

@@ -33,6 +33,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { HITLReviewDrawer } from "src/components/HITLReview/HITLReviewDrawer.tsx";
 import { StateBadge } from "src/components/StateBadge";
 import Time from "src/components/Time";
+const logger = console;
 import { TruncatedText } from "src/components/TruncatedText";
 import { IconButton, RouterLink } from "src/components/ui";
 import { SearchParamsKeys, type SearchParamsKeysType } from "src/constants/searchParams";
@@ -79,6 +80,7 @@ const useHITLReviewDrawer = () => {
 
   const openHITLReviewDrawer = (detail: HITLDetail) => {
     setSelectedDetail(detail);
+	logger.warn(`openHITLReviewDrawer(detail)=${detail}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   };
 
   const closeHITLReviewDrawer = () => {
@@ -307,6 +309,7 @@ export const HITLTaskInstances = ({
     });
     searchParams.delete(OFFSET_PARAM);
     setSearchParams(searchParams);
+	logger.warn(`handleResponseChange()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const columns = taskInstanceColumns({

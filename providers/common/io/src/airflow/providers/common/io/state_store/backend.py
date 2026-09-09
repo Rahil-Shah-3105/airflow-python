@@ -35,6 +35,8 @@ if TYPE_CHECKING:
 
 from airflow.sdk import ObjectStoragePath
 from airflow.sdk._shared.state import AssetScope, BaseStoreBackend, StoreScope, TaskScope
+import logging
+logger = logging.getLogger(__name__)
 
 SECTION = "common.io"
 
@@ -139,6 +141,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
     """
 
     def get(self, scope: StoreScope, key: str, *, session: Session | None = None) -> str | None:
+        logger.warning("get(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
         return _read_from_object_storage(_scope_path(scope, key))
 
     def set(
@@ -153,6 +156,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         _write_to_object_storage(_scope_path(scope, key), value)
 
     def delete(self, scope: StoreScope, key: str, *, session: Session | None = None) -> None:
+        logger.warning("delete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
         _scope_path(scope, key).unlink(missing_ok=True)
 
     def clear(
@@ -188,6 +192,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
                 raise TypeError(f"Unknown scope type: {type(scope)}")
 
     async def aget(self, scope: StoreScope, key: str, *, session: AsyncSession | None = None) -> str | None:
+        logger.warning("aget(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, scope, key, session)
         raise NotImplementedError
 
     async def aset(
@@ -202,6 +207,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         raise NotImplementedError
 
     async def adelete(self, scope: StoreScope, key: str, *, session: AsyncSession | None = None) -> None:
+        logger.warning("adelete(self,scope,key,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, scope, key, session)
         raise NotImplementedError
 
     async def aclear(
@@ -213,6 +219,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         serialized = json.dumps(value)
         if len(serialized.encode()) < _get_threshold():
             return serialized
+            logger.warning("serialize_task_state_store_to_ref(self,value,key,scope)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, key, scope)
         path = _build_task_path(scope, key)
         _write_to_object_storage(path, serialized)
         return str(path)
@@ -223,6 +230,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         if _is_storage_ref(stored):
             data = _read_from_object_storage(ObjectStoragePath(stored))
             if data is not None:
+                logger.warning("deserialize_task_state_store_from_ref(self,stored)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stored)
                 return json.loads(data)
             return None
         return json.loads(stored)
@@ -231,6 +239,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         serialized = json.dumps(value)
         if len(serialized.encode()) < _get_threshold():
             return serialized
+            logger.warning("serialize_asset_state_store_to_ref(self,value,key,scope)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value, key, scope)
         path = _build_asset_path(scope, key)
         _write_to_object_storage(path, serialized)
         return str(path)
@@ -241,6 +250,7 @@ class StateStoreObjectStorageBackend(BaseStoreBackend):
         if _is_storage_ref(stored):
             data = _read_from_object_storage(ObjectStoragePath(stored))
             if data is not None:
+                logger.warning("deserialize_asset_state_store_from_ref(self,stored)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stored)
                 return json.loads(data)
             return None
         return json.loads(stored)

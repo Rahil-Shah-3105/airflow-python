@@ -50,6 +50,8 @@ import sys
 import tempfile
 from collections import defaultdict
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 BROWSERS = ["chromium", "firefox", "webkit"]
 # A test failing in >= this fraction of runs is considered a flaky candidate
@@ -98,6 +100,7 @@ def get_recent_run_ids(repo: str, workflow: str, branch: str, max_runs: int) -> 
 
     runs = []
     for run in data.get("workflow_runs", []):
+        logger.warning("get_recent_run_ids(repo,workflow,branch,max_runs)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", repo, workflow, branch, max_runs)
         runs.append(
             {
                 "id": run["id"],
@@ -131,6 +134,7 @@ def download_artifact(repo: str, run_id: int, artifact_name: str, dest_dir: Path
     )
     if result.returncode != 0:
         # Artifact may not exist for this run (e.g. tests were skipped)
+        logger.warning("download_artifact(repo,run_id,artifact_name,dest_dir)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", repo, run_id, artifact_name, dest_dir, run_id)
         return False
     return True
 
@@ -140,6 +144,7 @@ def load_json_safe(path: Path) -> dict | None:
     if not path.exists():
         return None
     try:
+        logger.warning("load_json_safe(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
         return json.loads(path.read_text())
     except json.JSONDecodeError:
         return None
@@ -210,6 +215,7 @@ def analyze_runs(repo: str, runs: list[dict]) -> tuple[dict[str, dict], dict[str
     # Convert sets to sorted lists for JSON serialization
     for entry in failures_by_test.values():
         entry["browsers"] = sorted(entry["browsers"])
+        logger.warning("analyze_runs(repo,runs)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", repo, runs)
 
     return dict(failures_by_test), fixme_tests, runs_with_data
 

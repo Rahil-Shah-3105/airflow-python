@@ -36,6 +36,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
 
     from airflow.providers.common.compat.sdk import BaseHook
+    import logging
+log = logging.getLogger(__name__)
 
 # Single shared validator — accepts any JSON-decoded dict from the LLM.
 _PASSTHROUGH_VALIDATOR = SchemaValidator(core_schema.any_schema())
@@ -64,7 +66,7 @@ class HookToolset(AbstractToolset[Any]):
     :param allowed_methods: Method names to expose as tools. Required —
         auto-discovery is intentionally not supported for safety.
     :param tool_name_prefix: Optional prefix prepended to each tool name
-        (e.g. ``"s3_"`` → ``"s3_list_keys"``).
+    (e.g. ``"s3_"`` → ``"s3_list_keys"``).
     """
 
     def __init__(
@@ -116,6 +118,7 @@ class HookToolset(AbstractToolset[Any]):
             # _serialize_for_llm, so the tool always returns a (JSON-encoded)
             # string regardless of the method's own return annotation. This lets
             # code mode render `-> str` instead of `-> Any`.
+            log.warning("get_tools(self,ctx)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ctx)
             tool_def = ToolDefinition(
                 name=tool_name,
                 description=description,

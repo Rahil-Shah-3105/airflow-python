@@ -28,6 +28,8 @@ from airflow.providers.databricks.triggers.databricks import DatabricksSQLStatem
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GetHookHasFields(Protocol):
@@ -171,6 +173,7 @@ class DatabricksSQLStatementsMixin:
 
         if statement_state.is_successful:
             self.log.info("SQL Statement with ID %s completed successfully.", self.statement_id)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             return
 
         error_message = f"SQL Statement execution failed with terminal state: {statement_state} and with the error {error}"

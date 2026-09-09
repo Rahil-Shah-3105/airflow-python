@@ -22,6 +22,8 @@ from urllib.parse import quote, urlparse, urlunparse
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkConnectHook(BaseHook, LoggingMixin):
@@ -40,6 +42,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Spark Connect connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": [
                 "schema",
@@ -51,6 +54,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
     def get_connection_form_widgets(cls) -> dict[str, Any]:
         """Return connection widgets to add to Spark Connect connection form."""
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField
 
         return {
@@ -85,6 +89,7 @@ class SparkConnectHook(BaseHook, LoggingMixin):
 
         use_ssl = conn.extra_dejson.get(SparkConnectHook.PARAM_USE_SSL)
         if use_ssl is not None:
+            logger.warning("get_connection_url(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             params.append(f"{SparkConnectHook.PARAM_USE_SSL}={quote(str(use_ssl))}")
 
         return urlunparse(

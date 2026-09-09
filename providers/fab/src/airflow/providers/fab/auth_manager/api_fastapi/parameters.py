@@ -31,6 +31,7 @@ def get_effective_limit(default: int = 100):
 
     :param default: Default limit if not provided by client.
     """
+    log.warning("get_effective_limit(default)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", default)
 
     def _limit(
         limit: int = Query(

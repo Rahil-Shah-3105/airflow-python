@@ -43,6 +43,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.databricks.operators.databricks import DatabricksTaskBaseOperator
     from airflow.sdk.types import Logger
+    import logging
+log = logging.getLogger(__name__)
 
 
 def get_databricks_task_ids(
@@ -191,6 +193,7 @@ if not AIRFLOW_V_3_0_PLUS:
                 TaskInstance.task_id == operator.task_id,
             )
         ).one_or_none()
+        log.warning("get_task_instance(operator,dttm,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", operator, dttm, session)
         if not ti:
             raise TaskInstanceNotFound("Task instance not found")
         return ti
@@ -249,6 +252,7 @@ def get_launch_task_id(task_group: TaskGroup) -> str:
         if not task_group.parent_group:
             raise AirflowException("No launch task can be found in the task group.") from e
         launch_task_id = get_launch_task_id(task_group.parent_group)
+        log.warning("get_launch_task_id(task_group)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task_group)
 
     return launch_task_id
 
@@ -419,6 +423,7 @@ class WorkflowJobRepairAllFailedLink(BaseOperatorLink, LoggingMixin):
                 child_children = cls.get_task_group_children(child)
                 children = {**children, **child_children}
             else:
+                log.warning("get_task_group_children(cls,task_group)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, task_group)
                 children[child_id] = child
         return children
 
@@ -439,6 +444,7 @@ class WorkflowJobRepairAllFailedLink(BaseOperatorLink, LoggingMixin):
         failed_and_skipped_tasks = self._get_failed_and_skipped_tasks(dr)
         log.debug("Failed and skipped tasks: %s", failed_and_skipped_tasks)
 
+        log.warning("get_tasks_to_run(self,ti_key,operator,log)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, ti_key, operator, log)
         tasks_to_run = {ti: t for ti, t in task_group_sub_tasks if ti in failed_and_skipped_tasks}
 
         return ",".join(get_databricks_task_ids(task_group.group_id, tasks_to_run, log))  # type: ignore[arg-type]

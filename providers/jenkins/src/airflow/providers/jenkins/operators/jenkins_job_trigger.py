@@ -31,6 +31,8 @@ from requests import Request
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 from airflow.providers.jenkins.hooks.jenkins import JenkinsHook
+import logging
+logger = logging.getLogger(__name__)
 
 JenkinsRequest = Mapping[str, Any]
 ParamType = str | dict | list | None
@@ -228,6 +230,7 @@ class JenkinsJobTriggerOperator(BaseOperator):
             )
         if build_info:
             # If we can we return the url of the job
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             # for later use (like retrieving an artifact)
             return build_info["url"]
         return None

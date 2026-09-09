@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from pydantic_ai import Agent
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LLMFileAnalysisOperator(LLMOperator):
@@ -146,6 +148,7 @@ class LLMFileAnalysisOperator(LLMOperator):
             # matching ``LLMOperator.execute``. ``LLMFileAnalysisOperator``
             # overrides ``execute`` rather than calling ``super().execute()``,
             # so the dump step has to be repeated here.
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             output = output.model_dump()
 
         return output

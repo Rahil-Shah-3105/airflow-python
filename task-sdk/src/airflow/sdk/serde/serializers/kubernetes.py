@@ -50,6 +50,7 @@ def serialize(o: object) -> tuple[U, str, int, bool]:
         # under any circumstances, e.g. accessing a non-existing attribute.
         def safe_get_name(pod):
             try:
+                log.warning("safe_get_name(pod)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pod)
                 return pod.metadata.name
             except Exception:
                 return None

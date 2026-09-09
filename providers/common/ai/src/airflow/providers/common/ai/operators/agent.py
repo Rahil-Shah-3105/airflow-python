@@ -57,6 +57,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.ai.durable.step_counter import DurableStepCounter
     from airflow.providers.common.compat.sdk import TaskInstanceKey
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class HITLReviewLink(BaseOperatorLink):
@@ -512,6 +514,7 @@ class AgentOperator(BaseOperator, HITLReviewMixin):
         # serialization) has succeeded. Cleaning up earlier and then raising
         # would leave the Airflow retry with an empty cache, re-executing every
         # already-completed model and tool step.
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self._durable_storage is not None:
             self._durable_storage.cleanup()
         return output

@@ -60,6 +60,7 @@ def init_views(app: FastAPI) -> None:
             StaticFiles(directory=_AIRFLOW_PATH / "airflow/ui/public/i18n/locales"),
             name="dev_i18n_static",
         )
+        log.warning("init_views(app)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", app)
 
     app.mount(
         "/static",

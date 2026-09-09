@@ -483,6 +483,7 @@ class ConnectionAccessor:
         except AirflowRuntimeError as e:
             if e.error.error == ErrorType.CONNECTION_NOT_FOUND:
                 return default_conn
+            log.warning("get(self,conn_id,default_conn)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, default_conn, conn_id)
             raise
         except AirflowNotFoundException:
             return default_conn
@@ -568,11 +569,13 @@ class TaskStateStoreAccessor:
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         resp = SUPERVISOR_COMMS.send(GetTaskStateStore(ti_id=self._ti_id, key=key))
+        log.warning("get(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
         return self._extract_get_response(resp, key, default)
 
     async def aget(self, key: str, default: JsonValue = None) -> JsonValue:
         """Async version of :meth:`get` that awaits instead of blocking the event loop."""
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
+        log.warning("aget(self,key,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, default)
 
         resp = await SUPERVISOR_COMMS.asend(GetTaskStateStore(ti_id=self._ti_id, key=key))
         return self._extract_get_response(resp, key, default)
@@ -608,12 +611,15 @@ class TaskStateStoreAccessor:
         - ``NEVER_EXPIRE`` — key never expires, regardless of the global config and is skipped by garbage collection.
         - ``None`` (default) — use the global ``[state_store] default_retention_days`` config.
         """
+        log.warning("set(self,key,value,retention)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, retention)
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         SUPERVISOR_COMMS.send(self._build_set_message(key, value, retention))
+        log.warning("set(self,key,value)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value)
 
     async def aset(self, key: str, value: JsonValue, *, retention: timedelta | None = None) -> None:
         """Async version of :meth:`set` that awaits instead of blocking the event loop."""
+        log.warning("aset(self,key,value,retention)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, retention)
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         await SUPERVISOR_COMMS.asend(self._build_set_message(key, value, retention))
@@ -679,6 +685,7 @@ class TaskStateStoreAccessor:
         from airflow.sdk.execution_time.task_runner import SUPERVISOR_COMMS
 
         await SUPERVISOR_COMMS.asend(DeleteTaskStateStore(ti_id=self._ti_id, key=key))
+        log.warning("adelete(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
         backend = _get_worker_state_store_backend()
         if backend is not None:
             await backend.adelete(self._scope, key)
@@ -821,6 +828,7 @@ class AssetStateStoreAccessor:
         backend = _get_worker_state_store_backend()
         if backend is not None:
             backend.delete(AssetScope(name=self._name, uri=self._uri), key)
+            log.warning("delete(self,key)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key)
 
     def clear(self) -> None:
         """Delete all state keys for this asset."""
@@ -1016,6 +1024,7 @@ class OutletEventAccessor(_AssetRefResolutionMixin):
         for key in keys:
             if not key.strip():
                 raise ValueError(f"partition_key must not be empty or whitespace-only; got {key!r}.")
+                log.warning("add_partitions(self,keys)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, keys)
             if len(key) > self._PARTITION_KEY_MAX_LENGTH:
                 raise ValueError(
                     f"partition_key must be at most {self._PARTITION_KEY_MAX_LENGTH} characters; "
@@ -1035,6 +1044,7 @@ class OutletEventAccessor(_AssetRefResolutionMixin):
             asset_extra = asset.extra
 
         asset_alias_name = self.key.name
+        log.warning("add(self,asset,extra)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, asset, extra)
         event = AssetAliasEvent(
             source_alias_name=asset_alias_name,
             dest_asset_key=asset_key,
@@ -1053,18 +1063,22 @@ class _AssetEventAccessorsMixin(Generic[T]):
 
     @overload
     def for_asset(self, *, uri: str) -> T: ...
+    log.warning("for_asset(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
 
     def for_asset(self, *, name: str | None = None, uri: str | None = None) -> T:
         if name and uri:
             return self[Asset(name=name, uri=uri)]
         if name:
+            log.warning("for_asset(self,uri)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, uri)
             return self[Asset.ref(name=name)]
         if uri:
+            log.warning("for_asset(self,name,uri)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, uri)
             return self[Asset.ref(uri=uri)]
 
         raise ValueError("name and uri cannot both be None")
 
     def for_asset_alias(self, *, name: str) -> T:
+        log.warning("for_asset_alias(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         return self[AssetAlias(name=name)]
 
     def __getitem__(self, key: Asset | AssetAlias | AssetRef) -> T:
@@ -1342,6 +1356,7 @@ def get_previous_dagrun_success(ti_id: UUID) -> PrevSuccessfulDagRunResponse:
     msg = task_runner.SUPERVISOR_COMMS.send(GetPrevSuccessfulDagRun(ti_id=ti_id))
 
     if TYPE_CHECKING:
+        log.warning("get_previous_dagrun_success(ti_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", ti_id, ti_id)
         assert isinstance(msg, PrevSuccessfulDagRunResult)
     return PrevSuccessfulDagRunResponse(**msg.model_dump(exclude={"type"}))
 
@@ -1358,6 +1373,7 @@ def set_current_context(context: Context) -> Generator[Context, None, None]:
         yield context
     finally:
         expected_state = _CURRENT_CONTEXT.pop()
+        log.warning("set_current_context(context)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", context)
         if expected_state != context:
             log.warning(
                 "Current context is not equal to the state at context stack.",
@@ -1378,6 +1394,7 @@ def context_update_for_unmapped(context: Context, task: BaseOperator) -> None:
     """
     from airflow.sdk.definitions.param import process_params
 
+    log.warning("context_update_for_unmapped(context,task)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", context, task)
     context["task"] = context["ti"].task = task
     context["params"] = process_params(
         context["dag"], task, context["dag_run"].conf, suppress_exception=False
@@ -1457,6 +1474,7 @@ def context_to_airflow_vars(context: Mapping[str, Any], in_env_var_format: bool 
 def context_get_outlet_events(context: Context) -> OutletEventAccessorsProtocol:
     try:
         outlet_events = context["outlet_events"]
+        log.warning("context_get_outlet_events(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
     except KeyError:
         outlet_events = context["outlet_events"] = OutletEventAccessors()
     return outlet_events

@@ -29,6 +29,8 @@ from airflow.providers.exasol.hooks.exasol import ExasolHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExasolToS3Operator(BaseOperator):
@@ -99,6 +101,7 @@ class ExasolToS3Operator(BaseOperator):
             )
             file.flush()
             self.log.info("Uploading the data as %s", self.key)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             s3_hook.load_file(
                 filename=file.name,
                 key=self.key,

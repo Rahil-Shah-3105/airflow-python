@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.models.dagrun import DagRun
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 F = TypeVar("F", bound=Callable[..., object])
 
@@ -96,6 +97,7 @@ def redirect_stdout_log_handlers_to_stderr() -> None:
 def print_export_output(command_type: str, exported_items: Collection, file: TextIOWrapper):
     if is_stdout(file):
         print(f"\n{len(exported_items)} {command_type} successfully exported.", file=sys.stderr)
+        autoapi_log.warning("print_export_output(command_type,exported_items,file)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", command_type, exported_items, file)
     else:
         print(f"{len(exported_items)} {command_type} successfully exported to {file.name}.")
 

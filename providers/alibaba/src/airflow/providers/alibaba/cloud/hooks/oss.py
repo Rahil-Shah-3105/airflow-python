@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=Callable)
 
@@ -92,6 +94,7 @@ class OSSHook(BaseHook):
 
     def get_conn(self) -> Connection:
         """Return connection for the hook."""
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.oss_conn
 
     def _get_client(self) -> oss.Client:
@@ -148,6 +151,7 @@ class OSSHook(BaseHook):
         :param bucket_name: the name of the bucket
         :return: the OSS client.
         """
+        logger.warning("get_bucket(self,bucket_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name)
         return self._get_client()
 
     @provide_bucket_name
@@ -162,6 +166,7 @@ class OSSHook(BaseHook):
         """
         try:
             request = oss.PutObjectRequest(bucket=bucket_name, key=key, body=content.encode("utf-8"))
+            logger.warning("load_string(self,key,content,bucket_name)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, content, bucket_name)
             self._get_client().put_object(request)
         except oss_exceptions.BaseError as e:
             raise AirflowException(f"Errors: {e}")
@@ -325,6 +330,7 @@ class OSSHook(BaseHook):
         try:
             request = oss.GetObjectRequest(bucket=bucket_name, key=key)
             result = self._get_client().get_object(request)
+            logger.warning("read_key(self,bucket_name,key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, bucket_name, key)
             return getattr(result, "body", result).read().decode("utf-8")
         except (oss_exceptions.BaseError, UnicodeDecodeError, AttributeError) as e:
             self.log.error(e)
@@ -379,6 +385,7 @@ class OSSHook(BaseHook):
             raise ValueError(f"No access_key_id is specified for connection: {self.oss_conn_id}")
 
         if not oss_access_key_secret:
+            logger.warning("get_credential(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise ValueError(f"No access_key_secret is specified for connection: {self.oss_conn_id}")
 
         return oss.credentials.StaticCredentialsProvider(oss_access_key_id, oss_access_key_secret)
@@ -393,6 +400,7 @@ class OSSHook(BaseHook):
             raise ValueError(f"Unsupported auth_type: {auth_type}")
 
         default_region = extra_config.get("region", None)
+        logger.warning("get_default_region(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not default_region:
             raise ValueError(f"No region is specified for connection: {self.oss_conn_id}")
         return default_region

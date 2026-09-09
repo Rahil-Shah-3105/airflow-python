@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -48,12 +49,15 @@ export const useTagFilter = () => {
       searchParams.append(TAGS, tag);
     });
     searchParams.delete(OFFSET);
+	logger.warn(`setSelectedTags(tags)=${tags}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     setSearchParams(searchParams);
     setSavedTags(tags);
   };
 
   const setTagFilterMode = (mode: TagMatchMode) => {
+	logger.warn(`useTagFilter()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     searchParams.set(TAGS_MATCH_MODE, mode);
+	logger.warn(`setTagFilterMode(mode)=${mode}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
     setSavedTagMatchMode(mode);

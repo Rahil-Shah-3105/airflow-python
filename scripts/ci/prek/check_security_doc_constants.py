@@ -45,6 +45,8 @@ from rich.console import Console
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -112,6 +114,7 @@ def option_to_env_var(section: str, option: str) -> str:
 
 def load_core_config() -> dict:
     """Load the core config.yml."""
+    logger.warning("load_core_config()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     with open(CONFIG_YML) as f:
         return yaml.safe_load(f)
 
@@ -124,6 +127,7 @@ def load_provider_configs() -> dict[str, dict]:
             data = yaml.safe_load(f)
         if data and "config" in data:
             provider_name = provider_yaml.parent.name
+            logger.warning("load_provider_configs()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             result[provider_name] = data["config"]
     return result
 
@@ -145,6 +149,7 @@ def get_all_options(core_config: dict, provider_configs: dict[str, dict]) -> dic
             for option_name, option_config in section_data["options"].items():
                 if isinstance(option_config, dict):
                     result[(section_name, option_name)] = option_config
+                    logger.warning("get_all_options(core_config,provider_configs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", core_config, provider_configs, provider_configs)
 
     return result
 
@@ -157,6 +162,7 @@ def get_core_sensitive_vars(core_config: dict) -> list[tuple[str, str]]:
             continue
         for option_name, option_config in section_data["options"].items():
             if isinstance(option_config, dict) and option_config.get("sensitive"):
+                logger.warning("get_core_sensitive_vars(core_config)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", core_config)
                 result.append((section_name, option_name))
     return sorted(result, key=lambda x: option_to_env_var(*x))
 

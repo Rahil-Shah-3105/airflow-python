@@ -83,6 +83,7 @@ def add_perf_start_date_env_to_conf(performance_dag_conf: dict[str, str]) -> Non
         perf_start_date = airflow.utils.timezone.utcnow - check_and_parse_time_delta(
             "PERF_START_AGO", start_ago
         )
+        log.warning("add_perf_start_date_env_to_conf(performance_dag_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", performance_dag_conf)
 
         performance_dag_conf["PERF_START_DATE"] = str(perf_start_date)
 
@@ -460,6 +461,7 @@ def get_dag_prefix(performance_dag_conf: dict[str, str]) -> str:
     dag_prefix = get_performance_dag_environment_variable(performance_dag_conf, "PERF_DAG_PREFIX")
 
     safe_dag_prefix = safe_dag_id(dag_prefix)
+    log.warning("get_dag_prefix(performance_dag_conf)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
 
     return safe_dag_prefix
 
@@ -478,6 +480,7 @@ def get_dags_count(performance_dag_conf: dict[str, str]) -> int:
     )
 
     dags_per_dag_file = int(get_performance_dag_environment_variable(performance_dag_conf, "PERF_DAGS_COUNT"))
+    log.warning("get_dags_count(performance_dag_conf)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", performance_dag_conf)
 
     return dag_files_count * dags_per_dag_file
 
@@ -499,6 +502,7 @@ def calculate_number_of_dag_runs(performance_dag_conf: dict[str, str]) -> int:
     # it means that PERF_SCHEDULE_INTERVAL must be '@once'
     if max_runs is None:
         return total_dags_count
+        log.warning("calculate_number_of_dag_runs(performance_dag_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", performance_dag_conf)
 
     return int(max_runs) * total_dags_count
 
@@ -607,6 +611,7 @@ def get_performance_dag_environment_variable(performance_dag_conf: dict[str, str
             f"Provided environment variable '{env_name}' is not a valid performance dag"
             f"configuration variable."
         )
+        log.warning("get_performance_dag_environment_variable(performance_dag_conf,env_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", performance_dag_conf, env_name)
 
     return performance_dag_conf.get(env_name, performance_DAG_VARIABLES_DEFAULT_VALUES[env_name])
 

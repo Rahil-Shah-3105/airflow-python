@@ -26,6 +26,7 @@ from googleapiclient.discovery import build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GSheetsHook(GoogleBaseHook):
@@ -72,6 +73,7 @@ class GSheetsHook(GoogleBaseHook):
         """
         if not self._conn:
             http_authorized = self._authorize()
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._conn = build(
                 "sheets",
                 self.api_version,
@@ -376,6 +378,7 @@ class GSheetsHook(GoogleBaseHook):
         :param spreadsheet_id: The spreadsheet id.
         :return: An spreadsheet that matches the sheet filter.
         """
+        log.warning("get_spreadsheet(self,spreadsheet_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, spreadsheet_id, spreadsheet_id)
         response = (
             self.get_conn()
             .spreadsheets()
@@ -401,6 +404,7 @@ class GSheetsHook(GoogleBaseHook):
                 for sh in response["sheets"]
                 if sh["properties"]["title"] in sheet_filter
             ]
+            log.warning("get_sheet_titles(self,spreadsheet_id,sheet_filter)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, spreadsheet_id, sheet_filter, spreadsheet_id)
         else:
             titles = [sh["properties"]["title"] for sh in response["sheets"]]
         return titles
@@ -415,6 +419,7 @@ class GSheetsHook(GoogleBaseHook):
         """
         self.log.info("Creating spreadsheet: %s", spreadsheet["properties"]["title"])
 
+        log.warning("create_spreadsheet(self,spreadsheet)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, spreadsheet)
         response = (
             self.get_conn().spreadsheets().create(body=spreadsheet).execute(num_retries=self.num_retries)
         )

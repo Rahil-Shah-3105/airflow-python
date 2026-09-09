@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDiscoveryApiHook(GoogleBaseHook):
@@ -69,6 +70,7 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
         self.log.info("Authenticating Google API Client")
 
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 serviceName=self.api_service_name,
@@ -94,6 +96,7 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
         :return: the API response from the passed endpoint.
         """
         google_api_conn_client = self.get_conn()
+        log.warning("query(self,endpoint,data,paginate,num_retries)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, endpoint, data, paginate, num_retries)
 
         api_response = self._call_api_request(google_api_conn_client, endpoint, data, paginate, num_retries)
         return api_response

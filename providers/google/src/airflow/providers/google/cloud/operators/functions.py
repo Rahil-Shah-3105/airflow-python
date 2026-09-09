@@ -41,6 +41,7 @@ from airflow.version import version
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_available_memory_in_mb(value):
@@ -241,6 +242,7 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
         else:
             self._update_function(hook)
         project_id = self.project_id or hook.project_id
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if project_id:
             CloudFunctionsDetailsLink.persist(
                 context=context,
@@ -315,6 +317,7 @@ class ZipPathPreprocessor:
 
     def should_upload_function(self) -> bool:
         """Check if function source should be uploaded."""
+        log.warning("should_upload_function(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.upload_function is None:
             raise AirflowException("validate() method has to be invoked before should_upload_function")
         return self.upload_function
@@ -324,6 +327,7 @@ class ZipPathPreprocessor:
         self._verify_archive_url_and_zip_path()
         self._verify_upload_url_and_zip_path()
         self._verify_upload_url_and_no_zip_path()
+        log.warning("preprocess_body(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         if self.upload_function is None:
             self.upload_function = False
 

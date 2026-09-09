@@ -28,6 +28,7 @@ import { FavoriteDagButton } from "src/components/DagActions/FavoriteDagButton";
 import DagRunInfo from "src/components/DagRunInfo";
 import { DataTable } from "src/components/DataTable";
 import type { CardDef } from "src/components/DataTable/types";
+const logger = console;
 import { useTableURLState } from "src/components/DataTable/useTableUrlState";
 import { ErrorAlert } from "src/components/ErrorAlert";
 import { NeedsReviewBadge } from "src/components/NeedsReviewBadge";
@@ -275,6 +276,7 @@ export const DagsList = () => {
       sorting,
     });
     if (value) {
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
       searchParams.set(NAME_PATTERN, value);
     } else {
       searchParams.delete(NAME_PATTERN);

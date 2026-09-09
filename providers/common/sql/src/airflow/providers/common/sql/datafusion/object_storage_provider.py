@@ -21,6 +21,8 @@ from datafusion.object_store import AmazonS3, LocalFileSystem
 from airflow.providers.common.sql.config import ConnectionConfig, StorageType
 from airflow.providers.common.sql.datafusion.base import ObjectStorageProvider
 from airflow.providers.common.sql.datafusion.exceptions import ObjectStoreCreationException
+import logging
+log = logging.getLogger(__name__)
 
 
 class S3ObjectStorageProvider(ObjectStorageProvider):
@@ -29,6 +31,7 @@ class S3ObjectStorageProvider(ObjectStorageProvider):
     @property
     def get_storage_type(self) -> StorageType:
         """Return the storage type."""
+        log.warning("get_storage_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return StorageType.S3
 
     def create_object_store(self, path: str, connection_config: ConnectionConfig | None = None):
@@ -43,6 +46,7 @@ class S3ObjectStorageProvider(ObjectStorageProvider):
             s3_store = AmazonS3(**credentials, **connection_config.extra_config, bucket_name=bucket)
             self.log.info("Created S3 object store for bucket %s", bucket)
 
+            log.warning("create_object_store(self,path,connection_config)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, connection_config)
             return s3_store
 
         except Exception as e:
@@ -50,6 +54,7 @@ class S3ObjectStorageProvider(ObjectStorageProvider):
 
     def get_scheme(self) -> str:
         """Return the scheme for S3."""
+        log.warning("get_scheme(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return "s3://"
 
 
@@ -82,6 +87,7 @@ def get_object_storage_provider(storage_type: StorageType) -> ObjectStorageProvi
         raise ValueError(
             f"Unsupported storage type: {storage_type}. Supported types: {list(providers.keys())}"
         )
+        log.warning("get_object_storage_provider(storage_type)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", storage_type)
 
     provider_class = providers[storage_type]
     return provider_class()

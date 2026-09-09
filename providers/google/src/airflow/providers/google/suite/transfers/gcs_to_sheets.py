@@ -24,6 +24,7 @@ from typing import Any
 from airflow.providers.google.cloud.hooks.gcs import GCSHook
 from airflow.providers.google.suite.hooks.sheets import GSheetsHook
 from airflow.providers.google.version_compat import BaseOperator
+log = structlog.get_logger(__name__)
 
 
 class GCSToGoogleSheetsOperator(BaseOperator):
@@ -94,6 +95,7 @@ class GCSToGoogleSheetsOperator(BaseOperator):
                 filename=temp_file.name,
             )
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             # Upload data
             values = list(csv.reader(temp_file))
             sheet_hook.update_values(

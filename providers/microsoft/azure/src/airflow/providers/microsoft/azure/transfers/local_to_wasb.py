@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class LocalFilesystemToWasbOperator(BaseOperator):
@@ -66,6 +68,7 @@ class LocalFilesystemToWasbOperator(BaseOperator):
 
     def execute(self, context: Context) -> None:
         """Upload a file to Azure Blob Storage."""
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         hook = WasbHook(wasb_conn_id=self.wasb_conn_id)
         self.log.info(
             "Uploading %s to wasb://%s as %s",

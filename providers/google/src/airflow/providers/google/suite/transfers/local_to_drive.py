@@ -29,6 +29,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class LocalFilesystemToGoogleDriveOperator(BaseOperator):
@@ -133,6 +134,7 @@ class LocalFilesystemToGoogleDriveOperator(BaseOperator):
             except OSError:
                 self.log.warning("An OSError occurred for file: %s", local_path)
 
+                log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if not self.ignore_if_missing and len(remote_file_ids) < len(self.local_paths):
             raise AirflowFailException("Some files couldn't be uploaded")
         return remote_file_ids

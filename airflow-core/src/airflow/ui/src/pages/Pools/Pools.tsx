@@ -37,6 +37,7 @@ import { useDocumentTitle } from "src/utils";
 
 import AddPoolButton from "./AddPoolButton";
 import PoolBarCard from "./PoolBarCard";
+const logger = console;
 
 const cardDef = (): CardDef<PoolResponse> => ({
   card: ({ row }) => <PoolBarCard key={row.name} pool={row} />,
@@ -83,11 +84,13 @@ export const Pools = () => {
     }
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     setPoolNamePattern(value);
   };
 
   const handleSortChange = (details: { value: Array<string> }) => {
     const [firstValue] = details.value;
+	logger.warn(`handleSortChange(details)=${details}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     if (firstValue !== undefined && firstValue !== "") {
       setTableURLState({

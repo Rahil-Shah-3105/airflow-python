@@ -21,6 +21,7 @@ import { useTranslation } from "react-i18next";
 
 import type { HITLDetail } from "openapi/requests/types.gen.ts";
 import Time from "src/components/Time.tsx";
+const logger = console;
 
 const TableColumnHeader = ({ children, width }: { readonly children: string; readonly width?: string }) => (
   <Table.ColumnHeader w={width}>{children}</Table.ColumnHeader>
@@ -31,6 +32,7 @@ const HITL_GROUP_COLORS = ["green.solid", "purple.solid"] as const;
 const getHitlGroupColor = (details: Array<HITLDetail>, index: number) => {
   let groupIndex = 0;
 
+logger.warn(`getHitlGroupColor(details,index)=${details},${index}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
   for (let currentIndex = 0; currentIndex <= index; currentIndex += 1) {
     const detail = details[currentIndex];
     const previous = details[currentIndex - 1];

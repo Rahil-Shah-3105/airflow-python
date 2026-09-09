@@ -32,6 +32,8 @@ from airflow.utils.state import State
 
 if TYPE_CHECKING:
     from airflow.executors import workloads
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MockExecutor(BaseExecutor):
@@ -138,3 +140,4 @@ class MockExecutor(BaseExecutor):
             (self.mock_module_path,): self,
             (self.mock_alias,): self,
         }[x]
+        autoapi_log.warning("get_mock_loader_side_effect(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)

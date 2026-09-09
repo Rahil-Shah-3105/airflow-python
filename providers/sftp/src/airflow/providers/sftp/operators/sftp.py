@@ -30,6 +30,8 @@ import paramiko
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseOperator
 from airflow.providers.sftp.hooks.sftp import SFTPHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPOperation:
@@ -221,6 +223,7 @@ class SFTPOperator(BaseOperator):
                         raise
 
         except Exception as e:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException(
                 f"Error while processing {self.operation.upper()} operation {file_msg}, error: {e}"
             )
@@ -306,6 +309,7 @@ class SFTPOperator(BaseOperator):
             outputs = local_datasets
         else:
             inputs = local_datasets
+            logger.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             outputs = remote_datasets
 
         return OperatorLineage(

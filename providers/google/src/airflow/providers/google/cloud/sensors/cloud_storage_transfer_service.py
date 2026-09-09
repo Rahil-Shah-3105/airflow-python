@@ -37,6 +37,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
@@ -128,6 +129,7 @@ class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
         """Run on the worker and defer using the triggers if deferrable is set to True."""
         if not self.deferrable:
             super().execute(context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         elif not self.poke(context=context):
             self.defer(
                 timeout=self.execution_timeout,
@@ -151,6 +153,7 @@ class CloudDataTransferServiceJobStatusSensor(BaseSensorOperator):
         """
         if event["status"] == "error":
             raise AirflowException(event["message"])
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         ti = context["ti"]
         ti.xcom_push(key="sensed_operations", value=event["operations"])

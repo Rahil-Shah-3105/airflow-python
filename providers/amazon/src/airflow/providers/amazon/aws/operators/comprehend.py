@@ -38,6 +38,8 @@ if TYPE_CHECKING:
     import boto3
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ComprehendBaseOperator(AwsBaseOperator[ComprehendHook]):
@@ -202,6 +204,7 @@ class ComprehendStartPiiEntitiesDetectionJobOperator(ComprehendBaseOperator):
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return job_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -210,6 +213,7 @@ class ComprehendStartPiiEntitiesDetectionJobOperator(ComprehendBaseOperator):
             raise AirflowException("Error while running job: %s", validated_event)
 
         self.log.info("Comprehend pii entities detection job `%s` complete.", validated_event["job_id"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         return validated_event["job_id"]
 
 

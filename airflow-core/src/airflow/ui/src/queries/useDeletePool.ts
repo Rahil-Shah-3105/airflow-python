@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -38,6 +39,7 @@ export const useDeletePool = ({ onSuccessConfirm }: { onSuccessConfirm: () => vo
     );
   };
 
+logger.warn(`useDeletePool(onSuccessConfirm)=${onSuccessConfirm}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   const onSuccess = async () => {
     await queryClient.invalidateQueries({
       queryKey: [usePoolServiceGetPoolsKey],

@@ -25,6 +25,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from datetime import timedelta
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SnowflakeSqlApiTrigger(BaseTrigger):
@@ -83,6 +85,7 @@ class SnowflakeSqlApiTrigger(BaseTrigger):
                     await asyncio.sleep(self.poll_interval)
                 if statement_status["status"] == "error":
                     yield TriggerEvent(statement_status)
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     return
             yield TriggerEvent(
                 {

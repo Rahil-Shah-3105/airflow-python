@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { FiCalendar } from "react-icons/fi";
 
 import Time from "src/components/Time";
+const logger = console;
 import { Select } from "src/components/ui";
 
 type Props = {
@@ -57,6 +58,7 @@ const TimeRangeSelector = ({
 
   const handleTimeChange = ({ value }: SelectValueChangeDetails<Array<string>>) => {
     const cnow = dayjs();
+	logger.warn(`handleTimeChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
 
     setStartDate(cnow.subtract(Number(value[0]), "hour").toISOString());
     setEndDate(cnow.toISOString());

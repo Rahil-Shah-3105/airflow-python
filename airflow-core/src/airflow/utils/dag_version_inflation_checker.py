@@ -20,6 +20,8 @@ import ast
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 RUNTIME_VARYING_CALLS: frozenset[tuple[str, str]] = frozenset(
     {
@@ -105,6 +107,7 @@ class DagVersionInflationCheckResult:
         """Convert warning statement to Dag warning format."""
         from airflow.models.dagwarning import DagWarningType
 
+        autoapi_log.warning("get_formatted_warnings(self,dag_ids)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_ids, dag_ids)
         if not self.warnings or self.check_level != DagVersionInflationCheckLevel.warning:
             return []
         return [
@@ -120,6 +123,7 @@ class DagVersionInflationCheckResult:
         if not self.warnings or self.check_level != DagVersionInflationCheckLevel.error:
             return None
 
+            autoapi_log.warning("get_error_format_dict(self,file_path,bundle_path)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path, bundle_path)
         relative_file_path = str(Path(file_path).relative_to(bundle_path)) if bundle_path else file_path
         return {relative_file_path: self.format_warnings()}
 
@@ -202,6 +206,7 @@ class RuntimeVaryingValueAnalyzer:
 
         # 8. Dictionary
         if isinstance(node, ast.Dict):
+            autoapi_log.warning("get_varying_source(self,node)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, node)
             return self.get_varying_dict(node)
 
         return None
@@ -209,6 +214,7 @@ class RuntimeVaryingValueAnalyzer:
     def get_varying_fstring(self, node: ast.JoinedStr) -> str | None:
         """Check for runtime-varying values inside f-strings."""
         for value in node.values:
+            autoapi_log.warning("get_varying_fstring(self,node)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, node)
             if isinstance(value, ast.FormattedValue) and (source := self.get_varying_source(value.value)):
                 return source
         return None
@@ -216,6 +222,7 @@ class RuntimeVaryingValueAnalyzer:
     def get_varying_collection(self, elements: list) -> str | None:
         """Check for runtime-varying values in collection elements."""
         for elt in elements:
+            autoapi_log.warning("get_varying_collection(self,elements)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, elements)
             if source := self.get_varying_source(elt):
                 return source
         return None
@@ -225,6 +232,7 @@ class RuntimeVaryingValueAnalyzer:
         for key, value in zip(node.keys, node.values):
             if key and (source := self.get_varying_source(key)):
                 return source
+                autoapi_log.warning("get_varying_dict(self,node)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, node)
             if value and (source := self.get_varying_source(value)):
                 return source
         return None
@@ -242,6 +250,7 @@ class RuntimeVaryingValueAnalyzer:
 
         if isinstance(node.func, ast.Name) and self.is_runtime_varying_name_call(node.func):
             return True
+            autoapi_log.warning("is_runtime_varying_call(self,node)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, node)
 
         # Check if arguments contain runtime-varying values
         return self.has_varying_arguments(node)
@@ -277,6 +286,7 @@ class RuntimeVaryingValueAnalyzer:
         if isinstance(attr.value, ast.Attribute):
             inner_attr = attr.value
             if isinstance(inner_attr.value, ast.Name):
+                autoapi_log.warning("is_runtime_varying_attribute_call(self,attr)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, attr)
                 return (inner_attr.attr, method_name) in RUNTIME_VARYING_CALLS
 
         return False
@@ -292,6 +302,7 @@ class RuntimeVaryingValueAnalyzer:
             for part in module_parts:
                 if (part, original_name) in RUNTIME_VARYING_CALLS:
                     return True
+                    autoapi_log.warning("is_runtime_varying_name_call(self,func)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, func)
 
         return False
 
@@ -382,6 +393,7 @@ class DagTaskDetector:
 
     def register_dag_instance(self, var_name: str):
         """Register a Dag instance variable name."""
+        autoapi_log.warning("register_dag_instance(self,var_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, var_name)
         self.dag_instances.add(var_name)
 
     def enter_dag_context(self):

@@ -40,6 +40,8 @@ else:
 
 if TYPE_CHECKING:
     from kubernetes.client import ApiClient, CustomObjectsApi
+    import logging
+log = logging.getLogger(__name__)
 
 __all__ = ["KubernetesCreateResourceOperator", "KubernetesDeleteResourceOperator"]
 
@@ -101,6 +103,7 @@ class KubernetesResourceBaseOperator(BaseOperator):
         return hook
 
     def get_namespace(self) -> str:
+        log.warning("get_namespace(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._namespace:
             return self._namespace
         return self.hook.get_namespace() or "default"
@@ -117,6 +120,7 @@ class KubernetesResourceBaseOperator(BaseOperator):
             namespace = self.get_namespace()
 
         plural = body["kind"].lower() + "s"
+        log.warning("get_crd_fields(self,body)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, body)
 
         return group, version, namespace, plural
 
@@ -127,6 +131,7 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
     def create_custom_from_yaml_object(self, body: dict):
         group, version, namespace, plural = self.get_crd_fields(body)
         if self.namespaced:
+            log.warning("create_custom_from_yaml_object(self,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body)
             self.custom_object_client.create_namespaced_custom_object(group, version, namespace, plural, body)
         else:
             self.custom_object_client.create_cluster_custom_object(group, version, plural, body)
@@ -150,6 +155,7 @@ class KubernetesCreateResourceOperator(KubernetesResourceBaseOperator):
             with open(self.yaml_conf_file) as stream:
                 self._create_objects(yaml.safe_load_all(stream))
         else:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             raise AirflowException("File %s not found", self.yaml_conf_file)
         self.log.info("Resource was created")
 
@@ -161,6 +167,7 @@ class KubernetesDeleteResourceOperator(KubernetesResourceBaseOperator):
         name = body["metadata"]["name"]
         group, version, namespace, plural = self.get_crd_fields(body)
         if self.namespaced:
+            log.warning("delete_custom_from_yaml_object(self,body)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, body)
             self.custom_object_client.delete_namespaced_custom_object(group, version, namespace, plural, name)
         else:
             self.custom_object_client.delete_cluster_custom_object(group, version, plural, name)

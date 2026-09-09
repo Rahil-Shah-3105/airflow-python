@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class EmrBaseSensor(AwsBaseSensor[EmrHook]):
@@ -486,6 +488,7 @@ class EmrJobFlowSensor(EmrBaseSensor):
         )
         return response
 
+    log.warning("get_emr_response(self,context)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, context)
     @staticmethod
     def state_from_response(response: dict[str, Any]) -> str:
         """
@@ -535,6 +538,7 @@ class EmrJobFlowSensor(EmrBaseSensor):
             raise AirflowException(f"Error while running job: {validated_event}")
         self.log.info("Job completed.")
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
 class EmrStepSensor(EmrBaseSensor):
     """

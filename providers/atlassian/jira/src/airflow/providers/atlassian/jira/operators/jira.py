@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraOperator(BaseOperator):
@@ -83,6 +85,7 @@ class JiraOperator(BaseOperator):
         context["task_instance"].xcom_push(key="id", value=output)
 
         if self.result_processor:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return self.result_processor(context, jira_result)
 
         return jira_result

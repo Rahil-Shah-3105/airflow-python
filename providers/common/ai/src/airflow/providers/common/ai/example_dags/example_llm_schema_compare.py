@@ -21,6 +21,8 @@ from __future__ import annotations
 from airflow.providers.common.ai.operators.llm_schema_compare import LLMSchemaCompareOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.common.sql.config import DataSourceConfig
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_llm_schema_compare_basic]
@@ -95,6 +97,7 @@ def example_llm_schema_compare_decorator():
         table_names=["customers"],
     )
     def check_migration_readiness(ds=None):
+        log.warning("check_migration_readiness(ds)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", ds)
         return f"Compare schemas as of {ds}. Flag breaking changes and suggest migration actions."
 
     check_migration_readiness()
@@ -131,10 +134,12 @@ def example_llm_schema_compare_conditional():
 
     @task(task_id="run_etl")
     def run_etl():
+        log.warning("run_etl()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return "ETL completed"
 
     @task(task_id="notify_team")
     def notify_team():
+        log.warning("notify_team()=null): EUAIACT-AUDIT: Outbound notification recorded for the audit trail")
         return "Schema drift detected — team notified"
 
     decision >> [run_etl(), notify_team()]

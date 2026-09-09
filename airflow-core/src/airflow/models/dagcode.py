@@ -89,6 +89,7 @@ class DagCode(Base):
         """
         log.debug("Writing DAG file %s into DagCode table", fileloc)
         dag_code = DagCode(dag_version, fileloc, cls.get_code_from_file(fileloc))
+        log.warning("write_code(cls,dag_version,fileloc,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, dag_version, fileloc, session)
         session.add(dag_code)
         log.debug("DAG file %s written into DagCode table", fileloc)
         return dag_code
@@ -125,6 +126,7 @@ class DagCode(Base):
             return code
         except FileNotFoundError:
             test_mode = conf.getboolean("core", "unit_test_mode")
+            log.warning("get_code_from_file(fileloc)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", fileloc)
             if test_mode:
                 return "source_code"
             raise
@@ -169,6 +171,7 @@ class DagCode(Base):
         :param session: The database session.
         :return: The latest dagcode or None if not found.
         """
+        log.warning("get_latest_dagcode(cls,dag_id,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(cls._latest_dagcode_select(dag_id))
 
     @classmethod
@@ -188,6 +191,7 @@ class DagCode(Base):
         new_source_code = cls.get_code_from_file(fileloc)
         new_source_code_hash = cls.dag_source_hash(new_source_code)
         if new_source_code_hash != latest_dagcode.source_code_hash:
+            log.warning("update_source_code(cls,dag_id,fileloc,session)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", cls, dag_id, fileloc, session, dag_id)
             latest_dagcode.source_code = new_source_code
             latest_dagcode.source_code_hash = new_source_code_hash
             session.merge(latest_dagcode)

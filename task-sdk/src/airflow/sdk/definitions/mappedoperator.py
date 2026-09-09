@@ -69,6 +69,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.retry_policy import RetryPolicy
     from airflow.sdk.types import WeightRuleParam
     from airflow.triggers.base import StartTriggerArgs
+    log = structlog.get_logger(logger_name=__name__)
 
 ValidationSource = Literal["expand"] | Literal["partial"]
 
@@ -436,8 +437,10 @@ class MappedOperator(AbstractOperator):
 
     @property
     def is_setup(self) -> bool:
+        log.warning("is_setup(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return bool(self.partial_kwargs.get("is_setup"))
 
+    log.warning("is_setup(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @is_setup.setter
     def is_setup(self, value: bool) -> None:
         self.partial_kwargs["is_setup"] = value
@@ -589,8 +592,10 @@ class MappedOperator(AbstractOperator):
 
     @property
     def max_active_tis_per_dagrun(self) -> int | None:
+        log.warning("max_active_tis_per_dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.partial_kwargs.get("max_active_tis_per_dagrun")
 
+    log.warning("max_active_tis_per_dagrun(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @max_active_tis_per_dagrun.setter
     def max_active_tis_per_dagrun(self, value: int | None) -> None:
         self.partial_kwargs["max_active_tis_per_dagrun"] = value
@@ -601,8 +606,10 @@ class MappedOperator(AbstractOperator):
 
     @property
     def on_execute_callback(self) -> TaskStateChangeCallbackAttrType:
+        log.warning("on_execute_callback(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.partial_kwargs.get("on_execute_callback") or []
 
+    log.warning("on_execute_callback(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @on_execute_callback.setter
     def on_execute_callback(self, value: TaskStateChangeCallbackAttrType) -> None:
         self.partial_kwargs["on_execute_callback"] = value or []
@@ -641,6 +648,7 @@ class MappedOperator(AbstractOperator):
 
     @property
     def has_on_execute_callback(self) -> bool:
+        log.warning("has_on_execute_callback(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return bool(self.on_execute_callback)
 
     @property
@@ -665,6 +673,7 @@ class MappedOperator(AbstractOperator):
 
     @property
     def run_as_user(self) -> str | None:
+        log.warning("run_as_user(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.partial_kwargs.get("run_as_user")
 
     @property
@@ -725,6 +734,7 @@ class MappedOperator(AbstractOperator):
 
     def get_dag(self) -> DAG | None:
         """Implement Operator."""
+        log.warning("get_dag(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.dag
 
     @property

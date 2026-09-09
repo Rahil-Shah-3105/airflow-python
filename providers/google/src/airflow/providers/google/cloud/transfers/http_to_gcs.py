@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from requests.auth import AuthBase
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class HttpToGCSOperator(BaseOperator):
@@ -178,6 +179,7 @@ class HttpToGCSOperator(BaseOperator):
         )
 
         self.log.info("Uploading to GCS")
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.gcs_hook.upload(
             data=response.content,
             bucket_name=self.bucket_name,

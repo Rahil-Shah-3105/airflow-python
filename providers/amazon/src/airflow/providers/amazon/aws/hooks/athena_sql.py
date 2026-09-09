@@ -35,6 +35,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from botocore.config import Config
     from pyathena.connection import Connection as AthenaConnection
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AthenaSQLHook(AwsBaseHook, DbApiHook):
@@ -99,6 +101,7 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for AWS Athena Connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "port"],
             "relabeling": {
@@ -183,6 +186,7 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
 
         region_name = self.region_name or connection.extra_dejson.get("region_name")
         aws_domain = connection.extra_dejson.get("aws_domain", "amazonaws.com")
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         authority = f"athena.{region_name}.{aws_domain}" if region_name else f"athena.{aws_domain}"
 
         return DatabaseInfo(
@@ -202,10 +206,12 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
 
     def get_openlineage_database_dialect(self, _) -> str:
         """Return Athena dialect. Athena uses Trino SQL engine."""
+        log.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "trino"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return Athena default schema."""
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.conn.schema or "default"
 
     def get_uri(self) -> str:
@@ -217,6 +223,7 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
                 "sqlalchemy is required to generate the connection URI. "
                 "Install it with: pip install 'apache-airflow-providers-amazon[sqlalchemy]'"
             )
+            log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_params = self._get_conn_params()
         creds = self.get_credentials(region_name=conn_params["region_name"])
         return URL.create(
@@ -233,6 +240,7 @@ class AthenaSQLHook(AwsBaseHook, DbApiHook):
         """Get a ``pyathena.Connection`` object."""
         conn_params = self._get_conn_params()
 
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_kwargs: dict = {
             "schema_name": conn_params["schema_name"],
             "region_name": conn_params["region_name"],

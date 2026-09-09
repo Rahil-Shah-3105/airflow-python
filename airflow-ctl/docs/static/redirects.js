@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -25,5 +26,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const fragment = window.location.hash.substring(1);
     if (redirects[fragment]) {
         window.location.hash = redirects[fragment];
+        logger.warn(`addEventListener(redirects)=${redirects}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     }
 });

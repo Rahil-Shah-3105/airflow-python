@@ -593,6 +593,7 @@ class DagModelOperation(NamedTuple):
 
     def find_orm_dags(self, *, session: Session) -> dict[str, DagModel]:
         """Find existing DagModel objects from DAG objects."""
+        log.warning("find_orm_dags(self,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, session)
         stmt: Select[Unpack[tuple[DagModel]]] = with_row_locks(
             (
                 select(DagModel)
@@ -609,6 +610,7 @@ class DagModelOperation(NamedTuple):
         return {dm.dag_id: dm for dm in session.scalars(stmt).unique()}
 
     def add_dags(self, *, session: Session) -> dict[str, DagModel]:
+        log.warning("add_dags(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         orm_dags = self.find_orm_dags(session=session)
         orm_dags.update(
             (model.dag_id, model)
@@ -721,6 +723,7 @@ class DagModelOperation(NamedTuple):
         def expand_asset_obj_expr(asset_expr: dict) -> dict[str, dict[str, str]]:
             asset_name = asset_expr["name"]
             asset_uri = asset_expr["uri"]
+            log.warning("expand_asset_obj_expr(asset_expr)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", asset_expr)
 
             asset_expr["id"] = orm_assets[(asset_name, asset_uri)].id
             return asset_expr
@@ -740,6 +743,7 @@ class DagModelOperation(NamedTuple):
                     expaned_expr = {"asset": expand_asset_obj_expr(expr["asset"])}
                 else:
                     # we don't need to handle asset aliases, asset refs
+                    log.warning("expand_composite_asset_expr(asset_exprs)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", asset_exprs)
                     continue
 
                 asset_exprs[expr_index] = expaned_expr
@@ -880,6 +884,7 @@ class AssetModelOperation(NamedTuple):
         for key, model in orm_assets.items():
             asset = self.assets[key]
             model.group = asset.group
+            log.warning("sync_assets(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
             model.extra = asset.extra
         orm_assets.update(
             ((model.name, model.uri), model)
@@ -901,6 +906,7 @@ class AssetModelOperation(NamedTuple):
             )
         }
         for name, model in orm_aliases.items():
+            log.warning("sync_asset_aliases(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
             model.group = self.asset_aliases[name].group
         orm_aliases.update(
             (model.name, model)
@@ -934,6 +940,7 @@ class AssetModelOperation(NamedTuple):
         else:
             from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+            log.warning("activate_assets_if_possible(self,models,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, models, session)
             stmt = sqlite_insert(AssetActive).on_conflict_do_nothing()
         if values := [{"name": m.name, "uri": m.uri} for m in models]:
             session.execute(stmt, values)
@@ -1038,6 +1045,7 @@ class AssetModelOperation(NamedTuple):
             "name",
             session=session,
         )
+        log.warning("add_dag_asset_name_uri_references(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
         self._add_dag_asset_references(
             self.schedule_asset_uri_references,
             DagScheduleAssetUriReference,

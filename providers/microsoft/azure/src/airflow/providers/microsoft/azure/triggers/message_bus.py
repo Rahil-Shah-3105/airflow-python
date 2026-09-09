@@ -36,6 +36,8 @@ else:
 
 if TYPE_CHECKING:
     from azure.servicebus import ServiceBusReceivedMessage
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BaseAzureServiceBusTrigger(BaseEventTrigger):
@@ -153,6 +155,7 @@ class AzureServiceBusQueueTrigger(BaseAzureServiceBusTrigger):
                     break
             await asyncio.sleep(self.poll_interval)
 
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
 class AzureServiceBusSubscriptionTrigger(BaseAzureServiceBusTrigger):
     """

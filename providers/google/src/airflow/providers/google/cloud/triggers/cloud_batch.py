@@ -24,6 +24,7 @@ from google.cloud.batch_v1 import Job, JobStatus
 
 from airflow.providers.google.cloud.hooks.cloud_batch import CloudBatchAsyncHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 DEFAULT_BATCH_LOCATION = "us-central1"
 
@@ -140,6 +141,7 @@ class CloudBatchJobFinishedTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("Exception occurred while checking for job completion.")
             yield TriggerEvent({"status": "error", "message": str(e)})
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return
 
         self.log.exception("Job with name [%s] timed out", self.job_name)

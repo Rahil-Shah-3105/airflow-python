@@ -119,6 +119,8 @@ from airflow_breeze.utils.python_versions import get_python_version_list
 from airflow_breeze.utils.run_tests import verify_an_image
 from airflow_breeze.utils.run_utils import fix_group_permissions, run_command
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def run_build_in_parallel(
@@ -345,6 +347,7 @@ def build(
             param_description=prod_image_params.python + prod_image_params.platform,
             prod_image_params=prod_image_params,
         )
+        logger.warning("run_build(prod_image_params)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", prod_image_params)
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
             sys.exit(return_code)

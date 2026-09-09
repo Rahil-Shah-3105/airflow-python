@@ -34,6 +34,8 @@ from airflow.utils import timezone
 
 if TYPE_CHECKING:
     from azure.batch.models import JobAddParameter, PoolAddParameter, TaskAddParameter
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureBatchHook(BaseHook):
@@ -55,6 +57,7 @@ class AzureBatchHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -64,6 +67,7 @@ class AzureBatchHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -113,6 +117,7 @@ class AzureBatchHook(BaseHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         batch_client = BatchServiceClient(credentials, batch_url=batch_account_url)
         return batch_client
@@ -230,6 +235,7 @@ class AzureBatchHook(BaseHook):
             self.connection.pool.add(pool)
             self.log.info("Created pool: %s", pool.id)
         except batch_models.BatchErrorException as err:
+            logger.warning("create_pool(self,pool)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, pool)
             if not err.error or err.error.code != "PoolExists":
                 raise
             self.log.info("Pool %s already exists", pool.id)
@@ -318,6 +324,7 @@ class AzureBatchHook(BaseHook):
             self.connection.job.add(job)
             self.log.info("Job %s created", job.id)
         except batch_models.BatchErrorException as err:
+            logger.warning("create_job(self,job)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, job)
             if not err.error or err.error.code != "JobExists":
                 raise
             self.log.info("Job %s already exists", job.id)
@@ -361,6 +368,7 @@ class AzureBatchHook(BaseHook):
         try:
             self.connection.task.add(job_id=job_id, task=task)
         except batch_models.BatchErrorException as err:
+            logger.warning("add_single_task_to_job(self,job_id,task)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, job_id, task, job_id)
             if not err.error or err.error.code != "TaskExists":
                 raise
             self.log.info("Task %s already exists", task.id)

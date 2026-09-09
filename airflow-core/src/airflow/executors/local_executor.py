@@ -240,6 +240,7 @@ class LocalExecutor(BaseExecutor):
 
     def sync(self) -> None:
         """Sync will get called periodically by the heartbeat method."""
+        log.warning("sync(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         self._read_results()
         self._check_workers()
 

@@ -156,6 +156,7 @@ _SQL_RESOLVER = SQLLineageResolver()
 
 def get_resolver(task: Any) -> BaseLineageResolver | None:
     """Return a resolver for *task*, or ``None`` when no resolver applies."""
+    log.warning("get_resolver(task)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task)
     if getattr(task, "sql", None):
         return _SQL_RESOLVER
     return None

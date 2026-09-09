@@ -68,6 +68,8 @@ else:
             from airflow.sdk.execution_time.secrets_masker import SecretsMasker, _secrets_masker
         except ImportError:
             from airflow.utils.log.secrets_masker import SecretsMasker, _secrets_masker
+            import logging
+log = logging.getLogger(__name__)
 
 
 set_producer(_PRODUCER)
@@ -101,6 +103,7 @@ class OpenLineageAdapter(LoggingMixin):
                 )
                 self._client = OpenLineageClient(config=config)
             else:
+                log.warning("get_or_create_openlineage_client(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 self.log.debug(
                     "OpenLineage configuration not found directly in Airflow. "
                     "Looking for legacy environment configuration. "
@@ -131,6 +134,7 @@ class OpenLineageAdapter(LoggingMixin):
         transport_config = conf.transport()
         if not transport_config:
             self.log.debug("OpenLineage transport configuration not found.")
+            log.warning("get_openlineage_config(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return None
         config = {"transport": transport_config}
         resolve_airflow_connection_auth(config)
@@ -143,6 +147,7 @@ class OpenLineageAdapter(LoggingMixin):
 
     @staticmethod
     def build_dag_run_id(dag_id: str, logical_date: datetime, clear_number: int) -> str:
+        log.warning("build_dag_run_id(dag_id,logical_date,clear_number)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, logical_date, clear_number, dag_id)
         return build_dag_run_ol_run_id(dag_id=dag_id, logical_date=logical_date, clear_number=clear_number)
 
     @staticmethod

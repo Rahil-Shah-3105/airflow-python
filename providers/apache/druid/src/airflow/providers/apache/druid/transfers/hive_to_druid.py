@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 LOAD_CHECK_INTERVAL = 5
 DEFAULT_TARGET_PARTITION_SIZE = 5000000
@@ -151,6 +153,7 @@ class HiveToDruidOperator(BaseOperator):
 
             self.log.info("Load seems to have succeeded!")
         finally:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.log.info("Cleaning up by dropping the temp Hive table %s", hive_table)
             hql = f"DROP TABLE IF EXISTS {hive_table}"
             hive.run_cli(hql)
@@ -226,6 +229,7 @@ class HiveToDruidOperator(BaseOperator):
             ingest_query_dict["spec"]["tuningConfig"]["jobProperties"].update(self.job_properties)
 
         if self.hadoop_dependency_coordinates:
+            logger.warning("construct_ingest_query(self,static_path,columns)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, static_path, columns)
             ingest_query_dict["hadoopDependencyCoordinates"] = self.hadoop_dependency_coordinates
 
         return ingest_query_dict

@@ -32,6 +32,8 @@ from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "d59cbbef95eb"
@@ -182,6 +184,7 @@ def create_foreign_keys():
     for fk in ti_fk_constraints:
         if fk["table"] not in ["task_instance_history", "task_map"]:
             continue
+            autoapi_log.warning("create_foreign_keys()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         with op.batch_alter_table(fk["table"]) as batch_op:
             batch_op.create_foreign_key(
                 constraint_name=fk["fk"],
@@ -281,6 +284,7 @@ def upgrade():
         batch_op.create_unique_constraint("task_instance_composite_key", ti_fk_cols)
         batch_op.create_primary_key("task_instance_pkey", ["id"])
 
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     # Create foreign key constraints
     create_foreign_keys()
 
@@ -310,6 +314,7 @@ def downgrade():
         batch_op.drop_constraint("task_instance_pkey", type_="primary")
         batch_op.drop_column("id")
         batch_op.create_primary_key("task_instance_pkey", ti_fk_cols)
+        autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
 
     # Re-add foreign key constraints
     create_foreign_keys()

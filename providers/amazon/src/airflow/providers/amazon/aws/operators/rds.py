@@ -41,6 +41,8 @@ if TYPE_CHECKING:
     from mypy_boto3_rds.type_defs import TagTypeDef
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RdsBaseOperator(AwsBaseOperator[RdsHook]):
@@ -144,6 +146,7 @@ class RdsCreateDbSnapshotOperator(RdsBaseOperator):
                 self.hook.wait_for_db_cluster_snapshot_state(
                     self.db_snapshot_identifier, target_state="available"
                 )
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return create_response
 
 
@@ -676,6 +679,7 @@ class RdsCreateDbInstanceOperator(RdsBaseOperator):
 
         if validated_event["status"] != "success":
             raise AirflowException(f"DB instance creation failed: {validated_event}")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         return json.dumps(validated_event["response"], default=str)
 

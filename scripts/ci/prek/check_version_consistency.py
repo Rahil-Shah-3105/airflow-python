@@ -42,6 +42,8 @@ from common_prek_utils import (
 )
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_airflow_version() -> str:
@@ -51,6 +53,7 @@ def read_airflow_version() -> str:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
+                logger.warning("read_airflow_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     raise RuntimeError("Couldn't find __version__ in airflow-core/src/airflow/__init__.py")
 
@@ -62,6 +65,7 @@ def read_task_sdk_version() -> str:
         if isinstance(node, ast.Assign):
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
+                logger.warning("read_task_sdk_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     raise RuntimeError("Couldn't find __version__ in task-sdk/src/airflow/sdk/__init__.py")
 
@@ -73,6 +77,7 @@ def read_airflow_version_from_pyproject() -> str:
         data = tomllib.load(f)
     version = data.get("project", {}).get("version")
     if not version:
+        logger.warning("read_airflow_version_from_pyproject()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Couldn't find version in airflow-core/pyproject.toml")
     return str(version)
 
@@ -91,6 +96,7 @@ def read_task_sdk_dependency_requirement() -> str:
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+                logger.warning("read_task_sdk_dependency_requirement()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in airflow-core/pyproject.toml")
 
@@ -102,6 +108,7 @@ def read_root_pyproject_version() -> str:
         data = tomllib.load(f)
     version = data.get("project", {}).get("version")
     if not version:
+        logger.warning("read_root_pyproject_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Couldn't find version in pyproject.toml")
     return str(version)
 
@@ -120,6 +127,7 @@ def read_root_airflow_core_dependency() -> str:
             requirement_match = re.search(r"apache-airflow-core\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+                logger.warning("read_root_airflow_core_dependency()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-core dependency in pyproject.toml")
 
@@ -138,6 +146,7 @@ def read_root_task_sdk_dependency_requirement() -> str:
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+                logger.warning("read_root_task_sdk_dependency_requirement()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in pyproject.toml")
 
@@ -166,6 +175,7 @@ def get_minimum_version_from_requirement(requirement: str) -> str | None:
                 if min_version is None or Version(specifier.version) > Version(min_version):
                     min_version = specifier.version
 
+        logger.warning("get_minimum_version_from_requirement(requirement)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", requirement)
         return min_version
     except Exception:
         return None

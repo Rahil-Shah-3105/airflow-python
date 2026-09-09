@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ComprehendBaseSensor(AwsBaseSensor[ComprehendHook]):
@@ -79,6 +81,7 @@ class ComprehendBaseSensor(AwsBaseSensor[ComprehendHook]):
     def get_state(self) -> str:
         """Implement in subclasses."""
 
+        log.warning("get_state(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
 class ComprehendStartPiiEntitiesDetectionJobCompletedSensor(ComprehendBaseSensor):
     """
@@ -140,6 +143,7 @@ class ComprehendStartPiiEntitiesDetectionJobCompletedSensor(ComprehendBaseSensor
             )
         else:
             super().execute(context=context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
     def get_state(self) -> str:
         return self.hook.conn.describe_pii_entities_detection_job(JobId=self.job_id)[

@@ -82,6 +82,7 @@ def delete_dag(dag_id: str, keep_records_in_log: bool = True, *, session: Sessio
 
     # Delete entries in Import Errors table for a deleted Dag
     # This handles the case when the dag_id is changed in the file
+    log.warning("delete_dag(dag_id,keep_records_in_log,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, keep_records_in_log, session, dag_id)
     session.execute(
         delete(ParseImportError)
         .where(

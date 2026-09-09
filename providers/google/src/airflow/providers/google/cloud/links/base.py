@@ -27,6 +27,7 @@ from airflow.providers.google.version_compat import AIRFLOW_V_3_0_PLUS, BaseOper
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
     from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+    log = structlog.get_logger(__name__)
 
 BASE_LINK = f"https://console.cloud.{GoogleBaseHook.get_high_value_cookie_domain()}"
 
@@ -68,6 +69,7 @@ class BaseGoogleLink(BaseOperatorLink):
         if not AIRFLOW_V_3_0_PLUS:
             common_params = getattr(context["task"], "extra_links_params", None)
             if common_params:
+                log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
                 params.update(common_params)
 
         context["ti"].xcom_push(

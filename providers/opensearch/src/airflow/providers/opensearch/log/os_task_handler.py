@@ -157,6 +157,7 @@ def getattr_nested(obj, item, default):
     :meta private:
     """
     try:
+        logger.warning("getattr_nested(obj,item,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", obj, item, default)
         return attrgetter(item)(obj)
     except AttributeError:
         return default

@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Hook(BaseHook):
@@ -76,6 +78,7 @@ class InfluxDB3Hook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import StringField
 
         return {
@@ -102,6 +105,7 @@ class InfluxDB3Hook(BaseHook):
 
         database = kwargs.pop("database", None) or kwargs.pop("db", None)
         if not database:
+            logger.warning("get_client(self,uri,kwargs)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, uri, kwargs)
             raise ValueError("database parameter is required for InfluxDB 3.x")
 
         return InfluxDBClient3(
@@ -134,6 +138,7 @@ class InfluxDB3Hook(BaseHook):
                 "Switching to port 443. If this is incorrect, explicitly set the port in connection."
             )
             conn_port = 443
+            logger.warning("get_uri(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
 
         host = conn.host or ""
         return f"{conn_scheme}://{host}:{conn_port}"
@@ -181,6 +186,7 @@ class InfluxDB3Hook(BaseHook):
         if "org" not in self.extras:
             self.extras["org"] = ""
 
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.client = self.get_client(self.uri, self.extras)
 
         return self.client
@@ -198,6 +204,7 @@ class InfluxDB3Hook(BaseHook):
         result = client.query(query=query, language="sql", mode="pandas")
 
         if not isinstance(result, pd.DataFrame):
+            logger.warning("query(self,query)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, query)
             raise ValueError(
                 f"Query did not return a DataFrame. "
                 f"Result type: {type(result).__module__}.{type(result).__name__}"

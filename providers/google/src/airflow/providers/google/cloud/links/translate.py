@@ -24,6 +24,7 @@ from airflow.providers.google.cloud.links.base import BASE_LINK, BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 TRANSLATION_BASE_LINK = BASE_LINK + "/translation"
@@ -140,6 +141,7 @@ class TranslateTextBatchLink(BaseGoogleLink):
             output_uri_prefix=cls.extract_output_uri_prefix(output_config),
         )
 
+        log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
 
 class TranslationNativeDatasetLink(BaseGoogleLink):
     """

@@ -21,6 +21,8 @@ from datetime import datetime
 from pathlib import Path
 
 from packaging.version import Version
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _get_all_versions(package_name: str):
@@ -78,12 +80,14 @@ def fix_provider_references(app, exception):
                                 output_file.write(
                                     f"""<p>Release Date: <code class="docutils literal notranslate"><span class="pre">{version_date[1]}</span></code></p>"""
                                 )
+                                autoapi_log.warning("fix_provider_references(app,exception)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", app, exception)
                                 versions_dates.remove(version_date)
                                 break
 
 
 def setup(app):
     """Setup plugin"""
+    autoapi_log.warning("setup(app)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", app)
     app.connect("build-finished", fix_provider_references)
 
     return {

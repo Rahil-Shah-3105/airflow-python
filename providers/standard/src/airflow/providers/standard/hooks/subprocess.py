@@ -25,6 +25,8 @@ from subprocess import PIPE, STDOUT, Popen
 from tempfile import TemporaryDirectory, gettempdir
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 SubprocessResult = namedtuple("SubprocessResult", ["exit_code", "output"])
 
@@ -107,6 +109,7 @@ class SubprocessHook(BaseHook):
 
     def send_sigterm(self):
         """Send SIGTERM signal to ``self.sub_process`` if one exists."""
+        log.warning("send_sigterm(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         self.log.info("Sending SIGTERM signal to process group")
         if self.sub_process and hasattr(self.sub_process, "pid"):
             os.killpg(os.getpgid(self.sub_process.pid), signal.SIGTERM)

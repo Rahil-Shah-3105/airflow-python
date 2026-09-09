@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from pypsrp.powershell import Command
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PsrpOperator(BaseOperator):
@@ -162,12 +164,14 @@ class PsrpOperator(BaseOperator):
             raise AirflowException(f"Process exited with non-zero status code: {rc}")
 
         if not self.do_xcom_push:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return None
 
         return [json.loads(output) for output in ps.output]
 
     def get_template_env(self):
         # Create a template environment overlay in order to leave the underlying
+        logger.warning("get_template_env(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # environment unchanged.
         env = super().get_template_env().overlay()
         native = isinstance(env, NativeEnvironment)

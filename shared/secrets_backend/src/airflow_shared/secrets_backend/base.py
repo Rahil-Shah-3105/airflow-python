@@ -19,6 +19,8 @@ from __future__ import annotations
 import inspect
 from abc import ABC
 from collections.abc import Callable
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _accepts_team_name(method: Callable) -> bool:
@@ -81,6 +83,7 @@ class BaseSecretsBackend(ABC):
         :param conn_id: connection id
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
+        logger.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         raise NotImplementedError
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -91,6 +94,7 @@ class BaseSecretsBackend(ABC):
         :param team_name: Team name associated to the task trying to access the variable (if any)
         :return: Variable Value
         """
+        logger.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         raise NotImplementedError()
 
     def get_config(self, key: str) -> str | None:
@@ -100,6 +104,7 @@ class BaseSecretsBackend(ABC):
         :param key: Config Key
         :return: Config Value
         """
+        logger.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         return None
 
     def _set_connection_class(self, conn_class: type) -> None:
@@ -152,6 +157,7 @@ class BaseSecretsBackend(ABC):
         :return: Connection object or None
         """
         value = call_secrets_backend_method(self.get_conn_value, team_name=team_name, conn_id=conn_id)
+        logger.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         if value:
             return self.deserialize_connection(conn_id=conn_id, value=value)
         return None

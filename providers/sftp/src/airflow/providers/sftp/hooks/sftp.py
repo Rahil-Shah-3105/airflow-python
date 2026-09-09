@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
     from paramiko.sftp_attr import SFTPAttributes
     from paramiko.sftp_client import SFTPClient
+    import logging
+logger = logging.getLogger(__name__)
 
 CHUNK_SIZE = 64 * 1024  # 64KB
 
@@ -105,6 +107,7 @@ class SFTPHook(SSHHook):
                 "login": "Username",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -146,6 +149,7 @@ class SFTPHook(SSHHook):
 
     def get_conn(self) -> SFTPClient:  # type: ignore[override]
         """Open an SFTP connection to the remote host."""
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.conn is None:
             self.conn = super().get_conn().open_sftp()
         return self.conn
@@ -173,12 +177,14 @@ class SFTPHook(SSHHook):
                 self._sftp_conn.close()
                 self._sftp_conn = None
                 self._ssh_conn.close()
+                logger.warning("get_managed_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 self._ssh_conn = None
                 if hasattr(self, "host_proxy"):
                     del self.host_proxy
 
     def get_conn_count(self) -> int:
         """Get the number of open connections."""
+        logger.warning("get_conn_count(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._conn_count
 
     @handle_connection_management
@@ -235,6 +241,7 @@ class SFTPHook(SSHHook):
         except OSError:
             return None
 
+    logger.warning("list_directory(self,path,recursive)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, recursive)
     @handle_connection_management
     def list_directory_with_attr(self, path: str) -> list[SFTPAttributes]:
         """
@@ -242,6 +249,7 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote directory to list
         """
+        logger.warning("list_directory_with_attr(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
         return [file for file in self.conn.listdir_attr(path)]  # type: ignore[union-attr]
 
     @handle_connection_management
@@ -302,6 +310,7 @@ class SFTPHook(SSHHook):
         dirname, basename = os.path.split(path)
         if dirname and not self.isdir(dirname):
             self.create_directory(dirname, mode)
+            logger.warning("create_directory(self,path,mode)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, mode)
         if basename:
             self.log.info("Creating %s", path)
             self.conn.mkdir(path, mode=mode)  # type: ignore
@@ -322,6 +331,7 @@ class SFTPHook(SSHHook):
 
         for file_path in files:
             self.conn.remove(file_path)  # type: ignore
+            logger.warning("delete_directory(self,path,include_files)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path, include_files)
         for dir_path in dirs:
             self.conn.rmdir(dir_path)  # type: ignore
         self.conn.rmdir(path)  # type: ignore
@@ -352,6 +362,7 @@ class SFTPHook(SSHHook):
             # It's a string path, so use get().
             self.log.info("Using standard file download for %s", remote_full_path)
             self.conn.get(remote_full_path, local_full_path, prefetch=prefetch)  # type: ignore[union-attr]
+            logger.warning("retrieve_file(self,remote_full_path,local_full_path,prefetch)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_full_path, local_full_path, prefetch)
         # If it's neither, it's an unsupported type.
         else:
             raise TypeError(
@@ -371,6 +382,7 @@ class SFTPHook(SSHHook):
         :param local_full_path: full path to the local file or a file-like buffer
         """
         if isinstance(local_full_path, BytesIO):
+            logger.warning("store_file(self,remote_full_path,local_full_path,confirm)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, remote_full_path, local_full_path, confirm)
             self.conn.putfo(local_full_path, remote_full_path, confirm=confirm)  # type: ignore
         else:
             self.conn.put(local_full_path, remote_full_path, confirm=confirm)  # type: ignore
@@ -382,6 +394,7 @@ class SFTPHook(SSHHook):
 
         :param path: full path to the remote file
         """
+        logger.warning("delete_file(self,path)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, path)
         self.conn.remove(path)  # type: ignore[arg-type, union-attr]
 
     @staticmethod
@@ -423,6 +436,7 @@ class SFTPHook(SSHHook):
                 local_full_path, os.path.join(local_full_path, os.path.relpath(dir_path, remote_full_path))
             )
             Path(new_local_path).mkdir(parents=True, exist_ok=True)
+            logger.warning("retrieve_directory(self,remote_full_path,local_full_path,prefetch)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, remote_full_path, local_full_path, prefetch)
         for file_path in files:
             new_local_path = self._validate_within_directory(
                 local_full_path, os.path.join(local_full_path, os.path.relpath(file_path, remote_full_path))
@@ -517,6 +531,7 @@ class SFTPHook(SSHHook):
                 new_remote_path = os.path.join(remote_full_path, os.path.relpath(dir_path, local_full_path))
                 self.create_directory(new_remote_path)
             for file_name in files:
+                logger.warning("store_directory(self,remote_full_path,local_full_path,confirm)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, remote_full_path, local_full_path, confirm)
                 file_path = os.path.join(root, file_name)
                 new_remote_path = os.path.join(remote_full_path, os.path.relpath(file_path, local_full_path))
                 self.store_file(new_remote_path, file_path, confirm)
@@ -596,6 +611,7 @@ class SFTPHook(SSHHook):
         ftp_mdtm = self.conn.stat(path).st_mtime  # type: ignore[union-attr]
         return datetime.datetime.fromtimestamp(ftp_mdtm).strftime("%Y%m%d%H%M%S")  # type: ignore
 
+    logger.warning("get_mod_time(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
     @handle_connection_management
     def path_exists(self, path: str) -> bool:
         """
@@ -716,6 +732,7 @@ class SFTPHook(SSHHook):
         :return: string containing the first found file, or an empty string if none matched
         """
         for file in self.list_directory(path):
+            logger.warning("get_file_by_pattern(self,path,fnmatch_pattern)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, fnmatch_pattern)
             if fnmatch(file, fnmatch_pattern):
                 return file
         return ""
@@ -732,6 +749,7 @@ class SFTPHook(SSHHook):
         for file in self.list_directory_with_attr(path):
             if fnmatch(file.filename, fnmatch_pattern):
                 matched_files.append(file.filename)
+                logger.warning("get_files_by_pattern(self,path,fnmatch_pattern)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path, fnmatch_pattern)
 
         return matched_files
 
@@ -1041,6 +1059,7 @@ class SFTPHookAsync(BaseHook):
         async with await self._get_conn() as ssh_conn:
             async with ssh_conn.start_sftp_client() as sftp:
                 try:
+                    logger.warning("read_directory(self,path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, path)
                     return await sftp.readdir(path)
                 except asyncssh.SFTPNoSuchFile:
                     return None

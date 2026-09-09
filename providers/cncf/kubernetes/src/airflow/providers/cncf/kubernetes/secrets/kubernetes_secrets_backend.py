@@ -30,6 +30,8 @@ from kubernetes.config import load_incluster_config
 from airflow.exceptions import AirflowException
 from airflow.secrets import BaseSecretsBackend
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 
 class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
@@ -151,6 +153,7 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param team_name: Team name associated to the task trying to access the connection (if any)
         """
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
+            log.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
             return None
 
         return self._get_secret(
@@ -166,6 +169,7 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :return: Variable Value
         """
         if self._is_team_specific_accessed_as_global(key, team_name):
+            log.warning("get_variable(self,key,team_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key, team_name)
             return None
 
         return self._get_secret(self.variables_label, key, self.variables_data_key, team_name=team_name)
@@ -177,6 +181,7 @@ class KubernetesSecretsBackend(BaseSecretsBackend, LoggingMixin):
         :param key: Configuration Option Key
         :return: Configuration Option Value
         """
+        log.warning("get_config(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_label, key, self.config_data_key)
 
     @staticmethod

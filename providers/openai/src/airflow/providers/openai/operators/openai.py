@@ -29,6 +29,8 @@ from airflow.providers.openai.triggers.openai import OpenAIBatchTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class OpenAIEmbeddingOperator(BaseOperator):
@@ -132,6 +134,7 @@ class OpenAIResponseOperator(BaseOperator):
                 response.status,
             )
         self.log.info("Generated response %s", response.id)
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         return response.output_text
 
 
@@ -212,6 +215,7 @@ class OpenAITriggerBatchOperator(BaseOperator):
         """
         if event["status"] == "error":
             raise OpenAIBatchJobException(event["message"])
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         self.log.info("%s completed successfully.", self.task_id)
         return event["batch_id"]

@@ -49,6 +49,7 @@ from airflow.providers.google.cloud.openlineage.utils import (
 if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset, RunFacet
     from airflow.providers.google.cloud.openlineage.facets import BigQueryJobRunFacet
+    log = structlog.get_logger(__name__)
 
 
 class _BigQueryInsertJobOperatorOpenLineageMixin:
@@ -155,6 +156,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
         except Exception as e:
             self.log.warning("Cannot retrieve job details from BigQuery.Client. %s", e, exc_info=True)
             exception_msg = traceback.format_exc()
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
             run_facets.update(
                 {
                     "errorMessage": ErrorMessageRunFacet(

@@ -36,6 +36,8 @@ from airflow.providers.common.ai.operators.llamaindex_embedding import LlamaInde
 from airflow.providers.common.ai.operators.llamaindex_retrieval import LlamaIndexRetrievalOperator
 from airflow.providers.common.ai.operators.llm import LLMOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # 1. Full RAG pipeline: load -> embed -> retrieve -> answer
@@ -149,6 +151,7 @@ def example_llamaindex_query():
 
     Trigger manually or via API with a ``question`` parameter.
     """
+    log.warning("example_llamaindex_query()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     retrieve = LlamaIndexRetrievalOperator(
         task_id="retrieve",
         query="{{ params.question }}",

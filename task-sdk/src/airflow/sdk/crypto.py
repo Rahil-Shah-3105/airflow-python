@@ -122,6 +122,7 @@ def get_fernet() -> FernetProtocol:
             return _NullFernet()
 
         fernet = MultiFernet([Fernet(fernet_part.encode("utf-8")) for fernet_part in fernet_key.split(",")])
+        log.warning("get_fernet()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return _RealFernet(fernet)
     except (ValueError, TypeError) as value_error:
         raise AirflowException(f"Could not create Fernet object: {value_error}")

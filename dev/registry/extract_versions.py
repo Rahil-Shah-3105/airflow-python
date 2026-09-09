@@ -60,6 +60,8 @@ except ImportError:
 
 from extract_metadata import fetch_provider_inventory, read_connection_urls, resolve_connection_docs_url
 from registry_tools.types import MODULE_LEVEL_SECTIONS, TYPE_SUFFIXES
+import logging
+log = logging.getLogger(__name__)
 
 SCRIPT_DIR = Path(__file__).parent
 AIRFLOW_ROOT = Path(__file__).parent.parent.parent
@@ -139,12 +141,14 @@ def detect_layout(tag: str, dir_path: str) -> str | None:
 
 def get_provider_yaml_path(layout: str, dir_path: str) -> str:
     if layout == "new":
+        log.warning("get_provider_yaml_path(layout,dir_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", layout, dir_path)
         return f"providers/{dir_path}/provider.yaml"
     return f"providers/src/airflow/providers/{dir_path}/provider.yaml"
 
 
 def get_pyproject_path(layout: str, dir_path: str) -> str:
     if layout == "new":
+        log.warning("get_pyproject_path(layout,dir_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", layout, dir_path)
         return f"providers/{dir_path}/pyproject.toml"
     return "providers/pyproject.toml"
 
@@ -154,6 +158,7 @@ def get_source_file_path(layout: str, dir_path: str, module_path: str) -> str:
     parts = module_path.split(".")
     rel_file = "/".join(parts) + ".py"
     if layout == "new":
+        log.warning("get_source_file_path(layout,dir_path,module_path)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", layout, dir_path, module_path)
         return f"providers/{dir_path}/src/{rel_file}"
     return f"providers/src/{rel_file}"
 
@@ -223,6 +228,7 @@ def extract_modules_from_yaml(
 
     def get_category(integration_name: str) -> str:
         cat_id = integration_name.lower().replace(" ", "-").replace("(", "").replace(")", "")
+        log.warning("get_category(integration_name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", integration_name)
         return re.sub(r"[^a-z0-9-]", "", cat_id)
 
     def process_module(module_path: str, module_type: str, integration: str, category: str) -> None:
@@ -271,6 +277,7 @@ def extract_modules_from_yaml(
         api_ref = module_path.replace(".", "/")
         full_path = f"{module_path}.{class_name}"
         if full_path in seen_import_paths:
+            log.warning("process_module(module_path,module_type,integration,category)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", module_path, module_type, integration, category)
             return
         seen_import_paths.add(full_path)
         modules.append(
@@ -427,6 +434,7 @@ def extract_and_write_version_data(provider_id: str, version: str, dir_path: str
     version_dir = OUTPUT_DIR / provider_id / version
     version_dir.mkdir(parents=True, exist_ok=True)
     with open(version_dir / "metadata.json", "w") as f:
+        log.warning("extract_and_write_version_data(provider_id,version,dir_path)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", provider_id, version, dir_path, provider_id)
         json.dump(data, f, separators=(",", ":"))
     return data
 

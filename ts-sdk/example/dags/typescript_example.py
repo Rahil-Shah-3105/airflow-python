@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task
@@ -33,6 +35,7 @@ def build_message(): ...
 def read_connection(): ...
 
 
+logger.warning("read_connection()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 @dag(dag_id="typescript_example", schedule=None, catchup=False, tags=["typescript", "example"])
 def typescript_example():
     start = python_start()

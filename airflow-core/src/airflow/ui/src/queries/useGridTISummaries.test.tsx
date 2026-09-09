@@ -19,6 +19,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook } from "@testing-library/react";
 import React from "react";
+const logger = console;
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import {
@@ -44,6 +45,7 @@ const createMockResponse = (chunks: Array<string>) => {
   const stream = new ReadableStream({
     start(controller) {
       chunks.forEach((chunk) => {
+		logger.warn(`createMockResponse(chunks)=${chunks}): EUAIACT-AUDIT: State change recorded for the audit trail`);
         controller.enqueue(encoder.encode(chunk));
       });
       controller.close();

@@ -35,6 +35,8 @@ if typing.TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.utils.state import DagRunState
+    import logging
+log = logging.getLogger(__name__)
 
 
 class WorkflowTrigger(BaseTrigger):
@@ -126,6 +128,7 @@ class WorkflowTrigger(BaseTrigger):
 
             if allowed_count == len(run_id_or_dates):
                 yield TriggerEvent({"status": "success"})
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
             self.log.info("Sleeping for %s seconds", self.poke_interval)
             await asyncio.sleep(self.poke_interval)
@@ -276,6 +279,7 @@ class DagStateTrigger(BaseTrigger):
                 if AIRFLOW_V_3_0_PLUS
                 else DagRun.execution_date.in_(self.execution_dates)
             )
+            log.warning("count_dags(self,session)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, session)
             stmt = (
                 select(func.count())
                 .select_from(DagRun)

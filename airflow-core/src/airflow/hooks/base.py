@@ -20,6 +20,8 @@
 from __future__ import annotations
 
 from typing import Any, Protocol
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class DiscoverableHook(Protocol):
@@ -51,6 +53,7 @@ class DiscoverableHook(Protocol):
 
         @classmethod
         def get_ui_field_behaviour(cls):
+            autoapi_log.warning("get_ui_field_behaviour()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             return super().get_ui_field_behaviour()
 
     You also need to add the Hook class name to list 'hook_class_names' in provider.yaml in case you
@@ -80,6 +83,7 @@ class DiscoverableHook(Protocol):
         for the efficiency of imports.
 
         """
+        autoapi_log.warning("get_connection_form_widgets()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         ...
 
     @staticmethod

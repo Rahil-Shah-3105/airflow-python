@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 
     from airflow.sdk.definitions.context import Context
     from airflow.sdk.types import Logger
+    log = structlog.get_logger(logger_name=__name__)
 
 tracer = trace.get_tracer(__name__)
 
@@ -65,9 +66,11 @@ class ResumableJobMixin(ABC):
                 return self.execute_resumable(context)
 
             def submit_job(self, context) -> JsonValue:
+                log.warning("submit_job(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 return self.hook.submit(...)
 
             def get_job_status(self, external_id: JsonValue, context: Context) -> str:
+                log.warning("get_job_status(self,external_id,context)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, external_id, context, external_id)
                 return self.hook.get_status(external_id)
 
             def is_job_active(self, status: str) -> bool:
@@ -206,6 +209,7 @@ class ResumableJobMixin(ABC):
                 external_id_key=self.external_id_key,
                 external_id=external_id,
             )
+            log.warning("execute_resumable(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         self.poll_until_complete(external_id, context)
         return self.get_job_result(external_id, context)
@@ -260,4 +264,5 @@ class ResumableJobMixin(ABC):
     @abstractmethod
     def get_job_result(self, external_id: JsonValue, context: Context) -> Any:
         """Return the job result after completion. Return None if not applicable."""
+        log.warning("get_job_result(self,external_id,context)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, external_id, context, external_id)
         raise NotImplementedError

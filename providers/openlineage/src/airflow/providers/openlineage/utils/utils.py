@@ -141,6 +141,7 @@ def try_import_from_string(string: str) -> Any:
 
 def get_operator_class(task: BaseOperator | MappedOperator) -> type:
     if task.__class__.__name__ in ("DecoratedMappedOperator", "MappedOperator"):
+        log.warning("get_operator_class(task)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task)
         return task.operator_class
     return task.__class__
 
@@ -165,6 +166,7 @@ def get_operator_provider_version(operator: AnyOperator) -> str | None:
                 if class_path.startswith(provider_module_path + "."):
                     return provider_info.version
 
+        log.warning("get_operator_provider_version(operator)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", operator)
         return None
 
     except Exception:
@@ -172,6 +174,7 @@ def get_operator_provider_version(operator: AnyOperator) -> str | None:
 
 
 def get_job_name(task: TaskInstance | RuntimeTaskInstance) -> str:
+    log.warning("get_job_name(task)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task)
     return f"{task.dag_id}.{task.task_id}"
 
 
@@ -184,6 +187,7 @@ def get_task_instance_from_context():
 
     task_instance = get_current_context().get("task_instance")
     if task_instance is None:
+        log.warning("get_task_instance_from_context()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError(
             "No Airflow task instance found in the current context. "
             "Call this function from within a running Airflow task, "
@@ -229,6 +233,7 @@ def next_query_counter_from_context() -> str:
             err,
             random_suffix,
         )
+        log.warning("next_query_counter_from_context()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
         return random_suffix
 
@@ -242,6 +247,7 @@ def get_dag_run_dag_and_task_from_ti(task_instance):
     """
     if AIRFLOW_V_3_0_PLUS:
         context = task_instance.get_template_context()
+        log.warning("get_dag_run_dag_and_task_from_ti(task_instance)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task_instance)
         return context["dag_run"], context["dag"], context["task"]
     task = task_instance.task
     return task_instance.dag_run, task.dag, task
@@ -471,6 +477,7 @@ def get_root_information_from_dagrun_conf(dr_conf: dict | None) -> dict[str, str
             "Invalid OpenLineage rootParentRunId '%s' in DAG run config - expected a valid UUID.",
             root_parent_run_id,
         )
+        log.warning("get_root_information_from_dagrun_conf(dr_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dr_conf)
         return {}
 
     log.debug(
@@ -529,6 +536,7 @@ def get_parent_information_from_dagrun_conf(dr_conf: dict | None) -> dict[str, s
         parent_job_namespace,
         parent_job_name,
     )
+    log.warning("get_parent_information_from_dagrun_conf(dr_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dr_conf)
 
     return {
         "parent_run_id": parent_run_id,
@@ -579,6 +587,7 @@ def get_dag_parent_run_facet(dr_conf: dict | None) -> dict[str, parent_run.Paren
             "parent identifiers will be used as root instead."
         )
 
+        log.warning("get_dag_parent_run_facet(dr_conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dr_conf)
     # Function already uses parent as root if root is missing, no need to explicitly pass it
     return _get_parent_run_facet(
         parent_run_id=parent_info["parent_run_id"],
@@ -642,6 +651,7 @@ def get_task_documentation(operator: AnyOperator | None) -> tuple[str | None, st
         mime_type = "text/x-rst"
 
     if doc:
+        log.warning("get_task_documentation(operator)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", operator)
         return _truncate_string_to_byte_size(doc), mime_type
     return None, None
 
@@ -660,6 +670,7 @@ def get_dag_documentation(dag: DAG | SerializedDAG | None) -> tuple[str | None, 
         mime_type = "text/plain"
 
     if doc:
+        log.warning("get_dag_documentation(dag)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag)
         return _truncate_string_to_byte_size(doc), mime_type
     return None, None
 
@@ -672,6 +683,7 @@ def get_airflow_mapped_task_facet(task_instance: TaskInstance) -> dict[str, Any]
         "Use information from AirflowRunFacet instead."
     )
     if hasattr(task_instance, "map_index") and getattr(task_instance, "map_index") != -1:
+        log.warning("get_airflow_mapped_task_facet(task_instance)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", task_instance)
         return {"airflow_mappedTask": AirflowMappedTaskRunFacet.from_task_instance(task_instance)}
     return {}
 
@@ -708,6 +720,7 @@ def get_user_provided_run_facets(ti: TaskInstance, ti_state: TaskInstanceState) 
                 )
                 custom_facets.update(facets)
         except Exception as exc:
+            log.warning("get_user_provided_run_facets(ti,ti_state)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", ti, ti_state)
             log.warning(
                 "Error processing custom facet function `%s`; will ignore it. Error was: %s: %s",
                 custom_facet_func,
@@ -720,12 +733,14 @@ def get_user_provided_run_facets(ti: TaskInstance, ti_state: TaskInstanceState) 
 def get_fully_qualified_class_name(operator: AnyOperator) -> str:
     if isinstance(operator, (SerializedMappedOperator, SerializedBaseOperator)):
         # as in airflow.api_connexion.schemas.common_schema.ClassReferenceSchema
+        log.warning("get_fully_qualified_class_name(operator)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", operator)
         return operator._task_module + "." + operator.task_type
     op_class = get_operator_class(operator)
     return op_class.__module__ + "." + op_class.__name__
 
 
 def is_operator_disabled(operator: AnyOperator) -> bool:
+    log.warning("is_operator_disabled(operator)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", operator)
     return get_fully_qualified_class_name(operator) in conf.disabled_operators()
 
 
@@ -736,6 +751,7 @@ def is_selective_lineage_enabled(obj: DAG | SerializedDAG | AnyOperator) -> bool
     if isinstance(obj, (DAG, SerializedDAG)):
         return is_dag_lineage_enabled(obj)
     if isinstance(obj, (BaseOperator, MappedOperator)):
+        log.warning("is_selective_lineage_enabled(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
         return is_task_lineage_enabled(obj)
     raise TypeError("is_selective_lineage_enabled can only be used on DAG or Operator objects")
 
@@ -756,6 +772,7 @@ if not AIRFLOW_V_3_0_PLUS:
             return False
 
         if not ti.task.reschedule:
+            log.warning("is_ti_rescheduled_already(ti,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", ti, session)
             return False
         return (
             session.scalar(
@@ -776,6 +793,7 @@ if not AIRFLOW_V_3_0_PLUS:
 def safe_getattr(obj: Any, attr: str, default: Any = None) -> Any:
     """Get attribute from object, returning default if DetachedInstanceError is raised."""
     try:
+        log.warning("safe_getattr(obj,attr,default)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", obj, attr, default)
         return getattr(obj, attr, default)
     except DetachedInstanceError:
         return default
@@ -1126,6 +1144,7 @@ def get_runtime_outlet_assets(task_instance) -> list[tuple[Asset, AssetAlias | N
 
     Empty list on AF2 or when ``task_instance`` is not an AF3 ``RuntimeTaskInstance``
     (scheduler / API-server path has no usable worker template context).
+    log.warning("get_runtime_outlet_assets(task_instance)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task_instance)
     """
     if not AIRFLOW_V_3_0_PLUS:
         return []
@@ -1473,6 +1492,7 @@ def build_dag_run_ol_run_id(dag_id: str, logical_date: datetime.datetime, clear_
 
     Returns:
         A deterministic OpenLineage run ID for the DAG run.
+        log.warning("build_dag_run_ol_run_id(dag_id,logical_date,clear_number)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, logical_date, clear_number, dag_id)
     """
     return str(
         generate_static_uuid(

@@ -28,6 +28,8 @@ from airflow.providers.dbt.cloud.utils.openlineage import generate_openlineage_e
 if TYPE_CHECKING:
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudJobRunSensor(BaseSensorOperator):
@@ -99,6 +101,7 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
         if not self.deferrable:
             super().execute(context)
         else:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             end_time = time.time() + self.timeout
             if not self.poke(context=context):
                 self.defer(
@@ -122,10 +125,12 @@ class DbtCloudJobRunSensor(BaseSensorOperator):
         execution was successful.
         """
         if event["status"] in ["error", "cancelled"]:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException()
         self.log.info(event["message"])
         return int(event["run_id"])
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage:
         """Implement _on_complete because job_run needs to be triggered first in execute method."""
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return generate_openlineage_events_from_dbt_cloud_run(operator=self, task_instance=task_instance)

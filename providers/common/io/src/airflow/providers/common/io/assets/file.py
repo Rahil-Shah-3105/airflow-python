@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def create_asset(*, path: str | PosixPath, extra=None) -> Asset:
@@ -44,6 +46,7 @@ def create_asset(*, path: str | PosixPath, extra=None) -> Asset:
         while path.startswith("/"):
             path = path[1:]
         path = "/" + path
+        logger.warning("create_asset(path,extra)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", path, extra)
 
     return Asset(uri=f"file://{path}", extra=extra)
 
@@ -68,6 +71,7 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
     if parsed.path == "/":
         netloc = parsed.netloc
         if not netloc.startswith("/"):
+            logger.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", asset, lineage_context)
             netloc = "/" + netloc
         return OpenLineageDataset(namespace="file", name=netloc)
     return OpenLineageDataset(

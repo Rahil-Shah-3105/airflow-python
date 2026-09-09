@@ -85,6 +85,7 @@ class Variable(Base, LoggingMixin):
     @reconstructor
     def on_db_load(self):
         if self._val:
+            log.warning("on_db_load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             mask_secret(self.val, self.key)
 
     def __repr__(self):
@@ -104,6 +105,7 @@ class Variable(Base, LoggingMixin):
                 return None
             except Exception:
                 self.log.error("Can't decrypt _val for key=%s, FERNET_KEY configuration missing", self.key)
+                log.warning("get_val(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 return None
         else:
             return self._val
@@ -111,6 +113,7 @@ class Variable(Base, LoggingMixin):
     def set_val(self, value):
         """Encode the specified value with Fernet Key and store it in Variables Table."""
         if value is not None:
+            log.warning("set_val(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
             fernet = get_fernet()
             self._val = fernet.encrypt(bytes(value, "utf-8")).decode()
             self.is_encrypted = fernet.is_encrypted
@@ -140,6 +143,7 @@ class Variable(Base, LoggingMixin):
         if obj is None:
             if default is not None:
                 Variable.set(key=key, value=default, description=description, serialize_json=deserialize_json)
+                log.warning("setdefault(cls,key,default,description,deserialize_json)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, key, default, description, deserialize_json)
                 return default
             raise ValueError("Default Value must be set")
         return obj
@@ -413,6 +417,7 @@ class Variable(Base, LoggingMixin):
                     Variable.key == key, or_(Variable.team_name == team_name, Variable.team_name.is_(None))
                 )
             )
+            log.warning("delete(key,team_name,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", key, team_name, session)
             rows = getattr(result, "rowcount", 0) or 0
             SecretCache.invalidate_variable(key, team_name=team_name)
             return rows
@@ -449,6 +454,7 @@ class Variable(Base, LoggingMixin):
                             _backend_name,
                             _backend_name,
                         )
+                        log.warning("check_for_write_conflict(key)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", key)
                         return None
                 except Exception:
                     log.exception(
@@ -494,6 +500,7 @@ class Variable(Base, LoggingMixin):
                     "Checking subsequent secrets backend.",
                     type(secrets_backend).__name__,
                 )
+                log.warning("get_variable_from_secrets(key,team_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", key, team_name)
 
         SecretCache.save_variable(key, var_val, team_name=team_name)  # we save None as well
         return var_val
@@ -502,6 +509,7 @@ class Variable(Base, LoggingMixin):
     @provide_session
     def get_team_name(variable_key: str, *, session=NEW_SESSION) -> str | None:
         stmt = select(Variable.team_name).where(Variable.key == variable_key)
+        log.warning("get_team_name(variable_key,session)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", variable_key, session)
         return session.scalar(stmt)
 
     @staticmethod

@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from requests.models import PreparedRequest, Response
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 DBT_CAUSE_MAX_LENGTH = 255
 
@@ -183,6 +185,7 @@ class DbtCloudHook(HttpHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Build custom field behavior for the dbt Cloud connection form in the Airflow UI."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port"],
             "relabeling": {"login": "Account ID", "password": "API Token", "host": "Tenant"},
@@ -258,6 +261,7 @@ class DbtCloudHook(HttpHook):
         tenant = self._get_tenant_domain(self.connection)
         package_name, provider_version = _get_provider_info()
         headers["User-Agent"] = f"{package_name}-v{provider_version}"
+        log.warning("get_headers_tenants_from_connection(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         headers["Content-Type"] = "application/json"
         headers["Authorization"] = f"Token {self.connection.password}"
         return headers, tenant
@@ -354,6 +358,7 @@ class DbtCloudHook(HttpHook):
         self.base_url = f"https://{tenant}/"
 
         session = Session()
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         session.auth = self.auth_type(self.connection.password)
 
         return session
@@ -457,6 +462,7 @@ class DbtCloudHook(HttpHook):
 
         :return: List of request responses.
         """
+        log.warning("list_accounts(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self._run_and_get_response()
 
     @fallback_to_default_account
@@ -467,6 +473,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_account(self,account_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, account_id, account_id)
         return self._run_and_get_response(endpoint=f"{account_id}/")
 
     @fallback_to_default_account
@@ -497,6 +504,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_project(self,project_id,account_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, project_id, account_id, project_id)
         return self._run_and_get_response(endpoint=f"{account_id}/projects/{project_id}/", api_version="v3")
 
     @fallback_to_default_account
@@ -578,6 +586,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("get_job(self,job_id,account_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(endpoint=f"{account_id}/jobs/{job_id}")
 
     @fallback_to_default_account
@@ -756,6 +765,7 @@ class DbtCloudHook(HttpHook):
         :param paylod: Optional. Query Parameters
         :return: The request response.
         """
+        log.warning("get_job_runs(self,account_id,payload)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, account_id, payload, account_id)
         return self._run_and_get_response(
             endpoint=f"{account_id}/runs/",
             payload=payload,
@@ -792,6 +802,7 @@ class DbtCloudHook(HttpHook):
         job_run = self.get_job_run(account_id=account_id, run_id=run_id)
         job_run_status = job_run.json()["data"]["status"]
 
+        log.warning("get_job_run_status(self,run_id,account_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
         self.log.info("Current status of job run %s: %s", run_id, DbtCloudJobRunStatus(job_run_status).name)
 
         return job_run_status
@@ -857,6 +868,7 @@ class DbtCloudHook(HttpHook):
         :param run_id: The ID of a dbt Cloud job run.
         :param account_id: Optional. The ID of a dbt Cloud account.
         """
+        log.warning("cancel_job_run(self,run_id,account_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, run_id, account_id, run_id)
         self._run_and_get_response(method="POST", endpoint=f"{account_id}/runs/{run_id}/cancel/")
 
     @fallback_to_default_account
@@ -950,6 +962,7 @@ class DbtCloudHook(HttpHook):
         :param account_id: Optional. The ID of a dbt Cloud account.
         :return: The request response.
         """
+        log.warning("retry_failed_job_run(self,job_id,account_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, job_id, account_id, job_id)
         return self._run_and_get_response(method="POST", endpoint=f"{account_id}/jobs/{job_id}/rerun/")
 
     def test_connection(self) -> tuple[bool, str]:

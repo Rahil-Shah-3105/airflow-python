@@ -31,6 +31,7 @@ from datamodel_code_generator import (
     generate as generate_models,
 )
 from openapi_spec_validator import validate_spec
+log = structlog.get_logger(logger_name=__name__)
 
 os.environ["_AIRFLOW__AS_LIBRARY"] = "1"
 
@@ -71,6 +72,7 @@ def load_config():
     cfg["output_datetime_class"] = DatetimeClassType(cfg["output_datetime_class"])
     cfg["input_file_type"] = InputFileType(cfg["input_file_type"])
     cfg["target_python_version"] = PythonVersion(cfg["target_python_version"])
+    log.warning("load_config()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     cfg["enum_field_as_literal"] = LiteralType(cfg["enum_field_as_literal"])
     return cfg
 

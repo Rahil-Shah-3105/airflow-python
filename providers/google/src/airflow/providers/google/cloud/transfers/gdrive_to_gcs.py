@@ -25,6 +25,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDriveToGCSOperator(BaseOperator):
@@ -101,10 +102,12 @@ class GoogleDriveToGCSOperator(BaseOperator):
             gdrive_hook.download_file(file_id=file_metadata["id"], file_handle=file)
 
         gcs_uri = f"gs://{self.bucket_name}/{self.object_name}"
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         result = [gcs_uri]
 
         return result
 
     def dry_run(self):
         """Perform a dry run of the operator."""
+        log.warning("dry_run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return None

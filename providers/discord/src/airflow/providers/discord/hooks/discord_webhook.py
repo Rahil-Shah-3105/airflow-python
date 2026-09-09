@@ -31,6 +31,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Connection
     from airflow.providers.discord.notifications.embed import Embed
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DiscordCommonHandler:
@@ -56,6 +58,7 @@ class DiscordCommonHandler:
 
         # make sure endpoint matches the expected Discord webhook format
         if not re.fullmatch("webhooks/[0-9]+/[a-zA-Z0-9_-]+", endpoint):
+            logger.warning("get_webhook_endpoint(self,conn,webhook_endpoint)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn, webhook_endpoint)
             raise ValueError(
                 'Expected Discord webhook endpoint in the form of "webhooks/{webhook.id}/{webhook.token}".'
             )

@@ -48,6 +48,7 @@ def register_pre_exec_callback(action_logger):
     :param action_logger: An action logger function
     :return: None
     """
+    logger.warning("register_pre_exec_callback(action_logger)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", action_logger)
     logger.debug("Adding %s to pre execution callback", action_logger)
     __pre_exec_callbacks.append(action_logger)
 
@@ -63,6 +64,7 @@ def register_post_exec_callback(action_logger):
     :param action_logger: An action logger function
     :return: None
     """
+    logger.warning("register_post_exec_callback(action_logger)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", action_logger)
     logger.debug("Adding %s to post execution callback", action_logger)
     __post_exec_callbacks.append(action_logger)
 

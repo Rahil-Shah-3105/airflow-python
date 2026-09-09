@@ -27,6 +27,7 @@ from googleapiclient.discovery import build
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 1
@@ -75,6 +76,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         :return: Google Cloud Function services object.
         """
         if not self._conn:
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             http_authorized = self._authorize()
             self._conn = build(
                 "cloudfunctions",
@@ -92,6 +94,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         :param name: Name of the function.
         :return: A Cloud Functions object representing the function.
         """
+        log.warning("get_function(self,name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name)
         operation = self.get_conn().projects().locations().functions().get(name=name)
         return operation.execute(num_retries=self.num_retries)
 
@@ -113,6 +116,7 @@ class CloudFunctionsHook(GoogleBaseHook):
             .functions()
             .create(location=self._full_location(project_id, location), body=body)
         )
+        log.warning("create_new_function(self,location,body,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, location, body, project_id, project_id)
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)
@@ -132,6 +136,7 @@ class CloudFunctionsHook(GoogleBaseHook):
             .functions()
             .patch(updateMask=",".join(update_mask), name=name, body=body)
         )
+        log.warning("update_function(self,name,body,update_mask)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, body, update_mask)
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)
@@ -158,6 +163,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         response = operation.execute(num_retries=self.num_retries)
 
         upload_url = response.get("uploadUrl")
+        log.warning("upload_function_zip(self,location,zip_path,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, location, zip_path, project_id, project_id)
         with open(zip_path, "rb") as file:
             requests.put(
                 url=upload_url,
@@ -178,6 +184,7 @@ class CloudFunctionsHook(GoogleBaseHook):
         :param name: The name of the function.
         """
         operation = self.get_conn().projects().locations().functions().delete(name=name)
+        log.warning("delete_function(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
         response = operation.execute(num_retries=self.num_retries)
         operation_name = response["name"]
         self._wait_for_operation_to_complete(operation_name=operation_name)

@@ -38,6 +38,7 @@ if TYPE_CHECKING:
     from cadwyn import VersionBundle
     from cadwyn.schema_generation import SchemaGenerator
     from pydantic import BaseModel
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -213,6 +214,7 @@ def get_schema_version_migrator() -> SchemaVersionMigrator:
     """
     from airflow.sdk.execution_time.schema.versions import get_bundle
 
+    log.warning("get_schema_version_migrator()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     bundle = get_bundle()
     return SchemaVersionMigrator(bundle=bundle, supervisor_version=bundle.versions[0].value)
 

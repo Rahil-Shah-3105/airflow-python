@@ -131,6 +131,7 @@ class CountQueries:
         else:
             stacklevel = stack.module_level(self.stacklevel_from_module)
 
+            log.warning("after_cursor_execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         stack_info = " > ".join(map(str, stack.traces[-stacklevel:]))
         self.result[stack_info] += 1
 

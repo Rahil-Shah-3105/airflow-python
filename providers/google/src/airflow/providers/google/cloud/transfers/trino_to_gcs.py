@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from trino.dbapi import Cursor as TrinoCursor
 
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class _TrinoToGCSTrinoCursorAdapter:
@@ -85,6 +86,7 @@ class _TrinoToGCSTrinoCursorAdapter:
 
     def execute(self, *args, **kwargs) -> TrinoResult:
         """Prepare and execute a database operation (query or command)."""
+        log.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialized = False
         self.rows = []
         return self.cursor.execute(*args, **kwargs)
@@ -96,6 +98,7 @@ class _TrinoToGCSTrinoCursorAdapter:
         Prepare a database operation (query or command) and then execute it against
         all parameter sequences or mappings found in the sequence seq_of_parameters.
         """
+        log.warning("executemany(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialized = False
         self.rows = []
         return self.cursor.executemany(*args, **kwargs)
@@ -109,6 +112,7 @@ class _TrinoToGCSTrinoCursorAdapter:
 
     def fetchone(self) -> Any:
         """Fetch the next row of a query result set, returning a single sequence, or ``None``."""
+        log.warning("fetchone(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.rows:
             return self.rows.pop(0)
         return self.cursor.fetchone()
@@ -127,6 +131,7 @@ class _TrinoToGCSTrinoCursorAdapter:
             row = self.fetchone()
             if row is None:
                 break
+                log.warning("fetchmany(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
             result.append(row)
 
         return result
@@ -193,6 +198,7 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         """Query trino and returns a cursor to the results."""
         conn = self.db_hook.get_conn()
         cursor = conn.cursor()
+        log.warning("query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
         return _TrinoToGCSTrinoCursorAdapter(cursor)
@@ -202,6 +208,7 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         clear_field_type = field[1].upper()
         # remove type argument e.g. DECIMAL(2, 10) => DECIMAL
         clear_field_type, _, _ = clear_field_type.partition("(")
+        log.warning("field_to_bigquery(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
         new_field_type = self.type_map.get(clear_field_type, "STRING")
 
         return {"name": field[0], "type": new_field_type}
@@ -228,6 +235,7 @@ class TrinoToGCSOperator(BaseSQLToGCSOperator):
         )
         gcs_output_datasets = self._get_openlineage_output_datasets()
         if sql_parsing_result:
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             sql_parsing_result.outputs = gcs_output_datasets
             return sql_parsing_result
         return OperatorLineage(outputs=gcs_output_datasets, job_facets={"sql": SQLJobFacet(self.sql)})

@@ -29,6 +29,8 @@ from tenacity import retry_if_exception, stop_after_attempt, wait_fixed
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.utils.waiter_with_logging import wait
 from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoundException
+import logging
+log = logging.getLogger(__name__)
 
 
 class EmrHook(AwsBaseHook):
@@ -84,6 +86,7 @@ class EmrHook(AwsBaseHook):
             self.log.info("Found cluster name = %s id = %s", emr_cluster_name, cluster_id)
             return cluster_id
         if len(matching_clusters) > 1:
+            log.warning("get_cluster_id_by_name(self,emr_cluster_name,cluster_states)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, emr_cluster_name, cluster_states)
             raise AirflowException(f"More than one cluster found for name {emr_cluster_name}")
         self.log.info("No cluster found for name %s", emr_cluster_name)
         return None
@@ -132,6 +135,7 @@ class EmrHook(AwsBaseHook):
                 config = emr_conn.extra_dejson.copy()
         config.update(job_flow_overrides)
 
+        log.warning("create_job_flow(self,job_flow_overrides)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, job_flow_overrides, job_flow_overrides)
         response = self.get_conn().run_job_flow(**config)
 
         return response
@@ -209,6 +213,7 @@ class EmrHook(AwsBaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Amazon Elastic MapReduce Connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["host", "schema", "port", "login", "password"],
             "relabeling": {
@@ -313,6 +318,7 @@ class EmrServerlessHook(AwsBaseHook):
 
 
 def is_connection_being_updated_exception(exception: BaseException) -> bool:
+    log.warning("is_connection_being_updated_exception(exception)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", exception)
     return (
         isinstance(exception, ClientError)
         and exception.response["Error"]["Code"] == "ValidationException"
@@ -471,6 +477,7 @@ class EmrContainerHook(AwsBaseHook):
         except KeyError:
             self.log.error("Could not get status of the EMR on EKS job")
         except ClientError as ex:
+            log.warning("get_job_failure_reason(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
             self.log.error("AWS request failed, check logs for more info: %s", ex)
 
         return None
@@ -494,6 +501,7 @@ class EmrContainerHook(AwsBaseHook):
             # If the job is not found, we raise an exception as something fatal has happened.
             raise AirflowException(f"Job ID {job_id} not found on Virtual Cluster {self.virtual_cluster_id}")
         except ClientError as ex:
+            log.warning("check_query_status(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
             # If we receive a generic ClientError, we swallow the exception so that the
             self.log.error("AWS request failed, check logs for more info: %s", ex)
             return None
@@ -539,6 +547,7 @@ class EmrContainerHook(AwsBaseHook):
 
         :param job_id: The ID of the job run to cancel.
         """
+        log.warning("stop_query(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return self.conn.cancel_job_run(
             virtualClusterId=self.virtual_cluster_id,
             id=job_id,

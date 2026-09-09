@@ -28,6 +28,8 @@ from airflow.providers.amazon.aws.utils.mixins import aws_template_fields
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SnsPublishOperator(AwsBaseOperator[SnsHook]):
@@ -90,6 +92,7 @@ class SnsPublishOperator(AwsBaseOperator[SnsHook]):
         self.message_group_id = message_group_id
 
     def execute(self, context: Context):
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info(
             "Sending SNS notification to %s using %s:\nsubject=%s\nattributes=%s\nmessage=%s\nmessage_deduplication_id=%s\nmessage_group_id=%s",
             self.target_arn,

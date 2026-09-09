@@ -32,6 +32,7 @@ from airflow.providers.google.cloud.triggers.pubsub import PubsubPullTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class PubSubMessageTransformException(Exception):
@@ -165,6 +166,7 @@ class PubSubPullSensor(BaseSensorOperator):
         """Airflow runs this method on the worker and defers using the triggers if deferrable is True."""
         if not self.deferrable:
             super().execute(context)
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             return self._return_value
         self.defer(
             timeout=timedelta(seconds=self.timeout),
@@ -187,6 +189,7 @@ class PubSubPullSensor(BaseSensorOperator):
             if self.messages_callback:
                 received_messages = self._convert_to_received_messages(event["message"])
                 _return_value = self.messages_callback(received_messages, context)
+                log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
                 return _return_value
 
             return event["message"]

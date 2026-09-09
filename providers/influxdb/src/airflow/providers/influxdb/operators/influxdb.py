@@ -25,6 +25,8 @@ from airflow.providers.influxdb.hooks.influxdb import InfluxDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDBOperator(BaseOperator):
@@ -54,6 +56,7 @@ class InfluxDBOperator(BaseOperator):
         self.sql = sql
 
     def execute(self, context: Context) -> None:
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Executing: %s", self.sql)
         self.hook = InfluxDBHook(conn_id=self.influxdb_conn_id)
         self.hook.query(self.sql)

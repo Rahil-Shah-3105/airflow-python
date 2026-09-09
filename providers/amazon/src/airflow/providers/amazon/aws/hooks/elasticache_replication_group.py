@@ -21,6 +21,8 @@ import time
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class ElastiCacheReplicationGroupHook(AwsBaseHook):
@@ -70,6 +72,7 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param config: Configuration for creating the replication group
         :return: Response from ElastiCache create replication group API
         """
+        log.warning("create_replication_group(self,config)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, config)
         return self.conn.create_replication_group(**config)
 
     def delete_replication_group(self, replication_group_id: str) -> dict:
@@ -82,6 +85,7 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to delete
         :return: Response from ElastiCache delete replication group API
         """
+        log.warning("delete_replication_group(self,replication_group_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, replication_group_id, replication_group_id)
         return self.conn.delete_replication_group(ReplicationGroupId=replication_group_id)
 
     def describe_replication_group(self, replication_group_id: str) -> dict:
@@ -106,6 +110,7 @@ class ElastiCacheReplicationGroupHook(AwsBaseHook):
         :param replication_group_id: ID of replication group to check for status
         :return: Current status of replication group
         """
+        log.warning("get_replication_group_status(self,replication_group_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, replication_group_id, replication_group_id)
         return self.describe_replication_group(replication_group_id)["ReplicationGroups"][0]["Status"]
 
     def is_replication_group_available(self, replication_group_id: str) -> bool:

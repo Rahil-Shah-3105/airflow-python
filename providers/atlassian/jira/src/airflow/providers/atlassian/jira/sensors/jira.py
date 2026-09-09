@@ -25,6 +25,8 @@ from airflow.providers.common.compat.sdk import BaseSensorOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class JiraSensor(BaseSensorOperator):
@@ -127,6 +129,7 @@ class JiraTicketSensor(JiraSensor):
             self.log.info(
                 "Issue field %s has expected value %s, returning success", self.field, self.expected_value
             )
+            logger.warning("issue_field_checker(self,jira_result)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, jira_result, jira_result)
         else:
             self.log.info("Issue field %s don't have expected value %s yet.", self.field, self.expected_value)
         return result

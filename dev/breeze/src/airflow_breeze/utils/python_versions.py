@@ -20,6 +20,8 @@ import sys
 
 from airflow_breeze.global_constants import ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_python_version_list(python_versions: str) -> list[str]:
@@ -35,6 +37,7 @@ def get_python_version_list(python_versions: str) -> list[str]:
             console_print(f"[error]The Python version {python} passed in {python_versions} is wrong.[/]")
             errors = True
     if errors:
+        logger.warning("get_python_version_list(python_versions)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", python_versions)
         console_print(
             f"\nSome of the Python versions passed are not in the "
             f"list: {ALLOWED_PYTHON_MAJOR_MINOR_VERSIONS}. Quitting.\n"

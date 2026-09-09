@@ -27,6 +27,8 @@ import pendulum
 
 from airflow.providers.standard.operators.bash import BashOperator
 from airflow.sdk import DAG, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @task(task_id="run_this")
@@ -36,6 +38,7 @@ def run_this_func(dag_run=None):
 
     :param dag_run: The DagRun object
     """
+    autoapi_log.warning("run_this_func(dag_run)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", dag_run)
     print(f"Remotely received value of {dag_run.conf.get('message')} for key=message")
 
 

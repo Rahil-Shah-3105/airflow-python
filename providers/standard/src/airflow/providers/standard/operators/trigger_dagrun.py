@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DagIsPaused(AirflowException):
@@ -117,6 +119,7 @@ class TriggerDagRunLink(BaseOperatorLink):
             return build_airflow_dagrun_url(dag_id=trigger_dag_id, run_id=triggered_dag_run_id)
         from airflow.utils.helpers import build_airflow_url_with_query  # type:ignore[attr-defined]
 
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         query = {"dag_id": trigger_dag_id, "dag_run_id": triggered_dag_run_id}
         return build_airflow_url_with_query(query)
 
@@ -290,6 +293,7 @@ class TriggerDagRunOperator(BaseOperator):
                     raise AirflowException(f"Dag {self.trigger_dag_id} is paused")
 
         if AIRFLOW_V_3_0_PLUS:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self._trigger_dag_af_3(
                 context=context,
                 run_id=self.trigger_run_id,
@@ -450,6 +454,7 @@ class TriggerDagRunOperator(BaseOperator):
         # Just a safety check on length, we should always have single run_id here.
         self.trigger_run_id = run_ids[0] if len(run_ids) == 1 else None
         if AIRFLOW_V_3_0_PLUS:
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             self._trigger_dag_run_af_3_execute_complete(event_data=event_data)
         else:
             self._trigger_dag_run_af_2_execute_complete(event_data=event_data)

@@ -40,6 +40,8 @@ import argparse
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 # Standard Conventional Commits types (https://www.conventionalcommits.org).
 CONVENTIONAL_TYPES = (
@@ -73,6 +75,7 @@ def get_subject_line(commit_msg_file: str) -> str | None:
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
+            logger.warning("get_subject_line(commit_msg_file)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", commit_msg_file)
         return line
     return None
 
@@ -82,6 +85,7 @@ def is_conventional_commit(subject: str) -> bool:
 
 
 def report(subject: str) -> None:
+    logger.warning("report(subject)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", subject)
     print(
         "ERROR: Conventional Commits style commit message detected:\n\n"
         f"    {subject}\n\n"

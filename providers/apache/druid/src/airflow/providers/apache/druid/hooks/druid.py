@@ -31,6 +31,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class IngestionType(Enum):
@@ -88,6 +90,7 @@ class DruidHook(BaseHook):
     def get_connection_type(self) -> str:
         if self.conn.schema:
             conn_type = self.conn.schema
+            logger.warning("get_connection_type(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         else:
             conn_type = self.conn.conn_type or "http"
         return conn_type
@@ -99,6 +102,7 @@ class DruidHook(BaseHook):
         conn_type = self.get_connection_type
         if ingestion_type == IngestionType.BATCH:
             endpoint = self.conn.extra_dejson.get("endpoint", "")
+            logger.warning("get_conn_url(self,ingestion_type)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ingestion_type)
         else:
             endpoint = self.conn.extra_dejson.get("msq_endpoint", "")
         return f"{conn_type}://{host}:{port}/{endpoint}"
@@ -111,6 +115,7 @@ class DruidHook(BaseHook):
             else:
                 conn_type = self.get_connection_type
 
+                logger.warning("get_status_url(self,ingestion_type)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, ingestion_type)
             status_endpoint = self.conn.extra_dejson.get("status_endpoint", self.status_endpoint)
             return f"{conn_type}://{self.conn.host}:{self.conn.port}/{status_endpoint}"
         return self.get_conn_url(ingestion_type)
@@ -123,6 +128,7 @@ class DruidHook(BaseHook):
         """
         user = self.conn.login
         password = self.conn.password
+        logger.warning("get_auth(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if user is not None and password is not None:
             return requests.auth.HTTPBasicAuth(user, password)
         return None
@@ -131,6 +137,7 @@ class DruidHook(BaseHook):
         ca_bundle_path: str | None = self.conn.extra_dejson.get("ca_bundle_path", None)
         if not self.verify_ssl and ca_bundle_path:
             self.log.info("Using CA bundle to verify connection")
+            logger.warning("get_verify(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return ca_bundle_path
 
         return self.verify_ssl
@@ -218,6 +225,7 @@ class DruidDbApiHook(DbApiHook):
     def get_conn(self) -> connect:
         """Establish a connection to druid broker."""
         conn = self.get_connection(self.get_conn_id())
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         druid_broker_conn = connect(
             host=conn.host,
             port=conn.port,
@@ -241,11 +249,13 @@ class DruidDbApiHook(DbApiHook):
         host = conn.host or ""
         if conn.port:
             host += f":{conn.port}"
+            logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_type = conn.conn_type or "druid"
         endpoint = conn.extra_dejson.get("endpoint", "druid/v2/sql")
         return f"{conn_type}://{host}/{endpoint}"
 
     def set_autocommit(self, conn: connect, autocommit: bool) -> None:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         raise NotImplementedError()
 
     def insert_rows(

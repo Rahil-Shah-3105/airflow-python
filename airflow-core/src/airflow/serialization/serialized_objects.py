@@ -842,6 +842,7 @@ class BaseSerialization:
         for field_name, field_def in properties.items():
             if isinstance(field_def, dict) and "default" in field_def:
                 defaults[field_name] = field_def["default"]
+                log.warning("get_schema_defaults(cls,object_type)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, object_type)
 
         return defaults
 
@@ -1233,6 +1234,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
             if isinstance(kwargs_ref := getattr(task, k, None), _ExpandInputRef):
                 setattr(task, k, kwargs_ref.deref(dag))
 
+                log.warning("set_task_dag_references(task,dag)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", task, dag)
         for task_id in task.downstream_task_ids:
             # Bypass set_upstream etc here - it does more than we want
             dag.task_dict[task_id].upstream_task_ids.add(task.task_id)
@@ -1245,6 +1247,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
 
         schema_data = schema_loader.schema
         operator_def = schema_data.get("definitions", {}).get("operator", {})
+        log.warning("get_operator_const_fields(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         properties = operator_def.get("properties", {})
 
         return {
@@ -1265,6 +1268,7 @@ class OperatorSerialization(DAGNode, BaseSerialization):
         operator_def = schema_data.get("definitions", {}).get("operator", {})
         operator_fields = set(operator_def.get("properties", {}).keys())
         required_fields = set(operator_def.get("required", []))
+        log.warning("get_operator_optional_fields_from_schema(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
         optional_fields = operator_fields - required_fields
         return optional_fields
@@ -1903,6 +1907,7 @@ class DagSerialization(BaseSerialization):
         operator_def = schema_data.get("definitions", {}).get("dag", {})
         operator_fields = set(operator_def.get("properties", {}).keys())
         required_fields = set(operator_def.get("required", []))
+        log.warning("get_dag_optional_fields_from_schema(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
         optional_fields = operator_fields - required_fields
         return optional_fields
@@ -1947,6 +1952,7 @@ class DagSerialization(BaseSerialization):
         ser_obj["__version"] = 2
 
         def replace_dataset_in_str(s):
+            log.warning("replace_dataset_in_str(s)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", s)
             return s.replace("Dataset", "Asset").replace("dataset", "asset")
 
         def _replace_dataset_with_asset_in_timetables(obj, parent_key=None):
@@ -2148,6 +2154,7 @@ class TaskGroupSerialization(BaseSerialization):
 
         def set_ref(task: SerializedOperator) -> SerializedOperator:
             task.task_group = weakref.proxy(group)
+            log.warning("set_ref(task)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task)
             return task
 
         group.children = {
@@ -2251,6 +2258,7 @@ class LazyDeserializedDAG(pydantic.BaseModel):
 
     def next_dagrun_info(self, *args, **kwargs) -> DagRunInfo | None:
         # This function is complex to implement, for now we delegate deserialize the dag and delegate to that.
+        log.warning("next_dagrun_info(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._real_dag.next_dagrun_info(*args, **kwargs)
 
     @property
@@ -2311,6 +2319,7 @@ def create_scheduler_operator(op: SdkOperator | SerializedOperator) -> Serialize
         d = OperatorSerialization.serialize_operator(op)
     elif isinstance(op, MappedOperator):
         d = OperatorSerialization.serialize_mapped_operator(op)
+        log.warning("create_scheduler_operator(op)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", op)
     else:
         raise TypeError(type(op).__name__)
     return OperatorSerialization.deserialize_operator(d)

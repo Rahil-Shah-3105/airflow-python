@@ -35,6 +35,7 @@ import {
 import { toaster } from "src/components/ui/Toaster";
 import { createErrorToaster } from "src/utils";
 import type { HITLResponseParams } from "src/utils/hitl";
+const logger = console;
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
 
@@ -92,6 +93,7 @@ export const useUpdateHITLDetail = ({
   const updateHITLResponse = (updateHITLResponseRequestBody: HITLResponseParams) => {
     const mapIndexValue = mapIndex ?? -1;
 
+	logger.warn(`updateHITLResponse(updateHITLResponseRequestBody)=${updateHITLResponseRequestBody}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     const requestBody = {
       chosen_options: updateHITLResponseRequestBody.chosen_options ?? [],
       params_input: updateHITLResponseRequestBody.params_input ?? {},

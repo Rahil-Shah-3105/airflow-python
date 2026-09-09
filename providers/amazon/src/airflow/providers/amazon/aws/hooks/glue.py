@@ -38,6 +38,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 from airflow.providers.amazon.aws.hooks.sts import StsHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 DEFAULT_LOG_SUFFIX = "output"
 ERROR_LOG_SUFFIX = "error"
@@ -45,6 +47,7 @@ ERROR_LOG_SUFFIX = "error"
 
 def get_glue_log_group_names(job_run: dict[str, Any]) -> tuple[str, str]:
     """Extract the output and error CloudWatch log group names from a Glue job run response."""
+    log.warning("get_glue_log_group_names(job_run)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", job_run)
     log_group_prefix = job_run["LogGroupName"]
     return (
         f"{log_group_prefix}/{DEFAULT_LOG_SUFFIX}",
@@ -209,6 +212,7 @@ class GlueJobHook(AwsBaseHook):
             config["MaxCapacity"] = self.num_of_dpus
 
         if self.s3_bucket is not None:
+            log.warning("create_glue_job_config(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             config["LogUri"] = f"s3://{self.s3_bucket}/{self.s3_glue_logs}{self.job_name}"
 
         return config
@@ -229,6 +233,7 @@ class GlueJobHook(AwsBaseHook):
         .. deprecated::
             - Use :meth:`describe_jobs` instead.
         """
+        log.warning("list_jobs(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         warnings.warn(
             "The method `list_jobs` is deprecated. Use the method `describe_jobs` instead.",
             AirflowProviderDeprecationWarning,
@@ -243,6 +248,7 @@ class GlueJobHook(AwsBaseHook):
             )
             glue_execution_role = iam_client.get_role(RoleName=self.role_name)
             self.log.info("Iam Role Name: %s", self.role_name)
+            log.warning("get_iam_execution_role(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return glue_execution_role
         except Exception as general_error:
             self.log.error("Failed to create aws glue job, error: %s", general_error)
@@ -296,6 +302,7 @@ class GlueJobHook(AwsBaseHook):
                     self.log.error(
                         "Unexpected error getting job state for job %s run %s: %s", job_name, run_id, e
                     )
+                    log.warning("get_job_state(self,job_name,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_name, run_id, run_id)
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
         raise RuntimeError("Unexpected end of retry loop")
@@ -319,6 +326,7 @@ class GlueJobHook(AwsBaseHook):
                     self.log.error(
                         "Unexpected error getting job state for job %s run %s: %s", job_name, run_id, e
                     )
+                    log.warning("async_get_job_state(self,job_name,run_id)=%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, run_id)
                     raise
         # This should never be reached due to reraise=True, but mypy needs it
         raise RuntimeError("Unexpected end of retry loop")
@@ -420,6 +428,7 @@ class GlueJobHook(AwsBaseHook):
         while True:
             job_run_state = await self.async_get_job_state(job_name, run_id)
             ret = self._handle_state(job_run_state, job_name, run_id, verbose, next_log_tokens)
+            log.warning("async_job_completion(self,job_name,run_id,verbose)=%s,%s,%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, job_name, run_id, verbose, run_id)
             if ret:
                 return ret
             await asyncio.sleep(self.job_poll_interval)
@@ -496,6 +505,7 @@ class GlueJobHook(AwsBaseHook):
         if update_config != {}:
             self.log.info("Updating job: %s", job_name)
             self.conn.update_job(JobName=job_name, JobUpdate=job_kwargs)
+            log.warning("update_job(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.log.info("Updated configurations: %s", update_config)
             return True
         return tags_updated
@@ -523,6 +533,7 @@ class GlueJobHook(AwsBaseHook):
             self.log.info("Updating job tags: %s", job_name)
             self.conn.tag_resource(ResourceArn=job_arn, TagsToAdd=tags_to_add)
         if tags_to_remove := [key for key in current_tags if key not in job_tags]:
+            log.warning("update_tags(self,job_name,job_tags)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, job_name, job_tags)
             self.log.info("Removing job tags: %s", job_name)
             self.conn.untag_resource(ResourceArn=job_arn, TagsToRemove=tags_to_remove)
         return bool(tags_to_add or tags_to_remove)
@@ -544,6 +555,7 @@ class GlueJobHook(AwsBaseHook):
 
         config = self.create_glue_job_config()
         self.log.info("Creating job: %s", self.job_name)
+        log.warning("get_or_create_glue_job(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.conn.create_job(**config)
 
         return self.job_name
@@ -568,6 +580,7 @@ class GlueJobHook(AwsBaseHook):
         else:
             self.log.info("Creating job: %s", self.job_name)
             self.conn.create_job(**config)
+            log.warning("create_or_update_glue_job(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
         return self.job_name
 
@@ -596,6 +609,7 @@ class GlueDataQualityHook(AwsBaseHook):
     def has_data_quality_ruleset(self, name: str) -> bool:
         try:
             self.conn.get_data_quality_ruleset(Name=name)
+            log.warning("has_data_quality_ruleset(self,name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name)
             return True
         except self.conn.exceptions.EntityNotFoundException:
             return False
@@ -635,6 +649,7 @@ class GlueDataQualityHook(AwsBaseHook):
         self.log.info(rule_results_df)
 
     def get_evaluation_run_results(self, run_id: str) -> dict[str, Any]:
+        log.warning("get_evaluation_run_results(self,run_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, run_id, run_id)
         response = self.conn.get_data_quality_ruleset_evaluation_run(RunId=run_id)
 
         return self.conn.batch_get_data_quality_result(ResultIds=response["ResultIds"])

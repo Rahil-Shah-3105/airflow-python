@@ -20,6 +20,8 @@ from __future__ import annotations
 from typing import Any
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlacierHook(AwsBaseHook):
@@ -52,6 +54,7 @@ class GlacierHook(AwsBaseHook):
         job_params = {"Type": "inventory-retrieval"}
         self.log.info("Retrieving inventory for vault: %s", vault_name)
         response = self.get_conn().initiate_job(vaultName=vault_name, jobParameters=job_params)
+        log.warning("retrieve_inventory(self,vault_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, vault_name)
         self.log.info("Initiated inventory-retrieval job for: %s", vault_name)
         self.log.info("Retrieval Job ID: %s", response["jobId"])
         return response
@@ -66,6 +69,7 @@ class GlacierHook(AwsBaseHook):
         :param vault_name: the Glacier vault on which job is executed
         :param job_id: the job ID was returned by retrieve_inventory()
         """
+        log.warning("retrieve_inventory_results(self,vault_name,job_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, vault_name, job_id, job_id)
         self.log.info("Retrieving the job results for vault: %s...", vault_name)
         response = self.get_conn().get_job_output(vaultName=vault_name, jobId=job_id)
         return response

@@ -50,6 +50,7 @@ import ImportVariablesButton from "./ImportVariablesButton";
 import AddVariableButton from "./ManageVariable/AddVariableButton";
 import DeleteVariableButton from "./ManageVariable/DeleteVariableButton";
 import EditVariableButton from "./ManageVariable/EditVariableButton";
+const logger = console;
 
 type ColumnProps = {
   readonly open: boolean;
@@ -188,6 +189,7 @@ export const Variables = () => {
     });
     searchParams.delete(OFFSET);
     setSearchParams(searchParams);
+	logger.warn(`handleSearchChange(value)=${value}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     setVariableKeyPattern(value);
   };
 

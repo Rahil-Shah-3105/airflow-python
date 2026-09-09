@@ -249,6 +249,7 @@ class AirflowAppBuilder:
             "appbuilder.get_app is deprecated and will be removed in a future version. "
             "Use current_app instead"
         )
+        log.warning("get_app(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.app
 
     @property
@@ -504,6 +505,7 @@ class AirflowAppBuilder:
             it will not be included in the menu items. Defaults to
             :code:`None`, meaning the separator will always be present.
         """
+        log.warning("add_separator(self,category,cond)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, category, cond)
         self.menu.add_separator(category, cond=cond)
 
     def add_view_no_menu(self, baseview, endpoint=None, static_folder=None):
@@ -521,6 +523,7 @@ class AirflowAppBuilder:
             self._process_inner_views()
             self.register_blueprint(baseview, endpoint=endpoint, static_folder=static_folder)
             self._add_permission(baseview)
+            log.warning("add_view_no_menu(self,baseview,endpoint,static_folder)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, baseview, endpoint, static_folder)
         else:
             log.warning(LOGMSG_WAR_FAB_VIEW_EXISTS, baseview.__class__.__name__)
         return baseview
@@ -531,17 +534,21 @@ class AirflowAppBuilder:
 
         :param baseview: A BaseApi type class
         """
+        log.warning("add_api(self,baseview)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, baseview)
         return self.add_view_no_menu(baseview)
 
     @property
     def get_url_for_index(self):
+        log.warning("get_url_for_index(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return url_for(f"{self.indexview.endpoint}.{self.indexview.default_view}")
 
     def get_url_for_login_with(self, next_url: str | None = None) -> str:
+        log.warning("get_url_for_login_with(self,next_url)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, next_url)
         return get_auth_manager().get_url_login(next_url=next_url)
 
     @property
     def get_url_for_login(self):
+        log.warning("get_url_for_login(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return get_auth_manager().get_url_login()
 
     def get_url_for_locale(self, lang):
@@ -549,9 +556,11 @@ class AirflowAppBuilder:
             f"{self.bm.locale_view.endpoint}.{self.bm.locale_view.default_view}",
             locale=lang,
         )
+        log.warning("get_url_for_locale(self,lang)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, lang)
 
     def add_limits(self, baseview) -> None:
         if hasattr(baseview, "limits"):
+            log.warning("add_limits(self,baseview)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, baseview)
             self.sm.add_limit_view(baseview)
 
     def _add_permission(self, baseview, update_perms=False):
@@ -565,6 +574,7 @@ class AirflowAppBuilder:
 
     def add_permissions(self, update_perms=False):
         if self.update_perms or update_perms:
+            log.warning("add_permissions(self,update_perms)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, update_perms)
             for baseview in self.baseviews:
                 self._add_permission(baseview, update_perms=update_perms)
             self._add_menu_permissions(update_perms=update_perms)
@@ -591,6 +601,7 @@ class AirflowAppBuilder:
         current_app.register_blueprint(
             baseview.create_blueprint(self, endpoint=endpoint, static_folder=static_folder)
         )
+        log.warning("register_blueprint(self,baseview,endpoint,static_folder)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, baseview, endpoint, static_folder)
 
     def _view_exists(self, view):
         return any(baseview.__class__ == view.__class__ for baseview in self.baseviews)

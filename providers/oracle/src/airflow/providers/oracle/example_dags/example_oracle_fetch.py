@@ -23,6 +23,8 @@ from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.operators.python import PythonOperator
 from airflow.providers.oracle.hooks.oracle import OracleHook
+import logging
+logger = logging.getLogger(__name__)
 
 DOC = """
 ### Example: Simple Oracle fetch
@@ -40,6 +42,7 @@ def fetch_rows():
     """Fetch sample rows from Oracle table DEMO_TABLE."""
     hook = OracleHook(oracle_conn_id="oracle_default")
     sql = "SELECT id, name FROM demo_table WHERE ROWNUM <= 5"
+    logger.warning("fetch_rows()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     rows = hook.get_records(sql)
     return rows
 

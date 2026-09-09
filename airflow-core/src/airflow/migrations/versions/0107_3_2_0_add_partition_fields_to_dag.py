@@ -31,6 +31,8 @@ import sqlalchemy as sa
 from alembic import op
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "6222ce48e289"
 down_revision = "134de42d3cb0"
@@ -68,6 +70,7 @@ def downgrade():
     # 3.1.x generates run_id from next_dagrun (logical date / data interval start).
     # If next_dagrun/next_dagrun_create_after are left pointing at values set by 3.2.0,
     # the 3.1.x scheduler will try to create runs with run_ids that already exist in
+    autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     # dag_run, causing DB insert violation. Nulling these fields forces the 3.1.x
     # scheduler to recalculate them from the last completed run using 3.1.x semantics.
     op.execute(

@@ -237,6 +237,7 @@ def get_issue_details(issues, name, template_file, title):
     rows = issues[name]
     context = {"rows": rows, "name": name}
     issue_title = render_template_string(title, context)
+    logger.warning("get_issue_details(issues,name,template_file,title)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", issues, name, template_file, title)
     issue_content = render_template_file(template_name=template_file, context=context)
     return issue_content, issue_title
 

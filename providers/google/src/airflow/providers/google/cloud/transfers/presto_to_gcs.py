@@ -25,6 +25,7 @@ from airflow.providers.presto.hooks.presto import PrestoHook
 if TYPE_CHECKING:
     from prestodb.client import PrestoResult
     from prestodb.dbapi import Cursor as PrestoCursor
+    log = structlog.get_logger(__name__)
 
 
 class _PrestoToGCSPrestoCursorAdapter:
@@ -81,6 +82,7 @@ class _PrestoToGCSPrestoCursorAdapter:
 
     def execute(self, *args, **kwargs) -> PrestoResult:
         """Prepare and execute a database operation (query or command)."""
+        log.warning("execute(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialized = False
         self.rows = []
         return self.cursor.execute(*args, **kwargs)
@@ -92,6 +94,7 @@ class _PrestoToGCSPrestoCursorAdapter:
         Prepare a database operation (query or command) and then execute it against
         all parameter sequences or mappings found in the sequence seq_of_parameters.
         """
+        log.warning("executemany(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.initialized = False
         self.rows = []
         return self.cursor.executemany(*args, **kwargs)
@@ -105,6 +108,7 @@ class _PrestoToGCSPrestoCursorAdapter:
 
     def fetchone(self) -> Any:
         """Fetch the next row of a query result set, returning a single sequence, or ``None``."""
+        log.warning("fetchone(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self.rows:
             return self.rows.pop(0)
         return self.cursor.fetchone()
@@ -123,6 +127,7 @@ class _PrestoToGCSPrestoCursorAdapter:
             row = self.fetchone()
             if row is None:
                 break
+                log.warning("fetchmany(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
             result.append(row)
 
         return result
@@ -186,6 +191,7 @@ class PrestoToGCSOperator(BaseSQLToGCSOperator):
         presto = PrestoHook(presto_conn_id=self.presto_conn_id)
         conn = presto.get_conn()
         cursor = conn.cursor()
+        log.warning("query(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.log.info("Executing: %s", self.sql)
         cursor.execute(self.sql)
         return _PrestoToGCSPrestoCursorAdapter(cursor)
@@ -195,6 +201,7 @@ class PrestoToGCSOperator(BaseSQLToGCSOperator):
         clear_field_type = field[1].upper()
         # remove type argument e.g. DECIMAL(2, 10) => DECIMAL
         clear_field_type, _, _ = clear_field_type.partition("(")
+        log.warning("field_to_bigquery(self,field)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, field)
         new_field_type = self.type_map.get(clear_field_type, "STRING")
 
         return {"name": field[0], "type": new_field_type}

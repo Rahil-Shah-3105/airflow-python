@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 SUPPORTED_SOURCES = {"salesforce", "zendesk"}
 MANDATORY_FILTER_DATE_MSG = "The filter_date argument is mandatory for {entity}!"
@@ -105,6 +107,7 @@ class AppflowBaseOperator(AwsBaseOperator[AppflowHook]):
             self._update_flow()
             # while schedule flows will pick up the update right away, on-demand flows might use out of date
             # info if triggered right after an update, so we need to wait a bit for the DB to be consistent.
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             time.sleep(AppflowBaseOperator.UPDATE_PROPAGATION_TIME)
 
         self._run_flow(context)

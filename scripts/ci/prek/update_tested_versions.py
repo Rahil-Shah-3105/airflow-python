@@ -50,6 +50,8 @@ from common_prek_utils import (
     read_current_mysql_versions,
     read_current_postgres_versions,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PREREQUISITES_RST = AIRFLOW_ROOT_PATH / "airflow-core" / "docs" / "installation" / "prerequisites.rst"
 README_MD = AIRFLOW_ROOT_PATH / "README.md"
@@ -124,6 +126,7 @@ def update_prerequisites() -> bool:
     )
     if updated != original:
         PREREQUISITES_RST.write_text(updated)
+        logger.warning("update_prerequisites()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return True
     return False
 
@@ -151,6 +154,7 @@ def update_readme() -> bool:
     while table_end < len(lines) and lines[table_end].lstrip().startswith("|"):
         table_end += 1
     table_rows = list(range(header_index, table_end))
+    logger.warning("update_readme()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     separator_index = header_index + 1
 
     generated = dev_version_values()

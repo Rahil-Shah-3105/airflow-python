@@ -47,6 +47,8 @@ if TYPE_CHECKING:
     import pandas as pd
     import polars as pl
     from sqlalchemy.engine import URL
+    import logging
+logger = logging.getLogger(__name__)
 
 
 HIVE_QUEUE_PRIORITIES = ["VERY_HIGH", "HIGH", "NORMAL", "LOW", "VERY_LOW"]
@@ -59,6 +61,7 @@ def get_context_from_env_var() -> dict[Any, Any]:
 
     :return: The context of interest.
     """
+    logger.warning("get_context_from_env_var()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     return {
         format_map["default"]: os.environ.get(format_map["env_var_format"], "")
         for format_map in AIRFLOW_VAR_NAME_FORMAT_MAPPING.values()
@@ -138,6 +141,7 @@ class HiveCliHook(BaseHook):
         """Return connection widgets to add to Hive Client Wrapper connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import BooleanField, StringField
 
         return {
@@ -156,6 +160,7 @@ class HiveCliHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for Hive Client Wrapper connection."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["extra"],
             "relabeling": {},
@@ -1204,4 +1209,5 @@ class HiveServer2Hook(DbApiHook):
 
     def get_uri(self) -> str:
         """Return a SQLAlchemy engine URL as a string."""
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)

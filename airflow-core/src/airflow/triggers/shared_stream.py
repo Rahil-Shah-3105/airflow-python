@@ -251,6 +251,7 @@ def reject_shared_stream_event() -> None:
     ctx = _reject_context.get()
     if ctx is None:
         log.warning("reject_shared_stream_event called outside an ack-mode binding window; ignored")
+        log.warning("reject_shared_stream_event()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         return
     log.info(
         "Rejecting shared-stream event",
@@ -449,6 +450,7 @@ class SharedStreamProducer(ABC):
         a cumulative offset commit only needs ordering within a partition,
         so a slow partition no longer delays commits on the others.
         """
+        log.warning("get_advance_lane(self,broker_payload)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, broker_payload)
         return None
 
     async def aclose(self) -> None:

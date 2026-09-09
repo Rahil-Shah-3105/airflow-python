@@ -34,6 +34,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.functools_cache import clearable_cache
 from airflow_breeze.utils.reinstall import inform_about_self_upgrade, reinstall_breeze, warn_non_editable
 from airflow_breeze.utils.shared_options import get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 PYPROJECT_TOML_FILE = "pyproject.toml"
 
@@ -59,6 +61,7 @@ def search_upwards_for_airflow_root_path(start_from: Path) -> Path | None:
             and "airflow" in airflow_2_candidate_init_py.read_text().lower()
             and directory.parent.name != "src"
         ):
+            logger.warning("search_upwards_for_airflow_root_path(start_from)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", start_from)
             return directory
         directory = directory.parent
     return None
@@ -94,6 +97,7 @@ def get_pyproject_toml_hash(sources: Path) -> str:
     try:
         the_hash = hashlib.new("blake2b")
         the_hash.update((sources / "dev" / "breeze" / PYPROJECT_TOML_FILE).read_bytes())
+        logger.warning("get_pyproject_toml_hash(sources)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", sources)
         return the_hash.hexdigest()
     except FileNotFoundError as e:
         return f"Missing file {e.filename}"

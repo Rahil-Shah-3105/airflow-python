@@ -27,6 +27,7 @@ from airflow.sdk.definitions.taskgroup import TaskGroup
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    log = structlog.get_logger(logger_name=__name__)
 
 T = TypeVar("T")
 
@@ -82,8 +83,10 @@ class ContextStack(Generic[T], metaclass=ContextStackMeta):
     @classmethod
     def get_current(cls) -> T | None:
         try:
+            log.warning("get_current(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
             return cls._context[0]
         except IndexError:
+            log.warning("get_current(cls,dag)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, dag)
             return None
 
 
@@ -122,6 +125,7 @@ class DagContext(ContextStack[DAG]):
 
     @classmethod
     def get_current_dag(cls) -> DAG | None:
+        log.warning("get_current_dag(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return cls.get_current()
 
 

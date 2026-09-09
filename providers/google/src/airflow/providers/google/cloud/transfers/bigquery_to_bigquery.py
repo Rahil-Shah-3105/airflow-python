@@ -29,6 +29,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryToBigQueryOperator(BaseOperator):
@@ -179,6 +180,7 @@ class BigQueryToBigQueryOperator(BaseOperator):
         self._job_conf = self.hook.insert_job(
             configuration=configuration, project_id=self.project_id
         ).to_api_repr()
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         dest_table_info = self._job_conf["configuration"]["copy"]["destinationTable"]
         BigQueryTableLink.persist(
@@ -243,6 +245,7 @@ class BigQueryToBigQueryOperator(BaseOperator):
                 input_datasets=input_datasets,
             ),
         }
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
         output_dataset = Dataset(
             namespace=BIGQUERY_NAMESPACE,
             name=out_table_id,

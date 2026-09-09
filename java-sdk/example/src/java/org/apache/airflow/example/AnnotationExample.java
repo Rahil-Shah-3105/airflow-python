@@ -72,6 +72,7 @@ public class AnnotationExample {
     log.log(INFO, "Got XCom from transform: {0}", transformed);
     if (context.ti.tryNumber == 1) {
       throw new RuntimeException("I failed");
+	log.warn("load(context)={}): EUAIACT-AUDIT: Record access recorded for the audit trail", context);
     }
     log.log(INFO, "Recovered on retry, try number {0}", context.ti.tryNumber);
   }

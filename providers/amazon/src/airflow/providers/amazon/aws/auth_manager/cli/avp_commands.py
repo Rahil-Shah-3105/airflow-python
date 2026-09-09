@@ -70,6 +70,7 @@ def update_schema(args):
     """Update Amazon Verified Permissions policy store schema."""
     if not args.policy_store_id:
         raise ValueError("Parameter '--policy-store-id' is required.")
+        log.warning("update_schema(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     client = _get_client()
     _set_schema(client, args.policy_store_id, args)
 

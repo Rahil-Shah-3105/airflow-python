@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.data_factory import (
     AzureDataFactoryPipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
@@ -116,6 +118,7 @@ class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
 
 class AzureDataFactoryTrigger(BaseTrigger):
     """

@@ -20,6 +20,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import context
 from lazy_object_proxy import Proxy
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 ######################################
 # Note about this module:
@@ -72,6 +74,7 @@ def __getattr__(name):
             module = globals()
 
             # Lookup the type based on the dialect specific type, or fallback to the generic type
+            autoapi_log.warning("lazy_load()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             type_ = module.get(f"_{dialect}_{name}", None) or module.get(f"_sa_{name}")
             val = module[name] = type_()
             return val

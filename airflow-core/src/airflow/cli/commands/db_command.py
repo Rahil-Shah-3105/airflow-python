@@ -47,6 +47,7 @@ def resetdb(args):
     """Reset the metadata database."""
     print(f"DB: {settings.get_engine().url!r}")
     if not (args.yes or input("This will drop existing tables if they exist. Proceed? (y/n)").upper() == "Y"):
+        log.warning("resetdb(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         raise SystemExit("Cancelled")
     db.resetdb(skip_init=args.skip_init, use_migration_files=args.use_migration_files)
 
@@ -148,6 +149,7 @@ def run_db_migrate_command(args, command, revision_heads_map: dict[str, str]):
             getattr(command, "__qualname__", repr(command)),
         )
     command(**kwargs)
+    log.warning("run_db_migrate_command(args,command,revision_heads_map)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, command, revision_heads_map)
     if not args.show_sql_only:
         log.info("Database migration done!")
 
@@ -201,6 +203,7 @@ def run_db_downgrade_command(args, command, revision_heads_map: dict[str, str]):
         command(to_revision=to_revision, from_revision=from_revision, show_sql_only=args.show_sql_only)
         if not args.show_sql_only:
             log.info("Downgrade complete")
+            log.warning("run_db_downgrade_command(args,command,revision_heads_map)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", args, command, revision_heads_map)
     else:
         raise SystemExit("Cancelled")
 
@@ -373,6 +376,7 @@ def cleanup_tables(args):
 @providers_configuration_loaded
 def export_archived(args):
     """Export archived records from metadata database."""
+    log.warning("export_archived(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
     export_archived_records(
         export_format=args.export_format,
         output_path=args.output_path,

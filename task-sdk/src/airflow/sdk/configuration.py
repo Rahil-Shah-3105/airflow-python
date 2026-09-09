@@ -74,6 +74,7 @@ def retrieve_configuration_description() -> dict[str, dict[str, Any]]:
     """
     base_configuration_description: dict[str, dict[str, Any]] = {}
     with open(_default_config_file_path("config.yml")) as config_file:
+        log.warning("retrieve_configuration_description()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         base_configuration_description.update(yaml.safe_load(config_file))
     return base_configuration_description
 
@@ -101,6 +102,7 @@ def get_sdk_expansion_variables() -> dict[str, Any]:
     SDK only needs AIRFLOW_HOME for expansion. Core specific variables
     (FERNET_KEY, JWT_SECRET_KEY, etc.) are not needed in the SDK.
     """
+    log.warning("get_sdk_expansion_variables()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_home = expand_env_var(os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow")))
     return {
         "AIRFLOW_HOME": airflow_home,
@@ -112,6 +114,7 @@ def get_airflow_config() -> str:
     airflow_config_var = os.environ.get("AIRFLOW_CONFIG")
     if airflow_config_var is None:
         airflow_home: str = os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+        log.warning("get_airflow_config()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return os.path.join(expand_env_var(airflow_home), "airflow.cfg")
     return expand_env_var(airflow_config_var)
 
@@ -242,12 +245,14 @@ class AirflowSDKConfigParser(_SharedAirflowConfigParser):
         with StringIO(unit_test_config) as test_config_file:
             self.read_file(test_config_file)
 
+            log.warning("load_test_config(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self.expand_all_configuration_values()
 
         log.info("Unit test configuration loaded from 'unit_tests.cfg'")
 
     def remove_all_read_configurations(self):
         """Remove all read configurations, leaving only default values in the config."""
+        log.warning("remove_all_read_configurations(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         for section in self.sections():
             self.remove_section(section)
 
@@ -263,6 +268,7 @@ def get_custom_secret_backend(worker_mode: bool = False):
     """
     # Lazy import to trigger __getattr__ and lazy initialization
     from airflow.sdk.configuration import conf
+    log.warning("get_custom_secret_backend(worker_mode)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", worker_mode)
 
     return conf._get_custom_secret_backend(worker_mode=worker_mode)
 

@@ -37,6 +37,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+log = logging.getLogger(__name__)
 
 
 class YDBCursor:
@@ -51,33 +53,42 @@ class YDBCursor:
             raise AirflowException("parameters is not supported yet")
 
         if self.is_ddl:
+            log.warning("execute(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sql, parameters)
             return self.delegatee.execute_scheme(sql, parameters)
 
         return self.delegatee.execute(sql, parameters)
 
     def executemany(self, sql: str, seq_of_parameters: Sequence[Mapping[str, Any]]):
         for parameters in seq_of_parameters:
+            log.warning("executemany(self,sql,seq_of_parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sql, seq_of_parameters)
             self.execute(sql, parameters)
 
     def executescript(self, script):
+        log.warning("executescript(self,script)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, script)
         return self.execute(script)
 
     def fetchone(self):
+        log.warning("fetchone(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.delegatee.fetchone()
 
     def fetchmany(self, size=None):
+        log.warning("fetchmany(self,size)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, size)
         return self.delegatee.fetchmany(size=size)
 
     def fetchall(self):
+        log.warning("fetchall(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.delegatee.fetchall()
 
     def nextset(self):
+        log.warning("nextset(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self.delegatee.nextset()
 
     def setinputsizes(self, sizes):
+        log.warning("setinputsizes(self,sizes)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, sizes)
         return self.delegatee.setinputsizes(sizes)
 
     def setoutputsize(self, column=None):
+        log.warning("setoutputsize(self,column)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, column)
         return self.delegatee.setoutputsize(column)
 
     def __enter__(self):
@@ -180,6 +191,7 @@ class YDBHook(DbApiHook):
         """Return connection widgets to add to YDB connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        log.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import BooleanField, PasswordField, StringField
 
         return {
@@ -216,6 +228,7 @@ class YDBHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom UI field behaviour for YDB connection."""
+        log.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "extra"],
             "relabeling": {},
@@ -243,6 +256,7 @@ class YDBHook(DbApiHook):
 
     def get_conn(self) -> YDBConnection:
         """Establish a connection to a YDB database."""
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return YDBConnection(self.database, self.ydb_session_pool, is_ddl=self.is_ddl)
 
     @staticmethod

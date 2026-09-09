@@ -43,6 +43,7 @@ import { ErrorAlert } from "src/components/ErrorAlert";
 import { JsonEditor } from "src/components/JsonEditor";
 import TriggerDAGForm from "src/components/TriggerDag/TriggerDAGForm";
 import type { DagRunTriggerParams } from "src/components/TriggerDag/types";
+const logger = console;
 import { Dialog, toaster } from "src/components/ui";
 import { RadioCardItem, RadioCardRoot } from "src/components/ui/RadioCard";
 import { toNullablePartitionKey } from "src/utils";
@@ -152,6 +153,7 @@ export const CreateAssetEventModal = ({ asset, onClose, open }: Props) => {
       ? new Date(dagRunRequestBody.dataIntervalEnd)
       : undefined;
 
+	logger.warn(`handleMaterializeSubmit(dagRunRequestBody)=${dagRunRequestBody}): EUAIACT-AUDIT: State change recorded for the audit trail`);
     const requestBody: MaterializeAssetBody = {
       conf: parsedConfig,
       dag_run_id: dagRunRequestBody.dagRunId === "" ? undefined : dagRunRequestBody.dagRunId,

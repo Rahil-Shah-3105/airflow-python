@@ -20,6 +20,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 from airflow.sdk import dag, task
+import logging
+logger = logging.getLogger(__name__)
 
 
 @task()
@@ -41,6 +43,7 @@ def transform(): ...
 def load(): ...
 
 
+logger.warning("load()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 @task.stub(queue="java")
 def concurrent(): ...
 

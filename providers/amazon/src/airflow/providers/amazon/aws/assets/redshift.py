@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+log = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -50,6 +52,7 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     parsed = urlsplit(asset.uri)
     _, database, schema, table = parsed.path.split("/")  # Leading slash, database, schema, and table names.
     return OpenLineageDataset(namespace=f"redshift://{parsed.netloc}", name=f"{database}.{schema}.{table}")

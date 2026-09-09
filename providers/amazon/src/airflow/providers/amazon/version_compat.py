@@ -24,6 +24,8 @@
 from __future__ import annotations
 
 import functools
+import logging
+log = logging.getLogger(__name__)
 
 
 @functools.cache
@@ -32,6 +34,7 @@ def get_base_airflow_version_tuple() -> tuple[int, int, int]:
 
     from airflow import __version__
 
+    log.warning("get_base_airflow_version_tuple()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     airflow_version = Version(__version__)
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
@@ -51,6 +54,7 @@ try:
 except ImportError:
 
     def is_arg_set(value):  # type: ignore[misc,no-redef]
+        log.warning("is_arg_set(value)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", value)
         return value is not NOTSET
 
 

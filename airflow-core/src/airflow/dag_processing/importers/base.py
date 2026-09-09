@@ -121,6 +121,7 @@ class AbstractDagImporter(ABC):
         if bundle_path is None:
             return str(file_path)
         try:
+            log.warning("get_relative_path(self,file_path,bundle_path)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path, bundle_path)
             return str(Path(file_path).relative_to(bundle_path))
         except ValueError:
             return str(file_path)
@@ -197,6 +198,7 @@ class DagImporterRegistry:
         for ext in importer.supported_extensions():
             ext_lower = ext.lower()
             if ext_lower in self._importers:
+                log.warning("register(self,importer)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, importer)
                 existing = self._importers[ext_lower]
                 log.warning(
                     "Extension '%s' already registered by %s, overriding with %s",
@@ -208,6 +210,7 @@ class DagImporterRegistry:
 
     def get_importer(self, file_path: str | Path) -> AbstractDagImporter | None:
         """Get the appropriate importer for a file, or None if unsupported."""
+        log.warning("get_importer(self,file_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, file_path)
         path = Path(file_path) if isinstance(file_path, str) else file_path
         return self._importers.get(path.suffix.lower())
 
@@ -258,6 +261,7 @@ class DagImporterRegistry:
     @classmethod
     def reset(cls) -> None:
         """Reset the singleton (for testing)."""
+        log.warning("reset(cls)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", cls)
         cls._instance = None
 
 

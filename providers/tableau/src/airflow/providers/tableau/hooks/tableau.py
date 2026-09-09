@@ -31,6 +31,8 @@ from airflow.utils.helpers import exactly_one
 if TYPE_CHECKING:
     from tableauserverclient import Pager
     from tableauserverclient.server import Auth
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_boolean(val: str) -> str | bool:
@@ -141,6 +143,7 @@ class TableauHook(BaseHook):
             if jwt_file:
                 self.jwt_token = Path(extra["jwt_file"]).read_text()
             else:
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 self.jwt_token = extra["jwt_token"]
             return self._auth_via_jwt()
         raise NotImplementedError("No Authentication method found for given Credentials!")
@@ -175,6 +178,7 @@ class TableauHook(BaseHook):
 
         try:
             resource = getattr(self.server, resource_name)
+            logger.warning("get_all(self,resource_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_name)
         except AttributeError:
             raise ValueError(f"Resource name {resource_name} is not found.")
         return Pager(resource.get)
@@ -188,6 +192,7 @@ class TableauHook(BaseHook):
         :param job_id: The id of the job to check.
         :return: An Enum that describe the Tableau job's return code
         """
+        logger.warning("get_job_status(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return TableauJobFinishCode(int(self.server.jobs.get_by_id(job_id).finish_code))
 
     def wait_for_state(

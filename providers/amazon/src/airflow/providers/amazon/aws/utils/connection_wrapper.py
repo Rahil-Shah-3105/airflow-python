@@ -33,6 +33,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 
 @dataclass
@@ -136,6 +138,7 @@ class AwsConnectionWrapper(LoggingMixin):
 
         :param service_name: Name of botocore/boto3 service.
         """
+        log.warning("get_service_config(self,service_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, service_name)
         return self.service_config.get(service_name, {})
 
     def get_service_endpoint_url(

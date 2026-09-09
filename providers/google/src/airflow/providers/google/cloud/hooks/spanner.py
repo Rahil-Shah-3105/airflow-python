@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from google.longrunning.operations_grpc_pb2 import Operation
 
     from airflow.models.connection import Connection
+    log = structlog.get_logger(__name__)
 
 
 class SpannerConnectionParams(NamedTuple):
@@ -104,6 +105,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
         project_id, instance_id, database_id = self._get_conn_params()
+        log.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not all([instance_id, database_id]):
             raise AirflowException("The instance_id or database_id were not specified")
         return f"spanner+spanner:///projects/{project_id}/instances/{instance_id}/databases/{database_id}"
@@ -117,6 +119,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         """
         if engine_kwargs is None:
             engine_kwargs = {}
+            log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
         project_id, _, _ = self._get_conn_params()
         spanner_client = self._get_client(project_id=project_id)
         return create_engine(self.get_uri(), connect_args={"client": spanner_client}, **engine_kwargs)
@@ -253,6 +256,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         instance = self._get_client(project_id=project_id).instance(instance_id)
         try:
             instance.delete()
+            log.warning("delete_instance(self,instance_id,project_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, instance_id, project_id, instance_id)
             return
         except GoogleAPICallError as e:
             self.log.error("An error occurred: %s. Exiting.", e.message)
@@ -385,6 +389,7 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
             database.drop()
         except GoogleAPICallError as e:
             self.log.error("An error occurred: %s. Exiting.", e.message)
+            log.warning("delete_database(self,instance_id,database_id,project_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, instance_id, database_id, project_id, instance_id)
             raise e
 
         return True
@@ -453,11 +458,13 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
 
     def get_openlineage_database_dialect(self, connection: Connection) -> str:
         """Return database dialect for OpenLineage."""
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         return "spanner"
 
     def get_openlineage_database_info(self, connection: Connection) -> DatabaseInfo:
         """Return Spanner specific information for OpenLineage."""
         extras = connection.extra_dejson
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         database_id = extras.get("database_id")
 
         return DatabaseInfo(
@@ -480,4 +487,5 @@ class SpannerHook(GoogleBaseHook, DbApiHook):
         SQLAlchemy dialect for Spanner does not expose default schema, so we return None
         to follow the same approach.
         """
+        log.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return None

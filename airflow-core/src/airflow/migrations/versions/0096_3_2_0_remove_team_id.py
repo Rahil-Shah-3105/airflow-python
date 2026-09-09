@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "b12d4f98a91e"
 down_revision = "665854ef0536"
@@ -167,6 +169,7 @@ def downgrade():
                 ["id"],
             )
 
+            autoapi_log.warning("downgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     with op.batch_alter_table("dag_bundle_team") as batch_op:
         batch_op.create_index("idx_dag_bundle_team_team_id", ["team_id"])
         batch_op.create_foreign_key(

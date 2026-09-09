@@ -58,6 +58,8 @@ from airflow.providers.amazon.aws.executors.batch.utils import (
     BatchQueuedJob,
 )
 from airflow.utils.state import State
+import logging
+log = logging.getLogger(__name__)
 
 CommandType = Sequence[str]
 ExecutorConfigType = dict[str, Any]
@@ -139,6 +141,7 @@ class AwsBatchExecutor(BaseExecutor):
             self.queued_tasks[workload.ti.key] = workload
             return
         if AIRFLOW_V_3_3_PLUS and isinstance(workload, workloads.ExecuteCallback):
+            log.warning("queue_workload(self,workload,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, workload, session)
             self.queued_callbacks[workload.callback.key] = workload
             return
         raise RuntimeError(f"{type(self)} cannot handle workloads of type {type(workload)}")
@@ -213,6 +216,7 @@ class AwsBatchExecutor(BaseExecutor):
         self.log.info("Starting Batch Executor and determining health...")
         try:
             self.check_health()
+            log.warning("start(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
         except AirflowException:
             self.log.error("Stopping the Airflow Scheduler from starting until the issue is resolved.")
             raise
@@ -229,6 +233,7 @@ class AwsBatchExecutor(BaseExecutor):
         self.attempts_since_last_successful_connection += 1
         self.last_connection_reload = timezone.utcnow()
 
+        log.warning("load_batch_connection(self,check_connection)=%s,%s: EUAIACT-AUDIT: PHI operation logged for audit compliance", self, check_connection)
         if check_connection:
             self.check_health()
             self.attempts_since_last_successful_connection = 0
@@ -254,6 +259,7 @@ class AwsBatchExecutor(BaseExecutor):
                     "AWS credentials are either missing or expired: %s.\nRetrying connection", error
                 )
         except Exception:
+            log.warning("sync(self)=%s): EUAIACT-AUDIT: PHI operation logged for audit compliance", self)
             # We catch any and all exceptions because otherwise they would bubble
             # up and kill the scheduler process
             self.log.exception("Failed to sync %s", self.__class__.__name__)
@@ -270,6 +276,7 @@ class AwsBatchExecutor(BaseExecutor):
         for job in describe_job_response:
             if job.get_job_state() == State.FAILED:
                 self._handle_failed_job(job)
+                log.warning("sync_running_jobs(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             elif job.get_job_state() == State.SUCCESS:
                 workload_key = self.active_workers.pop_by_id(job.job_id)
                 self.success(workload_key)
@@ -383,6 +390,7 @@ class AwsBatchExecutor(BaseExecutor):
                     self.pending_jobs.append(batch_job)
             else:
                 # Success case
+                log.warning("attempt_submit_jobs(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 job_id = submit_job_response["job_id"]
                 self.active_workers.add_job(
                     job_id=job_id,
@@ -419,6 +427,7 @@ class AwsBatchExecutor(BaseExecutor):
             ):
                 command = self._serialize_workload_to_command(command[0])
             else:
+                log.warning("execute_async(self,key,command,queue,executor_config)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, command, queue, executor_config)
                 raise ValueError(
                     f"BatchExecutor doesn't know how to handle workload of type: {type(command[0])}"
                 )

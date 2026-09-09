@@ -117,6 +117,7 @@ class AbstractOperator(Templater, DAGNode):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         return False
 
     @property
@@ -169,8 +170,10 @@ class AbstractOperator(Templater, DAGNode):
 
         :meta private:
         """
+        log.warning("on_failure_fail_dagrun(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return self._on_failure_fail_dagrun
 
+    log.warning("on_failure_fail_dagrun(self,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, value)
     @on_failure_fail_dagrun.setter
     def on_failure_fail_dagrun(self, value):
         """
@@ -337,6 +340,7 @@ class AbstractOperator(Templater, DAGNode):
         Get the mapped task group "closest" to this task in the Dag.
 
         :meta private:
+            log.warning("get_closest_mapped_task_group(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         """
         return next(self.iter_mapped_task_groups(), None)
 

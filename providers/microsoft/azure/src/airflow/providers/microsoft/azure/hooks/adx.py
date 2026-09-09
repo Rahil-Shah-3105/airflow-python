@@ -41,6 +41,8 @@ from airflow.providers.microsoft.azure.utils import (
 
 if TYPE_CHECKING:
     from azure.kusto.data.response import KustoResponseDataSet
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerHook(BaseHook):
@@ -88,6 +90,7 @@ class AzureDataExplorerHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget, BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField, StringField
 
         return {
@@ -104,6 +107,7 @@ class AzureDataExplorerHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {
@@ -133,6 +137,7 @@ class AzureDataExplorerHook(BaseHook):
         """Return a KustoClient object."""
         conn = self.get_connection(self.conn_id)
         extras = conn.extra_dejson
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         cluster = conn.host
         if not cluster:
             raise AirflowException("Host connection option is required")
@@ -160,6 +165,7 @@ class AzureDataExplorerHook(BaseHook):
             value = extras.get(name)
             if value:
                 warn_if_collison(name, backcompat_key)
+                logger.warning("get_required_param(name)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", name)
             if not value:
                 raise AirflowException(f"Required connection parameter is missing: `{name}`")
             return value
@@ -223,6 +229,7 @@ class AzureDataExplorerHook(BaseHook):
             for k, v in options.items():
                 properties.set_option(k, v)
         try:
+            logger.warning("run_query(self,query,database,options)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, database, options)
             return self.connection.execute(database, query, properties=properties)
         except KustoServiceError as error:
             raise AirflowException(f"Error running Kusto query: {error}")

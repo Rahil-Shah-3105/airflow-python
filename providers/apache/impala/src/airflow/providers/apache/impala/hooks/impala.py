@@ -26,6 +26,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 if TYPE_CHECKING:
     from impala.interface import Connection
     from sqlalchemy.engine import URL
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImpalaHook(DbApiHook):
@@ -37,6 +39,7 @@ class ImpalaHook(DbApiHook):
     hook_name = "Impala"
 
     def get_conn(self) -> Connection:
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         conn_id: str = self.get_conn_id()
         connection = self.get_connection(conn_id)
         return connect(
@@ -81,4 +84,5 @@ class ImpalaHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Return a SQLAlchemy engine URL as a string."""
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)

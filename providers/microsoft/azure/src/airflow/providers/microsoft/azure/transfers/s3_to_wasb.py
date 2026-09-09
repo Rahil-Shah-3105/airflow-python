@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.wasb import WasbHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 # Create three custom exception that are
@@ -185,6 +187,7 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             # If there are no files to move, a message will be logged. May want to consider alternative
             # functionality (should an exception instead be raised?)
             self.log.info("There are no files to move!")
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
         # Return a list of the files that were moved
         return files_to_move
@@ -226,6 +229,7 @@ class S3ToAzureBlobStorageOperator(BaseOperator):
             # This conditional block only does one thing - it alters the elements in the files_to_move list.
             # This list is being trimmed to remove the existing files in the Azure Blob (as mentioned above)
             existing_files = azure_blob_files if azure_blob_files else []
+            logger.warning("get_files_to_move(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             files_to_move = list(set(files_to_move) - set(existing_files))
 
         return files_to_move

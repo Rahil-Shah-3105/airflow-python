@@ -38,6 +38,8 @@ from airflow.providers.sftp.triggers.sftp import SFTPTrigger
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SFTPSensor(BaseSensorOperator):
@@ -185,6 +187,7 @@ class SFTPSensor(BaseSensorOperator):
         # in a single call. We can add back the call to self.poke() before deferring once the above
         # limitations are resolved in the sync sensor.
         if self.deferrable:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.defer(
                 timeout=timedelta(seconds=self.timeout),
                 trigger=SFTPTrigger(
@@ -213,6 +216,7 @@ class SFTPSensor(BaseSensorOperator):
             if "status" in event and event["status"] == "success":
                 self.log.info("%s completed successfully.", self.task_id)
                 self.log.info(event["message"])
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
                 return None
 
         raise AirflowException("No event received in trigger callback")

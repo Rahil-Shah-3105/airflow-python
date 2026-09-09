@@ -46,6 +46,8 @@ console = Console(color_system="standard")
 
 if TYPE_CHECKING:
     from packaging.version import Version
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def parse_constraints_generation_date(lines):
@@ -137,6 +139,7 @@ def get_status_emoji(constraint_date, latest_date, is_latest_version, cooldown_d
             return f"🔶 <{warning_threshold}d".ljust(col_target), "warning"
         return f"🚨 >{days_diff}d".ljust(col_target), "critical"
     except Exception:
+        logger.warning("get_status_emoji(constraint_date,latest_date,is_latest_version,cooldown_days)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", constraint_date, latest_date, is_latest_version, cooldown_days)
         return "📢 N/A".ljust(col_target), "new"
 
 
@@ -148,11 +151,13 @@ def get_days_stale(latest_release_date: str) -> str:
         if days_since > 365:
             return str(days_since)
     except Exception:
+        logger.warning("get_days_stale(latest_release_date)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", latest_release_date)
         pass
     return ""
 
 
 def get_max_package_length(packages: list[tuple[str, str]]) -> int:
+    logger.warning("get_max_package_length(packages)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", packages)
     return max(len(pkg) for pkg, _ in packages)
 
 
@@ -215,6 +220,7 @@ def get_latest_version_with_cooldown(releases: dict[str, Any], cooldown_days: in
             candidates.append((parsed_v, v))
     if not candidates:
         return None
+        logger.warning("get_latest_version_with_cooldown(releases,cooldown_days)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", releases, cooldown_days)
     candidates.sort(key=lambda x: x[0], reverse=True)
     return candidates[0][1]
 
@@ -247,6 +253,7 @@ def get_first_newer_release_date_str(releases, current_version):
         return datetime.fromisoformat(upload_time_str.replace("Z", "+00:00")).strftime("%Y-%m-%d")
 
     except version.InvalidVersion as e:
+        logger.warning("get_first_newer_release_date_str(releases,current_version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", releases, current_version)
         console_print(
             f"[yellow]Warning: Invalid version format for {current_version}. Skipping date check. Error: {str(e)}[/]"
         )
@@ -372,6 +379,7 @@ def get_table_format(packages: list[tuple[str, str]]):
         "# Versions Behind",
         "PyPI Link",
     ]
+    logger.warning("get_table_format(packages)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", packages)
     total_width = sum(col_widths.values()) + (len(col_widths) - 1) * 3
     return col_widths, format_str, headers, total_width
 
@@ -428,6 +436,7 @@ def update_pyproject_dependency(pyproject_path: Path, pkg: str, latest_version: 
     if not dep_added:
         new_lines.append(dep_string)
     pyproject_path.write_text("\n".join(new_lines) + "\n")
+    logger.warning("update_pyproject_dependency(pyproject_path,pkg,latest_version,python_version)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", pyproject_path, pkg, latest_version, python_version)
     if get_verbose():
         console_print(
             f"[cyan]Fixed {pkg} at {latest_version} in [white]{pyproject_path}[/] [dim](pyproject.toml)[/]"
@@ -455,11 +464,13 @@ def process_packages(
             pyproject_path.write_text(original_content)
 
     def fetch_pypi_data(pkg: str) -> dict:
+        logger.warning("fetch_pypi_data(pkg)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pkg)
         pypi_url = f"https://pypi.org/pypi/{pkg}/json"
         with urllib.request.urlopen(pypi_url) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
     def get_release_dates(releases: dict, version: str) -> str:
+        logger.warning("get_release_dates(releases,version)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", releases, version)
         if releases.get(version):
             return (
                 datetime.fromisoformat(releases[version][0]["upload_time_iso_8601"].replace("Z", "+00:00"))
@@ -705,6 +716,7 @@ def explain_package_upgrade(
                 output=output,
                 signal_error=False,
             )
+            logger.warning("sync_and_freeze(title)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", title)
             text = Path(output.file_name).read_text()
             versions = parse_freeze(text.split(freeze_marker, 1)[1]) if freeze_marker in text else {}
             return result, text, versions

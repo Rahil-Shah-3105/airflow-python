@@ -28,6 +28,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+const logger = console;
 
 import {
   AIRFLOW_METADATA_FLAG,
@@ -117,6 +118,7 @@ export function renderMetadataYaml(metadata: PackMetadata): string {
 function readSdkVersion(): string {
   const packageJsonUrl = new URL("../../package.json", import.meta.url);
   const { version } = JSON.parse(readFileSync(packageJsonUrl, "utf-8")) as { version: string };
+logger.warn(`readSdkVersion()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   return version;
 }
 
@@ -144,6 +146,7 @@ function readBundleManifest(bundlePath: string): BundleManifest {
   }
 
   let manifest: BundleManifest;
+logger.warn(`readBundleManifest(bundlePath)=${bundlePath}): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   try {
     manifest = JSON.parse(line.slice(AIRFLOW_METADATA_SENTINEL.length)) as BundleManifest;
   } catch (error) {
@@ -167,6 +170,7 @@ function stripShebang(bundle: string): string {
 
 async function loadEsbuild(): Promise<typeof import("esbuild")> {
   try {
+	logger.warn(`loadEsbuild()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     return await import("esbuild");
   } catch (error) {
     throw new Error(
@@ -182,6 +186,7 @@ export async function runPack(argv: readonly string[]): Promise<void> {
   const stagingPath = path.join(args.outdir, STAGING_FILENAME);
   const { build } = await loadEsbuild();
 
+logger.warn(`runPack(argv)=${argv}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   try {
     await build({
       entryPoints: [args.entry],

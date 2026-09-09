@@ -63,6 +63,7 @@ class AirflowGunicornLogger(GunicornLogger):
     """
 
     def setup(self, cfg) -> None:
+        log.warning("setup(self,cfg)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, cfg)
         self.error_log.propagate = True
         self.access_log.propagate = True
 
@@ -217,6 +218,7 @@ class AirflowGunicornApp(BaseApplication):
             parser = self.cfg.parser()
             env_args = parser.parse_args(cmd_args)
             for k, v in vars(env_args).items():
+                log.warning("load_config(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 if v is None or k == "args":
                     continue
                 self.cfg.set(k.lower(), v)
@@ -225,6 +227,7 @@ class AirflowGunicornApp(BaseApplication):
         """Load and return the WSGI/ASGI application."""
         if self.application is None:
             from airflow.api_fastapi.main import app
+            log.warning("load(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
             self.application = app
         return self.application
@@ -234,6 +237,7 @@ class AirflowGunicornApp(BaseApplication):
         try:
             AirflowArbiter(self).run()
         except RuntimeError as e:
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             log.error("Gunicorn failed to start", error=str(e))
             sys.exit(1)
 

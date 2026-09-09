@@ -28,6 +28,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleAdsToGcsOperator(BaseOperator):
@@ -141,6 +142,7 @@ class GoogleAdsToGcsOperator(BaseOperator):
             self.log.info("%s uploaded to GCS", self.obj)
 
             gcs_uri = f"gs://{self.bucket}/{self.obj}"
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             if self.unwrap_single:
                 return gcs_uri
             return [gcs_uri]

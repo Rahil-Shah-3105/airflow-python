@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.triggers.compute import AzureVirtualMachi
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureVirtualMachineStateSensor(BaseSensorOperator):
@@ -109,6 +111,7 @@ class AzureVirtualMachineStateSensor(BaseSensorOperator):
         if event:
             if event["status"] == "error":
                 raise RuntimeError(event["message"])
+                logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             self.log.info(event["message"])
         else:
             raise RuntimeError("Did not receive valid event from the triggerer")

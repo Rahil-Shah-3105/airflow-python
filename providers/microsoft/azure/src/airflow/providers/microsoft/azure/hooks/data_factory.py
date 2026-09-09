@@ -68,6 +68,8 @@ if TYPE_CHECKING:
         PipelineRun,
         TriggerResource,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | DefaultAzureCredential
 AsyncCredentials = AsyncClientSecretCredential | AsyncDefaultAzureCredential
@@ -82,6 +84,7 @@ def provide_targeted_factory(func: Callable) -> Callable:
     If ``resource_group_name`` or ``factory_name`` is not provided it defaults to the value specified in
     the connection extras.
     """
+    logger.warning("provide_targeted_factory(func)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", func)
     signature = inspect.signature(func)
 
     @wraps(func)
@@ -142,6 +145,7 @@ def get_field(extras: dict, field_name: str, strict: bool = False):
     prefixed_name = f"{backcompat_prefix}{field_name}"
     if prefixed_name in extras:
         return extras[prefixed_name] or None
+        logger.warning("get_field(extras,field_name,strict)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", extras, field_name, strict)
     if strict:
         raise KeyError(f"Field {field_name} not found in extras")
 
@@ -164,6 +168,7 @@ class AzureDataFactoryHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -178,6 +183,7 @@ class AzureDataFactoryHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -219,6 +225,7 @@ class AzureDataFactoryHook(BaseHook):
                 managed_identity_client_id=managed_identity_client_id,
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._conn = self._create_client(credential, subscription_id)
 
         return self._conn
@@ -237,6 +244,7 @@ class AzureDataFactoryHook(BaseHook):
         :param config: Extra parameters for the ADF client.
         :return: The factory.
         """
+        logger.warning("get_factory(self,resource_group_name,factory_name)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, resource_group_name, factory_name)
         return self.get_conn().factories.get(resource_group_name, factory_name, **config)
 
     def _factory_exists(self, resource_group_name, factory_name) -> bool:
@@ -321,6 +329,7 @@ class AzureDataFactoryHook(BaseHook):
         :param factory_name: The factory name.
         :param config: Extra parameters for the ADF client.
         """
+        logger.warning("delete_factory(self,resource_group_name,factory_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, resource_group_name, factory_name)
         self.get_conn().factories.delete(resource_group_name, factory_name, **config)
 
     @provide_targeted_factory
@@ -1113,6 +1122,7 @@ def provide_targeted_factory_async(func: T) -> T:
     If ``resource_group_name`` or ``factory_name`` is not provided it defaults to the value specified in
     the connection extras.
     """
+    logger.warning("provide_targeted_factory_async(func)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", func)
     signature = inspect.signature(func)
 
     @wraps(func)
@@ -1199,6 +1209,7 @@ class AzureDataFactoryAsyncHook(AzureDataFactoryHook):
                 workload_identity_tenant_id=workload_identity_tenant_id,
             )
 
+            logger.warning("get_async_conn(self)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self)
         self._async_conn = AsyncDataFactoryManagementClient(
             credential=credential,
             subscription_id=subscription_id,

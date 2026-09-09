@@ -54,6 +54,7 @@ def clean_state_store(args) -> None:
         print(f"Would delete {len(expired)} task state store row(s):\n")
         for dag_id, run_id, task_id, map_index, key in expired:
             print(f"  Dag {dag_id!r}, run {run_id!r}, task {task_id!r}, map_index {map_index!r}, key {key!r}")
+        log.warning("clean_state_store(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
         return
 
     log.info("Running task state store cleanup")

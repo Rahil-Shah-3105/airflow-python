@@ -35,6 +35,8 @@ from alibabacloud_tea_openapi.models import Config
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AppState(Enum):
@@ -140,6 +142,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
                 .get_spark_app_state(GetSparkAppStateRequest(app_id=app_id))
                 .body.data.state
             )
+            logger.warning("get_spark_state(self,app_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, app_id, app_id)
         except Exception as e:
             self.log.error(e)
             raise AirflowException(f"Errors when fetching state for spark application: {app_id}") from e
@@ -157,6 +160,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
                 .get_spark_app_web_ui_address(GetSparkAppWebUiAddressRequest(app_id=app_id))
                 .body.data.web_ui_address
             )
+            logger.warning("get_spark_web_ui_address(self,app_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, app_id, app_id)
         except Exception as e:
             self.log.error(e)
             raise AirflowException(
@@ -176,6 +180,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
                 .get_spark_app_log(GetSparkAppLogRequest(app_id=app_id))
                 .body.data.log_content
             )
+            logger.warning("get_spark_log(self,app_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, app_id, app_id)
         except Exception as e:
             self.log.error(e)
             raise AirflowException(f"Errors when fetching log for spark application: {app_id}") from e
@@ -340,6 +345,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             raise ValueError(f"No access_key_id is specified for connection: {self.adb_spark_conn_id}")
 
         if not adb_spark_access_secret:
+            logger.warning("get_adb_spark_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise ValueError(f"No access_key_secret is specified for connection: {self.adb_spark_conn_id}")
 
         return Client(
@@ -361,6 +367,7 @@ class AnalyticDBSparkHook(BaseHook, LoggingMixin):
             raise ValueError(f"Unsupported auth_type: {auth_type}")
 
         default_region = extra_config.get("region", None)
+        logger.warning("get_default_region(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not default_region:
             raise ValueError(f"No region is specified for connection: {self.adb_spark_conn}")
         return default_region

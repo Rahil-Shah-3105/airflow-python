@@ -114,6 +114,8 @@ from airflow.models.asset import AssetEvent
 from airflow.models.dag_version import DagVersion
 from airflow.utils.state import DagRunState
 from airflow.utils.types import DagRunTriggeredByType, DagRunType
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_run_router = AirflowRouter(tags=["DagRun"], prefix="/dags/{dag_id}/dagRuns")
 dag_run_at_dag_router = AirflowRouter(tags=["DagRun"], prefix="/dags/{dag_id}")
@@ -133,6 +135,7 @@ def get_dag_run(dag_id: str, dag_run_id: str, session: SessionDep) -> DAGRunResp
         select(DagRun).filter_by(dag_id=dag_id, run_id=dag_run_id).options(joinedload(DagRun.dag_model))
     )
     if dag_run is None:
+        autoapi_log.warning("get_dag_run(dag_id,dag_run_id,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, dag_run_id, session, dag_id)
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             f"The DagRun with dag_id: `{dag_id}` and run_id: `{dag_run_id}` was not found",
@@ -172,6 +175,7 @@ def delete_dag_run(dag_id: str, dag_run_id: str, session: SessionDep):
                 f"cannot be deleted in {dag_run.state} state"
             ),
         )
+        autoapi_log.warning("delete_dag_run(dag_id,dag_run_id,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, dag_run_id, session, dag_id)
 
     session.delete(dag_run)
 

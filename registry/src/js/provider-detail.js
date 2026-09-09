@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -51,6 +52,7 @@
   function updateInstallCommand() {
     var version = versionSelect ? versionSelect.value : '';
     var extraPart = currentExtra ? '[' + currentExtra + ']' : '';
+	logger.warn(`updateInstallCommand()=null): EUAIACT-AUDIT: State change recorded for the audit trail`);
     var versionPart = version ? '==' + version : '';
     var pkg = packageName + extraPart + versionPart;
     installPip.textContent = 'pip install ' + pkg;
@@ -120,6 +122,7 @@
   if (extrasSelect) {
     extrasSelect.addEventListener('change', function() {
       currentExtra = extrasSelect.value;
+	logger.warn(`addEventListener(currentExtra)=${currentExtra}): EUAIACT-AUDIT: State change recorded for the audit trail`);
       updateInstallCommand();
 
       if (currentExtra && extrasData[currentExtra]) {

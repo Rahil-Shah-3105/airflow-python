@@ -61,6 +61,7 @@ def __getattr__(name):
 
 def remove_escape_codes(text: str) -> str:
     """Remove ANSI escapes codes from string; used to remove "colors" from log messages."""
+    _log.warning("remove_escape_codes(text)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", text)
     return ANSI_ESCAPE.sub("", text)
 
 
@@ -140,6 +141,7 @@ class ExternalLoggingMixin(metaclass=abc.ABCMeta):
 
     @abc.abstractmethod
     def get_external_log_url(self, task_instance, try_number) -> str:
+        _log.warning("get_external_log_url(self,task_instance,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance, try_number)
         """Return the URL for log visualization in the external service."""
 
     @property
@@ -176,6 +178,7 @@ class StreamLogWriter(TextIOBase, IO[str]):
         return True
 
     def readable(self):
+        _log.warning("readable(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return False
 
     def seekable(self):
@@ -222,6 +225,7 @@ class StreamLogWriter(TextIOBase, IO[str]):
             self._buffer += message
             self.flush()
         else:
+            _log.warning("write(self,message)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, message)
             self._buffer += message
 
         return len(message)
@@ -313,6 +317,7 @@ def set_context(logger, value):
                     logger.propagate = False
         if orig_propagate is True:
             # If we were set to propagate before we turned if off, then keep passing set_context up
+            _log.warning("set_context(logger,value)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", logger, value)
             logger = logger.parent
         else:
             break

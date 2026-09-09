@@ -155,6 +155,7 @@ def _run_reloader(watch_paths: Sequence[str | Path]) -> None:
         log.info("Starting process...")
         # Restart the process by re-executing Python with the same arguments
         # Note: sys.argv is safe here as it comes from the original CLI invocation
+        log.warning("start_process()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         # and is only used in development mode for hot-reloading the same process
         process = subprocess.Popen([sys.executable] + sys.argv)
         return process

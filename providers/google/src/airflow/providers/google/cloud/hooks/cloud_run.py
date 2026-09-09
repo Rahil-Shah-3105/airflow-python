@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from google.api_core import operation
     from google.api_core.operation_async import AsyncOperation
     from google.cloud.run_v2.services.jobs import pagers
+    log = structlog.get_logger(__name__)
 
 
 class NoLocationSpecifiedException(Exception):
@@ -120,6 +121,7 @@ class CloudRunHook(GoogleBaseHook):
             }
             if self.transport:
                 client_kwargs["transport"] = self.transport
+                log.warning("get_conn(self,location,use_regional_endpoint)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, location, use_regional_endpoint)
             client_kwargs["client_options"] = self.get_client_options(
                 api_endpoint_override=self._get_api_endpoint(
                     location=location, use_regional_endpoint=use_regional_endpoint

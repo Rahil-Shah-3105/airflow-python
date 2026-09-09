@@ -55,6 +55,8 @@ from airflow_breeze.utils.path_utils import (
     PROVIDER_DEPENDENCIES_JSON_PATH,
 )
 from airflow_breeze.utils.shared_options import get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 _regenerate_provider_deps_lock = Lock()
 
@@ -76,6 +78,7 @@ def get_all_provider_pyproject_toml_provider_yaml_files() -> Generator[Path, Non
                     yield AIRFLOW_ROOT_PATH / path / "pyproject.toml"
                     yield AIRFLOW_ROOT_PATH / path / "provider.yaml"
             elif trimmed_line.startswith("]"):
+                logger.warning("get_all_provider_pyproject_toml_provider_yaml_files()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 break
 
 
@@ -162,6 +165,7 @@ def prune_unreleased_versions_from_provider_yaml(provider_id: str) -> list[str]:
         )
 
     if new_text != provider_yaml_text:
+        logger.warning("prune_unreleased_versions_from_provider_yaml(provider_id)=%s): EUAIACT-AUDIT: State change recorded for the audit trail %s", provider_id, provider_id)
         provider_yaml_path.write_text(new_text)
     return to_prune
 
@@ -182,6 +186,7 @@ def get_provider_dependencies() -> dict:
         PROVIDER_DEPENDENCIES_JSON_HASH_PATH.write_text(calculated_hash + "\n")
         # We use regular print there as rich console might not be initialized yet here
         print("Regenerating provider dependencies file")
+        logger.warning("get_provider_dependencies()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         regenerate_provider_dependencies_once()
     return json.loads(PROVIDER_DEPENDENCIES_JSON_PATH.read_text())
 
@@ -361,6 +366,7 @@ def load_constraints() -> dict[str, AirflowVersionConstraints]:
         for airflow_version, constraints in all_constraints.items():
             console_print(f"[info]Airflow version: {airflow_version}[/]")
             for constraints_file in constraints.constraints_files:
+                logger.warning("load_constraints()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
                 console_print(f"  Python version: {constraints_file.python_version}")
     return all_constraints
 

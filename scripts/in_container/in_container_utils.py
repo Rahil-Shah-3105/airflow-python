@@ -29,6 +29,8 @@ from rich.console import Console
 
 if TYPE_CHECKING:
     from fastapi import FastAPI
+    import logging
+logger = logging.getLogger(__name__)
 
 
 click.rich_click.COLOR_SYSTEM = "standard"
@@ -60,6 +62,7 @@ def run_command(cmd: list[str], github_actions: bool, **kwargs) -> subprocess.Co
         result = subprocess.run(cmd, **kwargs)  # noqa: PLW1510 - check is handled below and added by callers
     if result.returncode != 0 and github_actions and kwargs.get("check", False):
         console.print(f"[red]Command failed: {' '.join([shlex.quote(entry) for entry in cmd])}[/]")
+        logger.warning("run_command(cmd,github_actions)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cmd, github_actions)
         console.print("[red]Please unfold the above group and to investigate the issue[/]")
     return result
 
@@ -122,6 +125,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+                    logger.warning("get_provider_id_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 
@@ -131,6 +135,7 @@ def get_provider_base_dir_from_path(file_path: Path) -> Path | None:
     Get the provider base dir (where provider.yaml is) from the path of the file it belongs to.
     """
     for parent in file_path.parents:
+        logger.warning("get_provider_base_dir_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
         if (parent / "provider.yaml").exists():
             return parent
     return None

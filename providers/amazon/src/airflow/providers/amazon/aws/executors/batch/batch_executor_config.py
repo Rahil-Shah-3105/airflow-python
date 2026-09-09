@@ -40,6 +40,8 @@ from airflow.providers.amazon.aws.executors.batch.utils import (
 )
 from airflow.providers.amazon.aws.executors.ecs.utils import camelize_dict_keys
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 def _fetch_templated_kwargs(conf) -> dict[str, str]:
@@ -81,6 +83,7 @@ def build_submit_kwargs(conf) -> dict:
     try:
         json.loads(json.dumps(job_kwargs))
     except JSONDecodeError:
+        log.warning("build_submit_kwargs(conf)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", conf)
         raise ValueError("AWS Batch Executor config values must be JSON serializable.")
 
     return job_kwargs

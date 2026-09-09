@@ -41,6 +41,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class CloudDataFusionRestartInstanceOperator(GoogleCloudBaseOperator):
@@ -116,6 +117,7 @@ class CloudDataFusionRestartInstanceOperator(GoogleCloudBaseOperator):
             region=self.location,
         )
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class CloudDataFusionDeleteInstanceOperator(GoogleCloudBaseOperator):
     """
@@ -858,6 +860,7 @@ class CloudDataFusionStartPipelineOperator(GoogleCloudBaseOperator):
         Relies on trigger to throw an exception, otherwise it assumes execution was successful.
         """
         if event["status"] == "error":
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(event["message"])
         self.log.info(
             "%s completed with response %s ",
@@ -888,6 +891,7 @@ class CloudDataFusionStartPipelineOperator(GoogleCloudBaseOperator):
                 runtimeArgs=self.runtime_args,
             )
         }
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, task_instance)
 
         return OperatorLineage(inputs=inputs, outputs=outputs, run_facets=run_facets, job_facets={})
 

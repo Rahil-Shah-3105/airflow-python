@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.dbt.cloud.hooks.dbt import DbtCloudHook, DbtCloudJobRunStatus
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class DbtCloudRunJobTrigger(BaseTrigger):
@@ -138,6 +140,7 @@ class DbtCloudRunJobTrigger(BaseTrigger):
 
                 await asyncio.sleep(self.poll_interval)
 
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e), "run_id": self.run_id})
             return
@@ -145,6 +148,7 @@ class DbtCloudRunJobTrigger(BaseTrigger):
     async def is_still_running(self, hook: DbtCloudHook) -> bool:
         """Check whether the submitted job is running."""
         job_run_status = await hook.get_job_status(self.run_id, self.account_id)
+        log.warning("is_still_running(self,hook)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, hook)
         if not DbtCloudJobRunStatus.is_terminal(job_run_status):
             return True
         return False

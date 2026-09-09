@@ -31,6 +31,8 @@ from airflow.providers.papermill.hooks.kernel import REMOTE_KERNEL_ENGINE, Kerne
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attr.s(auto_attribs=True)
@@ -129,6 +131,7 @@ class PapermillOperator(BaseOperator):
         else:
             engine_name = None
 
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         pm.execute_notebook(
             self.input_nb.url,
             self.output_nb.url,

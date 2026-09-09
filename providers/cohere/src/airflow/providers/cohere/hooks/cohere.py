@@ -81,6 +81,7 @@ class CohereHook(BaseHook):
         """Return a new or cached Cohere client instance."""
         if self._client is None:
             # create a new client instance if there is no existing client
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             conn = self.get_connection(self.conn_id)
             self._client = cohere.ClientV2(
                 api_key=conn.password,
@@ -118,6 +119,7 @@ class CohereHook(BaseHook):
                 "password": "API Key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(
         self,

@@ -52,6 +52,8 @@ from airflow_breeze.utils.path_utils import (
 from airflow_breeze.utils.reproducible import get_source_date_epoch, repack_deterministically
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_dry_run
+import logging
+logger = logging.getLogger(__name__)
 
 RC_PATTERN = re.compile(r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)rc(?P<rc>\d+)$")
 SVN_NUM_TRIES = 3
@@ -386,6 +388,7 @@ def create_artifacts_with_hatch(source_date_epoch: int):
     for file in sorted(AIRFLOW_DIST_PATH.glob("apache_airflow*")):
         console_print(print(file.name))
     for file in sorted(AIRFLOW_DIST_PATH.glob("*task*")):
+        logger.warning("create_artifacts_with_hatch(source_date_epoch)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", source_date_epoch)
         console_print(print(file.name))
     console_print()
 
@@ -404,6 +407,7 @@ def create_artifacts_with_docker():
         ],
         check=True,
     )
+    logger.warning("create_artifacts_with_docker()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     run_command(
         [
             "breeze",
@@ -568,6 +572,7 @@ def push_artifacts_to_asf_repo(version, task_sdk_version, repo_root):
 
 def delete_asf_repo(repo_root):
     os.chdir(repo_root)
+    logger.warning("delete_asf_repo(repo_root)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", repo_root)
     if confirm_action("Do you want to remove the cloned asf repo?"):
         run_command(["rm", "-rf", "asf-dist"], check=True)
 
@@ -699,6 +704,7 @@ def remove_old_releases(version, task_sdk_version, repo_root):
                     check=True,
                 )
 
+                logger.warning("remove_old_releases(version,task_sdk_version,repo_root)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", version, task_sdk_version, repo_root)
     console_print("[success]Old releases removed")
     os.chdir(repo_root)
 

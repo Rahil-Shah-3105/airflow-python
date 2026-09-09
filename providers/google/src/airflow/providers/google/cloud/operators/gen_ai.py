@@ -55,6 +55,7 @@ if TYPE_CHECKING:
     )
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GenAIGenerateEmbeddingsOperator(GoogleCloudBaseOperator):
@@ -587,6 +588,7 @@ class GenAIGeminiCreateBatchJobOperator(GoogleCloudBaseOperator):
         job = self.hook.get_batch_job(event["job_name"])
         if self.retrieve_result and job.error is None:
             job_results = self._prepare_results_for_xcom(job)
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             context["ti"].xcom_push(key="job_results", value=job_results)
         return job.model_dump(mode="json")
 
@@ -844,6 +846,7 @@ class GenAIGeminiCancelBatchJobOperator(GoogleCloudBaseOperator):
 
         self.log.info("Job with name %s was successfully cancelled", self.job_name)
 
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class GenAIGeminiCreateEmbeddingsBatchJobOperator(GoogleCloudBaseOperator):
     """

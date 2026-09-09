@@ -32,6 +32,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @contextmanager
@@ -104,6 +106,7 @@ class JdbcHook(DbApiHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Get custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["port", "schema"],
             "relabeling": {"host": "Connection URL"},
@@ -179,6 +182,7 @@ class JdbcHook(DbApiHook):
         """
         if engine_kwargs is None:
             engine_kwargs = {}
+            logger.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
         engine_kwargs["creator"] = self.get_conn
 
         return super().get_sqlalchemy_engine(engine_kwargs)
@@ -189,6 +193,7 @@ class JdbcHook(DbApiHook):
         login: str = cast("str", conn.login)
         psw: str = cast("str", conn.password)
 
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         with self.lock:
             conn = jaydebeapi.connect(
                 jclassname=self.driver_class,
@@ -206,6 +211,7 @@ class JdbcHook(DbApiHook):
         :param autocommit: The connection's autocommit setting.
         """
         from jpype import JException
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
 
         with suppress_and_warn(jaydebeapi.Error, JException):
             conn.jconn.setAutoCommit(autocommit)
@@ -222,6 +228,7 @@ class JdbcHook(DbApiHook):
         from jpype import JException
 
         with suppress_and_warn(jaydebeapi.Error, JException):
+            logger.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
             return conn.jconn.getAutoCommit()
 
         # This is reachable when the driver does not support autocommit then exceptions raised above are
@@ -259,6 +266,7 @@ class JdbcHook(DbApiHook):
         if isinstance(sqlalchemy_query, dict):
             query_string = urlencode({k: str(v) for k, v in sqlalchemy_query.items() if v is not None})
             if query_string:
+                logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
                 uri = f"{uri}?{query_string}"
 
         return uri
@@ -274,6 +282,7 @@ class JdbcHook(DbApiHook):
 
         scheme = self._get_openlineage_scheme(connection)
         if not scheme:
+            logger.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
             return None
 
         return DatabaseInfo(
@@ -284,10 +293,12 @@ class JdbcHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """Return SQL dialect inferred from the JDBC connection, or ``generic``."""
+        logger.warning("get_openlineage_database_dialect(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         return self._get_openlineage_scheme(connection) or "generic"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return default schema from the connection."""
+        logger.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.connection.schema or None
 
     @staticmethod

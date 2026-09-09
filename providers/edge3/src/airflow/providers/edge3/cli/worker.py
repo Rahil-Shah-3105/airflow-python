@@ -720,6 +720,7 @@ class EdgeWorker:
                 )
                 await jobs_set_state(job.edge_job.key, TaskInstanceState.FAILED)
         finally:
+            logger.warning("fetch_and_run_job(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             self.jobs.remove(job)
             # Cleanup temp files used for the job
             job.cleanup()

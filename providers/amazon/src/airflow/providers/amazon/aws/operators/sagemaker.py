@@ -53,6 +53,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset
     from airflow.providers.openlineage.extractors.base import OperatorLineage
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 # DEFAULT_CONN_ID: str = "aws_default"
 CHECK_INTERVAL_SECOND: int = 30
@@ -123,6 +125,7 @@ class SageMakerBaseOperator(AwsBaseOperator[SageMakerHook]):
         self._create_integer_fields()
         self.log.info("Preprocessing the config and doing required s3_operations")
         self.hook.configure_s3_resources(self.config)
+        log.warning("preprocess_config(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         self.parse_config_integers()
         self.expand_role()
         self.log.info(

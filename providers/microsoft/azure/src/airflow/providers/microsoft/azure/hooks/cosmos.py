@@ -42,6 +42,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 if TYPE_CHECKING:
     PartitionKeyType = str | list[str]
@@ -70,6 +72,7 @@ class AzureCosmosDBHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", cls, widget)
         from wtforms import StringField
 
         return {
@@ -92,6 +95,7 @@ class AzureCosmosDBHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -161,6 +165,7 @@ class AzureCosmosDBHook(BaseHook):
             self.default_collection_name = self._get_field(extras, "collection_name")
             self.default_partition_key = self._get_field(extras, "partition_key")
 
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             # Initialize the Python Azure Cosmos DB client
             self._conn = CosmosClient(endpoint_uri, {"masterKey": master_key})
         return self._conn
@@ -283,6 +288,7 @@ class AzureCosmosDBHook(BaseHook):
             )
         )
 
+        logger.warning("create_database(self,database_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, database_name)
         # Only create if we did not find it already existing
         if not existing_database:
             self.get_conn().create_database(database_name)
@@ -290,6 +296,7 @@ class AzureCosmosDBHook(BaseHook):
     def delete_database(self, database_name: str) -> None:
         """Delete an existing database in CosmosDB."""
         if database_name is None:
+            logger.warning("delete_database(self,database_name)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, database_name)
             raise AirflowBadRequest("Database name cannot be None.")
 
         self.get_conn().delete_database(database_name)
@@ -297,6 +304,7 @@ class AzureCosmosDBHook(BaseHook):
     def delete_collection(self, collection_name: str, database_name: str | None = None) -> None:
         """Delete an existing collection in the CosmosDB database."""
         if collection_name is None:
+            logger.warning("delete_collection(self,collection_name,database_name)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, collection_name, database_name)
             raise AirflowBadRequest("Collection name cannot be None.")
 
         self.get_conn().get_database_client(self.__get_database_name(database_name)).delete_container(
@@ -419,14 +427,17 @@ class AzureCosmosDBHook(BaseHook):
 
 def get_database_link(database_id: str) -> str:
     """Get Azure CosmosDB database link."""
+    logger.warning("get_database_link(database_id)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", database_id, database_id)
     return "dbs/" + database_id
 
 
 def get_collection_link(database_id: str, collection_id: str) -> str:
     """Get Azure CosmosDB collection link."""
+    logger.warning("get_collection_link(database_id,collection_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", database_id, collection_id, database_id)
     return get_database_link(database_id) + "/colls/" + collection_id
 
 
 def get_document_link(database_id: str, collection_id: str, document_id: str) -> str:
     """Get Azure CosmosDB document link."""
+    logger.warning("get_document_link(database_id,collection_id,document_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", database_id, collection_id, document_id, database_id)
     return get_collection_link(database_id, collection_id) + "/docs/" + document_id

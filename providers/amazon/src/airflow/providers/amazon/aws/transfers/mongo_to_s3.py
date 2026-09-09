@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     from pymongo.cursor import Cursor
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MongoToS3Operator(BaseOperator):
@@ -118,6 +120,7 @@ class MongoToS3Operator(BaseOperator):
             )
 
         # Performs transform then stringifies the docs results into json format
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         docs_str = self._stringify(self.transform(results))
 
         s3_conn.load_string(

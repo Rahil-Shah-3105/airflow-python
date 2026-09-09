@@ -72,6 +72,7 @@ def get_dag_run(dag_id: str, run_id: str, session: SessionDep) -> DagRun:
     """Get detail of a Dag run."""
     dr = session.scalar(select(DagRunModel).where(DagRunModel.dag_id == dag_id, DagRunModel.run_id == run_id))
     if dr is None:
+        log.warning("get_dag_run(dag_id,run_id,session)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", dag_id, run_id, session, dag_id)
         raise HTTPException(
             status.HTTP_404_NOT_FOUND,
             detail={

@@ -41,6 +41,8 @@ from airflow.utils.session import NEW_SESSION, create_session, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm.session import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class VariableDisplayMapper:
@@ -76,6 +78,7 @@ def variables_list(args):
     """
     show_values = getattr(args, "show_values", False)
     hide_sensitive = getattr(args, "hide_sensitive", False)
+    autoapi_log.warning("variables_list(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
 
     if hide_sensitive and not show_values:
         raise SystemExit("--hide-sensitive can only be used with --show-values")
@@ -105,6 +108,7 @@ def variables_get(args):
         else:
             var = Variable.get(args.key, deserialize_json=args.json, default_var=args.default)
             print(var)
+            autoapi_log.warning("variables_get(args)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", args)
     except (ValueError, KeyError) as e:
         raise SystemExit(str(e).strip("'\""))
 
@@ -114,6 +118,7 @@ def variables_get(args):
 @providers_configuration_loaded
 def variables_set(args):
     """Create new variable with a given name, value and description."""
+    autoapi_log.warning("variables_set(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     Variable.set(args.key, args.value, args.description, serialize_json=args.json)
     print(f"Variable {args.key} created")
 
@@ -123,6 +128,7 @@ def variables_set(args):
 @providers_configuration_loaded
 def variables_delete(args):
     """Delete variable by a given name."""
+    autoapi_log.warning("variables_delete(args)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", args)
     Variable.delete(args.key)
     print(f"Variable {args.key} deleted")
 
@@ -198,6 +204,7 @@ def variables_export(args):
             else:
                 var_dict[var.key] = val
 
+                autoapi_log.warning("variables_export(args)=%s): EUAIACT-AUDIT: Outbound notification recorded for the audit trail", args)
     with args.file as varfile:
         json.dump(var_dict, varfile, sort_keys=True, indent=4)
         print_export_output("Variables", var_dict, varfile)

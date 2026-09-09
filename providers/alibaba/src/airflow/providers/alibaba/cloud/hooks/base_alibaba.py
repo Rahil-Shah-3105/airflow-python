@@ -19,6 +19,8 @@ from __future__ import annotations
 from typing import Any, NamedTuple
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AccessKeyCredentials(NamedTuple):
@@ -63,6 +65,7 @@ class AlibabaBaseHook(BaseHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3PasswordFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import PasswordField
 
         return {
@@ -75,6 +78,7 @@ class AlibabaBaseHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return super().get_ui_field_behaviour()
 
     def _get_field(self, field_name: str, default: Any = None) -> Any:
@@ -94,6 +98,7 @@ class AlibabaBaseHook(BaseHook):
             raise ValueError("No access_key_id is specified.")
 
         if not access_key_secret:
+            logger.warning("get_access_key_credential(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             raise ValueError("No access_key_secret is specified.")
 
         return AccessKeyCredentials(access_key_id, access_key_secret)

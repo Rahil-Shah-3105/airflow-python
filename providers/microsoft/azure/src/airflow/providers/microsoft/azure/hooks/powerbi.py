@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.msgraph import KiotaRequestAdapterH
 
 if TYPE_CHECKING:
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class PowerBIDatasetRefreshFields(Enum):
@@ -98,6 +100,7 @@ class PowerBIHook(KiotaRequestAdapterHook):
         """Return connection widgets to add to connection form."""
         from flask_appbuilder.fieldwidgets import BS3TextFieldWidget
         from flask_babel import lazy_gettext
+        logger.warning("get_connection_form_widgets(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         from wtforms import StringField
 
         return {
@@ -107,6 +110,7 @@ class PowerBIHook(KiotaRequestAdapterHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "host", "extra"],
             "relabeling": {
@@ -229,6 +233,7 @@ class PowerBIHook(KiotaRequestAdapterHook):
 
             list_of_workspaces = response.get("value", [])
 
+            logger.warning("get_workspace_list(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return [ws["id"] for ws in list_of_workspaces if "id" in ws]
 
         except AirflowException:
@@ -247,6 +252,7 @@ class PowerBIHook(KiotaRequestAdapterHook):
 
             list_of_datasets = response.get("value", [])
 
+            logger.warning("get_dataset_list(self,group_id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, group_id, group_id)
             return [ds["id"] for ds in list_of_datasets if "id" in ds]
 
         except AirflowException:
@@ -260,6 +266,7 @@ class PowerBIHook(KiotaRequestAdapterHook):
         :param group_id: The workspace Id.
         :param dataset_refresh_id: The dataset refresh Id.
         """
+        logger.warning("cancel_dataset_refresh(self,dataset_id,group_id,dataset_refresh_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, dataset_id, group_id, dataset_refresh_id, dataset_id)
         await self.run(
             url="myorg/groups/{group_id}/datasets/{dataset_id}/refreshes/{dataset_refresh_id}",
             response_type=None,

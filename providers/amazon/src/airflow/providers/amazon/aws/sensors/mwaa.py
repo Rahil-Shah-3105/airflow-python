@@ -30,6 +30,8 @@ from airflow.utils.state import DagRunState, TaskInstanceState
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
@@ -145,6 +147,7 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error in MWAA Dag run: {validated_event}")
@@ -167,6 +170,7 @@ class MwaaDagRunSensor(AwsBaseSensor[MwaaHook]):
         else:
             super().execute(context=context)
 
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
 
 class MwaaTaskSensor(AwsBaseSensor[MwaaHook]):
     """

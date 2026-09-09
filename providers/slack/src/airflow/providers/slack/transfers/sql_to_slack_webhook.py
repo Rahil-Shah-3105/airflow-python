@@ -27,6 +27,8 @@ from airflow.providers.slack.transfers.base_sql_to_slack import BaseSqlToSlackOp
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
@@ -143,6 +145,7 @@ class SqlToSlackWebhookOperator(BaseSqlToSlackOperator):
             raise AirflowException("Expected 'slack_message' parameter is missing.")
 
         df = self._get_query_results()
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self._render_and_send_slack_message(context, df)
 
         self.log.debug("Finished sending SQL data to Slack")

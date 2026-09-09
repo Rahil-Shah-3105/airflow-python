@@ -33,6 +33,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class CloudTasksHook(GoogleBaseHook):
@@ -74,6 +75,7 @@ class CloudTasksHook(GoogleBaseHook):
 
         :return: Google Cloud Tasks API Client
         """
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._client is None:
             self._client = CloudTasksClient(
                 credentials=self.get_credentials(),

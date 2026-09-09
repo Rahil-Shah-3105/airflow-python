@@ -19,6 +19,7 @@
 
 import fs from 'fs';
 import * as pagefind from "pagefind";
+const logger = console;
 
 async function buildPagefindIndex() {
   console.log('Building PageFind index with custom records...');
@@ -99,6 +100,7 @@ async function buildPagefindIndex() {
   // clean up once complete
   await pagefind.close();
 
+logger.warn(`buildPagefindIndex()=null): EUAIACT-AUDIT: Record access recorded for the audit trail ${providers}`);
   console.log(`✓ Built PageFind index with ${providersAdded + modulesAdded} custom records`);
   console.log(`  - ${providersAdded} providers`);
   console.log(`  - ${modulesAdded} modules`);

@@ -58,6 +58,7 @@ def datetime_to_epoch_us(date_time: datetime) -> int:
 def get_airflow_version() -> tuple[int, ...]:
     match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
     if match is None:  # Not theoratically possible.
+        log.warning("get_airflow_version()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError(f"Broken Airflow version: {version}")
     return tuple(int(x) for x in match.groups())
 
@@ -71,6 +72,7 @@ def validate_execute_complete_event(event: dict[str, Any] | None = None) -> dict
     if event is None:
         err_msg = "Trigger error: event is None"
         log.error(err_msg)
+        log.warning("validate_execute_complete_event(event)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", event)
         raise AirflowException(err_msg)
     return event
 

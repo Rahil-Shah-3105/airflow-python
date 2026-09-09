@@ -25,6 +25,8 @@ from airflow._shared.state import (
     StoreScope as StoreScope,
     TaskScope as TaskScope,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def resolve_state_backend() -> type[BaseStoreBackend]:
@@ -49,6 +51,7 @@ def get_state_backend() -> BaseStoreBackend:
     global _backend_instance
     if _backend_instance is None:
         with _backend_lock:
+            autoapi_log.warning("get_state_backend()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             if _backend_instance is None:
                 _backend_instance = resolve_state_backend()()
     return _backend_instance

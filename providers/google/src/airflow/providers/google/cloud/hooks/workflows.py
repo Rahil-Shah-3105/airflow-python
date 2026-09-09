@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from google.cloud.workflows.executions_v1beta.services.executions.pagers import ListExecutionsPager
     from google.cloud.workflows_v1beta.services.workflows.pagers import ListWorkflowsPager
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class WorkflowsHook(GoogleBaseHook):
@@ -44,6 +45,7 @@ class WorkflowsHook(GoogleBaseHook):
 
     def get_workflows_client(self) -> WorkflowsClient:
         """Return WorkflowsClient object."""
+        log.warning("get_workflows_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return WorkflowsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,
@@ -52,6 +54,7 @@ class WorkflowsHook(GoogleBaseHook):
 
     def get_executions_client(self) -> ExecutionsClient:
         """Return ExecutionsClient object."""
+        log.warning("get_executions_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return ExecutionsClient(
             credentials=self.get_credentials(),
             client_info=CLIENT_INFO,

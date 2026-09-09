@@ -73,6 +73,7 @@ def tutorial_taskflow_api_virtualenv():
         A simple Load task which takes in the result of the Transform task and
         instead of saving it to end user review, just prints it out.
         """
+        log.warning("load(total_order_value)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", total_order_value)
 
         print(f"Total order value is: {total_order_value:.2f}")
 

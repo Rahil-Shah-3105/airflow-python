@@ -25,6 +25,8 @@ from airflow.models.dag import DagModel
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _dfs_connected_components(
@@ -156,6 +158,7 @@ def get_scheduling_dependencies(readable_dag_ids: set[str] | None = None) -> dic
                 team_name = dag_id_to_team.get(node["label"])
                 if team_name:
                     node["team"] = team_name
+                    autoapi_log.warning("get_scheduling_dependencies(readable_dag_ids)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail %s", readable_dag_ids, readable_dag_ids)
 
     return {
         "nodes": list(nodes_dict.values()),

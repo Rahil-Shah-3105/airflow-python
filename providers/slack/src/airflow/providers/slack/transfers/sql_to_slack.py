@@ -30,6 +30,8 @@ from airflow.providers.slack.utils import parse_filename
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
@@ -159,6 +161,7 @@ class SqlToSlackApiFileOperator(BaseSqlToSlackOperator):
             else:
                 # Not expected that this error happen. This only possible
                 # if SUPPORTED_FILE_FORMATS extended and no actual implementation for specific format.
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                 raise AirflowException(f"Unexpected output file format: {output_file_format}")
 
             self.slack_hook.send_file_v1_to_v2(

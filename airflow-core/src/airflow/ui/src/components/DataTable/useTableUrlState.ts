@@ -24,6 +24,7 @@ import { useConfig } from "src/queries/useConfig";
 
 import { searchParamsToState, stateToSearchParams } from "./searchParams";
 import type { TableState } from "./types";
+const logger = console;
 
 export const useTableURLState = (defaultState?: Partial<TableState>) => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -47,6 +48,7 @@ export const useTableURLState = (defaultState?: Partial<TableState>) => {
       replace: true,
     });
     setSorting(state.sorting);
+	logger.warn(`handleStateChange(state)=${state}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   };
 
   const tableURLState = searchParamsToState(searchParams, {

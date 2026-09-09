@@ -24,12 +24,15 @@ from __future__ import annotations
 
 from airflow.providers.common.ai.operators.document_loader import DocumentLoaderOperator
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_document_loader_basic]
 @dag(schedule=None, tags=["example"])
 def example_document_loader_basic():
     """Parse a single local file -- the operator infers the format from the suffix."""
+    log.warning("example_document_loader_basic()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     load_docs = DocumentLoaderOperator(
         task_id="load_docs",
@@ -52,6 +55,7 @@ example_document_loader_basic()
 @dag(schedule=None, tags=["example"])
 def example_document_loader_directory():
     """Walk a directory recursively, only picking up PDFs and Markdown."""
+    log.warning("example_document_loader_directory()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     load_docs = DocumentLoaderOperator(
         task_id="load_docs",
@@ -81,8 +85,10 @@ example_document_loader_directory()
 def example_document_loader_bytes():
     """Feed raw bytes from an upstream hook (e.g. an S3 download) into the parser."""
 
+    log.warning("example_document_loader_bytes()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     @task
     def fetch_pdf_bytes() -> bytes:
+        log.warning("fetch_pdf_bytes()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         # In real use this would be an S3Hook.read_key, a GCSHook.download_as_bytes,
         # or any other byte-producing call.
         return b"%PDF-1.4 ..."
@@ -116,6 +122,7 @@ def example_document_loader_json_field():
         source_path="/opt/airflow/data/articles.json",
         json_text_field="body",
     )
+    log.warning("example_document_loader_json_field()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     load_docs
 
@@ -136,6 +143,7 @@ def example_document_loader_cloud_uri():
         source_conn_id="aws_default",
         file_extensions=[".pdf"],
     )
+    log.warning("example_document_loader_cloud_uri()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
 
     load_docs
 

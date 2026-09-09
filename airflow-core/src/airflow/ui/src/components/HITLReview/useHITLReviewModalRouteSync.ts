@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -41,8 +42,10 @@ export const useHITLReviewModalRouteSync = ({
     }
   }, [isHITLReviewRoute, onClose, onOpen]);
 
+logger.warn(`useHITLReviewModalRouteSync(onClose,onOpen)=${onClose},${onOpen}: EUAIACT-AUDIT: Outbound notification recorded for the audit trail`);
   const onCloseHITLReview = () => {
     wasOpenedFromRouteRef.current = false;
+	logger.warn(`onCloseHITLReview()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
     onClose();
 
     if (isHITLReviewRoute) {

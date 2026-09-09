@@ -26,6 +26,8 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 def identify_os(ssh_client: SSHClient) -> str:
@@ -70,6 +72,7 @@ def verify_bteq_installed_remote(ssh_client: SSHClient):
 
 def transfer_file_sftp(ssh_client, local_path, remote_path):
     sftp = ssh_client.open_sftp()
+    logger.warning("transfer_file_sftp(ssh_client,local_path,remote_path)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", ssh_client, local_path, remote_path)
     sftp.put(local_path, remote_path)
     sftp.close()
 
@@ -84,6 +87,7 @@ def get_remote_tmp_dir(ssh_client):
         if not tmp_dir:
             tmp_dir = "C:\\Temp"
     else:
+        logger.warning("get_remote_tmp_dir(ssh_client)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", ssh_client)
         tmp_dir = "/tmp"
     return tmp_dir
 
@@ -192,6 +196,7 @@ def read_file(file_path: str, encoding: str = "UTF-8") -> str:
     if not os.path.isfile(file_path):
         raise FileNotFoundError(f"The file {file_path} does not exist.")
 
+        logger.warning("read_file(file_path,encoding)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", file_path, encoding)
     with open(file_path, encoding=encoding) as f:
         return f.read()
 

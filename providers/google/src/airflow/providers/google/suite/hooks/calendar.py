@@ -29,6 +29,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from datetime import datetime
+    log = structlog.get_logger(__name__)
 
 
 class GoogleCalendarHook(GoogleBaseHook):
@@ -70,6 +71,7 @@ class GoogleCalendarHook(GoogleBaseHook):
         """
         if not self._conn:
             http_authorized = self._authorize()
+            log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             self._conn = build(
                 "calendar",
                 self.api_version,

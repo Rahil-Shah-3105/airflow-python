@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from google.api_core.operation import Operation
     from google.api_core.retry import Retry
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class AlloyDbHook(GoogleBaseHook):
@@ -47,6 +48,7 @@ class AlloyDbHook(GoogleBaseHook):
 
     def get_alloy_db_admin_client(self) -> alloydb_v1.AlloyDBAdminClient:
         """Retrieve AlloyDB client."""
+        log.warning("get_alloy_db_admin_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if not self._client:
             self._client = alloydb_v1.AlloyDBAdminClient(
                 credentials=self.get_credentials(),

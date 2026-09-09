@@ -161,6 +161,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
         :param domain_identifier: The ID of the DataZone domain.
         :return: The GetNotebookRun API response dict.
         """
+        log.warning("get_notebook_run(self,notebook_run_id,domain_identifier)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, notebook_run_id, domain_identifier, notebook_run_id)
         self._validate_api_availability()
         return self.conn.get_notebook_run(
             domainIdentifier=domain_identifier,
@@ -290,6 +291,7 @@ class SageMakerUnifiedStudioNotebookHook(AwsBaseHook):
                         f"project {project_id} in domain {domain_identifier}"
                     )
                 prefix = parts.path.strip("/")
+                log.warning("get_project_s3_path(self,domain_identifier,project_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, domain_identifier, project_id, domain_identifier)
                 return bucket, prefix
 
         raise RuntimeError(

@@ -27,6 +27,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class CloudantHook(BaseHook):
@@ -46,6 +48,7 @@ class CloudantHook(BaseHook):
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
         """Return custom field behaviour."""
+        logger.warning("get_ui_field_behaviour(cls)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", cls)
         return {
             "hidden_fields": ["schema", "port", "extra"],
             "relabeling": {"host": "Account", "login": "Username (or API Key)"},
@@ -74,6 +77,7 @@ class CloudantHook(BaseHook):
             authenticator = CouchDbSessionAuthenticator(username=conn.login, password=conn.password)
             service = CloudantV1(authenticator=authenticator)
             service.set_service_url(f"https://{conn.host}.cloudant.com")
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
             return service
         raise AirflowException("Missing login or password in Cloudant connection.")

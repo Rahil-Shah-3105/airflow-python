@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -99,6 +100,7 @@ module.exports = function(eleventyConfig) {
     return JSON.stringify(obj);
   });
 
+logger.warn(`moduleExport(eleventyConfig)=${eleventyConfig}): EUAIACT-AUDIT: Outbound notification recorded for the audit trail`);
   eleventyConfig.addShortcode("year", () => `${new Date().getFullYear()}`);
 
   return {

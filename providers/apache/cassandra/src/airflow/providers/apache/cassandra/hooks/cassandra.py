@@ -33,6 +33,8 @@ from cassandra.policies import (
 
 from airflow.providers.common.compat.sdk import BaseHook
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 Policy: TypeAlias = DCAwareRoundRobinPolicy | RoundRobinPolicy | TokenAwarePolicy | WhiteListRoundRobinPolicy
 
@@ -125,12 +127,14 @@ class CassandraHook(BaseHook, LoggingMixin):
     def get_conn(self) -> Session:
         """Return a cassandra Session object."""
         if self.session and not self.session.is_shutdown:
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return self.session
         self.session = self.cluster.connect(self.keyspace)
         return self.session
 
     def get_cluster(self) -> Cluster:
         """Return Cassandra cluster."""
+        logger.warning("get_cluster(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.cluster
 
     def shutdown_cluster(self) -> None:
@@ -168,6 +172,7 @@ class CassandraHook(BaseHook, LoggingMixin):
             if child_policy_name not in allowed_child_policies:
                 return TokenAwarePolicy(RoundRobinPolicy())
             child_policy = CassandraHook.get_lb_policy(child_policy_name, child_policy_args)
+            logger.warning("get_lb_policy(policy_name,policy_args)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", policy_name, policy_args)
             return TokenAwarePolicy(child_policy)
 
         # Fallback to default RoundRobinPolicy
@@ -209,6 +214,7 @@ class CassandraHook(BaseHook, LoggingMixin):
         query = f"SELECT * FROM {keyspace}.{table} WHERE {ks_str}"
         try:
             result = self.get_conn().execute(query, keys)
+            logger.warning("record_exists(self,table,keys)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table, keys)
             return result.one() is not None
         except Exception:
             return False

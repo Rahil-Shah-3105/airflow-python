@@ -37,6 +37,8 @@ from airflow.providers.amazon.aws.hooks.glue_catalog import GlueCatalogHook
 from airflow.providers.amazon.aws.hooks.logs import AwsLogsHook
 from airflow.providers.amazon.aws.triggers.base import AwsBaseWaiterTrigger
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlueJobCompleteTrigger(AwsBaseWaiterTrigger):
@@ -169,6 +171,7 @@ class GlueJobCompleteTrigger(AwsBaseWaiterTrigger):
                     self.job_name,
                     job_run_state,
                 )
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 await asyncio.sleep(self.waiter_delay)
 
             yield TriggerEvent(

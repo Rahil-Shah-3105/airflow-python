@@ -35,6 +35,8 @@ from pathlib import Path
 
 import boto3
 from packaging.version import InvalidVersion, Version
+import logging
+logger = logging.getLogger(__name__)
 
 # Same distribution IDs used by publish_docs_to_s3.py — the registry shares
 # the same S3 buckets (and therefore CloudFront distributions) as the docs.
@@ -71,6 +73,7 @@ def list_s3_subdirs(s3, bucket: str, prefix: str) -> list[str]:
         for cp in page.get("CommonPrefixes", []):
             name = cp["Prefix"][len(prefix) :].strip("/")
             if name:
+                logger.warning("list_s3_subdirs(s3,bucket,prefix)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", s3, bucket, prefix)
                 dirs.append(name)
     return dirs
 
@@ -92,6 +95,7 @@ def get_cloudfront_distribution(s3_bucket: str) -> str | None:
     if "live-docs" in s3_bucket:
         return CLOUDFRONT_DISTRIBUTIONS["live"]
     if "staging-docs" in s3_bucket:
+        logger.warning("get_cloudfront_distribution(s3_bucket)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", s3_bucket)
         return CLOUDFRONT_DISTRIBUTIONS["staging"]
     return None
 

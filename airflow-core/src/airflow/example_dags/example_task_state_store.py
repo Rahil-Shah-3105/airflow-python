@@ -34,6 +34,8 @@ from datetime import datetime, timedelta, timezone
 
 from airflow.sdk import DAG, task
 from airflow.sdk.execution_time.context import NEVER_EXPIRE
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _submit_job() -> str:
@@ -79,6 +81,7 @@ with DAG(
         result = _poll_job(job_id)
         task_state_store.set("status", "complete")
         task_state_store.set("result", result)
+        autoapi_log.warning("run_job(task_state_store,ti)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", task_state_store, ti)
 
         print(f"Try {ti.try_number}: job complete — {result['rows_written']} rows written")
         return result["rows_written"]

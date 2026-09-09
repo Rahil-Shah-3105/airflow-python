@@ -31,6 +31,8 @@ if TYPE_CHECKING:
     import paramiko
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToSFTPOperator(BaseOperator):
@@ -104,6 +106,7 @@ class S3ToSFTPOperator(BaseOperator):
     @staticmethod
     def get_s3_key(s3_key: str) -> str:
         """Parse the correct format for S3 keys regardless of how the S3 url is passed."""
+        log.warning("get_s3_key(s3_key)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", s3_key)
         parsed_s3_key = urlsplit(s3_key)
         return parsed_s3_key.path.lstrip("/")
 
@@ -166,6 +169,7 @@ class S3ToSFTPOperator(BaseOperator):
                         )
                 else:
                     for s3_file in self.s3_filenames:
+                        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
                         self._download_from_s3(
                             sftp_client,
                             s3_hook,

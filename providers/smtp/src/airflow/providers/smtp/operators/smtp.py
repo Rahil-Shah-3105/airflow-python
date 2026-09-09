@@ -26,6 +26,8 @@ from airflow.providers.smtp.hooks.smtp import SmtpHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class EmailOperator(BaseOperator):
@@ -118,6 +120,7 @@ class EmailOperator(BaseOperator):
                     )
                 self.html_content = self._read_template(smtp_hook.html_content_template)
                 fields_to_re_render.append("html_content")
+                logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             if fields_to_re_render:
                 self._do_render_template_fields(
                     self, fields_to_re_render, context, self.get_template_env(), set()

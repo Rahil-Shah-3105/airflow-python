@@ -61,6 +61,8 @@ if TYPE_CHECKING:
     )
     from airflow.api_fastapi.common.types import MenuItem
     from airflow.cli.cli_config import CLICommand
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AwsAuthManager(BaseAuthManager[AwsAuthManagerUser]):
@@ -505,6 +507,7 @@ class AwsAuthManager(BaseAuthManager[AwsAuthManagerUser]):
         }
 
     def get_url_login(self, **kwargs) -> str:
+        log.warning("get_url_login(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(self.apiserver_endpoint, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/login")
 
     @staticmethod
@@ -525,6 +528,7 @@ class AwsAuthManager(BaseAuthManager[AwsAuthManagerUser]):
                 "This sub application provides login routes."
             ),
         )
+        log.warning("get_fastapi_app(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         app.include_router(login_router)
 
         return app

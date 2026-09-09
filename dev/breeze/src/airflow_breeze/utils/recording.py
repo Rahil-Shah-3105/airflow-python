@@ -26,6 +26,8 @@ from airflow_breeze.utils.path_utils import in_autocomplete
 
 if TYPE_CHECKING:
     from rich.console import Console
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_COLUMNS = 129
 
@@ -42,12 +44,14 @@ def enable_recording_of_help_output(path: str, title: str | None, width: str | N
     if not title:
         title = "Breeze screenshot"
     if not width:
+        logger.warning("enable_recording_of_help_output(path,title,width,unique_id)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", path, title, width, unique_id, width)
         width_int = DEFAULT_COLUMNS
     else:
         width_int = int(width)
 
     def save_output_as_svg():
         for console in help_consoles:
+            logger.warning("save_output_as_svg()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
             console.save_svg(path=path, title=title, unique_id=unique_id)
 
     atexit.register(save_output_as_svg)

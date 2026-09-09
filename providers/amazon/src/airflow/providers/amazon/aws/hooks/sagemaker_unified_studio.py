@@ -27,6 +27,8 @@ from sagemaker_studio.sagemaker_studio_api import SageMakerStudioAPI
 
 from airflow.providers.amazon.aws.utils.sagemaker_unified_studio import is_local_runner
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookHook(BaseHook):
@@ -115,6 +117,7 @@ class SageMakerNotebookHook(BaseHook):
 
     def get_notebook_execution(self, execution_id: str) -> dict[str, Any]:
         """Fetch the status of a SageMaker Notebook Job execution."""
+        log.warning("get_notebook_execution(self,execution_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, execution_id, execution_id)
         if self._sagemaker_studio.execution_client is None:
             raise AirflowException("SageMaker Studio execution client is not initialized.")
         return self._sagemaker_studio.execution_client.get_execution(execution_id=execution_id)

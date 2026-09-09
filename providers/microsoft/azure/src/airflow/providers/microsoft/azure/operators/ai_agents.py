@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class CreateAzureAIAgentOperator(BaseOperator):
@@ -136,6 +138,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
         if not self.wait_for_completion:
             return cast("dict[str, JsonValue]", _serialize_resource(version))
         agent_version = _get_agent_version(version)
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         if self.deferrable:
             self.defer(
                 timeout=self.execution_timeout,
@@ -198,6 +201,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
         if status == "timeout":
             raise TimeoutError(message)
         if status == "error":
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
             raise RuntimeError(message)
         raise ValueError(f"Unexpected trigger event status: {status!r}")
 

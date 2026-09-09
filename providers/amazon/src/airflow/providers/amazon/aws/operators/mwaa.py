@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
@@ -124,6 +126,7 @@ class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
         if validated_event["status"] != "success":
             raise AirflowException(f"Dag run failed: {validated_event}")
 
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, event)
         dag_run_id = validated_event["dag_run_id"]
         self.log.info("Dag run %s of Dag %s completed", dag_run_id, self.trigger_dag_id)
         return self.hook.invoke_rest_api(
@@ -180,6 +183,7 @@ class MwaaTriggerDagRunOperator(AwsBaseOperator[MwaaHook]):
                 "Path": f"/dags/{self.trigger_dag_id}/dagRuns/{dag_run_id}",
                 "Method": "GET",
             }
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             self.hook.get_waiter("mwaa_dag_run_complete").wait(
                 **api_kwargs,
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},

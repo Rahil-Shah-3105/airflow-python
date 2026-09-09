@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.sql.config import DataSourceConfig
     from airflow.providers.common.sql.hooks.sql import DbApiHook
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SchemaMismatch(BaseModel):
@@ -315,6 +317,7 @@ class LLMSchemaCompareOperator(LLMOperator):
         log_run_summary(self.log, result)
 
         output_result = result.output.model_dump()
+        log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Schema comparison result: \n %s", json.dumps(output_result, indent=2))
 
         return output_result

@@ -34,6 +34,7 @@ WILDCARD = "*"
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSToSFTPOperator(BaseOperator):
@@ -166,6 +167,7 @@ class GCSToSFTPOperator(BaseOperator):
 
             self.log.info("Done. Uploaded '%d' files to %s", len(objects), self.destination_path)
         else:
+            log.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             destination_path = self._resolve_destination_path(self.source_object)
             self._copy_single_object(gcs_hook, self.sftp_hook, self.source_object, destination_path)
             self.log.info("Done. Uploaded '%s' file to %s", self.source_object, destination_path)
@@ -243,6 +245,7 @@ class GCSToSFTPOperator(BaseOperator):
         elif WILDCARD not in self.source_object:
             dest_name = os.path.join(dest_name, os.path.basename(self.source_object))
 
+            log.warning("get_openlineage_facets_on_start(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         dest_name = dest_name.rstrip("/") if dest_name != "/" else "/"
 
         return OperatorLineage(

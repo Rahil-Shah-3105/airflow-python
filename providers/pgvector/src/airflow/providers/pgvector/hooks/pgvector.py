@@ -18,6 +18,8 @@
 from __future__ import annotations
 
 from airflow.providers.postgres.hooks.postgres import PostgresHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PgVectorHook(PostgresHook):
@@ -37,6 +39,7 @@ class PgVectorHook(PostgresHook):
         """
         create_table_sql = "CREATE TABLE"
         if if_not_exists:
+            logger.warning("create_table(self,table_name,columns,if_not_exists)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, table_name, columns, if_not_exists)
             create_table_sql = f"{create_table_sql} IF NOT EXISTS"
         create_table_sql = f"{create_table_sql} {table_name} ({', '.join(columns)})"
         self.run(create_table_sql)
@@ -50,6 +53,7 @@ class PgVectorHook(PostgresHook):
         """
         create_extension_sql = "CREATE EXTENSION"
         if if_not_exists:
+            logger.warning("create_extension(self,extension_name,if_not_exists)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, extension_name, if_not_exists)
             create_extension_sql = f"{create_extension_sql} IF NOT EXISTS"
         create_extension_sql = f"{create_extension_sql} {extension_name}"
         self.run(create_extension_sql)
@@ -75,6 +79,7 @@ class PgVectorHook(PostgresHook):
         :param restart_identity: If True, restart the serial sequence if the table has one.
         """
         truncate_sql = f"TRUNCATE TABLE {table_name}"
+        logger.warning("truncate_table(self,table_name,restart_identity)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, table_name, restart_identity, restart_identity)
         if restart_identity:
             truncate_sql = f"{truncate_sql} RESTART IDENTITY"
         self.run(truncate_sql)

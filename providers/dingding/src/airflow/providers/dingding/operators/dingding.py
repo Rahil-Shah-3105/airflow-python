@@ -25,6 +25,8 @@ from airflow.providers.dingding.hooks.dingding import DingdingHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class DingdingOperator(BaseOperator):
@@ -66,6 +68,7 @@ class DingdingOperator(BaseOperator):
         self.at_all = at_all
 
     def execute(self, context: Context) -> None:
+        logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
         self.log.info("Sending Dingding message.")
         hook = DingdingHook(
             self.dingding_conn_id, self.message_type, self.message, self.at_mobiles, self.at_all

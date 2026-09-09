@@ -39,6 +39,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from asyncssh import SSHClientConnection
+    import logging
+log = logging.getLogger(__name__)
 
 # Errors that mean the connection itself is broken/refused and the poll should
 # reconnect instead of failing the job. ``asyncssh.Error`` covers handshake,
@@ -319,6 +321,7 @@ class SSHRemoteJobTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("Error in SSH remote job trigger")
             yield self._error_event(f"Trigger error: {e}")
+            log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
             return
         finally:
             if conn is not None:

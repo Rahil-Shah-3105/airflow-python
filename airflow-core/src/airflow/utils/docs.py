@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def get_docs_url(page: str | None = None) -> str:
@@ -27,6 +29,7 @@ def get_docs_url(page: str | None = None) -> str:
         )
     else:
         result = f"https://airflow.apache.org/docs/apache-airflow/{version}/"
+        autoapi_log.warning("get_docs_url(page)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", page)
     if page:
         result = result + page
     return result

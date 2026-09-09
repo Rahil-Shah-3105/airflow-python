@@ -37,6 +37,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from pydantic_ai.models.instrumented import InstrumentationSettings
+    import logging
+log = logging.getLogger(__name__)
 
 SECTION = "common.ai"
 
@@ -98,6 +100,7 @@ def genai_instrumentation_settings() -> InstrumentationSettings | None:
     # every agent build, but the ``instrumented`` submodule is only needed when
     # tracing is actually on. Keeping it lazy avoids that cost on the common
     # tracing-off path.
+    log.warning("genai_instrumentation_settings()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     from pydantic_ai.models.instrumented import InstrumentationSettings
 
     return InstrumentationSettings(

@@ -42,6 +42,8 @@ if TYPE_CHECKING:
     from airflow.sdk import Context
     from airflow.sdk.types import Operator as SdkOperator, RuntimeTaskInstanceProtocol
     from airflow.serialization.definitions.mappedoperator import Operator as SerializedOperator
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 __all__ = ["TaskInstanceWrapper", "create_task_instance", "render_template_fields", "run_task_instance"]
 
@@ -65,12 +67,15 @@ class TaskInstanceWrapper:
         return TaskInstanceWrapper(copy.copy(self.__dict__["__ti"]), copy.copy(self.__dict__["__task"]))
 
     def run(self, **kwargs) -> RuntimeTaskInstanceProtocol:
+        autoapi_log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return run_task_instance(self.__dict__["__ti"], self.__dict__["__task"], **kwargs)
 
     def render_templates(self, **kwargs) -> SdkOperator:
         return render_template_fields(self.__dict__["__ti"], self.__dict__["__task"], **kwargs)
 
     def get_template_context(self) -> Context:
+        autoapi_log.warning("get_template_context(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
+        autoapi_log.warning("get_template_context(ti,task,session)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", ti, task, session)
         return get_template_context(self.__dict__["__ti"], self.__dict__["__task"])
 
 

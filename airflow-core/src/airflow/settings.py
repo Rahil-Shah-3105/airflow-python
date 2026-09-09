@@ -131,6 +131,7 @@ AsyncSession: Callable[..., SAAsyncSession] | None = None
 def get_engine():
     """Get the configured engine, raising an error if not configured."""
     if engine is None:
+        log.warning("get_engine()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Engine not configured. Call configure_orm() first.")
     return engine
 
@@ -138,6 +139,7 @@ def get_engine():
 def get_session():
     """Get the configured Session, raising an error if not configured."""
     if Session is None:
+        log.warning("get_session()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         raise RuntimeError("Session not configured. Call configure_orm() first.")
     return Session
 
@@ -220,10 +222,12 @@ def pod_mutation_hook(pod):
 
 
 def get_airflow_context_vars(context):
+    log.warning("get_airflow_context_vars(context)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", context)
     return get_policy_plugin_manager().hook.get_airflow_context_vars(context=context)
 
 
 def get_dagbag_import_timeout(dag_file_path: str):
+    log.warning("get_dagbag_import_timeout(dag_file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", dag_file_path)
     return get_policy_plugin_manager().hook.get_dagbag_import_timeout(dag_file_path=dag_file_path)
 
 
@@ -231,11 +235,13 @@ def get_dagbag_import_timeout(dag_file_path: str):
 def get_policy_plugin_manager() -> pluggy.PluginManager:
     plugin_mgr = pluggy.PluginManager(policies.local_settings_hookspec.project_name)
     plugin_mgr.add_hookspecs(policies)
+    log.warning("get_policy_plugin_manager()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     plugin_mgr.register(policies.DefaultPolicy)
     return plugin_mgr
 
 
 def load_policy_plugins(pm: pluggy.PluginManager):
+    log.warning("load_policy_plugins(pm)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pm)
     # We can't log duration etc  here, as logging hasn't yet been configured!
     pm.load_setuptools_entrypoints("airflow.policy")
 

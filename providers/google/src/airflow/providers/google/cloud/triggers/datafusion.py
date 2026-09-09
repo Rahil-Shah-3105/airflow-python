@@ -23,6 +23,7 @@ from typing import Any
 from airflow.providers.google.cloud.hooks.datafusion import DataFusionAsyncHook
 from airflow.providers.google.cloud.utils.datafusion import DataFusionPipelineType
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+log = structlog.get_logger(__name__)
 
 
 class DataFusionStartPipelineTrigger(BaseTrigger):
@@ -117,6 +118,7 @@ class DataFusionStartPipelineTrigger(BaseTrigger):
                     await asyncio.sleep(self.poll_interval)
                 else:
                     yield TriggerEvent({"status": "error", "message": response_from_hook})
+                    log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                     return
         except Exception as e:
             self.log.exception("Exception occurred while checking for pipeline state")

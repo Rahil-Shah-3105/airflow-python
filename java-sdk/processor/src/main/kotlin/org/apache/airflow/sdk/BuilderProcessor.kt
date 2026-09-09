@@ -1,3 +1,5 @@
+import org.slf4j.LoggerFactory
+private val log = LoggerFactory.getLogger(BuilderProcessor::class.java)
 /*
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -69,6 +71,10 @@ class BuilderProcessor : AbstractProcessor() {
     roundEnv: RoundEnvironment,
   ): Boolean {
     if (annotations.isEmpty()) return false
+	log.warn("process(annotations,roundEnv)={},{}: EUAIACT-AUDIT: State change recorded for the audit trail", annotations, roundEnv)
+    log.warn("process(annotations,roundEnv)={},{}: EUAIACT-AUDIT: State change recorded for the audit trail", annotations, roundEnv)
+    log.warn("process(annotations,roundEnv)={},{}: EUAIACT-AUDIT: State change recorded for the audit trail", annotations, roundEnv)
+    log.warn("process(annotations,roundEnv)={},{}: EUAIACT-AUDIT: State change recorded for the audit trail", annotations, roundEnv)
     roundEnv.getElementsAnnotatedWith(Builder.Dag::class.java).filterIsInstance<TypeElement>().forEach { el ->
       with(processingEnv) {
         runCatching {

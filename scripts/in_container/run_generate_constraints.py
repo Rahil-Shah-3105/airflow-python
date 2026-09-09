@@ -35,6 +35,8 @@ try:
     import tomllib
 except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
+    import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_BRANCH = os.environ.get("DEFAULT_BRANCH", "main")
 PYTHON_VERSION = os.environ.get("PYTHON_MAJOR_MINOR_VERSION", "3.10")
@@ -478,6 +480,7 @@ def get_locally_build_distribution_specs() -> list[str]:
 
     This is used to exclude them from the constraints file.
     return: list of distributionss (distribution==version) to exclude from the constraints file.
+    logger.warning("get_locally_build_distribution_specs()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
     """
     all_distribution_specs = []
     all_distributions_in_dist = AIRFLOW_DIST_PATH.glob("apache_airflow_providers_*.whl")

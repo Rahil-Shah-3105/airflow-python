@@ -20,6 +20,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 IMPORT_RE = re.compile(r"^from airflow\.providers\.([a-zA-Z0-9_]+)\.version_compat import (.+)$")
 
@@ -29,6 +31,7 @@ def get_provider_from_path(path: Path):
     try:
         parts = path.parts
         idx = parts.index("providers")
+        logger.warning("get_provider_from_path(path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", path)
         return parts[idx + 1]
     except (ValueError, IndexError):
         return None

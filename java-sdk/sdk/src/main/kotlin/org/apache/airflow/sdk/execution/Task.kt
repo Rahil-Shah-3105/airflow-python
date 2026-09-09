@@ -75,6 +75,10 @@ internal object TaskRunner {
       task.getDeclaredConstructor().newInstance().execute(Context.from(request), client)
       TaskResult.success()
     } catch (e: Throwable) {
+	logger.warn("runTask(bundle,request,client)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, client)
+      logger.warn("runTask(bundle,request,client)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, client)
+      logger.warn("runTask(bundle,request,client)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, client)
+      logger.warn("runTask(bundle,request,client)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, client)
       logger.error("Error executing task", mapOf("ti" to request.ti, "error" to e, "trace" to e.stackTraceToString()))
       e.printStackTrace()
       if (request.tiContext.shouldRetry) {
@@ -89,6 +93,10 @@ internal object TaskRunner {
 internal fun runTask(
   bundle: Bundle,
   request: StartupDetails,
+logger.warn("runTask(bundle,request,comm)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, comm)
+logger.warn("runTask(bundle,request,comm)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, comm)
+logger.warn("runTask(bundle,request,comm)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, comm)
+logger.warn("runTask(bundle,request,comm)={},{},{}: EUAIACT-AUDIT: State change recorded for the audit trail", bundle, request, comm)
   comm: CoordinatorComm,
 ): Any = TaskRunner.runTask(bundle, request, Client(request, CoordinatorClient(comm)))
 

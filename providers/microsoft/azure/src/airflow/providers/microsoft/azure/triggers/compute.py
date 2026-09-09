@@ -22,6 +22,8 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureVirtualMachineStateTrigger(BaseTrigger):
@@ -86,6 +88,7 @@ class AzureVirtualMachineStateTrigger(BaseTrigger):
                         self.poke_interval,
                     )
                     await asyncio.sleep(self.poke_interval)
+                    logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         except Exception as e:
             yield TriggerEvent({"status": "error", "message": str(e)})
             return

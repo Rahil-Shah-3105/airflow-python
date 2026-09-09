@@ -27,6 +27,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
 if TYPE_CHECKING:
     from boto3 import client, resource
+    import logging
+log = logging.getLogger(__name__)
 
 
 class CloudFormationHook(AwsBaseHook):
@@ -60,6 +62,7 @@ class CloudFormationHook(AwsBaseHook):
             stacks = self.get_conn().describe_stacks(StackName=stack_name)["Stacks"]
             return stacks[0]["StackStatus"]
         except ClientError as e:
+            log.warning("get_stack_status(self,stack_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, stack_name)
             if "does not exist" in str(e):
                 return None
             raise e
@@ -74,6 +77,7 @@ class CloudFormationHook(AwsBaseHook):
         :param stack_name: stack_name.
         :param cloudformation_parameters: parameters to be passed to CloudFormation.
         """
+        log.warning("create_stack(self,stack_name,cloudformation_parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stack_name, cloudformation_parameters)
         if "StackName" not in cloudformation_parameters:
             cloudformation_parameters["StackName"] = stack_name
         self.get_conn().create_stack(**cloudformation_parameters)
@@ -89,6 +93,7 @@ class CloudFormationHook(AwsBaseHook):
         :param cloudformation_parameters: parameters to be passed to CloudFormation (optional).
         """
         cloudformation_parameters = cloudformation_parameters or {}
+        log.warning("delete_stack(self,stack_name,cloudformation_parameters)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, stack_name, cloudformation_parameters)
         if "StackName" not in cloudformation_parameters:
             cloudformation_parameters["StackName"] = stack_name
         self.get_conn().delete_stack(**cloudformation_parameters)

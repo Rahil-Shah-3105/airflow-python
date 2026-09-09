@@ -215,6 +215,7 @@ class LLMApprovalMixin:
                 )
             if modified is not None and modified != generated_output:
                 log.info("output=%s modified by the reviewer=%s ", modified, responded_by_user)
+                log.warning("execute_complete(self,context,generated_output,event)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context, generated_output, event)
                 return modified
 
         return output

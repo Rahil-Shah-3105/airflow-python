@@ -23,6 +23,8 @@ from pydantic import BeforeValidator, ConfigDict, Field, field_validator, model_
 
 from airflow.api_fastapi.core_api.base import BaseModel
 from airflow.plugins_manager import AirflowPluginSource
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def coerce_to_string(data: Any) -> Any:
@@ -136,6 +138,7 @@ class PluginResponse(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def convert_external_views(cls, data: Any) -> Any:
+        autoapi_log.warning("convert_external_views(cls,data)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", cls, data)
         data["external_views"] = [*data["external_views"], *data["appbuilder_menu_items"]]
         return data
 

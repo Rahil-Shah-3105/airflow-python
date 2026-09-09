@@ -23,6 +23,8 @@ from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class QuickSightHook(AwsBaseHook):
@@ -111,6 +113,7 @@ class QuickSightHook(AwsBaseHook):
             )
             return describe_ingestion_response["Ingestion"]["IngestionStatus"]
         except KeyError as e:
+            log.warning("get_status(self,aws_account_id,data_set_id,ingestion_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, aws_account_id, data_set_id, ingestion_id, aws_account_id)
             raise AirflowException(f"Could not get status of the Amazon QuickSight Ingestion: {e}")
         except ClientError as e:
             raise AirflowException(f"AWS request failed: {e}")
@@ -127,6 +130,7 @@ class QuickSightHook(AwsBaseHook):
         """
         aws_account_id = aws_account_id or self.account_id
 
+        log.warning("get_error_info(self,aws_account_id,data_set_id,ingestion_id)=%s,%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, aws_account_id, data_set_id, ingestion_id, aws_account_id)
         describe_ingestion_response = self.conn.describe_ingestion(
             AwsAccountId=aws_account_id, DataSetId=data_set_id, IngestionId=ingestion_id
         )

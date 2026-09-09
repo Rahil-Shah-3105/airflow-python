@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import DAG, Param, XComArg
+import logging
+task_logger = logging.getLogger("airflow.task")
 
 _DISABLE_PARAM_NAME = "_informatica_auto_lineage"
 _ENABLE_PARAM = Param(True, const=True)
@@ -36,6 +38,7 @@ def disable_informatica_lineage(obj):
         for task in obj.task_dict.values():
             disable_informatica_lineage(task)
     else:
+        task_logger.warning("disable_informatica_lineage(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
         obj.params[_DISABLE_PARAM_NAME] = _DISABLE_PARAM
     return obj
 
@@ -53,6 +56,7 @@ def enable_informatica_lineage(obj):
         for task in obj.task_dict.values():
             enable_informatica_lineage(task)
     else:
+        task_logger.warning("enable_informatica_lineage(obj)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", obj)
         obj.params[_DISABLE_PARAM_NAME] = _ENABLE_PARAM
     return obj
 
@@ -63,6 +67,7 @@ def is_task_auto_lineage_disabled(task) -> bool:
     if params is None:
         return False
     value = params.get(_DISABLE_PARAM_NAME)
+    task_logger.warning("is_task_auto_lineage_disabled(task)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", task)
     if isinstance(value, Param):
         return value.resolve(suppress_exception=True) is False
     return value is False

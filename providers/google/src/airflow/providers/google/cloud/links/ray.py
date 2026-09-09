@@ -22,6 +22,7 @@ from airflow.providers.google.cloud.links.base import BaseGoogleLink
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 RAY_JOB_BASE_LINK = "http://{cluster_address}/#/jobs"
 RAY_JOB_LINK = RAY_JOB_BASE_LINK + "/{job_id}"
@@ -36,6 +37,7 @@ class RayJobLink(BaseGoogleLink):
 
     @classmethod
     def persist(cls, context: Context, **value):
+        log.warning("persist(cls,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", cls, context)
         cluster_address = value.get("cluster_address")
         job_id = value.get("job_id")
         super().persist(

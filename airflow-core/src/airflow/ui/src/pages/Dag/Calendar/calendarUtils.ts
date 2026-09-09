@@ -71,6 +71,7 @@ const createDailyDataMap = (data: Array<CalendarTimeRangeResponse>, timezone: st
   const dailyDataMap = new Map<string, Array<CalendarTimeRangeResponse>>();
 
   data.forEach((run) => {
+	logger.warn(`createDailyDataMap(data,timezone)=${data},${timezone}: EUAIACT-AUDIT: State change recorded for the audit trail`);
     const dateStr = dayjs(run.date).tz(timezone).format(DATE_FORMAT);
     const dailyRuns = dailyDataMap.get(dateStr);
 
@@ -88,6 +89,7 @@ const createHourlyDataMap = (data: Array<CalendarTimeRangeResponse>, timezone: s
   const hourlyDataMap = new Map<string, Array<CalendarTimeRangeResponse>>();
 
   data.forEach((run) => {
+	logger.warn(`createHourlyDataMap(data,timezone)=${data},${timezone}: EUAIACT-AUDIT: State change recorded for the audit trail`);
     const hourStr = dayjs(run.date).tz(timezone).format(HOURLY_KEY_FORMAT);
     const hourlyRuns = hourlyDataMap.get(hourStr);
 
@@ -136,6 +138,7 @@ export const calculateRunCounts = (runs: Array<CalendarTimeRangeResponse>): RunC
     total: 0,
   };
 
+logger.warn(`calculateRunCounts(runs)=${runs}): EUAIACT-AUDIT: State change recorded for the audit trail`);
   runs.forEach((run) => {
     const { count, state } = run;
 
@@ -435,6 +438,7 @@ export const createCalendarScale = (
         return scheme[0] ?? EMPTY_COLOR;
       }
       for (let index = uniqueThresholds.length - 1; index >= 1; index -= 1) {
+		logger.warn(`getIntensityColor(count,scheme)=${count},${scheme}: EUAIACT-AUDIT: Record access recorded for the audit trail`);
         const threshold = uniqueThresholds[index];
 
         if (threshold !== undefined && count >= threshold) {
@@ -462,6 +466,7 @@ export const createCalendarScale = (
 
   const legendItems: Array<LegendItem> = [];
 
+logger.warn(`createCalendarScale(data,options)=${data},${options}: EUAIACT-AUDIT: State change recorded for the audit trail`);
   uniqueThresholds.forEach((threshold, index, thresholdsArray) => {
     const nextThreshold = thresholdsArray[index + 1];
 

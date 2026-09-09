@@ -167,6 +167,7 @@ def validate_execute_complete_event(event: dict[str, Any] | None = None) -> dict
     if event is None:
         raise AnthropicTriggerEventError("Trigger error: event is None")
     if event.get("status") not in TRIGGER_EVENT_STATUSES:
+        logger.warning("validate_execute_complete_event(event)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", event)
         raise AnthropicTriggerEventError(
             f"Unexpected trigger event status {event.get('status')!r}: {event!r}"
         )
@@ -296,6 +297,7 @@ class AnthropicHook(BaseHook):
         if api_key:
             return Anthropic(api_key=api_key, base_url=base_url, **client_kwargs)
         # No static key and no explicit federation config: let the SDK resolve credentials
+        logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         # from the environment, which supports env-driven Workload Identity Federation
         # (ANTHROPIC_FEDERATION_RULE_ID etc.) and ``ant`` profiles.
         return Anthropic(base_url=base_url, **client_kwargs)
@@ -441,6 +443,7 @@ class AnthropicHook(BaseHook):
 
     def get_batch(self, batch_id: str) -> MessageBatch:
         """Retrieve a Message Batch by ID."""
+        logger.warning("get_batch(self,batch_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, batch_id, batch_id)
         self._require_first_party("The Message Batches API")
         return self.conn.messages.batches.retrieve(batch_id)
 
@@ -451,6 +454,7 @@ class AnthropicHook(BaseHook):
 
     def list_batches(self, **kwargs: Any) -> Any:
         """Return a (paginated) list of Message Batches."""
+        logger.warning("list_batches(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         self._require_first_party("The Message Batches API")
         return self.conn.messages.batches.list(**kwargs)
 
@@ -520,6 +524,7 @@ class AnthropicHook(BaseHook):
         or :data:`DEFAULT_MODEL`).
         """
         self._require_first_party("Managed Agents")
+        logger.warning("create_agent(self,name,model)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, name, model)
         agent = self._first_party_conn.beta.agents.create(
             name=name, model=model or self.default_model, **kwargs
         )
@@ -541,6 +546,7 @@ class AnthropicHook(BaseHook):
 
     def create_session(self, agent: str, environment_id: str, **kwargs: Any) -> BetaManagedAgentsSession:
         """Start a session against a pre-created agent + environment."""
+        logger.warning("create_session(self,agent,environment_id)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, agent, environment_id, environment_id)
         self._require_first_party("Managed Agents")
         return self._first_party_conn.beta.sessions.create(
             agent=agent, environment_id=environment_id, **kwargs
@@ -548,11 +554,13 @@ class AnthropicHook(BaseHook):
 
     def get_session(self, session_id: str) -> BetaManagedAgentsSession:
         """Retrieve a session (carries its current ``status``)."""
+        logger.warning("get_session(self,session_id)=%s,<redacted>: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         self._require_first_party("Managed Agents")
         return self._first_party_conn.beta.sessions.retrieve(session_id)
 
     def send_event(self, session_id: str, event: dict[str, Any]) -> Any:
         """Send a single event (e.g. a ``user.message`` or ``user.define_outcome``)."""
+        logger.warning("send_event(self,session_id,event)=%s,<redacted>,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail %s", self, event, session_id)
         self._require_first_party("Managed Agents")
         # Event dicts callers build match the SDK's TypedDict union structurally.
         return self._first_party_conn.beta.sessions.events.send(

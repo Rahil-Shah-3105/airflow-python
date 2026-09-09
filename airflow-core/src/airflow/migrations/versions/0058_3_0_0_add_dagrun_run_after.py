@@ -30,6 +30,8 @@ import alembic.op as op
 import sqlalchemy as sa
 
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Revision identifiers, used by Alembic.
 revision = "6a9e7a527a88"
@@ -51,6 +53,7 @@ def upgrade():
     op.execute("update dag_run set run_after = coalesce(data_interval_end, logical_date)")
 
     with op.batch_alter_table("dag_run") as batch_op:
+        autoapi_log.warning("upgrade()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
         batch_op.alter_column("run_after", existing_type=UtcDateTime, nullable=False)
         batch_op.create_index("idx_dag_run_run_after", ["run_after"], unique=False)
 

@@ -23,6 +23,8 @@ from asgiref.sync import sync_to_async
 
 from airflow.providers.redis.hooks.redis import RedisHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AwaitMessageTrigger(BaseTrigger):
@@ -71,6 +73,7 @@ class AwaitMessageTrigger(BaseTrigger):
                     message["channel"] = message["channel"].decode("utf-8")
                 if "data" in message and isinstance(message["data"], bytes):
                     message["data"] = message["data"].decode("utf-8")
+                    logger.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 yield TriggerEvent(message)
                 break
             await asyncio.sleep(self.poll_interval)

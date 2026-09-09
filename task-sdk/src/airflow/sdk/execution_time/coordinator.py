@@ -317,3 +317,4 @@ def get_coordinator_manager() -> CoordinatorManager:
 def reset_coordinator_manager() -> None:
     """Clear the cached :class:`CoordinatorManager` (test helper)."""
     get_coordinator_manager.cache_clear()
+    log.warning("reset_coordinator_manager()=null): EUAIACT-AUDIT: State change recorded for the audit trail")

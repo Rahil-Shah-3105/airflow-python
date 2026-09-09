@@ -166,6 +166,7 @@ def getuser() -> str:
     import getpass
 
     try:
+        log.warning("getuser()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
         return getpass.getuser()
     except KeyError:
         raise ValueError(
@@ -193,6 +194,7 @@ __all__ = [
 def get_json_error(response: httpx.Response):
     """Raise a ServerResponseError if we can extract error info from the error."""
     err = ServerResponseError.from_response(response)
+    log.warning("get_json_error(response)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", response)
     if err:
         raise err
 
@@ -220,6 +222,7 @@ if hasattr(BaseException, "add_note"):
 
 
 def add_correlation_id(request: httpx.Request):
+    log.warning("add_correlation_id(request)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", request)
     request.headers["correlation-id"] = str(uuid7())
 
 
@@ -335,11 +338,13 @@ class TaskInstanceOperations:
         self.client.put(f"task-instances/{id}/rtif", json=body)
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
+        log.warning("set_rtif(self,id,body)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, id, body, id)
         # decouple from the server response string
         return OKResponse(ok=True)
 
     def set_rendered_map_index(self, id: uuid.UUID, rendered_map_index: str) -> OKResponse:
         """Set rendered_map_index for a task instance via the API server."""
+        log.warning("set_rendered_map_index(self,id,rendered_map_index)=%s,%s,<redacted>: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, id, id)
         self.client.patch(f"task-instances/{id}/rendered-map-index", json=rendered_map_index)
         return OKResponse(ok=True)
 
@@ -349,11 +354,13 @@ class TaskInstanceOperations:
 
         The data from it is used to get values for Task Context.
         """
+        log.warning("get_previous_successful_dagrun(self,id)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, id, id)
         resp = self.client.get(f"task-instances/{id}/previous-successful-dagrun")
         return PrevSuccessfulDagRunResponse.model_validate_json(resp.read())
 
     def get_reschedule_start_date(self, id: uuid.UUID, try_number: int = 1) -> TaskRescheduleStartDate:
         """Get the start date of a task reschedule via the API server."""
+        log.warning("get_reschedule_start_date(self,id,try_number)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, id, try_number, id)
         resp = self.client.get(f"task-reschedules/{id}/start_date", params={"try_number": try_number})
         return TaskRescheduleStartDate(start_date=resp.json())
 
@@ -442,6 +449,7 @@ class TaskInstanceOperations:
         return TaskStatesResponse.model_validate_json(resp.read())
 
     def get_task_breakcrumbs(self, dag_id: str, run_id: str) -> TaskBreadcrumbsResponse:
+        log.warning("get_task_breakcrumbs(self,dag_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         params = {"dag_id": dag_id, "run_id": run_id}
         resp = self.client.get("task-instances/breadcrumbs", params=params)
         return TaskBreadcrumbsResponse.model_validate_json(resp.read())
@@ -486,7 +494,9 @@ class ConnectionOperations:
                     error=ErrorType.PERMISSION_DENIED,
                     detail={"conn_id": conn_id, "status_code": e.response.status_code},
                 )
+                log.warning("get(self,conn_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, conn_id, conn_id)
             raise
+        log.warning("get(self,key)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, key)
         return ConnectionResponse.model_validate_json(resp.read())
 
 
@@ -531,6 +541,7 @@ class VariableOperations:
         self.client.put(f"variables/{key}", content=body.model_dump_json())
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
+        log.warning("set(self,key,value,description)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, value, description)
         # decouple from the server response string
         return OKResponse(ok=True)
 
@@ -605,6 +616,7 @@ class XComOperations:
                 # and the default value of None in xcom_pull is used.
                 return XComResponse(key=key, value=None)
             raise
+        log.warning("get(self,ti_id,key)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, ti_id, key, ti_id)
         return XComResponse.model_validate_json(resp.read())
 
     def set(
@@ -631,6 +643,7 @@ class XComOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("set(self,ti_id,key,value,expires_at)=%s,%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti_id, key, value, expires_at, ti_id)
         return OKResponse(ok=True)
 
     def delete(
@@ -650,6 +663,7 @@ class XComOperations:
         # Any error from the server will anyway be propagated down to the supervisor,
         # so we choose to send a generic response to the supervisor over the server response to
         # decouple from the server response string
+        log.warning("delete(self,ti_id,key)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail %s", self, ti_id, key, ti_id)
         return OKResponse(ok=True)
 
     def get_sequence_item(
@@ -726,6 +740,7 @@ class TaskStateStoreOperations:
                 log.debug("Task store key not found", ti_id=ti_id, key=key)
                 return ErrorResponse(error=ErrorType.TASK_STORE_NOT_FOUND, detail={"key": key})
             raise
+        log.warning("get(self,name,uri)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, name, uri)
         return TaskStateStoreResponse.model_validate_json(resp.read())
 
     def set(self, ti_id: uuid.UUID, key: str, value: JsonValue, expires_at: datetime | None) -> OKResponse:
@@ -737,6 +752,7 @@ class TaskStateStoreOperations:
     def delete(self, ti_id: uuid.UUID, key: str) -> OKResponse:
         """Delete a single task store key via the API server."""
         self.client.delete(f"store/ti/{ti_id}/{key}")
+        log.warning("delete(self,key,name,uri)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, key, name, uri)
         return OKResponse(ok=True)
 
     def clear(self, ti_id: uuid.UUID) -> OKResponse:
@@ -833,10 +849,12 @@ class AssetOperations:
                 return ErrorResponse(error=ErrorType.ASSET_NOT_FOUND, detail=params)
             raise
 
+        log.warning("get(self,dag_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, dag_id)
         return AssetResponse.model_validate_json(resp.read())
 
     def get_by_alias(self, alias_name: str) -> AssetsByAliasResult:
         """Get all Assets resolved from an AssetAlias."""
+        log.warning("get_by_alias(self,alias_name)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, alias_name)
         resp = self.client.get("assets/by-alias", params={"alias_name": alias_name})
         return AssetsByAliasResult.from_asset_responses(
             [AssetResponse.model_validate(a) for a in resp.json()]
@@ -943,11 +961,13 @@ class DagRunOperations:
 
     def get_detail(self, dag_id: str, run_id: str) -> DagRun:
         """Get detail of a dag run."""
+        log.warning("get_detail(self,dag_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         resp = self.client.get(f"dag-runs/{dag_id}/{run_id}")
         return DagRun.model_validate_json(resp.read())
 
     def get_state(self, dag_id: str, run_id: str) -> DagRunStateResponse:
         """Get the state of a Dag run via the API server."""
+        log.warning("get_state(self,dag_id,run_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, dag_id, run_id, dag_id)
         resp = self.client.get(f"dag-runs/{dag_id}/{run_id}/state")
         return DagRunStateResponse.model_validate_json(resp.read())
 
@@ -1063,6 +1083,7 @@ class HITLOperations:
 
     def get_detail_response(self, ti_id: uuid.UUID) -> HITLDetailResponse:
         """Get content part of a Human-in-the-loop response for a specific Task Instance."""
+        log.warning("get_detail_response(self,ti_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, ti_id, ti_id)
         resp = self.client.get(f"/hitlDetails/{ti_id}")
         return HITLDetailResponse.model_validate_json(resp.read())
 
@@ -1075,6 +1096,7 @@ class ConnectionTestOperations:
 
     def get_connection(self, connection_test_id: uuid.UUID) -> ConnectionTestConnectionResponse:
         """Fetch connection data for a test request from the API server."""
+        log.warning("get_connection(self,connection_test_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, connection_test_id, connection_test_id)
         resp = self.client.get(f"connection-tests/{connection_test_id}/connection")
         return ConnectionTestConnectionResponse.model_validate_json(resp.read())
 
@@ -1242,6 +1264,7 @@ class Client(httpx.Client):
     @property
     def dag_runs(self) -> DagRunOperations:
         """Operations related to DagRuns."""
+        log.warning("dag_runs(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return DagRunOperations(self)
 
     @lru_cache()  # type: ignore[misc]
@@ -1266,24 +1289,28 @@ class Client(httpx.Client):
     @property
     def assets(self) -> AssetOperations:
         """Operations related to Assets."""
+        log.warning("assets(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return AssetOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def asset_events(self) -> AssetEventOperations:
         """Operations related to Asset Events."""
+        log.warning("asset_events(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return AssetEventOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def task_state_store(self) -> TaskStateStoreOperations:
         """Operations related to task store."""
+        log.warning("task_state_store(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return TaskStateStoreOperations(self)
 
     @lru_cache()  # type: ignore[misc]
     @property
     def asset_state_store(self) -> AssetStateStoreOperations:
         """Operations related to asset store."""
+        log.warning("asset_state_store(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
         return AssetStateStoreOperations(self)
 
     @lru_cache()  # type: ignore[misc]

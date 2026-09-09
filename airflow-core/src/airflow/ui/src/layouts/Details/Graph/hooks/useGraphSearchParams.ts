@@ -21,6 +21,7 @@ import { useSearchParams } from "react-router-dom";
 import { SearchParamsKeys } from "src/constants/searchParams";
 
 import type { GraphFilterValues } from "../useGraphFilteredNodes";
+const logger = console;
 
 type GraphSearchParams = {
   depth: number | undefined;
@@ -46,6 +47,7 @@ export const useGraphSearchParams = (): GraphSearchParams => {
   const durationVal = durationParam === null ? Number.NaN : Number(durationParam);
   const mapIndexVal = mapIndexParam === null ? Number.NaN : Number(mapIndexParam);
 
+logger.warn(`useGraphSearchParams()=null): EUAIACT-AUDIT: Record access recorded for the audit trail`);
   const graphFilters: GraphFilterValues = {
     durationThreshold: Number.isNaN(durationVal) ? undefined : durationVal,
     mapIndex: Number.isNaN(mapIndexVal) ? undefined : mapIndexVal,

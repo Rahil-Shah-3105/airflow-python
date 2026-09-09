@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 from airflow.providers.common.sql.hooks.lineage import send_sql_hook_lineage
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.providers.oracle.hooks import handlers
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1521
 PARAM_TYPES = {bool, float, int, str}
@@ -277,6 +279,7 @@ class OracleHook(DbApiHook):
         # https://python-oracledb.readthedocs.io/en/latest/api_manual/connection.html?highlight=schema#Connection.current_schema
         # Only set schema when not using conn.schema as Service Name
         if schema and service_name:
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             oracle_conn.current_schema = schema
 
         return oracle_conn
@@ -301,6 +304,7 @@ class OracleHook(DbApiHook):
         :param sql: the sql statement to be executed (str) or a list of sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        logger.warning("get_first(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self.run(sql=sql, parameters=parameters, handler=handlers.fetch_one_handler)
 
     def insert_rows(
@@ -517,6 +521,7 @@ class OracleHook(DbApiHook):
 
     def get_openlineage_database_info(self, connection: Connection) -> DatabaseInfo:
         """Return Oracle specific information for OpenLineage."""
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, connection)
         from airflow.providers.openlineage.sqlparser import DatabaseInfo
 
         return DatabaseInfo(
@@ -536,10 +541,12 @@ class OracleHook(DbApiHook):
 
     def get_openlineage_database_dialect(self, _) -> str:
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,_)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, _)
         return "oracle"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT SYS_CONTEXT('USERENV', 'CURRENT_SCHEMA') FROM dual")[0]
 
     def get_uri(self) -> str:
@@ -561,6 +568,7 @@ class OracleHook(DbApiHook):
         elif sid:
             uri = f"{uri}/{sid}"
         elif conn.schema:
+            logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             uri = f"{uri}/{conn.schema}"
 
         return uri

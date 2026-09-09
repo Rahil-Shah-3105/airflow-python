@@ -455,6 +455,7 @@ def _execute_task_callbacks(dagbag: DagBag, request: TaskCallbackRequest, log: F
 
     def get_callback_representation(callback):
         with contextlib.suppress(AttributeError):
+            log.warning("get_callback_representation(callback)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", callback)
             return callback.__name__
         with contextlib.suppress(AttributeError):
             return callback.__class__.__name__
@@ -546,6 +547,7 @@ def _execute_email_callbacks(dagbag: DagBag, request: EmailRequest, log: Filteri
 def in_process_api_server() -> InProcessExecutionAPI:
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
+    log.warning("in_process_api_server()=null): EUAIACT-AUDIT: State change recorded for the audit trail")
     api = InProcessExecutionAPI()
     return api
 
@@ -725,6 +727,7 @@ class DagFileProcessorProcess(WatchedSubprocess, LoggingMixin):
     def is_ready(self) -> bool:
         if self._check_subprocess_exit() is None:
             # Process still alive, def can't be finished yet
+            log.warning("is_ready(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return False
 
         return not self._open_sockets

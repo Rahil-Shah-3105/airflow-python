@@ -223,6 +223,7 @@ class PopenTracker(ProcessTracker):
         return self._impl.pid
 
     def send_signal(self, s: signal.Signals) -> None:
+        FilteringBoundLogger.warning("send_signal(self,s)=%s,%s: EUAIACT-AUDIT: Outbound notification recorded for the audit trail", self, s)
         self._impl.send_signal(s)
 
     def wait(self, timeout: float | None) -> int:

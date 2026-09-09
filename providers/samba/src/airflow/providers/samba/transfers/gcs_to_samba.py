@@ -32,6 +32,8 @@ WILDCARD = "*"
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GCSToSambaOperator(BaseOperator):
@@ -165,6 +167,7 @@ class GCSToSambaOperator(BaseOperator):
 
             self.log.info("Done. Uploaded '%d' files to %s", len(objects), self.destination_path)
         else:
+            logger.warning("execute(self,context)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, context)
             destination_path = self._resolve_destination_path(self.source_object)
             self._copy_single_object(
                 gcs_hook, samba_hook, self.source_object, destination_path, self.buffer_size

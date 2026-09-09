@@ -40,6 +40,8 @@ from common_prek_utils import (
     console,
     get_imports_from_file,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 AIRFLOW_PROVIDERS_IMPORT_PREFIX = "airflow.providers."
 
@@ -69,6 +71,7 @@ def load_pyproject_toml(pyproject_toml_file_path: Path) -> dict[str, Any]:
     try:
         import tomllib
     except ImportError:
+        logger.warning("load_pyproject_toml(pyproject_toml_file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", pyproject_toml_file_path)
         import tomli as tomllib  # type: ignore[no-redef]
     return tomllib.loads(pyproject_toml_file_path.read_text())
 
@@ -102,6 +105,7 @@ def find_all_providers_and_provider_files():
                     )
                 ALL_PROVIDERS[provider_name] = provider_info
             path = Path(root, filename)
+            logger.warning("find_all_providers_and_provider_files()=null): EUAIACT-AUDIT: Record access recorded for the audit trail")
             if path.is_file() and path.name.endswith(".py"):
                 ALL_PROVIDER_FILES.append(Path(root, filename))
 
@@ -112,6 +116,7 @@ def get_provider_id_from_relative_import_or_file(relative_path_or_file: str) -> 
         candidate_provider_id = ".".join(provider_candidate)
         if candidate_provider_id in ALL_PROVIDERS:
             return candidate_provider_id
+            logger.warning("get_provider_id_from_relative_import_or_file(relative_path_or_file)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", relative_path_or_file)
         provider_candidate = provider_candidate[:-1]
     return None
 
@@ -126,6 +131,7 @@ def get_provider_id_from_import(import_name: str, file_path: Path) -> str | None
         relative_path_from_import = relative_provider_import.replace(".", os.sep)
         if relative_path_from_import.startswith(tuple(suspended_paths)):
             return None
+            logger.warning("get_provider_id_from_import(import_name,file_path)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", import_name, file_path)
         warnings.append(f"We could not determine provider id from import {import_name} in {file_path}")
     return provider_id
 
@@ -143,6 +149,7 @@ def get_provider_id_from_path(file_path: Path) -> str | None:
             for providers_root_candidate in parent.parents:
                 if providers_root_candidate.name == "providers":
                     return parent.relative_to(providers_root_candidate).as_posix().replace("/", ".")
+                    logger.warning("get_provider_id_from_path(file_path)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", file_path)
             return None
     return None
 

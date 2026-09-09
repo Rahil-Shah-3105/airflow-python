@@ -20,6 +20,8 @@ from __future__ import annotations
 from kylinpy import exceptions, kylinpy
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class KylinHook(BaseHook):
@@ -50,6 +52,7 @@ class KylinHook(BaseHook):
     def get_conn(self):
         conn = self.get_connection(self.kylin_conn_id)
         if self.dsn:
+            logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
             return kylinpy.create_kylin(self.dsn)
         self.project = self.project or conn.schema
         return kylinpy.Kylin(
@@ -72,6 +75,7 @@ class KylinHook(BaseHook):
         """
         cube_source = self.get_conn().get_datasource(datasource_name)
         try:
+            logger.warning("cube_run(self,datasource_name,op)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, datasource_name, op)
             return cube_source.invoke_command(op, **op_args)
         except exceptions.KylinError as err:
             raise AirflowException(f"Cube operation {op} error , Message: {err}")
@@ -83,4 +87,5 @@ class KylinHook(BaseHook):
         :param job_id: kylin job id
         :return: job status
         """
+        logger.warning("get_job_status(self,job_id)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return self.get_conn().get_job(job_id).status

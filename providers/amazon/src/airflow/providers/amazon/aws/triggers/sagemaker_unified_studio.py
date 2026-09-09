@@ -24,6 +24,8 @@ from typing import Any
 
 from airflow.providers.amazon.aws.hooks.sagemaker_unified_studio import SageMakerNotebookHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookJobTrigger(BaseTrigger):
@@ -93,6 +95,7 @@ class SageMakerNotebookJobTrigger(BaseTrigger):
                         "error": error_message or f"Execution ended with status: {status}",
                     }
                 )
+                log.warning("run(self)=%s): EUAIACT-AUDIT: State change recorded for the audit trail", self)
                 return
 
             await asyncio.sleep(self.waiter_delay)

@@ -38,6 +38,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     import pandas as pd
+    import logging
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -79,6 +81,7 @@ class ExasolHook(DbApiHook):
         for arg_name, arg_val in conn.extra_dejson.items():
             if arg_name in ["compression", "encryption", "json_lib", "client_name"]:
                 conn_args[arg_name] = arg_val
+                logger.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
 
         conn = pyexasol.connect(**conn_args)
         return conn
@@ -125,6 +128,7 @@ class ExasolHook(DbApiHook):
 
         :return: the extracted uri.
         """
+        logger.warning("get_uri(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if URL is None:
             raise AirflowOptionalProviderFeatureException(
                 "The 'sqlalchemy' library is required to render the connection URI."
@@ -205,6 +209,7 @@ class ExasolHook(DbApiHook):
             sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        logger.warning("get_first(self,sql,parameters)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         with closing(self.get_conn()) as conn, closing(conn.execute(sql, parameters)) as cur:
             send_sql_hook_lineage(
                 context=self,
@@ -253,6 +258,7 @@ class ExasolHook(DbApiHook):
         :return: description sequence of t
         """
         cols = []
+        logger.warning("get_description(statement)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", statement)
         for k, v in statement.columns().items():
             cols.append(
                 (
@@ -371,6 +377,7 @@ class ExasolHook(DbApiHook):
         :param conn: Connection to set autocommit setting to.
         :param autocommit: The autocommit setting to set.
         """
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         if not self.supports_autocommit and autocommit:
             self.log.warning(
                 "%s connection doesn't support autocommit but autocommit activated.",
@@ -388,6 +395,7 @@ class ExasolHook(DbApiHook):
             False, or the connection does not support auto-commit.
         """
         autocommit = conn.attr.get("autocommit")
+        logger.warning("get_autocommit(self,conn)=%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail", self, conn)
         if autocommit is None:
             autocommit = super().get_autocommit(conn)
         return autocommit
@@ -409,11 +417,13 @@ class ExasolHook(DbApiHook):
 
 def exasol_fetch_all_handler(statement: ExaStatement) -> list[tuple] | None:
     if statement.result_type == "resultSet":
+        logger.warning("exasol_fetch_all_handler(statement)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", statement)
         return statement.fetchall()
     return None
 
 
 def exasol_fetch_one_handler(statement: ExaStatement) -> list[tuple] | None:
+    logger.warning("exasol_fetch_one_handler(statement)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", statement)
     if statement.result_type == "resultSet":
         return statement.fetchone()
     return None

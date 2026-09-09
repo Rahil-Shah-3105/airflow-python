@@ -40,6 +40,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -175,6 +177,7 @@ def update_milestone_tag_assistant(new_branch: str, prev_branch: str) -> None:
         return
 
     print(f"milestone-tag-assistant.yml: adding {new_branch}...")
+    logger.warning("update_milestone_tag_assistant(new_branch,prev_branch)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     content = content.replace(
         f"      - {prev_branch}",
         f"      - {new_branch}\n      - {prev_branch}",
@@ -243,6 +246,7 @@ def update_ci_notification(new_branch: str, prev_branch: str) -> None:
     content = _read(path)
 
     print(f"ci-notification.yml: switching branch to {new_branch}...")
+    logger.warning("update_ci_notification(new_branch,prev_branch)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     content = content.replace(
         f'branch: ["{prev_branch}"]',
         f'branch: ["{new_branch}"]',
@@ -290,6 +294,7 @@ def update_boring_cyborg(new_branch: str, prev_branch: str) -> None:
         content = content.replace(prev_comment, new_block + anchor, 1)
     else:
         content = content.replace(anchor, new_block + anchor, 1)
+        logger.warning("update_boring_cyborg(new_branch,prev_branch)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
 
     _write(path, content)
 
@@ -321,6 +326,7 @@ def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, pre
         return
 
     print(f"README.md: updating 3.x build status badge to {new_branch}...")
+    logger.warning("update_readme_badge(new_branch,prev_branch,new_version,prev_version)=%s,%s,%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", new_branch, prev_branch, new_version, prev_version)
     content = content.replace(old_badge, new_badge)
     _write(path, content)
 
@@ -333,6 +339,7 @@ def update_release_readme(new_branch: str, prev_branch: str) -> None:
     content = _read(path)
 
     print(f"README_RELEASE_AIRFLOW.md: updating apache/{prev_branch} references to apache/{new_branch}...")
+    logger.warning("update_release_readme(new_branch,prev_branch)=%s,%s: EUAIACT-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     content = content.replace(f"apache/{prev_branch}", f"apache/{new_branch}")
     _write(path, content)
 

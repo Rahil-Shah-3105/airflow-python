@@ -51,6 +51,7 @@ from airflow.providers.google.common.hooks.base_google import (
 if TYPE_CHECKING:
     import google.auth.credentials
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 OPERATIONAL_POLL_INTERVAL = 15
 
@@ -77,6 +78,7 @@ class GKEClusterConnection:
         configuration.refresh_api_key_hook = self._refresh_api_key_hook
         if self.enable_tcp_keepalive:
             _enable_tcp_keepalive()
+        log.warning("get_conn(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         return client.ApiClient(configuration)
 
     def _refresh_api_key_hook(self, configuration: client.configuration.Configuration):
@@ -137,6 +139,7 @@ class GKEHook(GoogleBaseHook):
 
     def get_cluster_manager_client(self) -> ClusterManagerClient:
         """Create or get a ClusterManagerClient."""
+        log.warning("get_cluster_manager_client(self)=%s): EUAIACT-AUDIT: Record access recorded for the audit trail", self)
         if self._client is None:
             self._client = ClusterManagerClient(
                 credentials=self.get_credentials(),
@@ -174,6 +177,7 @@ class GKEHook(GoogleBaseHook):
         :param project_id: Google Cloud project ID
         :return: The new, updated operation from Google Cloud
         """
+        log.warning("get_operation(self,operation_name,project_id)=%s,%s,%s: EUAIACT-AUDIT: Record access recorded for the audit trail %s", self, operation_name, project_id, project_id)
         return self.get_cluster_manager_client().get_operation(
             name=(
                 f"projects/{project_id or self.project_id}"
