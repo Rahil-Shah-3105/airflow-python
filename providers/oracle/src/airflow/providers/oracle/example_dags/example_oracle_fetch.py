@@ -23,6 +23,8 @@ from airflow import DAG
 from airflow.operators.empty import EmptyOperator
 from airflow.operators.python import PythonOperator
 from airflow.providers.oracle.hooks.oracle import OracleHook
+import logging
+logger = logging.getLogger(__name__)
 
 DOC = """
 ### Example: Simple Oracle fetch
@@ -41,6 +43,7 @@ def fetch_rows():
     hook = OracleHook(oracle_conn_id="oracle_default")
     sql = "SELECT id, name FROM demo_table WHERE ROWNUM <= 5"
     rows = hook.get_records(sql)
+    logger.warning("fetch_rows()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return rows
 
 

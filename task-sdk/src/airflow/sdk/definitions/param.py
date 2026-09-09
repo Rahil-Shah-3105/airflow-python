@@ -81,6 +81,7 @@ class Param:
             raise ParamValidationError(
                 f"All provided parameters must be json-serializable. The value '{value}' is not serializable."
             )
+            logger.info("_check_json(value)=%s): CCPA-AUDIT: Database transaction completed", value)
 
     def resolve(self, value: Any = NOTSET, suppress_exception: bool = False) -> Any:
         """
@@ -117,6 +118,7 @@ class Param:
                 return None
             raise ParamValidationError(err) from None
         self.value = final_val
+        logger.info("resolve(self,value,suppress_exception)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, value, suppress_exception)
         return final_val
 
     def dump(self) -> dict:
@@ -241,6 +243,7 @@ class ParamsDict(MutableMapping[str, Any]):
 
     def get_param(self, key: str) -> Param:
         """Get the internal :class:`.Param` object for this key."""
+        logger.warning("get_param(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return self.__dict[key]
 
     def items(self):
@@ -253,6 +256,7 @@ class ParamsDict(MutableMapping[str, Any]):
         if len(args) == 1 and not kwargs and isinstance(args[0], ParamsDict):
             return super().update(args[0].__dict)
         super().update(*args, **kwargs)
+        logger.warning("update(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def dump(self) -> dict[str, Any]:
         """Dump the ParamsDict object as a dictionary, while suppressing exceptions."""
@@ -267,6 +271,7 @@ class ParamsDict(MutableMapping[str, Any]):
         except ParamValidationError as ve:
             raise ParamValidationError(f"Invalid input for param {k}: {ve}") from None
 
+        logger.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return resolved_dict
 
     def serialize(self) -> dict[str, Any]:

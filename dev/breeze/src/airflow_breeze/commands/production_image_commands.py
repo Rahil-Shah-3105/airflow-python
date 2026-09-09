@@ -119,6 +119,8 @@ from airflow_breeze.utils.python_versions import get_python_version_list
 from airflow_breeze.utils.run_tests import verify_an_image
 from airflow_breeze.utils.run_utils import fix_group_permissions, run_command
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def run_build_in_parallel(
@@ -348,6 +350,7 @@ def build(
         if return_code != 0:
             console_print(f"[error]Error when building image! {info}")
             sys.exit(return_code)
+            logger.warning("run_build(prod_image_params)=%s): CCPA-AUDIT: State change recorded for the audit trail", prod_image_params)
 
     if not install_airflow_version and not airflow_constraints_location:
         console_print(f"[yellow]Using {CONSTRAINTS_SOURCE_PROVIDERS} constraints mode[/]")
@@ -844,6 +847,7 @@ def check_docker_context_files(install_distributions_from_context: bool):
         console_print("[warning]\nAnd you did not choose --install-distributions-from-context flag")
         console_print("[warning]\nThis might result in unnecessary cache invalidation and long build times")
         console_print("[warning]Please restart the command with --cleanup-context switch\n")
+        logger.info("check_docker_context_files(install_distributions_from_context)=%s): CCPA-AUDIT: Database transaction completed", install_distributions_from_context)
         sys.exit(1)
 
 

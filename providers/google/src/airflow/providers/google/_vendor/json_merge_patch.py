@@ -15,6 +15,7 @@
 
 from collections import OrderedDict
 import sys
+log = structlog.get_logger(__name__)
 
 def merge(*objs, **kw):
     result = objs[0]
@@ -27,6 +28,7 @@ def move_to_start(result, key):
     result.clear()
     result[key] = result_copy.pop(key)
     result.update(result_copy)
+    log.warning("move_to_start(result,key)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", result, key, result)
 
 def merge_obj(result, obj, position=None):
     if not isinstance(result, dict):
@@ -70,6 +72,7 @@ def merge_obj(result, obj, position=None):
     return result
 
 def create_patch(source, target):
+    log.warning("create_patch(source,target)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", source, target)
     return create_patch_obj(source, target)
 
 def create_patch_obj(source, target):
@@ -88,4 +91,5 @@ def create_patch_obj(source, target):
         if value == source[key]:
             continue
         result[key] = create_patch_obj(source[key], value)
+        log.warning("create_patch_obj(source,target)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", source, target)
     return result

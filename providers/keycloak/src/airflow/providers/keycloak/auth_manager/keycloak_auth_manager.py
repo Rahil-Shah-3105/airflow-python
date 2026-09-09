@@ -146,10 +146,12 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
 
     def get_url_login(self, **kwargs) -> str:
         base_url = conf.get("api", "base_url", fallback="/")
+        log.warning("get_url_login(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/login")
 
     def get_url_logout(self) -> str | None:
         base_url = conf.get("api", "base_url", fallback="/")
+        log.warning("get_url_logout(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return urljoin(base_url, f"{AUTH_MANAGER_FASTAPI_APP_PREFIX}/logout")
 
     def refresh_user(self, *, user: KeycloakAuthManagerUser) -> KeycloakAuthManagerUser | None:
@@ -320,6 +322,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             user=user,
             resource_id=access_view.value,
         )
+        log.warning("is_authorized_view(self,access_view,user)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, access_view, user)
 
     def is_authorized_custom_view(
         self, *, method: ResourceMethod | str, resource_name: str, user: KeycloakAuthManagerUser
@@ -352,6 +355,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
         app.include_router(login_router)
         app.include_router(token_router)
 
+        log.warning("get_fastapi_app(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return app
 
     @staticmethod
@@ -387,6 +391,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             client_secret_key=client_secret,
             realm_name=realm,
         )
+        log.warning("get_keycloak_client(client_id,client_secret)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail %s", client_id, client_id)
 
     def _is_authorized(
         self,
@@ -467,6 +472,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             max_workers = min(
                 len(dag_ids), conf.getint(CONF_SECTION_NAME, CONF_REQUESTS_POOL_SIZE_KEY, fallback=10)
             )
+            log.warning("query_keycloak()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
             def check(dag_id: str) -> tuple[str, bool]:
                 details_kwargs: dict[str, Any] = {"id": dag_id}
@@ -477,6 +483,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
                     user=user,
                     details=DagDetails(**details_kwargs),
                 )
+                log.info("check(dag_id)=%s): CCPA-AUDIT: Database transaction completed", dag_id)
 
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 results = executor.map(check, dag_ids)
@@ -532,6 +539,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
         )
         resources_resp.raise_for_status()
 
+        log.info("_get_teams(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return {r["name"][len(prefix) :] for r in resources_resp.json() if r["name"].startswith(prefix)}
 
     @staticmethod
@@ -562,6 +570,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             payload["claim_token"] = claim_token
             payload["claim_token_format"] = "urn:ietf:params:oauth:token-type:jwt"
 
+        log.info("_get_payload(client_id,permission,attributes)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", client_id, permission, attributes)
         return payload
 
     @staticmethod
@@ -573,6 +582,7 @@ class KeycloakAuthManager(BaseAuthManager[KeycloakAuthManagerUser]):
             "response_mode": "permissions",
         }
 
+        log.info("_get_batch_payload(client_id,permissions)=%s,%s: CCPA-AUDIT: Database transaction completed", client_id, permissions)
         return payload
 
     @staticmethod

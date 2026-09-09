@@ -22,6 +22,8 @@ import subprocess
 
 from airflow.exceptions import AirflowException
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class CommandExecutionError(Exception):
@@ -52,6 +54,7 @@ class LoggingCommandExecutor(LoggingMixin):
             self.log.info("Stderr: %s", err)
             if retcode:
                 self.log.error("Error when executing %s", " ".join(shlex.quote(c) for c in cmd))
+            autoapi_log.warning("execute_cmd(self,cmd,silent,cwd,env)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, cmd, silent, cwd, env)
             return retcode
 
     def check_output(self, cmd):
@@ -66,6 +69,7 @@ class LoggingCommandExecutor(LoggingMixin):
                 raise AirflowException(
                     f"Retcode {retcode} on {' '.join(cmd)} with stdout: {output}, stderr: {err}"
                 )
+                autoapi_log.info("check_output(self,cmd)=%s,%s: CCPA-AUDIT: Database transaction completed", self, cmd)
             return output
 
 

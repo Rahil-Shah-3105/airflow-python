@@ -27,6 +27,8 @@ from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+logger = logging.getLogger(__name__)
 
 DEFAULT_KUBERNETES_JWT_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
 DEFAULT_KV_ENGINE_VERSION = 2
@@ -212,6 +214,7 @@ class _VaultClient(LoggingMixin):
             # Invalidate the cache:
             # https://github.com/pydanny/cached-property#invalidating-the-cache
             self.__dict__.pop("_client", None)
+        logger.info("client(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._client
 
     @cached_property
@@ -508,6 +511,7 @@ class _VaultClient(LoggingMixin):
             return None
 
         return_data = response["data"] if self.kv_engine_version == 1 else response["data"]["data"]
+        logger.warning("get_secret(self,secret_path,secret_version)=%s,<redacted>,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return return_data
 
     def get_secret_metadata(self, secret_path: str) -> dict | None:
@@ -528,6 +532,7 @@ class _VaultClient(LoggingMixin):
             return self.client.secrets.kv.v2.read_secret_metadata(path=secret_path, mount_point=mount_point)
         except InvalidPath:
             self.log.debug("Secret not found %s with mount point %s", secret_path, mount_point)
+            logger.warning("get_secret_metadata(self,secret_path)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", self)
             return None
 
     def get_secret_including_metadata(

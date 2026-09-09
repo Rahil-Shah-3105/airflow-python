@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from google.cloud.workflows.executions_v1beta.services.executions.pagers import ListExecutionsPager
     from google.cloud.workflows_v1beta.services.workflows.pagers import ListWorkflowsPager
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class WorkflowsHook(GoogleBaseHook):
@@ -49,6 +50,7 @@ class WorkflowsHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_workflows_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_executions_client(self) -> ExecutionsClient:
         """Return ExecutionsClient object."""
@@ -57,6 +59,7 @@ class WorkflowsHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_executions_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_workflow(

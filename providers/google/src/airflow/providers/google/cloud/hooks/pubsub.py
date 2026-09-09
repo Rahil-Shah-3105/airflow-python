@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         RetryPolicy,
         SchemaSettings,
     )
+    log = structlog.get_logger(__name__)
 
 
 class PubSubException(Exception):
@@ -110,6 +111,7 @@ class PubSubHook(GoogleBaseHook):
                 ),
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @cached_property
@@ -189,6 +191,7 @@ class PubSubHook(GoogleBaseHook):
                 raise PubSubException(
                     "Wrong message. If 'data' is not provided 'attributes' must be a non empty dictionary."
                 )
+                log.info("_validate_messages(messages)=%s): CCPA-AUDIT: Database transaction completed", messages)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_topic(

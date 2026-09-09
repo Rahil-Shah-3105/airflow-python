@@ -22,6 +22,8 @@ from abc import ABC
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TtuHook(BaseHook, ABC):
@@ -77,6 +79,7 @@ class TtuHook(BaseHook, ABC):
                 database=connection.schema,
                 sp=None,  # Subprocess placeholder
             )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def close_conn(self):

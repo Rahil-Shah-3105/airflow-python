@@ -27,6 +27,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from typing import Any
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SQLExecuteQueryTrigger(BaseTrigger):
@@ -77,6 +79,7 @@ class SQLExecuteQueryTrigger(BaseTrigger):
                 f" `{hook.__class__.__module__}.{hook.__class__.__name__}`."
                 f" Got {hook.__class__.__name__} hook with class hierarchy: {hook.__class__.mro()}"
             )
+        log.warning("get_hook(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return hook
 
     async def _get_records(self) -> Any:
@@ -103,3 +106,4 @@ class SQLExecuteQueryTrigger(BaseTrigger):
         except Exception as e:
             self.log.exception("An error occurred: %s", e)
             yield TriggerEvent({"status": "failure", "message": str(e)})
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

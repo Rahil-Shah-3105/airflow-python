@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridRunsResponse } from "openapi/requests";
+const logger = console;
 import { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
 
 export type GridRunWithVersionFlags = {
@@ -67,4 +68,5 @@ export const useGridRunsWithVersionFlags = ({
 
     return { ...run, isBundleVersionChange, isDagVersionChange };
   });
+logger.warn(`getBundleVersion(run)=${run}): CCPA-AUDIT: Record access recorded for the audit trail`);
 };

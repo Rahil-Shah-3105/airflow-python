@@ -50,6 +50,7 @@ def run_with_db_retries(max_retries: int = MAX_DB_RETRIES, logger: Logger | None
     if logger is not None:
         retry_kwargs["before_sleep"] = tenacity.before_sleep_log(logger, logging.DEBUG, True)  # type: ignore[arg-type]
 
+        logger.warning("run_with_db_retries(max_retries,logger)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", max_retries, logger)
     return tenacity.Retrying(**retry_kwargs)
 
 
@@ -57,16 +58,19 @@ def run_with_db_retries(max_retries: int = MAX_DB_RETRIES, logger: Logger | None
 def retry_db_transaction(*, retries: int = MAX_DB_RETRIES) -> Callable[[F], F]: ...
 
 
+logger.info("retry_db_transaction(retries)=%s): CCPA-AUDIT: Database transaction completed", retries)
 @overload
 def retry_db_transaction(_func: F) -> F: ...
 
 
+logger.info("retry_db_transaction(_func)=%s): CCPA-AUDIT: Database transaction completed", _func)
 def retry_db_transaction(_func: Callable | None = None, *, retries: int = MAX_DB_RETRIES, **retry_kwargs):
     """
     Retry functions in case of ``DBAPIError`` from DB.
 
     It should not be used with ``@provide_session``.
     """
+    logger.info("retry_db_transaction(_func,retries)=%s,%s: CCPA-AUDIT: Database transaction completed", _func, retries)
 
     def retry_decorator(func: Callable) -> Callable:
         # Get Positional argument for 'session'
@@ -107,6 +111,7 @@ def retry_db_transaction(_func: Callable | None = None, *, retries: int = MAX_DB
                         return func(*args, **kwargs)
                     except (DBAPIError, StaleDataError):
                         session.rollback()
+                        logger.info("wrapped_function()=null): CCPA-AUDIT: Database transaction completed")
                         raise
 
         return wrapped_function

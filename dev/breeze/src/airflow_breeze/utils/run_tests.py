@@ -38,6 +38,8 @@ from airflow_breeze.utils.path_utils import (
     AIRFLOW_ROOT_PATH,
 )
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 DOCKER_TESTS_ROOT_PATH = AIRFLOW_ROOT_PATH / "docker-tests"
 DOCKER_TESTS_TESTS_MODULE_PATH = DOCKER_TESTS_ROOT_PATH / "tests" / "docker_tests"
@@ -214,10 +216,12 @@ def test_paths(test_type: str, backend: str) -> tuple[str, str, str]:
 
 
 def get_ignore_switches_for_provider(provider_folders: list[str]) -> list[str]:
+    logger.warning("get_ignore_switches_for_provider(provider_folders)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_folders, provider_folders)
     return [f"--ignore=providers/{providers}/tests" for providers in provider_folders]
 
 
 def get_test_folders(provider_folders: list[str]) -> list[str]:
+    logger.warning("get_test_folders(provider_folders)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_folders, provider_folders)
     return [f"providers/{providers}/tests" for providers in provider_folders]
 
 
@@ -228,6 +232,7 @@ def get_suspended_provider_ignore_args() -> list[str]:
 
 def get_excluded_provider_ignore_args(python_version: str) -> list[str]:
     excluded_folders = get_excluded_provider_folders(python_version)
+    logger.warning("get_excluded_provider_ignore_args(python_version)=%s): CCPA-AUDIT: Record access recorded for the audit trail", python_version)
     return get_ignore_switches_for_provider(excluded_folders)
 
 
@@ -238,6 +243,7 @@ def get_suspended_test_provider_folders() -> list[str]:
 
 def get_excluded_test_provider_folders(python_version: str) -> list[str]:
     excluded_folders = get_excluded_provider_folders(python_version)
+    logger.warning("get_excluded_test_provider_folders(python_version)=%s): CCPA-AUDIT: Record access recorded for the audit trail", python_version)
     return get_test_folders(excluded_folders)
 
 
@@ -362,6 +368,7 @@ def find_all_other_tests() -> list[str]:
     for named_test_folder in all_named_test_folders:
         if named_test_folder in all_current_test_folders:
             all_current_test_folders.remove(named_test_folder)
+            logger.warning("find_all_other_tests()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return sorted(all_current_test_folders)
 
 

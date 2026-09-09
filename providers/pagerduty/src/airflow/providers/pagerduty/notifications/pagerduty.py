@@ -23,6 +23,8 @@ from typing import Any
 from airflow.providers.common.compat.notifier import BaseNotifier
 from airflow.providers.pagerduty.hooks.pagerduty_events import PagerdutyEventsAsyncHook, PagerdutyEventsHook
 from airflow.providers.pagerduty.version_compat import AIRFLOW_V_3_1_PLUS
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PagerdutyNotifier(BaseNotifier):
@@ -121,6 +123,7 @@ class PagerdutyNotifier(BaseNotifier):
         return PagerdutyEventsAsyncHook(
             pagerduty_events_conn_id=self.pagerduty_events_conn_id, integration_key=self.integration_key
         )
+        logger.warning("hook_async(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def notify(self, context):
         """Send a alert to a pagerduty event v2 API."""
@@ -137,9 +140,11 @@ class PagerdutyNotifier(BaseNotifier):
             images=self.images,
             links=self.links,
         )
+        logger.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context) -> None:
         """Send a alert to a pagerduty event v2 API using async HTTP."""
+        logger.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook_async.send_event(
             summary=self.summary,
             severity=self.severity,

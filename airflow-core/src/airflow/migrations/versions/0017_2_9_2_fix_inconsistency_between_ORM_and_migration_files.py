@@ -30,6 +30,8 @@ from __future__ import annotations
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy import literal
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "686269002441"
@@ -44,6 +46,7 @@ def upgrade():
     conn = op.get_bind()
     if conn.dialect.name == "mysql":
         # TODO: Rewrite these queries to use alembic when lowest MYSQL version supports IF EXISTS
+        autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
         conn.execute(
             sa.text("""
         set @var=if((SELECT true FROM information_schema.TABLE_CONSTRAINTS WHERE

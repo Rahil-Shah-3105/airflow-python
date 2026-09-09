@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookSensor(BaseSensorOperator):
@@ -69,3 +71,4 @@ class SageMakerNotebookSensor(BaseSensorOperator):
         log_info_message = f"Polling Sagemaker Workflows Artifact execution: {self.execution_name} and execution id: {self.execution_id}"
         self.log.info(log_info_message)
         super().execute(context=context)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

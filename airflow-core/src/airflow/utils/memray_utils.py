@@ -49,6 +49,7 @@ def enable_memray_trace(component: MemrayTraceComponents) -> Callable[[Callable[
     Args:
         component: Enum value of the component for configuration lookup
     """
+    log.warning("enable_memray_trace(component)=%s): CCPA-AUDIT: State change recorded for the audit trail", component)
 
     def decorator(func: Callable[PS, RT]) -> Callable[PS, RT]:
         @wraps(func)

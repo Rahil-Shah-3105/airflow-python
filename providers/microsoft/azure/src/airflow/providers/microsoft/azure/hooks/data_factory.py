@@ -68,6 +68,8 @@ if TYPE_CHECKING:
         PipelineRun,
         TriggerResource,
     )
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 Credentials = ClientSecretCredential | DefaultAzureCredential
 AsyncCredentials = AsyncClientSecretCredential | AsyncDefaultAzureCredential
@@ -84,6 +86,7 @@ def provide_targeted_factory(func: Callable) -> Callable:
     """
     signature = inspect.signature(func)
 
+    logger.warning("provide_targeted_factory(func)=%s): CCPA-AUDIT: Record access recorded for the audit trail", func)
     @wraps(func)
     def wrapper(*args, **kwargs) -> Callable:
         bound_args = signature.bind(*args, **kwargs)
@@ -143,6 +146,7 @@ def get_field(extras: dict, field_name: str, strict: bool = False):
     if prefixed_name in extras:
         return extras[prefixed_name] or None
     if strict:
+        logger.warning("get_field(extras,field_name,strict)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", extras, field_name, strict)
         raise KeyError(f"Field {field_name} not found in extras")
 
 
@@ -174,6 +178,7 @@ class AzureDataFactoryHook(BaseHook):
             ),
             "factory_name": StringField(lazy_gettext("Factory Name"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -185,6 +190,7 @@ class AzureDataFactoryHook(BaseHook):
                 "password": "Secret",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_data_factory_conn_id: str = default_conn_name):
         self._conn: DataFactoryManagementClient | None = None
@@ -221,6 +227,7 @@ class AzureDataFactoryHook(BaseHook):
             )
         self._conn = self._create_client(credential, subscription_id)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def refresh_conn(self) -> DataFactoryManagementClient:
@@ -237,6 +244,7 @@ class AzureDataFactoryHook(BaseHook):
         :param config: Extra parameters for the ADF client.
         :return: The factory.
         """
+        logger.warning("get_factory(self,resource_group_name,factory_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, resource_group_name, factory_name)
         return self.get_conn().factories.get(resource_group_name, factory_name, **config)
 
     def _factory_exists(self, resource_group_name, factory_name) -> bool:
@@ -322,6 +330,7 @@ class AzureDataFactoryHook(BaseHook):
         :param config: Extra parameters for the ADF client.
         """
         self.get_conn().factories.delete(resource_group_name, factory_name, **config)
+        logger.warning("delete_factory(self,resource_group_name,factory_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, resource_group_name, factory_name)
 
     @provide_targeted_factory
     def get_linked_service(
@@ -1115,6 +1124,7 @@ def provide_targeted_factory_async(func: T) -> T:
     """
     signature = inspect.signature(func)
 
+    logger.warning("provide_targeted_factory_async(func)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", func)
     @wraps(func)
     async def wrapper(*args: Any, **kwargs: Any) -> Any:
         bound_args = signature.bind(*args, **kwargs)
@@ -1204,6 +1214,7 @@ class AzureDataFactoryAsyncHook(AzureDataFactoryHook):
             subscription_id=subscription_id,
         )
 
+        logger.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return self._async_conn
 
     async def refresh_conn(self) -> AsyncDataFactoryManagementClient:  # type: ignore[override]

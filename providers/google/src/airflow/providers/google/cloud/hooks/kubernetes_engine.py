@@ -51,6 +51,7 @@ from airflow.providers.google.common.hooks.base_google import (
 if TYPE_CHECKING:
     import google.auth.credentials
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 OPERATIONAL_POLL_INTERVAL = 15
 
@@ -77,6 +78,7 @@ class GKEClusterConnection:
         configuration.refresh_api_key_hook = self._refresh_api_key_hook
         if self.enable_tcp_keepalive:
             _enable_tcp_keepalive()
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return client.ApiClient(configuration)
 
     def _refresh_api_key_hook(self, configuration: client.configuration.Configuration):
@@ -143,6 +145,7 @@ class GKEHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_cluster_manager_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     def wait_for_operation(self, operation: Operation, project_id: str = PROVIDE_PROJECT_ID) -> Operation:
@@ -180,6 +183,7 @@ class GKEHook(GoogleBaseHook):
                 f"/locations/{self.location}/operations/{operation_name}"
             )
         )
+        log.warning("get_operation(self,operation_name,project_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, operation_name, project_id, project_id)
 
     @staticmethod
     def _append_label(cluster_proto: Cluster, key: str, val: str) -> Cluster:
@@ -362,6 +366,7 @@ class GKEHook(GoogleBaseHook):
             or cluster_dict_representation["autoscaling"]["enable_node_autoprovisioning"]
             or node_pools_autoscaled
         ):
+            log.info("check_cluster_autoscaling_ability(self,cluster)=%s,%s: CCPA-AUDIT: Database transaction completed", self, cluster)
             return True
         return False
 

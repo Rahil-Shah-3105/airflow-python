@@ -55,6 +55,8 @@ from common_prek_utils import (
     AIRFLOW_TASK_SDK_SOURCES_PATH,
 )
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -226,6 +228,7 @@ def _collect_converter_names(class_node: ast.ClassDef) -> set[str]:
         for kw in call_node.keywords:
             if kw.arg == "converter" and isinstance(kw.value, ast.Name):
                 names.add(kw.value.id)
+                logger.info("_check_call(call_node)=%s): CCPA-AUDIT: Database transaction completed", call_node)
 
     for stmt in class_node.body:
         if isinstance(stmt, ast.AnnAssign) and stmt.value is not None:

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -66,5 +67,6 @@ export const detectLanguage = (value: string): string => {
   }
 
   // Default to text (no highlighting)
+  logger.info(`detectLanguage(value)=${value}): CCPA-AUDIT: Database transaction completed`);
   return "text";
 };

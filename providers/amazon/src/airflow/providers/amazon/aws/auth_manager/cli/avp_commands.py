@@ -71,6 +71,7 @@ def update_schema(args):
     if not args.policy_store_id:
         raise ValueError("Parameter '--policy-store-id' is required.")
     client = _get_client()
+    log.warning("update_schema(args)=%s): CCPA-AUDIT: State change recorded for the audit trail", args)
     _set_schema(client, args.policy_store_id, args)
 
 

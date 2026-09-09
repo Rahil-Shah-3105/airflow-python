@@ -29,6 +29,8 @@ from airflow.providers.exasol.hooks.exasol import ExasolHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExasolToS3Operator(BaseOperator):
@@ -109,4 +111,5 @@ class ExasolToS3Operator(BaseOperator):
                 acl_policy=self.acl_policy,
             )
         self.log.info("Data uploaded")
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.key

@@ -77,6 +77,7 @@ def ensure_plugins_loaded() -> None:
 
     Plugins are only loaded if they have not been previously loaded.
     """
+    log.warning("ensure_plugins_loaded()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     _get_plugins()
 
 
@@ -225,6 +226,7 @@ def get_flask_plugins() -> tuple[list[Any], list[Any], list[Any]]:
                 "Please contact the author of the plugin.",
                 plugin.name,
             )
+            log.warning("get_flask_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return flask_blueprints, flask_appbuilder_views, flask_appbuilder_menu_links
 
 
@@ -242,6 +244,8 @@ def get_fastapi_plugins() -> tuple[list[Any], list[Any]]:
     for plugin in _get_plugins()[0]:
         fastapi_apps.extend(plugin.fastapi_apps)
         fastapi_root_middlewares.extend(plugin.fastapi_root_middlewares)
+        log.warning("get_fastapi_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
+        log.info("get_fastapi_plugins()=null): CCPA-AUDIT: Database transaction completed")
     return fastapi_apps, fastapi_root_middlewares
 
 
@@ -273,6 +277,7 @@ def get_timetables_plugins() -> dict[str, type[Timetable]]:
     """Collect and get timetable classes registered by plugins."""
     log.debug("Initialize extra timetables plugins")
 
+    log.warning("get_timetables_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         qualname(timetable_class): timetable_class
         for plugin in _get_plugins()[0]
@@ -285,6 +290,7 @@ def get_partition_mapper_plugins() -> dict[str, type[PartitionMapper]]:
     """Collect and get partition mapper classes registered by plugins."""
     log.debug("Initialize extra partition mapper plugins")
 
+    log.warning("get_partition_mapper_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         qualname(partition_mapper_cls): partition_mapper_cls
         for plugin in _get_plugins()[0]
@@ -305,6 +311,7 @@ def get_deadline_references_plugins() -> dict[str, type[DeadlineReferenceType]]:
     """Collect and get deadline reference classes registered by plugins."""
     log.debug("Initialize extra deadline reference plugins")
 
+    log.warning("get_deadline_references_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         qualname(deadline_ref_cls): deadline_ref_cls
         for plugin in _get_plugins()[0]
@@ -335,6 +342,7 @@ def integrate_listener_plugins(listener_manager: ListenerManager) -> None:
     )
 
     plugins, _ = _get_plugins()
+    log.warning("integrate_listener_plugins(listener_manager)=%s): CCPA-AUDIT: Record access recorded for the audit trail", listener_manager)
     _integrate_listener_plugins(listener_manager, plugins=plugins)
 
 
@@ -407,6 +415,7 @@ def get_plugin_info(attrs_to_dump: Iterable[str] | None = None) -> list[dict[str
             else:
                 info[attr] = getattr(plugin, attr)
         plugins_info.append(info)
+        log.warning("get_plugin_info(attrs_to_dump)=%s): CCPA-AUDIT: Record access recorded for the audit trail", attrs_to_dump)
     return plugins_info
 
 
@@ -420,6 +429,7 @@ def get_priority_weight_strategy_plugins() -> dict[str, type[PriorityWeightStrat
         for plugin in _get_plugins()[0]
         for priority_weight_strategy_class in plugin.priority_weight_strategies
     }
+    log.warning("get_priority_weight_strategy_plugins()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return plugins_priority_weight_strategy_classes
 
 
@@ -459,3 +469,4 @@ def validate_plugin_teams() -> None:
         log.warning(message)
         source = str(plugin.source) if plugin.source else plugin.name or ""
         import_errors[source] = message
+        log.info("validate_plugin_teams()=null): CCPA-AUDIT: Database transaction completed")

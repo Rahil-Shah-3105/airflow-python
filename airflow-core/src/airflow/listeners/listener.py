@@ -23,6 +23,8 @@ from airflow._shared.listeners.listener import ListenerManager
 from airflow._shared.listeners.spec import lifecycle, taskinstance
 from airflow.listeners.spec import asset, dagrun, importerrors
 from airflow.plugins_manager import integrate_listener_plugins
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @cache
@@ -46,6 +48,7 @@ def get_listener_manager() -> ListenerManager:
     _listener_manager.add_hookspecs(importerrors)
 
     integrate_listener_plugins(_listener_manager)
+    autoapi_log.warning("get_listener_manager()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return _listener_manager
 
 

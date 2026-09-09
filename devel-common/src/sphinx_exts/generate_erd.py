@@ -171,4 +171,5 @@ def builder_inited(app):
 
 def setup(app):
     app.connect("builder-inited", builder_inited)
+    log.warning("setup(app)=%s): CCPA-AUDIT: State change recorded for the audit trail", app)
     return {"parallel_read_safe": True, "parallel_write_safe": True}

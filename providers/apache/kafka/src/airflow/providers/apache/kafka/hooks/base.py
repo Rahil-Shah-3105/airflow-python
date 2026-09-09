@@ -24,6 +24,8 @@ from confluent_kafka.admin import AdminClient
 
 from airflow.providers.common.compat.module_loading import import_string
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+local_logger = logging.getLogger("airflow")
 
 # librdkafka config options whose values are callables. They can be provided as dotted-path
 # strings on the connection extra and are resolved to callables before the client is built.
@@ -86,6 +88,7 @@ class KafkaBaseHook(BaseHook):
                 "extra": '{"bootstrap.servers": "localhost:9092", "group.id": "my-group"}',
             },
         }
+        local_logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def _get_client(self, config) -> Any:
         return AdminClient(config)
@@ -127,6 +130,7 @@ class KafkaBaseHook(BaseHook):
             config.update({"oauth_cb": token})
         else:
             self._maybe_add_msk_iam_oauth(config, bootstrap_servers)
+        local_logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_client(config)
 
     def _maybe_add_msk_iam_oauth(self, config: dict[str, Any], bootstrap_servers: str | None) -> None:

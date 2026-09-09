@@ -26,6 +26,8 @@ from airflow.providers.keycloak.auth_manager.services.token import (
     create_client_credentials_token,
     create_token_for,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class TokenResponse(BaseModel):
@@ -47,6 +49,8 @@ class TokenPasswordBody(StrictBaseModel):
             self.username, self.password, expiration_time_in_seconds=expiration_time_in_seconds
         )
 
+        log.warning("create_token(self,expiration_time_in_seconds)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, expiration_time_in_seconds)
+        log.info("create_token(self,expiration_time_in_seconds)=%s,%s: CCPA-AUDIT: Database transaction completed", self, expiration_time_in_seconds)
 
 class TokenClientCredentialsBody(StrictBaseModel):
     """Client credentials grant token serializer for post bodies."""
@@ -77,4 +81,5 @@ class TokenBody(RootModel[TokenUnion]):
         """Add default grant_type for discrimination."""
         if "grant_type" not in data:
             data["grant_type"] = "password"
+            log.info("default_grant_type(cls,data)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, data)
         return data

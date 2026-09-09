@@ -23,6 +23,8 @@ from asgiref.sync import sync_to_async
 
 from airflow.providers.redis.hooks.redis import RedisHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AwaitMessageTrigger(BaseTrigger):
@@ -74,3 +76,4 @@ class AwaitMessageTrigger(BaseTrigger):
                 yield TriggerEvent(message)
                 break
             await asyncio.sleep(self.poll_interval)
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

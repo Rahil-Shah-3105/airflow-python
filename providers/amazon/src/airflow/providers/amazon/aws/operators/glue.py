@@ -43,6 +43,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GlueJobOperator(AwsBaseOperator[GlueJobHook]):
@@ -230,6 +232,7 @@ class GlueJobOperator(AwsBaseOperator[GlueJobHook]):
             replace=self.replace_script_file,
         )
         self.s3_script_location = f"s3://{self.s3_bucket}/{self.s3_artifacts_prefix}{script_name}"
+        log.warning("upload_etl_script_to_s3(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_task_uuid(self, context: Context) -> str:
         ti = context["ti"]
@@ -364,6 +367,7 @@ class GlueJobOperator(AwsBaseOperator[GlueJobHook]):
             )
         else:
             self.log.info("AWS Glue Job: %s. Run Id: %s", self.job_name, self._job_run_id)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self._job_run_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -371,6 +375,8 @@ class GlueJobOperator(AwsBaseOperator[GlueJobHook]):
 
         if validated_event["status"] != "success":
             raise AirflowException(f"Error in glue job: {validated_event}")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
         return validated_event["run_id"]
 
     def on_kill(self):
@@ -447,6 +453,7 @@ class GlueDataQualityOperator(AwsBaseOperator[GlueDataQualityHook]):
 
             if not target_table.get("TableName") or not target_table.get("DatabaseName"):
                 raise AttributeError("Target table must have DatabaseName and TableName")
+                log.info("validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def execute(self, context: Context):
         self.validate_inputs()

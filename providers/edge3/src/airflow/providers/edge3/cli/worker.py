@@ -723,6 +723,7 @@ class EdgeWorker:
             self.jobs.remove(job)
             # Cleanup temp files used for the job
             job.cleanup()
+            logger.warning("fetch_and_run_job(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def heartbeat(self, new_maintenance_comments: str | None = None) -> bool:
         """Report liveness state of worker to central site with stats."""

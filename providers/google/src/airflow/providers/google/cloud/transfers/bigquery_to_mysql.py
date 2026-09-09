@@ -26,6 +26,7 @@ from functools import cached_property
 from airflow.exceptions import AirflowProviderDeprecationWarning
 from airflow.providers.google.cloud.transfers.bigquery_to_sql import BigQueryToSqlBaseOperator
 from airflow.providers.mysql.hooks.mysql import MySqlHook
+log = structlog.get_logger(__name__)
 
 
 class BigQueryToMySqlOperator(BigQueryToSqlBaseOperator):
@@ -82,10 +83,12 @@ class BigQueryToMySqlOperator(BigQueryToSqlBaseOperator):
         return MySqlHook(schema=self.database, mysql_conn_id=self.mysql_conn_id)
 
     def get_sql_hook(self) -> MySqlHook:
+        log.warning("get_sql_hook(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.mysql_hook
 
     def execute(self, context):
         # Set source_project_dataset_table here, after hooks are initialized and project_id is available
         project_id = self.bigquery_hook.project_id
         self.source_project_dataset_table = f"{project_id}.{self.dataset_id}.{self.table_id}"
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return super().execute(context)

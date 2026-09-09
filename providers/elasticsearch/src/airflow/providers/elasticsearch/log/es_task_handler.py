@@ -193,6 +193,7 @@ def getattr_nested(obj, item, default):
     try:
         return attrgetter(item)(obj)
     except AttributeError:
+        logger.warning("getattr_nested(obj,item,default)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", obj, item, default)
         return default
 
 

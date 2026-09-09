@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from cohere.core.request_options import RequestOptions
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class CohereEmbeddingOperator(BaseOperator):
@@ -95,4 +97,5 @@ class CohereEmbeddingOperator(BaseOperator):
         # Tracking issue: https://github.com/apache/airflow/issues/50867
         # Once that issue is resolved, XCom (de)serialization of such types will be supported, and
         # we can safely restore the `EmbedByTypeResponseEmbeddings` return type here.
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return embedding_response

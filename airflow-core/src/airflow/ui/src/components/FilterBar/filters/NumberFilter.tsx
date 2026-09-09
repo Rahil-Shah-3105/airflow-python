@@ -22,6 +22,7 @@ import { NumberInputField, NumberInputRoot } from "src/components/ui/NumberInput
 
 import { FilterPill } from "../FilterPill";
 import type { FilterPluginProps } from "../types";
+const logger = console;
 import { isValidFilterValue } from "../utils";
 
 export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) => {
@@ -50,6 +51,7 @@ export const NumberFilter = ({ filter, onChange, onRemove }: FilterPluginProps) 
     }
 
     const parsedValue = Number(value);
+	logger.warn(`handleValueChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
 
     if (!isNaN(parsedValue)) {
       onChange(parsedValue);

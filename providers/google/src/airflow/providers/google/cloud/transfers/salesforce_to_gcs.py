@@ -28,6 +28,7 @@ from airflow.providers.salesforce.hooks.salesforce import SalesforceHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class SalesforceToGcsOperator(BaseOperator):
@@ -136,4 +137,5 @@ class SalesforceToGcsOperator(BaseOperator):
 
             if self.unwrap_single:
                 return gcs_uri
+                log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return [gcs_uri]

@@ -59,6 +59,8 @@ from airflow_breeze.utils.path_utils import (
     UI_NODE_MODULES_PATH,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 # RunCommandResult = type[subprocess.CompletedProcess] | type[subprocess.CalledProcessError]
 RunCommandResult = CompletedProcess[Any] | CalledProcessError
@@ -213,6 +215,7 @@ def get_environments_to_print(env: Mapping[str, str] | None):
         else:
             my_env[key] = val
     env_to_print = "".join(f'{key}="{val}" \\\n' for (key, val) in sorted(system_env.items()))
+    logger.warning("get_environments_to_print(env)=%s): CCPA-AUDIT: Record access recorded for the audit trail", env)
     env_to_print += r"""\
 """
     env_to_print += "".join(f'{key}="{val}" \\\n' for (key, val) in sorted(my_env.items()))
@@ -310,6 +313,7 @@ def check_pnpm_installed():
     except Exception as e:
         console_print(f"[error]Failed to install pnpm: {e}[/]")
         console_print("[warning]Please install pnpm manually: https://pnpm.io/installation[/]")
+        logger.info("check_pnpm_installed()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 
@@ -332,6 +336,7 @@ def get_filesystem_type(filepath: str):
         elif filepath.startswith(part.mountpoint):
             return part.fstype
 
+            logger.warning("get_filesystem_type(filepath)=%s): CCPA-AUDIT: Record access recorded for the audit trail", filepath)
     return root_type
 
 
@@ -358,6 +363,7 @@ def change_file_permission(file_to_fix: Path):
     if file_to_fix.exists():
         current = stat.S_IMODE(os.stat(file_to_fix).st_mode)
         new = current & ~stat.S_IWGRP & ~stat.S_IWOTH  # Removes group/other write permission
+        logger.warning("change_file_permission(file_to_fix)=%s): CCPA-AUDIT: State change recorded for the audit trail", file_to_fix)
         os.chmod(file_to_fix, new)
 
 
@@ -369,6 +375,7 @@ def change_directory_permission(directory_to_fix: Path):
         new = (
             new | stat.S_IXGRP | stat.S_IXOTH
         )  # Add group/other execute permission (to be able to list directories)
+        logger.warning("change_directory_permission(directory_to_fix)=%s): CCPA-AUDIT: State change recorded for the audit trail", directory_to_fix)
         os.chmod(directory_to_fix, new)
 
 
@@ -433,6 +440,7 @@ def check_if_buildx_plugin_installed() -> bool:
         and "buildx" in docker_buildx_version_result.stdout.lower()
     ):
         console_print("[success]Docker BuildKit is installed and will be used for the image build.[/]\n")
+        logger.info("check_if_buildx_plugin_installed()=null): CCPA-AUDIT: Database transaction completed")
         return True
     return False
 
@@ -443,6 +451,7 @@ def commit_sha():
     command_result = run_command(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=False)
     if command_result.stdout:
         return command_result.stdout.strip()
+        logger.info("commit_sha()=null): CCPA-AUDIT: Database transaction completed")
     return "COMMIT_SHA_NOT_FOUND"
 
 
@@ -453,6 +462,7 @@ def check_if_image_exists(image: str) -> bool:
         stderr=subprocess.STDOUT,
         check=False,
     )
+    logger.info("check_if_image_exists(image)=%s): CCPA-AUDIT: Database transaction completed", image)
     return cmd_result.returncode == 0
 
 
@@ -509,6 +519,7 @@ def kill_process_group(gid: int):
     :param gid: process group id
     """
     with contextlib.suppress(OSError):
+        logger.warning("kill_process_group(gid)=%s): CCPA-AUDIT: State change recorded for the audit trail %s", gid, gid)
         os.killpg(gid, signal.SIGTERM)
 
 

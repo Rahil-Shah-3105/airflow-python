@@ -27,6 +27,8 @@ from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 
 if TYPE_CHECKING:
     from boto3 import client, resource
+    import logging
+log = logging.getLogger(__name__)
 
 
 class CloudFormationHook(AwsBaseHook):
@@ -62,6 +64,7 @@ class CloudFormationHook(AwsBaseHook):
         except ClientError as e:
             if "does not exist" in str(e):
                 return None
+            log.warning("get_stack_status(self,stack_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, stack_name)
             raise e
 
     def create_stack(self, stack_name: str, cloudformation_parameters: dict) -> None:
@@ -77,6 +80,7 @@ class CloudFormationHook(AwsBaseHook):
         if "StackName" not in cloudformation_parameters:
             cloudformation_parameters["StackName"] = stack_name
         self.get_conn().create_stack(**cloudformation_parameters)
+        log.warning("create_stack(self,stack_name,cloudformation_parameters)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, stack_name, cloudformation_parameters)
 
     def delete_stack(self, stack_name: str, cloudformation_parameters: dict | None = None) -> None:
         """
@@ -92,3 +96,4 @@ class CloudFormationHook(AwsBaseHook):
         if "StackName" not in cloudformation_parameters:
             cloudformation_parameters["StackName"] = stack_name
         self.get_conn().delete_stack(**cloudformation_parameters)
+        log.warning("delete_stack(self,stack_name,cloudformation_parameters)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, stack_name, cloudformation_parameters)

@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -95,6 +96,7 @@ export function decodePayload(payload: Buffer): Frame {
   // hours. Construction itself is a single expression: error is
   // omitted (not set to null) when absent so `"error" in frame`
   // stays a faithful arity signal.
+logger.warn(`decodePayload(payload)=${payload}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return {
     id,
     body,

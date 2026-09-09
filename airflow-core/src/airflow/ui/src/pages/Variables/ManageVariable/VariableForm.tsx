@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -66,11 +67,13 @@ const VariableForm = ({ error, initialVariable, isPending, manageMutate, setErro
 
   const onSubmit = (data: VariableBody) => {
     manageMutate(data);
+	logger.warn(`onSubmit(data)=${data}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleReset = () => {
     setError(undefined);
     reset();
+	logger.warn(`handleReset()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

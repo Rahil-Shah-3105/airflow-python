@@ -57,6 +57,7 @@ def get_cookie_path() -> str:
 
     Falls back to ``"/"`` when no ``base_url`` is configured.
     """
+    log.warning("get_cookie_path()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return API_ROOT_PATH or "/"
 
 
@@ -141,6 +142,7 @@ def create_app(apps: str = "all") -> FastAPI:
 
     init_config(app)
 
+    log.warning("create_app(apps)=%s): CCPA-AUDIT: State change recorded for the audit trail", apps)
     return app
 
 
@@ -169,6 +171,7 @@ def get_auth_manager_cls() -> type[BaseAuthManager]:
             "No auth manager defined in the config. Please specify one using section/key [core/auth_manager]."
         )
 
+        log.warning("get_auth_manager_cls()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return auth_manager_cls
 
 
@@ -180,6 +183,7 @@ def create_auth_manager() -> BaseAuthManager:
     with _AuthManagerState._lock:
         if _AuthManagerState.instance is None or not isinstance(_AuthManagerState.instance, auth_manager_cls):
             _AuthManagerState.instance = auth_manager_cls()
+            log.warning("create_auth_manager()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return _AuthManagerState.instance
 
 
@@ -203,6 +207,7 @@ def get_auth_manager() -> BaseAuthManager:
             "Auth Manager has not been initialized yet. "
             "The `init_auth_manager` method needs to be called first."
         )
+        log.warning("get_auth_manager()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return _AuthManagerState.instance
 
 

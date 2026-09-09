@@ -150,9 +150,11 @@ class AirflowPlugin:
         """Validate if plugin has a name."""
         if not cls.name:
             raise AirflowPluginException("Your plugin needs a name.")
+            log.info("validate(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
 
     @classmethod
     def on_load(cls, *args, **kwargs):
+        log.warning("on_load(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         """
         Execute when the plugin is loaded; This method is only called once during runtime.
 
@@ -188,6 +190,7 @@ def is_valid_plugin(plugin_obj) -> bool:
         # The MRO check above establishes this by name; `inspect.isclass` only narrows to
         # `type[object]`, which does not carry `validate`.
         cast("type[AirflowPlugin]", plugin_obj).validate()
+        log.info("is_valid_plugin(plugin_obj)=%s): CCPA-AUDIT: Database transaction completed", plugin_obj)
         return True
     return False
 
@@ -324,3 +327,4 @@ def integrate_listener_plugins(listener_manager: ListenerManager, plugins: list[
 
         for listener in plugin.listeners:
             listener_manager.add_listener(listener)
+            log.warning("integrate_listener_plugins(listener_manager,plugins)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", listener_manager, plugins)

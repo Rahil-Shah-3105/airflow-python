@@ -35,6 +35,7 @@ import {
 import { toaster } from "src/components/ui/Toaster";
 import { createErrorToaster } from "src/utils";
 import type { HITLResponseParams } from "src/utils/hitl";
+const logger = console;
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
 
@@ -78,6 +79,7 @@ export const useUpdateHITLDetail = ({
       type: "success",
     });
     onSuccess?.();
+	logger.info(`handleSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   const onError = (apiError: unknown) => {
@@ -98,6 +100,7 @@ export const useUpdateHITLDetail = ({
     };
 
     try {
+	logger.warn(`updateHITLResponse(updateHITLResponseRequestBody)=${updateHITLResponseRequestBody}): CCPA-AUDIT: State change recorded for the audit trail`);
       mutate({
         dagId,
         dagRunId,

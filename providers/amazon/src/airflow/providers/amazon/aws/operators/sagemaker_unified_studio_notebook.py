@@ -44,6 +44,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStudioNotebookHook]):
@@ -207,6 +209,7 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
             )
             return self._push_notebook_outputs(context, notebook_run_id)
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return {"notebook_run_id": notebook_run_id}
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -217,4 +220,6 @@ class SageMakerUnifiedStudioNotebookOperator(AwsBaseOperator[SageMakerUnifiedStu
 
         notebook_run_id = validated_event["notebook_run_id"]
         self.log.info("Notebook run %s completed for notebook %s", notebook_run_id, self.notebook_identifier)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return self._push_notebook_outputs(context, notebook_run_id)

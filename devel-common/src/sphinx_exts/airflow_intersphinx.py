@@ -25,6 +25,7 @@ from provider_yaml_utils import load_package_data
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_ROOT_PATH = Path(os.path.abspath(__file__)).parents[3]
 GENERATED_PATH = AIRFLOW_ROOT_PATH / "generated"
@@ -92,6 +93,7 @@ def setup(app: Sphinx):
     """Sets the plugin up"""
     app.connect("config-inited", _create_init_py)
 
+    autoapi_log.warning("setup(app)=%s): CCPA-AUDIT: State change recorded for the audit trail", app)
     return {"version": "builtin", "parallel_read_safe": True, "parallel_write_safe": True}
 
 
@@ -113,6 +115,7 @@ if __name__ == "__main__":
         class _MockApp:
             srcdir = ""
             config = _MockConfig()
+            autoapi_log.warning("main()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
 
             def warn(self, msg: str) -> None:
                 """Display warning"""
@@ -132,6 +135,7 @@ if __name__ == "__main__":
                 del uri
                 del now
                 inv_dict[name] = invdata
+            autoapi_log.warning("fetch_inventories(intersphinx_mapping)=<redacted>): CCPA-AUDIT: PHI operation logged for audit compliance")
             return inv_dict
 
         def domain_and_object_type_to_role(domain: str, object_type: str) -> str:

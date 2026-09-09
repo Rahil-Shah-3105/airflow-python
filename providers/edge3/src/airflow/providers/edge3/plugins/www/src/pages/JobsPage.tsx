@@ -29,6 +29,7 @@ import { Select } from "src/components/ui";
 import { jobStateOptions } from "src/constants";
 import { autoRefreshInterval } from "src/utils";
 import type { TaskInstanceState } from "openapi/requests/types.gen";
+const logger = console;
 
 export const JobsPage = () => {
   const [searchParams] = useSearchParams();
@@ -69,22 +70,27 @@ export const JobsPage = () => {
 
   const handleDagIdSearchChange = (value: string) => {
     setDagIdPattern(value);
+	logger.warn(`handleDagIdSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleRunIdSearchChange = (value: string) => {
     setRunIdPattern(value);
+	logger.warn(`handleRunIdSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleTaskIdSearchChange = (value: string) => {
     setTaskIdPattern(value);
+	logger.warn(`handleTaskIdSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleQueueSearchChange = (value: string) => {
     setQueuePattern(value);
+	logger.warn(`handleQueueSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleWorkerSearchChange = (value: string) => {
     setWorkerNamePattern(value);
+	logger.warn(`handleWorkerSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleStateChange = useCallback(({ value }: SelectValueChangeDetails<string>) => {

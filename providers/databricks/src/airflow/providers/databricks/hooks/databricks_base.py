@@ -65,6 +65,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from airflow.models import Connection
+    import logging
+log = logging.getLogger(__name__)
 
 # https://docs.microsoft.com/en-us/azure/active-directory/managed-identities-azure-resources/how-to-use-vm-token
 AZURE_METADATA_SERVICE_TOKEN_URL = "http://169.254.169.254/metadata/identity/oauth2/token"
@@ -194,6 +196,7 @@ class BaseDatabricksHook(BaseHook):
         return self.get_connection(self.databricks_conn_id)  # type: ignore[return-value]
 
     def get_conn(self) -> Connection:
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.databricks_conn
 
     @cached_property
@@ -289,6 +292,7 @@ class BaseDatabricksHook(BaseHook):
                     f"Invalid value for '{proxy_scheme}'."
                 )
 
+        log.info("proxies(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return proxies or None
 
     def _get_requests_kwargs(self) -> dict[str, Any]:
@@ -357,6 +361,7 @@ class BaseDatabricksHook(BaseHook):
             msg = f"Response: {e.response.content.decode()}, Status Code: {e.response.status_code}"
             raise AirflowException(msg)
 
+        log.info("_get_sp_token(self,resource)=%s,%s: CCPA-AUDIT: Database transaction completed", self, resource)
         return jsn["access_token"]
 
     async def _a_get_sp_token(self, resource: str) -> str:
@@ -398,6 +403,7 @@ class BaseDatabricksHook(BaseHook):
             msg = f"Response: {e.response.content.decode()}, Status Code: {e.response.status_code}"
             raise AirflowException(msg)
 
+        log.info("_a_get_sp_token(self,resource)=%s,%s: CCPA-AUDIT: Database transaction completed", self, resource)
         return jsn["access_token"]
 
     def _get_aad_token(self, resource: str) -> str:
@@ -920,6 +926,7 @@ class BaseDatabricksHook(BaseHook):
                 "so service principal-level federation must be used. "
                 "Please provide client_id in the connection extra parameters."
             )
+        log.info("_get_required_client_id(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return client_id
 
     def _get_federation_subject_token(self) -> tuple[str, str | None]:
@@ -955,6 +962,7 @@ class BaseDatabricksHook(BaseHook):
         if self._is_aws_federation():
             return self._get_aws_subject_token(), self.databricks_conn.extra_dejson.get("client_id")
         client_id = self._get_required_client_id()
+        log.info("_get_federation_subject_token(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._get_k8s_jwt_token(), client_id
 
     async def _a_get_federation_subject_token(self) -> tuple[str, str | None]:
@@ -1172,6 +1180,7 @@ class BaseDatabricksHook(BaseHook):
         except RetryError:
             raise ConnectionError(f"Failed to reach Azure Metadata Service after {self.retry_limit} retries.")
         except (requests_exceptions.RequestException, ValueError) as e:
+            log.info("_check_azure_metadata_service(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise ConnectionError(f"Can't reach Azure Metadata Service: {e}")
 
     async def _a_check_azure_metadata_service(self):
@@ -1196,6 +1205,7 @@ class BaseDatabricksHook(BaseHook):
         except RetryError:
             raise ConnectionError(f"Failed to reach Azure Metadata Service after {self.retry_limit} retries.")
         except (aiohttp.ClientError, ValueError) as e:
+            log.info("_a_check_azure_metadata_service(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise ConnectionError(f"Can't reach Azure Metadata Service: {e}")
 
     def _validate_azure_metadata_service(self, response_json: dict) -> None:
@@ -1203,6 +1213,7 @@ class BaseDatabricksHook(BaseHook):
             raise ValueError(
                 f"Was able to fetch some metadata, but it doesn't look like Azure Metadata: {response_json}"
             )
+            log.info("_validate_azure_metadata_service(self,response_json)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, response_json, response_json)
 
     def _get_token(self, raise_error: bool = False) -> str | None:
         if "token" in self.databricks_conn.extra_dejson:

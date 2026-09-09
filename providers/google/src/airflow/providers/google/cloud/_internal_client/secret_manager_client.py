@@ -28,6 +28,7 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from google.auth.credentials import Credentials
+    log = structlog.get_logger(__name__)
 
 SECRET_ID_PATTERN = r"^[a-zA-Z0-9-_]*$"
 
@@ -96,4 +97,5 @@ class _SecretManagerClient(LoggingMixin):
                 """,
                 secret_id,
             )
+            log.warning("get_secret(self,secret_id,project_id,secret_version)=%s,<redacted>,%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail %s", self, project_id, project_id)
             return None

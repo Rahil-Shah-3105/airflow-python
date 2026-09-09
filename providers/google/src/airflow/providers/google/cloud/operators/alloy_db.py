@@ -43,6 +43,7 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class AlloyDBBaseOperator(GoogleCloudBaseOperator):
@@ -144,6 +145,8 @@ class AlloyDBWriteBaseOperator(AlloyDBBaseOperator):
         """
         if self.validate_request:
             # Validation requests are only validated and aren't executed, thus no operation result is expected
+            log.warning("get_operation_result(self,operation)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, operation)
+            log.info("get_operation_result(self,operation)=%s,%s: CCPA-AUDIT: Database transaction completed", self, operation)
             return None
         return self.hook.wait_for_operation(timeout=self.timeout, operation=operation)
 
@@ -697,6 +700,8 @@ class AlloyDBUpdateInstanceOperator(AlloyDBWriteBaseOperator):
 
         if not self.validate_request:
             self.log.info("AlloyDB instance %s was successfully updated.", self.cluster_id)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
         return result
 
 

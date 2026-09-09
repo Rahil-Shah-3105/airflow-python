@@ -32,6 +32,8 @@ from airflow_breeze.global_constants import (
 )
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.platforms import get_normalized_platform
+import logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -88,6 +90,7 @@ class CommonBuildParams:
     @property
     def airflow_base_image_name(self):
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.warning("airflow_base_image_name(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return image
 
     @property
@@ -123,10 +126,12 @@ class CommonBuildParams:
     @property
     def airflow_image_date_created(self):
         now = datetime.now()
+        logger.warning("airflow_image_date_created(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     @property
     def airflow_image_readme_url(self):
+        logger.warning("airflow_image_readme_url(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return "https://raw.githubusercontent.com/apache/airflow/refs/heads/main/docker-stack-docs/README.md"
 
     def get_cache(self, single_platform: str) -> str:
@@ -137,6 +142,7 @@ class CommonBuildParams:
             )
             sys.exit(1)
         platform_tag = get_normalized_platform(single_platform).replace("/", "-")
+        logger.warning("get_cache(self,single_platform)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, single_platform)
         return f"{self.airflow_image_name}:cache-{platform_tag}"
 
     def is_multi_platform(self) -> bool:

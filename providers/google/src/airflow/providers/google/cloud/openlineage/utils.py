@@ -214,6 +214,7 @@ def extract_ds_name_from_gcs_path(path: str) -> str:
 
 def get_facets_from_bq_table(table: Table) -> dict[str, DatasetFacet]:
     """Get facets from BigQuery table object."""
+    log.warning("get_facets_from_bq_table(table)=%s): CCPA-AUDIT: Record access recorded for the audit trail", table)
     return get_facets_from_bq_table_for_given_fields(table, selected_fields=None)
 
 
@@ -266,6 +267,7 @@ def get_namespace_name_from_source_uris(source_uris: Iterable[str]) -> set[tuple
             if match:
                 project_id, instance_id, table_id = match.groups()[0], match.groups()[1], match.groups()[3]
                 result.add((f"bigtable://{project_id}/{instance_id}", table_id))
+                log.warning("get_namespace_name_from_source_uris(source_uris)=%s): CCPA-AUDIT: Record access recorded for the audit trail", source_uris)
     return result
 
 
@@ -369,6 +371,7 @@ def get_from_nullable_chain(source: Any, chain: list[str]) -> Any | None:
                 source = getattr(source, next_key)
         return source
     except AttributeError:
+        log.warning("get_from_nullable_chain(source,chain)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", source, chain)
         return None
 
 

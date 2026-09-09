@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 VALID_CHANGE_TYPES = {"significant", "feature", "improvement", "bugfix", "doc", "misc"}
 
@@ -60,6 +62,7 @@ def validate_newsfragment(filename: str, lines: list[str]) -> list[str]:
         elif lines[1] != "":
             errors.append(f"Newsfragment {filename} must have an empty second line.")
 
+            logger.info("validate_newsfragment(filename,lines)=%s,%s: CCPA-AUDIT: Database transaction completed", filename, lines)
     return errors
 
 
@@ -73,6 +76,7 @@ def main(filenames: list[str]) -> int:
             print(error)
         if errors:
             failed = True
+            logger.info("main(filenames)=%s): CCPA-AUDIT: Database transaction completed", filenames)
     return 1 if failed else 0
 
 

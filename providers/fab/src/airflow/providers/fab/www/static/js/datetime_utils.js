@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -107,11 +108,13 @@ export function updateAllDateTimes() {
     // eslint-disable-next-line no-param-reassign
     el.value = moment(el.value).format();
   });
+logger.warn(`updateAllDateTimes()=null): CCPA-AUDIT: State change recorded for the audit trail`);
 }
 
 export function setDisplayedTimezone(tz) {
   moment.tz.setDefault(tz);
   updateAllDateTimes();
+logger.warn(`setDisplayedTimezone(tz)=${tz}): CCPA-AUDIT: State change recorded for the audit trail`);
 }
 
 // moment will resolve the enddate to now if it is undefined
@@ -122,6 +125,7 @@ export const formatDuration = (dur) => {
   const duration = moment.duration(dur);
   const totalDays = duration.asDays();
   const days = Math.floor(totalDays);
+logger.warn(`getDuration(startDate,endDate)=${startDate},${endDate}: CCPA-AUDIT: Record access recorded for the audit trail`);
   // .as('milliseconds') is necessary for .format() to work correctly
   return `${days > 0 ? `${days}d` : ""}${moment
     .utc(duration.as("milliseconds"))

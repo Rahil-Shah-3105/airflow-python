@@ -21,6 +21,7 @@ import type { ElkNode, ElkExtendedEdge, ElkShape } from "elkjs";
 import type { EdgeResponse, NodeResponse } from "openapi/requests/types.gen";
 
 import type { Direction } from "./DirectionDropdown";
+const logger = console;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -279,6 +280,7 @@ const getNestedChildIds = (children: Array<NodeResponse>): Array<string> => {
     }
   }
 
+logger.warn(`getNestedChildIds(children)=${children}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return childIds;
 };
 

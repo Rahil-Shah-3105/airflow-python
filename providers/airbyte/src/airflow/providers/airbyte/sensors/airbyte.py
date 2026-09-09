@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseSensorOper
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AirbyteJobSensor(BaseSensorOperator):
@@ -120,6 +122,7 @@ class AirbyteJobSensor(BaseSensorOperator):
                 raise AirflowException(f"Job failed:\n{job}")
             elif state == JobStatusEnum.CANCELLED:
                 raise AirflowException(f"Job was cancelled:\n{job}")
+                logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             else:
                 raise AirflowException(
                     f"Encountered unexpected state `{state}` for job_id `{self.airbyte_job_id}"

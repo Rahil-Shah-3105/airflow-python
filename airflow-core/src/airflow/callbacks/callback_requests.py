@@ -53,6 +53,7 @@ class BaseCallbackRequest(BaseModel):
 
     @classmethod
     def from_json(cls, data: str | bytes | bytearray) -> Self:
+        log.info("from_json(cls,data)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, data)
         return cls.model_validate_json(data)
 
     def to_json(self, **kwargs) -> str:

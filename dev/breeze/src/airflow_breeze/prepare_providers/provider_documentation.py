@@ -53,6 +53,8 @@ from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, BREEZE_SOURCES_PA
 from airflow_breeze.utils.run_utils import run_command
 from airflow_breeze.utils.shared_options import get_verbose
 from airflow_breeze.utils.versions import get_version_tag
+import logging
+logger = logging.getLogger(__name__)
 
 PR_PATTERN = re.compile(r".*\(#(\d+)\)")
 
@@ -280,6 +282,7 @@ def classify_change_deterministically(provider_id: str, change: Change) -> tuple
     Intentionally conservative: only changed-files heuristics and a ``Bump``
     dependency-bump subject are trusted. ``Fix``/``Add`` subjects are NOT
     auto-classified as bugfix/feature, since they are wrong too often to be safe.
+    logger.warning("classify_change_deterministically(provider_id,change)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", provider_id, change, provider_id)
     """
     files_class = classify_provider_pr_files(provider_id, change.full_hash)
     if files_class == "documentation":
@@ -690,6 +693,7 @@ def _verify_changelog_exists(package: str) -> Path:
         console_print(syntax)
         console_print("----- END COPYING BEFORE THIS LINE ------- ")
         sys.exit(1)
+        logger.info("_verify_changelog_exists(package)=%s): CCPA-AUDIT: Database transaction completed", package)
     return changelog_path
 
 

@@ -24,6 +24,8 @@ from urllib.parse import urlsplit
 from airflow.exceptions import AirflowBadRequest
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException, AirflowTaskTimeout
+import logging
+log = logging.getLogger(__name__)
 
 
 class DataSyncHook(AwsBaseHook):
@@ -91,6 +93,7 @@ class DataSyncHook(AwsBaseHook):
         else:
             raise AirflowException(f"Invalid/Unsupported location type: {schema}")
         self._refresh_locations()
+        log.warning("create_location(self,location_uri)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, location_uri)
         return location["LocationArn"]
 
     def get_location_arns(
@@ -167,6 +170,7 @@ class DataSyncHook(AwsBaseHook):
         :param update_task_kwargs: Passed to ``boto.update_task()``, See AWS boto3 datasync documentation.
         """
         self.get_conn().update_task(TaskArn=task_arn, **update_task_kwargs)
+        log.warning("update_task(self,task_arn)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task_arn)
 
     def delete_task(self, task_arn: str) -> None:
         """
@@ -178,6 +182,7 @@ class DataSyncHook(AwsBaseHook):
         :param task_arn: The TaskArn to delete.
         """
         self.get_conn().delete_task(TaskArn=task_arn)
+        log.warning("delete_task(self,task_arn)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task_arn)
 
     def _refresh_tasks(self) -> None:
         """Refresh the local list of Tasks."""
@@ -262,6 +267,7 @@ class DataSyncHook(AwsBaseHook):
         """
         if not task_arn:
             raise AirflowBadRequest("task_arn not specified")
+        log.warning("get_task_description(self,task_arn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_arn)
         return self.get_conn().describe_task(TaskArn=task_arn)
 
     def describe_task_execution(self, task_execution_arn: str) -> dict:
@@ -290,6 +296,7 @@ class DataSyncHook(AwsBaseHook):
         task_description = self.get_task_description(task_arn)
         if "CurrentTaskExecutionArn" in task_description:
             return task_description["CurrentTaskExecutionArn"]
+        log.warning("get_current_task_execution_arn(self,task_arn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_arn)
         return None
 
     def wait_for_task_execution(self, task_execution_arn: str, max_iterations: int = 60) -> bool:

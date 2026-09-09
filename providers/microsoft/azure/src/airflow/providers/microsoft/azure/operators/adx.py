@@ -30,6 +30,8 @@ if TYPE_CHECKING:
     from azure.kusto.data._models import KustoResultTable
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureDataExplorerQueryOperator(BaseOperator):
@@ -80,4 +82,5 @@ class AzureDataExplorerQueryOperator(BaseOperator):
         # TODO: Remove this after minimum Airflow version is 3.0
         if conf.getboolean("core", "enable_xcom_pickling", fallback=False):
             return response.primary_results[0]
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return str(response.primary_results[0])

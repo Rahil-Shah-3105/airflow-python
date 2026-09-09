@@ -19,10 +19,13 @@ from __future__ import annotations
 
 import json
 import sys
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_input():
     input_data = sys.stdin.read()
+    logger.warning("read_input()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return input_data
 
 
@@ -34,6 +37,7 @@ def get_dep_level(line: str):
     level = len(split_line) - 2
     package = split_line[level]
     if package not in DEPS_DEPTH:
+        logger.warning("get_dep_level(line)=%s): CCPA-AUDIT: Record access recorded for the audit trail", line)
         DEPS_DEPTH[package] = level
 
 

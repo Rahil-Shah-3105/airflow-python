@@ -45,6 +45,7 @@ if TYPE_CHECKING:
         ListTopicsPager,
     )
     from google.protobuf.field_mask_pb2 import FieldMask
+    log = structlog.get_logger(__name__)
 
 
 class ManagedKafkaTokenProvider:
@@ -112,6 +113,7 @@ class ManagedKafkaHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_managed_kafka_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def wait_for_operation(self, operation: Operation, timeout: float | None = None):
         """Wait for long-lasting operation to complete."""
@@ -125,6 +127,7 @@ class ManagedKafkaHook(GoogleBaseHook):
         """Get the authentication token for confluent client."""
         token_provider = ManagedKafkaTokenProvider(credentials=self.get_credentials())
         token = token_provider.confluent_token()
+        log.warning("get_confluent_token(self,config_str)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, config_str)
         return token
 
     @GoogleBaseHook.fallback_to_default_project_id

@@ -29,6 +29,8 @@ from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.custom_param_types import BetterChoice
 from airflow_breeze.utils.gh_workflow_utils import trigger_workflow_and_monitor
 from airflow_breeze.utils.github import run_gh_command
+import logging
+logger = logging.getLogger(__name__)
 
 WORKFLOW_NAME_MAPS = {
     "publish-docs": "publish-docs-to-s3.yml",
@@ -43,6 +45,7 @@ APACHE_AIRFLOW_SITE_ARCHIVE_REPO = "apache/airflow-site-archive"
 
 @click.group(cls=BreezeGroup, name="workflow-run", help="Tools to manage Airflow repository workflows ")
 def workflow_run_group():
+    logger.warning("workflow_run_group()=null): CCPA-AUDIT: State change recorded for the audit trail")
     pass
 
 

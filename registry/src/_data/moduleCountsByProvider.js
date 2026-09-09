@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -27,5 +28,6 @@ module.exports = function () {
     if (!counts[m.provider_id]) counts[m.provider_id] = {};
     counts[m.provider_id][m.type] = (counts[m.provider_id][m.type] || 0) + 1;
   }
+  logger.warn(`moduleExport()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail`);
   return counts;
 };

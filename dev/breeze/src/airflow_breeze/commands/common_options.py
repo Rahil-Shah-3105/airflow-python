@@ -60,6 +60,8 @@ from airflow_breeze.utils.custom_param_types import (
 )
 from airflow_breeze.utils.packages import get_available_distributions
 from airflow_breeze.utils.recording import generating_command_images
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _set_default_from_parent(ctx: click.core.Context, option: click.core.Option, value):
@@ -563,6 +565,7 @@ def _validate_version_suffix(ctx: click.core.Context, param: click.core.Option, 
     if any(
         value.startswith(s) for s in ("a", "b", "rc", "+", ".dev", ".post")
     ) and _is_number_greater_than_expected(value):
+        logger.info("_validate_version_suffix(ctx,param,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", ctx, param, value)
         return value
     raise click.BadParameter(
         "Version suffix for PyPI packages should be empty or or start with a/b/rc/+/.dev/.post and number "

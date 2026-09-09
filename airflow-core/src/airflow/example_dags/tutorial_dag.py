@@ -34,6 +34,8 @@ from airflow.providers.standard.operators.python import PythonOperator
 
 # The DAG object; we'll need this to instantiate a DAG
 from airflow.sdk import DAG
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # [END import_module]
 
@@ -87,6 +89,7 @@ with DAG(
         total_order_value = json.loads(total_value_string)
 
         print(total_order_value)
+        autoapi_log.warning("load()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
     # [END load_function]
 

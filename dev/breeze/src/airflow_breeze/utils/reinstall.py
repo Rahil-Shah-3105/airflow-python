@@ -23,6 +23,8 @@ from pathlib import Path
 
 from airflow_breeze import NAME
 from airflow_breeze.utils.console import console_print
+import logging
+logger = logging.getLogger(__name__)
 
 
 def reinstall_breeze(breeze_sources: Path, re_run: bool = True):
@@ -96,6 +98,7 @@ def reinstall_breeze(breeze_sources: Path, re_run: bool = True):
 
 
 def warn_non_editable():
+    logger.warning("warn_non_editable()=null): CCPA-AUDIT: State change recorded for the audit trail")
     console_print(
         "\n[error]Breeze is installed in a wrong way.[/]\n"
         "\n[error]It should only be installed in editable mode[/]\n\n"

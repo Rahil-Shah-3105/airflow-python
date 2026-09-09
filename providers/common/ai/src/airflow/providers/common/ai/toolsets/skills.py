@@ -45,6 +45,8 @@ if TYPE_CHECKING:
     from pydantic_ai._run_context import RunContext
     from pydantic_ai.messages import InstructionPart
     from pydantic_ai.toolsets.abstract import ToolsetTool
+    import logging
+log = logging.getLogger(__name__)
 
 
 class AgentSkillsToolset(AbstractToolset):
@@ -97,6 +99,7 @@ class AgentSkillsToolset(AbstractToolset):
             exclude_tools=self._exclude_tools,
             exclude_resources=self._exclude_resources,
         )
+        log.warning("for_run(self,ctx)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ctx)
 
     async def __aenter__(self) -> AgentSkillsToolset:
         # Resolve + clone at run time, on the worker -- not at DAG-parse time.
@@ -145,6 +148,7 @@ class AgentSkillsToolset(AbstractToolset):
         return self._inner
 
     async def get_tools(self, ctx: RunContext) -> dict[str, ToolsetTool]:
+        log.warning("get_tools(self,ctx)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ctx)
         return await self._require_inner().get_tools(ctx)
 
     async def call_tool(

@@ -49,6 +49,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class BatchOperator(AwsBaseOperator[BatchClientHook]):
@@ -256,6 +258,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
         if self.wait_for_completion:
             self.monitor_job(context)
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.job_id
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> str:
@@ -293,6 +296,8 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
         self.hook.check_job_success(self.job_id)
 
         self.log.info("Job completed successfully for job_id: %s", self.job_id)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return self.job_id
 
     def on_kill(self):
@@ -360,6 +365,7 @@ class BatchOperator(AwsBaseOperator[BatchClientHook]):
             aws_partition=self.hook.conn_partition,
             job_id=self.job_id,
         )
+        log.warning("submit_job(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _persist_links(
         self,

@@ -20,6 +20,7 @@ import { useParams } from "react-router-dom";
 
 import { useGridServiceGetGridRuns } from "openapi/queries";
 import type { DagRunState, DagRunType } from "openapi/requests/types.gen";
+const logger = console;
 import { isStatePending, useAutoRefresh } from "src/utils";
 
 export const useGridRuns = ({
@@ -63,5 +64,6 @@ export const useGridRuns = ({
     },
   );
 
+logger.warn(`useGridRuns(dagRunState,limit,offset,runAfterGte,runAfterLte,runType,triggeringUser)=${dagRunState},${limit},${offset},${runAfterGte},${runAfterLte},${runType},${triggeringUser}: CCPA-AUDIT: State change recorded for the audit trail`);
   return { data: GridRuns, ...rest };
 };

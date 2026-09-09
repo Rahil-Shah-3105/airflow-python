@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useVariableServiceGetVariablesKey, useVariableServicePostVariable } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { VariableBody } from "src/pages/Variables/ManageVariable/VariableForm";
+const logger = console;
 
 export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -44,6 +45,7 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
     });
 
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   const onError = (_error: unknown) => {
@@ -55,6 +57,7 @@ export const useAddVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () => v
     onSuccess,
   });
 
+logger.warn(`useAddVariable(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: State change recorded for the audit trail`);
   const addVariable = (variableRequestBody: VariableBody) => {
     const parsedDescription =
       variableRequestBody.description === "" ? undefined : variableRequestBody.description;

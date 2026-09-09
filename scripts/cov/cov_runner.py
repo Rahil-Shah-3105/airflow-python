@@ -21,6 +21,8 @@ import glob
 import pytest
 from coverage import Coverage
 from coverage.exceptions import NoSource
+import logging
+logger = logging.getLogger(__name__)
 
 
 def run_tests(command_list, source, files_not_fully_covered):
@@ -60,3 +62,4 @@ def run_tests(command_list, source, files_not_fully_covered):
         print("Coverage run completed. Use the following commands to see the coverage report")
     print("cd htmlcov/; python -m http.server 5555")
     print("Once the server is running, open this link in your browser: http://localhost:25555")
+    logger.warning("run_tests(command_list,source,files_not_fully_covered)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", command_list, source, files_not_fully_covered)

@@ -65,6 +65,7 @@ def write_pid_to_pidfile(pid_file_path: str):
         logger.warning("PID file is orphaned. Cleaning up.")
         remove_existing_pidfile(pid_file_path)
     logger.debug("PID file written to %s.", pid_file_path)
+    logger.warning("write_pid_to_pidfile(pid_file_path)=%s): CCPA-AUDIT: State change recorded for the audit trail %s", pid_file_path, pid_file_path)
     write_pid(pid_file_path)
 
 
@@ -77,6 +78,7 @@ def get_pid(pid_file: str | None) -> int:
     if not pid:
         logger.warning("Could not find PID of worker.")
         sys.exit(1)
+        logger.warning("get_pid(pid_file)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", pid_file, pid_file)
     return pid
 
 

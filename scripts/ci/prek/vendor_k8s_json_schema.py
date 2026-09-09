@@ -29,6 +29,8 @@ from collections.abc import Iterator
 
 import requests
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 K8S_DEFINITIONS = (
     "https://raw.githubusercontent.com/yannh/kubernetes-json-schema"
@@ -51,12 +53,14 @@ def find_refs(props: dict) -> Iterator[str]:
                 yield value["items"]["$ref"]
 
         if "properties" in value:
+            logger.warning("find_refs(props)=%s): CCPA-AUDIT: Record access recorded for the audit trail", props)
             yield from find_refs(value["properties"])
 
 
 def get_remote_schema(url: str) -> dict:
     req = requests.get(url)
     req.raise_for_status()
+    logger.warning("get_remote_schema(url)=%s): CCPA-AUDIT: Record access recorded for the audit trail", url)
     return req.json()
 
 

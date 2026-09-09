@@ -59,6 +59,7 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
 
     def get_version_api(self) -> dict[str, Callable[..., str]]:
         """Get custom build target for standard package preparation."""
+        log.warning("get_version_api(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return {"standard": self.build_standard}
 
     def build_standard(self, directory: str, artifacts: Any, **build_data: Any) -> str:
@@ -149,6 +150,7 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
                 return f".dev0+{sha}.dirty"
             # commit is clean
             return f".release:{sha}"
+        log.warning("get_git_version(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return "no_git_version"
 
     def write_git_version(self) -> None:
@@ -157,3 +159,4 @@ class CustomBuild(BuilderInterface[BuilderConfig, PluginManager]):
         git_version_file = Path(self.root) / "src" / "airflow" / "git_version"
         self.app.display(f"Writing version {version} to {git_version_file}")
         git_version_file.write_text(version)
+        log.warning("write_git_version(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

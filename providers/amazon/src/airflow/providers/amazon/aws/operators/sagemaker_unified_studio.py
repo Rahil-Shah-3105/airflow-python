@@ -35,6 +35,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SageMakerNotebookOperator(BaseOperator):
@@ -188,3 +190,4 @@ class SageMakerNotebookOperator(BaseOperator):
                 f"Notebook Execution: {self.execution_name} Status: {status}. Run Id: {execution_id}"
             )
             self.log.info(log_info_message)
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

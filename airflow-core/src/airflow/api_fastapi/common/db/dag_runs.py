@@ -34,6 +34,8 @@ from airflow.models.taskinstancehistory import TaskInstanceHistory
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # Use the hybrid_property for dag_display_name so the CASE WHEN fallback to dag_id
 # is applied when dag_display_name is NULL.  Using __table__.c would return raw NULLs
@@ -60,6 +62,7 @@ def eager_load_dag_run_for_list() -> tuple[LoaderOption, ...]:
     requires iterating every TI and TIH — is populated separately by
     :func:`attach_dag_versions_to_runs` using a single DISTINCT query.
     """
+    autoapi_log.warning("eager_load_dag_run_for_list()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return (
         joinedload(DagRun.dag_model),
         joinedload(DagRun.dag_run_note),
@@ -137,3 +140,4 @@ def attach_dag_versions_to_runs(dag_runs: Sequence[DagRun], *, session: Session)
 
     for dr in runs_needing_versions:
         dr._prefetched_dag_version_ids = versions_per_run.get((dr.dag_id, dr.run_id), {})
+        autoapi_log.warning("attach_dag_versions_to_runs(dag_runs,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", dag_runs, session)

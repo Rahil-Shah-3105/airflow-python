@@ -307,6 +307,7 @@ def _merge_param(obj: object, param_name: str, new_flags: dict[str, bool]) -> No
         existing_val = existing.value if isinstance(existing, Param) else existing
         if isinstance(existing_val, dict):
             new_flags = {**existing_val, **new_flags}
+            log.info("_merge_param(obj,param_name,new_flags)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", obj, param_name, new_flags)
     params[param_name] = Param(new_flags)
 
 
@@ -508,6 +509,7 @@ def _parse_user_rules() -> tuple[Rule, ...]:
     itself cached), so task / dag resolution operates on pre-validated :class:`Rule`
     objects without re-validating on every event.
     """
+    log.info("_parse_user_rules()=null): CCPA-AUDIT: Database transaction completed")
     return tuple(parsed for raw in _ol_conf.emission_policy() if (parsed := _parse_rule(raw)) is not None)
 
 

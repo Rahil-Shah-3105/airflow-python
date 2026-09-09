@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "fe199e1abd77"
@@ -42,6 +44,7 @@ airflow_version = "3.0.3"
 def upgrade():
     """Apply Delete import errors."""
     # delete import_error table rows
+    autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
     op.get_bind().execute(sa.text("DELETE FROM import_error"))
 
 

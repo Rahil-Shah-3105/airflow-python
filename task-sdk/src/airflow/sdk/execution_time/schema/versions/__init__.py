@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from cadwyn import VersionBundle
+    log = structlog.get_logger(logger_name=__name__)
 
 
 @functools.cache
@@ -37,6 +38,7 @@ def get_bundle() -> VersionBundle:
     """
     from cadwyn import HeadVersion, Version, VersionBundle
 
+    log.warning("get_bundle()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return VersionBundle(
         HeadVersion(),
         Version("2026-06-16"),

@@ -58,6 +58,7 @@ class TaskHandlerWithCustomFormatter(logging.StreamHandler):
         formatter = logging.Formatter(f"{rendered_prefix}:{self.formatter._fmt}")
         self.setFormatter(formatter)
         self.setLevel(self.level)
+        logger.warning("set_context(self,ti)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ti)
 
     def _render_prefix(self, ti: TaskInstance) -> str:
         if self.prefix_jinja_template:

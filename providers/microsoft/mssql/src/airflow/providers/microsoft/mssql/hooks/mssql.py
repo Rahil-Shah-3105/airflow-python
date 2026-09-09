@@ -30,6 +30,8 @@ from airflow.providers.microsoft.mssql.dialects.mssql import MsSqlDialect
 if TYPE_CHECKING:
     from airflow.providers.common.sql.dialects.dialect import Dialect
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class MsSqlHook(DbApiHook):
@@ -87,6 +89,7 @@ class MsSqlHook(DbApiHook):
             if k.lower() == "sqlalchemy_scheme":
                 qs.pop(k, None)
         r[3] = urlencode(qs, doseq=True)
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return urlunsplit(r)
 
     def get_sqlalchemy_connection(
@@ -108,6 +111,7 @@ class MsSqlHook(DbApiHook):
             port=str(conn.port),
             **extra_conn_args,
         )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def set_autocommit(
         self,
@@ -117,6 +121,8 @@ class MsSqlHook(DbApiHook):
         conn.autocommit(autocommit)
 
     def get_autocommit(self, conn: PymssqlConnection):
+        logger.warning("get_autocommit(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
+        logger.info("get_autocommit(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
         return conn.autocommit_state
 
     def get_openlineage_database_info(self, connection) -> DatabaseInfo:
@@ -137,11 +143,14 @@ class MsSqlHook(DbApiHook):
             database=self.schema or self.connection.schema,
             is_information_schema_cross_db=True,
         )
+        logger.warning("get_openlineage_database_info(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """Return database dialect."""
+        logger.warning("get_openlineage_database_dialect(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
         return "mssql"
 
     def get_openlineage_default_schema(self) -> str | None:
         """Return current schema."""
+        logger.warning("get_openlineage_default_schema(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.get_first("SELECT SCHEMA_NAME();")[0]

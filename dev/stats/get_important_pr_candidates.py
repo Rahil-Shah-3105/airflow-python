@@ -65,6 +65,7 @@ def get_github_token_from_gh_cli() -> str | None:
             return token
     except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         pass
+        logger.warning("get_github_token_from_gh_cli()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return None
 
 
@@ -82,6 +83,7 @@ def get_github_token(token: str | None) -> str:
     gh_token = get_github_token_from_gh_cli()
     if gh_token:
         console.print("[blue]Using GitHub token from gh CLI[/]")
+        logger.warning("get_github_token(token)=<redacted>): CCPA-AUDIT: Record access recorded for the audit trail")
         return gh_token
 
     raise click.ClickException(

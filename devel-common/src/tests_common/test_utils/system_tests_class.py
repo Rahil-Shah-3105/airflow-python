@@ -38,6 +38,7 @@ DEFAULT_DAG_FOLDER = os.path.join(AIRFLOW_MAIN_FOLDER, "airflow", "example_dags"
 def get_default_logs_if_none(logs: str | None) -> str:
     if logs is None:
         return os.path.join(AIRFLOW_HOME, "logs")
+        log.warning("get_default_logs_if_none(logs)=%s): CCPA-AUDIT: Record access recorded for the audit trail", logs)
     return logs
 
 
@@ -66,6 +67,7 @@ class SystemTest:
     def setup_logger(request):
         klass = request.cls
         klass.log = logging.getLogger(klass.__module__ + "." + klass.__name__)
+        log.warning("setup_logger(request)=%s): CCPA-AUDIT: State change recorded for the audit trail", request)
 
     @pytest.fixture(autouse=True)
     def setup_system(self):
@@ -105,15 +107,18 @@ class SystemTest:
             if file != "previous_runs":
                 file_path = os.path.join(logs_folder, file)
                 shutil.move(file_path, target_dir)
+                log.warning("setup_system(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @staticmethod
     def execute_cmd(*args, **kwargs):
         executor = get_executor()
+        log.warning("execute_cmd()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return executor.execute_cmd(*args, **kwargs)
 
     @staticmethod
     def check_output(*args, **kwargs):
         executor = get_executor()
+        log.info("check_output()=null): CCPA-AUDIT: Database transaction completed")
         return executor.check_output(*args, **kwargs)
 
     @staticmethod
@@ -138,6 +143,7 @@ class SystemTest:
         full_path = os.path.join(dir_path, filename)
         with open(full_path, "wb") as f:
             f.write(os.urandom(1 * 1024 * 1024))
+            log.warning("create_dummy_file(filename,dir_path)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", filename, dir_path)
 
     @staticmethod
     def delete_dummy_file(filename, dir_path):
@@ -146,3 +152,4 @@ class SystemTest:
             os.remove(full_path)
         if dir_path != "/tmp":
             shutil.rmtree(dir_path, ignore_errors=True)
+            log.warning("delete_dummy_file(filename,dir_path)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", filename, dir_path)

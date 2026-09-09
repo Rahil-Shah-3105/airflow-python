@@ -55,6 +55,8 @@ from airflow_breeze.utils.shared_options import get_dry_run
 
 if TYPE_CHECKING:
     from click import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def print_deprecated(deprecated_command: str, command_to_use: str):
@@ -70,6 +72,7 @@ def print_removed(deprecated_command: str, non_breeze_command_to_use: str, insta
     console_print(f"Use '{non_breeze_command_to_use}' instead.\n")
     if installation_notes:
         console_print(installation_notes)
+        logger.warning("print_removed(deprecated_command,non_breeze_command_to_use,installation_notes)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", deprecated_command, non_breeze_command_to_use, installation_notes)
     console_print("[warning]" + ("#" * 80) + "\n")
 
 
@@ -91,6 +94,7 @@ class MainGroupWithAliases(BreezeGroup):
                 "[special]prek install -f[/]\n",
             )
             sys.exit(1)
+            logger.warning("get_command(self,ctx,cmd_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ctx, cmd_name)
         return None
 
 
@@ -162,6 +166,7 @@ def check_for_python_emulation():
     except subprocess.CalledProcessError:
         pass
     except PermissionError:
+        logger.info("check_for_python_emulation()=null): CCPA-AUDIT: Database transaction completed")
         pass
 
 
@@ -206,6 +211,8 @@ def check_for_rosetta_environment():
     except subprocess.CalledProcessError:
         pass
     except PermissionError:
+        logger.warning("check_for_rosetta_environment()=null): CCPA-AUDIT: State change recorded for the audit trail")
+        logger.info("check_for_rosetta_environment()=null): CCPA-AUDIT: Database transaction completed")
         pass
 
 

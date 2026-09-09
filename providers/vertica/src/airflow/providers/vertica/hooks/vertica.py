@@ -27,6 +27,7 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from sqlalchemy.engine import URL
+logger = logging.getLogger(__name__)
 
 
 def vertica_fetch_all_handler(cursor) -> list[tuple] | None:
@@ -52,6 +53,7 @@ def vertica_fetch_all_handler(cursor) -> list[tuple] | None:
                 row = cursor.fetchone()
                 while row:
                     row = cursor.fetchone()
+                    logger.warning("vertica_fetch_all_handler(cursor)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cursor)
     return result
 
 
@@ -135,6 +137,7 @@ class VerticaHook(DbApiHook):
                 conn_config["log_level"] = int(conn_extra["log_level"])
 
         conn = connect(**conn_config)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     @property
@@ -169,6 +172,7 @@ class VerticaHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Return a URI string with password visible."""
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string(hide_password=False)
 
     @overload

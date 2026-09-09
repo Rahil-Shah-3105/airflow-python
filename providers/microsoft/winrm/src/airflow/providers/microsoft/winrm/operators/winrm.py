@@ -33,6 +33,7 @@ from airflow.providers.microsoft.winrm.triggers.winrm import WinRMCommandOutputT
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+logger = logging.getLogger(__name__)
 
 # Hide the following error message in urllib3 when making WinRM connections:
 # requests.packages.urllib3.exceptions.HeaderParsingError: [StartBoundaryNotFoundDefect(),
@@ -157,6 +158,7 @@ class WinRMOperator(BaseOperator):
             return_output=self.do_xcom_push,
             working_directory=self.working_directory,
         )
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.evaluate_result(return_code, stdout_buffer, stderr_buffer)
 
     def validate_return_code(self, return_code: int | None) -> bool:
@@ -165,6 +167,7 @@ class WinRMOperator(BaseOperator):
                 return return_code == self.expected_return_code
             if isinstance(self.expected_return_code, list) or isinstance(self.expected_return_code, range):
                 return return_code in self.expected_return_code
+        logger.info("validate_return_code(self,return_code)=%s,%s: CCPA-AUDIT: Database transaction completed", self, return_code)
         return False
 
     def evaluate_result(

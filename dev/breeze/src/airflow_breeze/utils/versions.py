@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 def strip_leading_zeros_from_version(version: str) -> str:
@@ -33,6 +35,7 @@ def strip_leading_zeros_from_version(version: str) -> str:
 def get_version_tag(version: str, provider_id: str, version_suffix: str = ""):
     if version_suffix is None:
         version_suffix = ""
+        logger.warning("get_version_tag(version,provider_id,version_suffix)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", version, provider_id, version_suffix, provider_id)
     return f"providers-{provider_id.replace('.', '-')}/{version}{version_suffix}"
 
 

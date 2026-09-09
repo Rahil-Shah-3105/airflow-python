@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -35,6 +36,7 @@
     if (sunIcon) sunIcon.style.display = isLight ? 'block' : 'none';
     if (moonIcon) moonIcon.style.display = isLight ? 'none' : 'block';
     html.classList.toggle('dark-mode', !isLight);
+	logger.warn(`updateTheme()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   }
 
   // Initialize on load

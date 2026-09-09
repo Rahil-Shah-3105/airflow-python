@@ -45,6 +45,8 @@ except ImportError:
 
 if TYPE_CHECKING:
     import argparse
+    import logging
+log = logging.getLogger(__name__)
 
 ############
 # # ARGS # #
@@ -376,6 +378,7 @@ def get_fab_cli_commands():
         packaging.version.parse(airflow_version).base_version
     ) >= packaging.version.parse("3.0.0"):
         commands.append(GroupCommand(name="fab-db", help="Manage FAB", subcommands=DB_COMMANDS))
+        log.warning("get_fab_cli_commands()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return commands
 
 
@@ -391,4 +394,5 @@ def get_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="subcommand", metavar="GROUP_OR_COMMAND")
     for group_command in get_fab_cli_commands():
         _add_command(subparsers, group_command)
+        log.warning("get_parser()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return parser

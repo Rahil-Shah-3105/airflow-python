@@ -29,6 +29,8 @@ from rich.markup import escape
 from airflow_breeze.global_constants import APACHE_AIRFLOW_GITHUB_REPOSITORY
 from airflow_breeze.utils.console import get_console
 from airflow_breeze.utils.run_utils import commit_sha
+import logging
+logger = logging.getLogger(__name__)
 
 # Options that are side-effect-only or not meaningful for reproduction (safety net;
 # expose_value=False options like --verbose/--dry-run/--answer are already excluded
@@ -160,6 +162,7 @@ def build_checkout_reproduction_commands(github_repository: str) -> list[Reprodu
 
     if not current_commit_sha or current_commit_sha == "COMMIT_SHA_NOT_FOUND":
         return []
+        logger.info("build_checkout_reproduction_commands(github_repository)=%s): CCPA-AUDIT: Database transaction completed", github_repository)
     return [
         ReproductionCommand(
             argv=["git", "checkout", current_commit_sha],

@@ -31,6 +31,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseOperator, 
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class LivyOperator(BaseOperator):
@@ -201,6 +203,7 @@ class LivyOperator(BaseOperator):
                 raise AirflowException(f"Batch {self._batch_id} did not succeed")
 
             context["ti"].xcom_push(key="app_id", value=self.hook.get_batch(self._batch_id)["appId"])
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return self._batch_id
 
     def poll_for_termination(self, batch_id: int | str) -> None:
@@ -250,4 +253,5 @@ class LivyOperator(BaseOperator):
             event["response"],
         )
         context["ti"].xcom_push(key="app_id", value=self.hook.get_batch(event["batch_id"])["appId"])
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return event["batch_id"]

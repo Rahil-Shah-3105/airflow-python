@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     import enum
 
     from google.cloud.bigtable.column_family import ColumnFamily, GarbageCollectionRule
+    log = structlog.get_logger(__name__)
 
 
 class BigtableHook(GoogleBaseHook):
@@ -83,6 +84,7 @@ class BigtableHook(GoogleBaseHook):
         instance = self._get_client(project_id=project_id).instance(instance_id)
         if not instance.exists():
             return None
+        log.warning("get_instance(self,instance_id,project_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance_id, project_id, instance_id)
         return instance
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -104,6 +106,7 @@ class BigtableHook(GoogleBaseHook):
             self.log.warning(
                 "The instance '%s' does not exist in project '%s'. Exiting", instance_id, project_id
             )
+            log.warning("delete_instance(self,instance_id,project_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance_id, project_id, instance_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_instance(
@@ -260,6 +263,7 @@ class BigtableHook(GoogleBaseHook):
             table.delete()
         except google.api_core.exceptions.NotFound:
             self.log.info("The table '%s' no longer exists. Consider it as deleted", table_id)
+            log.warning("delete_table(self,instance_id,table_id,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance_id, table_id, project_id, instance_id)
 
     @staticmethod
     def update_cluster(instance: Instance, cluster_id: str, nodes: int) -> None:
@@ -282,6 +286,7 @@ class BigtableHook(GoogleBaseHook):
             )
         cluster.serve_nodes = nodes
         cluster.update()
+        log.warning("update_cluster(instance,cluster_id,nodes)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", instance, cluster_id, nodes, cluster_id)
 
     @staticmethod
     def get_column_families_for_table(instance: Instance, table_id: str) -> dict[str, ColumnFamily]:
@@ -293,6 +298,7 @@ class BigtableHook(GoogleBaseHook):
             from.
         """
         table = Table(table_id, instance)
+        log.warning("get_column_families_for_table(instance,table_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", instance, table_id, table_id)
         return table.list_column_families()
 
     @staticmethod
@@ -307,4 +313,5 @@ class BigtableHook(GoogleBaseHook):
             from.
         """
         table = Table(table_id, instance)
+        log.warning("get_cluster_states_for_table(instance,table_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", instance, table_id, table_id)
         return table.get_cluster_states()

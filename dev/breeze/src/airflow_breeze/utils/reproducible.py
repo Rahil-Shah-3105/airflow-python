@@ -44,6 +44,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.path_utils import AIRFLOW_ROOT_PATH, OUT_PATH, REPRODUCIBLE_PATH
 from airflow_breeze.utils.run_utils import RunCommandResult, run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_source_date_epoch(path: Path):
@@ -52,6 +54,7 @@ def get_source_date_epoch(path: Path):
     reproducible_build_yaml = path / "reproducible_build.yaml"
     reproducible_build_dict = yaml.safe_load(reproducible_build_yaml.read_text())
     source_date_epoch: int = reproducible_build_dict["source-date-epoch"]
+    logger.warning("get_source_date_epoch(path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", path)
     return source_date_epoch
 
 
@@ -73,6 +76,7 @@ def setlocale(name: str):
     try:
         yield locale.setlocale(locale.LC_ALL, name)
     finally:
+        logger.warning("setlocale(name)=%s): CCPA-AUDIT: State change recorded for the audit trail", name)
         locale.setlocale(locale.LC_ALL, saved_locale)
 
 
@@ -88,6 +92,7 @@ def repack_deterministically(
         tarinfo.uid = tarinfo.gid = 0
         tarinfo.uname = tarinfo.gname = "root"
         tarinfo.mtime = timestamp
+        logger.warning("reset(tarinfo)=%s): CCPA-AUDIT: State change recorded for the audit trail", tarinfo)
         return tarinfo
 
     OUT_PATH.mkdir(exist_ok=True)

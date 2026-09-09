@@ -26,6 +26,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { BulkBody_BulkDAGRunBody_, BulkResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -98,5 +99,6 @@ export const useBulkDeleteDagRuns = ({ deselectKeys, onSuccessConfirm }: Props) 
     mutate({ dagId: "~", requestBody });
   };
 
+logger.warn(`useBulkDeleteDagRuns(deselectKeys,onSuccessConfirm)=${deselectKeys},${onSuccessConfirm}: CCPA-AUDIT: State change recorded for the audit trail ${affectedDagIds}`);
   return { bulkAction, data, error, isPending, reset };
 };

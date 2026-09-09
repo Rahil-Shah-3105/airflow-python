@@ -185,14 +185,17 @@ class Callback(Base, BaseWorkload):
         prefix = self.data.get("prefix", "")
         name = f"{prefix}.callback_{status}" if prefix else f"callback_{status}"
 
+        log.warning("get_metric_info(self,status,result,team_name)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, status, result, team_name, result)
         return {"stat": name, "tags": tags}
 
     def get_dag_id(self) -> str | None:
         """Return the DAG ID for scheduler routing."""
+        log.warning("get_dag_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("dag_id")
 
     def get_executor_name(self) -> str | None:
         """Return the executor name for scheduler routing."""
+        log.warning("get_executor_name(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.data.get("executor")
 
     @staticmethod
@@ -210,6 +213,7 @@ class Callback(Base, BaseWorkload):
                 return ExecutorCallback(callback_def, fetch_method=CallbackFetchMethod.IMPORT_PATH, **kwargs)
 
             case _:
+                log.warning("create_from_sdk_def(callback_def)=%s): CCPA-AUDIT: State change recorded for the audit trail", callback_def)
                 raise ValueError(f"Cannot handle Callback of type {type(callback_def)}")
 
 
@@ -309,4 +313,5 @@ class DagProcessorCallback(Callback):
         callback_request_class = getattr(module, self.data["req_class"])
         # Get the function (from the instance) that we need to call
         from_json = getattr(callback_request_class, "from_json")
+        log.warning("get_callback_request(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return from_json(self.data["req_data"])

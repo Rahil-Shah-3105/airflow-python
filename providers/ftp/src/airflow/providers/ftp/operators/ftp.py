@@ -29,6 +29,8 @@ from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseOperator
 from airflow.providers.ftp.hooks.ftp import FTPHook, FTPSHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class FTPOperation:
@@ -137,6 +139,7 @@ class FTPFileTransmitOperator(BaseOperator):
                 self.log.info("Starting to transfer file %s", file_msg)
                 self.hook.store_file(_remote_filepath, _local_filepath)
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.local_filepath
 
     def get_openlineage_facets_on_start(self):
@@ -196,6 +199,7 @@ class FTPFileTransmitOperator(BaseOperator):
             inputs=inputs,
             outputs=outputs,
         )
+        logger.warning("get_openlineage_facets_on_start(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_namespace(self, scheme, host, port, path) -> str:
         port = port or FTP_PORT

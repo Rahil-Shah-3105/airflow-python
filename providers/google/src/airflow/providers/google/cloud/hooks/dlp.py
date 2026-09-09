@@ -61,6 +61,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
+    log = structlog.get_logger(__name__)
 
 DLP_JOB_PATH_PATTERN = "^projects/[^/]+/dlpJobs/(?P<job>.*?)$"
 
@@ -111,6 +112,7 @@ class CloudDLPHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     def _project_deidentify_template_path(self, project_id, template_id):

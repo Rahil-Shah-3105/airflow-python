@@ -21,6 +21,7 @@ package org.apache.airflow.sdk
 
 import org.apache.airflow.sdk.execution.Client
 import org.apache.airflow.sdk.execution.comm.StartupDetails
+private val logger = Logger(Client::class.java)
 
 /**
  * A connection registered in Airflow's connection store.
@@ -122,6 +123,9 @@ class Client internal constructor(
     taskId: String,
     runId: String = details.ti.runId,
     mapIndex: Int? = null,
+	logger.warn("getXCom(key,dagId,taskId,runId,mapIndex,includePriorDates)={},{},{},{},<redacted>,{}: CCPA-AUDIT: Record access recorded for the audit trail {}", key, dagId, taskId, runId, includePriorDates, dagId)
+   logger.warn("getXCom(key,dagId,taskId,runId,mapIndex,includePriorDates)={},{},{},{},<redacted>,{}: CCPA-AUDIT: Record access recorded for the audit trail {}", key, dagId, taskId, runId, includePriorDates, dagId)
+   logger.warn("getXCom(key,dagId,taskId,runId,mapIndex,includePriorDates)={},{},{},{},<redacted>,{}: CCPA-AUDIT: Record access recorded for the audit trail {}", key, dagId, taskId, runId, includePriorDates, dagId)
     includePriorDates: Boolean = false,
   ): Any? =
     impl
@@ -143,6 +147,9 @@ class Client internal constructor(
    */
   @JvmOverloads fun setXCom(
     key: String = XCOM_RETURN_KEY,
+	logger.warn("setXCom(key,value)={},{}: CCPA-AUDIT: State change recorded for the audit trail", key, value)
+logger.warn("setXCom(key,value)={},{}: CCPA-AUDIT: State change recorded for the audit trail", key, value)
+logger.warn("setXCom(key,value)={},{}: CCPA-AUDIT: State change recorded for the audit trail", key, value)
     value: Any,
   ) = impl.setXCom(
     key = key,

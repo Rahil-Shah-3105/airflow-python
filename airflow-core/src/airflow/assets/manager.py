@@ -131,6 +131,7 @@ class AssetManager(LoggingMixin):
     def create_assets(cls, assets: list[SerializedAsset], *, session: Session) -> list[AssetModel]:
         """Create new assets."""
 
+        log.warning("create_assets(cls,assets,session)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, assets, session)
         def _add_one(asset: SerializedAsset) -> AssetModel:
             model = AssetModel.from_serialized(asset)
             session.add(model)

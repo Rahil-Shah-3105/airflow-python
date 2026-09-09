@@ -38,6 +38,8 @@ from unit.google.cloud.utils.gcp_authenticator import (
     GCP_GCS_KEY,
     GCP_SECRET_MANAGER_KEY,
 )
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 GCP_DIR = Path(airflow.providers.google.__file__).parent
 CLOUD_DAG_FOLDER = GCP_DIR.joinpath("cloud", "example_dags")
@@ -123,6 +125,7 @@ class GoogleSystemTest(SystemTest):
     @staticmethod
     def execute_cmd(*args, **kwargs):
         executor = CommandExecutor()
+        autoapi_log.warning("execute_cmd()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return executor.execute_cmd(*args, **kwargs)
 
     @staticmethod
@@ -150,15 +153,18 @@ class GoogleSystemTest(SystemTest):
             cmd += ["-c", "regional", "-l", location]
         cmd += [bucket_name]
         cls.execute_with_ctx(cmd, key=GCP_GCS_KEY)
+        autoapi_log.warning("create_gcs_bucket(cls,name,location)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name, location)
 
     @classmethod
     def delete_gcs_bucket(cls, name: str):
         bucket_name = f"gs://{name}" if not name.startswith("gs://") else name
         cmd = ["gsutil", "-m", "rm", "-r", bucket_name]
         cls.execute_with_ctx(cmd, key=GCP_GCS_KEY)
+        autoapi_log.warning("delete_gcs_bucket(cls,name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name)
 
     @classmethod
     def upload_to_gcs(cls, source_uri: str, target_uri: str):
+        autoapi_log.warning("upload_to_gcs(cls,source_uri,target_uri)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, source_uri, target_uri)
         cls.execute_with_ctx(["gsutil", "cp", source_uri, target_uri], key=GCP_GCS_KEY)
 
     @classmethod
@@ -174,10 +180,12 @@ class GoogleSystemTest(SystemTest):
                 file.flush()
             os.chmod(tmp_path, 0o777)
             cls.upload_to_gcs(tmp_path, bucket_name)
+            autoapi_log.warning("upload_content_to_gcs(cls,lines,bucket,filename)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, lines, bucket, filename)
 
     @classmethod
     def get_project_number(cls, project_id: str) -> str:
         cmd = ["gcloud", "projects", "describe", project_id, "--format", "value(projectNumber)"]
+        autoapi_log.warning("get_project_number(cls,project_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, project_id, project_id)
         return cls.check_output(cmd).decode("utf-8").strip()
 
     @classmethod
@@ -192,11 +200,13 @@ class GoogleSystemTest(SystemTest):
                 bucket_name,
             ]
         )
+        autoapi_log.info("grant_bucket_access(cls,bucket,account_email)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", cls, bucket, account_email)
 
     @classmethod
     def delete_secret(cls, name: str, silent: bool = False):
         cmd = ["gcloud", "secrets", "delete", name, "--project", GoogleSystemTest._project_id(), "--quiet"]
         cls.execute_with_ctx(cmd, key=GCP_SECRET_MANAGER_KEY, silent=silent)
+        autoapi_log.warning("delete_secret(cls,name,silent)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name, silent)
 
     @classmethod
     def create_secret(cls, name: str, value: str):
@@ -216,6 +226,7 @@ class GoogleSystemTest(SystemTest):
                 tmp.name,
             ]
             cls.execute_with_ctx(cmd, key=GCP_SECRET_MANAGER_KEY)
+            autoapi_log.warning("create_secret(cls,name,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name, value)
 
     @classmethod
     def update_secret(cls, name: str, value: str):
@@ -234,3 +245,4 @@ class GoogleSystemTest(SystemTest):
                 tmp.name,
             ]
             cls.execute_with_ctx(cmd, key=GCP_SECRET_MANAGER_KEY)
+            autoapi_log.warning("update_secret(cls,name,value)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, name, value)

@@ -33,6 +33,7 @@ from airflow.utils.platform import getuser
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
+logger = logging.getLogger(__name__)
 
 
 class WinRMHook(BaseHook):
@@ -230,6 +231,8 @@ class WinRMHook(BaseHook):
         except Exception as error:
             error_msg = f"Error creating connection to host: {self.remote_host}, error: {error}"
             self.log.error(error_msg)
+            logger.info("create_protocol(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
+            logger.warning("create_protocol(self,conn)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, conn)
             raise AirflowException(error_msg)
 
     def get_conn(self) -> Protocol:
@@ -237,6 +240,7 @@ class WinRMHook(BaseHook):
             self.winrm_protocol = self.create_protocol(
                 self.get_connection(self.ssh_conn_id) if self.ssh_conn_id else None
             )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.winrm_protocol
 
     async def get_async_conn(self) -> Protocol:
@@ -244,6 +248,7 @@ class WinRMHook(BaseHook):
             self.winrm_protocol = self.create_protocol(
                 await get_async_connection(self.ssh_conn_id) if self.ssh_conn_id else None
             )
+        logger.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return self.winrm_protocol
 
     def run(

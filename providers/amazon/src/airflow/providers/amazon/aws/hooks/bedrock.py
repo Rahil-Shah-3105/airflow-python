@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class BedrockHook(AwsBaseHook):
@@ -45,6 +47,7 @@ class BedrockHook(AwsBaseHook):
             for g in page.get("guardrails", []):
                 if g.get("name") == guardrail_name:
                     return g["id"]
+                    log.warning("get_guardrail_id_by_name(self,guardrail_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, guardrail_name)
         return None
 
 

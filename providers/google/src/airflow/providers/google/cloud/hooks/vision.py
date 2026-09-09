@@ -43,6 +43,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.protobuf import field_mask_pb2
+    log = structlog.get_logger(__name__)
 
 ERR_DIFF_NAMES = """The {label} name provided in the object ({explicit_name}) is different
     than the name created from the input parameters ({constructed_name}). Please either:
@@ -149,6 +150,7 @@ class CloudVisionHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @cached_property
@@ -166,6 +168,7 @@ class CloudVisionHook(GoogleBaseHook):
     def _check_for_error(response: dict) -> None:
         if "error" in response:
             raise AirflowException(response)
+            log.info("_check_for_error(response)=%s): CCPA-AUDIT: Database transaction completed with status %s", response, response)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def create_product_set(

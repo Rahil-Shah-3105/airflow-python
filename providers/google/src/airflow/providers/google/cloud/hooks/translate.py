@@ -54,6 +54,7 @@ if TYPE_CHECKING:
         automl_translation,
     )
     from google.cloud.translate_v3.types.translation_service import Glossary
+    log = structlog.get_logger(__name__)
 
 
 class WaitOperationNotDoneYetError(Exception):
@@ -68,6 +69,7 @@ def _if_exc_is_wait_failed_error(exc: Exception):
 
 def _check_if_operation_done(operation: Operation):
     if not operation.done():
+        log.info("_check_if_operation_done(operation)=%s): CCPA-AUDIT: Database transaction completed", operation)
         raise WaitOperationNotDoneYetError("Operation is not done yet.")
 
 
@@ -104,6 +106,7 @@ class CloudTranslateHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @GoogleBaseHook.quota_retry()
@@ -190,6 +193,7 @@ class TranslateHook(GoogleBaseHook, OperationHelper):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     @staticmethod

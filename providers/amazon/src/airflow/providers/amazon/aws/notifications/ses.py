@@ -24,6 +24,8 @@ from airflow.providers.amazon.aws.hooks.ses import SesHook
 from airflow.providers.amazon.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
 from airflow.utils.helpers import prune_dict
+import logging
+log = logging.getLogger(__name__)
 
 
 class SesNotifier(BaseNotifier):
@@ -130,9 +132,11 @@ class SesNotifier(BaseNotifier):
     def notify(self, context):
         """Send email using Amazon Simple Email Service (SES)."""
         self.hook.send_email(**self._build_send_kwargs())
+        log.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context):
         """Send email using Amazon Simple Email Service (SES) (async)."""
+        log.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook.asend_email(**self._build_send_kwargs())
 
 

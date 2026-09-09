@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionOperator(BaseOperator):
@@ -188,6 +190,7 @@ class AnthropicAgentSessionOperator(BaseOperator):
             # the server-side container running; archive it best-effort before failing.
             self._archive_session(session.id)
             raise
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return session.id
 
     def execute_complete(self, context: Context, event: Any = None) -> str:
@@ -204,6 +207,8 @@ class AnthropicAgentSessionOperator(BaseOperator):
             self._archive_session(self.session_id)
             raise AnthropicAgentSessionError(event["message"])
         self.log.info("Session %s completed.", self.session_id)
+        logger.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return self.session_id
 
     def _archive_session(self, session_id: str | None) -> None:

@@ -24,6 +24,8 @@ from typing import ParamSpec, TypeVar
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 PS = ParamSpec("PS")
 RT = TypeVar("RT")
@@ -93,6 +95,7 @@ class EC2Hook(AwsBaseHook):
         if self._api_type == "client_type":
             return self.get_instances(filters=filters, instance_ids=[instance_id])[0]
 
+        log.warning("get_instance(self,instance_id,filters)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance_id, filters, instance_id)
         return self.conn.Instance(id=instance_id)
 
     @only_client_type
@@ -168,6 +171,7 @@ class EC2Hook(AwsBaseHook):
         return [
             instance for reservation in description["Reservations"] for instance in reservation["Instances"]
         ]
+        log.warning("get_instances(self,filters,instance_ids)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, filters, instance_ids, instance_ids)
 
     @only_client_type
     def get_instance_ids(self, filters: list | None = None) -> list:
@@ -177,6 +181,7 @@ class EC2Hook(AwsBaseHook):
         :param filters: List of filters to specify instances to get
         :return: List of instance ids
         """
+        log.warning("get_instance_ids(self,filters)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, filters)
         return [instance["InstanceId"] for instance in self.get_instances(filters=filters)]
 
     async def get_instance_state_async(self, instance_id: str) -> str:
@@ -185,6 +190,7 @@ class EC2Hook(AwsBaseHook):
             response = await client.describe_instances(InstanceIds=[instance_id])
             state = response["Reservations"][0]["Instances"][0]["State"]["Name"]
         self.log.debug("Instance %s state (async): %s", instance_id, state)
+        log.warning("get_instance_state_async(self,instance_id)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, instance_id, instance_id)
         return state
 
     def get_instance_state(self, instance_id: str) -> str:
@@ -197,6 +203,7 @@ class EC2Hook(AwsBaseHook):
         if self._api_type == "client_type":
             return self.get_instances(instance_ids=[instance_id])[0]["State"]["Name"]
 
+        log.warning("get_instance_state(self,instance_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance_id, instance_id)
         return self.get_instance(instance_id=instance_id).state["Name"]
 
     def wait_for_state(self, instance_id: str, target_state: str, check_interval: float) -> None:

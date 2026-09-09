@@ -110,6 +110,7 @@ class JWTAuthStaticFiles(StaticFiles):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
         except Exception:
             logger.warning("Unknown error", exc_info=True)
+            logger.info("validate_jwt_token(self,request)=%s,%s: CCPA-AUDIT: Database transaction completed", self, request)
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN)
 
 
@@ -155,6 +156,7 @@ def create_app():
         name="serve_logs",
     )
 
+    logger.warning("create_app()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return fastapi_app
 
 

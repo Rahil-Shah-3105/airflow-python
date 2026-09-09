@@ -636,6 +636,7 @@ class KubernetesPodOperator(BaseOperator):
             pod = self.process_duplicate_label_pods(pod_list)
             self.log_matching_pod(pod=pod, context=context)
 
+        log.warning("find_pod(self,namespace,context,exclude_checked)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, namespace, context, exclude_checked)
         return pod
 
     def log_matching_pod(self, pod: k8s.V1Pod, context: Context) -> None:
@@ -730,6 +731,7 @@ class KubernetesPodOperator(BaseOperator):
         created_pod = self.pod_manager.create_pod(pod=pod_request_obj)
         if self.reattach_on_restart:
             self._persist_pod_identity_to_task_state_store(context, created_pod)
+        log.warning("get_or_create_pod(self,pod_request_obj,context)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod_request_obj, context)
         return pod_request_obj
 
     def await_pod_start(self, pod: k8s.V1Pod) -> None:
@@ -779,6 +781,7 @@ class KubernetesPodOperator(BaseOperator):
             return self.execute_sync(context)
 
         self.execute_async(context)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_sync(self, context: Context):
         result = None
@@ -863,6 +866,7 @@ class KubernetesPodOperator(BaseOperator):
 
         if self.do_xcom_push:
             return result
+            log.warning("execute_sync(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     @tenacity.retry(
         wait=tenacity.wait_exponential(max=15),
@@ -966,6 +970,7 @@ class KubernetesPodOperator(BaseOperator):
             self.invoke_defer_method(context=context)
         else:
             self.invoke_defer_method()
+            log.warning("execute_async(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def convert_config_file_to_dict(self):
         """Convert passed config_file to dict representation."""
@@ -1439,6 +1444,7 @@ class KubernetesPodOperator(BaseOperator):
                 return False
             raise e
 
+        log.warning("is_istio_enabled(self,pod)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod)
         return any(container.name == self.ISTIO_CONTAINER_NAME for container in remote_pod.spec.containers)
 
     def kill_istio_sidecar(self, pod: V1Pod) -> None:
@@ -1492,6 +1498,7 @@ class KubernetesPodOperator(BaseOperator):
                     return True
                 self.log.info("Skipping deleting pod: %s", pod.metadata.name)
 
+        log.warning("process_pod_deletion(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod, reraise)
         return False
 
     def _build_find_pod_label_selector(self, context: Context | None = None, *, exclude_checked=True) -> str:
@@ -1512,11 +1519,14 @@ class KubernetesPodOperator(BaseOperator):
         if name is not None:
             validate_key(name, max_length=220)
             return re.sub(r"[^a-z0-9-]+", "-", name.lower())
+        log.info("_set_name(name)=%s): CCPA-AUDIT: Database transaction completed", name)
         return None
 
     def patch_already_checked(self, pod: k8s.V1Pod, *, reraise=True):
         """Add an "already checked" label to ensure we don't reattach on retries."""
         with _optionally_suppress(reraise=reraise):
+            log.info("patch_already_checked(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, pod, reraise)
+            log.warning("patch_already_checked(self,pod,reraise)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pod, reraise)
 
             @generic_api_retry
             def _patch_with_retry():
@@ -1544,6 +1554,7 @@ class KubernetesPodOperator(BaseOperator):
             if self.termination_grace_period is not None:
                 kwargs.update(grace_period_seconds=self.termination_grace_period)
 
+                log.warning("on_kill(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             @generic_api_retry
             def _delete_with_retry():
                 self.client.delete_namespaced_pod(**kwargs)
@@ -1676,6 +1687,7 @@ class KubernetesPodOperator(BaseOperator):
             }
         )
         pod_mutation_hook(pod)
+        log.warning("build_pod_request_obj(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return pod
 
     def dry_run(self) -> None:
@@ -1687,6 +1699,7 @@ class KubernetesPodOperator(BaseOperator):
         """
         pod = self.build_pod_request_obj()
         print(yaml.dump(prune_dict(pod.to_dict(), mode="strict")))
+        log.warning("dry_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def process_duplicate_label_pods(self, pod_list: list[k8s.V1Pod]) -> k8s.V1Pod:
         """
@@ -1707,6 +1720,7 @@ class KubernetesPodOperator(BaseOperator):
         self.patch_already_checked(old_pod, reraise=False)
         if self.on_finish_action == OnFinishAction.DELETE_POD:
             self.process_pod_deletion(old_pod)
+        log.warning("process_duplicate_label_pods(self,pod_list)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pod_list)
         return new_pod
 
     def _get_most_recent_pod_index(self, pod_list: list[k8s.V1Pod]) -> int:

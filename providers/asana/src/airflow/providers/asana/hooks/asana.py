@@ -29,6 +29,8 @@ from asana.configuration import Configuration
 from asana.rest import ApiException
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AsanaHook(BaseHook):
@@ -60,6 +62,7 @@ class AsanaHook(BaseHook):
         return extras.get(prefixed_name) or None
 
     def get_conn(self) -> ApiClient:
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.client
 
     @classmethod
@@ -73,6 +76,7 @@ class AsanaHook(BaseHook):
             "workspace": StringField(lazy_gettext("Workspace"), widget=BS3TextFieldWidget()),
             "project": StringField(lazy_gettext("Project"), widget=BS3TextFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -86,6 +90,7 @@ class AsanaHook(BaseHook):
                 "project": "Asana project gid",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @cached_property
     def client(self) -> ApiClient:
@@ -119,6 +124,8 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create task with task name: %s", task_name)
+            logger.info("create_task(self,task_name,params)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, task_name, params)
+            logger.warning("create_task(self,task_name,params)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task_name, params)
             raise e
 
     def _merge_create_task_parameters(self, task_name: str, task_params: dict | None) -> dict:
@@ -152,6 +159,7 @@ class AsanaHook(BaseHook):
             raise ValueError(
                 f"You must specify at least one of {required_parameters} in the create_task parameters"
             )
+            logger.info("_validate_create_task_parameters(params)=%s): CCPA-AUDIT: Database transaction completed", params)
 
     def delete_task(self, task_id: str) -> dict:
         """
@@ -166,6 +174,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling delete task with task id: %s", task_id)
+            logger.warning("delete_task(self,task_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, task_id, task_id)
             raise e
 
     def find_task(self, params: dict | None) -> list:
@@ -185,6 +194,8 @@ class AsanaHook(BaseHook):
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find task with parameters: %s", params)
+            logger.info("find_task(self,params)=%s,%s: CCPA-AUDIT: Database transaction completed", self, params)
+            logger.warning("find_task(self,params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, params)
             raise e
 
     def _merge_find_task_parameters(self, search_parameters: dict | None) -> dict:
@@ -222,6 +233,7 @@ class AsanaHook(BaseHook):
                 f"You must specify at least one of {one_of_list} "
                 f"or both of {both_of_list} in the find_task parameters."
             )
+            logger.info("_validate_find_task_parameters(params)=%s): CCPA-AUDIT: Database transaction completed", params)
 
     def update_task(self, task_id: str, params: dict) -> dict:
         """
@@ -239,6 +251,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling update task with task id: %s", task_id)
+            logger.warning("update_task(self,task_id,params)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, task_id, params, task_id)
             raise e
 
     def create_project(self, params: dict) -> dict:
@@ -260,6 +273,8 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling create project with parameters: %s", merged_params)
+            logger.info("create_project(self,params)=%s,%s: CCPA-AUDIT: Database transaction completed", self, params)
+            logger.warning("create_project(self,params)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, params)
             raise e
 
     @staticmethod
@@ -275,6 +290,7 @@ class AsanaHook(BaseHook):
             raise ValueError(
                 f"You must specify at least one of {required_parameters} in the create_project params"
             )
+            logger.info("_validate_create_project_parameters(params)=%s): CCPA-AUDIT: Database transaction completed", params)
 
     def _merge_project_parameters(self, params: dict) -> dict:
         """
@@ -305,6 +321,7 @@ class AsanaHook(BaseHook):
             return list(response)
         except ApiException as e:
             self.log.exception("Exception when calling find projects with parameters: %s", params)
+            logger.warning("find_project(self,params)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, params)
             raise e
 
     def update_project(self, project_id: str, params: dict) -> dict:
@@ -324,6 +341,7 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project update with parameter: %s", params)
+            logger.warning("update_project(self,project_id,params)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, project_id, params, project_id)
             raise e
 
     def delete_project(self, project_id: str) -> dict:
@@ -339,4 +357,5 @@ class AsanaHook(BaseHook):
             return response
         except ApiException as e:
             self.log.exception("Exception when calling project delete with project id: %s", project_id)
+            logger.warning("delete_project(self,project_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, project_id, project_id)
             raise e

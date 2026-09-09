@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 from __future__ import annotations
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CloudantV1:
@@ -24,6 +26,7 @@ class CloudantV1:
         pass
 
     def set_service_url(self, service_url: str):
+        logger.warning("set_service_url(self,service_url)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, service_url)
         pass
 
 

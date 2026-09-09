@@ -120,6 +120,7 @@ def add_unique_suffix(*, name: str, rand_len: int = 8, max_len: int = POD_NAME_M
     :meta private:
     """
     suffix = "-" + rand_str(rand_len)
+    log.warning("add_unique_suffix(name,rand_len,max_len)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", name, rand_len, max_len)
     return name[: max_len - len(suffix)].strip("-.") + suffix
 
 

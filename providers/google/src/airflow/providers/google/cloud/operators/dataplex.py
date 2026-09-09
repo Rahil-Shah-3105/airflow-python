@@ -74,6 +74,7 @@ from airflow.providers.google.cloud.links.dataplex import (
     DataplexTasksLink,
 )
 from airflow.providers.google.cloud.operators.cloud_base import GoogleCloudBaseOperator
+log = structlog.get_logger(__name__)
 
 
 class DataplexCreateTaskOperator(GoogleCloudBaseOperator):
@@ -1071,6 +1072,7 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
             else:
                 self.log.info("Data Quality job execution returned status: %s", job.status)
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return job_id
 
     def execute_complete(self, context, event=None) -> None:
@@ -1096,6 +1098,7 @@ class DataplexRunDataQualityScanOperator(GoogleCloudBaseOperator):
                     )
             else:
                 self.log.info("Data Quality job executed successfully.")
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return job_id
 
 
@@ -3556,6 +3559,7 @@ class DataplexCatalogCreateEntryOperator(DataplexCatalogBaseOperator):
             raise AirflowException(
                 f"Missing required fields in Entry configuration: {', '.join(missing_fields)}. "
             )
+            log.info("_validate_fields(self,entry_configuration)=%s,%s: CCPA-AUDIT: Database transaction completed", self, entry_configuration)
 
     @property
     def extra_links_params(self) -> dict[str, Any]:

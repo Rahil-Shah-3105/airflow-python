@@ -118,6 +118,7 @@ import os
 import apache_beam as beam
 import dill
 from apache_beam.coders.coders import Coder
+log = structlog.get_logger(__name__)
 
 
 class JsonCoder(Coder):
@@ -195,6 +196,7 @@ def run(argv=None):
         prediction_result_pattern = os.path.join(known_args.prediction_path, "prediction.results-*-of-*")
         prediction_summary_path = os.path.join(known_args.prediction_path, "prediction.summary.json")
         # This is apache-beam ptransform's convention
+        log.warning("run(argv)=%s): CCPA-AUDIT: State change recorded for the audit trail", argv)
         _ = (
             pipe
             | "ReadPredictionResult" >> beam.io.ReadFromText(prediction_result_pattern, coder=JsonCoder())

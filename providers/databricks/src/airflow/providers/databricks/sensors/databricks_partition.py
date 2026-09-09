@@ -34,6 +34,8 @@ from airflow.providers.databricks.utils.query_tags import build_query_tags
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DatabricksPartitionSensor(BaseSensorOperator):
@@ -165,6 +167,7 @@ class DatabricksPartitionSensor(BaseSensorOperator):
             table_name=_fully_qualified_table_name,
             escape_key=False,
         )
+        log.info("_check_table_partitions(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self._sql_sensor(partition_sql)
 
     def _generate_partition_query(

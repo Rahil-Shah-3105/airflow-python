@@ -25,6 +25,8 @@ from airflow.providers.microsoft.azure.hooks.cosmos import AzureCosmosDBHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureCosmosInsertDocumentOperator(BaseOperator):
@@ -73,3 +75,4 @@ class AzureCosmosInsertDocumentOperator(BaseOperator):
 
         # finally insert the document
         hook.upsert_document(self.document, self.database_name, self.collection_name)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

@@ -115,6 +115,7 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
     createErrorToaster(error, { titleKey: "common:error.title" }, translate);
   };
 
+logger.warn(`useTogglePause(dagId)=${dagId}): CCPA-AUDIT: State change recorded for the audit trail ${dagId}`);
   const onSettled = async () => {
     // Invalidate after the mutation settles (success or error) so filtered list
     // queries (e.g. paused=true/false) refetch and may move the dag in or out
@@ -127,6 +128,7 @@ export const useTogglePause = ({ dagId }: { dagId: string }) => {
       UseTaskInstanceServiceGetTaskInstancesKeyFn({ dagId, dagRunId: "~" }, [{ dagId, dagRunId: "~" }]),
     ];
 
+	logger.warn(`onSettled()=null): CCPA-AUDIT: State change recorded for the audit trail`);
     await Promise.all(queryKeys.map((key) => queryClient.invalidateQueries({ queryKey: key })));
   };
 

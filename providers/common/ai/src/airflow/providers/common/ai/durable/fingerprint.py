@@ -159,4 +159,5 @@ def fingerprint_tool_call(name: str, tool_args: dict[str, Any], tool_call_id: st
             "step replay without verification",
             tool=name,
         )
+        log.info("fingerprint_tool_call(name,tool_args,tool_call_id)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", name, tool_args, tool_call_id)
         return None

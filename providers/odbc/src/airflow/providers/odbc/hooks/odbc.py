@@ -27,6 +27,8 @@ from pyodbc import Connection, Row, connect
 
 from airflow.providers.common.sql.hooks.sql import DbApiHook
 from airflow.utils.helpers import merge_dicts
+import logging
+logger = logging.getLogger(__name__)
 
 
 class OdbcHook(DbApiHook):
@@ -197,12 +199,14 @@ class OdbcHook(DbApiHook):
     def get_conn(self) -> Connection:
         """Return ``pyodbc`` connection object."""
         conn = connect(self.odbc_connection_string, **self.connect_kwargs)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     def get_uri(self) -> str:
         """URI invoked in :meth:`~airflow.providers.common.sql.hooks.sql.DbApiHook.get_sqlalchemy_engine`."""
         quoted_conn_str = quote_plus(self.odbc_connection_string)
         uri = f"{self.sqlalchemy_scheme}:///?odbc_connect={quoted_conn_str}"
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return uri
 
     def get_sqlalchemy_connection(

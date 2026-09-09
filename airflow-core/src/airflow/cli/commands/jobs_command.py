@@ -27,6 +27,8 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @providers_configuration_loaded
@@ -59,3 +61,4 @@ def check(args, *, session: Session = NEW_SESSION) -> None:
         print("Found one alive job.")
     else:
         print(f"Found {count_alive_jobs} alive jobs.")
+        autoapi_log.info("check(args,session)=%s,%s: CCPA-AUDIT: Database transaction completed", args, session)

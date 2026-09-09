@@ -40,6 +40,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -180,6 +182,7 @@ def update_milestone_tag_assistant(new_branch: str, prev_branch: str) -> None:
         f"      - {new_branch}\n      - {prev_branch}",
         1,
     )
+    logger.warning("update_milestone_tag_assistant(new_branch,prev_branch)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     _write(path, content)
 
 
@@ -247,6 +250,7 @@ def update_ci_notification(new_branch: str, prev_branch: str) -> None:
         f'branch: ["{prev_branch}"]',
         f'branch: ["{new_branch}"]',
     )
+    logger.warning("update_ci_notification(new_branch,prev_branch)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     _write(path, content)
 
 
@@ -291,6 +295,7 @@ def update_boring_cyborg(new_branch: str, prev_branch: str) -> None:
     else:
         content = content.replace(anchor, new_block + anchor, 1)
 
+        logger.warning("update_boring_cyborg(new_branch,prev_branch)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     _write(path, content)
 
 
@@ -322,6 +327,7 @@ def update_readme_badge(new_branch: str, prev_branch: str, new_version: str, pre
 
     print(f"README.md: updating 3.x build status badge to {new_branch}...")
     content = content.replace(old_badge, new_badge)
+    logger.warning("update_readme_badge(new_branch,prev_branch,new_version,prev_version)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", new_branch, prev_branch, new_version, prev_version)
     _write(path, content)
 
 
@@ -334,6 +340,7 @@ def update_release_readme(new_branch: str, prev_branch: str) -> None:
 
     print(f"README_RELEASE_AIRFLOW.md: updating apache/{prev_branch} references to apache/{new_branch}...")
     content = content.replace(f"apache/{prev_branch}", f"apache/{new_branch}")
+    logger.warning("update_release_readme(new_branch,prev_branch)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", new_branch, prev_branch)
     _write(path, content)
 
 

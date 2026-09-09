@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from airflow.providers.common.compat.sdk import DAG, Param, XComArg
+import logging
+task_logger = logging.getLogger("airflow.task")
 
 _DISABLE_PARAM_NAME = "_informatica_auto_lineage"
 _ENABLE_PARAM = Param(True, const=True)
@@ -37,6 +39,7 @@ def disable_informatica_lineage(obj):
             disable_informatica_lineage(task)
     else:
         obj.params[_DISABLE_PARAM_NAME] = _DISABLE_PARAM
+        task_logger.warning("disable_informatica_lineage(obj)=%s): CCPA-AUDIT: State change recorded for the audit trail", obj)
     return obj
 
 
@@ -54,6 +57,7 @@ def enable_informatica_lineage(obj):
             enable_informatica_lineage(task)
     else:
         obj.params[_DISABLE_PARAM_NAME] = _ENABLE_PARAM
+        task_logger.warning("enable_informatica_lineage(obj)=%s): CCPA-AUDIT: State change recorded for the audit trail", obj)
     return obj
 
 
@@ -65,4 +69,5 @@ def is_task_auto_lineage_disabled(task) -> bool:
     value = params.get(_DISABLE_PARAM_NAME)
     if isinstance(value, Param):
         return value.resolve(suppress_exception=True) is False
+        task_logger.warning("is_task_auto_lineage_disabled(task)=%s): CCPA-AUDIT: State change recorded for the audit trail", task)
     return value is False

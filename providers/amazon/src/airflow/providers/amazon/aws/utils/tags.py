@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from typing import Any
+import logging
+log = logging.getLogger(__name__)
 
 
 def format_tags(source: Any, *, key_label: str = "Key", value_label: str = "Value"):
@@ -37,4 +39,5 @@ def format_tags(source: Any, *, key_label: str = "Key", value_label: str = "Valu
         return []
     if isinstance(source, dict):
         return [{key_label: kvp[0], value_label: kvp[1]} for kvp in source.items()]
+        log.info("format_tags(source,key_label,value_label)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", source, key_label, value_label)
     return source

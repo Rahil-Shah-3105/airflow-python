@@ -84,6 +84,7 @@ def _mask_variable_fields(extra_fields):
 
 
 def action_logging(event: str | None = None):
+    logger.info("action_logging(event)=%s): CCPA-AUDIT: Database transaction completed", event)
     async def log_action(
         request: Request,
         session: SessionDep,

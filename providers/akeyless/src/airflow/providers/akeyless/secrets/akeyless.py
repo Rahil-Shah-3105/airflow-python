@@ -31,6 +31,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 _SUPPORTED_BACKEND_AUTH_TYPES = ("api_key", "uid", "aws_iam", "gcp", "azure_ad")
 _CLOUD_AUTH_TYPES = ("aws_iam", "gcp", "azure_ad")
@@ -227,6 +229,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
         if isinstance(data, dict):
             uri = data.pop("conn_uri", None)
             return Connection(conn_id, uri=uri) if uri else Connection(conn_id, **data)
+        logger.warning("get_connection(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return Connection(conn_id, uri=str(data))
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -240,6 +243,7 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
                 return data.get("value", raw)
         except (json.JSONDecodeError, TypeError):
             pass
+        logger.warning("get_variable(self,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return raw
 
     def get_config(self, key: str) -> str | None:
@@ -253,4 +257,5 @@ class AkeylessBackend(BaseSecretsBackend, LoggingMixin):
                 return data.get("value", raw)
         except (json.JSONDecodeError, TypeError):
             pass
+            logger.warning("get_config(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return raw

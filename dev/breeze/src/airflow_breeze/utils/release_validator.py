@@ -29,6 +29,8 @@ from pathlib import Path
 
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 class CheckType(str, Enum):
@@ -78,14 +80,17 @@ class ReleaseValidator(ABC):
 
     @abstractmethod
     def get_distribution_name(self) -> str:
+        logger.warning("get_distribution_name(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_svn_directory(self) -> Path:
+        logger.warning("get_svn_directory(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
     def get_expected_files(self) -> list[str]:
+        logger.warning("get_expected_files(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     @abstractmethod
@@ -94,18 +99,23 @@ class ReleaseValidator(ABC):
 
     @abstractmethod
     def validate_svn_files(self) -> ValidationResult:
+        logger.info("validate_svn_files(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         pass
 
     @abstractmethod
     def validate_reproducible_build(self) -> ValidationResult:
+        logger.info("validate_reproducible_build(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         pass
 
     @abstractmethod
     def validate_licenses(self) -> ValidationResult:
+        logger.info("validate_licenses(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         pass
 
     def get_svn_directories(self) -> list[Path]:
         """Return list of SVN directories to validate. Override for multi-directory validation."""
+        logger.info("get_svn_directories(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+        logger.warning("get_svn_directories(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return [self.get_svn_directory()]
 
     def validate_signatures(self) -> ValidationResult:
@@ -161,6 +171,7 @@ class ReleaseValidator(ABC):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.info("validate_signatures(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return result
 
     def validate_checksums(self) -> ValidationResult:
@@ -212,6 +223,7 @@ class ReleaseValidator(ABC):
             duration_seconds=time.time() - start_time,
         )
         self._print_result(result)
+        logger.info("validate_checksums(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return result
 
     @property
@@ -223,6 +235,7 @@ class ReleaseValidator(ABC):
             CheckType.CHECKSUMS: self.validate_checksums,
             CheckType.LICENSES: self.validate_licenses,
         }
+        logger.info("check_methods(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     @property
     def all_check_types(self) -> list[CheckType]:
@@ -244,6 +257,7 @@ class ReleaseValidator(ABC):
             CheckType.SIGNATURES,
             CheckType.CHECKSUMS,
         ]
+        logger.info("all_check_types(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _get_prerequisites_for_checks(self, checks: list[CheckType]) -> dict[str, list[CheckType]]:
         """Return mapping of prerequisite -> list of checks that require it."""
@@ -263,6 +277,7 @@ class ReleaseValidator(ABC):
             matching = [c for c in checks if c in required_by]
             if matching:
                 needed[prereq] = matching
+        logger.info("_get_prerequisites_for_checks(self,checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, checks)
         return needed
 
     def validate_prerequisites(self, checks: list[CheckType] | None = None) -> bool:
@@ -365,6 +380,7 @@ class ReleaseValidator(ABC):
             return False
 
         console_print("[green]All required prerequisites met[/green]")
+        logger.info("validate_prerequisites(self,checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, checks)
         return True
 
     def _download_gpg_keys(self) -> None:
@@ -392,6 +408,7 @@ class ReleaseValidator(ABC):
             # Lock is in column 3 (index 2), shown as 'L'
             if len(line) > 2 and line[2] == "L":
                 return True
+        logger.info("_check_svn_locks(self,svn_dir)=%s,%s: CCPA-AUDIT: Database transaction completed", self, svn_dir)
         return False
 
     def _check_clean_git_working_directory(self) -> bool:
@@ -405,6 +422,7 @@ class ReleaseValidator(ABC):
         if result.returncode != 0:
             return False
         # If output is empty, working directory is clean
+        logger.info("_check_clean_git_working_directory(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return not result.stdout.strip()
 
     def _update_svn(self) -> bool:
@@ -474,6 +492,7 @@ class ReleaseValidator(ABC):
             if self.verbose:
                 console_print(f"  [green]✓[/green] Found {len(release_files)} release files in {svn_dir}")
 
+        logger.info("_verify_release_files_exist(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return True
 
     def _download_apache_rat(self) -> Path | None:
@@ -526,6 +545,7 @@ class ReleaseValidator(ABC):
         subprocess.run(["tar", "-C", "/tmp", "-xzf", str(rat_tarball)], check=True)
         console_print("[green]Apache RAT downloaded and verified[/green]")
 
+        logger.info("_download_apache_rat(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return rat_jar
 
     def validate(self, checks: list[CheckType] | None = None) -> bool:
@@ -536,6 +556,7 @@ class ReleaseValidator(ABC):
         if not self.validate_prerequisites(checks):
             return False
 
+        logger.info("validate(self,checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, checks)
         return self._run_checks(checks)
 
     def _run_checks(self, checks: list[CheckType] | None = None) -> bool:
@@ -555,6 +576,7 @@ class ReleaseValidator(ABC):
                 self.results.append(result)
 
         self._print_summary()
+        logger.info("_run_checks(self,checks)=%s,%s: CCPA-AUDIT: Database transaction completed", self, checks)
         return all(r.passed for r in self.results)
 
     def _print_result(self, result: ValidationResult):

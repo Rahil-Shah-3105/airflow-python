@@ -28,6 +28,8 @@ from airflow.providers.ftp.hooks.ftp import FTPHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class FTPToS3Operator(BaseOperator):
@@ -161,3 +163,4 @@ class FTPToS3Operator(BaseOperator):
                         self.__upload_to_s3_from_ftp(self.ftp_path + ftp_file, self.s3_key + ftp_file)
         else:
             self.__upload_to_s3_from_ftp(self.ftp_path, self.s3_key)
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

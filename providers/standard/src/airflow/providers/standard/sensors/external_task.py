@@ -63,6 +63,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.providers.common.compat.sdk import Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 
 class ExternalDagLink(BaseOperatorLink):
@@ -102,6 +104,7 @@ class ExternalDagLink(BaseOperatorLink):
         from airflow.utils.helpers import build_airflow_url_with_query  # type:ignore[attr-defined]
 
         query = {"dag_id": external_dag_id, "run_id": ti_key.run_id}
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return build_airflow_url_with_query(query)
 
 
@@ -485,6 +488,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                     ),
                     method_name="execute_complete",
                 )
+                log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, typing.Any] | None = None) -> None:
         """Execute when the trigger fires - return immediately."""
@@ -509,6 +513,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                 "Error occurred while trying to retrieve task status. Please, check the "
                 "name of executed task and Dag."
             )
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
 
     def _check_for_existence(self, session: Session) -> None:
         dag_to_wait = DagModel.get_current(self.external_dag_id, session=session)
@@ -545,6 +550,7 @@ class ExternalTaskSensor(BaseSensorOperator):
                 )
 
         self._has_checked_existence = True
+        log.info("_check_for_existence(self,session)=%s,%s: CCPA-AUDIT: Database transaction completed", self, session)
 
     def get_count(self, dttm_filter: Sequence[datetime.datetime], session: Session, states: list[str]) -> int:
         """
@@ -566,6 +572,7 @@ class ExternalTaskSensor(BaseSensorOperator):
             states,
             session=session,
         )
+        log.warning("get_count(self,dttm_filter,session,states)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, dttm_filter, session, states)
 
     def get_external_task_group_task_ids(
         self, session: Session, dttm_filter: Sequence[datetime.datetime]

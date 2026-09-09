@@ -87,6 +87,7 @@ class CohereHook(BaseHook):
                 timeout=self.timeout,
                 base_url=conn.host or None,
             )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._client
 
     def create_embeddings(
@@ -118,6 +119,7 @@ class CohereHook(BaseHook):
                 "password": "API Key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(
         self,

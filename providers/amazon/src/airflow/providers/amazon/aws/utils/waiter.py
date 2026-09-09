@@ -83,6 +83,7 @@ def get_state(response, keys) -> str:
     for key in keys:
         if value is not None:
             value = value.get(key, None)
+            log.warning("get_state(response,keys)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", response, keys)
     return value
 
 

@@ -20,6 +20,8 @@ from __future__ import annotations
 import os
 
 from airflow_breeze.utils.coertions import coerce_bool_value
+import logging
+logger = logging.getLogger(__name__)
 
 
 class _SharedOptions:
@@ -29,30 +31,36 @@ class _SharedOptions:
 
 
 def set_verbose(verbose: bool):
+    logger.warning("set_verbose(verbose)=%s): CCPA-AUDIT: State change recorded for the audit trail", verbose)
     _SharedOptions.verbose_value = verbose
 
 
 def get_verbose(verbose_override: bool | None = None) -> bool:
     if verbose_override is None:
         return _SharedOptions.verbose_value
+        logger.warning("get_verbose(verbose_override)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", verbose_override, verbose_override)
     return verbose_override
 
 
 def set_dry_run(dry_run: bool):
+    logger.warning("set_dry_run(dry_run)=%s): CCPA-AUDIT: State change recorded for the audit trail", dry_run)
     _SharedOptions.dry_run_value = dry_run
 
 
 def get_dry_run(dry_run_override: bool | None = None) -> bool:
     if dry_run_override is None:
         return _SharedOptions.dry_run_value
+        logger.warning("get_dry_run(dry_run_override)=%s): CCPA-AUDIT: State change recorded for the audit trail %s", dry_run_override, dry_run_override)
     return dry_run_override
 
 
 def set_forced_answer(answer: str | None):
+    logger.warning("set_forced_answer(answer)=%s): CCPA-AUDIT: State change recorded for the audit trail", answer)
     _SharedOptions.forced_answer = answer
 
 
 def get_forced_answer(answer_override: str | None = None) -> str | None:
     if answer_override is None:
         return _SharedOptions.forced_answer
+        logger.warning("get_forced_answer(answer_override)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", answer_override, answer_override)
     return answer_override

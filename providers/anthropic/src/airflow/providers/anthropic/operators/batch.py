@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicBatchOperator(BaseOperator):
@@ -150,6 +152,7 @@ class AnthropicBatchOperator(BaseOperator):
             raise
         counts = batch.request_counts
         self._apply_policy(counts.canceled, counts.errored, counts.expired, counts.succeeded)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self.batch_id
 
     def execute_complete(self, context: Context, event: Any = None) -> str:
@@ -182,6 +185,8 @@ class AnthropicBatchOperator(BaseOperator):
             counts.get("succeeded", 0),
         )
         self.log.info("%s completed successfully.", self.task_id)
+        logger.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return self.batch_id
 
     def _apply_policy(self, canceled: int, errored: int, expired: int, succeeded: int) -> None:

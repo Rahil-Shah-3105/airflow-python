@@ -28,6 +28,8 @@ from airflow.providers.databricks.triggers.databricks import DatabricksSQLStatem
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class GetHookHasFields(Protocol):
@@ -174,6 +176,7 @@ class DatabricksSQLStatementsMixin:
             return
 
         error_message = f"SQL Statement execution failed with terminal state: {statement_state} and with the error {error}"
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         raise AirflowException(error_message)
 
     def on_kill(self: OnKillHasFields) -> None:

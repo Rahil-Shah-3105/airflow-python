@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from argparse import ArgumentError
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 COMMAND_MAP = {
     "dags backfill": "backfill create",
@@ -36,4 +38,5 @@ def check_legacy_command(action, value):
         new_command = COMMAND_MAP.get(full_command)
     if new_command is not None:
         msg = f"Command `{full_command}` has been removed. Please use `airflow {new_command}`"
+        autoapi_log.info("check_legacy_command(action,value)=%s,%s: CCPA-AUDIT: Database transaction completed", action, value)
         raise ArgumentError(action, msg)

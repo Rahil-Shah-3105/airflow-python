@@ -29,6 +29,8 @@ from airflow.utils.dates import cron_presets
 if TYPE_CHECKING:
     from pendulum import DateTime
     from pendulum.tz.timezone import FixedTimezone, Timezone
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _covers_every_hour(cron: croniter) -> bool:
@@ -141,6 +143,7 @@ class CronMixin:
         try:
             croniter(self._expression)
         except (CroniterBadCronError, CroniterBadDateError) as e:
+            autoapi_log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
             raise AirflowTimetableInvalid(str(e))
 
     def localize_partition_datetime(self, dt: datetime.datetime) -> DateTime:

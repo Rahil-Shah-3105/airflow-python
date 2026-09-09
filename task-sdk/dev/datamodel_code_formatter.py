@@ -23,6 +23,7 @@ from pathlib import Path
 import libcst as cst
 from datamodel_code_generator.format import CustomCodeFormatter
 from libcst.helpers import parse_template_statement
+log = structlog.get_logger(logger_name=__name__)
 
 AIRFLOW_ROOT_PATH = Path(__file__).parents[2].resolve()
 
@@ -37,6 +38,7 @@ class CodeFormatter(CustomCodeFormatter):
         code = license_text() + code
 
         # Swap "class JsonValue[RootValue]:" for the import from pydantic
+        log.warning("apply(self,code)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, code)
         class JsonValueNodeRemover(cst.CSTTransformer):
             def leave_ImportFrom(
                 self, original_node: cst.ImportFrom, updated_node: cst.ImportFrom

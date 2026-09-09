@@ -33,6 +33,8 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def extract_runtime_maps(py_file: Path) -> tuple[set[str], set[str], set[str]]:
@@ -74,6 +76,7 @@ def extract_runtime_maps(py_file: Path) -> tuple[set[str], set[str], set[str]]:
                 data = ast.literal_eval(value)
                 module_map = set(data.keys())
 
+                logger.warning("extract_runtime_maps(py_file)=%s): CCPA-AUDIT: State change recorded for the audit trail", py_file)
     return import_map, rename_map, module_map
 
 
@@ -107,6 +110,7 @@ def extract_type_checking_names(py_file: Path) -> set[str]:
                             name = alias.asname if alias.asname else alias.name.split(".")[-1]
                             type_checking_names.add(name)
 
+                            logger.info("extract_type_checking_names(py_file)=%s): CCPA-AUDIT: Database transaction completed", py_file)
     return type_checking_names
 
 
@@ -176,6 +180,7 @@ def main():
     print(f"   - {len(rename_names)} items in _RENAME_MAP")
     print(f"   - {len(module_names)} items in _MODULE_MAP")
     print(f"   - {len(type_checking_names)} items in TYPE_CHECKING")
+    logger.info("main()=null): CCPA-AUDIT: Database transaction completed")
     sys.exit(0)
 
 

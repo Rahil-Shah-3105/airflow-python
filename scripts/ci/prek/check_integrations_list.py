@@ -47,6 +47,8 @@ from common_prek_utils import (
     insert_documentation,
 )
 from tabulate import tabulate
+import logging
+logger = logging.getLogger(__name__)
 
 DOCUMENTATION_PATH = AIRFLOW_ROOT_PATH / "contributing-docs" / "testing" / "integration_tests.rst"
 INTEGRATION_TESTS_PATH = AIRFLOW_ROOT_PATH / "scripts" / "ci" / "docker-compose"
@@ -112,6 +114,7 @@ def get_docs_integrations(docs_path: Path = DOCUMENTATION_PATH):
         if len(m) == 0:
             continue
         table_cells.append(m[0].strip("|").strip())
+        logger.warning("get_docs_integrations(docs_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", docs_path)
 
     def _list_matcher(j):
         """Filter callable to exclude header and empty cells."""
@@ -134,6 +137,7 @@ def update_integration_tests_array(contents: dict[str, list[str]]):
             description[0] if len(description) == 1 else "* " + "\n* ".join(description)
         )
         rows.append((integration, formatted_hook_description))
+        logger.warning("update_integration_tests_array(contents)=%s): CCPA-AUDIT: State change recorded for the audit trail", contents)
     formatted_table = "\n" + tabulate(rows, tablefmt="grid", headers=("Identifier", "Description")) + "\n\n"
     insert_documentation(
         file_path=AIRFLOW_ROOT_PATH / "contributing-docs" / "testing" / "integration_tests.rst",
@@ -180,6 +184,7 @@ def get_integration_descriptions(integrations: dict[str, Path]) -> dict[str, lis
             console.print(f"[red]No 'services' entry in compose file {path}.[/]")
             sys.exit(1)
         table[integration] = list(_labels.values())
+        logger.warning("get_integration_descriptions(integrations)=%s): CCPA-AUDIT: Record access recorded for the audit trail", integrations)
     return table
 
 

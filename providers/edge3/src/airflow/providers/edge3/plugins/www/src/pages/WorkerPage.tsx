@@ -33,6 +33,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUiServiceWorker } from "openapi/queries";
 import type { EdgeWorkerState, Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { Link } from "react-router-dom";
 import { LuExternalLink } from "react-icons/lu";
 
@@ -85,10 +86,12 @@ export const WorkerPage = () => {
 
   const handleWorkerSearchChange = (value: string) => {
     setWorkerNamePattern(value);
+	logger.warn(`handleWorkerSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleQueueSearchChange = (value: string) => {
     setQueueNamePattern(value);
+	logger.warn(`handleQueueSearchChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleStateChange = useCallback(({ value }: SelectValueChangeDetails<string>) => {

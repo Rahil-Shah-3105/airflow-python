@@ -87,6 +87,7 @@ class FileTrigger(BaseTrigger):
                 for _, _, files in await anyio.to_thread.run_sync(lambda: list(os.walk(path))):
                     if files:
                         yield TriggerEvent(True)
+                        log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
                         return
             await asyncio.sleep(self.poke_interval)
 

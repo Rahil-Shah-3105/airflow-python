@@ -19,6 +19,8 @@
 from __future__ import annotations
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class NeptuneHook(AwsBaseHook):
@@ -88,6 +90,7 @@ class NeptuneHook(AwsBaseHook):
         :param cluster_id: The ID of the cluster to get the status of.
         :return: The status of the cluster.
         """
+        log.warning("get_cluster_status(self,cluster_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, cluster_id, cluster_id)
         return self.conn.describe_db_clusters(DBClusterIdentifier=cluster_id)["DBClusters"][0]["Status"]
 
     def get_db_instance_status(self, instance_id: str) -> str:
@@ -100,6 +103,7 @@ class NeptuneHook(AwsBaseHook):
         return self.conn.describe_db_instances(DBInstanceIdentifier=instance_id)["DBInstances"][0][
             "DBInstanceStatus"
         ]
+        log.warning("get_db_instance_status(self,instance_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance_id, instance_id)
 
     def wait_for_cluster_instance_availability(
         self, cluster_id: str, delay: int = 30, max_attempts: int = 60

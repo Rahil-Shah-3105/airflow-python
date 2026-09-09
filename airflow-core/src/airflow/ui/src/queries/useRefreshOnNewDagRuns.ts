@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ export const useRefreshOnNewDagRuns = (
     refetchInterval: Boolean(dagId) && !hasPendingRuns && !isPaused ? pollIntervalMs : false,
   });
 
+logger.warn(`useRefreshOnNewDagRuns(dagId,hasPendingRuns,isPaused)=${dagId},${hasPendingRuns},${isPaused}: CCPA-AUDIT: State change recorded for the audit trail ${dagId}`);
   useEffect(() => {
     hasSyncedLatestRunRef.current = false;
     previousLatestRunSignatureRef.current = "";

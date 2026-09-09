@@ -25,6 +25,8 @@ from airflow.providers.common.sql.hooks.handlers import fetch_one_handler
 from airflow.providers.teradata.hooks.teradata import TeradataHook
 from airflow.providers.teradata.utils.constants import Constants
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logger or logging.getLogger(__name__)
 
 
 class TeradataComputeClusterSyncTrigger(BaseTrigger):
@@ -137,6 +139,7 @@ class TeradataComputeClusterSyncTrigger(BaseTrigger):
             yield TriggerEvent({"status": "error", "message": str(e)})
         except asyncio.CancelledError:
             self.log.error(Constants.CC_OPR_TIMEOUT_ERROR, self.operation_type, self.compute_profile_name)
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def get_status(self) -> str:
         """Return compute cluster SUSPEND/RESUME operation status."""
@@ -152,4 +155,5 @@ class TeradataComputeClusterSyncTrigger(BaseTrigger):
         status = ""
         if isinstance(result_set, list) and isinstance(result_set[0], str):
             status = str(result_set[0])
+            logger.warning("get_status(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return status

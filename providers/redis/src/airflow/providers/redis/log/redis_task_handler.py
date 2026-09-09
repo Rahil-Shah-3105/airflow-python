@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 
     from airflow.models import TaskInstance
     from airflow.utils.log.file_task_handler import LogMetadata
+logger = logging.getLogger(__name__)
 
 
 class RedisTaskHandler(FileTaskHandler, LoggingMixin):
@@ -99,6 +100,7 @@ class RedisTaskHandler(FileTaskHandler, LoggingMixin):
             max_lines=self.max_lines,
             ttl_seconds=self.ttl_seconds,
         )
+        logger.warning("set_context(self,ti)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ti)
         self.handler.setFormatter(self.formatter)
 
 

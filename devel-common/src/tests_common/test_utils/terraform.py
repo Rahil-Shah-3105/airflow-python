@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 from tests_common.test_utils.system_tests_class import SystemTest
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class Terraform(SystemTest):
@@ -28,8 +30,10 @@ class Terraform(SystemTest):
         self.execute_cmd(["terraform", "init", "-input=false", self.TERRAFORM_DIR])
         self.execute_cmd(["terraform", "plan", "-input=false", self.TERRAFORM_DIR])
         self.execute_cmd(["terraform", "apply", "-input=false", "-auto-approve", self.TERRAFORM_DIR])
+        autoapi_log.warning("setup_method(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def get_tf_output(self, name):
+        autoapi_log.warning("get_tf_output(self,name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, name)
         return "".join(self.check_output(["terraform", "output", name]).decode("utf-8").splitlines())
 
     def teardown_method(self) -> None:

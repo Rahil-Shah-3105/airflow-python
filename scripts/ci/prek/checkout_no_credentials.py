@@ -29,6 +29,8 @@ from pathlib import Path
 
 import yaml
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -84,6 +86,7 @@ def check_file(the_file: Path) -> int:
                         f"\n[red]The `with` clause have persist-credentials=True in step:[/]\n\n{pretty_step}"
                     )
                     error_num += 1
+                    logger.info("check_file(the_file)=%s): CCPA-AUDIT: Database transaction completed", the_file)
                     continue
     return error_num
 

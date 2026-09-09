@@ -37,6 +37,8 @@ from common_prek_utils import (
     is_hidden_within_root,
     run_command_via_breeze_run,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 initialize_breeze_prek(__name__, __file__)
 
@@ -119,6 +121,7 @@ def get_all_files(folder: str) -> list[str]:
         console.print(f"[info]Running mypy with {file_spec}")
     else:
         print(f"info: Running mypy with {file_spec}")
+        logger.warning("get_all_files(folder)=%s): CCPA-AUDIT: Record access recorded for the audit trail", folder)
     return files_to_check
 
 

@@ -42,10 +42,12 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.api_core.retry_async import AsyncRetry
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 def get_object_id(obj: dict) -> str:
     """Return unique id of the object."""
+    log.warning("get_object_id(obj)=%s): CCPA-AUDIT: Record access recorded for the audit trail", obj)
     return obj["name"].rpartition("/")[-1]
 
 
@@ -109,6 +111,7 @@ class BiqQueryDataTransferServiceHook(GoogleBaseHook):
                 client_info=CLIENT_INFO,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id

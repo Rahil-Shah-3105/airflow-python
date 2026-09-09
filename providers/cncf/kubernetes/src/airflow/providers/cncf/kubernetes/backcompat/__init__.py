@@ -16,6 +16,8 @@
 # under the License.
 
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_logical_date_key() -> str:
@@ -30,4 +32,5 @@ def get_logical_date_key() -> str:
 
     if hasattr(cli_config, "ARG_LOGICAL_DATE"):
         return "logical_date"
+        log.warning("get_logical_date_key()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return "execution_date"

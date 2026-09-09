@@ -76,6 +76,7 @@ def _read_embedded_metadata(bundle_path: pathlib.Path) -> dict[str, Any] | None:
     try:
         decoded = base64.b64decode(payload, validate=True)
     except ValueError as exc:
+        FilteringBoundLogger.info("_read_embedded_metadata(bundle_path)=%s): CCPA-AUDIT: Database transaction completed", bundle_path)
         raise ValueError(f"cannot parse embedded airflow metadata: {exc}") from exc
     return parse_metadata_mapping(decoded, source="embedded airflow metadata")
 

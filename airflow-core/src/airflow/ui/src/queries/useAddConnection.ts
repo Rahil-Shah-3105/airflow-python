@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useConnectionServiceGetConnectionsKey, useConnectionServicePostConnection } from "openapi/queries";
 import { toaster } from "src/components/ui";
 import type { ConnectionBody } from "src/pages/Connections/Connections";
+const logger = console;
 
 export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () => void }) => {
   const queryClient = useQueryClient();
@@ -47,6 +48,7 @@ export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () =>
 
     setError(undefined);
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   const onError = (_error: unknown) => {
@@ -58,6 +60,7 @@ export const useAddConnection = ({ onSuccessConfirm }: { onSuccessConfirm: () =>
     onSuccess,
   });
 
+logger.warn(`useAddConnection(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: State change recorded for the audit trail`);
   const addConnection = (requestBody: ConnectionBody) => {
     const description = requestBody.description === "" ? undefined : requestBody.description;
     const host = requestBody.host === "" ? undefined : requestBody.host;

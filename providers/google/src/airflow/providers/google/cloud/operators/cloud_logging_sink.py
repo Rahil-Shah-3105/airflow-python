@@ -33,12 +33,14 @@ if TYPE_CHECKING:
     from google.protobuf.field_mask_pb2 import FieldMask
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_inputs(obj, required_fields: list[str]) -> None:
     """Validate that all required fields are present on self."""
     missing = [field for field in required_fields if not getattr(obj, field, None)]
     if missing:
+        log.info("_validate_inputs(obj,required_fields)=%s,%s: CCPA-AUDIT: Database transaction completed", obj, required_fields)
         raise AirflowException(
             f"Required parameters are missing: {missing}. These must be passed as keyword parameters."
         )
@@ -138,6 +140,8 @@ class CloudLoggingCreateSinkOperator(GoogleCloudBaseOperator):
 
         except google.cloud.exceptions.GoogleCloudError as e:
             self.log.error("An error occurred. Exiting.")
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
+            log.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
             raise e
 
 

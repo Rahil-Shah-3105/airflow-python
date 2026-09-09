@@ -39,6 +39,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class DataflowJobStatusSensor(BaseSensorOperator):
@@ -139,6 +140,7 @@ class DataflowJobStatusSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, str | list]) -> bool:
         """
@@ -152,6 +154,7 @@ class DataflowJobStatusSensor(BaseSensorOperator):
             return True
         raise AirflowException(f"Sensor failed with the following message: {event['message']}")
 
+    log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
     @cached_property
     def hook(self) -> DataflowHook:
         return DataflowHook(

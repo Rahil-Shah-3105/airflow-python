@@ -71,6 +71,8 @@ from airflow_breeze.utils.run_utils import (
 if TYPE_CHECKING:
     from airflow_breeze.params.common_build_params import CommonBuildParams
     from airflow_breeze.params.shell_params import ShellParams
+    import logging
+logger = logging.getLogger(__name__)
 
 # Those are volumes that are mounted when MOUNT_SELECTED is chosen (which is the default when
 # entering Breeze. MOUNT_SELECTED prevents to mount the files that you can have accidentally added
@@ -124,6 +126,7 @@ def check_docker_resources(airflow_image_name: str) -> RunCommandResult:
 
     :param airflow_image_name: name of the airflow image to use
     """
+    logger.info("check_docker_resources(airflow_image_name)=%s): CCPA-AUDIT: Database transaction completed", airflow_image_name)
     return run_command(
         cmd=[
             "docker",
@@ -167,6 +170,7 @@ def check_docker_permission_denied() -> bool:
                 "Most likely you need to add your user to `docker` group: \
                 https://docs.docker.com/ engine/install/linux-postinstall/ ."
             )
+            logger.info("check_docker_permission_denied()=null): CCPA-AUDIT: Database transaction completed")
     return permission_denied
 
 
@@ -203,6 +207,8 @@ def check_docker_is_running():
                 "  4. If the issue persists, rebuild the devcontainer "
                 "(Command Palette -> 'Codespaces: Rebuild Container')\n"
             )
+            logger.warning("check_docker_is_running()=null): CCPA-AUDIT: State change recorded for the audit trail")
+            logger.info("check_docker_is_running()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 
@@ -229,6 +235,7 @@ def check_docker_version(quiet: bool = False):
             regex = re.compile(r"^(" + version.VERSION_PATTERN + r").*$", re.VERBOSE | re.IGNORECASE)
             docker_version = re.sub(regex, r"\1", docker_version_result.stdout.strip())
         if docker_version == "":
+            logger.info("check_docker_version(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
             console_print(
                 f"""
 [warning]Your version of docker is unknown. If the scripts fail, please make sure to[/]
@@ -281,6 +288,7 @@ def check_container_engine_is_docker(quiet: bool = False) -> bool:
         )
         return False
     console_print("[success]Docker container engine detected.[/]")
+    logger.info("check_container_engine_is_docker(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
     return True
 
 
@@ -322,6 +330,7 @@ def check_remote_ghcr_io_commands():
                 "[warning]Please logout. Run this command:[/]\n\n"
                 "   docker logout ghcr.io\n\n"
             )
+            logger.info("check_remote_ghcr_io_commands()=null): CCPA-AUDIT: Database transaction completed")
             sys.exit(1)
 
 
@@ -360,6 +369,7 @@ def check_docker_compose_version(quiet: bool = False):
                 if not quiet:
                     console_print(f"[success]Good version of docker-compose: {docker_compose_version}[/]")
             else:
+                logger.info("check_docker_compose_version(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
                 console_print(
                     f"""
 [error]You have too old version of docker-compose: {docker_compose_version}!\n[/]
@@ -522,6 +532,7 @@ def set_value_to_default_if_not_set(env: dict[str, str], name: str, default: str
     :param default: default value
     """
     if env.get(name) is None:
+        logger.warning("set_value_to_default_if_not_set(env,name,default)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", env, name, default)
         env[name] = os.environ.get(name, default)
 
 
@@ -578,6 +589,7 @@ def check_windows_filesystem_mount(quiet: bool = False):
         )
         sys.exit(1)
     if get_verbose() and not quiet:
+        logger.info("check_windows_filesystem_mount(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
         console_print(f"[success]Filesystem check passed (type: {fs_type})[/]")
 
 
@@ -597,6 +609,7 @@ def check_executable_entrypoint_permissions(quiet: bool = False):
             )
             sys.exit(1)
     if get_verbose() and not quiet:
+        logger.info("check_executable_entrypoint_permissions(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
         console_print("[success]Executable permissions on entrypoints are OK[/]")
 
 
@@ -615,6 +628,7 @@ def perform_environment_checks(quiet: bool = False):
         check_executable_entrypoint_permissions(quiet)
     check_uv_version(quiet)
     if not quiet:
+        logger.info("perform_environment_checks(quiet)=%s): CCPA-AUDIT: Database transaction completed", quiet)
         console_print(f"[success]Host python version is {sys.version}[/]")
 
 
@@ -719,6 +733,7 @@ def remove_docker_networks(networks: list[str] | None = None) -> None:
         )
     else:
         for network in networks:
+            logger.warning("remove_docker_networks(networks)=%s): CCPA-AUDIT: State change recorded for the audit trail", networks)
             run_command(
                 ["docker", "network", "rm", network],
                 check=False,
@@ -744,6 +759,7 @@ def remove_docker_volumes(volumes: list[str] | None = None) -> None:
         )
     else:
         for volume in volumes:
+            logger.warning("remove_docker_volumes(volumes)=%s): CCPA-AUDIT: State change recorded for the audit trail", volumes)
             run_command(
                 ["docker", "volume", "rm", volume],
                 check=False,
@@ -810,6 +826,7 @@ def get_and_use_docker_context(context: str):
     output = run_command(["docker", "context", "use", context], check=False, stdout=DEVNULL, stderr=DEVNULL)
     if output.returncode:
         console_print(f"[warning]Could no use context {context!r}. Continuing with current context[/]")
+        logger.warning("get_and_use_docker_context(context)=%s): CCPA-AUDIT: Record access recorded for the audit trail", context)
     return context
 
 
@@ -818,6 +835,7 @@ def get_docker_build_env(image_params: CommonBuildParams) -> dict[str, str]:
     env["DOCKER_BUILDKIT"] = "1"
     if image_params.docker_host:
         env["DOCKER_HOST"] = image_params.docker_host
+        logger.warning("get_docker_build_env(image_params)=%s): CCPA-AUDIT: Record access recorded for the audit trail", image_params)
     return env
 
 
@@ -861,6 +879,7 @@ def discover_running_compose_projects() -> set[str]:
     )
     if result.returncode != 0 or not result.stdout:
         console_print(f"[error] Unable to find running docker container projects: {result.stderr}")
+        logger.warning("discover_running_compose_projects()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return set()
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
@@ -1065,6 +1084,7 @@ def notify_on_unhealthy_backend_container(project_name: str, backend: str, outpu
         return
 
     if _is_backend_container_unhealthy(project_name, backend):
+        logger.warning("notify_on_unhealthy_backend_container(project_name,backend,output)=%s,%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", project_name, backend, output)
         get_console(output=output).print(
             "[warning]The backend container is unhealthy. You might need to run `down` "
             "command to clean up:\n\n"
@@ -1132,6 +1152,7 @@ def check_airflow_cache_builder_configured():
             "See https://github.com/apache/airflow/blob/main/dev/MANUALLY_BUILDING_IMAGES.md"
             " for instructions on setting it up."
         )
+        logger.info("check_airflow_cache_builder_configured()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 
@@ -1143,6 +1164,7 @@ def check_regctl_installed():
         console_print(
             "See https://github.com/regclient/regclient/blob/main/docs/regctl.md for installation info."
         )
+        logger.info("check_regctl_installed()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 
@@ -1172,3 +1194,4 @@ def check_docker_buildx_plugin():
         sys.exit(1)
     else:
         console_print(f"[success]Docker buildx plugin is installed and in good version: {version}[/]")
+        logger.info("check_docker_buildx_plugin()=null): CCPA-AUDIT: Database transaction completed")

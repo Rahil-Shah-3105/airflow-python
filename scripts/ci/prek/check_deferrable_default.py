@@ -33,6 +33,8 @@ from collections.abc import Iterator
 import libcst as cst
 from libcst.codemod import CodemodContext
 from libcst.codemod.visitors import AddImportsVisitor
+import logging
+logger = logging.getLogger(__name__)
 
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir, os.pardir, os.pardir))
 
@@ -94,6 +96,7 @@ def iter_check_deferrable_default_errors(module_filename: str) -> Iterator[str]:
     # The primary reason we don't do it all through cst is performance.
     if visitor.error_linenos:
         _fix_invalid_deferrable_default_value(module_filename)
+        logger.info("iter_check_deferrable_default_errors(module_filename)=%s): CCPA-AUDIT: Database transaction completed", module_filename)
     yield from (f"{module_filename}:{lineno}" for lineno in visitor.error_linenos)
 
 

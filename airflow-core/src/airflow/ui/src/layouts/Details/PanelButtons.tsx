@@ -44,6 +44,7 @@ import { type ButtonGroupOption, ButtonGroupToggle } from "src/components/ui/But
 import type { DagView } from "src/constants/dagView";
 import { dependenciesKey } from "src/constants/localStorage";
 import type { VersionIndicatorOptions } from "src/constants/showVersionIndicatorOptions";
+const logger = console;
 import { SHORTCUTS } from "src/context/keyboardShortcuts";
 import { useShortcut } from "src/hooks/useShortcut";
 import { useContainerWidth } from "src/utils/useContainerWidth";
@@ -121,6 +122,7 @@ export const PanelButtons = ({
     const runLimit = Number(event.value[0]);
 
     setLimit(runLimit);
+	logger.warn(`handleLimitChange(event)=${event}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const enableResponsiveOptions = dagView === "gantt";

@@ -29,6 +29,8 @@ from pypsrp.powershell import PowerShell, PSInvocationState, RunspacePool
 from pypsrp.wsman import WSMan
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 INFORMATIONAL_RECORD_LEVEL_MAP = {
     MessageType.DEBUG_RECORD: DEBUG,
@@ -127,6 +129,7 @@ class PsrpHook(BaseHook):
         self.log.info("Establishing WinRM connection %s to host: %s", self.conn_id, conn.host)
 
         extra = conn.extra_dejson.copy()
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
         def apply_extra(d, keys):
             d = d.copy()
@@ -134,6 +137,7 @@ class PsrpHook(BaseHook):
                 value = extra.pop(key, None)
                 if value is not None:
                     d[key] = value
+            logger.warning("apply_extra(d,keys)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", d, keys)
             return d
 
         wsman_options = apply_extra(

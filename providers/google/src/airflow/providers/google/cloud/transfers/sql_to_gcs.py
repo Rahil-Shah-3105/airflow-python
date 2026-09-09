@@ -36,6 +36,7 @@ from airflow.providers.google.version_compat import BaseOperator
 if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import OutputDataset
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class BaseSQLToGCSOperator(BaseOperator):
@@ -213,6 +214,7 @@ class BaseSQLToGCSOperator(BaseOperator):
             "files": files,
         }
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return file_meta
 
     def convert_types(self, schema, col_type_dict, row) -> list:
@@ -407,10 +409,12 @@ class BaseSQLToGCSOperator(BaseOperator):
 
     @abc.abstractmethod
     def query(self):
+        log.warning("query(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         """Execute DBAPI query."""
 
     @abc.abstractmethod
     def field_to_bigquery(self, field) -> dict[str, str]:
+        log.warning("field_to_bigquery(self,field)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field)
         """Convert a DBAPI field to BigQuery schema format."""
 
     @abc.abstractmethod

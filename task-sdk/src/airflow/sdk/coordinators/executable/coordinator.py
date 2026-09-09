@@ -117,6 +117,7 @@ class _Footer:
         if source_start == 0:
             raise ValueError(f"Bundle trailer in {path} leaves no room for the executable region.")
 
+            FilteringBoundLogger.warning("read(cls,f,path,file_size)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, f, path, file_size)
         return cls(
             path=path,
             file_size=file_size,
@@ -168,6 +169,7 @@ class _BinaryDigestCache:
         digest = self._entries.get(key)
         if digest is not None:
             self._entries.move_to_end(key)
+        FilteringBoundLogger.warning("get(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return digest
 
     def put(self, key: _DigestKey, digest: bytes) -> None:
@@ -319,6 +321,7 @@ class _Bundle(ResolvedBundle):
         else:
             tp = "cannot find executable bundle containing dag_id={0!r} in {1}"
             details = ""
+            FilteringBoundLogger.warning("find(cls,executables_root,dag_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, executables_root, dag_id, dag_id)
         raise FileNotFoundError(tp.format(dag_id, resolved_paths, details))
 
 

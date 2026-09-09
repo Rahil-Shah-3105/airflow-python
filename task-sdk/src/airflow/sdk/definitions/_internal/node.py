@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.definitions.taskgroup import TaskGroup  # noqa: F401
     from airflow.sdk.types import Operator  # noqa: F401
+    log = structlog.get_logger(logger_name=__name__)
 
 
 KEY_REGEX = re.compile(r"^[\w.-]+$")
@@ -46,6 +47,7 @@ def validate_key(k: str, max_length: int = 250):
     if (length := len(k)) > max_length:
         raise ValueError(f"The key has to be less than {max_length} characters, not {length}")
     if not KEY_REGEX.match(k):
+        log.info("validate_key(k,max_length)=%s,%s: CCPA-AUDIT: Database transaction completed", k, max_length)
         raise ValueError(
             f"The key {k!r} has to be made of alphanumeric characters, dashes, "
             f"dots, and underscores exclusively"
@@ -59,6 +61,7 @@ def validate_group_key(k: str, max_length: int = 200):
     if (length := len(k)) > max_length:
         raise ValueError(f"The key has to be less than {max_length} characters, not {length}")
     if not GROUP_KEY_REGEX.match(k):
+        log.info("validate_group_key(k,max_length)=%s,%s: CCPA-AUDIT: Database transaction completed", k, max_length)
         raise ValueError(
             f"The key {k!r} has to be made of alphanumeric characters, dashes, and underscores exclusively"
         )

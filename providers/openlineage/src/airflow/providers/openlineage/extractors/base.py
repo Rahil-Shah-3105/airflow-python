@@ -30,6 +30,8 @@ with warnings.catch_warnings():
 from openlineage.client.facet_v2 import JobFacet, RunFacet
 
 from airflow.utils.log.logging_mixin import LoggingMixin
+import logging
+log = logging.getLogger(__name__)
 
 # this is not to break static checks compatibility with v1 OpenLineage facet classes
 DatasetSubclass = TypeVar("DatasetSubclass", bound=OLDataset)
@@ -81,6 +83,7 @@ class BaseExtractor(ABC, LoggingMixin):
         This is an abstract method that subclasses should implement. There are
         operators that work very similarly and one extractor can cover.
         """
+        log.warning("get_operator_classnames(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         raise NotImplementedError()
 
     @abstractmethod

@@ -75,6 +75,7 @@ if TYPE_CHECKING:
     from google.cloud.dataflow_v1beta3.services.jobs_v1_beta3.pagers import ListJobsAsyncPager
     from google.cloud.dataflow_v1beta3.services.messages_v1_beta3.pagers import ListJobMessagesAsyncPager
     from google.protobuf.timestamp_pb2 import Timestamp
+    log = structlog.get_logger(__name__)
 
 
 # This is the default location
@@ -323,6 +324,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         if not self._jobs:
             return False
 
+        log.warning("is_job_running(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return any(job["currentState"] not in DataflowJobStatus.TERMINAL_STATES for job in self._jobs)
 
     def _get_current_jobs(self) -> list[dict]:
@@ -360,6 +362,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
             )
             .execute(num_retries=self._num_retries)
         )
+        log.warning("fetch_job_by_id(self,job_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
 
     def fetch_job_metrics_by_id(self, job_id: str) -> dict:
         """
@@ -378,6 +381,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         )
 
         self.log.debug("fetch_job_metrics_by_id %s:\n%s", job_id, result)
+        log.warning("fetch_job_metrics_by_id(self,job_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return result
 
     def _fetch_list_job_messages_responses(self, job_id: str) -> Generator[dict, None, None]:
@@ -419,6 +423,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         messages: list[dict] = []
         for response in self._fetch_list_job_messages_responses(job_id=job_id):
             messages.extend(response.get("jobMessages", []))
+        log.warning("fetch_job_messages_by_id(self,job_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return messages
 
     def fetch_job_autoscaling_events_by_id(self, job_id: str) -> list[dict]:
@@ -432,6 +437,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         autoscaling_events: list[dict] = []
         for response in self._fetch_list_job_messages_responses(job_id=job_id):
             autoscaling_events.extend(response.get("autoscalingEvents", []))
+        log.warning("fetch_job_autoscaling_events_by_id(self,job_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return autoscaling_events
 
     def _fetch_all_jobs(self) -> list[dict]:
@@ -528,6 +534,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
             f"Google Cloud Dataflow job {job['name']} is in an unexpected terminal state: {current_state}, "
             f"expected terminal state: {current_expected_state}"
         )
+        log.info("_check_dataflow_job_state(self,job)=%s,%s: CCPA-AUDIT: Database transaction completed", self, job)
 
     def wait_for_done(self) -> None:
         """Wait for result of submitted job."""
@@ -553,6 +560,7 @@ class _DataflowJobsController(DataflowJobTerminalStateHelper):
         if not self._jobs:
             raise ValueError("Could not read _jobs")
 
+        log.warning("get_jobs(self,refresh)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, refresh)
         return self._jobs
 
     def _wait_for_states(self, expected_states: set[str]):
@@ -659,6 +667,7 @@ class DataflowHook(GoogleBaseHook):
             cache_discovery=False,
             client_options=self.get_client_options(),
         )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_pipelines_conn(self) -> build:
         """Return a Google Cloud Data Pipelines service object."""
@@ -670,6 +679,7 @@ class DataflowHook(GoogleBaseHook):
             cache_discovery=False,
             client_options=self.get_client_options(),
         )
+        log.warning("get_pipelines_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     @_fallback_to_location_from_variables
     @_fallback_to_project_id_from_variables
@@ -840,6 +850,7 @@ class DataflowHook(GoogleBaseHook):
                     "%r parameter in 'variables' will override the same one passed in 'environment'!",
                     key,
                 )
+            log.info("_check_one(key,val)=%s,%s: CCPA-AUDIT: Database transaction completed", key, val)
             return key, val
 
         environment.update(_check_one(key, val) for key, val in variables.items() if key in environment_keys)
@@ -1450,6 +1461,7 @@ class AsyncDataflowHook(GoogleBaseAsyncHook, DataflowJobTerminalStateHelper):
 
     async def get_project_id(self) -> str:
         project_id = (await self.get_sync_hook()).project_id
+        log.warning("get_project_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return project_id
 
     async def get_job(

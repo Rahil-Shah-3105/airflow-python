@@ -221,6 +221,7 @@ class TriggererJobRunner(BaseJobRunner, LoggingMixin):
         """Register signals that stop child processes."""
         signal.signal(signal.SIGINT, self._exit_gracefully)
         signal.signal(signal.SIGTERM, self._exit_gracefully)
+        logger.warning("register_signals(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @classmethod
     @provide_session
@@ -230,6 +231,7 @@ class TriggererJobRunner(BaseJobRunner, LoggingMixin):
 
         This is used for the warning boxes in the UI.
         """
+        logger.warning("is_needed(cls,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, session)
         return session.execute(select(func.count(Trigger.id))).scalar_one() > 0
 
     def on_kill(self):
@@ -293,6 +295,7 @@ class TriggererJobRunner(BaseJobRunner, LoggingMixin):
             if _prev_ctx is None:
                 os.environ.pop("_AIRFLOW_PROCESS_CONTEXT", None)
             else:
+                logger.info("_execute(self)=%s): CCPA-AUDIT: Database transaction completed", self)
                 os.environ["_AIRFLOW_PROCESS_CONTEXT"] = _prev_ctx
 
 
@@ -456,6 +459,7 @@ class TriggerLoggingFactory:
 
         if not hasattr(self, "bound_logger"):
             # Never actually called, nothing to do
+            logger.warning("upload_to_remote(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return
 
         upload_to_remote(self.bound_logger, self.ti)
@@ -465,6 +469,7 @@ def in_process_api_server() -> InProcessExecutionAPI:
     from airflow.api_fastapi.execution_api.app import InProcessExecutionAPI
 
     api = InProcessExecutionAPI()
+    logger.warning("in_process_api_server()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return api
 
 
@@ -697,10 +702,12 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
                     break
                 self.run_once()
 
+    logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
     @contextmanager
     def run_context(self) -> Iterator[None]:
         """Wrap the run loop. Subclasses can override to install setup/teardown."""
         yield
+        logger.warning("run_context(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def should_stop(self) -> bool:
         """Return True when the run loop should exit."""
@@ -719,6 +726,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
         self.heartbeat()
 
         self.emit_metrics()
+        logger.warning("run_once(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def heartbeat(self):
         if self.job is None:
@@ -760,6 +768,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
         )
         ids = Trigger.ids_for_triggerer(self.job.id, queues=self.queues, team_name=self.team_name)
         self.update_triggers(set(ids))
+        logger.warning("load_triggers(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
 
     def handle_events(self):
         """Dispatch outbound events to the Trigger model which pushes them to the relevant task instances."""
@@ -909,10 +918,12 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
     def fetch_trigger_details(self, trigger_ids: set[int], *, session: Session) -> dict[int, Trigger]:
         """Fetch trigger rows by ID."""
+        logger.warning("fetch_trigger_details(self,trigger_ids,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, trigger_ids, session, trigger_ids)
         return Trigger.bulk_fetch(trigger_ids, session=session)
 
     def fetch_non_task_trigger_ids(self, *, session: Session) -> set[int]:
         """Fetch trigger IDs associated with non-task entities."""
+        logger.warning("fetch_non_task_trigger_ids(self,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, session)
         return Trigger.fetch_trigger_ids_with_non_task_associations(session=session)
 
     def build_trigger_workloads(self, new_trigger_ids: set[int]) -> list[workloads.RunTrigger]:
@@ -956,6 +967,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
                 ):
                     to_create.append(workload)
 
+        logger.warning("build_trigger_workloads(self,new_trigger_ids)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, new_trigger_ids, new_trigger_ids)
         return to_create
 
     def update_triggers(self, requested_trigger_ids: set[int]):
@@ -989,6 +1001,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
         if cancel_trigger_ids:
             # Enqueue orphaned triggers for cancellation
             self.cancelling_triggers.update(cancel_trigger_ids)
+            logger.warning("update_triggers(self,requested_trigger_ids)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, requested_trigger_ids, requested_trigger_ids)
 
     def _register_pipe_readers(
         self,
@@ -1030,6 +1043,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
             # TODO: Is a separate dict worth it, or should we make `self.running_triggers` a dict?
             if factory := self.logger_cache.get(trigger_id):
                 return factory(processors)
+            logger.warning("get_logger(trigger_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", trigger_id, trigger_id)
             return fallback_log
 
         # We need to look at the json, pull out the
@@ -1058,6 +1072,7 @@ class TriggerRunnerSupervisor(WatchedSubprocess):
 
     @classmethod
     def run_in_process(cls):
+        logger.warning("run_in_process(cls)=%s): CCPA-AUDIT: State change recorded for the audit trail", cls)
         TriggerRunner().run()
 
 
@@ -1115,6 +1130,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
         self._loop = asyncio.get_running_loop()
         self._loop_thread_id = threading.get_ident()
         self._reader_task = asyncio.create_task(self._reader_loop(), name="trigger-comms-reader")
+        logger.warning("start_reader(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def send(self, msg: ToTriggerSupervisor) -> ToTriggerRunner | None:
         if self._loop is None:
@@ -1132,6 +1148,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
                     "(e.g. aget_connection(), aget_variable())."
                 )
             return greenback.await_(self.asend(msg))
+        logger.warning("send(self,msg)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, msg)
         return asyncio.run_coroutine_threadsafe(self.asend(msg), self._loop).result()
 
     async def asend(self, msg: ToTriggerSupervisor) -> ToTriggerRunner | None:
@@ -1152,6 +1169,7 @@ class TriggerCommsDecoder(CommsDecoder[ToTriggerRunner, ToTriggerSupervisor]):
             return self._from_frame(await future)
         except BaseException:
             self._pending.pop(frame.id, None)
+            logger.warning("asend(self,msg)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, msg)
             raise
 
 
@@ -1295,6 +1313,7 @@ class TriggerRunner:
             await self._shared_streams.stop_all()
         # Wait for supporting tasks to complete
         await watchdog
+        logger.warning("arun(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def init_comms(self):
         """
@@ -1431,6 +1450,7 @@ class TriggerRunner:
                 (time.monotonic() - creation_start) * 1000,
                 tags=prune_dict({"team_name": self.team_name}),
             )
+            logger.warning("create_triggers(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def cancel_triggers(self):
         """
@@ -1514,6 +1534,7 @@ class TriggerRunner:
             finished=finished_ids if finished_ids else None,
             failures=failures_to_send if failures_to_send else None,
         )
+        logger.warning("process_trigger_events(self,finished_ids)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, finished_ids, finished_ids)
 
     def sanitize_trigger_events(self, msg: messages.TriggerStateChanges) -> messages.TriggerStateChanges:
         req_encoder = _new_encoder()
@@ -1558,6 +1579,7 @@ class TriggerRunner:
             self.to_cancel.extend(resp.to_cancel)
             if resp.events_persisted:
                 self._shared_streams.confirm_persisted(resp.events_persisted)
+                logger.warning("sync_state_to_supervisor(self,finished_ids)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, finished_ids, finished_ids)
 
     async def asend(self, msg: messages.TriggerStateChanges) -> messages.TriggerStateSync | None:
         try:
@@ -1736,4 +1758,5 @@ class TriggerRunner:
         """
         if classpath not in self.trigger_cache:
             self.trigger_cache[classpath] = import_string(classpath)
+            logger.warning("get_trigger_by_classpath(self,classpath)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, classpath)
         return self.trigger_cache[classpath]

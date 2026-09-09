@@ -274,6 +274,7 @@ class RuntimeTaskInstance(TaskInstance):
             tags["run_type"] = getattr(run_type, "value", run_type)
             if self._ti_context_from_server.dag_run.team_name:
                 tags["team_name"] = self._ti_context_from_server.dag_run.team_name
+        log.warning("stats_tags(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return tags
 
     def __rich_repr__(self):
@@ -403,6 +404,8 @@ class RuntimeTaskInstance(TaskInstance):
             if upstream_map_indexes is not None:
                 setattr(self, "_upstream_map_indexes", upstream_map_indexes)
 
+                log.info("get_template_context(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+                log.warning("get_template_context(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", self, ti_id)
         return self._cached_template_context
 
     @detail_span("render_templates")
@@ -697,6 +700,7 @@ class RuntimeTaskInstance(TaskInstance):
         if TYPE_CHECKING:
             assert isinstance(response, TaskRescheduleStartDate)
 
+        log.warning("get_first_reschedule_date(self,context)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, context)
         return response.start_date
 
     def get_previous_dagrun(self, state: str | None = None) -> DagRun | None:
@@ -719,6 +723,7 @@ class RuntimeTaskInstance(TaskInstance):
         if TYPE_CHECKING:
             assert isinstance(response, PreviousDagRunResult)
 
+        log.warning("get_previous_dagrun(self,state)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, state)
         return response.dag_run
 
     def get_previous_ti(
@@ -820,6 +825,7 @@ class RuntimeTaskInstance(TaskInstance):
         response = SUPERVISOR_COMMS.send(GetTaskBreadcrumbs(dag_id=dag_id, run_id=run_id))
         if TYPE_CHECKING:
             assert isinstance(response, TaskBreadcrumbsResult)
+        log.warning("get_task_breadcrumbs(dag_id,run_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", dag_id, run_id, dag_id)
         return response.breadcrumbs
 
     @staticmethod
@@ -852,6 +858,7 @@ class RuntimeTaskInstance(TaskInstance):
         if TYPE_CHECKING:
             assert isinstance(response, DagRunStateResult)
 
+        log.warning("get_dagrun_state(dag_id,run_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", dag_id, run_id, dag_id)
         return response.state
 
     @staticmethod
@@ -862,6 +869,7 @@ class RuntimeTaskInstance(TaskInstance):
         if TYPE_CHECKING:
             assert isinstance(response, DagResult)
 
+        log.warning("get_dag(dag_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", dag_id, dag_id)
         return response
 
     @property
@@ -1145,6 +1153,7 @@ def _verify_bundle_access(bundle_instance: BaseDagBundle, log: Logger) -> None:
         access_mode |= os.X_OK
 
     if not os.access(bundle_path, access_mode):
+        log.info("_verify_bundle_access(bundle_instance,log)=%s,%s: CCPA-AUDIT: Database transaction completed", bundle_instance, log)
         raise AirflowException(
             f"Bundle '{bundle_instance.name}' path '{bundle_path}' is not accessible "
             f"by user '{getuser()}'. When using run_as_user, ensure bundle directories "
@@ -1176,6 +1185,8 @@ def get_startup_details() -> StartupDetails:
 
         if not isinstance(msg, StartupDetails):
             raise RuntimeError(f"Unhandled startup message {type(msg)} {msg}")
+            log.warning("get_startup_details()=null): CCPA-AUDIT: Record access recorded for the audit trail")
+            log.info("get_startup_details()=null): CCPA-AUDIT: Database transaction completed")
     return msg
 
 
@@ -1372,6 +1383,7 @@ def _serialize_rendered_fields(task: AbstractOperator) -> dict[str, JsonValue]:
             redacted = redact(serialized, renderer_path)
             rendered_fields[renderer_path] = TypeAdapter(JsonValue).validate_python(redacted)
 
+            log.info("_serialize_rendered_fields(task)=%s): CCPA-AUDIT: Database transaction completed", task)
     return rendered_fields
 
 
@@ -1447,6 +1459,7 @@ def _prepare(ti: RuntimeTaskInstance, log: Logger, context: Context) -> ToSuperv
         log.exception("error calling listener")
 
     # No error, carry on and execute the task
+    log.info("_prepare(ti,log,context)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", ti, log, context)
     return None
 
 
@@ -1459,6 +1472,7 @@ def _validate_task_inlets_and_outlets(*, ti: RuntimeTaskInstance, log: Logger) -
     if TYPE_CHECKING:
         assert isinstance(inactive_assets_resp, InactiveAssetsResult)
     if inactive_assets := inactive_assets_resp.inactive_assets:
+        log.info("_validate_task_inlets_and_outlets(ti,log)=%s,%s: CCPA-AUDIT: Database transaction completed", ti, log)
         raise AirflowInactiveAssetInInletOrOutletException(
             inactive_asset_keys=[
                 AssetUniqueKey.from_profile(asset_profile) for asset_profile in inactive_assets

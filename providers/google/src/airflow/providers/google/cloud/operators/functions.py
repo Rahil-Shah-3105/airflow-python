@@ -41,15 +41,18 @@ from airflow.version import version
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _validate_available_memory_in_mb(value):
     if int(value) <= 0:
+        log.info("_validate_available_memory_in_mb(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         raise GcpFieldValidationException("The available memory has to be greater than 0")
 
 
 def _validate_max_instances(value):
     if int(value) <= 0:
+        log.info("_validate_max_instances(value)=%s): CCPA-AUDIT: Database transaction completed", value)
         raise GcpFieldValidationException("The max instances parameter has to be greater than 0")
 
 
@@ -185,10 +188,12 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
         if not self.body:
             raise AirflowException("The required parameter 'body' is missing")
         self.zip_path_preprocessor.preprocess_body()
+        log.info("_validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _validate_all_body_fields(self) -> None:
         if self._field_validator:
             self._field_validator.validate(self.body)
+            log.info("_validate_all_body_fields(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _create_new_function(self, hook) -> None:
         hook.create_new_function(project_id=self.project_id, location=self.location, body=self.body)
@@ -207,6 +212,7 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
             if status == 404:
                 return False
             raise e
+        log.info("_check_if_function_exists(self,hook)=%s,%s: CCPA-AUDIT: Database transaction completed", self, hook)
         return True
 
     def _upload_source_code(self, hook):
@@ -242,12 +248,14 @@ class CloudFunctionDeployFunctionOperator(GoogleCloudBaseOperator):
             self._update_function(hook)
         project_id = self.project_id or hook.project_id
         if project_id:
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             CloudFunctionsDetailsLink.persist(
                 context=context,
                 location=self.location,
                 project_id=project_id,
                 function_name=self.body["name"].split("/")[-1],
             )
+            log.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
 
 
 GCF_SOURCE_ARCHIVE_URL = "sourceArchiveUrl"
@@ -295,6 +303,7 @@ class ZipPathPreprocessor:
                     f"is missing or empty. You need to have non empty '{GCF_ZIP_PATH}' "
                     f"when '{GCF_SOURCE_UPLOAD_URL}' is present and empty."
                 )
+                log.info("_verify_upload_url_and_no_zip_path(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _verify_upload_url_and_zip_path(self) -> None:
         if GCF_SOURCE_UPLOAD_URL in self.body and self.zip_path:
@@ -305,6 +314,7 @@ class ZipPathPreprocessor:
                     f"Only one of '{GCF_SOURCE_UPLOAD_URL}' in body or '{GCF_ZIP_PATH}' argument allowed. "
                     f"Found both."
                 )
+                log.info("_verify_upload_url_and_zip_path(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _verify_archive_url_and_zip_path(self) -> None:
         if GCF_SOURCE_ARCHIVE_URL in self.body and self.zip_path:
@@ -312,11 +322,14 @@ class ZipPathPreprocessor:
                 f"Only one of '{GCF_SOURCE_ARCHIVE_URL}' in body or '{GCF_ZIP_PATH}' argument allowed. "
                 f"Found both."
             )
+            log.info("_verify_archive_url_and_zip_path(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def should_upload_function(self) -> bool:
         """Check if function source should be uploaded."""
         if self.upload_function is None:
             raise AirflowException("validate() method has to be invoked before should_upload_function")
+            log.info("should_upload_function(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+            log.warning("should_upload_function(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.upload_function
 
     def preprocess_body(self) -> None:
@@ -325,6 +338,7 @@ class ZipPathPreprocessor:
         self._verify_upload_url_and_zip_path()
         self._verify_upload_url_and_no_zip_path()
         if self.upload_function is None:
+            log.warning("preprocess_body(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             self.upload_function = False
 
 

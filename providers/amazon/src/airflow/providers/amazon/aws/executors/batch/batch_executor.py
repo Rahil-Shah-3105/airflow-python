@@ -58,6 +58,8 @@ from airflow.providers.amazon.aws.executors.batch.utils import (
     BatchQueuedJob,
 )
 from airflow.utils.state import State
+import logging
+log = logging.getLogger(__name__)
 
 CommandType = Sequence[str]
 ExecutorConfigType = dict[str, Any]
@@ -141,6 +143,7 @@ class AwsBatchExecutor(BaseExecutor):
         if AIRFLOW_V_3_3_PLUS and isinstance(workload, workloads.ExecuteCallback):
             self.queued_callbacks[workload.callback.key] = workload
             return
+        log.warning("queue_workload(self,workload,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, workload, session)
         raise RuntimeError(f"{type(self)} cannot handle workloads of type {type(workload)}")
 
     def _process_workloads(self, workload_items: Sequence[workloads.All]) -> None:
@@ -199,6 +202,7 @@ class AwsBatchExecutor(BaseExecutor):
                 msg_error_suffix = (
                     "The Batch executor will not be able to run Airflow tasks until the issue is addressed."
                 )
+                log.info("check_health(self)=%s): CCPA-AUDIT: Database transaction completed", self)
                 raise AirflowException(msg_prefix % status + msg_error_suffix)
 
     def start(self):
@@ -215,6 +219,7 @@ class AwsBatchExecutor(BaseExecutor):
             self.check_health()
         except AirflowException:
             self.log.error("Stopping the Airflow Scheduler from starting until the issue is resolved.")
+            log.warning("start(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
             raise
 
     def load_batch_connection(self, check_connection: bool = True):
@@ -232,6 +237,7 @@ class AwsBatchExecutor(BaseExecutor):
         if check_connection:
             self.check_health()
             self.attempts_since_last_successful_connection = 0
+            log.warning("load_batch_connection(self,check_connection)=%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", self, check_connection)
 
     def sync(self):
         """Sync will get called periodically by the heartbeat method in the scheduler."""
@@ -257,6 +263,7 @@ class AwsBatchExecutor(BaseExecutor):
             # We catch any and all exceptions because otherwise they would bubble
             # up and kill the scheduler process
             self.log.exception("Failed to sync %s", self.__class__.__name__)
+            log.warning("sync(self)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", self)
 
     def sync_running_jobs(self):
         all_job_ids = self.active_workers.get_all_jobs()
@@ -273,6 +280,7 @@ class AwsBatchExecutor(BaseExecutor):
             elif job.get_job_state() == State.SUCCESS:
                 workload_key = self.active_workers.pop_by_id(job.job_id)
                 self.success(workload_key)
+                log.warning("sync_running_jobs(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _handle_failed_job(self, job):
         """
@@ -393,6 +401,7 @@ class AwsBatchExecutor(BaseExecutor):
                     attempt_number=attempt_number,
                 )
                 self.running_state(workload_key, job_id)
+                log.warning("attempt_submit_jobs(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def _describe_jobs(self, job_ids) -> list[BatchJob]:
         all_jobs = []
@@ -433,6 +442,7 @@ class AwsBatchExecutor(BaseExecutor):
                 next_attempt_time=timezone.utcnow(),
             )
         )
+        log.warning("execute_async(self,key,command,queue,executor_config)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, key, command, queue, executor_config)
 
     def _submit_job(
         self, key: TaskInstanceKey, cmd: CommandType, queue: str, exec_config: ExecutorConfigType

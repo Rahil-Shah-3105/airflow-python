@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from pypsrp.powershell import Command
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PsrpOperator(BaseOperator):
@@ -164,6 +166,7 @@ class PsrpOperator(BaseOperator):
         if not self.do_xcom_push:
             return None
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return [json.loads(output) for output in ps.output]
 
     def get_template_env(self):
@@ -171,6 +174,7 @@ class PsrpOperator(BaseOperator):
         # environment unchanged.
         env = super().get_template_env().overlay()
         native = isinstance(env, NativeEnvironment)
+        logger.warning("get_template_env(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
         def securestring(value: str):
             if not native:

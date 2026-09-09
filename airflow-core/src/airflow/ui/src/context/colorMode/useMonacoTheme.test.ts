@@ -20,6 +20,7 @@ import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Monaco } from "./useMonacoTheme";
+const logger = console;
 
 // `useColorMode` is the only dependency of the hook we want to test. We mock
 // it with a mutable return so individual tests can drive light/dark behaviour.
@@ -34,12 +35,14 @@ vi.mock("./useColorMode", () => ({
 const loadHook = async () => {
   const module = await import("./useMonacoTheme");
 
+logger.warn(`loadHook()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
   return module.useMonacoTheme;
 };
 
 const createFakeMonaco = () => {
   const defineTheme = vi.fn();
 
+logger.warn(`createFakeMonaco()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   return { defineTheme, monaco: { editor: { defineTheme } } as unknown as Monaco };
 };
 

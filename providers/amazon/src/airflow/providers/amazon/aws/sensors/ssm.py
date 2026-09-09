@@ -29,6 +29,8 @@ from airflow.providers.common.compat.sdk import conf
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
@@ -156,4 +158,6 @@ class SsmRunCommandCompletedSensor(AwsBaseSensor[SsmHook]):
         if event["status"] != "success":
             raise RuntimeError(f"Error while running run command: {event}")
 
+            log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
         self.log.info("SSM run command `%s` completed.", event["command_id"])
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)

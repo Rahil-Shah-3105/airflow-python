@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -38,6 +39,7 @@ export const useDeleteVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () =
     );
   };
 
+logger.warn(`useDeleteVariable(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: State change recorded for the audit trail`);
   const onSuccess = async () => {
     await queryClient.invalidateQueries({
       queryKey: [useVariableServiceGetVariablesKey],
@@ -54,6 +56,7 @@ export const useDeleteVariable = ({ onSuccessConfirm }: { onSuccessConfirm: () =
     });
 
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   return useVariableServiceDeleteVariable({

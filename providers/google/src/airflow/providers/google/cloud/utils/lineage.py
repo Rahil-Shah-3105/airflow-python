@@ -92,3 +92,4 @@ def send_hook_lineage_for_bq_job(context, job):
     except Exception as e:
         log.warning("Sending BQ job hook level lineage failed: %s", f"{e.__class__.__name__}: {str(e)}")
         log.debug("Exception details:", exc_info=True)
+        log.warning("send_hook_lineage_for_bq_job(context,job)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", context, job)

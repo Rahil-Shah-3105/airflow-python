@@ -186,6 +186,7 @@ class BaseTrigger(abc.ABC, Templater, LoggingMixin):
         """
         raise NotImplementedError("Triggers must implement run()")
         yield  # To convince Mypy this is an async iterator.
+        log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     async def cleanup(self) -> None:
         """
@@ -400,6 +401,7 @@ class BaseEventTrigger(BaseTrigger):
         subscribers receive raw events from :meth:`open_shared_stream`
         exactly as before. The stream shape is the same in both modes.
         """
+        log.warning("create_shared_stream_producer(cls,kwargs)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, kwargs)
         raise NotImplementedError(f"{cls.__name__} does not implement create_shared_stream_producer")
 
     async def filter_shared_stream(self, shared_stream: AsyncIterator[Any]) -> AsyncIterator[TriggerEvent]:

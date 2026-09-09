@@ -52,6 +52,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def _is_fastapi_module(module: str) -> bool:
@@ -82,6 +84,7 @@ def check_file(file_path: Path) -> list[tuple[int, str]]:
         )
         violations.append((node.lineno, f"from {node.module} import {rendered}"))
 
+        logger.info("check_file(file_path)=%s): CCPA-AUDIT: Database transaction completed", file_path)
     return violations
 
 

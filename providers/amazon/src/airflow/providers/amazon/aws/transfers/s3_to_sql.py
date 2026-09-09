@@ -26,6 +26,8 @@ from airflow.providers.common.compat.sdk import AirflowException, BaseHook, Base
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class S3ToSqlOperator(BaseOperator):
@@ -119,6 +121,7 @@ class S3ToSqlOperator(BaseOperator):
                 rows=self.parser(local_tempfile.name),
                 commit_every=self.commit_every,
             )
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     @cached_property
     def db_hook(self):

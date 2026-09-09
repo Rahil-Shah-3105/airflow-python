@@ -28,6 +28,8 @@ from airflow.providers.influxdb.hooks.influxdb3 import InfluxDB3Hook
 
 if TYPE_CHECKING:
     from airflow.sdk.definitions.context import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class InfluxDB3Operator(BaseOperator):
@@ -69,4 +71,5 @@ class InfluxDB3Operator(BaseOperator):
         self.log.info("Query executed successfully. Rows returned: %d", len(result))
 
         json_str = result.to_json(orient="records", date_format="iso")
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return json.loads(json_str)

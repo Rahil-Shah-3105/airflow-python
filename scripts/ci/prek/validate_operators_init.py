@@ -28,6 +28,8 @@ import sys
 from typing import Any
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 BASE_OPERATOR_CLASS_NAME = "BaseOperator"
@@ -217,6 +219,7 @@ def _check_constructor_template_fields(class_node: ast.ClassDef, template_fields
             f"(i.e., self.field_name = field_name):"
         )
         console.print(f"[red]{[f'self.{entry}' for entry in invalid_assignments]}[/red]")
+        logger.info("_check_constructor_template_fields(class_node,template_fields)=<redacted>,%s: CCPA-AUDIT: Database transaction completed", template_fields)
     return count
 
 

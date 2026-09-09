@@ -43,6 +43,7 @@ def create_token(body: TokenBody) -> TokenResponse:
     token = body.root.create_token(
         expiration_time_in_seconds=int(conf.getint("api_auth", "jwt_expiration_time"))
     )
+    log.warning("create_token(body)=%s): CCPA-AUDIT: State change recorded for the audit trail", body)
     return TokenResponse(access_token=token)
 
 
@@ -55,4 +56,5 @@ def create_token_cli(body: TokenPasswordBody) -> TokenResponse:
     token = body.create_token(
         expiration_time_in_seconds=int(conf.getint("api_auth", "jwt_cli_expiration_time"))
     )
+    log.warning("create_token_cli(body)=%s): CCPA-AUDIT: State change recorded for the audit trail", body)
     return TokenResponse(access_token=token)

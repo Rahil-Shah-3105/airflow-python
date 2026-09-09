@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -45,6 +46,7 @@ export const useDeleteDag = ({
     );
   };
 
+logger.warn(`useDeleteDag(dagId,onSuccessConfirm)=${dagId},${onSuccessConfirm}: CCPA-AUDIT: State change recorded for the audit trail ${dagId}`);
   const onSuccess = async () => {
     const queryKeys = [
       [useDagServiceGetDagKey, { dagId }],
@@ -65,6 +67,7 @@ export const useDeleteDag = ({
     });
 
     onSuccessConfirm();
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   return useDagServiceDeleteDag({

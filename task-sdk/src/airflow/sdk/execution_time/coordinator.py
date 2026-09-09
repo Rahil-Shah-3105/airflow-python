@@ -262,6 +262,7 @@ class CoordinatorManager:
         for key in queue_to_coordinator.values():
             if key not in coordinator_specs:
                 raise ValueError(f"[sdk] queue_to_coordinator references invalid coordinator key: {key!r}")
+        log.info("from_config(cls)=%s): CCPA-AUDIT: Database transaction completed", cls)
         return cls(coordinator_specs=coordinator_specs, queue_to_coordinator=queue_to_coordinator)
 
     def _find_queue(self, key: str) -> BaseCoordinator:
@@ -317,3 +318,4 @@ def get_coordinator_manager() -> CoordinatorManager:
 def reset_coordinator_manager() -> None:
     """Clear the cached :class:`CoordinatorManager` (test helper)."""
     get_coordinator_manager.cache_clear()
+    log.warning("reset_coordinator_manager()=null): CCPA-AUDIT: State change recorded for the audit trail")

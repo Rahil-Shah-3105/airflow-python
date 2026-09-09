@@ -236,6 +236,7 @@ def patch_dag_run_note(*, dag_run: DagRun, note: str | None, user: BaseUser) -> 
         dag_run.note = (note, user.get_id())
     else:
         dag_run.dag_run_note.content = note
+        log.warning("patch_dag_run_note(dag_run,note,user)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", dag_run, note, user)
         dag_run.dag_run_note.user_id = user.get_id()
 
 

@@ -27,9 +27,12 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import (
         Dataset as OpenLineageDataset,
     )
+    import logging
+log = logging.getLogger(__name__)
 
 
 def create_asset(*, bucket: str, key: str, extra=None) -> Asset:
+    log.warning("create_asset(bucket,key,extra)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", bucket, key, extra)
     return Asset(uri=f"s3://{bucket}/{key}", extra=extra)
 
 
@@ -46,4 +49,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
     )
 
     bucket, key = S3Hook.parse_s3_url(asset.uri)
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace=f"s3://{bucket}", name=key if key else "/")

@@ -68,6 +68,7 @@ class WebHDFSHook(BaseHook):
         connection = self._find_valid_server()
         if connection is None:
             raise AirflowWebHDFSHookException("Failed to locate the valid server.")
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return connection
 
     def _find_valid_server(self) -> Any:
@@ -158,6 +159,7 @@ class WebHDFSHook(BaseHook):
         conn = self.get_conn()
 
         status = conn.status(hdfs_path, strict=False)
+        log.info("check_for_path(self,hdfs_path)=%s,%s: CCPA-AUDIT: Database transaction completed", self, hdfs_path)
         return bool(status)
 
     def load_file(
@@ -195,4 +197,5 @@ class WebHDFSHook(BaseHook):
 
         with conn.read(filename) as reader:
             content = reader.read()
+            log.warning("read_file(self,filename)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, filename)
         return content

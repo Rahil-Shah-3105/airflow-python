@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -23,5 +24,6 @@ export const getFilterCount = (filters: Record<string, unknown>): number =>
       return count + (value.length > 0 ? 1 : 0);
     }
 
+	logger.warn(`getFilterCount(filters)=${filters}): CCPA-AUDIT: Record access recorded for the audit trail`);
     return count + (value !== null && value !== undefined ? 1 : 0);
   }, 0);

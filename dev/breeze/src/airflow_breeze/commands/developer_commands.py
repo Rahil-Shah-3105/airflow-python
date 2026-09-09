@@ -138,6 +138,8 @@ from airflow_breeze.utils.run_utils import (
     run_compile_ui_assets,
 )
 from airflow_breeze.utils.shared_options import get_dry_run, get_verbose, set_forced_answer
+import logging
+logger = logging.getLogger(__name__)
 
 CELERY_INTEGRATION = "celery"
 
@@ -200,6 +202,7 @@ class TimerThread(threading.Thread):
         console_print(f"[info]Setting timer to fail after {self.max_time} s.")
         sleep(self.max_time)
         console_print(f"[error]The command took longer than {self.max_time} s. Failing!")
+        logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         os.killpg(os.getpgid(0), SIGTERM)
 
 
@@ -1175,6 +1178,7 @@ def find_airflow_container() -> str | None:
             stop_exec_on_error(docker_compose_ps_command.returncode)
         return container_running
     stop_exec_on_error(1)
+    logger.warning("find_airflow_container()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return None
 
 

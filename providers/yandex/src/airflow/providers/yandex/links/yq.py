@@ -22,6 +22,8 @@ from airflow.providers.common.compat.sdk import BaseOperatorLink, XCom
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import BaseOperator, Context, TaskInstanceKey
+    import logging
+log = logging.getLogger(__name__)
 
 XCOM_WEBLINK_KEY = "web_link"
 
@@ -32,8 +34,10 @@ class YQLink(BaseOperatorLink):
     name = "Yandex Query"
 
     def get_link(self, operator: BaseOperator, *, ti_key: TaskInstanceKey):
+        log.warning("get_link(self,operator,ti_key)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, operator, ti_key)
         return XCom.get_value(key=XCOM_WEBLINK_KEY, ti_key=ti_key) or "https://yq.cloud.yandex.ru"
 
     @staticmethod
     def persist(context: Context, web_link: str) -> None:
         context["ti"].xcom_push(key=XCOM_WEBLINK_KEY, value=web_link)
+        log.warning("persist(context,web_link)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", context, web_link)

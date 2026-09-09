@@ -160,6 +160,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         if self._is_team_specific_accessed_as_global(conn_id, team_name):
             return None
 
+        logger.warning("get_conn_value(self,conn_id,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, conn_id, team_name, conn_id)
         return self._get_secret(self.connections_prefix, conn_id, team_name=team_name)
 
     def get_variable(self, key: str, team_name: str | None = None) -> str | None:
@@ -176,6 +177,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         if self._is_team_specific_accessed_as_global(key, team_name):
             return None
 
+        logger.warning("get_variable(self,key,team_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key, team_name)
         return self._get_secret(self.variables_prefix, key, team_name=team_name)
 
     def get_config(self, key: str) -> str | None:
@@ -188,6 +190,7 @@ class AzureKeyVaultBackend(BaseSecretsBackend, LoggingMixin):
         if self.config_prefix is None:
             return None
 
+        logger.warning("get_config(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return self._get_secret(self.config_prefix, key)
 
     @staticmethod

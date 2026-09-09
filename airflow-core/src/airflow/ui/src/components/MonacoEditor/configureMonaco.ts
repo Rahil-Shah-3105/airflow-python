@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -67,6 +68,7 @@ const loadMonacoModules = async () => {
   const [monaco, [editorWorkerUrl, jsonWorkerUrl], { conf: pythonConf, language: pythonLanguage }] =
     await Promise.all([monacoApi, workerUrls, pythonGrammar, jsonContribution]);
 
+logger.warn(`loadMonacoModules()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
   return { editorWorkerUrl, jsonWorkerUrl, monaco, pythonConf, pythonLanguage };
 };
 

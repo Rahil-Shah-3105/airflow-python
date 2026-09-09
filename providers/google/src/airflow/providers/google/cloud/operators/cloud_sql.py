@@ -39,6 +39,7 @@ if TYPE_CHECKING:
     from airflow.models import Connection
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 SETTINGS = "settings"
@@ -272,6 +273,7 @@ class CloudSQLBaseOperator(GoogleCloudBaseOperator):
             status = e.resp.status
             if status == 404:
                 return False
+            log.info("_check_if_instance_exists(self,instance,hook)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, instance, hook)
             raise e
 
     def _check_if_db_exists(self, db_name, hook: CloudSQLHook) -> dict | bool:
@@ -281,6 +283,7 @@ class CloudSQLBaseOperator(GoogleCloudBaseOperator):
             status = e.resp.status
             if status == 404:
                 return False
+            log.info("_check_if_db_exists(self,db_name,hook)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, db_name, hook)
             raise e
 
     @property
@@ -373,6 +376,7 @@ class CloudSQLCreateInstanceOperator(CloudSQLBaseOperator):
             GcpBodyFieldValidator(CLOUD_SQL_CREATE_VALIDATION, api_version=self.api_version).validate(
                 self.body
             )
+            log.info("_validate_body_fields(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def execute(self, context: Context) -> None:
         hook = CloudSQLHook(
@@ -484,6 +488,7 @@ class CloudSQLInstancePatchOperator(CloudSQLBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return hook.patch_instance(project_id=self.project_id, body=self.body, instance=self.instance)
 
 
@@ -690,6 +695,7 @@ class CloudSQLCreateInstanceDatabaseOperator(CloudSQLBaseOperator):
         super()._validate_inputs()
         if not self.body:
             raise AirflowException("The required parameter 'body' is empty")
+            log.info("_validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _validate_body_fields(self) -> None:
         if self.validate_body:
@@ -1038,6 +1044,7 @@ class CloudSQLExportInstanceOperator(CloudSQLBaseOperator):
             self.log.info("Operation %s completed successfully", event["operation_name"])
         else:
             self.log.exception("Unexpected error in the operation.")
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
             raise AirflowException(event["message"])
 
 

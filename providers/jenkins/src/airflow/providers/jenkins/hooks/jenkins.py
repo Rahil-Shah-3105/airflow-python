@@ -22,6 +22,8 @@ from typing import Any
 import jenkins
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class JenkinsHook(BaseHook):
@@ -44,6 +46,7 @@ class JenkinsHook(BaseHook):
                 description="Specifies whether to use https scheme. Defaults to http",
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -58,6 +61,7 @@ class JenkinsHook(BaseHook):
                 "port": "Specify a port number",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, conn_id: str = default_conn_name) -> None:
         super().__init__()
@@ -75,15 +79,18 @@ class JenkinsHook(BaseHook):
 
     def get_jenkins_server(self) -> jenkins.Jenkins:
         """Get jenkins server."""
+        logger.warning("get_jenkins_server(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.jenkins_server
 
     def get_latest_build_number(self, job_name) -> int:
         self.log.info("Build number not specified, getting latest build info from Jenkins")
         job_info = self.jenkins_server.get_job_info(job_name)
+        logger.warning("get_latest_build_number(self,job_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, job_name)
         return job_info["lastBuild"]["number"]
 
     def get_build_result(self, job_name: str, build_number) -> str:
         build_info = self.jenkins_server.get_build_info(job_name, build_number)
+        logger.warning("get_build_result(self,job_name,build_number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, job_name, build_number)
         return build_info["result"]
 
     def get_build_building_state(self, job_name: str, build_number: int | None) -> bool:
@@ -95,4 +102,5 @@ class JenkinsHook(BaseHook):
         self.log.info("Getting build info for %s build number: #%s", job_name, build_number_to_check)
         build_info = self.jenkins_server.get_build_info(job_name, build_number_to_check)
         building = build_info["building"]
+        logger.warning("get_build_building_state(self,job_name,build_number)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, job_name, build_number)
         return building

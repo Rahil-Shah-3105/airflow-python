@@ -149,6 +149,7 @@ class _JarInfo:
             tp = "cannot find a JAR with Main-Class matching {0!r} in {1}"
         else:
             tp = "cannot find a JAR with Main-Class metadata in {1}"
+            FilteringBoundLogger.warning("find(cls,roots,main_class)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, roots, main_class)
         raise FileNotFoundError(tp.format(main_class, os.pathsep.join(os.fspath(p.resolve()) for p in roots)))
 
 

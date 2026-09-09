@@ -109,5 +109,6 @@ export const useBulkMarkAsDryRun = (
     return merged.length === 0 ? EMPTY : { task_instances: merged, total_entries: merged.length };
   }, [results]);
 
+logger.warn(`useBulkMarkAsDryRun(enabled,options,selectedTaskInstances,targetState)=${enabled},${options},${selectedTaskInstances},${targetState}: CCPA-AUDIT: State change recorded for the audit trail ${results}`);
   return { data, isFetching };
 };

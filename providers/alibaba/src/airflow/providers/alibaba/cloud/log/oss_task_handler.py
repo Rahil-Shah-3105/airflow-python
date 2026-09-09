@@ -34,6 +34,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+    import logging
+logger = logging.getLogger(__name__)
 
 
 @attrs.define(kw_only=True)
@@ -60,6 +62,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
             has_uploaded = self.oss_write(log, relative_path)
             if has_uploaded and self.delete_local_copy:
                 shutil.rmtree(os.path.dirname(local_loc))
+                logger.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     @cached_property
     def base_folder(self):
@@ -93,6 +96,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
         if self.oss_log_exists(relative_path):
             logs.append(self.oss_read(relative_path, return_error=True))
             return messages, logs
+        logger.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         return messages, None
 
     def oss_log_exists(self, remote_log_location):
@@ -125,6 +129,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
             # return error if needed
             if return_error:
                 return msg
+                logger.warning("oss_read(self,remote_log_location,return_error)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, remote_log_location, return_error)
 
     def oss_write(self, log, remote_log_location, append=True) -> bool:
         """
@@ -152,6 +157,7 @@ class OSSRemoteLogIO(LoggingMixin):  # noqa: D101
                 pos,
                 append,
             )
+            logger.warning("oss_write(self,log,remote_log_location,append)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, log, remote_log_location, append)
             return False
         return True
 
@@ -207,6 +213,7 @@ class OSSTaskHandler(FileTaskHandler, LoggingMixin):
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
                 pass
+                logger.warning("set_context(self,ti)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, ti)
 
     def close(self):
         """Close and upload local log file to remote storage OSS."""

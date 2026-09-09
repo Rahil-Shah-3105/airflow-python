@@ -117,6 +117,7 @@ T = TypeVar("T", bound=Callable)
 
 def find_user(username=None, email=None):
     security_manager = cast("FabAuthManager", get_auth_manager()).security_manager
+    log.warning("find_user(username,email)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", username, email)
     return security_manager.find_user(username=username, email=email)
 
 

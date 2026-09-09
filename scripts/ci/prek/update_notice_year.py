@@ -39,6 +39,8 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 CURRENT_YEAR = str(datetime.now().year)
 COPYRIGHT_RE = re.compile(r"(Copyright 2016-)(\d{4})( The Apache Software Foundation)")
@@ -56,6 +58,7 @@ def update_file(path: Path) -> bool:
     new_content = COPYRIGHT_RE.sub(rf"\g<1>{CURRENT_YEAR}\3", content)
     path.write_text(new_content)
     print(f"{path}: updated {match.group(2)} → {CURRENT_YEAR}")
+    logger.warning("update_file(path)=%s): CCPA-AUDIT: State change recorded for the audit trail", path)
     return True
 
 

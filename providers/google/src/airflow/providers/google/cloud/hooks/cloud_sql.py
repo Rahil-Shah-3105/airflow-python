@@ -74,6 +74,7 @@ if TYPE_CHECKING:
     from requests import Session
 
     from airflow.providers.common.sql.hooks.sql import DbApiHook
+    log = structlog.get_logger(__name__)
 
 UNIX_PATH_MAX = 108
 
@@ -140,6 +141,7 @@ class CloudSQLHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -158,6 +160,7 @@ class CloudSQLHook(GoogleBaseHook):
             .get(project=project_id, instance=instance)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_instance(self,instance,project_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     @GoogleBaseHook.operation_in_progress_retry()
@@ -179,6 +182,7 @@ class CloudSQLHook(GoogleBaseHook):
         )
         operation_name = response["name"]
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name)
+        log.warning("create_instance(self,body,project_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, body, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     @GoogleBaseHook.operation_in_progress_retry()
@@ -228,6 +232,7 @@ class CloudSQLHook(GoogleBaseHook):
         self._wait_for_operation_to_complete(
             project_id=project_id, operation_name=operation_name, time_to_sleep=5
         )
+        log.warning("delete_instance(self,instance,project_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def get_database(self, instance: str, database: str, project_id: str) -> dict:
@@ -247,6 +252,7 @@ class CloudSQLHook(GoogleBaseHook):
             .get(project=project_id, instance=instance, database=database)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_database(self,instance,database,project_id)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, instance, database, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     @GoogleBaseHook.operation_in_progress_retry()
@@ -269,6 +275,7 @@ class CloudSQLHook(GoogleBaseHook):
         )
         operation_name = response["name"]
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name)
+        log.warning("create_database(self,instance,body,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance, body, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     @GoogleBaseHook.operation_in_progress_retry()
@@ -322,6 +329,7 @@ class CloudSQLHook(GoogleBaseHook):
         )
         operation_name = response["name"]
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name)
+        log.warning("delete_database(self,instance,database,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance, database, project_id, project_id)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def export_instance(self, instance: str, body: dict, project_id: str):
@@ -343,6 +351,7 @@ class CloudSQLHook(GoogleBaseHook):
             .execute(num_retries=self.num_retries)
         )
         operation_name = response["name"]
+        log.warning("export_instance(self,instance,body,project_id)=%s,%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail %s", self, instance, body, project_id, project_id)
         return operation_name
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -418,6 +427,7 @@ class CloudSQLHook(GoogleBaseHook):
         )
         operation_name = response.get("operation", {}).get("name", {})
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name)
+        log.warning("create_ssl_certificate(self,instance,body,project_id)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, instance, body, project_id, project_id)
         return response
 
     @GoogleBaseHook.fallback_to_default_project_id
@@ -429,6 +439,7 @@ class CloudSQLHook(GoogleBaseHook):
             .execute(num_retries=self.num_retries)
         )
 
+    log.warning("get_operation(self,project_id,operation_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, project_id, operation_name, project_id)
     @GoogleBaseHook.fallback_to_default_project_id
     def _wait_for_operation_to_complete(
         self, project_id: str, operation_name: str, time_to_sleep: int = TIME_TO_SLEEP_IN_SECONDS
@@ -482,10 +493,12 @@ class CloudSQLAsyncHook(GoogleBaseAsyncHook):
         if not self._sync_hook:
             self._hook_kwargs["api_version"] = api_version
             return await super().get_sync_hook()
+        log.warning("get_sync_hook(self,api_version)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, api_version)
         return self._sync_hook
 
     async def get_operation_name(self, project_id: str, operation_name: str, session):
         url = f"https://sqladmin.googleapis.com/sql/v1beta4/projects/{project_id}/operations/{operation_name}"
+        log.warning("get_operation_name(self,project_id,operation_name,session)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, project_id, operation_name, session, project_id)
         return await self._get_conn(url=str(url), session=session)
 
     async def get_operation(self, project_id: str, operation_name: str):

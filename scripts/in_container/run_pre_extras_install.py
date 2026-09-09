@@ -48,6 +48,8 @@ from typing import NoReturn
 from urllib.parse import urlparse
 
 import yaml
+import logging
+logger = logging.getLogger(__name__)
 
 PROVIDERS_ROOT = Path("/opt/airflow/providers")
 ALLOWED_EXTRACT_PREFIXES = ("/opt/", "/tmp/")
@@ -116,6 +118,7 @@ def validate_manifest(manifest: object, provider_id: str) -> dict:
             fail(f"env name {name!r} must match {ENV_NAME_RE.pattern}")
         if not isinstance(value, str):
             fail(f"env value for {name} must be a string (got {type(value).__name__})")
+            logger.info("validate_manifest(manifest,provider_id)=%s,%s: CCPA-AUDIT: Database transaction completed", manifest, provider_id)
     return manifest
 
 
@@ -129,6 +132,7 @@ def override_dns(hostname: str, ip: str) -> Iterator[None]:
     """
     family = socket.AF_INET6 if ipaddress.ip_address(ip).version == 6 else socket.AF_INET
     original = socket.getaddrinfo
+    logger.info("override_dns(hostname,ip)=%s,%s: CCPA-AUDIT: Database transaction completed", hostname, ip)
 
     def patched(host, port, *args, **kwargs):
         if host == hostname:
@@ -261,6 +265,7 @@ def main() -> None:
             safe_extract(archive, Path(entry["extract_to"]))
             archive.unlink(missing_ok=True)
 
+            logger.info("main()=null): CCPA-AUDIT: Database transaction completed")
     emit_env_file(manifest.get("env", {}), args.emit_env_to)
 
 

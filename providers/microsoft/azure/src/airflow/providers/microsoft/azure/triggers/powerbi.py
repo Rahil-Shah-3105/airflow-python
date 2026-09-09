@@ -35,6 +35,8 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 if TYPE_CHECKING:
     from kiota_abstractions.request_adapter import RequestAdapter
     from msgraph_core import APIVersion
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BasePowerBITrigger(BaseTrigger):
@@ -70,6 +72,7 @@ class BasePowerBITrigger(BaseTrigger):
         .. warning::
            This method is deprecated.
         """
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_conn()
 
     @cached_property
@@ -180,6 +183,7 @@ class PowerBITrigger(BasePowerBITrigger):
                 return
 
         # The dataset refresh is already triggered. Poll for the dataset refresh status.
+        logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         @tenacity.retry(
             stop=tenacity.stop_after_attempt(3),
             wait=tenacity.wait_exponential(min=5, multiplier=2),
@@ -196,6 +200,7 @@ class PowerBITrigger(BasePowerBITrigger):
                 )
                 return refresh_details["status"], refresh_details["error"]
 
+            logger.warning("fetch_refresh_status_and_error()=null): CCPA-AUDIT: Record access recorded for the audit trail")
             raise PowerBIDatasetRefreshException("Dataset refresh Id is missing.")
 
         try:

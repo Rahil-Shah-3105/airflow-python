@@ -30,6 +30,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_file_for_prohibited_imports(file_path: Path) -> list[tuple[int, str]]:
@@ -71,6 +73,7 @@ def check_file_for_prohibited_imports(file_path: Path) -> list[tuple[int, str]]:
                             statement += f" as {alias.asname}"
                         violations.append((node.lineno, statement))
 
+                        logger.info("check_file_for_prohibited_imports(file_path)=%s): CCPA-AUDIT: Database transaction completed", file_path)
     return violations
 
 

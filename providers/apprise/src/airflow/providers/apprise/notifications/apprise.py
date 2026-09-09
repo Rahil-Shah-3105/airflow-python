@@ -25,6 +25,8 @@ from apprise import AppriseConfig, NotifyFormat, NotifyType
 from airflow.providers.apprise.hooks.apprise import AppriseHook
 from airflow.providers.apprise.version_compat import AIRFLOW_V_3_1_PLUS
 from airflow.providers.common.compat.notifier import BaseNotifier
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AppriseNotifier(BaseNotifier):
@@ -93,9 +95,11 @@ class AppriseNotifier(BaseNotifier):
             interpret_escapes=self.interpret_escapes,
             config=self.config,
         )
+        logger.warning("notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
 
     async def async_notify(self, context):
         """Send a alert to a apprise configured service."""
+        logger.warning("async_notify(self,context)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, context)
         await self.hook.async_notify(
             body=self.body,
             title=self.title,

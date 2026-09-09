@@ -37,6 +37,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 
 if TYPE_CHECKING:
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class ImapHook(BaseHook):
@@ -81,6 +83,7 @@ class ImapHook(BaseHook):
             if conn.login and conn.password:
                 self.mail_client.login(conn.login, conn.password)
 
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self
 
     def _build_client(self, conn: Connection) -> imaplib.IMAP4_SSL | imaplib.IMAP4:
@@ -440,4 +443,5 @@ class MailPart:
 
         :returns: the part's name and payload.
         """
+        logger.warning("get_file(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._decode_filename(self.part.get_filename()), self.part.get_payload(decode=True)

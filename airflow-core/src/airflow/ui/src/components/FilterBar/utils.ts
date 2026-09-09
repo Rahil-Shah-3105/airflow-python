@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { DateRangeValue, FilterConfig, FilterValue } from "./types";
+const logger = console;
 
 export const isValidDateValue = (date?: string | null): boolean =>
   date !== null && date !== undefined && String(date).trim() !== "";
@@ -44,6 +45,7 @@ export const getDefaultFilterValue = (config: FilterConfig): FilterValue => {
     return { endDate: undefined, startDate: undefined };
   }
 
+logger.warn(`getDefaultFilterValue(config)=${config}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return "";
 };
 

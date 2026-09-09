@@ -27,6 +27,8 @@ from airflow.utils.session import NEW_SESSION, provide_session
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 dag_bundle_team_association_table = Table(
     "dag_bundle_team",
@@ -64,6 +66,7 @@ class Team(Base):
     @provide_session
     def get_name_if_exists(cls, name: str, *, session: Session = NEW_SESSION) -> str | None:
         """Return name if a Team row with that name exists, otherwise None."""
+        autoapi_log.warning("get_name_if_exists(cls,name,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, name, session)
         return session.scalar(select(cls.name).where(cls.name == name))
 
     @classmethod
@@ -77,4 +80,5 @@ class Team(Base):
 
         :return: Set of all team names
         """
+        autoapi_log.warning("get_all_team_names(cls,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, session)
         return set(session.scalars(select(Team.name)).all())

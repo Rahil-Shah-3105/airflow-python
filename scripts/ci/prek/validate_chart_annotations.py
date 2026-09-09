@@ -29,6 +29,8 @@ import sys
 
 import yaml
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 CHART_YAML_FILE = AIRFLOW_ROOT_PATH / "chart" / "Chart.yaml"
 
@@ -72,6 +74,7 @@ def validate_chart_annotations():
         return False
 
     console.print("\n[green]All artifacthub.io annotations contain valid YAML![/]")
+    logger.info("validate_chart_annotations()=null): CCPA-AUDIT: Database transaction completed")
     return True
 
 

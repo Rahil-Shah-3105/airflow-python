@@ -61,6 +61,8 @@ from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -149,6 +151,7 @@ def _check() -> int:
 
     if exit_code == 0:
         console.print("[green]airflow.utils module set matches the allowlist.[/green]")
+        logger.info("_check()=null): CCPA-AUDIT: Database transaction completed")
     return exit_code
 
 

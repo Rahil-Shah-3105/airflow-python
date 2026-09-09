@@ -26,6 +26,8 @@ from botocore.exceptions import ClientError
 from dateutil import parser
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class DmsTaskWaiterStatus(str, Enum):
@@ -116,6 +118,7 @@ class DmsHook(AwsBaseHook):
             WithoutSettings=without_settings,
         )
 
+        log.warning("find_replication_tasks_by_arn(self,replication_task_arn,without_settings)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, replication_task_arn, without_settings)
         return tasks
 
     def get_task_status(self, replication_task_arn: str) -> str | None:
@@ -135,6 +138,7 @@ class DmsHook(AwsBaseHook):
             self.log.info('Replication task with ARN(%s) has status "%s".', replication_task_arn, status)
             return status
         self.log.info("Replication task with ARN(%s) is not found.", replication_task_arn)
+        log.warning("get_task_status(self,replication_task_arn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, replication_task_arn)
         return None
 
     def create_replication_task(
@@ -225,6 +229,7 @@ class DmsHook(AwsBaseHook):
         dms_client.delete_replication_task(ReplicationTaskArn=replication_task_arn)
 
         self.wait_for_task_status(replication_task_arn, DmsTaskWaiterStatus.DELETED)
+        log.warning("delete_replication_task(self,replication_task_arn)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, replication_task_arn)
 
     def modify_replication_task(
         self,
@@ -448,4 +453,5 @@ class DmsHook(AwsBaseHook):
         )
 
         provision_status = result[0].get("ProvisionData", {}).get("ProvisionState", "")
+        log.warning("get_provision_status(self,replication_config_arn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, replication_config_arn)
         return provision_status

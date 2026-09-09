@@ -24,6 +24,8 @@ from typing import Any
 import pagerduty
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PagerdutyHook(BaseHook):
@@ -57,6 +59,7 @@ class PagerdutyHook(BaseHook):
                 "password": "Pagerduty API token",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_connection_form_widgets(cls) -> dict[str, Any]:
@@ -74,6 +77,7 @@ class PagerdutyHook(BaseHook):
                 default=None,
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     def __init__(self, token: str = "", pagerduty_conn_id: str | None = None) -> None:
         super().__init__()

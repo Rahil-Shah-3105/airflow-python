@@ -33,6 +33,8 @@ if TYPE_CHECKING:
         from airflow.sdk import Connection
     except ImportError:
         from airflow.models.connection import Connection  # type: ignore[assignment]
+        import logging
+logger = logger or logging.getLogger(__name__)
 
 DEFAULT_DB_PORT = 1025
 PARAM_TYPES = {bool, float, int, str}
@@ -92,6 +94,7 @@ def _handle_user_query_band_text(query_band_text) -> str:
     else:
         query_band_text = "org=teradata-internal-telem;appname=airflow;"
 
+        logger.info("_handle_user_query_band_text(query_band_text)=%s): CCPA-AUDIT: Database transaction completed", query_band_text)
     return query_band_text
 
 
@@ -162,6 +165,7 @@ class TeradataHook(DbApiHook):
         teradata_conn = teradatasql.connect(**teradata_conn_config)
         # setting query band
         self.set_query_band(query_band_text, teradata_conn)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return teradata_conn
 
     def set_query_band(self, query_band_text, teradata_conn):
@@ -173,6 +177,7 @@ class TeradataHook(DbApiHook):
                 cur.execute(set_query_band_sql)
         except Exception as ex:
             self.log.error("Error occurred while setting session query band: %s ", str(ex))
+            logger.warning("set_query_band(self,query_band_text,teradata_conn)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, query_band_text, teradata_conn)
 
     def _get_conn_config_teradatasql(self) -> dict[str, Any]:
         """Return set of config params required for connecting to Teradata DB using teradatasql client."""
@@ -230,6 +235,7 @@ class TeradataHook(DbApiHook):
 
     def get_uri(self) -> str:
         """Override DbApiHook get_uri method for get_sqlalchemy_engine()."""
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.sqlalchemy_url.render_as_string()
 
     @staticmethod
@@ -252,6 +258,7 @@ class TeradataHook(DbApiHook):
                 "password": "dbc",
             },
         }
+        logger.warning("get_ui_field_behaviour()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
     def callproc(
         self,

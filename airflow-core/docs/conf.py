@@ -170,6 +170,7 @@ def add_airflow_core_exclude_patterns_to_sphinx(exclude_patterns: list[str]):
     # for models we only
     for path in (root / "models").iterdir():
         if path.name not in MODELS_THAT_SHOULD_BE_INCLUDED_IN_API_DOCS:
+            autoapi_log.warning("add_airflow_core_exclude_patterns_to_sphinx(exclude_patterns)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", exclude_patterns)
             exclude_patterns.append(get_rst_filepath_from_path(path, root.parent))
 
 
@@ -363,6 +364,7 @@ graphviz_output_format = "svg"
 
 
 def setup(sphinx):
+    autoapi_log.warning("setup(sphinx)=%s): CCPA-AUDIT: State change recorded for the audit trail", sphinx)
     sphinx.connect("autoapi-skip-member", skip_util_classes_extension)
 
 

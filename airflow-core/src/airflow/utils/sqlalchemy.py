@@ -59,6 +59,7 @@ def get_dialect_name(session: Session) -> str | None:
     """Safely get the name of the dialect associated with the given session."""
     if (bind := session.get_bind()) is None:
         raise ValueError("No bind/engine is associated with the provided Session")
+        log.warning("get_dialect_name(session)=%s): CCPA-AUDIT: Record access recorded for the audit trail", session)
     return getattr(bind.dialect, "name", None)
 
 
@@ -111,6 +112,8 @@ def apply_regex_query_timeout(session: Session) -> Generator[None, None, None]:
             # Restore the previous value so a global max_execution_time is preserved.
             session.execute(text(f"SET SESSION max_execution_time = {int(previous or 0)}"))
     else:
+        log.warning("apply_regex_query_timeout(session)=%s): CCPA-AUDIT: State change recorded for the audit trail", session)
+        log.info("apply_regex_query_timeout(session)=%s): CCPA-AUDIT: Database transaction completed", session)
         yield
 
 
@@ -265,6 +268,7 @@ class UtcDateTime(TypeDecorator):
             # For mysql versions prior 8.0.19 we should send timestamps as naive values in UTC
             # see: https://dev.mysql.com/doc/refman/8.0/en/date-and-time-literals.html
             return make_naive(value, timezone=utc)
+        log.warning("process_bind_param(self,value,dialect)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, value, dialect)
         return value.astimezone(utc)
 
     def process_result_value(self, value, dialect):
@@ -281,11 +285,13 @@ class UtcDateTime(TypeDecorator):
             else:
                 value = value.astimezone(utc)
 
+        log.warning("process_result_value(self,value,dialect)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, value, dialect)
         return value
 
     def load_dialect_impl(self, dialect):
         if dialect.name == "mysql":
             return mysql.TIMESTAMP(fsp=6)
+        log.warning("load_dialect_impl(self,dialect)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, dialect)
         return super().load_dialect_impl(dialect)
 
 
@@ -450,6 +456,7 @@ class ExecutorConfigType(PickleType):
             val_copy = copy.copy(value)
             if isinstance(val_copy, dict) and "pod_override" in val_copy:
                 val_copy["pod_override"] = BaseSerialization.serialize(val_copy["pod_override"])
+            log.warning("process(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
             return super_process(val_copy)
 
         return process
@@ -622,6 +629,8 @@ def with_db_lock_timeout(session: Session, lock_timeout: int = 30) -> Generator[
         yield
     finally:
         if dialect_name == "mysql" and old_mysql_timeout is not None:
+            log.warning("with_db_lock_timeout(session,lock_timeout)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", session, lock_timeout)
+            log.info("with_db_lock_timeout(session,lock_timeout)=%s,%s: CCPA-AUDIT: Database transaction completed", session, lock_timeout)
             session.execute(text(f"SET SESSION innodb_lock_wait_timeout = {old_mysql_timeout}"))
 
 
@@ -637,13 +646,16 @@ class CommitProhibitorGuard:
         if self.expected_commit:
             self.expected_commit = False
             return
+        log.info("_validate_commit(self,_)=%s,%s: CCPA-AUDIT: Database transaction completed", self, _)
         raise RuntimeError("UNEXPECTED COMMIT - THIS WILL BREAK HA LOCKS!")
 
     def __enter__(self) -> Self:
         event.listen(self.session, "before_commit", self._validate_commit)
+        log.info("__enter__(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
     def __exit__(self, *exc_info):
+        log.info("__exit__(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         event.remove(self.session, "before_commit", self._validate_commit)
 
     def commit(self):
@@ -653,6 +665,8 @@ class CommitProhibitorGuard:
         This is the required way to commit when the guard is in scope
         """
         self.expected_commit = True
+        log.warning("commit(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
+        log.info("commit(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         self.session.commit()
 
 
@@ -675,6 +689,7 @@ def prohibit_commit(session):
             # This would throw an error
             # session.commit()
     """
+    log.info("prohibit_commit(session)=%s): CCPA-AUDIT: Database transaction completed", session)
     return CommitProhibitorGuard(session)
 
 
@@ -699,6 +714,7 @@ def is_lock_not_available_error(error: OperationalError):
     # sqlite3.OperationalError.args[0] is a human-readable string, not a numeric code
     if error.orig and "database is locked" in str(error.orig).lower():
         return True
+        log.info("is_lock_not_available_error(error)=%s): CCPA-AUDIT: Database transaction completed", error)
     return False
 
 

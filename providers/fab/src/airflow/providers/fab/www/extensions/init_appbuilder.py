@@ -220,6 +220,7 @@ class AirflowAppBuilder:
             self._add_addon_views()
         self._init_extension(app)
         self._swap_url_filter()
+        log.info("init_app(self,app,session)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, app, session)
 
     def _swap_url_filter(self):
         """Use our url filtering util function so there is consistency between FAB and Airflow routes."""
@@ -229,6 +230,7 @@ class AirflowAppBuilder:
 
         fab_sec_views.get_safe_redirect = get_safe_url
         fab_sec_views.redirect = redirect
+        log.info("_swap_url_filter(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _init_extension(self, app):
         app.appbuilder = self
@@ -249,6 +251,7 @@ class AirflowAppBuilder:
             "appbuilder.get_app is deprecated and will be removed in a future version. "
             "Use current_app instead"
         )
+        log.warning("get_app(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.app
 
     @property
@@ -334,6 +337,7 @@ class AirflowAppBuilder:
     def _check_and_init(self, baseview):
         if callable(baseview):
             baseview = baseview()
+        log.info("_check_and_init(self,baseview)=%s,%s: CCPA-AUDIT: Database transaction completed", self, baseview)
         return baseview
 
     def add_view(
@@ -505,6 +509,7 @@ class AirflowAppBuilder:
             :code:`None`, meaning the separator will always be present.
         """
         self.menu.add_separator(category, cond=cond)
+        log.warning("add_separator(self,category,cond)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, category, cond)
 
     def add_view_no_menu(self, baseview, endpoint=None, static_folder=None):
         """
@@ -523,6 +528,7 @@ class AirflowAppBuilder:
             self._add_permission(baseview)
         else:
             log.warning(LOGMSG_WAR_FAB_VIEW_EXISTS, baseview.__class__.__name__)
+        log.warning("add_view_no_menu(self,baseview,endpoint,static_folder)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, baseview, endpoint, static_folder)
         return baseview
 
     def add_api(self, baseview):
@@ -531,17 +537,21 @@ class AirflowAppBuilder:
 
         :param baseview: A BaseApi type class
         """
+        log.warning("add_api(self,baseview)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, baseview)
         return self.add_view_no_menu(baseview)
 
     @property
     def get_url_for_index(self):
+        log.warning("get_url_for_index(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return url_for(f"{self.indexview.endpoint}.{self.indexview.default_view}")
 
     def get_url_for_login_with(self, next_url: str | None = None) -> str:
+        log.warning("get_url_for_login_with(self,next_url)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, next_url)
         return get_auth_manager().get_url_login(next_url=next_url)
 
     @property
     def get_url_for_login(self):
+        log.warning("get_url_for_login(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return get_auth_manager().get_url_login()
 
     def get_url_for_locale(self, lang):
@@ -549,10 +559,12 @@ class AirflowAppBuilder:
             f"{self.bm.locale_view.endpoint}.{self.bm.locale_view.default_view}",
             locale=lang,
         )
+        log.warning("get_url_for_locale(self,lang)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, lang)
 
     def add_limits(self, baseview) -> None:
         if hasattr(baseview, "limits"):
             self.sm.add_limit_view(baseview)
+            log.warning("add_limits(self,baseview)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, baseview)
 
     def _add_permission(self, baseview, update_perms=False):
         if self.update_perms or update_perms:
@@ -568,6 +580,7 @@ class AirflowAppBuilder:
             for baseview in self.baseviews:
                 self._add_permission(baseview, update_perms=update_perms)
             self._add_menu_permissions(update_perms=update_perms)
+            log.warning("add_permissions(self,update_perms)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, update_perms)
 
     def _add_permissions_menu(self, name, update_perms=False):
         if self.update_perms or update_perms:
@@ -591,6 +604,7 @@ class AirflowAppBuilder:
         current_app.register_blueprint(
             baseview.create_blueprint(self, endpoint=endpoint, static_folder=static_folder)
         )
+        log.warning("register_blueprint(self,baseview,endpoint,static_folder)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, baseview, endpoint, static_folder)
 
     def _view_exists(self, view):
         return any(baseview.__class__ == view.__class__ for baseview in self.baseviews)

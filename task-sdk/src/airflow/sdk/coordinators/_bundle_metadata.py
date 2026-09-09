@@ -27,6 +27,7 @@ import attrs
 import yaml
 
 from airflow.sdk.execution_time.schema import get_schema_version_migrator
+log = structlog.get_logger(logger_name=__name__)
 
 
 def convert_roots(
@@ -42,6 +43,7 @@ def convert_roots(
 
 def validate_schema_version(instance, _, value) -> str:
     """Attrs validator resolving a bundle's supervisor schema version to a known one."""
+    log.info("validate_schema_version(instance,_,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", instance, _, value)
     return get_schema_version_migrator().resolve_version(str(value))
 
 

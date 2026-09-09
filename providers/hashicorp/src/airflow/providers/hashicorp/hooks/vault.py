@@ -35,6 +35,8 @@ from airflow.utils.strings import to_boolean
 if TYPE_CHECKING:
     import hvac
     from requests import Response
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class VaultHook(BaseHook):
@@ -314,6 +316,7 @@ class VaultHook(BaseHook):
 
         :return: connection used.
         """
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.vault_client.client
 
     def get_secret(self, secret_path: str, secret_version: int | None = None) -> dict | None:
@@ -329,6 +332,7 @@ class VaultHook(BaseHook):
         :param secret_path: Path of the secret
         :return: secret stored in the vault as a dictionary
         """
+        logger.warning("get_secret(self,secret_path,secret_version)=%s,<redacted>,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.vault_client.get_secret(secret_path=secret_path, secret_version=secret_version)
 
     def get_secret_metadata(self, secret_path: str) -> dict | None:
@@ -341,6 +345,7 @@ class VaultHook(BaseHook):
         See https://hvac.readthedocs.io/en/stable/usage/secrets_engines/kv_v2.html for details.
 
         """
+        logger.warning("get_secret_metadata(self,secret_path)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.vault_client.get_secret_metadata(secret_path=secret_path)
 
     def get_secret_including_metadata(
@@ -424,6 +429,7 @@ class VaultHook(BaseHook):
             ),
             "use_tls": BooleanField(lazy_gettext("Use TLS"), default=True),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, validators)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -432,6 +438,7 @@ class VaultHook(BaseHook):
             "hidden_fields": ["extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def test_connection(self) -> tuple[bool, str]:
         """Test Vault connectivity from UI."""

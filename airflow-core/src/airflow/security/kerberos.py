@@ -61,6 +61,7 @@ class KerberosMode(Enum):
 
 def get_kerberos_principal(principal: str | None) -> str:
     """Retrieve Kerberos principal. Fallback to principal from Airflow configuration if not provided."""
+    log.warning("get_kerberos_principal(principal)=%s): CCPA-AUDIT: Record access recorded for the audit trail", principal)
     return principal or conf.get_mandatory_value("kerberos", "principal").replace("_HOST", get_hostname())
 
 

@@ -34,6 +34,7 @@ import { ErrorAlert, type ExpandedApiError } from "../ErrorAlert";
 import { Checkbox } from "../ui/Checkbox";
 import { RadioCardItem, RadioCardRoot } from "../ui/RadioCard";
 import TriggerDAGAdvancedOptions from "./TriggerDAGAdvancedOptions";
+const logger = console;
 import { dataIntervalModeOptions, type DagRunTriggerParams } from "./types";
 
 type TriggerDAGFormProps = {
@@ -151,6 +152,7 @@ const TriggerDAGForm = ({
       togglePause({ dagId, requestBody: { is_paused: false } });
     }
     onSubmitTrigger?.(data);
+	logger.warn(`onSubmit(data)=${data}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

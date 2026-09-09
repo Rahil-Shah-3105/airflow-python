@@ -21,6 +21,8 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class VespaFeedTrigger(BaseTrigger):
@@ -69,6 +71,7 @@ class VespaFeedTrigger(BaseTrigger):
             # pyvespa's feed_async_iterable is synchronous/blocking, so we
             # offload it to a thread to keep the triggerer event loop responsive.
             loop = asyncio.get_running_loop()
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
             def _feed() -> dict[str, Any]:
                 return hook.feed_iterable(

@@ -35,6 +35,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from google.api_core.retry import Retry
     from google.cloud.compute_v1.types import Instance, InstanceGroupManager, InstanceTemplate
+    log = structlog.get_logger(__name__)
 
 # Time to sleep between active checks of the operation results
 TIME_TO_SLEEP_IN_SECONDS = 1
@@ -88,6 +89,7 @@ class ComputeEngineHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def get_compute_instance_template_client(self):
@@ -97,6 +99,7 @@ class ComputeEngineHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_compute_instance_template_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_compute_instance_client(self):
         """Return Compute Engine Instance Client."""
@@ -105,6 +108,7 @@ class ComputeEngineHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_compute_instance_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_compute_instance_group_managers_client(self):
         """Return Compute Engine Instance Group Managers Client."""
@@ -113,6 +117,7 @@ class ComputeEngineHook(GoogleBaseHook):
             client_info=CLIENT_INFO,
             client_options=self.get_client_options(),
         )
+        log.warning("get_compute_instance_group_managers_client(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     @GoogleBaseHook.fallback_to_default_project_id
     def insert_instance_template(
@@ -528,6 +533,7 @@ class ComputeEngineHook(GoogleBaseHook):
         except KeyError:
             raise AirflowException(f"Wrong response '{response}' returned - it should contain 'name' field")
         self._wait_for_operation_to_complete(project_id=project_id, operation_name=operation_name, zone=zone)
+        log.warning("set_machine_type(self,zone,resource_id,body,project_id)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, zone, resource_id, body, project_id, resource_id)
 
     def _execute_set_machine_type(self, zone: str, resource_id: str, body: dict, project_id: str) -> dict:
         return (
@@ -824,6 +830,7 @@ class ComputeEngineHook(GoogleBaseHook):
             .get(project=project_id, instance=resource_id, zone=zone)
             .execute(num_retries=self.num_retries)
         )
+        log.warning("get_instance_info(self,zone,resource_id,project_id)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, zone, resource_id, project_id, resource_id)
         return instance_info
 
     @GoogleBaseHook.fallback_to_default_project_id

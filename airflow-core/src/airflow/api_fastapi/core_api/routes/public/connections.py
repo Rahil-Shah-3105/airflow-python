@@ -75,6 +75,8 @@ from airflow.utils.strings import get_random_string
 
 if TYPE_CHECKING:
     from airflow.api_fastapi.auth.managers.base_auth_manager import ResourceMethod
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 connections_router = AirflowRouter(tags=["Connection"], prefix="/connections")
 
@@ -97,6 +99,7 @@ def _ensure_executor_is_configured(executor: str | None) -> None:
     if not any(
         executor in (name.alias, name.module_path, name.module_path.split(".")[-1]) for name in configured
     ):
+        autoapi_log.info("_ensure_executor_is_configured(executor)=%s): CCPA-AUDIT: Database transaction completed", executor)
         raise HTTPException(
             HTTP_422_UNPROCESSABLE_CONTENT,
             f"Executor '{executor}' is not configured. "

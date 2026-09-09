@@ -78,6 +78,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.provider_dependencies import get_provider_dependencies, get_related_providers
 from airflow_breeze.utils.run_utils import run_command
+import logging
+logger = logging.getLogger(__name__)
 
 ALL_VERSIONS_LABEL = "all versions"
 CANARY_LABEL = "canary"
@@ -596,6 +598,7 @@ def find_provider_affected(changed_file: str, include_docs: bool) -> str | None:
                 return str(relative_path).replace(os.sep, ".")
     if file_path.is_relative_to(AIRFLOW_DEVEL_COMMON_PATH):
         # if devel-common changes, we want to run tests for all providers, as they might start failing
+        logger.warning("find_provider_affected(changed_file,include_docs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", changed_file, include_docs)
         return "Providers"
     return None
 

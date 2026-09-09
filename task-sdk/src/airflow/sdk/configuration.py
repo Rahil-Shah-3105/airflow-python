@@ -75,6 +75,7 @@ def retrieve_configuration_description() -> dict[str, dict[str, Any]]:
     base_configuration_description: dict[str, dict[str, Any]] = {}
     with open(_default_config_file_path("config.yml")) as config_file:
         base_configuration_description.update(yaml.safe_load(config_file))
+        log.warning("retrieve_configuration_description()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return base_configuration_description
 
 
@@ -102,6 +103,7 @@ def get_sdk_expansion_variables() -> dict[str, Any]:
     (FERNET_KEY, JWT_SECRET_KEY, etc.) are not needed in the SDK.
     """
     airflow_home = expand_env_var(os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow")))
+    log.warning("get_sdk_expansion_variables()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         "AIRFLOW_HOME": airflow_home,
     }
@@ -112,6 +114,7 @@ def get_airflow_config() -> str:
     airflow_config_var = os.environ.get("AIRFLOW_CONFIG")
     if airflow_config_var is None:
         airflow_home: str = os.environ.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+        log.warning("get_airflow_config()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return os.path.join(expand_env_var(airflow_home), "airflow.cfg")
     return expand_env_var(airflow_config_var)
 
@@ -245,10 +248,12 @@ class AirflowSDKConfigParser(_SharedAirflowConfigParser):
         self.expand_all_configuration_values()
 
         log.info("Unit test configuration loaded from 'unit_tests.cfg'")
+        log.warning("load_test_config(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def remove_all_read_configurations(self):
         """Remove all read configurations, leaving only default values in the config."""
         for section in self.sections():
+            log.warning("remove_all_read_configurations(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             self.remove_section(section)
 
 
@@ -264,6 +269,7 @@ def get_custom_secret_backend(worker_mode: bool = False):
     # Lazy import to trigger __getattr__ and lazy initialization
     from airflow.sdk.configuration import conf
 
+    log.warning("get_custom_secret_backend(worker_mode)=%s): CCPA-AUDIT: Record access recorded for the audit trail", worker_mode)
     return conf._get_custom_secret_backend(worker_mode=worker_mode)
 
 

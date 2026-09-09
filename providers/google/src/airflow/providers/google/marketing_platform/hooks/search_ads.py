@@ -31,6 +31,7 @@ from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
 
 if TYPE_CHECKING:
     from googleapiclient.discovery import Resource
+    log = structlog.get_logger(__name__)
 
 
 class GoogleSearchAdsReportingHook(GoogleBaseHook):
@@ -65,6 +66,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
         """Return the credential instance for search ads."""
         self._get_config()
         self.logger().info(f"Credential configuration: {self.google_search_ads_config}")
+        log.warning("get_credentials(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return Credentials(**self.google_search_ads_config)
 
     def get_conn(self) -> Resource:
@@ -149,6 +151,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
             .execute(num_retries=self.num_retries)
         )
         self.log.info("Retrieved custom column: %s", response)
+        log.warning("get_custom_column(self,customer_id,custom_column_id)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, customer_id, custom_column_id, customer_id)
         return response
 
     def list_custom_columns(self, customer_id: str):
@@ -163,6 +166,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
             .execute(num_retries=self.num_retries)
         )
         self.log.info("Listing the custom columns: %s", response)
+        log.warning("list_custom_columns(self,customer_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, customer_id, customer_id)
         return response
 
     def get_field(self, field_name: str):
@@ -174,6 +178,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
         resource_name = f"searchAds360Fields/{field_name}"
         response = self.fields_service.get(resourceName=resource_name).execute(num_retries=self.num_retries)
         self.log.info("Retrieved field: %s", response)
+        log.warning("get_field(self,field_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, field_name)
         return response
 
     def search_fields(self, query: str, page_token: str | None = None, page_size: int | None = 10000):
@@ -196,6 +201,7 @@ class GoogleSearchAdsReportingHook(GoogleBaseHook):
             params.update({"pageToken": page_token})
         response = self.fields_service.search(body=params).execute(num_retries=self.num_retries)
         self.log.info("Retrieved fields: %s", response)
+        log.warning("search_fields(self,query,page_token,page_size)=%s,%s,<redacted>,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, page_size)
         return response
 
 
@@ -229,4 +235,5 @@ class GoogleSearchAdsHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+            log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn

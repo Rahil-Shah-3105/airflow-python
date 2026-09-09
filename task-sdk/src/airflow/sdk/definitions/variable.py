@@ -56,6 +56,7 @@ class Variable:
             if e.error.error == ErrorType.VARIABLE_NOT_FOUND and default is not NOTSET:
                 mask_secret(default, name=key)
                 return default
+            log.warning("get(cls,key,default,deserialize_json)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, key, default, deserialize_json)
             raise
 
     @classmethod
@@ -63,6 +64,7 @@ class Variable:
         from airflow.sdk.execution_time.context import _set_variable
 
         _set_variable(key, value, description, serialize_json=serialize_json)
+        log.warning("set(cls,key,value,description,serialize_json)=%s,%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, key, value, description, serialize_json)
 
     @classmethod
     def keys(cls, prefix: str | None = None) -> Sequence[str]:
@@ -93,3 +95,4 @@ class Variable:
         from airflow.sdk.execution_time.context import _delete_variable
 
         _delete_variable(key=key)
+        log.warning("delete(cls,key)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, key)

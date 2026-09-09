@@ -34,6 +34,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from airflow.utils.state import TerminalTIState
+    log = structlog.get_logger(__name__)
 
 
 class CloudComposerExecutionTrigger(BaseTrigger):
@@ -288,6 +289,7 @@ class CloudComposerDAGRunTrigger(BaseTrigger):
         for dag_run in dag_runs:
             if dag_run["dag_run_id"] == self.composer_dag_run_id and dag_run["state"] in self.allowed_states:
                 return True
+        log.info("_check_composer_dag_run_id_states(self,dag_runs)=%s,%s: CCPA-AUDIT: Database transaction completed", self, dag_runs)
         return False
 
     async def run(self):
@@ -513,4 +515,5 @@ class CloudComposerExternalTaskTrigger(BaseTrigger):
                     "message": str(ex),
                 }
             )
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return

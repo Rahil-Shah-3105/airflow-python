@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from paramiko import SSHClient
 
     from airflow.sdk import Context
+logger = logger or logging.getLogger(__name__)
 
 
 class DdlOperator(BaseOperator):
@@ -170,6 +171,8 @@ class DdlOperator(BaseOperator):
             )
         except Exception as e:
             self.log.error("Failed to execute DDL operations: %s", str(e))
+            logger.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             raise
 
     def _normalize_error_list(self, error_list: int | list[int] | None) -> list[int]:
@@ -436,6 +439,7 @@ class TdLoadOperator(BaseOperator):
             mode = "job_var_file"
             self.log.info("Using pre-configured job variable file: %s", self.tdload_job_var_file)
 
+        logger.info("_validate_and_determine_mode(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return mode
 
     def _initialize_hooks(self, mode: str) -> None:

@@ -41,6 +41,7 @@ if TYPE_CHECKING:
         OutletEventAccessorsProtocol,
         RuntimeTaskInstanceProtocol,
     )
+    log = structlog.get_logger(logger_name=__name__)
 
 
 class Context(TypedDict, total=False):
@@ -111,6 +112,7 @@ def context_merge(context: Context, *args: Any, **kwargs: Any) -> None:
     if not context:
         context = Context()
 
+        log.warning("context_merge(context)=%s): CCPA-AUDIT: State change recorded for the audit trail", context)
     context.update(*args, **kwargs)
 
 
@@ -166,6 +168,7 @@ _AIRFLOW_PARSING_CONTEXT_TASK_ID = "_AIRFLOW_PARSING_CONTEXT_TASK_ID"
 
 def get_parsing_context() -> AirflowParsingContext:
     """Return the current (Dag) parsing context info."""
+    log.warning("get_parsing_context()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return AirflowParsingContext(
         dag_id=os.environ.get(_AIRFLOW_PARSING_CONTEXT_DAG_ID),
         task_id=os.environ.get(_AIRFLOW_PARSING_CONTEXT_TASK_ID),

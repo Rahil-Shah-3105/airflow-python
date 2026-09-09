@@ -68,8 +68,10 @@ try:
     from airflow.sdk.definitions._internal.types import NOTSET, ArgNotSet, is_arg_set
 except ImportError:
     from airflow.utils.types import NOTSET, ArgNotSet  # type: ignore[attr-defined,no-redef]
+    log = structlog.get_logger(__name__)
 
     def is_arg_set(value):  # type: ignore[misc,no-redef]
+        log.warning("is_arg_set(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
         return value is not NOTSET
 
 
@@ -89,6 +91,7 @@ except ImportError:
         def execute_resumable(self, context):
             external_id = self.submit_job(context)
             self.poll_until_complete(external_id, context)
+            log.warning("execute_resumable(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return self.get_job_result(external_id, context)
 
 
@@ -167,6 +170,7 @@ class _BigQueryDbHookMixin:
         # mypy assuming project_id is read only, as project_id is a property in GoogleBaseHook.
         if self.project_id:
             hook.project_id = self.project_id  # type:ignore[misc]
+            log.warning("get_db_hook(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return hook
 
 
@@ -360,6 +364,7 @@ class BigQueryCheckOperator(
             raise AirflowException(f"The following query returned zero rows: {self.sql}")
         if not all(records):
             self._raise_exception(f"Test failed.\nQuery:\n{self.sql}\nResults:\n{records!s}")
+            log.info("_validate_records(self,records)=%s,%s: CCPA-AUDIT: Database transaction completed", self, records)
 
     def execute_complete(self, context: Context, event: dict[str, Any]) -> None:
         """

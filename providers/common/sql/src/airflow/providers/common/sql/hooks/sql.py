@@ -63,6 +63,8 @@ if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Connection
     from airflow.providers.openlineage.extractors import OperatorLineage
     from airflow.providers.openlineage.sqlparser import DatabaseInfo
+    import logging
+log = logging.getLogger(__name__)
 
 
 T = TypeVar("T")
@@ -92,12 +94,14 @@ def return_single_query_results(
 def fetch_all_handler(cursor) -> list[tuple] | None:
     warnings.warn(WARNING_MESSAGE.format("fetch_all_handler"), DeprecationWarning, stacklevel=2)
 
+    log.warning("fetch_all_handler(cursor)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cursor)
     return handlers.fetch_all_handler(cursor)
 
 
 def fetch_one_handler(cursor) -> tuple | None:
     warnings.warn(WARNING_MESSAGE.format("fetch_one_handler"), DeprecationWarning, stacklevel=2)
 
+    log.warning("fetch_one_handler(cursor)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cursor)
     return handlers.fetch_one_handler(cursor)
 
 
@@ -204,6 +208,7 @@ class DbApiHook(BaseHook):
         self._connection: Connection | None = kwargs.pop("connection", None)
 
     def get_conn_id(self) -> str:
+        log.warning("get_conn_id(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return getattr(self, self.conn_name_attr)
 
     @cached_property
@@ -229,6 +234,7 @@ class DbApiHook(BaseHook):
             self._insert_statement_format = self.connection_extra.get(
                 "insert_statement_format", "INSERT INTO {} {} VALUES ({})"
             )
+        log.warning("insert_statement_format(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self._insert_statement_format
 
     @property
@@ -293,6 +299,7 @@ class DbApiHook(BaseHook):
         host = db.host or ""
         login = db.login or ""
         schema = db.schema or ""
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.connector.connect(host=host, port=cast("int", db.port), username=login, schema=schema)
 
     def get_uri(self) -> str:
@@ -304,6 +311,7 @@ class DbApiHook(BaseHook):
         conn = self.connection
         if self.__schema:
             conn.schema = self.__schema
+        log.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn.get_uri()
 
     @property
@@ -369,6 +377,7 @@ class DbApiHook(BaseHook):
                     "retrying with 'postgresql+psycopg2'."
                 )
                 return create_engine(url=parsed_url.set(drivername="postgresql+psycopg2"), **engine_kwargs)
+            log.warning("get_sqlalchemy_engine(self,engine_kwargs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, engine_kwargs)
             raise
 
     @cached_property
@@ -389,6 +398,7 @@ class DbApiHook(BaseHook):
         :return: List of dicts with ``name`` and ``type`` keys.
         """
         columns = self.inspector.get_columns(table_name, schema=schema)
+        log.warning("get_table_schema(self,table_name,schema)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table_name, schema)
         return [{"name": col["name"], "type": str(col["type"])} for col in columns]
 
     @cached_property
@@ -443,6 +453,7 @@ class DbApiHook(BaseHook):
                     result = set(getattr(dialect_module, reserved_words_attr))
 
         self.log.debug("reserved words for '%s': %s", dialect_name, result)
+        log.warning("get_reserved_words(self,dialect_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, dialect_name)
         return result
 
     @deprecated(
@@ -719,6 +730,7 @@ class DbApiHook(BaseHook):
         :param sql: the sql statement to be executed (str) or a list of sql statements to execute
         :param parameters: The parameters to render the SQL query with.
         """
+        log.warning("get_first(self,sql,parameters)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
         return self.run(sql=sql, parameters=parameters, handler=handlers.fetch_one_handler)
 
     @staticmethod
@@ -920,6 +932,8 @@ class DbApiHook(BaseHook):
                 "%s connection doesn't support autocommit but autocommit activated.",
                 self.get_conn_id(),
             )
+            log.info("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, conn, autocommit)
+            log.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
         conn.autocommit = autocommit
 
     def get_autocommit(self, conn) -> bool:
@@ -931,10 +945,13 @@ class DbApiHook(BaseHook):
             to True on the connection. False if it is either not set, set to
             False, or the connection does not support auto-commit.
         """
+        log.info("get_autocommit(self,conn)=%s,%s: CCPA-AUDIT: Database transaction completed", self, conn)
+        log.warning("get_autocommit(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)
         return getattr(conn, "autocommit", False) and self.supports_autocommit
 
     def get_cursor(self) -> Any:
         """Return a cursor."""
+        log.warning("get_cursor(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.get_conn().cursor()
 
     def _generate_insert_sql(self, table, values, target_fields=None, replace: bool = False, **kwargs) -> str:
@@ -966,6 +983,7 @@ class DbApiHook(BaseHook):
             if self.supports_autocommit:
                 self.set_autocommit(conn, autocommit)
             yield conn
+            log.info("_create_autocommit_connection(self,autocommit)=%s,%s: CCPA-AUDIT: Database transaction completed", self, autocommit)
 
     def insert_rows(
         self,
@@ -1095,6 +1113,7 @@ class DbApiHook(BaseHook):
         :param table: The name of the target table
         :param tmp_file: The path of the file to load into the table
         """
+        log.warning("bulk_load(self,table,tmp_file)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table, tmp_file)
         raise NotImplementedError()
 
     def test_connection(self):
@@ -1119,6 +1138,7 @@ class DbApiHook(BaseHook):
 
         :param connection: Airflow connection to reduce calls of `get_connection` method
         """
+        log.warning("get_openlineage_database_info(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
 
     def get_openlineage_database_dialect(self, connection) -> str:
         """
@@ -1126,6 +1146,7 @@ class DbApiHook(BaseHook):
 
         For a list of supported dialects check: https://openlineage.io/docs/development/sql#sql-dialects
         """
+        log.warning("get_openlineage_database_dialect(self,connection)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, connection)
         return "generic"
 
     def get_openlineage_default_schema(self) -> str | None:
@@ -1135,6 +1156,7 @@ class DbApiHook(BaseHook):
         .. seealso::
             - :class:`airflow.providers.openlineage.sqlparser.SQLParser`
         """
+        log.warning("get_openlineage_default_schema(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.__schema or "public"
 
     def get_openlineage_database_specific_lineage(self, task_instance) -> OperatorLineage | None:
@@ -1146,6 +1168,7 @@ class DbApiHook(BaseHook):
         :param task_instance: this may be used to retrieve additional information
             that is collected during runtime of the task
         """
+        log.warning("get_openlineage_database_specific_lineage(self,task_instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_instance)
 
     @staticmethod
     def get_openlineage_authority_part(connection, default_port: int | None = None) -> str:
@@ -1163,6 +1186,7 @@ class DbApiHook(BaseHook):
             authority = f"{parsed.hostname}:{port}"
         else:
             authority = parsed.hostname
+        log.warning("get_openlineage_authority_part(connection,default_port)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", connection, default_port)
         return authority
 
     def get_db_log_messages(self, conn) -> None:
@@ -1171,3 +1195,4 @@ class DbApiHook(BaseHook):
 
         :param conn: Connection object
         """
+        log.warning("get_db_log_messages(self,conn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, conn)

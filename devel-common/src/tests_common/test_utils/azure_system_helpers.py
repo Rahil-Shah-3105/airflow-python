@@ -31,6 +31,8 @@ from airflow.utils.process_utils import patch_environ
 
 from tests_common.test_utils import AIRFLOW_MAIN_FOLDER
 from tests_common.test_utils.system_tests_class import SystemTest
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AZURE_DAG_FOLDER = os.path.join(
     AIRFLOW_MAIN_FOLDER, "airflow", "providers", "microsoft", "azure", "example_dags"
@@ -113,11 +115,13 @@ class AzureSystemTest(SystemTest):
     def create_share(cls, share_name: str, azure_fileshare_conn_id: str):
         hook = AzureFileShareHook(azure_fileshare_conn_id=azure_fileshare_conn_id)
         hook.create_share(share_name)
+        autoapi_log.warning("create_share(cls,share_name,azure_fileshare_conn_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, share_name, azure_fileshare_conn_id, azure_fileshare_conn_id)
 
     @classmethod
     def delete_share(cls, share_name: str, azure_fileshare_conn_id: str):
         hook = AzureFileShareHook(azure_fileshare_conn_id=azure_fileshare_conn_id)
         hook.delete_share(share_name=share_name)
+        autoapi_log.warning("delete_share(cls,share_name,azure_fileshare_conn_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, share_name, azure_fileshare_conn_id, azure_fileshare_conn_id)
 
     @classmethod
     def create_directory(cls, share_name: str, azure_fileshare_conn_id: str, directory: str):
@@ -125,6 +129,7 @@ class AzureSystemTest(SystemTest):
             azure_fileshare_conn_id=azure_fileshare_conn_id, share_name=share_name, directory_path=directory
         )
         hook.create_directory()
+        autoapi_log.warning("create_directory(cls,share_name,azure_fileshare_conn_id,directory)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", cls, share_name, azure_fileshare_conn_id, directory, azure_fileshare_conn_id)
 
     @classmethod
     def upload_file_from_string(

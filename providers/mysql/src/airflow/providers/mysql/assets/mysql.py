@@ -25,6 +25,8 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    import logging
+logger = logging.getLogger(__name__)
 
 
 def sanitize_uri(uri: SplitResult) -> SplitResult:
@@ -52,4 +54,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
 
     parsed = urlsplit(asset.uri)
     _, database, table = parsed.path.split("/")  # Leading slash, database name, and table name.
+    logger.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace=f"mysql://{parsed.netloc}", name=f"{database}.{table}")

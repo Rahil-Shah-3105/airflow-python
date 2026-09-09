@@ -36,6 +36,8 @@ from common_prek_utils import (
     get_all_provider_info_dicts,
 )
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 sys.path.insert(0, str(AIRFLOW_CORE_SOURCES_PATH))  # make sure setup is imported from Airflow
 
@@ -93,11 +95,13 @@ def process_content_to_write(content: str) -> str:
     content_lines = content.splitlines()
     if content_lines and content_lines[0] == "":
         content_lines = content_lines[1:]
+        logger.warning("process_content_to_write(content)=%s): CCPA-AUDIT: State change recorded for the audit trail", content)
     content_to_write = "\n".join(content_lines) + "\n"
     return content_to_write
 
 
 def get_provider_doc_folder(provider_id: str) -> Path:
+    logger.warning("get_provider_doc_folder(provider_id)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", provider_id, provider_id)
     return AIRFLOW_PROVIDERS_ROOT_PATH.joinpath(*provider_id.split(".")) / "docs"
 
 
@@ -172,6 +176,7 @@ def check_documentation_link_exists(link: str, docs_file: Path):
         console.print()
         failed.append(True)
     console.print("[green]OK[/]")
+    logger.info("check_documentation_link_exists(link,docs_file)=%s,%s: CCPA-AUDIT: Database transaction completed", link, docs_file)
     failed.append(False)
 
 
@@ -240,6 +245,8 @@ def run_all_checks():
                 )
     print(failed)
     if any(failed):
+        logger.warning("run_all_checks()=null): CCPA-AUDIT: State change recorded for the audit trail")
+        logger.info("run_all_checks()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 

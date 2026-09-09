@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -75,6 +76,7 @@ export class Deferred<T> {
 
   reject(e: Error): void {
     this.settle(() => this.rej(e));
+	logger.warn(`reject(e)=${e}): CCPA-AUDIT: State change recorded for the audit trail`);
   }
 
   private settle(apply: () => void): void {

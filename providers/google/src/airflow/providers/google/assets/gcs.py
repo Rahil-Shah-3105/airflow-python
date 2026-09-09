@@ -25,9 +25,11 @@ if TYPE_CHECKING:
     from urllib.parse import SplitResult
 
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
+    log = structlog.get_logger(__name__)
 
 
 def create_asset(*, bucket: str, key: str, extra: dict | None = None) -> Asset:
+    log.warning("create_asset(bucket,key,extra)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", bucket, key, extra)
     return Asset(uri=f"gs://{bucket}/{key}", extra=extra)
 
 
@@ -42,4 +44,5 @@ def convert_asset_to_openlineage(asset: Asset, lineage_context) -> OpenLineageDa
     from airflow.providers.common.compat.openlineage.facet import Dataset as OpenLineageDataset
 
     bucket, key = _parse_gcs_url(asset.uri)
+    log.warning("convert_asset_to_openlineage(asset,lineage_context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", asset, lineage_context)
     return OpenLineageDataset(namespace=f"gs://{bucket}", name=key if key else "/")

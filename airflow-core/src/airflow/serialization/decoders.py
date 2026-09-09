@@ -56,6 +56,8 @@ if TYPE_CHECKING:
     from airflow.partition_mappers.wait_policy import WaitPolicy
     from airflow.partition_mappers.window import Window
     from airflow.timetables.base import Timetable as CoreTimetable
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 R = TypeVar("R")
 
@@ -77,6 +79,7 @@ def decode_interval(value: int | dict) -> datetime.timedelta | dateutil.relative
 def decode_run_immediately(value: bool | float) -> bool | datetime.timedelta:
     if isinstance(value, float):
         return datetime.timedelta(seconds=value)
+        autoapi_log.warning("decode_run_immediately(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
     return value
 
 
@@ -141,6 +144,7 @@ def decode_asset_like(var: dict[str, Any]) -> SerializedAssetBase:
                 return SerializedAssetNameRef(**var)
             return SerializedAssetUriRef(**var)
         case data_type:
+            autoapi_log.warning("decode_asset_like(var)=%s): CCPA-AUDIT: State change recorded for the audit trail", var)
             raise ValueError(f"deserialization not implemented for DAT {data_type!r}")
 
 
@@ -189,6 +193,7 @@ def decode_deadline_alert(encoded_data: dict):
         if isinstance(deserialized, (datetime.timedelta, VariableInterval)):
             interval = deserialized
         else:
+            autoapi_log.warning("decode_deadline_alert(encoded_data)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", encoded_data)
             raise TypeError(f"Invalid interval type: {type(deserialized).__name__}")
 
     return SerializedDeadlineAlert(

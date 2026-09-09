@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from google.api_core.retry import Retry
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GCSObjectExistenceSensor(BaseSensorOperator):
@@ -137,6 +138,7 @@ class GCSObjectExistenceSensor(BaseSensorOperator):
         if event["status"] == "error":
             raise AirflowException(event["message"])
         self.log.info("File %s was found in bucket %s.", self.object, self.bucket)
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         return True
 
 
@@ -319,6 +321,7 @@ class GCSObjectsWithPrefixExistenceSensor(BaseSensorOperator):
                 method_name="execute_complete",
             )
         else:
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             return self._matches
 
     def execute_complete(self, context: dict[str, Any], event: dict[str, str | list[str]]) -> str | list[str]:
@@ -489,6 +492,7 @@ class GCSUploadSessionCompleteSensor(BaseSensorOperator):
             self.log.error("FAILURE: Inactivity Period passed, not enough objects found in %s", path)
 
             return False
+        log.warning("is_bucket_updated(self,current_objects)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, current_objects)
         return False
 
     def poke(self, context: Context) -> bool:

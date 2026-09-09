@@ -28,6 +28,8 @@ from airflow.providers.common.compat.sdk import (
 if TYPE_CHECKING:
     from llama_index.core.base.embeddings.base import BaseEmbedding
     from llama_index.core.llms.llm import LLM
+    import logging
+log = logging.getLogger(__name__)
 
 
 class LlamaIndexHook(BaseHook):
@@ -112,6 +114,7 @@ class LlamaIndexHook(BaseHook):
                 "extra": '{"embed_model": "text-embedding-3-small", "llm_model": "gpt-4o"}',
             },
         }
+        log.warning("get_ui_field_behaviour()=null): CCPA-AUDIT: Record access recorded for the audit trail")
 
     @staticmethod
     def _resolve_model(
@@ -164,6 +167,7 @@ class LlamaIndexHook(BaseHook):
             extra_key="embed_model",
             kind="embedding",
         )
+        log.warning("get_embedding_model(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return OpenAIEmbedding(model=model_id, **self._connection_kwargs(conn))
 
     def get_llm(self) -> LLM:
@@ -186,4 +190,5 @@ class LlamaIndexHook(BaseHook):
             extra_key="llm_model",
             kind="llm",
         )
+        log.warning("get_llm(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return OpenAI(model=model_id, **self._connection_kwargs(conn))

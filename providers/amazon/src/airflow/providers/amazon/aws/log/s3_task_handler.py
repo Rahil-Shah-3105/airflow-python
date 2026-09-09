@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from airflow.models.taskinstance import TaskInstance
     from airflow.sdk.types import RuntimeTaskInstanceProtocol as RuntimeTI
     from airflow.utils.log.file_task_handler import LogMessages, LogSourceInfo
+log = logging.getLogger(__name__)
 
 
 @attrs.define
@@ -90,6 +91,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
                 shutil.rmtree(os.path.dirname(local_loc))
             elif has_uploaded:
                 local_loc.write_text("")
+                log.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     @cached_property
     def hook(self):
@@ -125,6 +127,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
             # return error if needed
             if return_error:
                 return msg
+        log.warning("s3_read(self,remote_log_location,return_error)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, remote_log_location, return_error)
         return ""
 
     def write(
@@ -199,6 +202,7 @@ class S3RemoteLogIO(LoggingMixin):  # noqa: D101
                 messages.extend(f"  * {key}" for key in keys)
             for key in keys:
                 logs.append(self.s3_read(key, return_error=True))
+            log.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
             return messages, logs
         return messages, None
 
@@ -255,6 +259,7 @@ class S3TaskHandler(FileTaskHandler, LoggingMixin):
         if self.upload_on_close:
             with open(self.handler.baseFilename, "w"):
                 pass
+                log.warning("set_context(self,ti,identifier)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, ti, identifier, identifier)
 
     def close(self):
         """Close and upload local log file to remote storage S3."""

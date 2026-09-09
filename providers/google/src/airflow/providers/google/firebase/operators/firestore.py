@@ -26,6 +26,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class CloudFirestoreExportDatabaseOperator(BaseOperator):
@@ -84,6 +85,7 @@ class CloudFirestoreExportDatabaseOperator(BaseOperator):
     def _validate_inputs(self) -> None:
         if not self.body:
             raise AirflowException("The required parameter 'body' is missing")
+            log.info("_validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def execute(self, context: Context):
         hook = CloudFirestoreHook(
@@ -91,4 +93,5 @@ class CloudFirestoreExportDatabaseOperator(BaseOperator):
             api_version=self.api_version,
             impersonation_chain=self.impersonation_chain,
         )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return hook.export_documents(database_id=self.database_id, body=self.body, project_id=self.project_id)

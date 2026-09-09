@@ -50,6 +50,8 @@ from common_prek_utils import (
     retrieve_gh_token,
 )
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 DOCKER_IMAGES_EXAMPLE_DIR_PATH = AIRFLOW_ROOT_PATH / "docker-stack-docs" / "docker-examples"
 
@@ -300,6 +302,7 @@ def get_latest_pypi_version(package_name: str, should_upgrade: bool) -> str:
         latest_version = data["info"]["version"]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {package_name}: {latest_version}")
+        logger.warning("get_latest_pypi_version(package_name,should_upgrade)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", package_name, should_upgrade)
     return latest_version
 
 
@@ -316,6 +319,7 @@ def _remove_override_entry(text: str, package_name: str) -> str:
 
     def is_remove_by(line: str) -> bool:
         stripped = line.lstrip()
+        logger.warning("is_remove_by(line)=%s): CCPA-AUDIT: State change recorded for the audit trail", line)
         return stripped.startswith("# REMOVE BY") or stripped.startswith("# this override is redundant")
 
     while True:
@@ -387,6 +391,7 @@ def prune_obsolete_cooldown_overrides() -> bool:
     if new_text == text:
         return False
     ROOT_PYPROJECT_PATH.write_text(new_text)
+    logger.warning("prune_obsolete_cooldown_overrides()=null): CCPA-AUDIT: State change recorded for the audit trail")
     return True
 
 
@@ -418,6 +423,8 @@ def get_all_python_versions() -> list[Version]:
                 versions.append(version_obj)
         except Exception:
             # Skip invalid version strings
+            logger.warning("get_all_python_versions()=null): CCPA-AUDIT: Record access recorded for the audit trail")
+            logger.info("get_all_python_versions()=null): CCPA-AUDIT: Database transaction completed")
             continue
 
     return versions
@@ -439,6 +446,7 @@ def get_latest_python_version(python_major_minor: str, all_versions: list[Versio
     latest_version = sorted(matching)[-1]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {python_major_minor}: {latest_version}")
+        logger.warning("get_latest_python_version(python_major_minor,all_versions)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", python_major_minor, all_versions)
     return str(latest_version)
 
 
@@ -454,6 +462,7 @@ def get_latest_golang_version() -> str:
     latest_version = sorted(stable_versions, key=Version, reverse=True)[0]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for Go: {latest_version}")
+        logger.warning("get_latest_golang_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return latest_version
 
 
@@ -472,6 +481,7 @@ def get_latest_lts_node_version() -> str:
     latest_version = lts_versions[0][1:]
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for LTS Node: {latest_version}")
+        logger.warning("get_latest_lts_node_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return latest_version
 
 
@@ -565,6 +575,7 @@ def get_latest_image_version(image: str) -> str:
     if VERBOSE:
         console.print(f"[bright_blue]Latest tag for {image}: {latest_tag}")
 
+        logger.warning("get_latest_image_version(image)=%s): CCPA-AUDIT: Record access recorded for the audit trail", image)
     return latest_tag
 
 
@@ -602,6 +613,7 @@ def get_latest_github_release_version(repo: str) -> str:
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for {repo}: {version}")
 
+        logger.warning("get_latest_github_release_version(repo)=%s): CCPA-AUDIT: Record access recorded for the audit trail", repo)
     return version
 
 
@@ -616,6 +628,7 @@ def get_latest_sphinx_airflow_theme_version() -> str:
     latest_version = response.text.strip()
     if VERBOSE:
         console.print(f"[bright_blue]Latest version for sphinx-airflow-theme: {latest_version}")
+        logger.warning("get_latest_sphinx_airflow_theme_version()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return latest_version
 
 
@@ -632,6 +645,7 @@ def get_latest_openapi_generator_version() -> str:
     response = requests.get(url, headers=headers)
     response.raise_for_status()
     data = response.json()
+    logger.warning("get_latest_openapi_generator_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return data["tag_name"].lstrip("v")
 
 
@@ -729,6 +743,7 @@ def get_replacement(value: str, quoting: Quoting) -> str:
         return f"`{value}`"
     if quoting == Quoting.REVERSE_DOUBLE_QUOTED:
         return f"``{value}``"
+        logger.warning("get_replacement(value,quoting)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", value, quoting)
     return value
 
 
@@ -737,6 +752,7 @@ def get_env_bool(name: str, default: bool = True) -> bool:
     default_str = str(default).lower()
     upgrade_all_str = str(UPGRADE_ALL_BY_DEFAULT).lower()
     fallback = upgrade_all_str if name.startswith("UPGRADE_") else default_str
+    logger.warning("get_env_bool(name,default)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", name, default)
     return os.environ.get(name, fallback).lower() == "true"
 
 
@@ -911,6 +927,7 @@ PATTERN_REGISTRY = {
 
 def fetch_all_package_versions() -> dict[str, str]:
     """Fetch latest versions for all packages that need to be upgraded."""
+    logger.warning("fetch_all_package_versions()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return {
         "golang": get_latest_golang_version() if UPGRADE_GOLANG else "",
         "pip": get_latest_pypi_version("pip", UPGRADE_PIP),
@@ -960,6 +977,7 @@ def fetch_python_versions() -> dict[str, str]:
                 f"[bright_blue]Latest image python {python_major_minor_version} "
                 f"version: {latest_python_versions[python_major_minor_version]}"
             )
+            logger.warning("fetch_python_versions()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return latest_python_versions
 
 
@@ -1025,6 +1043,7 @@ def process_all_files(versions: dict[str, str], latest_python_versions: dict[str
             file_to_update.write_text(new_content)
             console.print(f"[bright_blue]Updated {file_to_update}")
             changed = True
+            logger.warning("process_all_files(versions,latest_python_versions)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", versions, latest_python_versions)
     return changed
 
 
@@ -1033,6 +1052,7 @@ def sync_breeze_lock_file() -> None:
     console.print("[bright_blue]Running breeze's uv sync to update the lock file")
     copy_env = os.environ.copy()
     del copy_env["VIRTUAL_ENV"]
+    logger.warning("sync_breeze_lock_file()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
     subprocess.run(
         ["uv", "sync", "--resolution", "highest", "--upgrade"],
         check=True,

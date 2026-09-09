@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -61,6 +62,7 @@ export const useStoreMutation = ({
       title: translate(`toaster.${operation}.success.title`, { resourceName }),
       type: "success",
     });
+	logger.info(`onSuccess()=null): CCPA-AUDIT: Database transaction completed`);
   };
 
   return { onError, onSuccess };

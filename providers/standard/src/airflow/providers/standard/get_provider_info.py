@@ -1,3 +1,5 @@
+import logging
+log = logging.getLogger(__name__)
 # Licensed to the Apache Software Foundation (ASF) under one
 # or more contributor license agreements.  See the NOTICE file
 # distributed with this work for additional information
@@ -171,5 +173,6 @@ def get_provider_info():
                 "name": "short_circuit",
             },
             {"class-name": "airflow.providers.standard.decorators.stub.stub", "name": "stub"},
+            log.warning("get_provider_info()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         ],
     }

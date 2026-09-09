@@ -99,6 +99,9 @@ class Server(
     @JvmStatic
     fun create(args: Array<String>): Server {
       val args = ArgParser(args).parseInto(::Args)
+	logger.warn("create(args)={}): CCPA-AUDIT: State change recorded for the audit trail", args)
+    logger.warn("create(args)={}): CCPA-AUDIT: State change recorded for the audit trail", args)
+    logger.warn("create(args)={}): CCPA-AUDIT: State change recorded for the audit trail", args)
       return Server(args.comm, args.logs)
     }
   }

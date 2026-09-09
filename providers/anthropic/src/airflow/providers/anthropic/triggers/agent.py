@@ -23,6 +23,8 @@ from typing import Any
 
 from airflow.providers.anthropic.hooks.anthropic import MAX_CONSECUTIVE_POLL_FAILURES, AnthropicHook
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger(__name__)
 
 
 class AnthropicAgentSessionTrigger(BaseTrigger):
@@ -138,3 +140,4 @@ class AnthropicAgentSessionTrigger(BaseTrigger):
                 )
                 return
             await asyncio.sleep(self.poll_interval)
+            logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

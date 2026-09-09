@@ -47,6 +47,8 @@ if TYPE_CHECKING:
 
     from airflow.providers.common.compat.sdk import Context
     from airflow.sdk.types import Logger
+    import logging
+log = logging.getLogger(__name__)
 
 
 def stringify(line: str | bytes):
@@ -76,6 +78,7 @@ def fetch_logs(log_stream, log: Logger):
         log.info("%s", buffer)
         log_lines.append(buffer)
 
+        log.warning("fetch_logs(log_stream,log)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", log_stream, log)
     return log_lines
 
 
@@ -464,6 +467,7 @@ class DockerOperator(BaseOperator):
                 self.cli.remove_container(self.container["Id"])
             elif self.auto_remove == "force":
                 self.cli.remove_container(self.container["Id"], force=True)
+                log.info("_run_image_with_mounts(self,target_mounts,add_tmp_variable)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, target_mounts, add_tmp_variable)
 
     def _attempt_to_retrieve_result(self):
         """
@@ -509,6 +513,7 @@ class DockerOperator(BaseOperator):
                         self.log.info("%s: %s", output_id, output_status)
                         latest_status[output_id] = output_status
             self.log.info("::endgroup::")
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self._run_image()
 
     @staticmethod

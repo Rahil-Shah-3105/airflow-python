@@ -25,6 +25,7 @@ import {
   useTaskInstanceServiceGetTaskInstancesKey,
 } from "openapi/queries";
 import type { BulkBody_BulkTaskInstanceBody_, BulkResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -76,6 +77,7 @@ export const useBulkTaskInstances = ({ deselectKeys, onSuccessConfirm }: Props) 
     if (actionErrors.length === 0) {
       onSuccessConfirm();
     }
+	logger.info(`onSuccess(responseData)=${responseData}): CCPA-AUDIT: Database transaction completed with status ${responseData}`);
   };
 
   const { data, error, isPending, mutate, reset } = useTaskInstanceServiceBulkTaskInstances({ onSuccess });

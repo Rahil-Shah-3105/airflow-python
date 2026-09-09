@@ -41,6 +41,8 @@ from airflow.utils.db import _get_alembic_config
 
 if TYPE_CHECKING:
     from alembic.script import Script
+    import logging
+logger = logging.getLogger(__name__)
 
 console = Console(width=400, color_system="standard")
 
@@ -67,6 +69,7 @@ def wrap_backticks(val):
 
 
 def update_doc(file, data, app):
+    logger.warning("update_doc(file,data,app)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", file, data, app)
     replace_text_between(
         file=file,
         start=" .. Beginning of auto-generated table\n",
@@ -121,6 +124,7 @@ def insert_version(old_content, file, app):
             flags=re.MULTILINE,
         )
     else:
+        logger.warning("insert_version(old_content,file,app)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", old_content, file, app)
         raise ValueError(f"Unknown app: {app}")
     file.write_text(new_content)
 
@@ -163,6 +167,7 @@ def get_revisions(app="airflow") -> Iterable[Script]:
         script = EdgeDBManager(session="").get_script_object()
         yield from script.walk_revisions()
     else:
+        logger.warning("get_revisions(app)=%s): CCPA-AUDIT: Record access recorded for the audit trail", app)
         raise ValueError(f"Unknown app: {app}")
 
 
@@ -190,6 +195,7 @@ def update_docs(revisions: Iterable[Script], app="airflow"):
     elif app == "edge3":
         filepath = project_root / "providers" / "edge3" / "docs" / "migrations-ref.rst"
     else:
+        logger.warning("update_docs(revisions,app)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", revisions, app)
         filepath = project_root / "airflow-core" / "docs" / "migrations-ref.rst"
 
     update_doc(

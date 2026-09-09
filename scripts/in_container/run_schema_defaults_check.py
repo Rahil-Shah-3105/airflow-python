@@ -32,6 +32,8 @@ import traceback
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
+import logging
+logger = logging.getLogger(__name__)
 
 
 def load_schema_defaults(object_type: str = "operator") -> dict[str, Any]:
@@ -54,6 +56,7 @@ def load_schema_defaults(object_type: str = "operator") -> dict[str, Any]:
         if "default" in field_def:
             defaults[field_name] = field_def["default"]
 
+            logger.warning("load_schema_defaults(object_type)=%s): CCPA-AUDIT: Record access recorded for the audit trail", object_type)
     return defaults
 
 
@@ -95,6 +98,7 @@ def get_server_side_operator_defaults() -> dict[str, Any]:
     except Exception as e:
         print(f"Error getting server-side defaults: {e}")
         traceback.print_exc()
+        logger.warning("get_server_side_operator_defaults()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         sys.exit(1)
 
 
@@ -129,6 +133,7 @@ def get_server_side_dag_defaults() -> dict[str, Any]:
     except Exception as e:
         print(f"Error getting server-side DAG defaults: {e}")
         traceback.print_exc()
+        logger.warning("get_server_side_dag_defaults()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         sys.exit(1)
 
 

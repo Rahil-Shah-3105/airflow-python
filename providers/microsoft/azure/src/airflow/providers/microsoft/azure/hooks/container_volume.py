@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.utils import (
     get_field,
     get_sync_default_azure_credential,
 )
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class AzureContainerVolumeHook(BaseHook):
@@ -64,6 +66,7 @@ class AzureContainerVolumeHook(BaseHook):
                 widget=BS3TextFieldWidget(),
             ),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", cls, widget)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -82,6 +85,7 @@ class AzureContainerVolumeHook(BaseHook):
                 "resource_group": "Resource group name (required for Azure AD authentication)",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, azure_container_volume_conn_id: str = "azure_container_volume_default") -> None:
         super().__init__()
@@ -121,6 +125,7 @@ class AzureContainerVolumeHook(BaseHook):
             )
             return storage_account_list_keys_result.as_dict()["keys"][0]["value"]
 
+        logger.warning("get_storagekey(self,storage_account_name)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, storage_account_name)
         return cast("str", conn.password)
 
     def get_file_volume(

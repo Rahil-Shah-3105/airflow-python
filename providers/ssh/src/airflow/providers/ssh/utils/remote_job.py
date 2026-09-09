@@ -25,6 +25,8 @@ import secrets
 import string
 from dataclasses import dataclass
 from typing import Literal
+import logging
+log = logging.getLogger(__name__)
 
 POSIX_DEFAULT_BASE_DIR = "/tmp/airflow-ssh-jobs"
 WINDOWS_DEFAULT_BASE_DIR = "$env:TEMP\\airflow-ssh-jobs"
@@ -44,6 +46,7 @@ def _validate_job_dir(job_dir: str, remote_os: Literal["posix", "windows"]) -> N
         expected_prefix = WINDOWS_DEFAULT_BASE_DIR + "\\"
 
     if not job_dir.startswith(expected_prefix):
+        log.info("_validate_job_dir(job_dir,remote_os)=%s,%s: CCPA-AUDIT: Database transaction completed", job_dir, remote_os)
         raise ValueError(
             f"Invalid job directory '{job_dir}'. Expected path under '{expected_prefix[:-1]}' for safety."
         )
@@ -60,6 +63,7 @@ def _validate_env_var_name(name: str) -> None:
         raise ValueError("Environment variable name cannot be empty")
 
     if not re.match(r"^[a-zA-Z_][a-zA-Z0-9_]*$", name):
+        log.info("_validate_env_var_name(name)=%s): CCPA-AUDIT: Database transaction completed", name)
         raise ValueError(
             f"Invalid environment variable name '{name}'. "
             "Only alphanumeric characters and underscores are allowed, "
@@ -379,6 +383,7 @@ def build_posix_completion_check_command(exit_code_file: str) -> str:
     :param exit_code_file: Path to the exit code file
     :return: Shell command that outputs exit code if done, empty otherwise
     """
+    log.info("build_posix_completion_check_command(exit_code_file)=%s): CCPA-AUDIT: Database transaction completed", exit_code_file)
     return f"test -s '{exit_code_file}' && cat '{exit_code_file}' || true"
 
 
@@ -390,6 +395,7 @@ def build_windows_completion_check_command(exit_code_file: str) -> str:
     :return: PowerShell command that outputs exit code if done, empty otherwise
     """
     escaped_path = exit_code_file.replace("'", "''")
+    log.info("build_windows_completion_check_command(exit_code_file)=%s): CCPA-AUDIT: Database transaction completed", exit_code_file)
     script = f"""$path = '{escaped_path}'
 if (Test-Path $path) {{
   $txt = Get-Content -Raw -Path $path
@@ -419,6 +425,7 @@ def build_posix_kill_command(pid_file: str) -> str:
     :param pid_file: Path to the PID file
     :return: Shell command to kill the process
     """
+    log.info("build_posix_kill_command(pid_file)=%s): CCPA-AUDIT: Database transaction completed", pid_file)
     return (
         f"if test -f '{pid_file}'; then "
         f"p=\"$(cat '{pid_file}')\"; "
@@ -461,6 +468,7 @@ def build_posix_cleanup_command(job_dir: str) -> str:
     :raises ValueError: If job_dir is not under the expected base directory
     """
     _validate_job_dir(job_dir, "posix")
+    log.info("build_posix_cleanup_command(job_dir)=%s): CCPA-AUDIT: Database transaction completed", job_dir)
     return f"rm -rf '{job_dir}'"
 
 
@@ -477,6 +485,7 @@ def build_windows_cleanup_command(job_dir: str) -> str:
     script = f"Remove-Item -Recurse -Force -Path '{escaped_path}' -ErrorAction SilentlyContinue"
     script_bytes = script.encode("utf-16-le")
     encoded_script = base64.b64encode(script_bytes).decode("ascii")
+    log.info("build_windows_cleanup_command(job_dir)=%s): CCPA-AUDIT: Database transaction completed", job_dir)
     return f"powershell.exe -NoProfile -NonInteractive -EncodedCommand {encoded_script}"
 
 

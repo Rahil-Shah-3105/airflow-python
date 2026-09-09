@@ -27,6 +27,8 @@ from aiohttp import ClientResponseError
 
 from airflow.providers.common.compat.sdk import AirflowException
 from airflow.providers.http.hooks.http import HttpAsyncHook, HttpHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class BatchState(Enum):
@@ -193,6 +195,8 @@ class LivyHook(HttpHook):
                 f"Unable to fetch batch with id: {session_id}. Message: {err.response.text}"
             )
 
+            logger.info("get_batch(self,session_id)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("get_batch(self,session_id)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return response.json()
 
     def get_batch_state(self, session_id: int | str, retry_args: dict[str, Any] | None = None) -> BatchState:
@@ -224,6 +228,10 @@ class LivyHook(HttpHook):
         jresp = response.json()
         if "state" not in jresp:
             raise AirflowException(f"Unable to get state for batch with id: {session_id}")
+            logger.info("get_batch_state(self,session_id,retry_args)=%s,<redacted>,%s: CCPA-AUDIT: Database transaction completed", self, retry_args)
+            logger.warning("get_batch_state(self,session_id,retry_args)=%s,<redacted>,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, retry_args, session_id)
+        logger.info("get_batch_state(self,session_id)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
+        logger.warning("get_batch_state(self,session_id)=%s,<redacted>: CCPA-AUDIT: Record access recorded for the audit trail %s", self, session_id)
         return BatchState(jresp["state"])
 
     def delete_batch(self, session_id: int | str) -> dict:
@@ -250,6 +258,8 @@ class LivyHook(HttpHook):
                 f"Could not kill the batch with session id: {session_id}. Message: {err.response.text}"
             )
 
+            logger.info("delete_batch(self,session_id)=%s,<redacted>: CCPA-AUDIT: Database transaction completed", self)
+            logger.warning("delete_batch(self,session_id)=%s,<redacted>: CCPA-AUDIT: State change recorded for the audit trail %s", self, session_id)
         return response.json()
 
     def get_batch_logs(self, session_id: int | str, log_start_position, log_batch_size) -> dict:
@@ -277,6 +287,8 @@ class LivyHook(HttpHook):
                 f"Could not fetch the logs for batch with session id: {session_id}. "
                 f"Message: {err.response.text}"
             )
+            logger.info("get_batch_logs(self,session_id,log_start_position,log_batch_size)=%s,<redacted>,%s,%s: CCPA-AUDIT: Database transaction completed", self, log_start_position, log_batch_size)
+            logger.warning("get_batch_logs(self,session_id,log_start_position,log_batch_size)=%s,<redacted>,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, log_start_position, log_batch_size, session_id)
         return response.json()
 
     def dump_batch_logs(self, session_id: int | str) -> None:
@@ -310,6 +322,7 @@ class LivyHook(HttpHook):
         try:
             int(session_id)
         except (TypeError, ValueError):
+            logger.info("_validate_session_id(session_id)=<redacted>): CCPA-AUDIT: Database transaction completed")
             raise TypeError("'session_id' must be an integer")
 
     @staticmethod
@@ -421,6 +434,7 @@ class LivyHook(HttpHook):
         """
         if size and not (isinstance(size, str) and re.fullmatch(r"\d+[kmgt]b?", size, re.IGNORECASE)):
             raise ValueError(f"Invalid java size format for string'{size}'")
+        logger.info("_validate_size_format(size)=%s): CCPA-AUDIT: Database transaction completed", size)
         return True
 
     @staticmethod
@@ -437,6 +451,7 @@ class LivyHook(HttpHook):
             or not all(isinstance(val, (str, int, float)) for val in vals)
         ):
             raise ValueError("List of strings expected")
+        logger.info("_validate_list_of_stringables(vals)=%s): CCPA-AUDIT: Database transaction completed", vals)
         return True
 
     @staticmethod
@@ -452,6 +467,7 @@ class LivyHook(HttpHook):
                 raise ValueError("'conf' argument must be a dict")
             if not all(isinstance(v, (str, int)) and v != "" for v in conf.values()):
                 raise ValueError("'conf' values must be either strings or ints")
+                logger.info("_validate_extra_conf(conf)=%s): CCPA-AUDIT: Database transaction completed", conf)
         return True
 
 

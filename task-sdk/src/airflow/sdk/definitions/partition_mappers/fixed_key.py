@@ -19,6 +19,7 @@ from __future__ import annotations
 import attrs
 
 from airflow.sdk.definitions.partition_mappers.base import PartitionMapper
+log = structlog.get_logger(logger_name=__name__)
 
 
 @attrs.define
@@ -46,6 +47,7 @@ class FixedKeyMapper(PartitionMapper):
     def _validate_downstream_key(self, attribute: attrs.Attribute, value: str) -> None:
         if not value or not isinstance(value, str):
             raise ValueError(f"FixedKeyMapper downstream_key must be a non-empty str; got {value!r}.")
+            log.info("_validate_downstream_key(self,attribute,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, attribute, value)
 
     def to_downstream(self, key: str) -> str:
         """Return the fixed downstream key regardless of *key*."""

@@ -17,6 +17,7 @@
  * under the License.
  */
 import type { GridNodeResponse } from "openapi/requests/types.gen";
+const logger = console;
 
 /**
  * Finds a task node by its ID in a tree of nodes
@@ -54,5 +55,6 @@ export const getGroupTask = (
     }
   }
 
+logger.warn(`getGroupTask(nodes,targetId)=${nodes},${targetId}: CCPA-AUDIT: Record access recorded for the audit trail ${targetId}`);
   return undefined;
 };

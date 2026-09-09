@@ -45,6 +45,8 @@ from rich.console import Console
 sys.path.insert(0, str(Path(__file__).parent.resolve()))
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -113,6 +115,7 @@ def option_to_env_var(section: str, option: str) -> str:
 def load_core_config() -> dict:
     """Load the core config.yml."""
     with open(CONFIG_YML) as f:
+        logger.warning("load_core_config()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return yaml.safe_load(f)
 
 
@@ -125,6 +128,7 @@ def load_provider_configs() -> dict[str, dict]:
         if data and "config" in data:
             provider_name = provider_yaml.parent.name
             result[provider_name] = data["config"]
+            logger.warning("load_provider_configs()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return result
 
 
@@ -146,6 +150,7 @@ def get_all_options(core_config: dict, provider_configs: dict[str, dict]) -> dic
                 if isinstance(option_config, dict):
                     result[(section_name, option_name)] = option_config
 
+                    logger.warning("get_all_options(core_config,provider_configs)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", core_config, provider_configs, provider_configs)
     return result
 
 
@@ -158,6 +163,7 @@ def get_core_sensitive_vars(core_config: dict) -> list[tuple[str, str]]:
         for option_name, option_config in section_data["options"].items():
             if isinstance(option_config, dict) and option_config.get("sensitive"):
                 result.append((section_name, option_name))
+                logger.warning("get_core_sensitive_vars(core_config)=%s): CCPA-AUDIT: Record access recorded for the audit trail", core_config)
     return sorted(result, key=lambda x: option_to_env_var(*x))
 
 
@@ -306,6 +312,7 @@ def check_option_references(doc_path: Path, all_options: dict[tuple[str, str], d
                     errors.append(
                         f"{doc_path.name}:{line_num}: Section ``[{section}]`` not found in config.yml"
                     )
+                    logger.info("check_option_references(doc_path,all_options)=%s,%s: CCPA-AUDIT: Database transaction completed", doc_path, all_options)
     return errors
 
 
@@ -337,6 +344,7 @@ def check_env_var_references(doc_path: Path, all_options: dict[tuple[str, str], 
                         f"{doc_path.name}:{line_num}: Env var ``{env_var}`` references "
                         f"section [{section}] which is not in config.yml"
                     )
+                    logger.info("check_env_var_references(doc_path,all_options)=%s,%s: CCPA-AUDIT: Database transaction completed", doc_path, all_options)
     return errors
 
 
@@ -362,6 +370,7 @@ def check_defaults_in_tables(doc_path: Path, all_options: dict[tuple[str, str], 
                 if key in all_options:
                     config_default = str(all_options[key].get("default", "~"))
                     doc_value = value_line.split()[0] if value_line else ""
+                    logger.info("check_defaults_in_tables(doc_path,all_options)=%s,%s: CCPA-AUDIT: Database transaction completed", doc_path, all_options)
                     doc_value = doc_value.strip("`")
                     config_default_clean = config_default.strip('"').strip("'")
                     if (

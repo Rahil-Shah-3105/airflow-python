@@ -24,6 +24,8 @@ from yandex_query_client import YQHttpClient, YQHttpClientConfig
 
 from airflow.providers.yandex.hooks.yandex import YandexCloudBaseHook
 from airflow.providers.yandex.utils.user_agent import provider_user_agent
+import logging
+log = logging.getLogger(__name__)
 
 
 class YQHook(YandexCloudBaseHook):
@@ -53,6 +55,7 @@ class YQHook(YandexCloudBaseHook):
             name=name,
             query_text=query_text,
         )
+        log.warning("create_query(self,query_text,name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, query_text, name)
 
     def wait_results(self, query_id: str, execution_timeout: timedelta = timedelta(minutes=30)) -> Any:
         """
@@ -74,6 +77,7 @@ class YQHook(YandexCloudBaseHook):
         :param query_id: ID of the query.
         """
         self.client.stop_query(query_id)
+        log.warning("stop_query(self,query_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
 
     def get_query(self, query_id: str) -> Any:
         """
@@ -81,6 +85,7 @@ class YQHook(YandexCloudBaseHook):
 
         :param query_id: ID of the query.
         """
+        log.warning("get_query(self,query_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         return self.client.get_query(query_id)
 
     def get_query_status(self, query_id: str) -> str:
@@ -89,6 +94,7 @@ class YQHook(YandexCloudBaseHook):
 
         :param query_id: ID of query.
         """
+        log.warning("get_query_status(self,query_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         return self.client.get_query_status(query_id)
 
     def compose_query_web_link(self, query_id: str):
@@ -97,6 +103,7 @@ class YQHook(YandexCloudBaseHook):
 
         :param query_id: ID of query.
         """
+        log.warning("compose_query_web_link(self,query_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, query_id, query_id)
         return self.client.compose_query_web_link(query_id)
 
     def _get_iam_token(self) -> str:

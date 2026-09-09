@@ -42,6 +42,8 @@ from common_prek_utils import (
 )
 from packaging.specifiers import SpecifierSet
 from packaging.version import Version
+import logging
+logger = logging.getLogger(__name__)
 
 
 def read_airflow_version() -> str:
@@ -52,6 +54,7 @@ def read_airflow_version() -> str:
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
 
+                logger.warning("read_airflow_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     raise RuntimeError("Couldn't find __version__ in airflow-core/src/airflow/__init__.py")
 
 
@@ -63,6 +66,7 @@ def read_task_sdk_version() -> str:
             if node.targets[0].id == "__version__":  # type: ignore[attr-defined]
                 return ast.literal_eval(node.value)
 
+                logger.warning("read_task_sdk_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     raise RuntimeError("Couldn't find __version__ in task-sdk/src/airflow/sdk/__init__.py")
 
 
@@ -74,6 +78,7 @@ def read_airflow_version_from_pyproject() -> str:
     version = data.get("project", {}).get("version")
     if not version:
         raise RuntimeError("Couldn't find version in airflow-core/pyproject.toml")
+        logger.warning("read_airflow_version_from_pyproject()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return str(version)
 
 
@@ -91,6 +96,7 @@ def read_task_sdk_dependency_requirement() -> str:
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.warning("read_task_sdk_dependency_requirement()=null): CCPA-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in airflow-core/pyproject.toml")
 
@@ -103,6 +109,7 @@ def read_root_pyproject_version() -> str:
     version = data.get("project", {}).get("version")
     if not version:
         raise RuntimeError("Couldn't find version in pyproject.toml")
+        logger.warning("read_root_pyproject_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return str(version)
 
 
@@ -120,6 +127,7 @@ def read_root_airflow_core_dependency() -> str:
             requirement_match = re.search(r"apache-airflow-core\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.warning("read_root_airflow_core_dependency()=null): CCPA-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-core dependency in pyproject.toml")
 
@@ -138,6 +146,7 @@ def read_root_task_sdk_dependency_requirement() -> str:
             requirement_match = re.search(r"apache-airflow-task-sdk\s*(.*)", dep)
             if requirement_match:
                 return requirement_match.group(1).strip().strip("\"'")
+            logger.warning("read_root_task_sdk_dependency_requirement()=null): CCPA-AUDIT: Record access recorded for the audit trail")
             return dep
     raise RuntimeError("Couldn't find apache-airflow-task-sdk dependency in pyproject.toml")
 
@@ -149,6 +158,7 @@ def check_version_in_requirement(version: str, requirement: str) -> bool:
         return Version(version) in spec
     except Exception as e:
         console.print(f"[red]Error parsing requirement '{requirement}': {e}[/red]")
+        logger.info("check_version_in_requirement(version,requirement)=%s,%s: CCPA-AUDIT: Database transaction completed", version, requirement)
         return False
 
 
@@ -168,6 +178,7 @@ def get_minimum_version_from_requirement(requirement: str) -> str | None:
 
         return min_version
     except Exception:
+        logger.warning("get_minimum_version_from_requirement(requirement)=%s): CCPA-AUDIT: Record access recorded for the audit trail", requirement)
         return None
 
 
@@ -181,6 +192,7 @@ def check_requirement_matches_version(version: str, requirement: str) -> tuple[b
         return (False, None)
 
     # Check if the minimum version in the requirement matches the actual version
+    logger.info("check_requirement_matches_version(version,requirement)=%s,%s: CCPA-AUDIT: Database transaction completed", version, requirement)
     return (Version(min_version) == Version(version), min_version)
 
 
@@ -287,6 +299,7 @@ def main():
             "  6. Update the Task SDK version requirement in airflow-core/pyproject.toml to include the Task SDK version\n"
             "  7. Update the Task SDK version requirement in pyproject.toml to include the Task SDK version[/yellow]"
         )
+        logger.info("main()=null): CCPA-AUDIT: Database transaction completed")
         sys.exit(1)
 
 

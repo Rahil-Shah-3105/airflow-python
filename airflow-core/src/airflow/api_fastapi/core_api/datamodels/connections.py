@@ -28,6 +28,8 @@ from pydantic_core.core_schema import ValidationInfo
 from airflow._shared.secrets_masker import redact, should_hide_value_for_key
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel, make_partial_model
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # Response Models
@@ -66,6 +68,7 @@ class ConnectionResponse(BaseModel):
             # This code path should never be hit as ``Connection._validate_extra`` makes sure that ``extra`` is
             # always a valid JSON string (if truthy). We add this safeguard just in case and to make the coupling
             # explicit.
+            autoapi_log.info("redact_extra(cls,v)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, v)
             raise ValueError(
                 "This code path should never happen as persisted Connections (DB layer) should always enforce `extra` as a JSON string."
             )
@@ -217,6 +220,7 @@ class ConnectionBody(StrictBaseModel):
                 "The `extra` field must be a valid JSON object (e.g., {'key': 'value'}), "
                 "but encountered non-JSON in `extra` field"
             )
+        autoapi_log.info("validate_extra(cls,v)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, v)
         return v
 
     @model_validator(mode="after")
@@ -225,6 +229,7 @@ class ConnectionBody(StrictBaseModel):
             raise ValueError(
                 "team_name cannot be set when multi_team mode is disabled. Please contact your administrator."
             )
+            autoapi_log.info("validate_team_name(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
 

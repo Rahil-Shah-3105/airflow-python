@@ -28,6 +28,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class _GoogleSearchAdsBaseOperator(BaseOperator):
@@ -131,6 +132,8 @@ class GoogleSearchAdsSearchOperator(_GoogleSearchAdsBaseOperator):
             validate_only=self.validate_only,
         )
         self.log.info("Query result: %s", response)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
+        log.info("execute(self,context)=%s,%s: CCPA-AUDIT: Database transaction completed", self, context)
         return response
 
 

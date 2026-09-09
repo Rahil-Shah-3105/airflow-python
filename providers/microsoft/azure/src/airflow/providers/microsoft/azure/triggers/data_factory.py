@@ -28,6 +28,8 @@ from airflow.providers.microsoft.azure.hooks.data_factory import (
     AzureDataFactoryPipelineRunStatus,
 )
 from airflow.triggers.base import BaseTrigger, TriggerEvent
+import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class ADFPipelineRunStatusSensorTrigger(BaseTrigger):
@@ -256,3 +258,4 @@ class AzureDataFactoryTrigger(BaseTrigger):
                     except Exception:
                         self.log.exception("Failed to cancel pipeline run %s", self.run_id)
                 yield TriggerEvent({"status": "error", "message": str(e), "run_id": self.run_id})
+                logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

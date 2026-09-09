@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from pydantic_ai.toolsets.abstract import AbstractToolset
 
     from airflow.sdk.types import Logger
+log = logging.getLogger(__name__)
 
 _MAX_OUTPUT_LEN = 500
 
@@ -54,6 +55,7 @@ def log_run_summary(logger: Logger | logging.Logger, result: AgentRunResult[Any]
         logger.info("Tool call sequence: %s", " -> ".join(tool_names))
 
     _log_output_debug(logger, result.output)
+    log.warning("log_run_summary(logger,result)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", logger, result, result)
     logger.info("::endgroup::")
 
 

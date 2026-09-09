@@ -49,6 +49,7 @@ from airflow.providers.google.cloud.openlineage.utils import (
 if TYPE_CHECKING:
     from airflow.providers.common.compat.openlineage.facet import Dataset, RunFacet
     from airflow.providers.google.cloud.openlineage.facets import BigQueryJobRunFacet
+    log = structlog.get_logger(__name__)
 
 
 class _BigQueryInsertJobOperatorOpenLineageMixin:
@@ -170,6 +171,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
             run_facets=run_facets,
             job_facets={"sql": SQLJobFacet(query=SQLParser.normalize_sql(self.sql))} if self.sql else {},
         )
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_instance)
 
     def _emit_child_query_lineage(
         self,
@@ -600,6 +602,7 @@ class _BigQueryInsertJobOperatorOpenLineageMixin:
                 "Output dataset schema is missing columns from the parse result: `%s`.", missing_columns
             )
             return False
+        log.info("_validate_output_columns(self,parse_result,output)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, parse_result, output, parse_result)
         return True
 
     def _extract_parsed_input_tables(

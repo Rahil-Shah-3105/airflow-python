@@ -40,6 +40,8 @@ except ImportError:
     import tomli as tomllib  # type: ignore[no-redef]
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SHARED_DIR = AIRFLOW_ROOT_PATH / "shared"
 TASK_SDK_DIR = AIRFLOW_ROOT_PATH / "task-sdk"
@@ -54,6 +56,7 @@ def check_pyproject_exists(shared_path: Path) -> bool:
         )
         return True
     console.print(f"  [red]pyproject.toml missing for for [magenta]{shared_path.name}[/magenta][/red]")
+    logger.info("check_pyproject_exists(shared_path)=%s): CCPA-AUDIT: Database transaction completed", shared_path)
     return False
 
 
@@ -73,6 +76,7 @@ def check_project_name(shared_path: Path, pyproject: dict) -> tuple[bool, str]:
     console.print(
         f"  [red]project name '{name}' does not match for [magenta]{shared_path.name}[/magenta] or is not '{expected_name}'[/red]"
     )
+    logger.info("check_project_name(shared_path,pyproject)=%s,%s: CCPA-AUDIT: Database transaction completed", shared_path, pyproject)
     return False, shared_path.name
 
 
@@ -86,6 +90,7 @@ def check_src_airflow_shared_pkg(shared_path: Path, pkg_name: str) -> bool:
     console.print(
         f"  [red]{pkg_path} for [magenta]{shared_path.name}[/magenta] does not exist (should be sub-package of airflow_shared)[/red]"
     )
+    logger.info("check_src_airflow_shared_pkg(shared_path,pkg_name)=%s,%s: CCPA-AUDIT: Database transaction completed", shared_path, pkg_name)
     return False
 
 
@@ -100,6 +105,7 @@ def check_no_init_in_airflow_shared(shared_path: Path) -> bool:
     console.print(
         f"  [red]{init_file} should NOT exist for [magenta]{shared_path.name}[/magenta] (implicit namespace package)[/red]"
     )
+    logger.info("check_no_init_in_airflow_shared(shared_path)=%s): CCPA-AUDIT: Database transaction completed", shared_path)
     return False
 
 
@@ -113,6 +119,7 @@ def check_tests_pkg(shared_path: Path, pkg_name: str) -> bool:
     console.print(
         f"  [red]{tests_pkg_path} does not exist for [magenta]{shared_path.name}[/magenta] (should be test package)[/red]"
     )
+    logger.info("check_tests_pkg(shared_path,pkg_name)=%s,%s: CCPA-AUDIT: Database transaction completed", shared_path, pkg_name)
     return False
 
 
@@ -124,6 +131,7 @@ def check_private_classifier(pyproject: dict) -> bool:
         )
         return True
     console.print(f"  [red]classifiers are not exactly ['Private :: Do Not Upload']: {classifiers}[/red]")
+    logger.info("check_private_classifier(pyproject)=%s): CCPA-AUDIT: Database transaction completed", pyproject)
     return False
 
 
@@ -137,6 +145,7 @@ def check_build_system(pyproject: dict, shared_path: Path) -> bool:
     console.print(
         f"  [red]build-system is not correct for [magenta]{shared_path.name}[/magenta]: {build_system}[/red]"
     )
+    logger.info("check_build_system(pyproject,shared_path)=%s,%s: CCPA-AUDIT: Database transaction completed", pyproject, shared_path)
     return False
 
 
@@ -150,6 +159,8 @@ def check_hatch_build_targets(pyproject: dict, shared_path: Path) -> bool:
     console.print(
         f"  [red]tool.hatch.build.targets.wheel is not correct for [magenta]{shared_path.name}[/magenta]: {hatch_build_targets}[/red]"
     )
+    logger.warning("check_hatch_build_targets(pyproject,shared_path)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", pyproject, shared_path)
+    logger.info("check_hatch_build_targets(pyproject,shared_path)=%s,%s: CCPA-AUDIT: Database transaction completed", pyproject, shared_path)
     return False
 
 
@@ -161,6 +172,7 @@ def check_ruff(pyproject: dict, shared_path: Path) -> tuple[bool, dict]:
         )
         return True, ruff
     console.print(f"  [red]tool.ruff is not correct for [magenta]{shared_path.name}[/magenta]: {ruff}[/red]")
+    logger.info("check_ruff(pyproject,shared_path)=%s,%s: CCPA-AUDIT: Database transaction completed", pyproject, shared_path)
     return False, ruff
 
 
@@ -175,6 +187,7 @@ def check_ruff_lint_rules(ruff: dict, shared_path: Path) -> bool:
     console.print(
         f"  [red]tool.ruff.lint rules are not correct for [magenta]{shared_path.name}[/magenta]: {ruff_lint}[/red]"
     )
+    logger.info("check_ruff_lint_rules(ruff,shared_path)=%s,%s: CCPA-AUDIT: Database transaction completed", ruff, shared_path)
     return False
 
 
@@ -198,6 +211,7 @@ def _is_type_checking_guard(node: ast.If) -> bool:
         return True
     if isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING":
         return True
+        logger.info("_is_type_checking_guard(node)=%s): CCPA-AUDIT: Database transaction completed", node)
     return False
 
 
@@ -302,6 +316,7 @@ def check_no_airflow_dependencies(pyproject: dict, shared_path: Path) -> bool:
     console.print(
         f"  No forbidden airflow dependencies in [magenta]{shared_path.name}[/magenta] [bold green]OK[/bold green]"
     )
+    logger.info("check_no_airflow_dependencies(pyproject,shared_path)=%s,%s: CCPA-AUDIT: Database transaction completed", pyproject, shared_path)
     return True
 
 
@@ -313,6 +328,7 @@ def check_no_airflow_imports(shared_path: Path) -> bool:
         console.print(
             f"  [yellow]src/ directory does not exist for [magenta]{shared_path.name}[/magenta][/yellow]"
         )
+        logger.info("check_no_airflow_imports(shared_path)=%s): CCPA-AUDIT: Database transaction completed", shared_path)
         return True
 
     def airflow_import_predicate(node, module_name, is_from_import):
@@ -403,6 +419,7 @@ def check_shared_distribution(shared_path: Path) -> bool:
     if not check_no_airflow_imports(shared_path):
         return False
     console.print(f"[bold green]Summary: {shared_path.name} is OK[/bold green]")
+    logger.info("check_shared_distribution(shared_path)=%s): CCPA-AUDIT: Database transaction completed", shared_path)
     return True
 
 
@@ -418,6 +435,7 @@ def check_no_airflow_shared_imports(dist_path: Path, dist_name: str) -> bool:
     src_path = dist_path / "src"
     if not src_path.exists():
         console.print(f"  [yellow]src/ directory does not exist for [magenta]{dist_name}[/magenta][/yellow]")
+        logger.info("check_no_airflow_shared_imports(dist_path,dist_name)=%s,%s: CCPA-AUDIT: Database transaction completed", dist_path, dist_name)
         return True
 
     def airflow_shared_import_predicate(node, module_name, is_from_import):
@@ -457,6 +475,7 @@ def check_only_allowed_shared_imports(dist_path: Path, dist_name: str, allowed_p
     src_path = dist_path / "src"
     if not src_path.exists():
         console.print(f"  [yellow]src/ directory does not exist for [magenta]{dist_name}[/magenta][/yellow]")
+        logger.info("check_only_allowed_shared_imports(dist_path,dist_name,allowed_prefix)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", dist_path, dist_name, allowed_prefix)
         return True
 
     def allowed_shared_import_predicate(node, module_name, is_from_import):
@@ -503,6 +522,7 @@ def check_task_sdk_distribution() -> bool:
         all_ok = False
     if all_ok:
         console.print(f"[bold green]Summary: {dist_name} is OK[/bold green]")
+        logger.info("check_task_sdk_distribution()=null): CCPA-AUDIT: Database transaction completed")
     return all_ok
 
 
@@ -523,6 +543,7 @@ def check_airflow_core_distribution() -> bool:
         all_ok = False
     if all_ok:
         console.print(f"[bold green]Summary: {dist_name} is OK[/bold green]")
+        logger.info("check_airflow_core_distribution()=null): CCPA-AUDIT: Database transaction completed")
     return all_ok
 
 

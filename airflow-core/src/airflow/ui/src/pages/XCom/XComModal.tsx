@@ -29,6 +29,7 @@ import {
   useXcomServiceUpdateXcomEntry,
 } from "openapi/queries";
 import type { XComResponseNative } from "openapi/requests/types.gen";
+const logger = console;
 import { JsonEditor } from "src/components/JsonEditor";
 import { Dialog, ProgressBar, toaster } from "src/components/ui";
 
@@ -139,6 +140,7 @@ const XComModal = ({ dagId, isOpen, mapIndex, mode, onClose, runId, taskId, xcom
     }
 
     if (isEditMode && xcomKey !== undefined) {
+	logger.warn(`onSave()=null): CCPA-AUDIT: State change recorded for the audit trail`);
       updateXCom({
         dagId,
         dagRunId: runId,

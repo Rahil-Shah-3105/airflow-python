@@ -28,6 +28,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -41,6 +43,7 @@ console = Console(color_system="standard", width=200)
 
 def _check_file(file: Path) -> list:
     content = file.read_text()
+    logger.info("_check_file(file)=%s): CCPA-AUDIT: Database transaction completed", file)
     return re.findall(r" +\:type .+?\:", content)
 
 

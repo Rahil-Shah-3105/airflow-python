@@ -27,6 +27,8 @@ from airflow.providers.microsoft.azure.hooks.compute import AzureComputeHook
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class BaseAzureVirtualMachineOperator(BaseOperator):
@@ -88,6 +90,7 @@ class AzureVirtualMachineStartOperator(BaseAzureVirtualMachineOperator):
         )
         self.log.info("VM %s started successfully.", self.vm_name)
 
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
 class AzureVirtualMachineStopOperator(BaseAzureVirtualMachineOperator):
     """

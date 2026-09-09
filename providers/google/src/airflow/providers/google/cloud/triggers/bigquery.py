@@ -38,6 +38,7 @@ if not AIRFLOW_V_3_3_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    log = structlog.get_logger(__name__)
 
 
 class BigQueryInsertJobTrigger(BaseTrigger):
@@ -139,6 +140,7 @@ class BigQueryInsertJobTrigger(BaseTrigger):
                     ti.run_id,
                     ti.map_index,
                 )
+            log.warning("get_task_instance(self,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, session)
             return task_instance
 
         async def get_task_state(self):
@@ -163,6 +165,7 @@ class BigQueryInsertJobTrigger(BaseTrigger):
                     ti.run_id,
                     ti.map_index,
                 )
+            log.warning("get_task_state(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return task_state
 
         async def safe_to_cancel(self) -> bool:
@@ -406,6 +409,7 @@ class BigQueryGetDataTrigger(BigQueryInsertJobTrigger):
             self.log.exception("Exception occurred while checking for query completion")
             yield TriggerEvent({"status": "error", "message": str(e)})
 
+            log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
 class BigQueryIntervalCheckTrigger(BigQueryInsertJobTrigger):
     """

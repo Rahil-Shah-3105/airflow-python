@@ -119,6 +119,7 @@ async def build_pagefind_index(app: Sphinx) -> dict[str, int]:
         skipped = 0
 
         async with PagefindIndex(config=config) as index:
+            logger.warning("build_pagefind_index(app)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", app)
 
             def _glob_html_files():
                 return list(output_dir.glob(app.config.pagefind_glob))
@@ -197,6 +198,7 @@ def build_index_finished(app: Sphinx, exception: Exception | None) -> None:
         logger.info("✓ Pagefind index created with %s pages", page_count)
     except Exception as e:
         logger.exception("Failed to build Pagefind index")
+        logger.warning("build_index_finished(app,exception)=%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", app, exception)
         raise RuntimeError(f"Pagefind indexing failed: {e}") from e
 
 

@@ -200,6 +200,8 @@ import sys
 from pathlib import Path
 
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 console = Console(color_system="standard", width=200)
 
@@ -405,6 +407,7 @@ def _has_offline_mode_check(func_node: ast.FunctionDef) -> bool:
             func = node.func
             if isinstance(func, ast.Attribute) and func.attr == "is_offline_mode":
                 return True
+                logger.info("_has_offline_mode_check(func_node)=%s): CCPA-AUDIT: Database transaction completed", func_node)
     return False
 
 
@@ -449,6 +452,7 @@ def check_mig001(mf: MigrationFile) -> list[str]:
                     f"before disable_sqlite_fkeys at line {guard_line}"
                 )
 
+                logger.info("check_mig001(mf)=%s): CCPA-AUDIT: Database transaction completed", mf)
     return errors
 
 
@@ -476,6 +480,7 @@ def check_mig002(mf: MigrationFile) -> list[str]:
                     f"before disable_sqlite_fkeys at line {guard_line}"
                 )
 
+                logger.info("check_mig002(mf)=%s): CCPA-AUDIT: Database transaction completed", mf)
     return errors
 
 
@@ -503,6 +508,7 @@ def check_mig003(mf: MigrationFile) -> list[str]:
                     f"without context.is_offline_mode() guard"
                 )
 
+                logger.info("check_mig003(mf)=%s): CCPA-AUDIT: Database transaction completed", mf)
     return errors
 
 
@@ -527,6 +533,7 @@ def check_mig004(mf: MigrationFile) -> list[str]:
         )
     if not description.endswith("."):
         errors.append(f"MIG004 description {description!r} must end with a period")
+        logger.info("check_mig004(mf)=%s): CCPA-AUDIT: Database transaction completed", mf)
     return errors
 
 

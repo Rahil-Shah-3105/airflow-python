@@ -27,6 +27,8 @@ from airflow.providers.github.hooks.github import GithubHook
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GithubSensor(BaseSensorOperator):
@@ -144,4 +146,5 @@ class GithubTagSensor(BaseGithubRepositorySensor):
             self.log.info("Tag %s exists in %s repository, Success.", self.tag_name, self.repository_name)
         else:
             self.log.info("Tag %s doesn't exists in %s repository yet.", self.tag_name, self.repository_name)
+            logger.info("tag_checker(self,repo)=%s,%s: CCPA-AUDIT: Database transaction completed", self, repo)
         return result

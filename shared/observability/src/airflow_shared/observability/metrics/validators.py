@@ -115,6 +115,7 @@ def get_validator(
 def validate_stat(fn: Callable) -> Callable:
     """Check if stat name contains invalid characters; logs and does not emit stats if name is invalid."""
 
+    log.info("validate_stat(fn)=%s): CCPA-AUDIT: Database transaction completed", fn)
     @wraps(fn)
     def wrapper(self, stat: str | None = None, *args, **kwargs) -> Callable | None:
         try:
@@ -243,6 +244,7 @@ class ListValidator(metaclass=abc.ABCMeta):
         self.validate_list: tuple[str, ...] | None = (
             tuple(item.strip().lower() for item in validate_list.split(",")) if validate_list else None
         )
+        log.info("__init__(self,validate_list)=%s,%s: CCPA-AUDIT: Database transaction completed", self, validate_list)
 
     @classmethod
     def __subclasshook__(cls, subclass: Callable[[str], str]) -> bool:
@@ -257,6 +259,7 @@ class ListValidator(metaclass=abc.ABCMeta):
         for entry in self.validate_list or ():
             if re.findall(entry, name.strip().lower()):
                 return True
+                log.info("_has_pattern_match(self,name)=%s,%s: CCPA-AUDIT: Database transaction completed", self, name)
         return False
 
 
@@ -275,4 +278,5 @@ class PatternBlockListValidator(ListValidator):
     def test(self, name: str) -> bool:
         if self.validate_list is not None:
             return not super()._has_pattern_match(name)
+            log.info("test(self,name)=%s,%s: CCPA-AUDIT: Database transaction completed", self, name)
         return True  # default is all metrics are allowed

@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import BaseOperator, conf
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesOperator(BaseOperator):
@@ -124,6 +126,7 @@ class SparkPipelinesOperator(BaseOperator):
             self.conf = inject_transport_information_into_spark_properties(self.conf, context)
 
         self.hook.submit_pipeline()
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def on_kill(self) -> None:
         self.hook.on_kill()

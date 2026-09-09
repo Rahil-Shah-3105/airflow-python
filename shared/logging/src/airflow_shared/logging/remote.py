@@ -55,13 +55,16 @@ class RemoteLogIO(Protocol):
         you want to upload messages as they are generated.
         """
         ...
+        log.warning("processors(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def upload(self, path: os.PathLike | str, ti: RuntimeTI | None = None) -> None:
         """Upload the given log path to the remote storage."""
         ...
+        log.warning("upload(self,path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, path, ti)
 
     def read(self, relative_path: str, ti: RuntimeTI) -> LogResponse:
         """Read logs from the given remote log path."""
+        log.warning("read(self,relative_path,ti)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, relative_path, ti)
         ...
 
 

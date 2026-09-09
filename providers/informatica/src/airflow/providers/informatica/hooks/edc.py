@@ -33,6 +33,8 @@ if TYPE_CHECKING:
     from requests import Response
 
     from airflow.providers.common.compat.sdk import Connection
+    import logging
+task_logger = logging.getLogger("airflow.task")
 
 
 class InformaticaEDCError(RuntimeError):
@@ -201,6 +203,7 @@ class InformaticaEDCHook(HttpHook):
         url = f"/access/2/catalog/data/objects/{encoded_object_id}?includeRefObjects={include_refs}"
 
         response = self._request("GET", url)
+        task_logger.warning("get_object(self,object_id,include_ref_objects)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, object_id, include_ref_objects, object_id)
         return response.json()
 
     def _search(self, **fq_parts: str) -> dict:
@@ -285,4 +288,5 @@ class InformaticaEDCHook(HttpHook):
         }
 
         response = self._request("PATCH", "/access/1/catalog/data/objects", json=payload)
+        task_logger.warning("create_lineage_link(self,source_object_id,target_object_id)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, source_object_id, target_object_id, source_object_id)
         return response.json() if response.content else {}

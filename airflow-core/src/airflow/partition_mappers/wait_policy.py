@@ -22,6 +22,8 @@ import attrs
 
 if TYPE_CHECKING:
     from collections.abc import Set
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @attrs.define(frozen=True)
@@ -155,6 +157,7 @@ class MinimumCount(WaitPolicy):
                 "MinimumCount(0) is degenerate: n=0 would always fire, even on empty windows. "
                 "Use WaitForAll() to require every key, or MinimumCount(n) with n != 0."
             )
+            autoapi_log.info("_validate_n(self,attribute,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, attribute, value)
 
     def is_satisfied(self, matched: int, expected: int) -> bool:
         if self.n > 0:

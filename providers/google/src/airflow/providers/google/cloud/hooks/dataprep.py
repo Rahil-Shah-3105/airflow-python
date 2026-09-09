@@ -29,6 +29,7 @@ from requests import HTTPError
 from tenacity import retry, stop_after_attempt, wait_exponential
 
 from airflow.providers.common.compat.sdk import BaseHook
+log = structlog.get_logger(__name__)
 
 
 def _get_field(extras: dict, field_name: str) -> str | None:
@@ -101,6 +102,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
+        log.warning("get_jobs_for_job_group(self,job_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_id, job_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -119,6 +121,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.get(url, headers=self._headers, params=params)
         self._raise_for_status(response)
+        log.warning("get_job_group(self,job_group_id,embed,include_deleted)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, embed, include_deleted, job_group_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -137,6 +140,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("run_job_group(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -151,6 +155,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("create_flow(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -187,6 +192,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint_path)
         response = requests.delete(url, headers=self._headers)
         self._raise_for_status(response)
+        log.warning("delete_flow(self,flow_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, flow_id, flow_id)
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
     def run_flow(self, *, flow_id: int, body_request: dict) -> dict:
@@ -200,6 +206,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("run_flow(self,flow_id,body_request)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, flow_id, body_request, flow_id)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -213,6 +220,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.get(url, headers=self._headers)
         self._raise_for_status(response)
+        log.warning("get_job_group_status(self,job_group_id)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, job_group_id, job_group_id)
         return response.json()
 
     def _raise_for_status(self, response: requests.models.Response) -> None:
@@ -234,6 +242,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("create_imported_dataset(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -249,6 +258,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("create_wrangled_dataset(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -264,6 +274,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("create_output_object(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -279,6 +290,7 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.post(url, headers=self._headers, data=json.dumps(body_request))
         self._raise_for_status(response)
+        log.warning("create_write_settings(self,body_request)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body_request)
         return response.json()
 
     @retry(stop=stop_after_attempt(5), wait=wait_exponential(multiplier=1, max=10))
@@ -292,3 +304,4 @@ class GoogleDataprepHook(BaseHook):
         url: str = urljoin(self._base_url, endpoint)
         response = requests.delete(url, headers=self._headers)
         self._raise_for_status(response)
+        log.warning("delete_imported_dataset(self,dataset_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, dataset_id, dataset_id)

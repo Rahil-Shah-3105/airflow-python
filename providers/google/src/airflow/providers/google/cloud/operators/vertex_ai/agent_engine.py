@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from vertexai._genai import types
 
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 def _serialize_agent_engine(agent_engine: types.AgentEngine) -> dict[str, Any]:
@@ -162,6 +163,7 @@ class GetAgentEngineOperator(GoogleCloudBaseOperator):
         )
         result = _serialize_agent_engine(agent_engine)
         self.log.info("Agent Engine %s was retrieved.", self.agent_engine_id)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return result
 
 
@@ -280,6 +282,7 @@ class RunQueryJobOperator(GoogleCloudBaseOperator):
             return event["query_job"]
         if event["status"] == "timeout":
             raise TimeoutError(event["message"])
+            log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         raise RuntimeError(event["message"])
 
 

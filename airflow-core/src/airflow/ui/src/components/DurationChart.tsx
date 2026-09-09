@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
 import type { TaskInstanceResponse, GridRunsResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { useTimezone } from "src/context/timezone";
 import { getComputedCSSVariableValue } from "src/theme";
 import {
@@ -84,6 +85,7 @@ const getQueuedDuration = (entry: RunResponse, kind: "Dag Run" | "Task Instance"
   }
 
   const taskInstance = entry as TaskInstanceResponse;
+logger.warn(`getQueuedDuration(entry,kind)=${entry},${kind}: CCPA-AUDIT: Record access recorded for the audit trail`);
 
   return taskInstance.queued_when !== null &&
     taskInstance.start_date !== null &&

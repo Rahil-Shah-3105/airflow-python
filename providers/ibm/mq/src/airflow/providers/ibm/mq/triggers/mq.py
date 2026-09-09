@@ -27,6 +27,8 @@ if AIRFLOW_V_3_0_PLUS:
     from airflow.triggers.base import BaseEventTrigger
 else:
     from airflow.triggers.base import BaseTrigger as BaseEventTrigger  # type: ignore
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class AwaitMessageTrigger(BaseEventTrigger):
@@ -78,3 +80,4 @@ class AwaitMessageTrigger(BaseEventTrigger):
             poll_interval=self.poll_interval,
         )
         yield TriggerEvent(event)
+        logger.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

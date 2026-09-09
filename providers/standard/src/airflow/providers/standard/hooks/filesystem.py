@@ -21,6 +21,8 @@ from pathlib import Path
 from typing import Any
 
 from airflow.providers.common.compat.sdk import BaseHook
+import logging
+log = logging.getLogger(__name__)
 
 
 class FSHook(BaseHook):
@@ -48,6 +50,7 @@ class FSHook(BaseHook):
         from flask_babel import lazy_gettext
         from wtforms import StringField
 
+        log.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         return {"path": StringField(lazy_gettext("Path"), widget=BS3TextFieldWidget())}
 
     @classmethod
@@ -58,6 +61,7 @@ class FSHook(BaseHook):
             "relabeling": {},
             "placeholders": {},
         }
+        log.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, fs_conn_id: str = default_conn_name, **kwargs):
         super().__init__(**kwargs)
@@ -66,6 +70,7 @@ class FSHook(BaseHook):
         self.conn = conn
 
     def get_conn(self) -> None:
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         pass
 
     def get_path(self) -> str:
@@ -74,6 +79,7 @@ class FSHook(BaseHook):
 
         :return: the path.
         """
+        log.warning("get_path(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.basepath
 
     def test_connection(self):

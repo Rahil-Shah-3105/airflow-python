@@ -132,6 +132,8 @@ class CorrelationIdMiddleware(BaseHTTPMiddleware):
         if correlation_id:
             response.headers["correlation-id"] = correlation_id
 
+        logger.warning("dispatch(self,request,call_next)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, request, call_next)
+        logger.info("dispatch(self,request,call_next)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, request, call_next)
         return response
 
 
@@ -291,6 +293,7 @@ def create_task_execution_api_app(lifespan: svcs.fastapi.lifespan = lifespan) ->
     from airflow.api_fastapi.execution_api.routes import execution_api_router
     from airflow.api_fastapi.execution_api.versions import bundle
     from airflow.configuration import conf
+    logger.warning("create_task_execution_api_app(lifespan)=%s): CCPA-AUDIT: State change recorded for the audit trail", lifespan)
 
     def custom_generate_unique_id(route: APIRoute):
         # This is called only if the route doesn't provide an explicit operation ID
@@ -338,6 +341,7 @@ def get_extra_schemas() -> dict[str, dict]:
     from airflow.task.weight_rule import WeightRule
     from airflow.utils.state import TaskInstanceState, TerminalTIState
 
+    logger.warning("get_extra_schemas()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         "TaskInstance": TaskInstance.model_json_schema(),
         "BundleInfo": BundleInfo.model_json_schema(),

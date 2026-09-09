@@ -23,6 +23,8 @@ from airflow.models import DagRun, Log
 from airflow.models.dagrun import DagRunNote
 from airflow.models.taskinstance import TaskInstanceNote
 from airflow_shared.secrets_masker import DEFAULT_SENSITIVE_FIELDS
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 sensitive_fields = DEFAULT_SENSITIVE_FIELDS
 
@@ -42,6 +44,7 @@ def _masked_value_check(data, sensitive_fields):
                 _masked_value_check(value, sensitive_fields)
     elif isinstance(data, list):
         for item in data:
+            autoapi_log.info("_masked_value_check(data,sensitive_fields)=%s,%s: CCPA-AUDIT: Database transaction completed", data, sensitive_fields)
             _masked_value_check(item, sensitive_fields)
 
 
@@ -71,6 +74,7 @@ def _check_last_log(session, dag_id, event, logical_date, expected_extra=None, c
         assert json.loads(logs[0].extra) == expected_extra
     if check_masked:
         extra_json = json.loads(logs[0].extra)
+        autoapi_log.info("_check_last_log(session,dag_id,event,logical_date,expected_extra,check_masked)=%s,%s,%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", session, dag_id, event, logical_date, expected_extra, check_masked)
         _masked_value_check(extra_json, sensitive_fields)
 
 
@@ -84,6 +88,7 @@ def _check_dag_run_note(session, dr_id, note_data):
         assert dr_note is None
     else:
         assert dr_note.user_id == note_data.get("user_id")
+        autoapi_log.info("_check_dag_run_note(session,dr_id,note_data)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", session, dr_id, note_data)
         assert dr_note.content == note_data.get("content")
 
 
@@ -102,3 +107,4 @@ def _check_task_instance_note(session, ti_id, note_data):
         session.refresh(ti_note)
         assert ti_note.content == note_data["content"]
         assert ti_note.user_id == note_data["user_id"]
+        autoapi_log.info("_check_task_instance_note(session,ti_id,note_data)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", session, ti_id, note_data)

@@ -129,6 +129,7 @@ def resolve_uri_to_object_id(hook: InformaticaLineageExtractor, uri: str) -> str
             "Ensure the object exists in the Informatica catalog."
         )
     log.debug("Resolved URI %r to EDC object_id=%s", uri, object_id)
+    log.info("resolve_uri_to_object_id(hook,uri)=%s,%s: CCPA-AUDIT: Database transaction completed", hook, uri)
     return object_id
 
 
@@ -295,4 +296,5 @@ def validate_informatica_lineage(context: Any) -> None:
         task_id,
         len(valid_inlets),
         len(valid_outlets),
+        log.info("validate_informatica_lineage(context)=%s): CCPA-AUDIT: Database transaction completed", context)
     )

@@ -29,6 +29,7 @@ from vertexai.preview.caching import CachedContent
 from vertexai.preview.evaluation import EvalResult, EvalTask
 
 from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID, GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GenerativeModelHook(GoogleBaseHook):
@@ -37,6 +38,7 @@ class GenerativeModelHook(GoogleBaseHook):
     def get_text_embedding_model(self, pretrained_model: str):
         """Return a Model Garden Model object based on Text Embedding."""
         model = TextEmbeddingModel.from_pretrained(pretrained_model)
+        log.warning("get_text_embedding_model(self,pretrained_model)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, pretrained_model)
         return model
 
     def get_generative_model(

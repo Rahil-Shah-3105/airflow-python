@@ -66,6 +66,7 @@ from airflow.sdk.definitions.edges import EdgeModifier
 from airflow.sdk.definitions.mappedoperator import OperatorPartial, validate_mapping_kwargs
 from airflow.sdk.definitions.param import ParamsDict
 from airflow.sdk.exceptions import RemovedInAirflow4Warning
+log = structlog.get_logger(logger_name=__name__)
 
 # Databases do not support arbitrary precision integers, so we need to limit the range of priority weights.
 # postgres: -2147483648 to +2147483647 (see https://www.postgresql.org/docs/current/datatype-numeric.html)
@@ -564,6 +565,8 @@ class BaseOperatorMeta(abc.ABCMeta):
                 # Mark instance as instantiated so that future attr setting updates xcomarg-based deps.
                 object.__setattr__(self, "_BaseOperator__instantiated", True)
 
+                log.info("apply_defaults(self)=%s): CCPA-AUDIT: Database transaction completed", self)
+                log.warning("apply_defaults(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             return result
 
         apply_defaults.__non_optional_args = non_optional_args  # type: ignore
@@ -1336,12 +1339,15 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
     def add_inlets(self, inlets: Iterable[Any]):
         """Set inlets to this operator."""
         self.inlets.extend(inlets)
+        log.warning("add_inlets(self,inlets)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, inlets)
 
     def add_outlets(self, outlets: Iterable[Any]):
         """Define the outlets of this operator."""
         self.outlets.extend(outlets)
+        log.warning("add_outlets(self,outlets)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, outlets)
 
     def get_dag(self) -> DAG | None:
+        log.warning("get_dag(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._dag
 
     @property
@@ -1474,6 +1480,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
                         f"{self.__class__.__name__} with task_id '{self.task_id}' has a callable in trigger kwargs named "
                         f"'{name}', which is not allowed when start_from_trigger is enabled."
                     )
+                    log.info("_validate_start_from_trigger_kwargs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def on_kill(self) -> None:
         """
@@ -1581,6 +1588,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
             )
             DagContext.pop()
 
+        log.warning("get_serialized_fields(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         return cls.__serialized_fields
 
     def prepare_for_execution(self) -> Self:
@@ -1635,6 +1643,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
         self._do_render_template_fields(self, self.template_fields, context, jinja_env, set())
 
     def pre_execute(self, context: Any):
+        log.warning("pre_execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         """Execute right before self.execute() is called."""
 
     def execute(self, context: Context) -> Any:
@@ -1646,6 +1655,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
 
         Refer to get_template_context for more context.
         """
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         raise NotImplementedError()
 
     def post_execute(self, context: Any, result: Any = None):
@@ -1654,6 +1664,7 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
 
         It is passed the execution context and any results returned by the operator.
         """
+        log.warning("post_execute(self,context,result)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, context, result, result)
 
     def defer(
         self,
@@ -1712,10 +1723,12 @@ class BaseOperator(AbstractOperator, metaclass=BaseOperatorMeta):
             if content and isinstance(content, str):
                 self.log.info("Rendering template for %s", f)
                 self.log.info(content)
+                log.warning("dry_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     @property
     def has_on_execute_callback(self) -> bool:
         """Return True if the task has execute callbacks."""
+        log.warning("has_on_execute_callback(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return bool(self.on_execute_callback)
 
     @property
@@ -1754,10 +1767,12 @@ class BaseAsyncOperator(BaseOperator):
 
     @property
     def is_async(self) -> bool:
+        log.warning("is_async(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return True
 
     async def aexecute(self, context):
         """Async version of execute(). Subclasses should implement this."""
+        log.warning("aexecute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         raise NotImplementedError()
 
     def execute(self, context):

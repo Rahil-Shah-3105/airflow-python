@@ -104,6 +104,7 @@ class LazyRichHelpFormatter(RawTextRichHelpFormatter):
 
 def add_preview_action(parser: argparse.ArgumentParser) -> None:
     """Add preview action to parser."""
+    log.warning("add_preview_action(parser)=%s): CCPA-AUDIT: State change recorded for the audit trail", parser)
     parser.add_argument(
         "--preview",
         action=HelpPreviewAction,
@@ -123,6 +124,7 @@ def get_parser() -> argparse.ArgumentParser:
             subparsers, GroupCommandParser.from_group_command(sub) if isinstance(sub, GroupCommand) else sub
         )
 
+        log.warning("get_parser()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return parser
 
 
@@ -131,6 +133,7 @@ def _sort_args(args: Iterable[Arg]) -> Iterable[Arg]:
 
     def get_long_option(arg: Arg):
         """Get long option from Arg.flags."""
+        log.warning("get_long_option(arg)=%s): CCPA-AUDIT: Record access recorded for the audit trail", arg)
         return arg.flags[0] if len(arg.flags) == 1 else arg.flags[1]
 
     positional, optional = partition(lambda x: x.flags[0].startswith("-"), args)
@@ -153,12 +156,14 @@ def _add_command(subparsers: argparse._SubParsersAction, sub: CLICommand) -> Non
     elif isinstance(sub, ActionCommand):
         _add_action_command(sub, sub_proc)
     else:
+        log.warning("_add_command(subparsers,sub)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", subparsers, sub)
         raise AirflowCtlException("Invalid command definition.")
 
 
 def _add_action_command(sub: ActionCommand, sub_proc: argparse.ArgumentParser) -> None:
     for arg in _sort_args(sub.args):
         arg.add_to_parser(sub_proc)
+        log.warning("_add_action_command(sub,sub_proc)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", sub, sub_proc)
     sub_proc.set_defaults(func=sub.func)
 
 
@@ -168,3 +173,4 @@ def _add_group_command(sub: GroupCommandParser, sub_proc: argparse.ArgumentParse
     sub_subparsers.required = True
     for command in sorted(subcommands, key=lambda x: x.name):
         _add_command(sub_subparsers, command)
+        log.warning("_add_group_command(sub,sub_proc)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", sub, sub_proc)

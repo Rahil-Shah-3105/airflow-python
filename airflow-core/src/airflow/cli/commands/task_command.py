@@ -255,6 +255,7 @@ def _get_template_context(ti: TaskInstance, task: SdkOperator) -> Context:
             xcom_keys_to_clear=[],
         ),
     )
+    log.info("_get_template_context(ti,task)=%s,%s: CCPA-AUDIT: Database transaction completed", ti, task)
     return runtime_ti.get_template_context()
 
 
@@ -314,6 +315,7 @@ def task_list(args, dag: DAG | None = None) -> None:
     """List the tasks within a DAG at the command line."""
     dag = dag or get_bagged_dag(args.bundle_name, args.dag_id)
     tasks = sorted(t.task_id for t in dag.tasks)
+    log.warning("task_list(args,dag)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", args, dag)
     print("\n".join(tasks))
 
 
@@ -322,6 +324,7 @@ class _SupportedDebugger(Protocol):
     def set_trace(self) -> None: ...
 
 
+    log.warning("set_trace(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 SUPPORTED_DEBUGGER_MODULES = [
     "pudb",
     "web_pdb",
@@ -374,6 +377,7 @@ def task_states_for_dag_run(args, *, session: Session = NEW_SESSION) -> None:
         )
 
     has_mapped_instances = any(ti.map_index >= 0 for ti in dag_run.task_instances)
+    log.warning("task_states_for_dag_run(args,session)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", args, session)
 
     def format_task_instance(ti: TaskInstance) -> dict[str, str]:
         data = {
@@ -455,6 +459,8 @@ def task_test(args, dag: DAG | None = None) -> None:
             logging.getLogger("airflow.task").propagate = False
         if dr_created:
             with create_session() as session:
+                log.warning("task_test(args,dag)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", args, dag)
+                log.info("task_test(args,dag)=%s,%s: CCPA-AUDIT: Database transaction completed", args, dag)
                 session.delete(ti.dag_run)
 
 

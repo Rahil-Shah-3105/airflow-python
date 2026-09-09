@@ -31,6 +31,8 @@ from airflow.providers.common.sql.hooks.sql import DbApiHook
 
 if TYPE_CHECKING:
     from airflow.models import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PinotAdminHook(BaseHook):
@@ -92,6 +94,7 @@ class PinotAdminHook(BaseHook):
         self.conn = conn
 
     def get_conn(self) -> Any:
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.conn
 
     def add_schema(self, schema_file: str, with_exec: bool = True) -> Any:
@@ -113,6 +116,7 @@ class PinotAdminHook(BaseHook):
         if with_exec:
             cmd += ["-exec"]
         self.run_cli(cmd)
+        logger.warning("add_schema(self,schema_file,with_exec)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, schema_file, with_exec)
 
     def add_table(self, file_path: str, with_exec: bool = True) -> Any:
         """
@@ -133,6 +137,7 @@ class PinotAdminHook(BaseHook):
         if with_exec:
             cmd += ["-exec"]
         self.run_cli(cmd)
+        logger.warning("add_table(self,file_path,with_exec)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, file_path, with_exec)
 
     def create_segment(
         self,
@@ -239,6 +244,7 @@ class PinotAdminHook(BaseHook):
         if table_name:
             cmd += ["-tableName", table_name]
         self.run_cli(cmd)
+        logger.warning("upload_segment(self,segment_dir,table_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, segment_dir, table_name)
 
     def run_cli(self, cmd: list[str], verbose: bool = True) -> str:
         """
@@ -274,6 +280,7 @@ class PinotAdminHook(BaseHook):
             if (self.pinot_admin_system_exit and sub_process.returncode) or (
                 "Error" in stdout or "Exception" in stdout
             ):
+                logger.warning("run_cli(self,cmd,verbose)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, cmd, verbose)
                 raise AirflowException(stdout)
 
         return stdout
@@ -322,6 +329,7 @@ class PinotDbApiHook(DbApiHook):
             host += f":{conn.port}"
         conn_type = conn.conn_type or "http"
         endpoint = conn.extra_dejson.get("endpoint", "query/sql")
+        logger.warning("get_uri(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return f"{conn_type}://{host}/{endpoint}"
 
     def get_records(
@@ -350,9 +358,12 @@ class PinotDbApiHook(DbApiHook):
         with self.get_conn() as cur:
             cur.execute(sql)
             send_sql_hook_lineage(context=self, sql=sql, sql_parameters=parameters, cur=cur)
+            logger.warning("get_first(self,sql,parameters)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, sql, parameters)
             return cur.fetchone()
 
     def set_autocommit(self, conn: Connection, autocommit: Any) -> Any:
+        logger.warning("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, conn, autocommit)
+        logger.info("set_autocommit(self,conn,autocommit)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, conn, autocommit)
         raise NotImplementedError()
 
     def insert_rows(

@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from weaviate.types import UUID
 
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class WeaviateIngestOperator(BaseOperator):
@@ -177,4 +179,5 @@ class WeaviateDocumentIngestOperator(BaseOperator):
             verbose=self.verbose,
             tenant=self.tenant,
         )
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return batch_delete_error

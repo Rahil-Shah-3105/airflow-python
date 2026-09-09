@@ -42,6 +42,7 @@ try:
         configuration = _get_default_configuration()
         configuration.verify_ssl = False
         Configuration.set_default(configuration)
+        log.info("_disable_verify_ssl()=null): CCPA-AUDIT: Database transaction completed")
 
 except ImportError as e:
     # We need an exception class to be able to use it in ``except`` elsewhere

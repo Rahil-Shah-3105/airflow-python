@@ -33,6 +33,8 @@ from airflow.providers.common.compat.sdk import (
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HiveOperator(BaseOperator):
@@ -172,6 +174,7 @@ class HiveOperator(BaseOperator):
 
         self.log.info("Passing HiveConf: %s", self.hiveconfs)
         self.hook.run_cli(hql=self.hql, schema=self.schema, hive_conf=self.hiveconfs)
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def dry_run(self) -> None:
         # Reset airflow environment variables to prevent
@@ -179,6 +182,7 @@ class HiveOperator(BaseOperator):
         self.clear_airflow_vars()
 
         self.hook.test_hql(hql=self.hql)
+        logger.warning("dry_run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def on_kill(self) -> None:
         if self.hook:
@@ -188,3 +192,4 @@ class HiveOperator(BaseOperator):
         """Reset airflow environment variables to prevent existing ones from impacting behavior."""
         blank_env_vars = {value["env_var_format"]: "" for value in AIRFLOW_VAR_NAME_FORMAT_MAPPING.values()}
         os.environ.update(blank_env_vars)
+        logger.warning("clear_airflow_vars(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)

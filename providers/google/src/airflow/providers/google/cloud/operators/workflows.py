@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from airflow.sdk import Context
 
 from airflow.utils.hashlib_wrapper import md5
+log = structlog.get_logger(__name__)
 
 
 class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
@@ -163,6 +164,7 @@ class WorkflowsCreateWorkflowOperator(GoogleCloudBaseOperator):
             project_id=self.project_id or hook.project_id,
         )
 
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return Workflow.to_dict(workflow)
 
 

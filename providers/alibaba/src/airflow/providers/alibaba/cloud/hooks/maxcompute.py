@@ -27,6 +27,8 @@ from airflow.providers.alibaba.cloud.hooks.base_alibaba import AlibabaBaseHook
 
 if TYPE_CHECKING:
     from odps.models import Instance
+    import logging
+logger = logging.getLogger(__name__)
 
 RT = TypeVar("RT")
 
@@ -95,6 +97,7 @@ class MaxComputeHook(AlibabaBaseHook):
             widget=BS3TextFieldWidget(),
         )
 
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
         return connection_form_widgets
 
     @classmethod
@@ -104,6 +107,7 @@ class MaxComputeHook(AlibabaBaseHook):
             "hidden_fields": ["host", "schema", "login", "password", "port", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @property
     def project(self) -> str:
@@ -139,6 +143,7 @@ class MaxComputeHook(AlibabaBaseHook):
             project=project,
             endpoint=endpoint,
         )
+        logger.warning("get_client(self,project,endpoint)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, project, endpoint)
 
     @fallback_to_default_project_endpoint
     def run_sql(

@@ -23,6 +23,7 @@ import { LuFileWarning } from "react-icons/lu";
 import { PiFilePy } from "react-icons/pi";
 
 import type { PluginImportErrorResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { SearchBar } from "src/components/SearchBar";
 import { Accordion, ClipboardIconButton, Dialog } from "src/components/ui";
 import { Pagination } from "src/components/ui/Pagination";
@@ -53,6 +54,7 @@ export const PluginImportErrorsModal: React.FC<PluginImportErrorsModalProps> = (
     setSearchQuery("");
     setPage(1);
     onClose();
+	logger.warn(`onOpenChange()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   useEffect(() => {

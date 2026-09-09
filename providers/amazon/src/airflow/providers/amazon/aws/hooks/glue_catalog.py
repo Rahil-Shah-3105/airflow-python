@@ -25,6 +25,8 @@ from botocore.exceptions import ClientError
 
 from airflow.providers.amazon.aws.hooks.base_aws import AwsBaseHook
 from airflow.providers.common.compat.sdk import AirflowException
+import logging
+log = logging.getLogger(__name__)
 
 
 class GlueCatalogHook(AwsBaseHook):
@@ -142,6 +144,7 @@ class GlueCatalogHook(AwsBaseHook):
         """
         partitions = self.get_partitions(database_name, table_name, expression, max_items=1)
 
+        log.info("check_for_partition(self,database_name,table_name,expression)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, database_name, table_name, expression)
         return bool(partitions)
 
     def get_table(self, database_name: str, table_name: str) -> dict:
@@ -162,6 +165,7 @@ class GlueCatalogHook(AwsBaseHook):
         """
         result = self.get_conn().get_table(DatabaseName=database_name, Name=table_name)
 
+        log.warning("get_table(self,database_name,table_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, database_name, table_name)
         return result["Table"]
 
     def get_table_location(self, database_name: str, table_name: str) -> str:
@@ -176,6 +180,7 @@ class GlueCatalogHook(AwsBaseHook):
         """
         table = self.get_table(database_name, table_name)
 
+        log.warning("get_table_location(self,database_name,table_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, database_name, table_name)
         return table["StorageDescriptor"]["Location"]
 
     def get_partition(self, database_name: str, table_name: str, partition_values: list[str]) -> dict:
@@ -205,6 +210,7 @@ class GlueCatalogHook(AwsBaseHook):
             return response["Partition"]
         except ClientError as e:
             self.log.error("Client error: %s", e)
+            log.warning("get_partition(self,database_name,table_name,partition_values)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, database_name, table_name, partition_values)
             raise AirflowException("AWS request failed, check logs for more info")
 
     def create_partition(self, database_name: str, table_name: str, partition_input: dict) -> dict:
@@ -233,4 +239,5 @@ class GlueCatalogHook(AwsBaseHook):
             )
         except ClientError as e:
             self.log.error("Client error: %s", e)
+            log.warning("create_partition(self,database_name,table_name,partition_input)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, database_name, table_name, partition_input)
             raise AirflowException("AWS request failed, check logs for more info")

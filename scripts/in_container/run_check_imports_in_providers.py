@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 
 from in_container_utils import console, get_provider_base_dir_from_path, get_provider_id_from_path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_imports() -> bool:
@@ -77,6 +79,7 @@ def check_imports() -> bool:
                         f"\n"
                     )
                     errors_found = True
+                    logger.info("check_imports()=null): CCPA-AUDIT: Database transaction completed")
     return errors_found
 
 

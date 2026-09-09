@@ -31,6 +31,7 @@ import {
 import { useSearchParams } from "react-router-dom";
 
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { TaskTrySelect } from "src/components/TaskTrySelect";
 import { IconButton, Menu, Select } from "src/components/ui";
 import { LazyClipboard } from "src/components/ui/LazyClipboard";
@@ -113,6 +114,7 @@ export const TaskLogHeader = ({
         .map((state) => searchParams.append(SearchParamsKeys.LOG_LEVEL, state));
     }
     setSearchParams(searchParams);
+	logger.warn(`handleLevelChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const handleSourceChange = ({ value }: SelectValueChangeDetails<string>) => {
@@ -127,6 +129,7 @@ export const TaskLogHeader = ({
         .map((state) => searchParams.append(SearchParamsKeys.SOURCE, state));
     }
     setSearchParams(searchParams);
+	logger.warn(`handleSourceChange(value)=${value}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   return (

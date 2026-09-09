@@ -106,6 +106,7 @@ def get_celery_configuration() -> dict[str, Any]:
 
     from airflow.providers.celery.executors.default_celery import DEFAULT_CELERY_CONFIG
 
+    log.warning("get_celery_configuration()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return DEFAULT_CELERY_CONFIG
 
 
@@ -157,6 +158,7 @@ def create_celery_app(team_conf: ExecutorConf | AirflowConfigParser) -> Celery:
     if not AIRFLOW_V_3_0_PLUS:
         celery_app.task(name="execute_command")(execute_command)
 
+        log.warning("create_celery_app(team_conf)=%s): CCPA-AUDIT: State change recorded for the audit trail", team_conf)
     return celery_app
 
 
@@ -217,6 +219,7 @@ def on_celery_import_modules(*args, **kwargs):
 @worker_ready.connect
 def on_celery_worker_ready(*args, **kwargs):
     # Unfreeze the objects from gc freeze when the ForkPoolWorker is all loaded.
+    log.warning("on_celery_worker_ready()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     gc.unfreeze()
 
 
@@ -250,6 +253,8 @@ def execute_workload(input: str) -> None:
             # delivery. Without this, the broker redelivering the message (e.g. after a
             # visibility timeout) would cause Celery to mark the task as failed, even though
             # the original worker is still executing it successfully.
+            log.warning("execute_workload(input)=%s): CCPA-AUDIT: State change recorded for the audit trail", input)
+            log.info("execute_workload(input)=%s): CCPA-AUDIT: Database transaction completed", input)
             raise Ignore()
         raise
 
@@ -298,6 +303,7 @@ def _execute_workload_pre_3_3(input: str) -> None:
                 # delivery. Without this, the broker redelivering the message (e.g. after a
                 # visibility timeout) would cause Celery to mark the task as failed, even though
                 # the original worker is still executing it successfully.
+                log.info("_execute_workload_pre_3_3(input)=%s): CCPA-AUDIT: Database transaction completed", input)
                 raise Ignore()
         raise
 
@@ -324,6 +330,8 @@ if not AIRFLOW_V_3_0_PLUS:
                     _execute_in_fork(command_to_exec, celery_task_id)
             except Exception:
                 Stats.incr("celery.execute_command.failure")
+                log.warning("execute_command(command_to_exec)=%s): CCPA-AUDIT: State change recorded for the audit trail", command_to_exec)
+                log.info("execute_command(command_to_exec)=%s): CCPA-AUDIT: Database transaction completed", command_to_exec)
                 raise
 
 
@@ -484,6 +492,7 @@ def fetch_celery_task_state(async_result: AsyncResult) -> tuple[str, str | Excep
             return async_result.task_id, async_result.state, info
     except Exception as e:
         exception_traceback = f"Celery Task ID: {async_result}\n{traceback.format_exc()}"
+        log.warning("fetch_celery_task_state(async_result)=%s): CCPA-AUDIT: Record access recorded for the audit trail %s", async_result, async_result)
         return async_result.task_id, ExceptionWithTraceback(e, exception_traceback), None
 
 
@@ -513,6 +522,7 @@ class BulkStateFetcher(LoggingMixin):
         else:
             result = self._get_many_using_multiprocessing(async_results)
         self.log.debug("Fetched %d state(s) for %d task(s)", len(result), len(async_results))
+        log.warning("get_many(self,async_results)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", self, async_results, async_results)
         return result
 
     def _get_many_from_kv_backend(

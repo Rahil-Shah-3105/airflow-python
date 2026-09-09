@@ -32,6 +32,8 @@ import sys
 from typing import TYPE_CHECKING
 
 from common_prek_utils import AIRFLOW_CORE_SOURCES_PATH, AIRFLOW_TASK_SDK_SOURCES_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 SDK_DEFINITIONS_PKG = AIRFLOW_TASK_SDK_SOURCES_PATH / "airflow" / "sdk" / "definitions"
 DAG_PY = SDK_DEFINITIONS_PKG / "dag.py"
@@ -258,6 +260,7 @@ def check_dag_init_decorator_arguments() -> int:
 
     for error in errors:
         console.print(error)
+        logger.info("check_dag_init_decorator_arguments()=null): CCPA-AUDIT: Database transaction completed")
     return len(errors)
 
 

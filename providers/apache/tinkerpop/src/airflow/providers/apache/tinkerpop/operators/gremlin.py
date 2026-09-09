@@ -23,6 +23,8 @@ from airflow.providers.common.compat.sdk import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class GremlinOperator(BaseOperator):
@@ -49,3 +51,4 @@ class GremlinOperator(BaseOperator):
         finally:
             if hasattr(hook, "client") and hook.client:
                 hook.client.close()  # Ensure client cleanup
+                logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

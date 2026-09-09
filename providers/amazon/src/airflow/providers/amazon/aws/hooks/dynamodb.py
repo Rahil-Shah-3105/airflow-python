@@ -30,6 +30,8 @@ from airflow.providers.common.compat.sdk import AirflowException
 
 if TYPE_CHECKING:
     from botocore.client import BaseClient
+    import logging
+log = logging.getLogger(__name__)
 
 
 class DynamoDBHook(AwsBaseHook):
@@ -88,6 +90,7 @@ class DynamoDBHook(AwsBaseHook):
             self.log.debug("Batch write to table %s completed successfully", self.table_name)
             return True
         except Exception as e:
+            log.warning("write_batch_data(self,items)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, items)
             raise AirflowException(f"Failed to insert items in dynamodb, error: {e}") from e
 
     def get_import_status(self, import_arn: str) -> tuple[str, str | None, str | None]:
@@ -119,6 +122,7 @@ class DynamoDBHook(AwsBaseHook):
                 raise AirflowException(
                     f"S3 import into Dynamodb job not found. Import ARN: {import_arn}"
                 ) from e
+            log.warning("get_import_status(self,import_arn)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, import_arn)
             raise
 
     def get_item(

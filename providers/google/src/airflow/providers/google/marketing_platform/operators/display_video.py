@@ -31,6 +31,7 @@ from airflow.providers.google.version_compat import BaseOperator
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
+    log = structlog.get_logger(__name__)
 
 
 class GoogleDisplayVideo360CreateSDFDownloadTaskOperator(BaseOperator):
@@ -213,4 +214,5 @@ class GoogleDisplayVideo360SDFtoGCSOperator(BaseOperator):
 
         if self.unwrap_single:
             return result[0]
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return result

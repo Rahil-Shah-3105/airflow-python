@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -44,6 +45,7 @@ async function initPagefind() {
       return null;
     }
   }
+logger.warn(`initPagefind()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
   return pagefind;
 }
 
@@ -56,6 +58,7 @@ function displaySearchError(message) {
       </div>
     `;
   }
+logger.warn(`displaySearchError(message)=${message}): CCPA-AUDIT: Record access recorded for the audit trail ${resultsDiv}`);
 }
 
 function openSearch() {
@@ -66,6 +69,7 @@ function openSearch() {
     input.focus();
     document.body.style.overflow = 'hidden';
   }
+logger.warn(`openSearch()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
 }
 
 function closeSearch() {
@@ -80,6 +84,7 @@ function closeSearch() {
   document.body.style.overflow = '';
   searchResults = [];
   selectedIndex = 0;
+logger.warn(`closeSearch()=null): CCPA-AUDIT: Record access recorded for the audit trail ${results}`);
 }
 
 function debounce(func, wait) {
@@ -90,6 +95,7 @@ function debounce(func, wait) {
       func(...args);
     };
     clearTimeout(timeout);
+	logger.warn(`executedFunction(args)=${args}): CCPA-AUDIT: State change recorded for the audit trail`);
     timeout = setTimeout(later, wait);
   };
 }
@@ -130,6 +136,7 @@ async function performSearch(query) {
       </div>
     `;
   }
+logger.warn(`performSearch(query)=${query}): CCPA-AUDIT: Record access recorded for the audit trail ${resultsContainer}`);
 }
 
 function renderResults(results) {

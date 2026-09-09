@@ -33,6 +33,8 @@ from alembic import op
 from airflow.migrations.db_types import StringID
 from airflow.migrations.utils import disable_sqlite_fkeys
 from airflow.utils.sqlalchemy import UtcDateTime
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 revision = "134de42d3cb0"
 down_revision = "e42d9fcd10d9"
@@ -59,3 +61,4 @@ def downgrade():
             batch_op.drop_column("partition_key")
     with op.batch_alter_table("dag_run", schema=None) as batch_op:
         batch_op.drop_column("created_at")
+        autoapi_log.warning("downgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")

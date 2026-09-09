@@ -38,6 +38,7 @@ from airflow.triggers.base import BaseTrigger, TriggerEvent
 
 if TYPE_CHECKING:
     from google.cloud.dataflow_v1beta3.services.messages_v1_beta3.pagers import ListJobMessagesAsyncPager
+    log = structlog.get_logger(__name__)
 
 
 DEFAULT_DATAFLOW_LOCATION = "us-central1"
@@ -267,8 +268,10 @@ class DataflowJobStatusTrigger(BaseTrigger):
                 }
             )
 
+    log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
     @cached_property
     def async_hook(self) -> AsyncDataflowHook:
+        log.warning("async_hook(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return AsyncDataflowHook(
             gcp_conn_id=self.gcp_conn_id,
             poll_sleep=self.poll_sleep,
@@ -528,6 +531,7 @@ class DataflowJobMetricsTrigger(BaseTrigger):
             project_id=self.project_id,
             location=self.location,
         )
+        log.warning("get_job_metrics(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_metrics_from_job_response(job_response)
 
     def _get_metrics_from_job_response(self, job_response: JobMetrics) -> list[dict[str, Any]]:
@@ -653,6 +657,7 @@ class DataflowJobAutoScalingEventTrigger(BaseTrigger):
             project_id=self.project_id,
             location=self.location,
         )
+        log.warning("list_job_autoscaling_events(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_autoscaling_events_from_job_response(job_response)
 
     def _get_autoscaling_events_from_job_response(
@@ -780,6 +785,7 @@ class DataflowJobMessagesTrigger(BaseTrigger):
             project_id=self.project_id,
             location=self.location,
         )
+        log.warning("list_job_messages(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._get_job_messages_from_job_response(job_response)
 
     def _get_job_messages_from_job_response(

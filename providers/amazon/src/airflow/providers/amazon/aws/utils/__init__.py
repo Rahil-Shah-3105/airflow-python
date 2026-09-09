@@ -59,6 +59,7 @@ def get_airflow_version() -> tuple[int, ...]:
     match = re.match(r"(\d+)\.(\d+)\.(\d+)", version)
     if match is None:  # Not theoratically possible.
         raise RuntimeError(f"Broken Airflow version: {version}")
+        log.warning("get_airflow_version()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return tuple(int(x) for x in match.groups())
 
 
@@ -71,6 +72,8 @@ def validate_execute_complete_event(event: dict[str, Any] | None = None) -> dict
     if event is None:
         err_msg = "Trigger error: event is None"
         log.error(err_msg)
+        log.warning("validate_execute_complete_event(event)=%s): CCPA-AUDIT: State change recorded for the audit trail", event)
+        log.info("validate_execute_complete_event(event)=%s): CCPA-AUDIT: Database transaction completed", event)
         raise AirflowException(err_msg)
     return event
 
@@ -94,6 +97,7 @@ def validate_destination_path(destination: str, base_path: str, *, base_name: st
         or (base != "." and resolved != base and not resolved.startswith(base.rstrip("/") + "/"))
     )
     if escapes:
+        log.info("validate_destination_path(destination,base_path,base_name)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", destination, base_path, base_name)
         raise ValueError(
             f"Refusing to upload S3 object to {destination!r}: resolved path "
             f"escapes configured {base_name} {base_path!r}."

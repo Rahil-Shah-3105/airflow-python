@@ -51,6 +51,8 @@ if TYPE_CHECKING:
     VectorTypedDict = dict[str, Any]
 
     from airflow.models.connection import Connection
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class PineconeHook(BaseHook):
@@ -77,6 +79,7 @@ class PineconeHook(BaseHook):
             "region": StringField(lazy_gettext("Pinecone Region"), widget=BS3TextFieldWidget(), default=None),
             "debug_curl": BooleanField(lazy_gettext("PINECONE_DEBUG_CURL"), default=False),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -89,6 +92,7 @@ class PineconeHook(BaseHook):
                 "password": "Pinecone API key",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self, conn_id: str = default_conn_name, environment: str | None = None, region: str | None = None
@@ -156,6 +160,7 @@ class PineconeHook(BaseHook):
 
     def list_indexes(self) -> Any:
         """Retrieve a list of all indexes in your project."""
+        logger.warning("list_indexes(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.pinecone_client.list_indexes()
 
     def upsert(
@@ -241,6 +246,7 @@ class PineconeHook(BaseHook):
         :param cloud: The cloud provider.
         :param region: The region to use when creating the index.
         """
+        logger.warning("get_serverless_spec_obj(self,cloud,region)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, cloud, region)
         return ServerlessSpec(cloud=cloud, region=region or self.region)
 
     def create_index(
@@ -285,6 +291,7 @@ class PineconeHook(BaseHook):
         :param timeout: Timeout for wait until index gets ready.
         """
         self.pinecone_client.delete_index(name=index_name, timeout=timeout)
+        logger.warning("delete_index(self,index_name,timeout)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, index_name, timeout)
 
     def configure_index(
         self, index_name: str, replicas: int | None = None, pod_type: str | None = ""
@@ -306,6 +313,7 @@ class PineconeHook(BaseHook):
         :param index_name: The name of the source index.
         """
         self.pinecone_client.create_collection(name=collection_name, source=index_name)
+        logger.warning("create_collection(self,collection_name,index_name)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, collection_name, index_name)
 
     def delete_collection(self, collection_name: str) -> None:
         """
@@ -314,6 +322,7 @@ class PineconeHook(BaseHook):
         :param collection_name: The name of the collection to delete.
         """
         self.pinecone_client.delete_collection(collection_name)
+        logger.warning("delete_collection(self,collection_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, collection_name)
 
     def describe_collection(self, collection_name: str) -> Any:
         """
@@ -325,6 +334,7 @@ class PineconeHook(BaseHook):
 
     def list_collections(self) -> Any:
         """Retrieve a list of all collections in the current project."""
+        logger.warning("list_collections(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.pinecone_client.list_collections()
 
     def query_vector(

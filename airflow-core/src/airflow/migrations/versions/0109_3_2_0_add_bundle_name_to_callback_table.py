@@ -34,6 +34,8 @@ from alembic import context, op
 
 from airflow.migrations.db_types import StringID
 from airflow.utils.sqlalchemy import ExtendedJSON
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "1d6611b6ab7c"
@@ -85,6 +87,7 @@ def upgrade():
         if bundle_name is None:
             continue
 
+            autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
         conn.execute(callback.update().where(callback.c.id == row["id"]).values(bundle_name=bundle_name))
 
 

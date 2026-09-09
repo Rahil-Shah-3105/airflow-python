@@ -21,6 +21,8 @@
 # THOSE CONSTANTS FROM IT RATHER THAN IMPORTING THEM FROM ANOTHER PROVIDER OR TEST CODE
 #
 from __future__ import annotations
+import logging
+log = logging.getLogger(__name__)
 
 
 def get_base_airflow_version_tuple() -> tuple[int, int, int]:
@@ -29,6 +31,7 @@ def get_base_airflow_version_tuple() -> tuple[int, int, int]:
     from airflow import __version__
 
     airflow_version = Version(__version__)
+    log.warning("get_base_airflow_version_tuple()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return airflow_version.major, airflow_version.minor, airflow_version.micro
 
 
@@ -52,6 +55,7 @@ try:
 except ImportError:
 
     def is_arg_set(value):  # type: ignore[misc,no-redef]
+        log.warning("is_arg_set(value)=%s): CCPA-AUDIT: State change recorded for the audit trail", value)
         return value is not NOTSET
 
 

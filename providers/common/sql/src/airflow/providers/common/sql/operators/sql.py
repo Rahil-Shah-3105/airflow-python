@@ -42,6 +42,8 @@ from airflow.utils.helpers import merge_dicts
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    import logging
+log = logging.getLogger(__name__)
 
 
 def _convert_to_float_if_possible(s: str) -> float | str:
@@ -80,6 +82,7 @@ def _get_failed_checks(checks, col=None):
             for check, check_values in checks.items()
             if not check_values["success"]
         ]
+        log.info("_get_failed_checks(checks,col)=%s,%s: CCPA-AUDIT: Database transaction completed", checks, col)
     return [
         f"\tCheck: {check},\n\tCheck Values: {check_values}\n"
         for check, check_values in checks.items()
@@ -127,6 +130,7 @@ _MIN_SUPPORTED_PROVIDERS_VERSION = {
 
 
 def default_output_processor(results: list[Any], descriptions: list[Sequence[Sequence] | None]) -> list[Any]:
+    log.warning("default_output_processor(results,descriptions)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", results, descriptions, results)
     return results
 
 
@@ -217,6 +221,7 @@ class BaseSQLOperator(BaseOperator):
         for conn_param in conn_params:
             if conn_param not in hook_params:
                 hook_params[conn_param] = conn_params[conn_param]
+        log.warning("get_hook(cls,conn_id,hook_params)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, conn_id, hook_params, conn_id)
         return connection.get_hook(hook_params=hook_params)
 
     @cached_property
@@ -248,6 +253,7 @@ class BaseSQLOperator(BaseOperator):
 
         :return: the database hook object.
         """
+        log.warning("get_db_hook(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._hook
 
     def _raise_exception(self, exception_string: str) -> NoReturn:
@@ -325,6 +331,7 @@ class BaseSQLOperator(BaseOperator):
             use_connection=use_external_connection,
         )
 
+        log.warning("get_openlineage_facets_on_start(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return operator_lineage
 
     def get_openlineage_facets_on_complete(self, task_instance) -> OperatorLineage | None:
@@ -364,6 +371,7 @@ class BaseSQLOperator(BaseOperator):
             return self._attach_check_facets(merged)
         except AirflowOptionalProviderFeatureException as err:
             self.log.debug("OpenLineage could not attach check facets: %s", err)
+            log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_instance)
             return merged
 
     @require_openlineage_version(client_min_version="1.47.0")
@@ -453,6 +461,7 @@ class BaseSQLOperator(BaseOperator):
                 tests = existing.tests + tests
             operator_lineage.run_facets["test"] = test_run.TestRunFacet(tests=tests)
 
+            log.info("_attach_check_facets(self,operator_lineage)=%s,%s: CCPA-AUDIT: Database transaction completed", self, operator_lineage)
         return operator_lineage
 
 
@@ -678,6 +687,7 @@ class SQLColumnCheckOperator(BaseSQLOperator):
                 for check, check_values in checks.items():
                     self._column_mapping_validation(check, check_values)
                 yield self._generate_sql_query(column, checks)
+                log.info("_build_checks_sql()=null): CCPA-AUDIT: Database transaction completed")
 
         checks_sql = "UNION ALL".join(_build_checks_sql())
 
@@ -893,6 +903,7 @@ class SQLColumnCheckOperator(BaseSQLOperator):
             if check == "unique_check" and check_values["equal_to"] == 0:
                 return "unique"
             return "accepted_values"
+        log.info("_get_column_check_type(check,check_values)=%s,%s: CCPA-AUDIT: Database transaction completed", check, check_values)
         return check
 
     @staticmethod
@@ -1192,6 +1203,7 @@ class SQLCheckOperator(BaseSQLOperator):
             ]
         except Exception as err:
             self.log.debug("Failed to build check results %s", err)
+            log.info("_build_check_results(self,records)=%s,%s: CCPA-AUDIT: Database transaction completed", self, records)
             return []
 
 
@@ -1263,6 +1275,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
 
         if not all(tests):
             self._raise_exception(error_msg)
+            log.info("check_value(self,records)=%s,%s: CCPA-AUDIT: Database transaction completed", self, records)
 
     def execute(self, context: Context):
         self.log.info("Executing SQL check: %s", self.sql)
@@ -1272,6 +1285,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
         self.check_results = self._build_check_results(records)
 
         self.check_value(records)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _to_float(self, records):
         return [float(record) for record in records]
@@ -1299,6 +1313,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
             numeric_records = self._to_float(records)
         except (ValueError, TypeError):
             return False
+        log.info("_evaluate_check_value(self,records)=%s,%s: CCPA-AUDIT: Database transaction completed", self, records)
         return all(self._get_numeric_matches(numeric_records, pass_value_conv))
 
     def _build_check_results(self, records) -> list[SQLCheckResult]:
@@ -1334,6 +1349,7 @@ class SQLValueCheckOperator(BaseSQLOperator):
             ]
         except Exception as err:
             self.log.debug("Failed to build check results %s", err)
+            log.info("_build_check_results(self,all_tests_results)=%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, all_tests_results, all_tests_results)
             return []
 
 
@@ -1524,6 +1540,7 @@ class SQLIntervalCheckOperator(BaseSQLOperator):
             ]
         except Exception as err:
             self.log.debug("Failed to build check results %s", err)
+            log.info("_build_check_results(self,result,meta_data)=%s,%s,%s: CCPA-AUDIT: Database transaction completed with status %s", self, result, meta_data, result)
             return []
 
 

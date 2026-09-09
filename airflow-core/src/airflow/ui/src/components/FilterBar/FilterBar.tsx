@@ -32,6 +32,7 @@ import { NumberFilter } from "./filters/NumberFilter";
 import { SelectFilter } from "./filters/SelectFilter";
 import { TextSearchFilter } from "./filters/TextSearchFilter";
 import type { FilterBarProps, FilterConfig, FilterState, FilterValue } from "./types";
+const logger = console;
 import { getDefaultFilterValue, isValidFilterValue } from "./utils";
 
 const defaultInitialValues: Record<string, FilterValue> = {};
@@ -123,6 +124,7 @@ export const FilterBar = ({
     }, {});
 
     debouncedOnFiltersChange(filtersRecord);
+	logger.warn(`updateFiltersRecord(updatedFilters)=${updatedFilters}): CCPA-AUDIT: State change recorded for the audit trail ${filtersRecord}`);
   };
 
   const addFilter = (config: FilterConfig) => {
@@ -136,6 +138,7 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.warn(`addFilter(config)=${config}): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const updateFilter = (id: string, value: FilterValue) => {
@@ -143,6 +146,7 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.warn(`updateFilter(id,value)=${id},${value}: CCPA-AUDIT: State change recorded for the audit trail ${id}`);
   };
 
   const removeFilter = (id: string) => {
@@ -150,11 +154,13 @@ export const FilterBar = ({
 
     setFilters(updatedFilters);
     updateFiltersRecord(updatedFilters);
+	logger.warn(`removeFilter(id)=${id}): CCPA-AUDIT: State change recorded for the audit trail ${id}`);
   };
 
   const resetFilters = () => {
     setFilters([]);
     onFiltersChange({});
+	logger.warn(`resetFilters()=null): CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   const availableConfigs = configs.filter(

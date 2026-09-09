@@ -22,6 +22,8 @@ from typing import Any
 import requests
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 OK_STATUS_CODE = 202
 
@@ -53,6 +55,7 @@ class OpenFaasHook(BaseHook):
             "hidden_fields": ["schema", "port", "login", "password", "extra"],
             "relabeling": {},
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(self, function_name=None, conn_id: str = "open_faas_default", *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -61,6 +64,7 @@ class OpenFaasHook(BaseHook):
 
     def get_conn(self):
         conn = self.get_connection(self.conn_id)
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return conn
 
     def deploy_function(self, overwrite_function_if_exist: bool, body: dict[str, Any]) -> None:
@@ -87,6 +91,7 @@ class OpenFaasHook(BaseHook):
             self.log.info("Invoked %s", self.function_name)
         else:
             self.log.error("Response status %d", response.status_code)
+            logger.warning("invoke_async_function(self,body)=%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, body)
             raise AirflowException("failed to invoke function")
 
     def invoke_function(self, body: dict[str, Any]) -> None:
@@ -112,6 +117,7 @@ class OpenFaasHook(BaseHook):
             self.log.error("Failed to update response %s", response.content.decode("utf-8"))
             raise AirflowException("failed to update " + self.function_name)
         self.log.info("Function was updated")
+        logger.warning("update_function(self,body)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, body)
 
     def does_function_exist(self) -> bool:
         """Whether OpenFaaS function exists or not."""

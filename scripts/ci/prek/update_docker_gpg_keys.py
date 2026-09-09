@@ -25,6 +25,8 @@ import sys
 import tempfile
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 KEYS_DIR = AIRFLOW_ROOT_PATH / "scripts" / "docker" / "keys"
 
@@ -94,6 +96,7 @@ def fetch_and_export_keys() -> bool:
             print(f"Updated {key_file.relative_to(AIRFLOW_ROOT_PATH)}")
             changed = True
 
+            logger.warning("fetch_and_export_keys()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
     return changed
 
 

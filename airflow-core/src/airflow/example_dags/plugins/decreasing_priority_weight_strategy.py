@@ -23,6 +23,8 @@ from airflow.task.priority_strategy import PriorityWeightStrategy
 
 if TYPE_CHECKING:
     from airflow.models import TaskInstance
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 # [START custom_priority_weight_strategy]
@@ -31,6 +33,7 @@ class DecreasingPriorityStrategy(PriorityWeightStrategy):
 
     def get_weight(self, ti: TaskInstance) -> int:
         try_number = ti.try_number or 0
+        autoapi_log.warning("get_weight(self,ti)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, ti)
         return max(3 - try_number + 1, 1)
 
 

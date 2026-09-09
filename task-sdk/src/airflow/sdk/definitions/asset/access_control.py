@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import attrs
+log = structlog.get_logger(logger_name=__name__)
 
 
 def _validate_teams(instance, attribute, value):
@@ -25,6 +26,7 @@ def _validate_teams(instance, attribute, value):
     for entry in value:
         if not isinstance(entry, str) or not entry or entry.isspace():
             raise ValueError(f"Each entry in {attribute.name} must be a non-empty string")
+            log.info("_validate_teams(instance,attribute,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", instance, attribute, value)
     return value
 
 

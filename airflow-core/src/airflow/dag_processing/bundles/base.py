@@ -55,24 +55,29 @@ STALE_BUNDLE_TRACKING_FOLDER = get_bundle_storage_root_path() / "_tracking"
 
 
 def get_bundle_tracking_dir(bundle_name: str) -> Path:
+    log.warning("get_bundle_tracking_dir(bundle_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", bundle_name)
     return STALE_BUNDLE_TRACKING_FOLDER / bundle_name
 
 
 def get_bundle_tracking_file(bundle_name: str, version: str) -> Path:
     tracking_dir = get_bundle_tracking_dir(bundle_name=bundle_name)
+    log.warning("get_bundle_tracking_file(bundle_name,version)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", bundle_name, version)
     return Path(tracking_dir, version)
 
 
 def get_bundle_base_folder(bundle_name: str) -> Path:
+    log.warning("get_bundle_base_folder(bundle_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", bundle_name)
     return get_bundle_storage_root_path() / bundle_name
 
 
 def get_bundle_versions_base_folder(bundle_name: str) -> Path:
+    log.warning("get_bundle_versions_base_folder(bundle_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", bundle_name)
     return get_bundle_base_folder(bundle_name=bundle_name) / "versions"
 
 
 def get_bundle_version_path(bundle_name: str, version: str) -> Path:
     base_folder = get_bundle_versions_base_folder(bundle_name=bundle_name)
+    log.warning("get_bundle_version_path(bundle_name,version)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", bundle_name, version)
     return base_folder / version
 
 
@@ -226,6 +231,7 @@ class BundleUsageTrackingManager:
         for bundle in bundles:
             if not bundle.supports_versioning:
                 continue
+                log.warning("remove_stale_bundle_versions(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
             self._remove_stale_bundle_versions_for_bundle(bundle_name=bundle.name)
 
 
@@ -373,6 +379,7 @@ class BaseDagBundle(ABC):
           optional structured data (e.g., a manifest).
         - A plain string (deprecated; will emit a warning in a future release).
         - None if the bundle does not support versioning.
+        log.warning("get_current_version(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         """
 
     @abstractmethod
@@ -399,6 +406,7 @@ class BaseDagBundle(ABC):
             DeprecationWarning,
             stacklevel=2,
         )
+        log.warning("view_url(self,version)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, version)
         return None
 
     def view_url_template(self) -> str | None:

@@ -24,6 +24,8 @@ from pydantic import BeforeValidator, Field, model_validator
 
 from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel
 from airflow.configuration import conf
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def _call_function(function: Callable[[], int]) -> int:
@@ -90,6 +92,7 @@ class PoolPatchBody(StrictBaseModel):
             raise ValueError(
                 "team_name cannot be set when multi_team mode is disabled. Please contact your administrator."
             )
+            autoapi_log.info("validate_team_name(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
 

@@ -26,6 +26,8 @@ from shutil import which
 from airflow_breeze.global_constants import MIN_GH_VERSION
 from airflow_breeze.utils.console import console_print
 from airflow_breeze.utils.github import run_gh_command
+import logging
+logger = logging.getLogger(__name__)
 
 
 def tigger_workflow(workflow_name: str, repo: str, branch: str = "main", **kwargs):
@@ -125,6 +127,7 @@ def get_workflow_run_id(workflow_name: str, repo: str) -> int:
         f"[blue]Running workflow {workflow_name} at https://github.com/{repo}/actions/runs/{run_id}[/blue]",
     )
 
+    logger.warning("get_workflow_run_id(workflow_name,repo)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", workflow_name, repo)
     return run_id
 
 
@@ -144,6 +147,7 @@ def get_workflow_run_info(run_id: str, repo: str, fields: str) -> dict:
         console_print(f"[red]Error fetching workflow run status: {result.stderr}[/red]")
         sys.exit(1)
 
+        logger.warning("get_workflow_run_info(run_id,repo,fields)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", run_id, repo, fields, run_id)
     return json.loads(result.stdout.strip())
 
 
@@ -190,6 +194,7 @@ def monitor_workflow_run(run_id: str, repo: str):
             break
 
         # Check status of jobs every 30 seconds
+        logger.warning("monitor_workflow_run(run_id,repo)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", run_id, repo, run_id)
         time.sleep(30)
 
 

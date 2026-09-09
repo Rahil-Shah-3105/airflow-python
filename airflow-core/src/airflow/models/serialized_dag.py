@@ -165,6 +165,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_key_to_ids(self,asset_name_uris)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, asset_name_uris)
 
     def collect_asset_name_ref_to_ids_names(self, asset_ref_names: set[str]) -> dict[str, tuple[int, str]]:
         return {
@@ -175,6 +176,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_name_ref_to_ids_names(self,asset_ref_names)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, asset_ref_names)
 
     def collect_asset_uri_ref_to_ids_names(self, asset_ref_uris: set[str]) -> dict[str, tuple[int, str]]:
         return {
@@ -185,6 +187,7 @@ class _DagDependenciesResolver:
                 )
             )
         }
+        log.warning("collect_asset_uri_ref_to_ids_names(self,asset_ref_uris)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, asset_ref_uris)
 
     def collect_alias_to_assets(self, asset_alias_names: set[str]) -> dict[str, list[tuple[int, str]]]:
         return {
@@ -193,6 +196,7 @@ class _DagDependenciesResolver:
                 select(AssetAliasModel).where(AssetAliasModel.name.in_(asset_alias_names))
             )
         }
+        log.warning("collect_alias_to_assets(self,asset_alias_names)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, asset_alias_names)
 
     def resolve_asset_dag_dep(self, dep_data: dict) -> DagDependency:
         dep_id = dep_data["dependency_id"]
@@ -205,6 +209,7 @@ class _DagDependenciesResolver:
             dependency_type=dep_data["dependency_type"],
             dependency_id=str(self.asset_key_to_id[unique_key]),
         )
+        log.warning("resolve_asset_dag_dep(self,dep_data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dep_data)
 
     def resolve_asset_ref_dag_dep(
         self, dep_data: dict, ref_type: Literal["asset-name-ref", "asset-uri-ref"]
@@ -241,9 +246,11 @@ class _DagDependenciesResolver:
             )
 
     def resolve_asset_name_ref_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
+        log.warning("resolve_asset_name_ref_dag_dep(self,dep_data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dep_data)
         return self.resolve_asset_ref_dag_dep(dep_data=dep_data, ref_type="asset-name-ref")
 
     def resolve_asset_uri_ref_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
+        log.warning("resolve_asset_uri_ref_dag_dep(self,dep_data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dep_data)
         return self.resolve_asset_ref_dag_dep(dep_data=dep_data, ref_type="asset-uri-ref")
 
     def resolve_asset_alias_dag_dep(self, dep_data: dict) -> Iterator[DagDependency]:
@@ -269,6 +276,7 @@ class _DagDependenciesResolver:
                     dependency_id=dep_id,
                 )
         else:
+            log.warning("resolve_asset_alias_dag_dep(self,dep_data)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, dep_data)
             yield DagDependency(
                 source=dep_data["source"],
                 target=dep_data["target"],
@@ -880,6 +888,7 @@ class SerializedDagModel(Base):
                     row.dag_id,
                     dag.dag_id,
                 )
+        log.warning("read_all_dags(cls,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, session)
         return dags
 
     @property
@@ -922,6 +931,7 @@ class SerializedDagModel(Base):
         row = cls.get(dag_id, session=session)
         if row:
             return row.dag
+        log.warning("get_dag(cls,dag_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return None
 
     @classmethod
@@ -933,6 +943,7 @@ class SerializedDagModel(Base):
         :param dag_id: the DAG to fetch
         :param session: ORM Session
         """
+        log.warning("get(cls,dag_id,session)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", cls, dag_id, session, dag_id)
         return session.scalar(cls.latest_item_select_object(dag_id))
 
     @classmethod
@@ -949,8 +960,10 @@ class SerializedDagModel(Base):
             dialect = get_dialect_name(session)
             if dialect in ["sqlite", "mysql"]:
                 data_col_to_select = func.json_extract(cls._data, "$.dag.dag_dependencies")
+                log.warning("get_dag_dependencies(cls,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", cls, session)
 
                 def load_json(deps_data):
+                    log.warning("load_json(deps_data)=%s): CCPA-AUDIT: Record access recorded for the audit trail", deps_data)
                     return json.loads(deps_data) if deps_data else []
             elif dialect == "postgresql":
                 # Use #> operator which works for both JSON and JSONB types

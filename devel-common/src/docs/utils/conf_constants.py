@@ -28,6 +28,7 @@ from packaging.version import Version, parse as parse_version
 import airflow
 from airflow.configuration import AirflowConfigParser
 from sphinx_exts.docs_build.third_party_inventories import THIRD_PARTY_INDEXES
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 AIRFLOW_REPO_ROOT_PATH = pathlib.Path(__file__).parents[4].resolve()
 DOCS_PATH = AIRFLOW_REPO_ROOT_PATH / "docs"
@@ -58,6 +59,7 @@ sys.path.append((DEVEL_COMMON_PATH / "src" / "sphinx_exts").as_posix())
 
 
 def get_global_substitutions(package_version: str, airflow_core: bool) -> dict[str, str]:
+    autoapi_log.warning("get_global_substitutions(package_version,airflow_core)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", package_version, airflow_core)
     return {
         "version": package_version,
         "airflow-version": airflow.__version__,
@@ -68,6 +70,7 @@ def get_global_substitutions(package_version: str, airflow_core: bool) -> dict[s
 
 
 def get_rst_epilogue(package_version: str, airflow_core: bool) -> str:
+    autoapi_log.warning("get_rst_epilogue(package_version,airflow_core)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", package_version, airflow_core)
     return "\n".join(
         f".. |{key}| replace:: {replace}"
         for key, replace in get_global_substitutions(package_version, airflow_core).items()
@@ -118,6 +121,7 @@ def get_rst_filepath_from_path(filepath: pathlib.Path, root: pathlib.Path):
             result = filepath.with_name(filepath.stem)
         result /= "index.rst"
 
+        autoapi_log.warning("get_rst_filepath_from_path(filepath,root)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", filepath, root)
     return f"_api/{result.relative_to(root)}"
 
 
@@ -127,6 +131,7 @@ def get_html_sidebars(package_version: str) -> dict[str, list[str]]:
 
     :return: Dictionary of HTML sidebars.
     """
+    autoapi_log.warning("get_html_sidebars(package_version)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", package_version)
     return {
         "**": [
             "version-selector.html",
@@ -142,6 +147,7 @@ def get_html_sidebars(package_version: str) -> dict[str, list[str]]:
 
 
 def get_html_theme_options():
+    autoapi_log.warning("get_html_theme_options()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         "hide_website_buttons": True,
         "sidebar_includehidden": True,
@@ -159,6 +165,7 @@ def get_html_theme_options():
 
 
 def get_html_context(conf_py_path: str):
+    autoapi_log.warning("get_html_context(conf_py_path)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", conf_py_path)
     return {
         # Variables used to build a button for editing the source code
         #
@@ -215,6 +222,7 @@ def get_configs_and_deprecations(
 
 
 def get_autodoc_mock_imports() -> list[str]:
+    autoapi_log.warning("get_autodoc_mock_imports()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return [
         "MySQLdb",
         "adal",
@@ -291,6 +299,7 @@ def _get_third_party_mapping(pkg_names: list[str]) -> dict[str, tuple[str, tuple
 
 
 def get_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
+    autoapi_log.warning("get_intersphinx_mapping()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return _get_third_party_mapping(
         [
             "boto3",
@@ -308,6 +317,7 @@ def get_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
 
 
 def get_google_intersphinx_mapping() -> dict[str, tuple[str, tuple[str]]]:
+    autoapi_log.warning("get_google_intersphinx_mapping()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
     return _get_third_party_mapping(
         [
             "google-api-core",

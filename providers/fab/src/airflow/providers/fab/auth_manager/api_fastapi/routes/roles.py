@@ -31,6 +31,8 @@ from airflow.providers.fab.auth_manager.api_fastapi.security import requires_fab
 from airflow.providers.fab.auth_manager.api_fastapi.services.roles import FABAuthManagerRoles
 from airflow.providers.fab.auth_manager.cli_commands.utils import get_application_builder
 from airflow.providers.fab.www.security import permissions
+import logging
+log = logging.getLogger(__name__)
 
 
 @fab_router.post(
@@ -49,6 +51,7 @@ from airflow.providers.fab.www.security import permissions
 def create_role(body: RoleBody) -> RoleResponse:
     """Create a new role (actions can be empty)."""
     with get_application_builder():
+        log.warning("create_role(body)=%s): CCPA-AUDIT: State change recorded for the audit trail", body)
         return FABAuthManagerRoles.create_role(body=body)
 
 
@@ -89,6 +92,7 @@ def get_roles(
 def delete_role(name: str = Path(..., min_length=1)) -> None:
     """Delete an existing role."""
     with get_application_builder():
+        log.warning("delete_role(name)=%s): CCPA-AUDIT: State change recorded for the audit trail", name)
         return FABAuthManagerRoles.delete_role(name=name)
 
 
@@ -102,6 +106,7 @@ def delete_role(name: str = Path(..., min_length=1)) -> None:
 def get_role(name: str = Path(..., min_length=1)) -> RoleResponse:
     """Get an existing role."""
     with get_application_builder():
+        log.warning("get_role(name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", name)
         return FABAuthManagerRoles.get_role(name=name)
 
 

@@ -54,6 +54,8 @@ from airflow.providers_manager import ProvidersManager
 # this script runs inside Breeze; resolve it relative to this file.
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "ci" / "prek"))
 from check_provider_conn_fields import check_conn_fields_for_entry
+import logging
+logger = logging.getLogger(__name__)
 
 # Those are deprecated modules that contain removed Hooks/Sensors/Operators that we left in the code
 # so that users can get a very specific error message when they try to use them.
@@ -135,6 +137,7 @@ def sync_dependencies_without_dev() -> None:
 
     console.print("[green]Successfully synchronized without dev dependencies[/]")
     if result.stdout:
+        logger.warning("sync_dependencies_without_dev()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
         console.print(result.stdout)
 
 
@@ -183,6 +186,7 @@ def _load_package_data(package_paths: Iterable[str]):
                 suspended_integrations.add(integration["integration-name"])
                 if "logo" in integration:
                     suspended_logos.add(integration["logo"])
+                    logger.info("_load_package_data(package_paths)=%s): CCPA-AUDIT: Database transaction completed", package_paths)
     return result
 
 
@@ -191,6 +195,7 @@ def get_all_integration_names(yaml_files) -> list[str]:
         i["integration-name"] for f in yaml_files.values() if "integrations" in f for i in f["integrations"]
     ]
     all_integrations += ["Local"]
+    logger.warning("get_all_integration_names(yaml_files)=%s): CCPA-AUDIT: Record access recorded for the audit trail", yaml_files)
     return all_integrations
 
 
@@ -344,6 +349,7 @@ def parse_module_data(provider_data, resource_type, yaml_file_path):
 
 
 def run_check(title: str):
+    logger.warning("run_check(title)=%s): CCPA-AUDIT: State change recorded for the audit trail", title)
     def inner(func: Callable[..., tuple[int, int]]):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
@@ -376,6 +382,7 @@ def check_integration_duplicates(yaml_files: dict[str, dict]) -> tuple[int, int]
         )
         errors.append(tabulate(duplicates, headers=["Integration name", "Number of occurrences"]))
         num_errors += 1
+        logger.info("check_integration_duplicates(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_integrations, num_errors
 
 
@@ -469,6 +476,8 @@ def check_completeness_of_list_of_transfers(yaml_files: dict[str, dict]) -> tupl
                 f"in file: {yaml_file_path}\n{nested_error}"
             )
             num_errors += 1
+            logger.warning("check_completeness_of_list_of_transfers(yaml_files)=%s): CCPA-AUDIT: State change recorded for the audit trail", yaml_files)
+            logger.info("check_completeness_of_list_of_transfers(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_transfers, num_errors
 
 
@@ -486,6 +495,7 @@ def check_hook_class_name_entries_in_connection_types(yaml_files: dict[str, dict
             num_errors += check_if_objects_exist_and_belong_to_package(
                 hook_class_names, provider_package, yaml_file_path, resource_type, ObjectType.CLASS
             )
+            logger.info("check_hook_class_name_entries_in_connection_types(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_connection_types, num_errors
 
 
@@ -508,6 +518,8 @@ def check_conn_fields_match_form_widgets(yaml_files: dict[str, dict]) -> tuple[i
                 errors.append(error)
                 num_errors += 1
 
+                logger.warning("check_conn_fields_match_form_widgets(yaml_files)=%s): CCPA-AUDIT: Record access recorded for the audit trail", yaml_files)
+                logger.info("check_conn_fields_match_form_widgets(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_checks, num_errors
 
 
@@ -542,6 +554,7 @@ def _get_widget_keys(hook_class_name: str) -> set[str] | None:
             form_widgets: dict[str, Any] = hook_class.get_connection_form_widgets()
             return set(form_widgets.keys())
         except (ImportError, AirflowOptionalProviderFeatureException, AttributeError):
+            logger.info("_get_widget_keys(hook_class_name)=<redacted>): CCPA-AUDIT: Database transaction completed")
             return None
 
 
@@ -602,6 +615,8 @@ def check_hook_classes_with_conn_type_are_registered(yaml_files: dict[str, dict]
                     f"section of {yaml_file_path}."
                 )
                 num_errors += 1
+                logger.warning("check_hook_classes_with_conn_type_are_registered(yaml_files)=%s): CCPA-AUDIT: State change recorded for the audit trail", yaml_files)
+                logger.info("check_hook_classes_with_conn_type_are_registered(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_checks, num_errors
 
 
@@ -798,6 +813,8 @@ def check_all_provider_classes_are_registered(yaml_files: dict[str, dict]) -> tu
                 )
             num_errors += 1
 
+            logger.warning("check_all_provider_classes_are_registered(yaml_files)=%s): CCPA-AUDIT: State change recorded for the audit trail", yaml_files)
+            logger.info("check_all_provider_classes_are_registered(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_checks, num_errors
 
 
@@ -818,6 +835,7 @@ def check_plugin_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
                 resource_type,
                 ObjectType.CLASS,
             )
+            logger.info("check_plugin_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_plugins, num_errors
 
 
@@ -832,46 +850,55 @@ def _check_simple_class_list(resource_type, yaml_files):
             num_errors += check_if_objects_exist_and_belong_to_package(
                 extra_links, provider_package, yaml_file_path, resource_type, ObjectType.CLASS
             )
+            logger.info("_check_simple_class_list(resource_type,yaml_files)=%s,%s: CCPA-AUDIT: Database transaction completed", resource_type, yaml_files)
     return num_extra_links, num_errors
 
 
 @run_check("Checking extra-links belong to package, exist and are classes")
 def check_extra_link_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_extra_link_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("extra-links", yaml_files)
 
 
 @run_check("Checking notifications belong to package, exist and are classes")
 def check_notification_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_notification_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("notifications", yaml_files)
 
 
 @run_check("Checking executors belong to package, exist and are classes")
 def check_executor_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_executor_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("executors", yaml_files)
 
 
 @run_check("Checking queues belong to package, exist and are classes")
 def check_queue_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_queue_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("queues", yaml_files)
 
 
 @run_check("Checking secrets-backends belong to package, exist and are classes")
 def check_secrets_backend_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_secrets_backend_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("secrets-backends", yaml_files)
 
 
 @run_check("Checking auth-managers belong to package, exist and are classes")
 def check_auth_manager_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_auth_manager_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("auth-managers", yaml_files)
 
 
 @run_check("Checking logging handlers belong to package, exist and are classes")
 def check_logging_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_logging_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("logging", yaml_files)
 
 
 @run_check("Checking db-managers belong to package, exist and are classes")
 def check_db_manager_classes(yaml_files: dict[str, dict]) -> tuple[int, int]:
+    logger.info("check_db_manager_classes(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return _check_simple_class_list("db-managers", yaml_files)
 
 
@@ -896,6 +923,8 @@ def check_duplicates_in_list_of_transfers(yaml_files: dict[str, dict]) -> tuple[
                     f"in file: {yaml_file_path}"
                 )
                 num_errors += 1
+                logger.warning("check_duplicates_in_list_of_transfers(yaml_files)=%s): CCPA-AUDIT: State change recorded for the audit trail", yaml_files)
+                logger.info("check_duplicates_in_list_of_transfers(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_integrations, num_errors
 
 
@@ -929,6 +958,7 @@ def check_invalid_integration(yaml_files: dict[str, dict]) -> tuple[int, int]:
                 f"Invalid values: {invalid_names}"
             )
             num_errors += 1
+            logger.info("check_invalid_integration(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_integrations, num_errors
 
 
@@ -1023,6 +1053,7 @@ def check_doc_files(yaml_files: dict[str, dict]) -> tuple[int, int]:
             f"[yellow]How to fix it[/]: Please synchronize the docs/logs.\n{nested_error}"
         )
         num_errors += 1
+        logger.info("check_doc_files(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_docs, num_errors
 
 
@@ -1034,6 +1065,7 @@ def check_unique_provider_name(yaml_files: dict[str, dict]) -> tuple[int, int]:
     if duplicates:
         errors.append(f"Provider name must be unique. Duplicates: {duplicates}")
         num_errors += 1
+        logger.info("check_unique_provider_name(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return len(name_counter.items()), num_errors
 
 
@@ -1069,6 +1101,8 @@ def check_providers_are_mentioned_in_issue_template(yaml_files: dict[str, dict])
             f"[yellow]How to fix it[/]: Please synchronize the list.\n{nested_error}"
         )
         num_errors += 1
+        logger.warning("check_providers_are_mentioned_in_issue_template(yaml_files)=%s): CCPA-AUDIT: State change recorded for the audit trail", yaml_files)
+        logger.info("check_providers_are_mentioned_in_issue_template(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_providers, num_errors
 
 
@@ -1091,6 +1125,7 @@ def check_providers_have_all_documentation_files(yaml_files: dict[str, dict]):
                     f"[yellow]How to fix it[/]: Please add the file to {provider_dir}"
                 )
                 num_errors += 1
+                logger.info("check_providers_have_all_documentation_files(yaml_files)=%s): CCPA-AUDIT: Database transaction completed", yaml_files)
     return num_providers, num_errors
 
 

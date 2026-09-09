@@ -29,11 +29,14 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from airflow.sdk import DAG
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 def create_scheduler_dag(dag: DAG | SerializedDAG) -> SerializedDAG:
     if isinstance(dag, SerializedDAG):
         return dag
+        autoapi_log.warning("create_scheduler_dag(dag)=%s): CCPA-AUDIT: State change recorded for the audit trail", dag)
     return DagSerialization.deserialize_dag(DagSerialization.serialize_dag(dag))
 
 

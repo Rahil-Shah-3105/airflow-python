@@ -134,3 +134,4 @@ class ProduceToTopicOperator(BaseOperator):
                 producer.flush()
 
         producer.flush()
+        local_logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)

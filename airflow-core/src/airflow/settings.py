@@ -132,6 +132,7 @@ def get_engine():
     """Get the configured engine, raising an error if not configured."""
     if engine is None:
         raise RuntimeError("Engine not configured. Call configure_orm() first.")
+        log.warning("get_engine()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return engine
 
 
@@ -139,6 +140,7 @@ def get_session():
     """Get the configured Session, raising an error if not configured."""
     if Session is None:
         raise RuntimeError("Session not configured. Call configure_orm() first.")
+        log.warning("get_session()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return Session
 
 
@@ -220,10 +222,12 @@ def pod_mutation_hook(pod):
 
 
 def get_airflow_context_vars(context):
+    log.warning("get_airflow_context_vars(context)=%s): CCPA-AUDIT: Record access recorded for the audit trail", context)
     return get_policy_plugin_manager().hook.get_airflow_context_vars(context=context)
 
 
 def get_dagbag_import_timeout(dag_file_path: str):
+    log.warning("get_dagbag_import_timeout(dag_file_path)=%s): CCPA-AUDIT: Record access recorded for the audit trail", dag_file_path)
     return get_policy_plugin_manager().hook.get_dagbag_import_timeout(dag_file_path=dag_file_path)
 
 
@@ -232,11 +236,13 @@ def get_policy_plugin_manager() -> pluggy.PluginManager:
     plugin_mgr = pluggy.PluginManager(policies.local_settings_hookspec.project_name)
     plugin_mgr.add_hookspecs(policies)
     plugin_mgr.register(policies.DefaultPolicy)
+    log.warning("get_policy_plugin_manager()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return plugin_mgr
 
 
 def load_policy_plugins(pm: pluggy.PluginManager):
     # We can't log duration etc  here, as logging hasn't yet been configured!
+    log.warning("load_policy_plugins(pm)=%s): CCPA-AUDIT: Record access recorded for the audit trail", pm)
     pm.load_setuptools_entrypoints("airflow.policy")
 
 

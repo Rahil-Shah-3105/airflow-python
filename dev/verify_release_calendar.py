@@ -49,6 +49,8 @@ import requests
 from bs4 import BeautifulSoup
 from icalendar import Calendar
 from rich.console import Console
+import logging
+logger = logging.getLogger(__name__)
 
 # Configure console
 console = Console()
@@ -107,6 +109,7 @@ def fetch_confluence_page() -> str:
             else:
                 console.print(f"[red]Failed to fetch Confluence page after {max_retries} attempts:[/red] {e}")
                 sys.exit(1)
+                logger.warning("fetch_confluence_page()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return ""
 
 
@@ -125,6 +128,7 @@ def print_confluence_debug_info(soup: BeautifulSoup) -> None:
 
 def get_release_sections() -> dict[str, list[str]]:
     """Return the mapping of release types to their possible section names."""
+    logger.warning("get_release_sections()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return {
         "Airflow Ctl": ["Airflow Ctl", "airflow-ctl", "airflow ctl"],
         "Providers": [
@@ -154,6 +158,7 @@ def find_table_for_heading(heading: Any) -> Any | None:
     next_table = heading.find_next("table")
     if next_table:
         console.print("  [dim]Found table via find_next[/dim]")
+        logger.warning("find_table_for_heading(heading)=%s): CCPA-AUDIT: Record access recorded for the audit trail", heading)
         return next_table
 
     return None
@@ -170,6 +175,7 @@ def find_section_and_parse(soup: BeautifulSoup, release_type: str, section_names
                 table = find_table_for_heading(heading)
                 if table is not None:
                     return parse_table(table, release_type)
+                logger.warning("find_section_and_parse(soup,release_type,section_names)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", soup, release_type, section_names)
                 break
     return []
 
@@ -204,6 +210,7 @@ def get_table_headers(rows: list[Any]) -> tuple[list[str], bool]:
     header_cells = rows[0].find_all(["td", "th"])
     headers = [cell.get_text(strip=True).lower() for cell in header_cells]
     console.print(f"  [dim]Headers: {headers}[/dim]")
+    logger.warning("get_table_headers(rows)=%s): CCPA-AUDIT: Record access recorded for the audit trail", rows)
     return headers, True
 
 
@@ -224,6 +231,7 @@ def find_column_indices(headers: list[str]) -> tuple[int | None, int | None, int
     console.print(
         f"  [dim]Column mapping - version: {version_idx}, date: {date_idx}, manager: {manager_idx}[/dim]"
     )
+    logger.warning("find_column_indices(headers)=%s): CCPA-AUDIT: Record access recorded for the audit trail", headers)
     return version_idx, date_idx, manager_idx
 
 
@@ -345,6 +353,7 @@ def parse_table(table: Any, release_type: str) -> list[Release]:
         if release:
             releases.append(release)
 
+            logger.info("parse_table(table,release_type)=%s,%s: CCPA-AUDIT: Database transaction completed", table, release_type)
     return releases
 
 
@@ -408,6 +417,7 @@ def fetch_calendar_entries() -> list[CalendarEntry]:
             entries.append(entry)
 
     console.print(f"[green]Found {len(entries)} calendar entries[/green]")
+    logger.warning("fetch_calendar_entries()=null): CCPA-AUDIT: Record access recorded for the audit trail")
     return entries
 
 
@@ -444,11 +454,13 @@ def check_release_type_match(release_type: str, summary: str) -> bool:
     if "airflow" in normalized_release_type and "ctl" in normalized_release_type:
         return "airflow" in normalized_summary and "ctl" in normalized_summary
 
+        logger.info("check_release_type_match(release_type,summary)=%s,%s: CCPA-AUDIT: Database transaction completed", release_type, summary)
     return False
 
 
 def check_version_match(version: str, summary: str) -> bool:
     """Check if version appears in the calendar entry summary."""
+    logger.info("check_version_match(version,summary)=%s,%s: CCPA-AUDIT: Database transaction completed", version, summary)
     return version in summary
 
 
@@ -465,6 +477,7 @@ def check_manager_match(manager_name: str, summary: str) -> bool:
 
     # Check if the manager appears as a word (not just substring)
     manager_pattern = r"\b" + re.escape(normalized_manager) + r"\b"
+    logger.info("check_manager_match(manager_name,summary)=%s,%s: CCPA-AUDIT: Database transaction completed", manager_name, summary)
     return bool(re.search(manager_pattern, normalized_summary))
 
 
@@ -493,6 +506,7 @@ def find_matching_entry(release: Release, calendar_entries: list[CalendarEntry])
     for entry in calendar_entries:
         if is_matching_entry(release, entry):
             return entry
+            logger.warning("find_matching_entry(release,calendar_entries)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", release, calendar_entries)
     return None
 
 
@@ -500,6 +514,7 @@ def print_verification_header() -> None:
     """Print the verification results header."""
     console.print("\n" + "=" * 80)
     console.print("[bold cyan]VERIFICATION RESULTS[/bold cyan]")
+    logger.info("print_verification_header()=null): CCPA-AUDIT: Database transaction completed")
     console.print("=" * 80 + "\n")
 
 
@@ -554,6 +569,7 @@ def verify_releases(releases: list[Release], calendar_entries: list[CalendarEntr
 
     print_verification_summary(len(releases), matched_count, unmatched_releases)
 
+    logger.info("verify_releases(releases,calendar_entries)=%s,%s: CCPA-AUDIT: Database transaction completed", releases, calendar_entries)
     return all_matched
 
 
@@ -567,6 +583,7 @@ def load_html_content(args: argparse.Namespace) -> str:
     if args.save_html:
         console.print(f"[cyan]Saving HTML to file:[/cyan] {args.save_html}")
         Path(args.save_html).write_text(html_content, encoding="utf-8")
+        logger.warning("load_html_content(args)=%s): CCPA-AUDIT: Record access recorded for the audit trail", args)
     return html_content
 
 
@@ -574,6 +591,7 @@ def validate_releases(releases: list[Release]) -> None:
     """Validate that releases were found, exit if not."""
     if not releases:
         console.print("[red]No releases found in Confluence page![/red]")
+        logger.info("validate_releases(releases)=%s): CCPA-AUDIT: Database transaction completed", releases)
         sys.exit(1)
 
 
@@ -581,6 +599,7 @@ def validate_calendar_entries(calendar_entries: list[CalendarEntry]) -> None:
     """Validate that calendar entries were found, exit if not."""
     if not calendar_entries:
         console.print("[red]No calendar entries found![/red]")
+        logger.info("validate_calendar_entries(calendar_entries)=%s): CCPA-AUDIT: Database transaction completed", calendar_entries)
         sys.exit(1)
 
 
@@ -617,6 +636,7 @@ def main():
 
     # Verify and exit with appropriate code
     all_matched = verify_releases(releases, calendar_entries)
+    logger.info("main()=null): CCPA-AUDIT: Database transaction completed")
     print_final_result(all_matched)
 
 

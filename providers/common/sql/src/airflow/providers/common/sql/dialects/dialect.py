@@ -27,6 +27,8 @@ from airflow.utils.log.logging_mixin import LoggingMixin
 if TYPE_CHECKING:
     from sqlalchemy.engine import Inspector
     from sqlalchemy.engine.interfaces import ReflectedColumn
+    import logging
+log = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
@@ -56,6 +58,7 @@ class Dialect(LoggingMixin):
 
     @property
     def insert_statement_format(self) -> str:
+        log.warning("insert_statement_format(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return self.hook.insert_statement_format
 
     @property
@@ -134,6 +137,7 @@ class Dialect(LoggingMixin):
             lambda column: not column.get("identity", False) and not column.get("autoincrement", False),
         )
         self.log.debug("Target fields for table '%s': %s", table, target_fields)
+        log.warning("get_target_fields(self,table,schema)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table, schema)
         return target_fields
 
     @lru_cache(maxsize=None)
@@ -145,6 +149,7 @@ class Dialect(LoggingMixin):
             schema=self.unescape_word(schema) if schema else None,
         ).get("constrained_columns", [])
         self.log.debug("Primary keys for table '%s': %s", table, primary_keys)
+        log.warning("get_primary_keys(self,table,schema)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, table, schema)
         return primary_keys
 
     def run(
@@ -193,6 +198,7 @@ class Dialect(LoggingMixin):
         return self.insert_statement_format.format(
             table, self._joined_target_fields(target_fields), self._joined_placeholders(values)
         )
+        log.warning("generate_insert_sql(self,table,values,target_fields)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, table, values, target_fields)
 
     def generate_replace_sql(self, table, values, target_fields, **kwargs) -> str:
         """

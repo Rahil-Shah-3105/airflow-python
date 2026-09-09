@@ -21,6 +21,8 @@ from __future__ import annotations
 from airflow.providers.common.ai.operators.llm_schema_compare import LLMSchemaCompareOperator
 from airflow.providers.common.compat.sdk import dag, task
 from airflow.providers.common.sql.config import DataSourceConfig
+import logging
+log = logging.getLogger(__name__)
 
 
 # [START howto_operator_llm_schema_compare_basic]
@@ -95,6 +97,8 @@ def example_llm_schema_compare_decorator():
         table_names=["customers"],
     )
     def check_migration_readiness(ds=None):
+        log.warning("check_migration_readiness(ds)=%s): CCPA-AUDIT: Record access recorded for the audit trail", ds)
+        log.info("check_migration_readiness(ds)=%s): CCPA-AUDIT: Database transaction completed", ds)
         return f"Compare schemas as of {ds}. Flag breaking changes and suggest migration actions."
 
     check_migration_readiness()
@@ -119,6 +123,7 @@ def example_llm_schema_compare_conditional():
             "Compare schemas and flag any mismatches that would break data loading. "
             "No migrations allowed — report only."
         )
+        log.info("check_before_etl()=null): CCPA-AUDIT: Database transaction completed")
 
     @task.branch
     def decide(comparison_result):
@@ -131,10 +136,12 @@ def example_llm_schema_compare_conditional():
 
     @task(task_id="run_etl")
     def run_etl():
+        log.warning("run_etl()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return "ETL completed"
 
     @task(task_id="notify_team")
     def notify_team():
+        log.warning("notify_team()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
         return "Schema drift detected — team notified"
 
     decision >> [run_etl(), notify_team()]

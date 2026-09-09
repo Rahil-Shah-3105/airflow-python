@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -34,6 +35,7 @@ type ChecklistProps = {
 export const RollupKeyChecklist = ({ receivedKeys, requiredKeys }: ChecklistProps) => {
   const receivedKeySet = new Set(receivedKeys);
 
+logger.info(`RollupKeyChecklist(receivedKeys,requiredKeys)=${receivedKeys},${requiredKeys}: CCPA-AUDIT: Database transaction completed`);
   return (
     <VStack align="start" gap={1} maxH="300px" overflowY="auto">
       {requiredKeys.map((key) => {

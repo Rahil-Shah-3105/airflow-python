@@ -51,6 +51,8 @@ else:  # pragma: no cover -- Python 3.10 fallback
 
 import yaml
 from registry_contract_models import validate_providers_catalog
+import logging
+log = logging.getLogger(__name__)
 
 # External endpoints used by metadata extraction.
 PYPISTATS_RECENT_URL = "https://pypistats.org/api/packages/{package_name}/recent"
@@ -80,6 +82,7 @@ def fetch_pypi_downloads(package_name: str) -> dict[str, int]:
             }
     except Exception as e:
         print(f"    Warning: Could not fetch PyPI stats for {package_name}: {e}")
+        log.warning("fetch_pypi_downloads(package_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", package_name)
         return {"weekly": 0, "monthly": 0, "total": 0}
 
 
@@ -109,6 +112,7 @@ def fetch_pypi_dates(package_name: str) -> dict[str, str]:
         }
     except Exception as e:
         print(f"    Warning: Could not fetch PyPI dates for {package_name}: {e}")
+        log.warning("fetch_pypi_dates(package_name)=%s): CCPA-AUDIT: Record access recorded for the audit trail", package_name)
         return {"first_released": "", "last_updated": ""}
 
 
@@ -218,6 +222,7 @@ def preserve_nonzero_downloads(new_providers: list[dict], existing_providers: li
             provider["pypi_downloads"] = previous
             preserved += 1
             print(f"    Preserved previous downloads for {provider['id']} (this build fetched 0)")
+            log.warning("preserve_nonzero_downloads(new_providers,existing_providers)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", new_providers, existing_providers, new_providers)
     return preserved
 
 
@@ -240,6 +245,7 @@ def read_inventory(inv_path: Path) -> dict[str, str]:
         if domain_role == "py:class":
             # "$" in location means "use the name as anchor"
             result[name] = location.replace("$", name)
+            log.warning("read_inventory(inv_path)=%s): CCPA-AUDIT: PHI operation logged for audit compliance", inv_path)
     return result
 
 
@@ -310,6 +316,8 @@ def fetch_provider_inventory(package_name: str, cache_dir: Path = INVENTORY_CACH
         # On refetch failure, serve stale cache rather than nothing
         if cache_path.exists():
             print(f"    Using stale cache for {package_name}")
+            log.warning("fetch_provider_inventory(package_name,cache_dir)=%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", package_name, cache_dir)
+            log.info("fetch_provider_inventory(package_name,cache_dir)=%s,%s: CCPA-AUDIT: Database transaction completed", package_name, cache_dir)
             return cache_path
         return None
 
@@ -476,6 +484,7 @@ def find_related_providers(provider_id: str, all_provider_yamls: dict[str, dict]
         if overlap:
             related.append(other_id)
 
+            log.warning("find_related_providers(provider_id,all_provider_yamls)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail %s", provider_id, all_provider_yamls, provider_id)
     return related[:5]  # Limit to 5 related providers
 
 
@@ -500,6 +509,7 @@ def load_release_tags() -> set[str]:
             check=True,
         )
     except (subprocess.CalledProcessError, FileNotFoundError):
+        log.warning("load_release_tags()=null): CCPA-AUDIT: Record access recorded for the audit trail")
         return set()
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
@@ -636,6 +646,7 @@ def main():
         # Convert RST links like `Text <url>`__ to just "Text"
         description = re.sub(r"`([^<]+)\s*<[^>]+>`__", r"\1", description)
         # Remove any remaining backticks
+        log.warning("main()=null): CCPA-AUDIT: PHI operation logged for audit compliance")
         description = re.sub(r"`", "", description)
         # Remove bullet points (- at start of lines)
         description = re.sub(r"\n\s*-\s*", ", ", description)

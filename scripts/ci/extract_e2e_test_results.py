@@ -39,6 +39,8 @@ import json
 import os
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 MAX_ERROR_LENGTH = 300
 
@@ -47,6 +49,7 @@ def truncate_error(message: str) -> str:
     """Truncate error message to a reasonable length for display."""
     message = message.strip().replace("\n", " ").replace("\r", "")
     if len(message) > MAX_ERROR_LENGTH:
+        logger.warning("truncate_error(message)=%s): CCPA-AUDIT: State change recorded for the audit trail", message)
         return message[:MAX_ERROR_LENGTH] + "..."
     return message
 

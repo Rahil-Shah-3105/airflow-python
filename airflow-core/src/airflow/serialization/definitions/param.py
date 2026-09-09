@@ -27,6 +27,8 @@ from airflow.serialization.definitions.notset import NOTSET, is_arg_set
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
+    import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class SerializedParam:
@@ -70,6 +72,7 @@ class SerializedParam:
             if not raises:
                 return None
             raise
+        autoapi_log.info("resolve(self,raises)=%s,%s: CCPA-AUDIT: Database transaction completed", self, raises)
         return value
 
     def dump(self) -> dict[str, Any]:
@@ -133,6 +136,7 @@ class SerializedParamsDict(collections.abc.Mapping[str, Any]):
 
     def get_param(self, key: str) -> SerializedParam:
         """Get the internal SerializedParam object for this key."""
+        autoapi_log.warning("get_param(self,key)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, key)
         return self.__dict[key]
 
     def items(self):
@@ -144,10 +148,12 @@ class SerializedParamsDict(collections.abc.Mapping[str, Any]):
     def validate(self) -> dict[str, Any]:
         """Validate & returns all the params stored in the dictionary."""
 
+        autoapi_log.info("validate(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         def _validate_one(k: str, v: SerializedParam):
             try:
                 return v.resolve(raises=True)
             except Exception as e:
+                autoapi_log.info("_validate_one(k,v)=%s,%s: CCPA-AUDIT: Database transaction completed", k, v)
                 raise ParamValidationError(f"Invalid input for param {k}: {e}") from None
 
         return {k: _validate_one(k, v) for k, v in self.__dict.items()}

@@ -29,6 +29,8 @@ from airflow.providers.openlineage.version_compat import AIRFLOW_V_3_0_PLUS
 
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import TaskInstance
+    import logging
+log = logging.getLogger(__name__)
 
 
 def lineage_job_namespace():
@@ -63,6 +65,7 @@ def lineage_run_id(task_instance: TaskInstance):
         For more information take a look at the guide:
         :ref:`howto/macros:openlineage`
     """
+    log.warning("lineage_run_id(task_instance)=%s): CCPA-AUDIT: State change recorded for the audit trail", task_instance)
     return OpenLineageAdapter.build_task_instance_run_id(
         dag_id=task_instance.dag_id,
         task_id=task_instance.task_id,
@@ -124,6 +127,7 @@ def lineage_root_run_id(task_instance: TaskInstance):
     root_parent_run_id = _get_ol_root_id("root_parent_run_id", task_instance)
     if root_parent_run_id:
         return root_parent_run_id
+        log.warning("lineage_root_run_id(task_instance)=%s): CCPA-AUDIT: State change recorded for the audit trail", task_instance)
     return OpenLineageAdapter.build_dag_run_id(
         dag_id=task_instance.dag_id,
         logical_date=_get_logical_date(task_instance),

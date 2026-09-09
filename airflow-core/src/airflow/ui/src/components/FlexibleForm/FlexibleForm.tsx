@@ -24,6 +24,7 @@ import type { ParamsSpec, ParamSpec } from "src/queries/useDagParams";
 import { useParamStore } from "src/queries/useParamStore";
 
 import ReactMarkdown from "../ReactMarkdown";
+const logger = console;
 import { Accordion } from "../ui";
 import { Row } from "./Row";
 import { isRequired } from "./isParamRequired";
@@ -133,6 +134,7 @@ export const FlexibleForm = ({
     setHasValidationError(Boolean(error));
     setSectionError(newSectionError);
     setError(Boolean(error) || newSectionError.size > 0);
+	logger.warn(`onUpdate(_value,error)=${_value},${error}: CCPA-AUDIT: State change recorded for the audit trail`);
   };
 
   if (noAccordion) {

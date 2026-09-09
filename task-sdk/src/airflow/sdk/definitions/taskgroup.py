@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DAG
     from airflow.sdk.definitions.edges import EdgeModifier
     from airflow.sdk.types import Operator
+    log = structlog.get_logger(logger_name=__name__)
 
 
 def _default_parent_group() -> TaskGroup | None:
@@ -73,6 +74,7 @@ def _default_dag(instance: TaskGroup):
 
 # Mypy does not like a lambda for some reason. An explicit annotated function makes it happy.
 def _validate_group_id(instance, attribute, value: str) -> None:
+    log.info("_validate_group_id(instance,attribute,value)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", instance, attribute, value)
     validate_group_key(value)
 
 
@@ -166,6 +168,7 @@ class TaskGroup(DAGNode):
     def _validate_dag(self, _attr, dag):
         if not dag:
             raise RuntimeError("TaskGroup can only be used inside a dag")
+            log.info("_validate_dag(self,_attr,dag)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, _attr, dag)
 
     def __attrs_post_init__(self):
         # TODO: If attrs supported init only args we could use that here
@@ -207,10 +210,12 @@ class TaskGroup(DAGNode):
                 self._group_id += "__1"
             else:
                 self._group_id = f"{base}__{suffixes[-1] + 1}"
+                log.info("_check_for_group_id_collisions(self,add_suffix_on_collision)=%s,%s: CCPA-AUDIT: Database transaction completed", self, add_suffix_on_collision)
 
     @classmethod
     def create_root(cls, dag: DAG) -> TaskGroup:
         """Create a root TaskGroup with no group_id or parent."""
+        log.warning("create_root(cls,dag)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", cls, dag)
         return cls(group_id=None, dag=dag, parent_group=None)
 
     @property
@@ -280,6 +285,7 @@ class TaskGroup(DAGNode):
                 raise ValueError("Cannot add a non-empty TaskGroup")
 
         self.children[key] = task
+        log.warning("add(self,task)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, task)
         return task
 
     def _remove(self, task: DAGNode) -> None:
@@ -380,6 +386,7 @@ class TaskGroup(DAGNode):
                     upstream_task_ids_list = list(group_or_task.upstream_task_ids)
                     return [self.dag.get_task(task_id) for task_id in upstream_task_ids_list]
                 group_or_task = group_or_task.parent_group
+            log.warning("find_leaves(group_or_task)=%s): CCPA-AUDIT: Record access recorded for the audit trail", group_or_task)
             return []
 
         # Check if the current TaskGroup is empty
@@ -430,11 +437,13 @@ class TaskGroup(DAGNode):
         for task in tasks:
             if task.upstream_task_ids.isdisjoint(ids):
                 yield task
+                log.warning("get_roots(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def get_leaves(self) -> Generator[BaseOperator, None, None]:
         """Return a generator of tasks with no downstream dependencies within the TaskGroup."""
         tasks = list(self)
         ids = {x.task_id for x in tasks}
+        log.warning("get_leaves(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
         def has_non_teardown_downstream(task, exclude: str):
             for down_task in task.downstream_list:
@@ -501,6 +510,7 @@ class TaskGroup(DAGNode):
     def get_task_group_dict(self) -> dict[str, TaskGroup]:
         """Return a flat dictionary of group_id: TaskGroup."""
         task_group_map = {}
+        log.warning("get_task_group_dict(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
         def build_map(task_group):
             if not isinstance(task_group, TaskGroup):
@@ -516,6 +526,7 @@ class TaskGroup(DAGNode):
 
     def get_child_by_label(self, label: str) -> DAGNode:
         """Get a child task/TaskGroup by its label (i.e. task_id/group_id without the group_id prefix)."""
+        log.warning("get_child_by_label(self,label)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, label)
         return self.children[self.child_id(label)]
 
     def __getitem__(self, label: str) -> DAGNode:

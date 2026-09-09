@@ -24,6 +24,7 @@ from collections.abc import Sequence
 from googleapiclient.discovery import Resource, build
 
 from airflow.providers.google.common.hooks.base_google import GoogleBaseHook
+log = structlog.get_logger(__name__)
 
 
 class GoogleDiscoveryApiHook(GoogleBaseHook):
@@ -77,6 +78,7 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
                 cache_discovery=False,
                 client_options=self.get_client_options(),
             )
+        log.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self._conn
 
     def query(self, endpoint: str, data: dict, paginate: bool = False, num_retries: int = 0) -> dict:
@@ -96,6 +98,7 @@ class GoogleDiscoveryApiHook(GoogleBaseHook):
         google_api_conn_client = self.get_conn()
 
         api_response = self._call_api_request(google_api_conn_client, endpoint, data, paginate, num_retries)
+        log.warning("query(self,endpoint,data,paginate,num_retries)=%s,%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, endpoint, data, paginate, num_retries)
         return api_response
 
     def _call_api_request(self, google_api_conn_client, endpoint, data, paginate, num_retries):

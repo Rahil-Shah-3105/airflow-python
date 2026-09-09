@@ -41,6 +41,8 @@ from airflow.utils.helpers import prune_dict
 
 if TYPE_CHECKING:
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
@@ -414,6 +416,7 @@ class RedshiftCreateClusterOperator(AwsBaseOperator[RedshiftHook]):
                             "Failed while attempting to delete Redshift cluster %s.",
                             self.cluster_identifier,
                         )
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
             raise
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
@@ -528,6 +531,8 @@ class RedshiftCreateClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
 
         self.log.info("Cluster snapshot created.")
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
 
 class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
     """
@@ -584,6 +589,7 @@ class RedshiftDeleteClusterSnapshotOperator(AwsBaseOperator[RedshiftHook]):
                 time.sleep(self.poll_interval)
 
     def get_status(self) -> str:
+        log.warning("get_status(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self.hook.get_cluster_snapshot_status(
             snapshot_identifier=self.snapshot_identifier,
         )
@@ -978,6 +984,7 @@ class RedshiftDeleteClusterOperator(AwsBaseOperator[RedshiftHook]):
 
         self.cluster_identifier = validated_event["cluster_identifier"]
         self._delete_or_defer_until_settled()
+        log.info("_retry_delete_when_settled(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         validated_event = validate_execute_complete_event(event)

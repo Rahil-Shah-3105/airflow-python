@@ -20,6 +20,8 @@ from __future__ import annotations
 from cadwyn import ResponseInfo, VersionChange, convert_response_to_previous_version_for
 
 from airflow.api_fastapi.execution_api.datamodels.taskinstance import TIRunContext
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class MakeDagRunConfNullable(VersionChange):
@@ -35,3 +37,4 @@ class MakeDagRunConfNullable(VersionChange):
         if "dag_run" in response.body and isinstance(response.body["dag_run"], dict):
             if response.body["dag_run"].get("conf") is None:
                 response.body["dag_run"]["conf"] = {}
+                autoapi_log.warning("ensure_conf_is_dict_in_dag_run(response)=%s): CCPA-AUDIT: State change recorded for the audit trail", response)

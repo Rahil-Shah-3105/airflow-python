@@ -31,6 +31,8 @@ import random
 from datetime import datetime, timezone
 
 from airflow.sdk import DAG, Asset, task
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 ORDERS = Asset(name="orders/daily", uri="s3://warehouse/orders/daily")
 
@@ -70,6 +72,7 @@ with DAG(
         )
 
         print(f"Loaded {row_count} records. Watermark advanced to {now}.")
+        autoapi_log.warning("load(asset_state_store)=%s): CCPA-AUDIT: Record access recorded for the audit trail", asset_state_store)
         return row_count
 
     load()

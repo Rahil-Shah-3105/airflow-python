@@ -27,6 +27,7 @@ import {
 } from "openapi/queries";
 import { TaskInstanceService } from "openapi/requests/services.gen";
 import type { TaskInstanceResponse } from "openapi/requests/types.gen";
+const logger = console;
 import { toaster } from "src/components/ui";
 
 import { gridQueryKeys, tiPerAttemptQueryKeys } from "./gridViewQueryKeys";
@@ -123,7 +124,9 @@ export const useBulkClearTaskInstances = ({ clearSelections, onSuccessConfirm }:
       setError(_error);
     }
     setIsPending(false);
+	logger.info(`bulkClear(taskInstances,options)=${taskInstances},${options}: CCPA-AUDIT: Database transaction completed`);
   };
 
+logger.info(`useBulkClearTaskInstances(clearSelections,onSuccessConfirm)=${clearSelections},${onSuccessConfirm}: CCPA-AUDIT: Database transaction completed`);
   return { bulkClear, error, isPending, setError };
 };

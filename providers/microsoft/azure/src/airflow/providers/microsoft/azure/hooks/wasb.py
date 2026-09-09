@@ -105,6 +105,7 @@ class WasbHook(BaseHook):
             ),
             "sas_token": PasswordField(lazy_gettext("SAS Token (optional)"), widget=BS3PasswordFieldWidget()),
         }
+        logger.warning("get_connection_form_widgets(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     @classmethod
     def get_ui_field_behaviour(cls) -> dict[str, Any]:
@@ -127,6 +128,7 @@ class WasbHook(BaseHook):
                 "extra": "additional options for use with ClientSecretCredential, DefaultAzureCredential, or account_key authentication",
             },
         }
+        logger.warning("get_ui_field_behaviour(cls)=%s): CCPA-AUDIT: Record access recorded for the audit trail", cls)
 
     def __init__(
         self,
@@ -228,6 +230,7 @@ class WasbHook(BaseHook):
             credential=credential,
             **extra,
         )
+        logger.warning("get_conn(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def _get_container_client(self, container_name: str) -> AsyncContainerClient | ContainerClient:
         """
@@ -260,6 +263,7 @@ class WasbHook(BaseHook):
             self._get_blob_client(container_name, blob_name).get_blob_properties(**kwargs)
         except ResourceNotFoundError:
             return False
+        logger.info("check_for_blob(self,container_name,blob_name)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, container_name, blob_name)
         return True
 
     def check_for_prefix(self, container_name: str, prefix: str, **kwargs) -> bool:
@@ -272,6 +276,7 @@ class WasbHook(BaseHook):
         :return: True if blobs matching the prefix exist, False otherwise.
         """
         blobs = self.get_blobs_list(container_name=container_name, prefix=prefix, **kwargs)
+        logger.info("check_for_prefix(self,container_name,prefix)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, container_name, prefix)
         return bool(blobs)
 
     def check_for_variable_type(self, variable_name: str, container: Any, expected_type: type[Any]) -> None:
@@ -279,6 +284,7 @@ class WasbHook(BaseHook):
             raise TypeError(
                 f"{variable_name} for {self.__class__.__name__} must be {expected_type.__name__}, got {type(container).__name__}"
             )
+            logger.info("check_for_variable_type(self,variable_name,container,expected_type)=%s,%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, variable_name, container, expected_type)
 
     def get_blobs_list(
         self,
@@ -406,6 +412,7 @@ class WasbHook(BaseHook):
         with open(file_path, "wb") as fileblob:
             stream = self.download(container_name=container_name, blob_name=blob_name, **kwargs)
             fileblob.write(stream.readall())
+            logger.warning("get_file(self,file_path,container_name,blob_name)=%s,%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, file_path, container_name, blob_name)
 
     def read_file(self, container_name: str, blob_name: str, **kwargs):
         """
@@ -415,6 +422,7 @@ class WasbHook(BaseHook):
         :param blob_name: Name of the blob.
         :param kwargs: Optional keyword arguments that `BlobClient.download_blob` takes.
         """
+        logger.warning("read_file(self,container_name,blob_name)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, container_name, blob_name)
         return self.download(container_name, blob_name, **kwargs).content_as_text()
 
     def upload(
@@ -492,6 +500,7 @@ class WasbHook(BaseHook):
             )
         except Exception as e:
             self.log.info("Error while attempting to create container %r: %s", container_name, e)
+            logger.warning("create_container(self,container_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, container_name)
             raise
 
     def delete_container(self, container_name: str) -> None:
@@ -508,6 +517,7 @@ class WasbHook(BaseHook):
             self.log.warning("Unable to delete container %s (not found)", container_name)
         except Exception:
             self.log.error("Error deleting container: %s", container_name)
+            logger.warning("delete_container(self,container_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, container_name)
             raise
 
     def delete_blobs(self, container_name: str, *blobs, **kwargs) -> None:
@@ -520,6 +530,7 @@ class WasbHook(BaseHook):
         """
         self._get_container_client(container_name).delete_blobs(*blobs, **kwargs)
         self.log.info("Deleted blobs: %s", blobs)
+        logger.warning("delete_blobs(self,container_name)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, container_name)
 
     def copy_blobs(
         self,
@@ -700,6 +711,7 @@ class WasbAsyncHook(WasbHook):
             **extra,
         )
 
+        logger.warning("get_async_conn(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return self.blob_service_client
 
     def _get_blob_client(self, container_name: str, blob_name: str) -> AsyncBlobClient:
@@ -725,6 +737,8 @@ class WasbAsyncHook(WasbHook):
         try:
             await self._get_blob_client(container_name, blob_name).get_blob_properties(**kwargs)
         except ResourceNotFoundError:
+            logger.info("check_for_blob_async(self,container_name,blob_name)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, container_name, blob_name)
+            logger.warning("check_for_blob_async(self,container_name,blob_name)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, container_name, blob_name)
             return False
         return True
 
@@ -764,6 +778,7 @@ class WasbAsyncHook(WasbHook):
         :param container_name: Name of the container.
         :param prefix: Prefix of the blob.
         :param kwargs: Optional keyword arguments for ``ContainerClient.walk_blobs``
+        logger.warning("check_for_prefix_async(self,container_name,prefix)=%s,%s,%s: CCPA-AUDIT: Outbound notification recorded for the audit trail", self, container_name, prefix)
         """
         blobs = await self.get_blobs_list_async(container_name=container_name, prefix=prefix, **kwargs)
         return bool(blobs)

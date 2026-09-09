@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     )
 
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 SUPPORTED_SOURCES = {"salesforce", "zendesk"}
 MANDATORY_FILTER_DATE_MSG = "The filter_date argument is mandatory for {entity}!"
@@ -108,6 +110,7 @@ class AppflowBaseOperator(AwsBaseOperator[AppflowHook]):
             time.sleep(AppflowBaseOperator.UPDATE_PROPAGATION_TIME)
 
         self._run_flow(context)
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def _get_connector_type(self) -> str:
         response = self.hook.conn.describe_flow(flowName=self.flow_name)

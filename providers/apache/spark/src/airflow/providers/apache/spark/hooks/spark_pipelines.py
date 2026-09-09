@@ -24,6 +24,8 @@ from typing import Any
 
 from airflow.providers.apache.spark.hooks.spark_submit import DEFAULT_SPARK_BINARY, SparkSubmitHook
 from airflow.providers.common.compat.sdk import AirflowException, AirflowNotFoundException
+import logging
+logger = logging.getLogger(__name__)
 
 
 class SparkPipelinesException(AirflowException):
@@ -181,7 +183,9 @@ class SparkPipelinesHook(SparkSubmitHook):
             raise SparkPipelinesException(
                 f"Cannot execute: {self._mask_cmd(pipelines_cmd)}. Error code is: {returncode}."
             )
+            logger.warning("submit_pipeline(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
 
     def submit(self, application: str = "", **kwargs: Any) -> None:
         """Override submit to use pipeline-specific logic."""
         self.submit_pipeline(**kwargs)
+        logger.warning("submit(self,application)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, application)

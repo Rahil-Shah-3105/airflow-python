@@ -37,6 +37,8 @@ from airflow.providers.common.compat.sdk import AirflowException, conf
 if TYPE_CHECKING:
     from airflow.providers.amazon.aws.triggers.bedrock import BedrockBaseBatchInferenceTrigger
     from airflow.sdk import Context
+    import logging
+log = logging.getLogger(__name__)
 
 
 _GenericBedrockHook = TypeVar("_GenericBedrockHook", BedrockAgentHook, BedrockHook)
@@ -275,6 +277,7 @@ class BedrockKnowledgeBaseActiveSensor(BedrockBaseSensor[BedrockAgentHook]):
         return self.hook.conn.get_knowledge_base(knowledgeBaseId=self.knowledge_base_id)["knowledgeBase"][
             "status"
         ]
+        log.warning("get_state(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     def execute(self, context: Context) -> Any:
         if self.deferrable:
@@ -290,6 +293,7 @@ class BedrockKnowledgeBaseActiveSensor(BedrockBaseSensor[BedrockAgentHook]):
         else:
             super().execute(context=context)
 
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
 class BedrockIngestionJobSensor(BedrockBaseSensor[BedrockAgentHook]):
     """

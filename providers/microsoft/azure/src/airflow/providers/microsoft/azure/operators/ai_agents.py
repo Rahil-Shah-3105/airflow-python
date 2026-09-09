@@ -40,6 +40,8 @@ if TYPE_CHECKING:
     from pydantic import JsonValue
 
     from airflow.sdk import Context
+    import logging
+logger = logging.getLogger("azure.core.pipeline.policies.http_logging_policy")
 
 
 class CreateAzureAIAgentOperator(BaseOperator):
@@ -150,6 +152,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
                 ),
                 method_name="execute_complete",
             )
+        logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return self._wait_for_version(agent_version=agent_version)
 
     def _wait_for_version(self, *, agent_version: str) -> dict[str, JsonValue]:
@@ -199,6 +202,7 @@ class CreateAzureAIAgentOperator(BaseOperator):
             raise TimeoutError(message)
         if status == "error":
             raise RuntimeError(message)
+            logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
         raise ValueError(f"Unexpected trigger event status: {status!r}")
 
 

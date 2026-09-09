@@ -78,6 +78,7 @@ class Templater:
 
         if dag:
             return dag.get_template_env(force_sandboxed=False)
+        log.warning("get_template_env(self,dag)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, dag)
         return SandboxedEnvironment(cache_size=0)
 
     def prepare_template(self) -> None:

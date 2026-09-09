@@ -43,6 +43,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import console
+import logging
+logger = logging.getLogger(__name__)
 
 # Top-level modules that are dev-only and must never be imported at runtime.
 FORBIDDEN_MODULES = ("tests_common",)
@@ -88,6 +90,7 @@ def check_file(file_path: Path) -> list[tuple[int, str]]:
                         stmt += f" as {alias.asname}"
                     violations.append((node.lineno, stmt))
 
+                    logger.info("check_file(file_path)=%s): CCPA-AUDIT: Database transaction completed", file_path)
     return violations
 
 

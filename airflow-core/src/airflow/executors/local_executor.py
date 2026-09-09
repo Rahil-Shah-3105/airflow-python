@@ -201,6 +201,7 @@ class LocalExecutor(BaseExecutor):
                 # This only creates one worker, which is fine as we call this directly after putting a message on
                 # activity_queue in execute_async when using spawn in multiprocessing
                 self._spawn_worker()
+                log.info("_check_workers(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def _spawn_worker(self):
         p = multiprocessing.Process(
@@ -242,6 +243,7 @@ class LocalExecutor(BaseExecutor):
         """Sync will get called periodically by the heartbeat method."""
         self._read_results()
         self._check_workers()
+        log.warning("sync(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def _read_results(self):
         try:

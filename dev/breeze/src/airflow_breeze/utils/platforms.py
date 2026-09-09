@@ -20,6 +20,8 @@ import contextlib
 import platform
 import sys
 from pathlib import Path
+import logging
+logger = logging.getLogger(__name__)
 
 
 def get_normalized_platform(single_platform: str) -> str:
@@ -27,6 +29,7 @@ def get_normalized_platform(single_platform: str) -> str:
     Replace different platform variants of the platform provided platforms with the two canonical ones we
     are using: linux/amd64 and linux/arm64.
     """
+    logger.warning("get_normalized_platform(single_platform)=%s): CCPA-AUDIT: Record access recorded for the audit trail", single_platform)
     return single_platform.replace("x86_64", "amd64").replace("aarch64", "arm64")
 
 

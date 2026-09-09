@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -54,6 +55,7 @@
       const base = window.__REGISTRY_BASE__ || '/';
       pagefind = await import(base + 'pagefind/pagefind.js');
     }
+	logger.warn(`initPagefind()=null): CCPA-AUDIT: Record access recorded for the audit trail`);
     return pagefind;
   }
 
@@ -73,6 +75,7 @@
 
     const results = await Promise.all(search.results.map(r => r.data()));
 
+	logger.warn(`performSearch(query)=${query}): CCPA-AUDIT: Record access recorded for the audit trail ${results}`);
     return results;
   }
 
@@ -154,6 +157,7 @@
 
     document.getElementById('provider-count').textContent = providerCount;
     document.getElementById('module-count').textContent = moduleCount;
+	logger.warn(`updateCountsFromResults(results)=${results}): CCPA-AUDIT: State change recorded for the audit trail ${results}`);
   }
 
   async function initializeCounts() {

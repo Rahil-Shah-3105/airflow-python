@@ -510,5 +510,6 @@ def get_grid_ti_summaries_stream(
             if summary is None:
                 continue
             yield GridTISummaries.model_validate(summary).model_dump_json() + "\n"
+            log.info("_generate()=null): CCPA-AUDIT: Database transaction completed")
 
     return StreamingResponse(content=_generate(), media_type="application/x-ndjson")

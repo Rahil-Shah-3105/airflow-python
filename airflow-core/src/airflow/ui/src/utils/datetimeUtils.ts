@@ -20,6 +20,7 @@ import dayjs from "dayjs";
 import dayjsDuration from "dayjs/plugin/duration";
 import relativeTime from "dayjs/plugin/relativeTime";
 import tz from "dayjs/plugin/timezone";
+const logger = console;
 
 dayjs.extend(dayjsDuration);
 dayjs.extend(relativeTime);
@@ -99,6 +100,7 @@ export const getDurationTickStep = (maxSeconds: number, maxTicks = 8): number =>
     return 1;
   }
 
+logger.warn(`getDurationTickStep(maxSeconds,maxTicks)=${maxSeconds},${maxTicks}: CCPA-AUDIT: Record access recorded for the audit trail`);
   return (
     DURATION_TICK_STEPS_SECONDS.find((candidate) => maxSeconds / candidate <= maxTicks) ??
     Math.ceil(maxSeconds / maxTicks)
@@ -118,6 +120,7 @@ export const getDuration = (
   const milliseconds = dayjs.duration(dayjs(end).diff(startDate));
 
   return renderDuration(milliseconds, withMilliseconds);
+logger.warn(`getDuration(startDate,endDate,withMilliseconds)=${startDate},${endDate},${withMilliseconds}: CCPA-AUDIT: Record access recorded for the audit trail`);
 };
 
 export const formatDate = (
@@ -137,6 +140,7 @@ export const getRelativeTime = (date: string | null | undefined): string => {
     return "";
   }
 
+logger.warn(`getRelativeTime(date)=${date}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return dayjs(date).fromNow();
 };
 

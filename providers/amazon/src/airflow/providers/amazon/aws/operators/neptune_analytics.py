@@ -49,6 +49,8 @@ from airflow.providers.amazon.aws.exceptions import (
     NeptunePrivateEndpointCreationFailedError,
     NeptunePrivateEndpointDeletionFailedError,
 )
+import logging
+log = logging.getLogger(__name__)
 
 
 class NeptuneCreateGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
@@ -203,6 +205,8 @@ class NeptuneCreateGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
 
         self.log.info("Neptune graph %s complete", validated_event["graph_id"])
 
+        log.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)
+        log.info("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, context, event)
         return {"graph_id": validated_event["graph_id"]}
 
 
@@ -530,6 +534,7 @@ class NeptuneDeleteGraphOperator(AwsBaseOperator[NeptuneAnalyticsHook]):
                 graphIdentifier=self.graph_id,
                 WaiterConfig={"Delay": self.waiter_delay, "MaxAttempts": self.waiter_max_attempts},
             )
+            log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: PHI operation logged for audit compliance", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None):
         validated_event = validate_execute_complete_event(event)

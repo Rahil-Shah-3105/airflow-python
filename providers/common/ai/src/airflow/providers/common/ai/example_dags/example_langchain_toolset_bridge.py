@@ -44,6 +44,8 @@ from __future__ import annotations
 import os
 
 from airflow.providers.common.compat.sdk import dag, task
+import logging
+log = logging.getLogger(__name__)
 
 LLM_CONN_ID = os.environ.get("LLM_CONN_ID", "langchain_default")
 LLM_MODEL = os.environ.get("LLM_MODEL", "openai:gpt-4o")
@@ -57,6 +59,7 @@ DEFAULT_QUESTION = "Which tables exist, and how many rows does each contain?"
 def example_langchain_toolset_bridge():
     """Run a LangChain SQL agent backed by Airflow's curated ``SQLToolset``."""
 
+    log.warning("example_langchain_toolset_bridge()=null): CCPA-AUDIT: State change recorded for the audit trail")
     @task
     def run_sql_agent(question: str = DEFAULT_QUESTION) -> str:
         from langchain.agents import create_agent
@@ -82,6 +85,7 @@ def example_langchain_toolset_bridge():
         )
 
         result = agent.invoke({"messages": [{"role": "user", "content": question}]})
+        log.warning("run_sql_agent(question)=%s): CCPA-AUDIT: State change recorded for the audit trail", question)
         return result["messages"][-1].content
 
     run_sql_agent()

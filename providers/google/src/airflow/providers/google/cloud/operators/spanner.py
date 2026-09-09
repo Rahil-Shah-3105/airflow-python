@@ -32,6 +32,7 @@ from airflow.providers.google.common.hooks.base_google import PROVIDE_PROJECT_ID
 if TYPE_CHECKING:
     from airflow.providers.common.compat.sdk import Context
     from airflow.providers.openlineage.extractors import OperatorLineage
+    log = structlog.get_logger(__name__)
 
 
 class SpannerDeployInstanceOperator(GoogleCloudBaseOperator):
@@ -194,6 +195,7 @@ class SpannerDeleteInstanceOperator(GoogleCloudBaseOperator):
             self.instance_id,
             self.project_id,
         )
+        log.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
         return True
 
 
@@ -314,6 +316,7 @@ class SpannerQueryDatabaseInstanceOperator(GoogleCloudBaseOperator):
         """Build a generic OpenLineage facet, aligned with SQL-based operators."""
         from airflow.providers.common.compat.openlineage.utils.sql import get_openlineage_facets_with_sql
 
+        log.warning("get_openlineage_facets_on_complete(self,task_instance)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, task_instance)
         return get_openlineage_facets_with_sql(
             hook=self.hook,
             sql=self.query,
@@ -387,6 +390,7 @@ class SpannerDeployDatabaseInstanceOperator(GoogleCloudBaseOperator):
             raise AirflowException("The required parameter 'instance_id' is empty or None")
         if not self.database_id:
             raise AirflowException("The required parameter 'database_id' is empty or None")
+            log.info("_validate_inputs(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def execute(self, context: Context) -> bool | None:
         hook = SpannerHook(

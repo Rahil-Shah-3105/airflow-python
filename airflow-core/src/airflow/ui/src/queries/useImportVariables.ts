@@ -1,3 +1,4 @@
+const logger = console;
 /*!
  * Licensed to the Apache Software Foundation (ASF) under one
  * or more contributor license agreements.  See the NOTICE file
@@ -68,5 +69,6 @@ export const useImportVariables = ({ onSuccessConfirm }: { onSuccessConfirm: () 
     onSuccess,
   });
 
+logger.info(`useImportVariables(onSuccessConfirm)=${onSuccessConfirm}): CCPA-AUDIT: Database transaction completed`);
   return { error, isPending, mutate, setError };
 };

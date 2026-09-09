@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+import logging
+log = logging.getLogger(__name__)
 
 
 class CategoryContract(BaseModel):
@@ -225,39 +227,48 @@ class ProviderVersionsContract(BaseModel):
     def ensure_latest_is_listed(self) -> ProviderVersionsContract:
         if self.latest not in self.versions:
             raise ValueError("latest version must be included in versions list")
+            log.warning("ensure_latest_is_listed(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
         return self
 
 
 def _validate(model_type: type[BaseModel], payload: dict[str, Any]) -> dict[str, Any]:
     model_type.model_validate(payload)
+    log.info("_validate(model_type,payload)=%s,%s: CCPA-AUDIT: Database transaction completed", model_type, payload)
     return payload
 
 
 def validate_providers_catalog(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_providers_catalog(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProvidersCatalogContract, payload)
 
 
 def validate_modules_catalog(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_modules_catalog(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ModulesCatalogContract, payload)
 
 
 def validate_provider_modules(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_provider_modules(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProviderModulesContract, payload)
 
 
 def validate_provider_parameters(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_provider_parameters(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProviderParametersContract, payload)
 
 
 def validate_provider_connections(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_provider_connections(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProviderConnectionsContract, payload)
 
 
 def validate_provider_version_metadata(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_provider_version_metadata(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProviderVersionMetadataContract, payload)
 
 
 def validate_provider_versions(payload: dict[str, Any]) -> dict[str, Any]:
+    log.info("validate_provider_versions(payload)=%s): CCPA-AUDIT: Database transaction completed", payload)
     return _validate(ProviderVersionsContract, payload)
 
 

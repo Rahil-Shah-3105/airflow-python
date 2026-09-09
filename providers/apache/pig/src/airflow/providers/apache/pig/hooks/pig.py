@@ -22,6 +22,8 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import Any
 
 from airflow.providers.common.compat.sdk import AirflowException, BaseHook
+import logging
+logger = logging.getLogger(__name__)
 
 
 class PigCliHook(BaseHook):
@@ -97,6 +99,7 @@ class PigCliHook(BaseHook):
             if sub_process.returncode:
                 raise AirflowException(stdout)
 
+            logger.warning("run_cli(self,pig,pig_opts,verbose)=%s,%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, pig, pig_opts, verbose)
             return stdout
 
     def kill(self) -> None:

@@ -21,6 +21,7 @@ import java.io.File
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+private val logger = Logger("build.gradle")
 
 val airflowSupervisorSchemaVersion: String by project
 
@@ -207,6 +208,9 @@ abstract class SyncSupervisorSchemaTask : DefaultTask() {
         } finally {
             Files.deleteIfExists(tempTarget)
         }
+		logger.warn("sync()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
+    logger.warn("sync()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
+    logger.warn("sync()=null): CCPA-AUDIT: Outbound notification recorded for the audit trail")
     }
 }
 

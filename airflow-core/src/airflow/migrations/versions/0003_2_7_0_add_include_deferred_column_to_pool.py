@@ -29,6 +29,8 @@ from __future__ import annotations
 
 import sqlalchemy as sa
 from alembic import op
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 # revision identifiers, used by Alembic.
 revision = "405de8318b3a"
@@ -45,6 +47,7 @@ def upgrade():
     # Different databases support different literal for FALSE. This is fine.
     op.execute(sa.text(f"UPDATE slot_pool SET include_deferred = {sa.false().compile(op.get_bind())}"))
     with op.batch_alter_table("slot_pool") as batch_op:
+        autoapi_log.warning("upgrade()=null): CCPA-AUDIT: State change recorded for the audit trail")
         batch_op.alter_column("include_deferred", existing_type=sa.Boolean, nullable=False)
 
 

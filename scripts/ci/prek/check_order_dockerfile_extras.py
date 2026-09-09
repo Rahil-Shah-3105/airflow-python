@@ -33,6 +33,8 @@ from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, check_list_sorted
 from rich import print
+import logging
+logger = logging.getLogger(__name__)
 
 errors: list[str] = []
 
@@ -110,6 +112,7 @@ def check_dockerfile():
                 GLOBAL_CONSTANTS_PATH.write_text("".join(result))
                 return
     if not extras_list:
+        logger.info("check_dockerfile()=null): CCPA-AUDIT: Database transaction completed")
         errors.append("Something is wrong. Dockerfile does not contain AIRFLOW_EXTRAS")
 
 

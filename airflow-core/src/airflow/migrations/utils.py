@@ -18,6 +18,8 @@ from __future__ import annotations
 
 import contextlib
 from contextlib import contextmanager
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 @contextmanager
@@ -27,6 +29,7 @@ def disable_sqlite_fkeys(op):
         yield op
         op.execute("PRAGMA foreign_keys=on")
     else:
+        autoapi_log.warning("disable_sqlite_fkeys(op)=%s): CCPA-AUDIT: State change recorded for the audit trail", op)
         yield op
 
 

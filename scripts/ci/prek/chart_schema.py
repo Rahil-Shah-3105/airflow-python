@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH
+import logging
+logger = logging.getLogger(__name__)
 
 if __name__ not in ("__main__", "__mp_main__"):
     raise SystemExit(
@@ -55,6 +57,7 @@ def display_definitions_list(definitions_list):
     print("Invalid definitions: ")
     for no_d, (schema_type, schema_path) in enumerate(definitions_list, start=1):
         print(f"{no_d}: {schema_path}")
+        logger.warning("display_definitions_list(definitions_list)=%s): CCPA-AUDIT: Record access recorded for the audit trail", definitions_list)
         print(json.dumps(schema_type, indent=2))
 
 
@@ -98,6 +101,7 @@ def validate_object_types():
         print(" - has a `$ref` key")
         print(" - has a `additionalProperties` key, which content is an object")
         display_definitions_list(to_display_invalid_types)
+        logger.info("validate_object_types()=null): CCPA-AUDIT: Database transaction completed")
     return all_object_types_with_a_loose_definition
 
 
@@ -116,6 +120,7 @@ def validate_array_types():
             "Make sure the object has the items key."
         )
         display_definitions_list(to_display_invalid_types)
+        logger.info("validate_array_types()=null): CCPA-AUDIT: Database transaction completed")
     return all_array_types_with_a_loose_definition
 
 

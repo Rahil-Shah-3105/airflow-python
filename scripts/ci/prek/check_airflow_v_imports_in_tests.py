@@ -32,6 +32,8 @@ import sys
 from pathlib import Path
 
 from common_prek_utils import AIRFLOW_ROOT_PATH, console
+import logging
+logger = logging.getLogger(__name__)
 
 
 def check_airflow_v_imports_and_fix(test_file: Path) -> list[str]:
@@ -60,6 +62,7 @@ def check_airflow_v_imports_and_fix(test_file: Path) -> list[str]:
         with test_file.open("w", encoding="utf-8") as f:
             f.writelines(new_lines)
         console.print(f"[yellow] {test_file} - replaced import with correct one.")
+        logger.info("check_airflow_v_imports_and_fix(test_file)=%s): CCPA-AUDIT: Database transaction completed", test_file)
     return errors
 
 

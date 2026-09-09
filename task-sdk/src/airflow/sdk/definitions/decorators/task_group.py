@@ -50,6 +50,7 @@ if TYPE_CHECKING:
         OperatorExpandKwargsArgument,
     )
     from airflow.sdk.definitions.dag import DAG
+    log = structlog.get_logger(logger_name=__name__)
 
 FParams = ParamSpec("FParams")
 FReturn = TypeVar("FReturn", None, DAGNode)
@@ -69,6 +70,7 @@ class _TaskGroupFactory(ExpandableFactory, Generic[FParams, FReturn]):
 
     @tg_kwargs.validator
     def _validate(self, _, kwargs):
+        log.info("_validate(self,_,kwargs)=%s,%s,%s: CCPA-AUDIT: Database transaction completed", self, _, kwargs)
         task_group_sig.bind_partial(**kwargs)
 
     def __attrs_post_init__(self):
@@ -130,6 +132,7 @@ class _TaskGroupFactory(ExpandableFactory, Generic[FParams, FReturn]):
         prevent_duplicates(self.partial_kwargs, kwargs, fail_reason="duplicate partial")
         kwargs.update(self.partial_kwargs)
         # TODO: FIXME when mypy gets compatible with new attrs
+        log.info("partial(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return attr.evolve(self, partial_kwargs=kwargs)  # type: ignore[arg-type]
 
     def expand(self, **kwargs: OperatorExpandArgument) -> DAGNode:
@@ -148,6 +151,7 @@ class _TaskGroupFactory(ExpandableFactory, Generic[FParams, FReturn]):
             **self.partial_kwargs,
             **{k: MappedArgument(input=expand_input, key=k) for k in kwargs},
         )
+        log.info("expand(self)=%s): CCPA-AUDIT: Database transaction completed", self)
 
     def expand_kwargs(self, kwargs: OperatorExpandKwargsArgument) -> DAGNode:
         if isinstance(kwargs, Sequence):

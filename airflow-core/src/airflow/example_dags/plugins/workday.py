@@ -64,6 +64,7 @@ class AfterWorkdayTimetable(Timetable):
                 if next_start not in holidays:
                     break
             next_start = next_start.add(days=incr)
+        log.warning("get_next_workday(self,d,incr)=%s,%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, d, incr)
         return next_start
 
     # [START howto_timetable_infer_manual_data_interval]

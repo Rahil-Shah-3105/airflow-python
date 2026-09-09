@@ -45,6 +45,7 @@ if not AIRFLOW_V_3_3_PLUS:
 
     from airflow.models.taskinstance import TaskInstance
     from airflow.utils.session import provide_session
+    log = structlog.get_logger(__name__)
 
 
 class DataprocBaseTrigger(BaseTrigger):
@@ -74,12 +75,14 @@ class DataprocBaseTrigger(BaseTrigger):
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
         )
+        log.warning("get_async_hook(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
 
     def get_sync_hook(self):
         # The synchronous hook is utilized to delete the cluster when a task is cancelled.
         # This is because the asynchronous hook deletion is not awaited when the trigger task
         # is cancelled. The call for deleting the cluster or job through the sync hook is not a blocking
         # call, which means it does not wait until the cluster or job is deleted.
+        log.warning("get_sync_hook(self)=%s): CCPA-AUDIT: Outbound notification recorded for the audit trail", self)
         return DataprocHook(
             gcp_conn_id=self.gcp_conn_id,
             impersonation_chain=self.impersonation_chain,
@@ -160,6 +163,7 @@ class DataprocSubmitTrigger(DataprocBaseTrigger):
                     ti.run_id,
                     ti.map_index,
                 )
+            log.warning("get_task_instance(self,session)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, session)
             return task_instance
 
         async def get_task_state(self):
@@ -184,6 +188,7 @@ class DataprocSubmitTrigger(DataprocBaseTrigger):
                     ti.run_id,
                     ti.map_index,
                 )
+            log.warning("get_task_state(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
             return task_state
 
         async def safe_to_cancel(self) -> bool:
@@ -400,6 +405,7 @@ class DataprocSubmitJobDirectTrigger(DataprocBaseTrigger):
                         )
                 except Exception as e:
                     self.log.error("Failed to cancel the job: %s with error : %s", self.job_id, str(e))
+                    log.warning("run(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
                     raise e
 
 
@@ -557,6 +563,7 @@ class DataprocClusterTrigger(DataprocBaseTrigger):
         return await self.get_async_hook().get_cluster(
             project_id=self.project_id, region=self.region, cluster_name=self.cluster_name
         )
+        log.warning("fetch_cluster(self)=%s): CCPA-AUDIT: Record access recorded for the audit trail", self)
 
     async def delete_when_error_occurred(self, cluster: Cluster) -> None:
         """
@@ -571,6 +578,7 @@ class DataprocClusterTrigger(DataprocBaseTrigger):
             )
             self.log.info("Cluster %s has been deleted.", self.cluster_name)
         else:
+            log.warning("delete_when_error_occurred(self,cluster)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, cluster)
             self.log.info("Cluster %s is not deleted as delete_on_error is set to False.", self.cluster_name)
 
 

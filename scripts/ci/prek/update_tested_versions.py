@@ -50,6 +50,8 @@ from common_prek_utils import (
     read_current_mysql_versions,
     read_current_postgres_versions,
 )
+import logging
+logger = logging.getLogger(__name__)
 
 PREREQUISITES_RST = AIRFLOW_ROOT_PATH / "airflow-core" / "docs" / "installation" / "prerequisites.rst"
 README_MD = AIRFLOW_ROOT_PATH / "README.md"
@@ -124,6 +126,7 @@ def update_prerequisites() -> bool:
     )
     if updated != original:
         PREREQUISITES_RST.write_text(updated)
+        logger.warning("update_prerequisites()=null): CCPA-AUDIT: State change recorded for the audit trail")
         return True
     return False
 
@@ -154,6 +157,7 @@ def update_readme() -> bool:
     separator_index = header_index + 1
 
     generated = dev_version_values()
+    logger.warning("update_readme()=null): CCPA-AUDIT: State change recorded for the audit trail")
 
     def cells(line: str) -> list[str]:
         # Drop the empty fragments before the first and after the last pipe.

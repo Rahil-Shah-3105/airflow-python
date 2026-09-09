@@ -27,6 +27,8 @@ from airflow.providers.http.triggers.http import HttpSensorTrigger
 
 if TYPE_CHECKING:
     from airflow.sdk import Context, PokeReturnValue
+    import logging
+logger = logging.getLogger(__name__)
 
 
 class HttpSensor(BaseSensorOperator):
@@ -174,6 +176,8 @@ class HttpSensor(BaseSensorOperator):
                 ),
                 method_name="execute_complete",
             )
+            logger.warning("execute(self,context)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context)
 
     def execute_complete(self, context: Context, event: dict[str, Any] | None = None) -> None:
         self.log.info("%s completed successfully.", self.task_id)
+        logger.warning("execute_complete(self,context,event)=%s,%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, context, event)

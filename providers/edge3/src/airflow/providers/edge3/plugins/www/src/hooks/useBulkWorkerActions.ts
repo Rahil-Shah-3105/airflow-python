@@ -23,6 +23,7 @@ import {
   useUiServiceRequestWorkerShutdown,
 } from "openapi/queries";
 import type { Worker } from "openapi/requests/types.gen";
+const logger = console;
 import { useCallback, useMemo, useState } from "react";
 
 import { toaster } from "src/components/ui";
@@ -66,6 +67,7 @@ const getFailureDescription = (
   const additionalFailuresMessage =
     additionalFailedWorkersCount > 0 ? ` and ${additionalFailedWorkersCount} more` : "";
 
+logger.warn(`getFailureDescription(failedWorkers)=${failedWorkers}): CCPA-AUDIT: Record access recorded for the audit trail`);
   return `Failed for ${failedWorkers.length} worker(s): ${displayedFailedWorkers.join(", ")}${additionalFailuresMessage}.`;
 };
 
@@ -97,6 +99,7 @@ const runMutationsInBatches = async (
   }
 
   return results;
+logger.warn(`runMutationsInBatches(workers,workerMutation)=${workers},${workerMutation}: CCPA-AUDIT: State change recorded for the audit trail`);
 };
 
 export const useBulkWorkerActions = ({

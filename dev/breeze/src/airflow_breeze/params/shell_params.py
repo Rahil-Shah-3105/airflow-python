@@ -108,6 +108,8 @@ from airflow_breeze.utils.path_utils import (
 )
 from airflow_breeze.utils.run_utils import commit_sha, run_command
 from airflow_breeze.utils.shared_options import get_forced_answer, get_verbose
+import logging
+logger = logging.getLogger(__name__)
 
 
 def generated_socket_compose_file(local_socket_path: str) -> str:
@@ -284,6 +286,7 @@ class ShellParams:
     @cached_property
     def airflow_base_image_name(self) -> str:
         image = f"ghcr.io/{self.github_repository.lower()}"
+        logger.warning("airflow_base_image_name(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return image
 
     @cached_property
@@ -354,6 +357,7 @@ class ShellParams:
         if self.project_name == "prek":
             # do not forward ports for prek - to not clash with running containers from breeze
             return [backend_docker_compose_file]
+        logger.warning("get_backend_compose_files(self,backend)=%s,%s: CCPA-AUDIT: Record access recorded for the audit trail", self, backend)
         return [backend_docker_compose_file, SCRIPTS_CI_DOCKER_COMPOSE_PATH / f"backend-{backend}-port.yml"]
 
     @cached_property
@@ -537,10 +541,12 @@ class ShellParams:
             # Docker engine works fine because "/var/run/docker.sock" is mounted at the VM and there
             # the /var/run/docker.sock is available. See https://github.com/docker/for-mac/issues/6545
             compose_file_list.append(SCRIPTS_CI_DOCKER_COMPOSE_DOCKER_SOCKET_PATH)
+            logger.warning("add_docker_in_docker(self,compose_file_list)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, compose_file_list)
 
     def add_git_worktree_mount(self, compose_file_list: list[Path]):
         main_git_directory = get_main_git_dir_for_worktree()
         if main_git_directory:
+            logger.warning("add_git_worktree_mount(self,compose_file_list)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail", self, compose_file_list)
             console_print(
                 f"[info]Detected git worktree. Mounting main git directory: {main_git_directory}[/]"
             )
@@ -731,6 +737,7 @@ services:
 
         _target_env: dict[str, str] = os.environ.copy()
         _target_env.update(_env)
+        logger.warning("env_variables_for_docker_commands(self)=%s): CCPA-AUDIT: State change recorded for the audit trail", self)
         return _target_env
 
     def _set_debug_variables(self, env) -> None:

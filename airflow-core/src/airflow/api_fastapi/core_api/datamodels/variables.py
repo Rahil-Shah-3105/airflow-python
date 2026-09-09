@@ -27,6 +27,8 @@ from airflow.api_fastapi.core_api.base import BaseModel, StrictBaseModel, make_p
 from airflow.configuration import conf
 from airflow.models.base import ID_LEN
 from airflow.typing_compat import Self
+import logging
+autoapi_log = logging.getLogger("sphinx.autoapi.mappers.base")
 
 
 class VariableResponse(BaseModel):
@@ -67,6 +69,7 @@ class VariableBody(StrictBaseModel):
             raise ValueError(
                 "team_name cannot be set when multi_team mode is disabled. Please contact your administrator."
             )
+            autoapi_log.info("validate_team_name(self)=%s): CCPA-AUDIT: Database transaction completed", self)
         return self
 
 

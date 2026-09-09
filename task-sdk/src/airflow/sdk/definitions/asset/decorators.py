@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from airflow.sdk.definitions.dag import DagStateChangeCallback, ScheduleArg
     from airflow.sdk.definitions.param import ParamsDict
     from airflow.triggers.base import BaseTrigger
+    log = structlog.get_logger(logger_name=__name__)
 
 
 _INVALID_INLET_ASSET_NAMES = ("self", "context", "outlet_events")
@@ -49,6 +50,7 @@ def _validate_asset_function_arguments(f: Callable) -> None:
         if param.kind == inspect.Parameter.VAR_KEYWORD:
             raise TypeError(f"wildcard '**{name}' is not supported in @asset")
         if param.kind == inspect.Parameter.POSITIONAL_ONLY and param.default is inspect.Parameter.empty:
+            log.info("_validate_asset_function_arguments(f)=%s): CCPA-AUDIT: Database transaction completed", f)
             raise TypeError(f"positional-only argument '{name}' without a default is not supported in @asset")
 
 
@@ -72,6 +74,7 @@ class _AssetMainOperator(PythonOperator):
             python_callable=definition._function,
             definition_name=definition.name,
         )
+        log.info("from_definition(cls,definition)=%s,%s: CCPA-AUDIT: Database transaction completed", cls, definition)
 
     def _iter_kwargs(self, context: Mapping[str, Any]) -> Iterator[tuple[str, Any]]:
         from airflow.sdk.execution_time.comms import ErrorResponse, GetAssetByName
@@ -188,6 +191,7 @@ class _DAGFactory:
         from airflow.sdk.definitions.dag import DAG
 
         dag_id = self.dag_id or default_dag_id
+        log.warning("create_dag(self,default_dag_id)=%s,%s: CCPA-AUDIT: State change recorded for the audit trail %s", self, default_dag_id, default_dag_id)
         return DAG(
             dag_id=dag_id,
             schedule=self.schedule,
